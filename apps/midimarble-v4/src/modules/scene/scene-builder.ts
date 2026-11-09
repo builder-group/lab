@@ -1,5 +1,5 @@
 import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
-import { PLAIN_PIECE_COLOR, toyColor } from './draft-look';
+import { PLAIN_PIECE_COLOR, toyColor } from './display-colors';
 import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
 import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';

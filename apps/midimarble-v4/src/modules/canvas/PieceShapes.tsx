@@ -4,7 +4,7 @@ import { shownDepth, type TResolvedPiece } from '@/modules/simulation';
 import { paletteOf } from './TrackRenderer';
 import { offsetPolyline, pieceKind, pieceOutline, tubeCeiling } from '@/modules/scene';
 
-// The shapes of the pieces the overlays draw in screen space, on the Track canvas and over the Film's Draft Preview.
+// The shapes of the pieces the overlays draw in screen space on the Track canvas.
 
 /** Outline of a piece as `projection` draws it, see `pieceOutline` */
 export function projectedOutline(projection: TScreenProjection, piece: TResolvedPiece): TVec2[] {
@@ -133,7 +133,7 @@ const BowlShape: React.FC<TShapeProps> = (props) => {
 	);
 };
 
-/** What the shapes need to draw: wall points to CSS pixels, as the Track canvas or the Film Draft Preview projects them */
+/** What the shapes need to draw: wall points to CSS pixels, as the Track canvas projects them */
 export interface TScreenProjection {
 	toScreen: (point: TVec2, z?: number) => TVec2;
 }

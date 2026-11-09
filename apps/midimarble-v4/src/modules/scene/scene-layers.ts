@@ -79,7 +79,7 @@ export function wallLayer(film: TSceneFilm): TWallLayer {
 	};
 }
 
-/** The Wall's Skin when it is not its base theme's own: what the scene description and the Draft Preview need */
+/** The Wall's Skin when it is not its base theme's own: what the scene description needs */
 export function wallKindOverride(film: TSceneFilm): TWallKind | undefined {
 	if (film.wall.kind === 'none') return 'pegboard';
 	return film.wall.kind ?? film.theme.wall?.kind;

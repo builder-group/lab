@@ -17,9 +17,9 @@ import { LivePreviewFrame } from './LivePreviewFrame';
 /**
  * Viewer for the Blender scene at the playhead, like the viewer of Final Cut Pro. While Blender's picture is not
  * there (the browser, Blender not installed, starting or failed), or the View menu's Draft Preview is on, the Draft
- * Preview draws the run through the same camera in the app, like Final Cut's proxy playback. Playback and scrubbing
- * show Blender's background frames over the Draft Preview where they are rendered. With the Camera selected, a drag
- * orbits it, drawn by the Draft Preview until Blender catches up.
+ * Preview draws the scene in the app's look through the same camera, like Blender's Solid shading beside its
+ * Rendered. Playback and scrubbing show Blender's background frames over the Draft Preview where they are rendered.
+ * With the Camera selected, a drag orbits it, drawn by the Draft Preview until Blender catches up.
  */
 export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	const { cx, studio, frame, onPick, onPlace, onDropAsset } = props;

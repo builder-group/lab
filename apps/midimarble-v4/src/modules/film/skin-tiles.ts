@@ -1,6 +1,6 @@
 import { isPackAdded as isAddedOnThisMac } from '@/modules/library';
 import { marbleColors, type TPackOrigin, type TProject, type TWallKind, type TWallSkin } from '@/modules/project';
-import { appliedColors, draftMarble, resolveTheme, skinnedOf, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, BUNDLED_PACKS } from '@/modules/scene';
+import { appliedColors, themeMarble, resolveTheme, skinnedOf, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, BUNDLED_PACKS } from '@/modules/scene';
 
 // What a selection's picker offers, as tiles: the theme's choice first, then the skins of the added Packs under a quiet
 // heading per Pack, Starter first, like Figma's pickers grouped by library, and which one the selection wears. A mixed
@@ -96,7 +96,7 @@ export function usedSkinIds(project: Pick<TProject, 'track' | 'marbles' | 'film'
 function themeSkinShown(film: Parameters<typeof appliedColors>[0], theme: TResolvedTheme, element: TSkinElement, piece: TSkinned | undefined): ReturnType<typeof catalogSkin> {
 	const part = theme.parts[element].skin;
 	if (part !== 'marble:contrast') return catalogSkin(part);
-	return catalogSkin(`marble:${draftMarble(theme.base, piece == null ? '#d0d4dc' : (piece.labelColor ?? marbleColors[0] ?? '#d0d4dc'), appliedColors(film)).tone}`);
+	return catalogSkin(`marble:${themeMarble(theme.base, piece == null ? '#d0d4dc' : (piece.labelColor ?? marbleColors[0] ?? '#d0d4dc'), appliedColors(film)).tone}`);
 }
 
 /** A wall tile: `kind` null follows the theme. The walls have no rendered previews, so the tile draws its kind */

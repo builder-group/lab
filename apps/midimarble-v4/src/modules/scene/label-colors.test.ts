@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TPiece, TProject } from '@/modules/project';
-import { draftPieceColors, PLAIN_PIECE_COLOR } from './draft-look';
+import { PLAIN_PIECE_COLOR, themePlatformColor } from './display-colors';
 import { pieceMarbleColor, trackPieceColors } from './label-colors';
 
 const MARBLE = '#3478f6';
@@ -24,16 +24,17 @@ describe('pieceMarbleColor function', () => {
 
 describe('trackPieceColors function', () => {
 	it('should read a recolored marble from the new project state', () => {
-		// Prepare
-		const before = project([played]);
-		const after = { ...before, marbles: [{ ...before.marbles[0], labelColor: '#00ff00' }] } as TProject;
+		// Prepare: with two marbles a piece wears its marble's own swatch, which a new color changes
+		const one = project([played]);
+		const before = { ...one, marbles: [...one.marbles, { id: 'other', labelColor: '#ff9f0a', hits: [] }] } as TProject;
+		const after = { ...before, marbles: [{ ...before.marbles[0], labelColor: '#00ff00' }, ...before.marbles.slice(1)] } as TProject;
 
 		// Act
 		const first = trackPieceColors(before, played.id, 'platform');
 		const second = trackPieceColors(after, played.id, 'platform');
 
 		// Assert
-		expect(first).not.toBe(second);
+		expect(first.bar).not.toBe(second.bar);
 		expect(trackPieceColors(before, played.id, 'platform')).toBe(first);
 	});
 
@@ -50,7 +51,7 @@ describe('trackPieceColors function', () => {
 describe('the skin None', () => {
 	it('should draw in its color in every theme, and no other skin takes the label color', () => {
 		for (const theme of ['pegboard', 'studio', 'neon']) {
-			expect(draftPieceColors(theme, { type: 'platform', color: OWN, skin: { assetId: 'platform:none' } }).bar).toBe(OWN);
+			expect(themePlatformColor(theme, { color: OWN, skin: { assetId: 'platform:none' } })).toBe(OWN);
 		}
 	});
 });

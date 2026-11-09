@@ -406,7 +406,7 @@ class PieceFrame:
         # A Rail's several paths, top first
         self.wires = [[(float(point['x']), float(point['y'])) for point in wire] for wire in (piece.get('paths') or [])]
         self.color = piece.get('color') or '#c8b89a'
-        # Pegboard's toy palette color the app chose for the piece (`toyColor` in draft-look.ts), its marble's color without one
+        # Pegboard's toy palette color the app chose for the piece (`toyColor` in display-colors.ts), its marble's color without one
         self.toy_color = piece.get('toyColor') or self.color
         self.look = piece_look(piece, context)
         self.piece_id = str(piece.get('id') or '')

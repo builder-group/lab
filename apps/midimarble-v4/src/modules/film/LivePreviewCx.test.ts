@@ -77,18 +77,30 @@ describe('LivePreviewCx class', () => {
 		live.close();
 	});
 
-	it('should stay paused through playback', async () => {
+	it('should render ahead of the playhead through playback, and pause for a press during it', async () => {
 		const live = open();
 		live.sceneApplied('/p', 's1', SCENE);
 		await vi.advanceTimersByTimeAsync(0);
 		isPlaying = true;
+		live.followPlayback();
+		// Two seconds ahead of the playhead at 2 s
+		expect(blender.targetPreviewRender.mock.calls[0]?.[2]).toMatchObject({ paused: false });
+		expect(blender.targetPreviewRender.mock.calls[0]?.[2].order[0]).toBe(120);
 		live.pauseForWork();
-		await vi.advanceTimersByTimeAsync(5000);
-		expect(blender.targetPreviewRender).toHaveBeenCalledOnce();
-		isPlaying = false;
-		live.pauseForWork();
+		expect(blender.targetPreviewRender.mock.calls[1]?.[2]).toEqual({ order: [], paused: true });
 		await vi.advanceTimersByTimeAsync(1600);
-		expect(blender.targetPreviewRender).toHaveBeenCalledTimes(2);
+		expect(blender.targetPreviewRender.mock.calls[2]?.[2].order[0]).toBe(120);
+		live.close();
+	});
+
+	it('should not follow playback that starts while the person works', async () => {
+		const live = open();
+		live.sceneApplied('/p', 's1', SCENE);
+		await vi.advanceTimersByTimeAsync(0);
+		live.pauseForWork();
+		isPlaying = true;
+		live.followPlayback();
+		expect(blender.targetPreviewRender).toHaveBeenCalledOnce();
 		live.close();
 	});
 

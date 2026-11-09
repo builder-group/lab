@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSceneDescription } from './scene-builder';
 import { createProject, type TPackOrigin, type TPackTheme, type TPiece, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
-import { draftPieceColors, draftWall } from './draft-look';
+import { themePlatformColor, themeWall } from './display-colors';
 import { appliedColors, baseThemeOf, missingThemeNotice, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
 import { keyLightLayer, sceneLayers, wallLayer } from './scene-layers';
 import { handChangeCount, resetHandChangesCommands } from '@/modules/film';
@@ -97,7 +97,7 @@ describe('theme commands', () => {
 	});
 });
 
-describe('the look in Blender and the Draft Preview', () => {
+describe("the theme's look", () => {
 	it('should send the base and the colors in the scene description', () => {
 		const themed = withTheme('neon');
 		const result = { revision: themed.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never;
@@ -116,13 +116,13 @@ describe('the look in Blender and the Draft Preview', () => {
 		expect(sceneLayers(film)).toEqual({ wallKind: 'plain', keyLight: { strength: 7 }, lights: GOLDEN.lights?.added });
 	});
 
-	it('should draw a wall color and glow in the Draft Preview', () => {
-		expect(draftWall('neon', { wallColor: '#112233' }).color).toBe('#112233');
-		expect(draftWall('pegboard', { wallColor: '#336699' })).toMatchObject({ color: '#336699', holes: expect.any(String) });
-		expect(draftWall('studio').color).toBe('#888296');
-		const piece = { type: 'platform', color: '#d94f4f', skin: null };
-		expect(draftPieceColors('neon', piece, { glowColor: '#00ff88' }).bar).toBe('#00ff88');
-		expect(draftPieceColors('neon', piece).bar).not.toBe('#00ff88');
+	it("should take a project's wall color and glow in the theme's colors", () => {
+		expect(themeWall('neon', { wallColor: '#112233' }).color).toBe('#112233');
+		expect(themeWall('pegboard', { wallColor: '#336699' })).toMatchObject({ color: '#336699', holes: expect.any(String) });
+		expect(themeWall('studio').color).toBe('#888296');
+		const piece = { color: '#d94f4f', skin: null };
+		expect(themePlatformColor('neon', piece, { glowColor: '#00ff88' })).toBe('#00ff88');
+		expect(themePlatformColor('neon', piece)).not.toBe('#00ff88');
 	});
 });
 

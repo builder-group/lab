@@ -16,7 +16,7 @@ Names and strings are in [words.md](words.md), how the window looks and the keys
 1. **Start:** Import Song… on the start window, or drop a MIDI file on it. The import sheet gives the melody a marble and makes the other notes Backing (Songs and notes). The project opens unsaved on its first note, with the bar under it.
 2. **Track:** Return accepts the bar's Next, what Build Entire Track would place there, and moves on. Tab opens the dropdown for the other kinds (The bar, Patterns). Build Entire Track (⇧N) builds every open note at once, each marble from a short start Rail into a Bowl.
 3. **Check:** Space plays. The note summary in the timeline header reads "115 built · all on time" when every note plays; otherwise it, the bar's mark or the inspector's mark leads to what's wrong and its Fix (Recovery).
-4. **Film:** pick a Theme in the Scene's inspector and skins under Appearance, then add Decor, titles and shots (Film, Camera). Blender renders the real look in the background.
+4. **Film:** pick a Theme in the Scene's inspector and skins under Appearance, then add Decor, titles and shots (Film, Camera). Blender renders its look in the background; until a frame is there, Film shows the app's look.
 5. **Export:** Export Film… (⌘E). Draft checks motion and timing in about a minute, Final is the film. The sheet's preflight lists problems and tips, and the finished film plays in the sheet with Show in Finder.
 6. **Keep it:** ⌘S asks where to save the project; after that it autosaves.
 
@@ -39,7 +39,7 @@ Every command is in the macOS menu bar and ⌘K (design-language.md, Commands). 
 
 **Ways back.** Undo and Redo name the step ("Undo Move Platform"). Revert to Opened… is one more Undo step. The first save after opening keeps the overwritten file as `project.json1`, like Blender's `.blend1`. ⌘C and ⌘V copy pieces, titles and Decor, also into another project; a tied piece pastes free, clear of the run like Duplicate.
 
-**Hiding.** Marbles, the Wall and titles have an eye in Layers. A hidden layer leaves the views for this session only, never the film; a marble's eye hides its pieces too. While one is hidden Film's preview is the Draft. Only Decor's eye is saved and leaves the film.
+**Hiding.** Marbles, the Wall and titles have an eye in Layers. A hidden layer leaves the views for this session only, never the film; a marble's eye hides its pieces too. While one is hidden Film's preview is the Draft Preview. Only Decor's eye is saved and leaves the film.
 
 ## Onboarding
 
@@ -299,9 +299,11 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 ### Preview and export
 
-**Background render.** Film shows the real look by default: while the person isn't working, Blender renders small Eevee frames with the film's lights, around and ahead of the playhead first, like Final Cut's background render. Any press, drag, key, edit or playback pauses it, on low priority, and it goes on 1.5 s after. Playback shows these frames where they exist; the render bar under the ruler is green over them. Any change starts again from the playhead; undo brings back frames already rendered. **View › Draft Preview** shows only the draft and stops the background render.
+**Two looks,** like Blender's Solid and Rendered shading: the app's look, Track's pale Pegboard board with its toy-colored pieces and marbles in their color, and Blender's look, the film's theme, skins and lights.
 
-**Draft Preview,** like Final Cut's proxy playback, stands in wherever Blender's frames aren't there: the run through the same follow camera with the theme in flat colors, where picking, titles, drops, scrubbing and playback work the same.
+**Background render.** Film shows Blender's look by default: while the person isn't working, Blender renders small Eevee frames with the film's lights, around and ahead of the playhead first, like Final Cut's background render. It runs on low priority; any press, drag, key, scrub or edit pauses it, and it goes on 1.5 s after. During playback it keeps going from 2 s ahead of the playhead, so a second play finds more frames. Playback shows these frames where they exist; the render bar under the ruler is green over them. Any change starts again from the playhead; undo brings back frames already rendered. **View › Draft Preview** shows only the app's look and stops the background render.
+
+**Draft Preview,** like Final Cut's proxy playback, stands in wherever Blender's frames aren't there: Track's Camera view in the app's look, whatever the theme, through the same follow camera in the film's frame, without Track's editing helpers. Film's own layers lie over it plainly: titles as the film draws them, wall Text as text, Decor as simple shapes in one neutral color, snow as flakes, Made in Blender objects as dashed outlines; lights show only in Blender's frames. Picking, selection, drops, scrubbing and playback work the same.
 
 **Export.** The timeline is the film: 0 is its first frame. To start later, move the song. Two qualities:
 

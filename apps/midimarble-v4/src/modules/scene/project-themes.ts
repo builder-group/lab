@@ -5,8 +5,8 @@ import { catalogSkin, skinElementOf, resolveSkinLook, SKIN_ELEMENTS, skinnedOf, 
 
 // The one theme a film wears: `film.theme` is a built-in base, what changes its skins and a Pack theme's own Wall and
 // Lights. The project's changes are on `film.wall` and `film.lights`, on top of the theme, and every theme keeps them:
-// choosing another one changes only `film.theme`, and the Theme row's Reset clears them. The Blender worker and the
-// Draft Preview both read the base plus the colors that result (`themes.py` `resolve_theme`).
+// choosing another one changes only `film.theme`, and the Theme row's Reset clears them. The Blender worker reads the
+// base plus the colors that result (`themes.py` `resolve_theme`), and a Pack theme's sketch the same.
 
 /** Built-in themes the Blender worker ships, in Library order */
 export const BUILT_IN_THEMES: readonly { id: string; label: string; description: string }[] = [
@@ -124,7 +124,7 @@ function filmWallColor(film: Pick<TFilm, 'theme' | 'wall'>): string | undefined 
 	return film.wall.kind === 'none' ? noneWallColor(film.wall.labelColor) : (film.wall.color ?? film.theme.wall?.color);
 }
 
-/** The colors the film sets on its base theme, the project's over a Pack theme's, for the scene description and the Draft Preview */
+/** The colors the film sets on its base theme, the project's over a Pack theme's, for the scene description and a theme's sketch */
 export function appliedColors(film: Pick<TFilm, 'theme' | 'wall' | 'lights'>): TThemeColors {
 	const wallColor = filmWallColor(film);
 	const lightColor = film.lights.key?.color ?? film.theme.lights?.key?.color;

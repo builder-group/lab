@@ -465,7 +465,7 @@ def wire_material():
     return _shared('MM · wire', build)
 
 
-# Display color of a Silver Rail, `SILVER` in draft-look.ts
+# Display color of a Silver Rail, `SILVER` in display-colors.ts
 SATIN_SILVER = '#a9aeb6'
 
 
@@ -956,23 +956,23 @@ NEON_MARBLE_RIM = 3.5
 
 # Marble contrast: the marble is the film's subject, so it stays 3:1 apart from its wall and its own pieces in every
 # theme. Pearl white with its label color's hue on the rim on a dark wall (Neon), that hue made deep on a light one
-# (Pegboard's pale board, Studio's lavender), whichever contrasts more with both. The rule works on the Draft Preview's
-# display colors so both previews choose alike: the same values and steps as `draftMarble` in draft-look.ts.
+# (Pegboard's pale board, Studio's lavender), whichever contrasts more with both. The rule works on display colors,
+# so the app and the film choose alike: the same values and steps as `themeMarble` in display-colors.ts.
 
 MARBLE_CONTRAST = 3.0
 PEARL_WHITE = 0.8
 DEEP_LUMINANCE = 0.05
 # A deep body on a lighter wall can be lighter too, as long as it keeps MARBLE_CONTRAST against all it rolls over, so a
 # pale wall shows the marble's hue rather than a near-black ball: a blue marble is navy on Pegboard. Low enough that the
-# clear coat's sheen in the film still keeps it 3:1 from a lit orange piece. `DEEP_LUMINANCE_LIGHTEST` in draft-look.ts
+# clear coat's sheen in the film still keeps it 3:1 from a lit orange piece. `DEEP_LUMINANCE_LIGHTEST` in display-colors.ts
 DEEP_LUMINANCE_LIGHTEST = 0.07
-# Darker still where what it rolls over is dark; `DEEP_LUMINANCE_DARKEST` in draft-look.ts
+# Darker still where what it rolls over is dark; `DEEP_LUMINANCE_DARKEST` in display-colors.ts
 DEEP_LUMINANCE_DARKEST = 0.03
 NEON_BODY_VALUE = 0.62
-# `TOY_PALETTE` in draft-look.ts: what Pegboard and Wood skins paint a marble's pieces in, display colors. The scene
+# `TOY_PALETTE` in display-colors.ts: what Pegboard and Wood skins paint a marble's pieces in, display colors. The scene
 # description's `toyColor` names each piece's; a deep marble keeps MARBLE_CONTRAST against every one of them.
 TOY_PALETTE = ('#8ac6d6', '#ff9943', '#ffeead', '#f4978e', '#a8dcb6', '#bba7e0')
-# `draftWall` in draft-look.ts
+# `themeWall` in display-colors.ts
 DRAFT_WALLS = {'pegboard': '#e4e0da', 'studio': '#888296', 'neon': '#141a2a'}
 
 
@@ -997,7 +997,7 @@ def contrast_ratio(a, b):
 
 
 def display_saturate(color, value):
-    """`saturate` in draft-look.ts: `color` at full saturation and brightness `value`; a gray turns cool blue-white"""
+    """`saturate` in display-colors.ts: `color` at full saturation and brightness `value`; a gray turns cool blue-white"""
     r, g, b = _hex_channels(color)
     top, bottom = max(r, g, b), min(r, g, b)
     if top == 0 or (top - bottom) / top < 0.08:
@@ -1023,13 +1023,13 @@ def deep_color(color, luminance=DEEP_LUMINANCE):
 
 
 def deep_luminance(around):
-    """How light a deep body may be and still keep MARBLE_CONTRAST against the darkest of `around`, `deepLuminance` in draft-look.ts"""
+    """How light a deep body may be and still keep MARBLE_CONTRAST against the darkest of `around`, `deepLuminance` in display-colors.ts"""
     darkest = min(display_luminance(other) for other in around)
     return min(DEEP_LUMINANCE_LIGHTEST, max(DEEP_LUMINANCE_DARKEST, (darkest + 0.05) / MARBLE_CONTRAST - 0.05))
 
 
 def marble_surfaces(theme, color):
-    """Display colors a marble must stand apart from in lightness, without Color by Note, `marbleSurfaces` in draft-look.ts.
+    """Display colors a marble must stand apart from in lightness, without Color by Note, `marbleSurfaces` in display-colors.ts.
     Studio has none: a glass marble reads by its color on dark gold, as in the reference."""
     if theme == 'studio':
         return []

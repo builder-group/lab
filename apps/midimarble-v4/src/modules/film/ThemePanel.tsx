@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { RotateCcw } from 'lucide-react';
 import React from 'react';
 import { addedPacks, isPackAdded } from '@/modules/library';
-import { appliedColors, draftMarble, draftPieceColors, draftWall, packThemeCommands, packOriginOf, themeCommands, resolveTheme, THEME_COLOR_FIELDS, themeOrigin, themePackOf, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
+import { appliedColors, themeMarble, themePlatformColor, themeWall, packThemeCommands, packOriginOf, themeCommands, resolveTheme, THEME_COLOR_FIELDS, themeOrigin, themePackOf, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
 import type { TMenuEntry } from '@/components';
 import type { TFilm, TProject } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
@@ -116,11 +116,11 @@ const ThemePicture: React.FC<{ theme: TResolvedTheme; colors: TThemeColors }> = 
 	return <img alt="" src={theme.parts.platform.colorSource === 'note' ? preset.notePreviewUrl : preset.previewUrl} draggable={false} />;
 };
 
-/** A Pack's theme has no rendered still of its own, so its base's would lie: its wall, bars and marble as the Draft Preview draws them */
+/** A Pack's theme has no rendered still of its own, so its base's would lie: a sketch of its wall, bars and marble in flat colors */
 const ThemeSketch: React.FC<{ theme: TResolvedTheme; colors: TThemeColors }> = ({ theme, colors }) => {
-	const wall = draftWall(theme.base, colors).color;
-	const { bar } = draftPieceColors(theme.base, { type: 'platform', color: SKETCH_BLUE, skin: null }, colors, theme.ownParts);
-	const marble = draftMarble(theme.base, SKETCH_BLUE, colors, theme.parts.marble);
+	const wall = themeWall(theme.base, colors).color;
+	const bar = themePlatformColor(theme.base, { color: SKETCH_BLUE, skin: null }, colors, theme.ownParts);
+	const marble = themeMarble(theme.base, SKETCH_BLUE, colors, theme.parts.marble);
 	return (
 		<svg viewBox="0 0 48 36" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden>
 			<rect width="48" height="36" fill={wall} />

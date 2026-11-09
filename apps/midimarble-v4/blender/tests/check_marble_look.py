@@ -164,7 +164,7 @@ def check_skins_reach_blender():
 
 
 def check_default_marble_look():
-    # The same numbers `draft-look.test.ts` holds, so the Draft Preview and the film agree
+    # The same numbers `display-colors.test.ts` holds, so the app and the film choose alike
     expected = {('studio', '#3478f6', None): '#103782', ('studio', '#ff1a2e', '#ffefc8'): '#960f1b', ('pegboard', '#34c759', None): '#0a571e'}
     for (theme, color, wall), body in expected.items():
         look = themes.marble_look(theme, color, {'wallColor': wall} if wall else {})

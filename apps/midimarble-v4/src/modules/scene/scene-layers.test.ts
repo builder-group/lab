@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory, parseProject, pushHistory, serializeProject, undoHistory, type TProject, type TProjectCommand } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
-import { draftWall } from './draft-look';
+import { themeWall } from './display-colors';
 import { appliedColors, sceneThemeOverrides, themeCommands } from './project-themes';
 import { addLightCommands, deleteLightsCommands, keyLightCommands, keyLightLayer, lightPlacement, resetKeyLightCommands, sceneLayers, updateLightCommands, wallCommands, wallKindOverride, wallLayer } from './scene-layers';
 import { apply } from '@/modules/project/test-helpers';
@@ -33,7 +33,7 @@ describe('wall layer', () => {
 		expect(wallLayer(colored.film)).toMatchObject({ color: '#336699', backgroundColor: '#112233', kind: 'grid' });
 		expect(sceneThemeOverrides(colored.film)).toEqual({ wallColor: '#336699', backgroundColor: '#112233' });
 		expect(sceneLayers(colored.film)).toEqual({ wallKind: 'grid' });
-		expect(draftWall('studio', appliedColors(colored.film), wallKindOverride(colored.film))).toEqual({ color: '#336699', holes: null });
+		expect(themeWall('studio', appliedColors(colored.film), wallKindOverride(colored.film))).toEqual({ color: '#336699', holes: null });
 
 		const reset = apply(colored, wallCommands(colored, { color: null, backgroundColor: null, kind: null }));
 		expect(reset.film.wall).toEqual({});
@@ -44,7 +44,7 @@ describe('wall layer', () => {
 	it('should put peg holes on any theme with the Pegboard skin', () => {
 		const project = withTheme('neon');
 		const pegs = apply(project, wallCommands(project, { kind: 'pegboard' }));
-		expect(draftWall('neon', {}, wallKindOverride(pegs.film)).holes).not.toBeNull();
+		expect(themeWall('neon', {}, wallKindOverride(pegs.film)).holes).not.toBeNull();
 	});
 
 	it('should keep the override through a theme switch, like a piece skin', () => {

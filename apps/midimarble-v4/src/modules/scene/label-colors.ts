@@ -1,5 +1,5 @@
 import { type TPiece, type TProject, tieOf } from '@/modules/project';
-import { draftPieceColors, toyColor, type TDraftColors } from './draft-look';
+import { toyColor, toyPieceColors, type TPieceColors } from './display-colors';
 import { startRailOf } from './stage-band';
 
 // One color per object: a piece draws in its marble's color, in Track and in Film on the skin None. A piece's own label
@@ -40,20 +40,21 @@ function pieceOf(project: TProject, pieceId: string): TPiece | undefined {
 	return index.get(pieceId);
 }
 
-const trackColors = new Map<string, TDraftColors>();
+const trackColors = new Map<string, TPieceColors>();
 
 /**
- * A piece in Track, 2D and 3D, the way the Pegboard theme's Draft draws it whatever the project's theme: in its marble's
- * toy palette color, or plain wood without a marble. The same object for the same colors, so memoized shapes stay put.
+ * A piece in the app's look, in Track's 2D, 3D and Camera views and Film's Draft Preview, whatever the project's theme:
+ * in its marble's toy palette color, or plain wood without a marble. The same object for the same colors, so memoized
+ * shapes stay put.
  */
-export function trackPieceColors(project: TProject | null | undefined, pieceId: string, type: string): TDraftColors {
+export function trackPieceColors(project: TProject | null | undefined, pieceId: string, type: string): TPieceColors {
 	const piece = project != null ? pieceOf(project, pieceId) : undefined;
 	const color = project != null && piece != null ? pieceMarbleColor(project, piece) : null;
-	const toy = project != null && color != null ? toyColor(color, pieceId, project.marbles.length) : undefined;
-	const key = `${type}:${color ?? ''}:${toy ?? ''}`;
+	const toy = project != null && color != null ? toyColor(color, pieceId, project.marbles.length) : null;
+	const key = `${type}:${toy ?? ''}`;
 	let colors = trackColors.get(key);
 	if (colors == null) {
-		colors = draftPieceColors('pegboard', { type, color: color ?? '#000000', ...(toy != null ? { toyColor: toy } : {}), skin: color != null ? null : { colorSource: 'skin' } });
+		colors = toyPieceColors(type, toy);
 		trackColors.set(key, colors);
 	}
 	return colors;

@@ -1,40 +1,39 @@
 import { createState } from 'feature-state';
-import type { TSceneDescription, TScenePiece } from '@/modules/scene';
-import { createCameraPose, sampleCameraTrack, verticalFov, type TCameraPose, FilmCameraCache, type TFilmCamera } from '@/modules/camera';
-import { TrackRenderer, MARBLE_Z, type TRenderPiece, pickPiece, pieceScreenOutline, hitboxOutlines } from '@/modules/canvas';
-import { isPointInPolygon, isRoundDecor, marblePositionAt, pieceAngleAt, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, isFrameEffect, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, appliedColors, DEFAULT_THEME, defaultTitleColor, resolveElementLook, resolveTheme, wallKindOverride, draftGlows, draftMarble, draftPieceColors, draftSkinMarks, draftWall, previewScreenTitleLayout, titleOpacity, type TDraftColors, type TDraftMarble, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
-import { type TVec2, toDecorKey, toMadeInBlenderKey, WALL_KEY, type TProject } from '@/modules/project';
-import { shownDepth, type TResolvedPiece } from '@/modules/simulation';
+import { createCameraPose, sampleCameraTrack, type TCameraPose, FilmCameraCache, type TFilmCamera } from '@/modules/camera';
+import { AppLookScene, TrackRenderer, MARBLE_Z, pickPiece, pieceScreenOutline, hitboxOutlines } from '@/modules/canvas';
+import { isPointInPolygon, isRoundDecor, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, isFrameEffect, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, defaultTitleColor, previewScreenTitleLayout, titleOpacity, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
+import { type TVec2, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { shownDepth, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { imageToWall } from './image-to-wall';
 
 /**
- * Film Draft Preview: the run through the film's follow camera at the playhead, drawn in the app with the theme's
- * look approximated, for whenever Blender's preview is not there (browser, not installed, starting, failed).
- * Reuses the Track renderer's Camera view; the canvas is exactly the film frame.
+ * Film Draft Preview: the scene in the app's look, as Track's Camera view draws it, through the film's follow camera at
+ * the playhead, for wherever Blender's frames aren't there (browser, not installed, starting, not rendered yet). Film's
+ * own layers lie over it plainly: titles, Decor and wall Text. The canvas is exactly the film frame.
  */
 export class DraftPreviewCx {
-	/** Bumps after every draw, so the overlay of rails, titles and selection reprojects */
+	/** Bumps after every draw, so the overlay of titles, Decor and selection reprojects */
 	readonly $frame = createState(0);
 	private flakes: { key: string; flakes: TFlake[] } | null = null;
 	/** The project's camera is manual, so the draft follows the automatic camera */
 	readonly $isManualCamera = createState(false);
 
 	private renderer: TrackRenderer | null = null;
+	private look: AppLookScene | null = null;
 	private size = { width: 1, height: 1 };
 	private readonly cameras = new FilmCameraCache();
 	private pose: TCameraPose | null = null;
-	private wallTheme: string | null = null;
 	private readonly scratchPose = createCameraPose();
-	private look: TDraftLook | null = null;
-	private shown: TResolvedPiece[] = [];
+	private visible: { result: TSimulationResult | null; hidden: string[]; pieces: readonly TResolvedPiece[] } | null = null;
+	private shown: readonly TResolvedPiece[] = [];
 
 	constructor(readonly studio: StudioCx) {}
 
 	mount(container: HTMLElement, canvas: HTMLCanvasElement): () => void {
 		const renderer = new TrackRenderer(canvas);
 		this.renderer = renderer;
-		this.wallTheme = null;
+		this.look = new AppLookScene(renderer, container);
 		renderer.setCamera({ mode: 'camera', view: { center: { x: 0, y: 0 }, scale: 1000 } });
 		const observer = new ResizeObserver(() => {
 			const rect = container.getBoundingClientRect();
@@ -58,6 +57,7 @@ export class DraftPreviewCx {
 			for (const cleanup of cleanups) cleanup();
 			renderer.dispose();
 			this.renderer = null;
+			this.look = null;
 			this.pose = null;
 		};
 	}
@@ -77,62 +77,18 @@ export class DraftPreviewCx {
 		return this.pose != null ? imageToWall(this.pose, this.aspect(), u, v) : null;
 	}
 
-	/** CSS pixels per wall meter at the followed point, for line widths */
-	screenScale(): number {
-		if (this.pose == null) return 1000;
-		const halfFrame = Math.tan((verticalFov(this.pose.lens, this.aspect()) * Math.PI) / 360);
-		return this.size.height / 2 / (halfFrame * Math.max(this.pose.focus, 1e-3));
-	}
-
-	/** The theme and each piece's colors, worked out once per film and scene: every piece asks for them every frame */
-	private lookOf(film: TProject['film']): TDraftLook {
-		const description = this.cameras.base?.build.description;
-		if (this.look?.film !== film || this.look.description !== description) {
-			this.look = { film, description, theme: resolveTheme(film), scenes: new Map(description?.pieces.map((piece) => [piece.id, piece])), colors: new Map() };
-		}
-		return this.look;
-	}
-
-	/** Theme colors of a piece in the draft */
-	colorsOf(piece: TResolvedPiece): TDraftColors {
-		const film = this.studio.project?.film;
-		if (film == null) return draftPieceColors(DEFAULT_THEME, { type: piece.type, color: '#c8b89a', skin: null });
-		const { theme, scenes, colors } = this.lookOf(film);
-		let known = colors.get(piece.pieceId);
-		if (known == null) {
-			known = draftPieceColors(theme.base, scenes.get(piece.pieceId) ?? { type: piece.type, color: '#c8b89a', skin: null }, theme.glowColor != null ? { glowColor: theme.glowColor } : {}, theme.ownParts);
-			colors.set(piece.pieceId, known);
-		}
-		return known;
-	}
-
-	/**
-	 * A platform's skin marks on its front face in CSS pixels, each a quad with its color: the chrome caps, key, lens
-	 * or grille that tell a Studio skin apart
-	 */
-	skinMarks(piece: TResolvedPiece): { id: string; points: TVec2[]; color: string }[] {
-		const project = this.studio.project;
-		if (piece.type !== 'platform' || project == null) return [];
-		const { theme, scenes } = this.lookOf(project.film);
-		const marks = draftSkinMarks(theme.base, { type: piece.type, skin: scenes.get(piece.pieceId)?.skin ?? null, angle: piece.angle }, theme.ownParts);
-		if (!marks.length) return [];
-		const angle = pieceAngleAt(piece, this.studio.$playhead.get());
-		const [length, thickness, depth] = [piece.params['length'] ?? 0.06, piece.params['thickness'] ?? 0.008, shownDepth(piece)];
-		const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-		// A point on the front face, in shares of the bar's length and thickness from its center
-		const at = (x: number, y: number): TVec2 =>
-			this.toScreen({ x: piece.position.x + cos * x * length - sin * y * thickness, y: piece.position.y + sin * x * length + cos * y * thickness }, depth);
-		return marks.map((mark) => ({ id: `${mark.x0}:${mark.y0}`, color: mark.color, points: [at(mark.x0, mark.y0), at(mark.x1, mark.y0), at(mark.x1, mark.y1), at(mark.x0, mark.y1)] }));
-	}
-
-	/** Pieces in the draft: the run's pieces without the hidden ones */
-	pieces(): TResolvedPiece[] {
+	/** Pieces in the draft: the run's pieces without the hidden ones, the same array until the run or the eyes change */
+	pieces(): readonly TResolvedPiece[] {
+		const result = this.studio.simulation.$result.get();
 		const hidden = this.studio.$hidden.get();
-		return (this.studio.simulation.$result.get()?.pieces ?? []).filter((piece) => !hidden.includes(piece.pieceId));
+		if (this.visible?.result !== result || this.visible.hidden !== hidden) {
+			this.visible = { result, hidden, pieces: (result?.pieces ?? []).filter((piece) => !hidden.includes(piece.pieceId)) };
+		}
+		return this.visible.pieces;
 	}
 
 	/** The pieces the last draw found in the frame, for what the overlays draw over it: most of a run is out of it at any moment */
-	shownPieces(): TResolvedPiece[] {
+	shownPieces(): readonly TResolvedPiece[] {
 		return this.shown;
 	}
 
@@ -190,7 +146,7 @@ export class DraftPreviewCx {
 
 	/**
 	 * Decor at the playhead, each with the wall-to-screen matrix it is drawn through, so it stays flat on the wall as the
-	 * camera moves. A preview: Blender draws the real look.
+	 * camera moves. Drawn plainly: Blender draws the real look.
 	 */
 	decor(): TDraftDecor[] {
 		const project = this.studio.project;
@@ -203,8 +159,7 @@ export class DraftPreviewCx {
 			const extent = decorExtent(decor);
 			const matrix = this.wallMatrix(decor.position, decor.rotation, decor.scale, Math.hypot(extent.x, extent.y));
 			if (matrix == null) return [];
-			const asset = decorItem(decor.source) == null ? this.studio.library.$projectItems.get().find((item) => decor.source === `assets/${item.id}/asset.blend`) : undefined;
-			return [{ key: toDecorKey(decor.id), item: decorItem(decor.source), matrix, opacity, extent: { x: extent.x / decor.scale, y: extent.y / decor.scale }, previewUrl: asset?.previewUrl ?? null }];
+			return [{ key: toDecorKey(decor.id), item: decorItem(decor.source), matrix, opacity, extent: { x: extent.x / decor.scale, y: extent.y / decor.scale } }];
 		});
 	}
 
@@ -319,42 +274,6 @@ export class DraftPreviewCx {
 		return `matrix(${a} ${b} ${c} ${d} ${origin.x} ${origin.y})`;
 	}
 
-	/** Marbles at the playhead in the theme's look: their wall position, radius, body and rim colors, apart from the wall */
-	marbles(): TPlacedMarble[] {
-		const project = this.studio.project;
-		if (project == null) return [];
-		const { theme } = this.lookOf(project.film);
-		const result = this.studio.simulation.$result.get();
-		const hidden = this.studio.$hidden.get();
-		const playhead = this.studio.$playhead.get();
-		return project.marbles.flatMap((marble): TPlacedMarble[] => {
-			if (hidden.includes(marble.id)) return [];
-			const motion = result?.marbles.find((item) => item.marbleId === marble.id);
-			const position = marblePositionAt(motion, playhead, marble.start.position);
-			const look = resolveElementLook(project.film, 'marble', marble.skin);
-			const draft = draftMarble(theme.base, marble.labelColor, appliedColors(project.film), look);
-			// Draft isn't the film: a marble no skin dresses shows its color, so it reads as the same marble as in Track
-			const label = look.skin === 'marble:contrast' ? marble.labelColor : undefined;
-			return [
-				{
-					marbleId: marble.id,
-					radius: marble.radius,
-					position,
-					...draft,
-					...(label != null ? { body: label, rim: null } : {})
-				}
-			];
-		});
-	}
-
-	/** Whether the theme's pieces glow, for the overlay's soft halo */
-	glows(): boolean {
-		const project = this.studio.project;
-		if (project == null) return false;
-		const { theme } = this.lookOf(project.film);
-		return draftGlows(theme.parts.platform.skin === 'platform:neon' ? 'neon' : theme.base);
-	}
-
 	/**
 	 * Selection outline of a piece in CSS pixels: rails and tunnels by their outline, solid pieces by everything the
 	 * camera sees of them from the wall to their front, a few pixels out like the Track canvas
@@ -398,27 +317,13 @@ export class DraftPreviewCx {
 	private draw(): void {
 		const renderer = this.renderer;
 		const project = this.studio.project;
-		if (renderer == null || project == null) return;
+		if (renderer == null || this.look == null || project == null) return;
 		const track = this.filmCamera()?.track ?? null;
-		const { theme } = this.lookOf(project.film);
-		const overrides = appliedColors(project.film);
-		const wallKind = wallKindOverride(project.film);
-		const wallKey = `${theme.base} ${overrides.wallColor ?? ''} ${wallKind ?? ''}`;
-		if (this.wallTheme !== wallKey) {
-			renderer.setWallLook(draftWall(theme.base, overrides, wallKind));
-			this.wallTheme = wallKey;
-		}
 		const playhead = this.studio.$playhead.get();
 		this.pose = track != null ? sampleCameraTrack(track, playhead, this.scratchPose) : null;
-		renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 		renderer.setFilm(this.pose != null ? { pose: this.pose, aspect: this.aspect(), frame: { x: 0, y: 0, ...this.size } } : null);
-
 		const pieces = this.pieces();
-		const items: TRenderPiece[] = pieces.map((piece) => ({ piece, angle: pieceAngleAt(piece, playhead), colors: this.colorsOf(piece), pathZ: this.pathZ() }));
-		renderer.setPieces(items);
-		renderer.setMarbles(
-			this.marbles().map(({ marbleId, body, radius, position }) => ({ marbleId, color: body, radius, position, z: this.pathZ() }))
-		);
+		this.look.update({ project, result: this.studio.simulation.$result.get(), pieces, hidden: this.studio.$hidden.get(), playhead, pathZ: this.pathZ() });
 		renderer.render();
 		this.shown = this.pose != null ? pieces.filter((piece) => this.isInFrame(piece)) : pieces;
 		this.$frame.set((value) => value + 1);
@@ -427,14 +332,6 @@ export class DraftPreviewCx {
 
 /** CSS pixels past the frame's edge an overlay shape still draws, for its line widths and a soft edge */
 const FRAME_MARGIN = 40;
-
-interface TDraftLook {
-	film: TProject['film'];
-	description: TSceneDescription | undefined;
-	theme: ReturnType<typeof resolveTheme>;
-	scenes: Map<string, TScenePiece>;
-	colors: Map<string, TDraftColors>;
-}
 
 const wallReaches = new WeakMap<TResolvedPiece, { minX: number; maxX: number; minY: number; maxY: number }>();
 
@@ -459,8 +356,6 @@ function wallReach(piece: TResolvedPiece): { minX: number; maxX: number; minY: n
 	return reach;
 }
 
-type TPlacedMarble = TDraftMarble & { marbleId: string; radius: number; position: TVec2 };
-
 export type TDraftEffect = { kind: 'snowfall'; key: string; opacity: number; flakes: readonly TFlake[]; color: string; size: number; speed: number };
 
 export interface TDraftDecor {
@@ -472,8 +367,6 @@ export interface TDraftDecor {
 	opacity: number;
 	/** Half width and height in the item's own meters */
 	extent: { x: number; y: number };
-	/** An asset's still */
-	previewUrl: string | null;
 }
 
 export interface TDraftTitle {

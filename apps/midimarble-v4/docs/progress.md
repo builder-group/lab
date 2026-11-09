@@ -64,7 +64,7 @@ Each line names the commit it ran on; later commits may have changed what it che
 - No Problem for a missing asset: only Blender knows, and only while open.
 - The 204 s, 776 piece performance song was built on capsules and doesn't open under `marble-project@6`; it needs building again before its numbers mean anything.
 - Switching Track and Film rebuilds the Draft Preview or the wall each time, 50 to 80 ms in the bundle.
-- Flat Light reads paler than Fast on the Christmas look; Draft Preview draws no lights, shadows or metal. Cat's-Eye reads weakly on a platform of its hue.
+- Flat Light reads paler than Fast on the Christmas look. The Draft Preview is the app's look, so a film's theme shows only once Blender's frames are rendered. Cat's-Eye reads weakly on a platform of its hue.
 
 ## Next steps
 
