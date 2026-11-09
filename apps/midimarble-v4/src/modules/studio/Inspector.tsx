@@ -5,7 +5,7 @@ import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, Scru
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
-import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
+import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR } from '@/modules/music';
 import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, marbleSong, shownSongs, tiedToSong, tieLabel, tieOf } from '@/modules/project';
@@ -588,8 +588,9 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 		<>
 			<InspectorHeader icon={<Globe size={16} strokeWidth={1.7} />} title="Scene" subtitle={formatTime(project.length)} />
 			{isFilm ? (
-				<Panel id="scene.film" title="Film" accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers. Packs… exports a look as a Pack. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}>
+				<Panel id="scene.film" title="Film" accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers. Packs… exports a look as a Pack. Background is the room around the wall: it never shows, but it tints the fill light and reflections. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}>
 					<ThemeRow cx={cx} project={project} />
+					<ThemeBackground cx={cx} project={project} />
 					<FormatField cx={cx} project={project} />
 				</Panel>
 			) : (

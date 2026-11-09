@@ -121,7 +121,8 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 		isCurrent: tile.isCurrent,
 		title: tile.kind == null ? "Back to the theme's wall, with its colors" : tile.kind === 'none' ? 'The plain Pegboard wall in the color Track gives it' : `A ${tile.label} wall`,
 		onApply: () => {
-			const commands = wallCommands(project, tile.kind == null ? { kind: null, color: null, backgroundColor: null } : { kind: tile.kind });
+			// The Background is the Scene's, under its Theme, so the wall's own tile leaves it be
+			const commands = wallCommands(project, tile.kind == null ? { kind: null, color: null } : { kind: tile.kind });
 			if (commands.length > 0) cx.execute(commands);
 		}
 	}));

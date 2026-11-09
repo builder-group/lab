@@ -104,7 +104,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Back to the theme | the picker's first tile, **Theme: Gold Plate** | Clear Skin, Reset to Theme | |
 | The inspector's sections, in this order | **Position**, **Shape**, **Appearance** (the **Skin** row and its properties), then the rest such as **Physics** and **Plays** | Look | Figma's sections |
 | Choosing a skin or theme | a floating **picker**, the same panel as Insert | tile grid in the inspector, drawer | Figma's pickers |
-| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) and, in the **Surroundings** sub-panel, the **Background** (the room around the wall, never seen, tinting the fill light and reflections) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
+| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
+| The room around the wall | **Background**, under the Scene's **Theme** in Film: never seen, it tints the fill light and reflections; **From Brass** until changed. The project keeps it with the Wall's values | Surroundings, World color, Environment | Blender's World color |
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |

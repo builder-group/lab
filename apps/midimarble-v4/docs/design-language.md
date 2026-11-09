@@ -80,8 +80,8 @@ The inspector follows Figma UI3's properties panel: a header with an icon tile, 
 - **Marble:** Sound once it has notes that play; in Track Timing (Release, with Song in the Song Tie sub-panel) and Position (X, Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Starts At, tempo and meter when known, then Backing with its Sound
 - **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead as a row with the status mark and Fix, like Xcode's issue navigator. Fix adds a Wide shot over the problem and keeps it only when that clears it; otherwise it takes it back and says the track needs a look. In Film the Camera row in Layers and its timeline header carry the same mark
-- **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin, its one color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
-- **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
+- **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin and its one color in Film. **Light:** Color, Strength, Side and Height
+- **Scene** (nothing selected): the Theme row, Background (the room around the wall, a look of the whole film) and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
 ## Canvas
 
