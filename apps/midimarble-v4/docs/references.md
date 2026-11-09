@@ -153,7 +153,7 @@ At Gravity 0.25 no Width plays the reference's 0.21 to 0.25 s notes within 40°;
 
 **Film endings.** The tail after the last note is 0.4 s (`SONG_TAIL`), the longest that keeps the last marble in the final frame on the song fixtures; with Bowls catching it, 0.6 to 1.5 s.
 
-**Flat Light against Fast.** The wall's median color stays within 12 per 8-bit channel per theme, at most 7 on the built-in walls (`check_flat_colors.py`), at about 16 ms per 360 × 640 frame. A changed light or background isn't modeled in Flat Light, only the wall. Bloom is cheap at quality Low, runs only while `bloom > 0`, and Flat Light skips it.
+**Flat Light against Fast.** The wall's median color stays within 12 per 8-bit channel per theme, at most 5 on the built-in walls and 7 on a changed one (`check_flat_colors.py` in `blender:check`), at about 16 ms per 360 × 640 frame. A changed light or background isn't modeled in Flat Light, only the wall. Bloom is cheap at quality Low, runs only while `bloom > 0`, and Flat Light skips it.
 
 ### One marble, placed in Next's order
 

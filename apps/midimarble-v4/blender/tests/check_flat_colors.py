@@ -3,7 +3,7 @@ close to the Fast frame's in every built-in theme and in project themes with a c
 two points of the film whatever the camera does. The Draft export renders with these settings; Live Preview's Eevee
 frame is the Fast one.
 
-Expects the package `blender:preview` writes (`tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30`).
+Part of `blender:check`. Expects the package `blender:check` and `blender:preview` write (`tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30`).
 
 Run: Blender --background --factory-startup --python-exit-code 1 --python blender/tests/check_flat_colors.py
 """
@@ -37,6 +37,8 @@ CASES = (
     ('Pegboard with a blue wall', 'pegboard', {'wallColor': '#2f6f8f'}),
     ('Neon with a slate wall', 'neon', {'wallColor': '#405070'}),
 )
+# A project's changes on top of its theme in the scene description
+LOOK_FIELDS = ('themeOverrides', 'themeParts', 'wallKind', 'keyLight', 'lights')
 
 
 def median_color(scene, settings, path):
@@ -53,7 +55,10 @@ def main():
     description = PACKAGE / '.cache' / 'scene.json'
     if not description.is_file():
         raise SystemExit('Run `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30` first')
-    base = json.loads(description.read_text())
+    # The fixture's own look (Jingle Bells wears Christmas: a pale wall and a pooled key light) stays out, so each case
+    # shows its theme as a new project wears it, with only the case's Wall color on top
+    base = {key: value for key, value in json.loads(description.read_text()).items() if key not in LOOK_FIELDS}
+    base.update(decor=[], wallTexts=[])
     bpy.ops.wm.read_homefile(use_empty=True)
     worker = Worker(PACKAGE)
     failures, lines = [], []

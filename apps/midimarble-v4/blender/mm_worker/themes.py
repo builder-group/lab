@@ -26,8 +26,9 @@ THEMES = {
         'view': 'Standard',
         'look': 'None',
         'exposure': 0.0,
-        # Flat Light's shadows fall down and a little to the left, as the sun's do
-        'flat': {'exposure': 0.0, 'sheen': 0.0, 'wallSheen': 0.0, 'light': (0.3, 0.45, 0.84)},
+        # Flat Light's shadows fall down and a little to the left, as the sun's do. The pale world the wall reflects lifts a
+        # dark project wall's channels in Fast, which the wall sheen makes up for
+        'flat': {'exposure': 0.0, 'sheen': 0.0, 'wallSheen': 0.012, 'light': (0.3, 0.45, 0.84)},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
