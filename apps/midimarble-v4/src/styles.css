@@ -3086,7 +3086,7 @@ button.mm-lcd-length:hover {
 }
 
 /* A split button like macOS's pull-down with an action and Figma's: one rounded shape, the accept and its ▾ segment
-   joined by a hairline, the ▾ in the accept's own color a step darker, so it reads as more of the same button */
+   joined by a hairline, both halves in the same color, each darkening on its own under the pointer */
 .mm-bar-split {
 	--split-fill: var(--accent);
 	--split-ink: var(--on-accent);
@@ -3161,25 +3161,25 @@ button.mm-lcd-length:hover {
 	height: 26px;
 }
 
-/* The ▾ segment: the accept's fill a step darker behind a hairline of its ink, darker again on hover and while its menu
-   is open, as a pressed segment stays */
+/* The ▾ segment: the accept's fill behind a hairline of its ink, darker on hover and while its menu is open, as a
+   pressed segment stays */
 .mm-bar-chevron {
 	flex: none;
 	justify-content: center;
 	width: 22px;
 	border-radius: 0 7px 7px 0;
-	background: color-mix(in srgb, var(--split-fill) 90%, black);
-	box-shadow: inset 1px 0 0 color-mix(in srgb, var(--split-ink) 22%, transparent);
+	background: var(--split-fill);
+	box-shadow: inset 1px 0 0 color-mix(in srgb, var(--split-ink) 28%, transparent);
 	color: var(--split-ink);
 }
 
 .mm-bar-chevron:hover {
-	background: color-mix(in srgb, var(--split-fill) 84%, black);
+	background: color-mix(in srgb, var(--split-fill) 93%, black);
 }
 
 .mm-bar-chevron:active,
 .mm-bar-chevron[data-open='true'] {
-	background: color-mix(in srgb, var(--split-fill) 78%, black);
+	background: color-mix(in srgb, var(--split-fill) 86%, black);
 }
 
 /* A Problem's accept is outlined in red: its ▾ continues the outline, with the hairline between them in the same red */
