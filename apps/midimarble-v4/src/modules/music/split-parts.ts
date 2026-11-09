@@ -19,7 +19,6 @@ const SSplitPart = z.object({
 });
 const SSplitResult = z.object({ sourceSha256: z.string(), modelSha256: z.string(), duration: z.number(), seconds: z.number(), parts: z.array(SSplitPart) });
 
-export type TSplitNote = z.infer<typeof SSplitNote>;
 export type TSplitPart = z.infer<typeof SSplitPart>;
 export type TSplitResult = z.infer<typeof SSplitResult>;
 
