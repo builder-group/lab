@@ -2,7 +2,7 @@
 	"$schema": "marble-project@6",
 	"id": "first-notes",
 	"title": "First Notes",
-	"revision": 0,
+	"revision": 1,
 	"format": {
 		"width": 9,
 		"height": 16
@@ -12,10 +12,14 @@
 	"songs": [
 		{
 			"id": "song-mw8vi58q2h15vhip",
+			"name": "jingle-bells.mid",
 			"kind": "midi",
 			"path": "audio/jingle-bells.mid",
-			"name": "jingle-bells.mid",
 			"start": 0.5,
+			"tempo": {
+				"bpm": 120,
+				"beatsPerBar": 4
+			},
 			"backing": [
 				{
 					"id": "hit-mw8vi58qlye0w20k",
@@ -122,11 +126,7 @@
 					"velocity": 0.6929,
 					"duration": 0.475
 				}
-			],
-			"tempo": {
-				"bpm": 120,
-				"beatsPerBar": 4
-			}
+			]
 		}
 	],
 	"marbles": [
@@ -241,7 +241,7 @@
 	},
 	"film": {
 		"theme": {
-			"base": "studio"
+			"base": "pegboard"
 		},
 		"wall": {},
 		"lights": {

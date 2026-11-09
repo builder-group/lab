@@ -2,7 +2,7 @@
 	"$schema": "marble-project@6",
 	"id": "zigzag",
 	"title": "Zigzag",
-	"revision": 0,
+	"revision": 1,
 	"format": {
 		"width": 9,
 		"height": 16
@@ -691,7 +691,7 @@
 	},
 	"film": {
 		"theme": {
-			"base": "studio"
+			"base": "pegboard"
 		},
 		"wall": {},
 		"lights": {

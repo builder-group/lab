@@ -22,6 +22,17 @@ describe('examples', () => {
 		expect(examples.map((item) => item.title)).toEqual(['First Notes', 'Zigzag', 'A Rest', 'Two Marbles', 'From a Recording', 'Christmas']);
 	});
 
+	it('should open the playgrounds on Pegboard, as a new project, and Two Marbles on Studio, the example that teaches the look', async () => {
+		const bases: Record<string, string> = {};
+		for (const item of examples) {
+			const [isLoadedOk, loadedErr, loaded] = await loadExample(item);
+			if (!isLoadedOk) throw loadedErr;
+			bases[item.id] = loaded.project.film.theme.base;
+		}
+		expect(bases).toEqual({ 'first-notes': 'pegboard', zigzag: 'pegboard', rest: 'pegboard', 'two-marbles': 'studio', recording: 'pegboard', christmas: 'studio' });
+		expect(example('two-marbles').detail).toContain('Theme');
+	});
+
 	// Christmas is a whole song, so its run is checked in examples.e2e.test.ts
 	it.each(['zigzag', 'rest', 'two-marbles'])('%s should open built, every note on time, with no Problems or tips', async (id) => {
 		const [isLoadedOk, loadedErr, loaded] = await loadExample(example(id));
