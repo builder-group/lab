@@ -10,13 +10,16 @@ const songFiles = import.meta.glob<string>(['../../../examples/*.mid', '../../..
 	import: 'default'
 });
 
-/** The examples in the order they teach the app: small playgrounds that each show one thing, then one finished film */
+/**
+ * The examples in the order they teach the app, each a finished project to play and pull apart like Logic's demo songs:
+ * small playgrounds that each show one thing, then one finished film
+ */
 export const examples: TExample[] = [
-	{ id: 'first-notes', title: 'First Notes', detail: 'Nothing built yet: press Next (N) or Build Entire Track (⇧N)' },
+	{ id: 'first-notes', title: 'First Notes', detail: 'The first line of Jingle Bells, built: select a note to see what the bar offers there' },
 	{ id: 'zigzag', title: 'Zigzag', detail: 'Select the Zigzag to change its Width, or Flatten it' },
 	{ id: 'rest', title: 'A Rest', detail: 'A Curved Rail carries the marble through a rest' },
 	{ id: 'two-marbles', title: 'Two Marbles', detail: 'Melody and Bass, a marble each, in Studio: the Theme row in Film swaps the look' },
-	{ id: 'recording', title: 'From a Recording', detail: 'Add the suggested notes, or tap along with T, then build' },
+	{ id: 'recording', title: 'From a Recording', detail: 'A recording with its suggested notes, built: tap along with T to add your own' },
 	{ id: 'christmas', title: 'Christmas', detail: 'Jingle Bells, built and dressed for the film' }
 ].filter((example) => projects[projectPath(example.id)] != null);
 

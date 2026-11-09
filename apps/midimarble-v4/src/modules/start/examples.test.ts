@@ -33,8 +33,9 @@ describe('examples', () => {
 		expect(example('two-marbles').detail).toContain('Theme');
 	});
 
-	// Christmas is a whole song, so its run is checked in examples.e2e.test.ts
-	it.each(['zigzag', 'rest', 'two-marbles'])('%s should open built, every note on time, with no Problems or tips', async (id) => {
+	// Every example is a finished project to play and pull apart. Christmas is a whole song, so its run is checked in
+	// examples.e2e.test.ts
+	it.each(['first-notes', 'zigzag', 'rest', 'two-marbles', 'recording'])('%s should open built, every note on time, with no Problems or tips', async (id) => {
 		const [isLoadedOk, loadedErr, loaded] = await loadExample(example(id));
 		if (!isLoadedOk) throw loadedErr;
 		const result = simulator.simulate(loaded.project);
@@ -44,25 +45,20 @@ describe('examples', () => {
 		expect(checkRun(loaded.project, result, NO_BLENDER_OBJECTS).issues).toEqual([]);
 	});
 
-	it('should open First Notes with its song and nothing built, every note still open', async () => {
+	it('should open First Notes on the first line of Jingle Bells, its 11 notes from the song', async () => {
 		const [isLoadedOk, loadedErr, loaded] = await loadExample(example('first-notes'));
 		if (!isLoadedOk) throw loadedErr;
-		const result = simulator.simulate(loaded.project);
-		const preflight = checkRun(loaded.project, result, NO_BLENDER_OBJECTS);
 
-		expect(loaded.project.track.pieces).toEqual([]);
-		expect(result.hits.every((hit) => hit.status === 'open')).toBe(true);
-		// The open notes are what the bar offers to build, the one issue a song with nothing built has
-		expect(preflight.issues.map((issue) => issue.kind)).toEqual(['open']);
+		expect(loaded.project.songs.map((song) => song.kind)).toEqual(['midi']);
+		expect(loaded.project.marbles.map((marble) => marble.hits.length)).toEqual([11]);
 	});
 
-	it('should open From a Recording with its recording and a marble, before any note', async () => {
+	it('should open From a Recording on its recording, with the 16 notes it suggests', async () => {
 		const [isLoadedOk, loadedErr, loaded] = await loadExample(example('recording'));
 		if (!isLoadedOk) throw loadedErr;
 
 		expect(loaded.project.songs.map((song) => song.kind)).toEqual(['audio']);
-		expect(loaded.project.marbles.map((marble) => marble.hits.length)).toEqual([0]);
-		expect(checkRun(loaded.project, simulator.simulate(loaded.project), NO_BLENDER_OBJECTS).issues).toEqual([]);
+		expect(loaded.project.marbles.map((marble) => marble.hits.length)).toEqual([16]);
 	});
 });
 

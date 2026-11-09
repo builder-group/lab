@@ -7,7 +7,7 @@
 		"width": 9,
 		"height": 16
 	},
-	"length": 6.9,
+	"length": 8,
 	"gravity": 0.25,
 	"songs": [
 		{
@@ -232,12 +232,705 @@
 					"duration": 1.9,
 					"songId": "song-mw8vi58q2h15vhip"
 				}
+			],
+			"handOvers": [
+				{
+					"step": 120,
+					"position": {
+						"x": 0,
+						"y": 0.29311877489089966
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0,
+						"y": -1.226243257522583
+					},
+					"rotation": [
+						0,
+						1
+					],
+					"spin": 0
+				},
+				{
+					"step": 240,
+					"position": {
+						"x": -0.0843452736735344,
+						"y": 0.24779748916625977
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.16928201913833618,
+						"y": -0.6984294652938843
+					},
+					"rotation": [
+						0.5006865859031677,
+						-0.8656286597251892
+					],
+					"spin": 10.46872329711914
+				},
+				{
+					"step": 360,
+					"position": {
+						"x": 0.0002573184610810131,
+						"y": 0.1139158234000206
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.17045141756534576,
+						"y": -0.8771612644195557
+					},
+					"rotation": [
+						0.9754024147987366,
+						0.2204316109418869
+					],
+					"spin": -5.073348522186279
+				},
+				{
+					"step": 600,
+					"position": {
+						"x": -0.17570698261260986,
+						"y": -0.038638271391391754
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.1931055337190628,
+						"y": -0.6632406711578369
+					},
+					"rotation": [
+						0.9777410626411438,
+						0.20981502532958984
+					],
+					"spin": 16.12302017211914
+				},
+				{
+					"step": 720,
+					"position": {
+						"x": -0.06340636312961578,
+						"y": -0.1457655131816864
+					},
+					"origin": {
+						"x": -0.029236532747745514,
+						"y": -0.04088163375854492
+					},
+					"velocity": {
+						"x": 0.16971328854560852,
+						"y": -0.9082615375518799
+					},
+					"rotation": [
+						-0.5486314296722412,
+						0.8360643982887268
+					],
+					"spin": -3.2615370750427246
+				},
+				{
+					"step": 840,
+					"position": {
+						"x": -0.1472264677286148,
+						"y": -0.19080258905887604
+					},
+					"origin": {
+						"x": -0.029236532747745514,
+						"y": -0.04088163375854492
+					},
+					"velocity": {
+						"x": -0.16883808374404907,
+						"y": -0.6979605555534363
+					},
+					"rotation": [
+						0.32674849033355713,
+						0.9451113343238831
+					],
+					"spin": 3.6533989906311035
+				},
+				{
+					"step": 1080,
+					"position": {
+						"x": 0.03356555104255676,
+						"y": -0.3343190550804138
+					},
+					"origin": {
+						"x": -0.029236532747745514,
+						"y": -0.04088163375854492
+					},
+					"velocity": {
+						"x": 0.19553592801094055,
+						"y": -0.6276918053627014
+					},
+					"rotation": [
+						0.5399312376976013,
+						0.8417090773582458
+					],
+					"spin": -16.338134765625
+				},
+				{
+					"step": 1200,
+					"position": {
+						"x": -0.0750148594379425,
+						"y": -0.4769190549850464
+					},
+					"origin": {
+						"x": 0.004438038915395737,
+						"y": -0.0888623595237732
+					},
+					"velocity": {
+						"x": -0.1484392136335373,
+						"y": -0.9878280758857727
+					},
+					"rotation": [
+						0.9969959855079651,
+						0.0774538666009903
+					],
+					"spin": -1.827034592628479
+				},
+				{
+					"step": 1320,
+					"position": {
+						"x": 0.009824059903621674,
+						"y": -0.5152279734611511
+					},
+					"origin": {
+						"x": 0.004438038915395737,
+						"y": -0.0888623595237732
+					},
+					"velocity": {
+						"x": 0.17071722447872162,
+						"y": -0.684347927570343
+					},
+					"rotation": [
+						0.3345620632171631,
+						0.9423738121986389
+					],
+					"spin": -4.607755661010742
+				},
+				{
+					"step": 1500,
+					"position": {
+						"x": -0.11737234145402908,
+						"y": -0.6417213678359985
+					},
+					"origin": {
+						"x": 0.004438038915395737,
+						"y": -0.0888623595237732
+					},
+					"velocity": {
+						"x": -0.1787915676832199,
+						"y": -0.5664992332458496
+					},
+					"rotation": [
+						-0.6662046313285828,
+						-0.7457689642906189
+					],
+					"spin": 13.409235000610352
+				},
+				{
+					"step": 1560,
+					"position": {
+						"x": -0.03673779219388962,
+						"y": -0.6603627800941467
+					},
+					"origin": {
+						"x": 0.004438038915395737,
+						"y": -0.0888623595237732
+					},
+					"velocity": {
+						"x": 0.3267253041267395,
+						"y": -0.37549617886543274
+					},
+					"rotation": [
+						0.8252943158149719,
+						-0.5647028684616089
+					],
+					"spin": -13.59907341003418
+				}
 			]
 		}
 	],
 	"track": {
-		"pieces": [],
-		"groups": []
+		"pieces": [
+			{
+				"id": "bar-hit-mw8vi58qe48laqcg",
+				"name": "Platform 1",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4394138361452044,
+					"entryDelay": 0
+				},
+				"angle": 0.1247270011452859,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qe48laqcg",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vi58qtcghkmu1",
+				"name": "Platform 2",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5314073864935445,
+					"entryDelay": 0
+				},
+				"angle": -0.38141374178437715,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qtcghkmu1",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vi58q7k3whpqb",
+				"name": "Platform 3",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.34760917572131916,
+					"entryDelay": 0
+				},
+				"angle": 0.3233,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q7k3whpqb",
+					"contactAt": 0.05
+				}
+			},
+			{
+				"id": "curve-1-1",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.363
+				},
+				"path": {
+					"points": [
+						{
+							"x": 0.030885869829795926,
+							"y": 0.02162651887898695
+						},
+						{
+							"x": 0.02607598214060205,
+							"y": 0.012859251321911874
+						},
+						{
+							"x": 0.018852342520004492,
+							"y": 0.00594412076408918
+						},
+						{
+							"x": 0.009883615104677607,
+							"y": 0.001521233861899167
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": -0.06961253344247878,
+							"y": 0
+						}
+					]
+				},
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q7k3whpqb"
+				},
+				"angle": 0.03490658503988659,
+				"name": "Rail 1"
+			},
+			{
+				"id": "bar-hit-mw8vi58qjknd4bao",
+				"name": "Platform 4",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5168336462252533,
+					"entryDelay": 0
+				},
+				"angle": -0.4472563437910803,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qjknd4bao",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vi58qa2lt8m4c",
+				"name": "Platform 5",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5900322668389204,
+					"entryDelay": 0
+				},
+				"angle": 0.25393575824216985,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qa2lt8m4c",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vi58q564ni2ba",
+				"name": "Platform 6",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4401842760344328,
+					"entryDelay": 0
+				},
+				"angle": -0.3717,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q564ni2ba",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "curve-1-1-2",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.363
+				},
+				"path": {
+					"points": [
+						{
+							"x": -0.030885869829795926,
+							"y": 0.02162651887898695
+						},
+						{
+							"x": -0.02607598214060205,
+							"y": 0.012859251321911874
+						},
+						{
+							"x": -0.018852342520004492,
+							"y": 0.00594412076408918
+						},
+						{
+							"x": -0.009883615104677607,
+							"y": 0.001521233861899167
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": 0.07391580699261145,
+							"y": 0
+						}
+					]
+				},
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q564ni2ba"
+				},
+				"angle": -0.03490658503988659,
+				"name": "Rail 2"
+			},
+			{
+				"id": "bar-hit-mw8vi58qzonxygfp",
+				"name": "Platform 7",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.41745757422533963,
+					"entryDelay": 0
+				},
+				"angle": 0.4962080875787519,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qzonxygfp",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vi58qq425xlvg",
+				"name": "Platform 8",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.557606434762586,
+					"entryDelay": 0
+				},
+				"angle": -0.2142253303008,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qq425xlvg",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vi58q7xmv7x0h",
+				"name": "Platform 9",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.44904531758048505,
+					"entryDelay": 0
+				},
+				"angle": 0.3779,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q7xmv7x0h",
+					"contactAt": 0.05
+				}
+			},
+			{
+				"id": "curve-1-1-3",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.363
+				},
+				"path": {
+					"points": [
+						{
+							"x": 0.030885869829795926,
+							"y": 0.02162651887898695
+						},
+						{
+							"x": 0.02607598214060205,
+							"y": 0.012859251321911874
+						},
+						{
+							"x": 0.018852342520004492,
+							"y": 0.00594412076408918
+						},
+						{
+							"x": 0.009883615104677607,
+							"y": 0.001521233861899167
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": -0.030018286328964652,
+							"y": 0
+						}
+					]
+				},
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q7xmv7x0h"
+				},
+				"angle": 0.03490658503988659,
+				"name": "Rail 3"
+			},
+			{
+				"id": "piece-mw8vi58q9k4jrtsy",
+				"name": "Platform 10",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.7,
+					"entryDelay": 0
+				},
+				"angle": -0.6981317007977318,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58q9k4jrtsy",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8vi58qjejse2w5",
+				"name": "Platform 11",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.65,
+					"entryDelay": 0
+				},
+				"angle": -0.3490658503988659,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qjejse2w5",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "bowl-marble-mw8vi58q6d575lzr",
+				"name": "Bowl 1",
+				"type": "bowl",
+				"params": {
+					"mirror": 0,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.2667
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vi58q6d575lzr",
+					"hitId": "hit-mw8vi58qjejse2w5"
+				}
+			}
+		],
+		"groups": [
+			{
+				"id": "group-hit-mw8vi58qe48laqcg",
+				"name": "Zigzag",
+				"marbleId": "marble-mw8vi58q6d575lzr",
+				"pieceIds": [
+					"bar-hit-mw8vi58qe48laqcg",
+					"bar-hit-mw8vi58qtcghkmu1",
+					"bar-hit-mw8vi58q7k3whpqb"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vi58qe48laqcg",
+						"hit-mw8vi58qtcghkmu1",
+						"hit-mw8vi58q7k3whpqb"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8vi58q7k3whpqb",
+				"name": "Curved Rail",
+				"marbleId": "marble-mw8vi58q6d575lzr",
+				"pieceIds": [
+					"curve-1-1"
+				],
+				"pattern": {
+					"kind": "longRail",
+					"hitIds": [
+						"hit-mw8vi58q7k3whpqb",
+						"hit-mw8vi58qjknd4bao"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8vi58qjknd4bao",
+				"name": "Zigzag 2",
+				"marbleId": "marble-mw8vi58q6d575lzr",
+				"pieceIds": [
+					"bar-hit-mw8vi58qjknd4bao",
+					"bar-hit-mw8vi58qa2lt8m4c",
+					"bar-hit-mw8vi58q564ni2ba"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vi58qjknd4bao",
+						"hit-mw8vi58qa2lt8m4c",
+						"hit-mw8vi58q564ni2ba"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8vi58q564ni2ba",
+				"name": "Curved Rail 2",
+				"marbleId": "marble-mw8vi58q6d575lzr",
+				"pieceIds": [
+					"curve-1-1-2"
+				],
+				"pattern": {
+					"kind": "longRail",
+					"hitIds": [
+						"hit-mw8vi58q564ni2ba",
+						"hit-mw8vi58qzonxygfp"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8vi58qzonxygfp",
+				"name": "Zigzag 3",
+				"marbleId": "marble-mw8vi58q6d575lzr",
+				"pieceIds": [
+					"bar-hit-mw8vi58qzonxygfp",
+					"bar-hit-mw8vi58qq425xlvg",
+					"bar-hit-mw8vi58q7xmv7x0h"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vi58qzonxygfp",
+						"hit-mw8vi58qq425xlvg",
+						"hit-mw8vi58q7xmv7x0h"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8vi58q7xmv7x0h",
+				"name": "Curved Rail 3",
+				"marbleId": "marble-mw8vi58q6d575lzr",
+				"pieceIds": [
+					"curve-1-1-3"
+				],
+				"pattern": {
+					"kind": "longRail",
+					"hitIds": [
+						"hit-mw8vi58q7xmv7x0h",
+						"hit-mw8vi58q9k4jrtsy"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			}
+		]
 	},
 	"film": {
 		"theme": {
