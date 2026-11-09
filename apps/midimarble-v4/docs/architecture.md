@@ -307,6 +307,7 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 - `pnpm start:dev`: the desktop app (`tauri dev`, UI dev server on port 1436); the first build takes minutes
 - `pnpm ui:start:dev`: the UI alone in a browser, with a mocked host and no Blender
 - `pnpm exec tauri build --debug --bundles app`: a bundled debug build for native checks
+- `pnpm exec tauri build --config src-tauri/tauri.prod.conf.json --bundles app`: the release app, named MidiMarble with its own app ID (`group.builder.midimarble-v4`), so its settings and recent projects stay apart from the dev builds; it lands in `target/release/bundle/macos/`. Layers' foot reads the version from `package.json` and the commit, as "0.0.1 (d11a27aa)"
 
 **Checks,** from `apps/midimarble-v4`, one heavy one at a time:
 

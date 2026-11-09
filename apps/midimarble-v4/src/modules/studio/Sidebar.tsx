@@ -39,12 +39,16 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	);
 };
 
-/** Which build this is, quiet at Layers' foot like Blender's status line: the commit, and "dev" from a dev server. A click copies it */
+/**
+ * Which build this is, quiet at Layers' foot like Blender's status line: the version from package.json, "dev" from a
+ * dev server, and the commit, as "0.0.1 (d11a27aa)". A click copies it
+ */
 const BuildTag: React.FC<{ cx: StudioCx }> = (props) => {
 	const { cx } = props;
-	// Defined by Vite at build time; the unit tests run without it
+	// Defined by Vite at build time; the unit tests run without them
 	const commit = typeof __APP_COMMIT__ === 'string' ? __APP_COMMIT__ : 'unknown';
-	const build = `${commit}${import.meta.env.DEV ? ' dev' : ''}`;
+	const version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
+	const build = `${version}${import.meta.env.DEV ? ' dev' : ''} (${commit})`.trim();
 	return (
 		<button
 			className="mm-build-tag"
@@ -54,7 +58,7 @@ const BuildTag: React.FC<{ cx: StudioCx }> = (props) => {
 					() => cx.notify("The build couldn't be copied")
 				);
 			}}
-			title={`Version ${typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : ''} · ${build}. Click to copy`}
+			title={`MidiMarble ${build}. Click to copy`}
 			type="button"
 		>
 			{build}
