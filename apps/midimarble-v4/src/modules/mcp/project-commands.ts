@@ -133,15 +133,20 @@ export function commandProblem(command: { type: string }): string | null {
 }
 
 /**
- * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall and lights, and an
- * update only those of a skin or a marble's start, so nothing has to be read back first or guessed. `null` clears a field.
+ * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall, lights and
+ * theme, down to one part of a theme and one field of that part, and an update only those of a skin or a marble's start,
+ * so nothing has to be read back first or guessed. `null` clears a field.
  */
 function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCommand {
 	if (command.type === 'updateFilm') {
 		const { film } = project;
 		const patch = command.film as Record<string, unknown>;
 		const merged = { ...patch };
-		if (isObject(patch['theme'])) merged['theme'] = withoutNulls({ ...film.theme, ...patch['theme'] });
+		const theme = patch['theme'];
+		if (isObject(theme)) {
+			const parts = theme['parts'];
+			merged['theme'] = withoutNulls({ ...film.theme, ...theme, ...(isObject(parts) ? { parts: withNamedParts(film.theme.parts ?? {}, parts) } : {}) });
+		}
 		if (isObject(patch['camera'])) merged['camera'] = withoutNulls({ ...film.camera, ...patch['camera'] });
 		if (isObject(patch['wall'])) merged['wall'] = withoutNulls({ ...film.wall, ...patch['wall'] });
 		if (isObject(patch['lights'])) {
@@ -161,6 +166,16 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 		return isObject(start) && current != null ? ({ ...next, patch: { ...next.patch, start: withoutNulls({ ...current.start, ...start }) } } as TAgentCommand) : next;
 	}
 	return command;
+}
+
+/** A theme's parts with the ones `given` names changed field by field; the parts it doesn't name keep their skins */
+function withNamedParts(current: Record<string, unknown>, given: Record<string, unknown>): Record<string, unknown> {
+	const parts = { ...current };
+	for (const [element, part] of Object.entries(given)) {
+		const was = parts[element];
+		parts[element] = isObject(part) && isObject(was) ? { ...was, ...part } : part;
+	}
+	return parts;
 }
 
 function withCurrentSkin<GCommand extends { patch: object }>(command: GCommand, current: TSkin | undefined): GCommand {

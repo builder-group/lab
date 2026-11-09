@@ -508,6 +508,20 @@ describe('MCP tools', () => {
 			expect(cx.project?.film.lights.key).toEqual({ color: '#ffd08a', strength: 3 });
 		});
 
+		it("should change the theme's parts it names and keep the others", async () => {
+			// Prepare
+			const { cx } = studio();
+			await execute(cx, { type: 'applyTheme', theme: 'brass' }, { type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } });
+
+			// Act
+			const reply = await execute(cx, { type: 'updateFilm', film: { theme: { parts: { marble: { skin: 'marble:deep' } } } } });
+			await execute(cx, { type: 'updateFilm', film: { theme: { parts: { rail: null } } } });
+
+			// Assert
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.film.theme.parts).toEqual({ platform: { skin: 'platform:gift' }, marble: { skin: 'marble:deep', colorSource: 'marble' } });
+		});
+
 		it('should say what is wrong with the field that is wrong', async () => {
 			const { cx } = studio();
 			expect(textOf(await execute(cx, { type: 'updateFilm', film: { lights: { fill: {} } } }))).toContain('lights has key and added');
