@@ -240,6 +240,8 @@ The Theme row opens the Theme picker, and Background under it sets the room arou
 
 Marbles stay at least 3:1 in contrast from their wall and their pieces in every theme: the theme's default marble is pearl on a dark wall and the band's hue made deep on a light one, whichever contrasts more. Brass's marble is **Deep Glass**, the reference's deep blue hero in the marble's color.
 
+**Pegboard** is a clean toy render after [marblie](https://github.com/younghoonam/marblie): a pale warm pegboard with small soft peg holes, matte pastel pieces on pale birch pegs, and a bright even light whose soft shadows fall down and a little to the left. Its pieces wear the toy palette: one marble's pieces mix sky, orange and butter piece by piece, as Marblie's parts vary; with several marbles each marble's pieces wear the swatch nearest its color (sky, orange, butter, coral, mint, lilac), so the runs read apart. Its marble is a smooth toy ball in the marble's hue made deep, navy for blue, 3:1 from the wall and every swatch.
+
 The Jingle Bells example wears **Christmas** on Brass's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
 
 ### Packs
@@ -334,6 +336,6 @@ A project is a `.marble` package, a folder shown as one file. Every path inside 
 
 ## Color and notices
 
-**A marble has one color; on other layers a color is a label.** Clicking a layer's icon or dot opens the system color picker. It organizes the project like Blender's collection color tags: the icon, timeline row, note marks and run wear it, and in Track so do the marble and piece. A piece without one wears its marble's, or plain Pegboard wood. A marble's color is its film color too: a skin with Color Marble shows it on the marble and the pieces it plays. On any other layer a label shows in Film only on the skin None.
+**A marble has one color; on other layers a color is a label.** Clicking a layer's icon or dot opens the system color picker. It organizes the project like Blender's collection color tags: the icon, timeline row, note marks and run wear it, and in Track the marble wears it and its pieces the toy swatch it gives them (Themes and skins). A piece without a marble is plain Pegboard wood. A marble's color is its film color too: a skin with Color Marble shows it on the marble and the pieces it plays. On any other layer a label shows in Film only on the skin None.
 
 **Notices** sit at the bottom center of the canvas, above the transport and above the bar when it shows, in both workspaces (words.md, Patterns).

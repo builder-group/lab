@@ -548,14 +548,16 @@ def check_marble_contrast():
         lowest = []
         for color in label_colors:
             marble = skins.build_spec('marble', {'radius': RADIUS, 'color': color}, context)['root'].materials[0]
-            piece = {'type': 'platform', 'params': PLATFORM, 'angle': 0.2, 'position': {'x': 0, 'y': 0}, 'color': color}
-            surfaces = [material.diffuse_color for material in skins.build_spec('piece', piece, context)['parts'][0]['mesh'].materials]
+            # Pegboard paints a marble's pieces in any swatch of the toy palette; Neon in the marble's own hue
+            toys = themes.TOY_PALETTE if theme == 'pegboard' else (None,)
+            pieces = [{'type': 'platform', 'params': PLATFORM, 'angle': 0.2, 'position': {'x': 0, 'y': 0}, 'color': color, **({'toyColor': toy} if toy else {})} for toy in toys]
+            surfaces = [material.diffuse_color for piece in pieces for material in skins.build_spec('piece', piece, context)['parts'][0]['mesh'].materials]
             lowest.append(min(ratio(marble.diffuse_color, other) for other in [wall, *surfaces]))
         check(min(lowest) >= themes.MARBLE_CONTRAST,
               '%s: every marble is at least 3:1 apart from its wall and its platform (lowest %.1f:1)' % (theme, min(lowest)))
     check(themes.marble_look('pegboard', '#3478f6')['tone'] == 'deep' and themes.marble_look('neon', '#3478f6')['tone'] == 'pearl',
           'light walls get deep marbles, the dark Neon wall pearl ones')
-    check(themes.marble_look('pegboard', '#3478f6', {'wallColor': '#1a1a1a'})['tone'] == 'pearl', 'a dark project wall turns a Pegboard marble pearl')
+    check(themes.marble_look('pegboard', '#3478f6', {'wallColor': '#1a1a1a'})['tone'] == 'deep', 'a Pegboard marble stays deep on a dark project wall, its toy pieces pale')
     context = skins.skin_context('pegboard', RADIUS)
     plain = skins.skin_key('marble', {'radius': RADIUS, 'color': '#3478f6'}, context)
     themes.set_overrides({'wallColor': '#1a1a1a'})
@@ -563,7 +565,7 @@ def check_marble_contrast():
         dark = skins.skin_key('marble', {'radius': RADIUS, 'color': '#3478f6'}, context)
     finally:
         themes.set_overrides(None)
-    check(plain != dark, 'a Wall color that changes the marble tone rebuilds the marble skin')
+    check(plain != dark, 'a Wall color that changes the marble body rebuilds the marble skin')
 
 
 def bent_wire(wall_u, top, high_y, along, slope, low_u, low_y, bend, points=12):

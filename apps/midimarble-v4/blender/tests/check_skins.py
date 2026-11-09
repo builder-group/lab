@@ -145,7 +145,9 @@ def check_properties():
     check('MM · metal #3478f6' in names, 'Color: Marble tints a metal skin (%s)' % names)
     pegboard = skins.skin_context('pegboard', RADIUS)
     names = materials(skins.build_spec('piece', piece({'colorSource': 'skin'}), pegboard))
-    check('MM · wood' in names and not any(name.startswith('MM · flat') for name in names), 'Color: Skin shows Pegboard bare (%s)' % names)
+    check('MM · birch' in names and not any(name.startswith('MM · flat') for name in names), 'Color: Skin shows Pegboard bare (%s)' % names)
+    names = materials(skins.build_spec('piece', dict(piece(None), toyColor='#ff9943'), pegboard))
+    check('MM · flat #ff9943 r0.62 c0.0' in names, 'Pegboard paints a piece its toy palette color, matte (%s)' % names)
     names = materials(skins.build_spec('piece', piece(linked_skin('platform:device', variant='copper')), brass))
     check('MM · bar copper' in names, 'Variant picks a Device trim (%s)' % names)
     # On Hit

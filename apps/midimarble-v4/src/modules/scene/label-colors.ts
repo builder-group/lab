@@ -1,5 +1,5 @@
 import { type TPiece, type TProject, tieOf } from '@/modules/project';
-import { draftPieceColors, type TDraftColors } from './draft-look';
+import { draftPieceColors, toyColor, type TDraftColors } from './draft-look';
 import { startRailOf } from './stage-band';
 
 // One color per object: a piece draws in its marble's color, in Track and in Film on the skin None. A piece's own label
@@ -44,15 +44,16 @@ const trackColors = new Map<string, TDraftColors>();
 
 /**
  * A piece in Track, 2D and 3D, the way the Pegboard theme's Draft draws it whatever the project's theme: in its marble's
- * color, or plain wood without one. The same object for the same color, so memoized shapes stay put.
+ * toy palette color, or plain wood without a marble. The same object for the same colors, so memoized shapes stay put.
  */
 export function trackPieceColors(project: TProject | null | undefined, pieceId: string, type: string): TDraftColors {
 	const piece = project != null ? pieceOf(project, pieceId) : undefined;
 	const color = project != null && piece != null ? pieceMarbleColor(project, piece) : null;
-	const key = `${type}:${color ?? ''}`;
+	const toy = project != null && color != null ? toyColor(color, pieceId, project.marbles.length) : undefined;
+	const key = `${type}:${color ?? ''}:${toy ?? ''}`;
 	let colors = trackColors.get(key);
 	if (colors == null) {
-		colors = draftPieceColors('pegboard', { type, color: color ?? '#000000', skin: color != null ? null : { colorSource: 'skin' } });
+		colors = draftPieceColors('pegboard', { type, color: color ?? '#000000', ...(toy != null ? { toyColor: toy } : {}), skin: color != null ? null : { colorSource: 'skin' } });
 		trackColors.set(key, colors);
 	}
 	return colors;

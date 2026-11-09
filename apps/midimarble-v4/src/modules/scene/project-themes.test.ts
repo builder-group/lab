@@ -79,12 +79,12 @@ describe('theme commands', () => {
 	});
 
 	it("should recolor titles still in the old wall's title color", () => {
-		const project = withTheme('pegboard');
+		const project = withTheme('neon');
 		const title = { id: 'text-1', text: 'Hi', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'caption' as const };
 		const withTitle = { ...project, film: { ...project.film, titles: [title] } };
 		const onLight = apply(withTitle, packThemeCommands(withTitle, { id: 'theme-light', name: 'Light', base: 'brass', wall: { color: '#f7f5f0' } }, ORIGIN));
 		expect(onLight.film.titles.find((item) => item.id === 'text-1')?.color).toBe('#1f3a5f');
-		const back = apply(onLight, themeCommands(onLight, 'pegboard'));
+		const back = apply(onLight, themeCommands(onLight, 'neon'));
 		expect(back.film.titles.find((item) => item.id === 'text-1')?.color).toBe('#ffffff');
 	});
 });

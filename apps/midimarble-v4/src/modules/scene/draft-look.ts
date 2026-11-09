@@ -38,8 +38,50 @@ export function noteColor(pitch: number): string {
 	return NOTE_COLORS[index] ?? '#888888';
 }
 
+/**
+ * Pegboard's toy palette, display colors after Marblie's pastel toy parts: sky, orange and butter, the mix one marble's
+ * pieces wear, then coral, mint and lilac, so every marble color has a swatch of its own. `TOY_PALETTE` in themes.py.
+ */
+export const TOY_PALETTE: readonly string[] = ['#8ac6d6', '#ff9943', '#ffeead', '#f4978e', '#a8dcb6', '#bba7e0'];
+/** How many swatches from the start one marble's pieces mix */
+const TOY_MIX = 3;
+/** The hue in degrees each swatch stands for, matched to a marble's color */
+const TOY_HUES = [210, 28, 52, 350, 135, 275];
+/** Below this saturation a marble's color has no hue to match and takes butter */
+const TOY_GRAY = 0.1;
+
+/**
+ * The swatch of the toy palette a marble's pieces wear when there are several marbles: the one nearest its color's hue,
+ * so each marble's pieces stay its own (blue to sky, orange to orange, green to mint)
+ */
+export function toySwatch(labelColor: string): string {
+	const value = Number.parseInt(labelColor.replace('#', '').slice(0, 6), 16);
+	const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((channel) => channel / 255) as [number, number, number];
+	const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+	if (!Number.isFinite(value) || max === 0 || (max - min) / max < TOY_GRAY) return TOY_PALETTE[2] ?? '#ffeead';
+	const delta = max - min;
+	const sector = max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+	const hue = sector * 60;
+	const distance = (anchor: number): number => Math.min(Math.abs(hue - anchor), 360 - Math.abs(hue - anchor));
+	const nearest = TOY_HUES.reduce((best, anchor, index) => (distance(anchor) < distance(TOY_HUES[best] ?? 0) ? index : best), 0);
+	return TOY_PALETTE[nearest] ?? '#ffeead';
+}
+
+/**
+ * The color Pegboard and Wood skins paint a piece of a marble in. With one marble its pieces mix sky, orange and butter,
+ * picked by the piece's ID so a piece keeps its color, as Marblie's toy parts vary; with several, each marble's pieces
+ * wear its own swatch, so the runs read apart. The deep marble keeps 3:1 against every swatch.
+ */
+export function toyColor(labelColor: string, pieceId: string, marbleCount: number): string {
+	if (marbleCount > 1) return toySwatch(labelColor);
+	// FNV-1a: a stable, even spread over short IDs
+	let hash = 0x811c9dc5;
+	for (let index = 0; index < pieceId.length; index++) hash = Math.imul(hash ^ pieceId.charCodeAt(index), 0x01000193) >>> 0;
+	return TOY_PALETTE[hash % TOY_MIX] ?? '#8ac6d6';
+}
+
 /** The peg holes on a wall the Wall layer colors */
-const LABELED_WALL_HOLES = 'rgb(72 56 40 / 0.55)';
+const LABELED_WALL_HOLES = 'rgb(72 56 40 / 0.4)';
 
 export interface TWallLook {
 	color: string;
@@ -48,7 +90,7 @@ export interface TWallLook {
 	holeRadius?: number;
 }
 
-/** Track's wall in 2D, 3D and Camera, whatever the theme: calm birch from the app's tokens, or the Wall layer's Label Color */
+/** Track's wall in 2D, 3D and Camera, whatever the theme: Pegboard's pale board from the app's tokens, or the Wall layer's Label Color */
 export function trackWall(element: Element, labelColor: string | undefined): TWallLook {
 	const style = getComputedStyle(element);
 	return labelColor != null
@@ -59,18 +101,22 @@ export function trackWall(element: Element, labelColor: string | undefined): TWa
 const DRAFT_WALL_COLORS: Record<string, string> = { brass: '#888296', neon: '#141a2a' };
 
 /**
- * Birch hardboard with dark peg holes for Pegboard, matte lavender plaster for Brass, deep navy for Neon. A project
- * theme's Wall color replaces the base's, and Pegboard keeps its holes.
+ * A pale warm pegboard with small soft peg holes for Pegboard, matte lavender plaster for Brass, deep navy for Neon. A
+ * project theme's Wall color replaces the base's, and Pegboard keeps its holes.
  */
 export function draftWall(theme: string, overrides: Pick<TThemeColors, 'wallColor'> = {}, kind?: TWallKind): TWallLook {
-	const color = overrides.wallColor ?? DRAFT_WALL_COLORS[theme] ?? '#b3a38f';
+	const color = overrides.wallColor ?? DRAFT_WALL_COLORS[theme] ?? PEGBOARD_WALL;
 	// The Wall layer's Skin puts peg holes on any theme or takes them away; Grid draws flat here, its lines are Blender's
 	const hasHoles = kind != null ? kind === 'pegboard' : theme !== 'brass' && theme !== 'neon';
-	return hasHoles ? { color, holes: 'rgba(72, 56, 40, 0.75)', holeRadius: 0.1 } : { color, holes: null };
+	return hasHoles ? { color, holes: PEGBOARD_HOLES, holeRadius: 0.075 } : { color, holes: null };
 }
 
-/** Wood of pegs, hubs and rail posts in Pegboard */
-const WOOD = '#b98a5a';
+/** Pegboard's wall as the film renders it, `DRAFT_WALLS` in themes.py, and its peg holes' soft shade */
+const PEGBOARD_WALL = '#e4e0da';
+const PEGBOARD_HOLES = 'rgb(96 84 70 / 0.3)';
+
+/** Pale birch of pegs, hubs and rail posts in Pegboard, `WOOD_GRAIN` in themes.py */
+const WOOD = '#d1b895';
 /** What the skin None shows on a piece with no label color and no marble */
 export const PLAIN_PIECE_COLOR = WOOD;
 /** Chrome brackets, rails and hubs in Brass */
@@ -102,7 +148,7 @@ function accentOf(look: TSkinLook, piece: Pick<TScenePiece, 'color' | 'notePitch
  */
 export function draftPieceColors(
 	theme: string,
-	piece: Pick<TScenePiece, 'type' | 'color' | 'skin' | 'notePitch'>,
+	piece: Pick<TScenePiece, 'type' | 'color' | 'skin' | 'notePitch' | 'toyColor'>,
 	overrides: Pick<TThemeColors, 'glowColor'> = {},
 	parts?: TThemeParts
 ): TDraftColors {
@@ -116,8 +162,8 @@ export function draftPieceColors(
 	if (style === 'pegboard' || style === 'wood') {
 		// A Wood Bowl is chrome wires on wooden pegs and plays no note
 		if (piece.type === 'bowl') return { bar: accent ?? CHROME, nub: WOOD };
-		// Pieces take their marble's color; a lighter tint keeps the marble readable as it rolls over them
-		const body = accent == null ? WOOD : accent === piece.color ? tint(piece.color, PEGBOARD_TINT) : accent;
+		// A marble's pieces wear the toy palette, which its deep marble stays readable on
+		const body = accent == null ? WOOD : accent === piece.color ? (piece.toyColor ?? toySwatch(piece.color)) : accent;
 		return piece.type === 'tunnel' ? { bar: body, nub: shade(body, 0.75) } : { bar: body, nub: WOOD };
 	}
 	switch (piece.type) {
@@ -218,7 +264,7 @@ export const MARBLE_CONTRAST = 3;
 /**
  * A marble's look in a theme. The marble is the subject of the film, so it stands apart from its wall and its own
  * pieces in every theme: pearl white with its marble's hue on the rim on a dark wall (Neon), or its marble's hue made
- * deep on a light one (Pegboard's birch, Brass's lavender), whichever contrasts more with both. A project theme's
+ * deep on a light one (Pegboard's pale board, Brass's lavender), whichever contrasts more with both. A project theme's
  * Wall color can change the choice. The same rule as `marble_look` in themes.py.
  */
 export function draftMarble(theme: string, color: string, overrides: Pick<TThemeColors, 'wallColor'> = {}, skin?: TSkinLook): TDraftMarble {
@@ -272,14 +318,14 @@ function marbleLook(theme: string, color: string, overrides: Pick<TThemeColors, 
 }
 
 /**
- * Surfaces a marble must stand apart from in lightness, without Color by Note: Pegboard's tint of its color here and the
- * color itself on the film's platform, Neon's deep body in its hue. Brass has none: a glass marble reads by its color on
- * dark gold, as in the reference. `marble_surfaces` in themes.py.
+ * Surfaces a marble must stand apart from in lightness, without Color by Note: every swatch of Pegboard's toy palette,
+ * Neon's deep body in its hue. Brass has none: a glass marble reads by its color on dark gold, as in the reference.
+ * `marble_surfaces` in themes.py.
  */
 function marbleSurfaces(theme: string, color: string): string[] {
 	if (theme === 'brass') return [];
 	if (theme === 'neon') return [saturate(color, NEON_BODY_VALUE)];
-	return [tint(color, PEGBOARD_TINT), color];
+	return [...TOY_PALETTE];
 }
 
 /** `color` at full saturation, dark enough to reach `DEEP_LUMINANCE`, found by halving like `deep_color` in themes.py */
@@ -303,9 +349,9 @@ function deepColor(color: string, target = DEEP_LUMINANCE): string {
 const PEARL_WHITE = 0.8;
 /** Relative luminance of a deep marble, `DEEP_LUMINANCE` in themes.py */
 const DEEP_LUMINANCE = 0.05;
-/** A deep body on a lighter wall can be lighter too, so a warm wall shows its hue rather than a near-black ball */
-const DEEP_LUMINANCE_LIGHTEST = 0.09;
-/** Darker still where its own Pegboard platform is a dark marble color, `DEEP_LUMINANCE_DARKEST` in themes.py */
+/** A deep body on a lighter wall can be lighter too, so a pale wall shows its hue rather than a near-black ball, `DEEP_LUMINANCE_LIGHTEST` in themes.py */
+const DEEP_LUMINANCE_LIGHTEST = 0.07;
+/** Darker still where what it rolls over is dark, `DEEP_LUMINANCE_DARKEST` in themes.py */
 const DEEP_LUMINANCE_DARKEST = 0.03;
 /** Brightness of a Neon body in its hue */
 const NEON_BODY_VALUE = 0.62;
@@ -462,9 +508,6 @@ export function titleOpacity(time: number, range: { in?: number; out?: number })
 	if (Number.isFinite(end)) opacity = Math.min(opacity, (end - time) / fade);
 	return Math.max(0, Math.min(1, opacity));
 }
-
-/** Share of white mixed into Pegboard pieces in the marble's color */
-const PEGBOARD_TINT = 0.4;
 
 function tint(color: string, amount: number): string {
 	const value = Number.parseInt(color.replace('#', '').slice(0, 6), 16);

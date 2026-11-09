@@ -1,5 +1,5 @@
 import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
-import { PLAIN_PIECE_COLOR } from './draft-look';
+import { PLAIN_PIECE_COLOR, toyColor } from './draft-look';
 import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
 import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
@@ -112,6 +112,7 @@ export function buildSceneDescription(
 		const column = columns.get(item.pieceId);
 		const piece = own != null && column != null ? { ...own, skin: column } : own;
 		const marbleId = tieOf(piece)?.marbleId;
+		const marbleColor = project.marbles.find((marble) => marble.id === marbleId)?.labelColor;
 		let motionPath: string | null = null;
 		let sampleCount = 0;
 		if (item.motion != null && item.motion.length > 0) {
@@ -140,7 +141,8 @@ export function buildSceneDescription(
 			// The skin None wears its marble's color, or plain wood
 			color:
 				piece != null && resolveElementLook(project.film, skinElement(item.type), piece.skin).skin.endsWith(':none') ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR)
-				: (project.marbles.find((marble) => marble.id === marbleId)?.labelColor ?? DEFAULT_PIECE_COLOR),
+				: (marbleColor ?? DEFAULT_PIECE_COLOR),
+			...(marbleColor != null ? { toyColor: toyColor(marbleColor, item.pieceId, project.marbles.length) } : {}),
 			...notePitchOf(project, piece),
 			path: item.path?.map((point) => ({ x: point.x, y: point.y })) ?? null,
 			paths: item.paths?.map((wire) => wire.map((point) => ({ x: point.x, y: point.y }))) ?? null

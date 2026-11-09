@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveSkinLook } from './skin-catalog';
 import { verticalFov } from '@/modules/camera';
-import { contrastRatio, draftGlows, draftMarble, draftPieceColors, draftSkinMarks, draftWall, MARBLE_CONTRAST, marbleContrast, noteColor, previewScreenTitleLayout, screenTitleLayout, titleOpacity, TITLE_FADE } from './draft-look';
+import { contrastRatio, draftGlows, draftMarble, draftPieceColors, draftSkinMarks, draftWall, MARBLE_CONTRAST, marbleContrast, noteColor, previewScreenTitleLayout, screenTitleLayout, titleOpacity, TITLE_FADE, TOY_PALETTE, toyColor } from './draft-look';
 import { marbleColors } from '@/modules/project';
 import { imageToWall } from '@/modules/film/image-to-wall';
 
@@ -15,8 +15,9 @@ describe('draft look', () => {
 	it('should keep a default marble in its hue on a warm wall, not near-black, with the numbers the film has', () => {
 		// `check_marble_look.py` holds the same numbers
 		expect(draftMarble('brass', '#3478f6').body).toBe('#103782');
-		expect(draftMarble('brass', '#ff1a2e', { wallColor: '#ffefc8' }).body).toBe('#a9111f');
-		expect(draftMarble('pegboard', '#34c759').body).toBe('#0c6222');
+		// A light wall's deep marble stops at luminance 0.07, so Pegboard's stays 3:1 from a lit orange piece in the film too
+		expect(draftMarble('brass', '#ff1a2e', { wallColor: '#ffefc8' }).body).toBe('#960f1b');
+		expect(draftMarble('pegboard', '#34c759').body).toBe('#0a571e');
 		for (const color of ['#3478f6', '#ff1a2e', '#22ff66']) expect(marbleContrast('brass', color, { wallColor: '#ffefc8' })).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 	});
 
@@ -48,8 +49,9 @@ describe('draft look', () => {
 
 	it('should dress pieces per theme, skin and Color by Note', () => {
 		const platform = { type: 'platform', color: '#3478f6', skin: null, notePitch: 60 };
-		// A lighter tint of the marble's color, so the marble reads over its own platforms
-		expect(draftPieceColors('pegboard', platform).bar).toBe('#85aefa');
+		// The toy palette's swatch for the marble's color, which its deep marble reads over
+		expect(draftPieceColors('pegboard', platform).bar).toBe('#8ac6d6');
+		expect(draftPieceColors('pegboard', { ...platform, toyColor: '#ffeead' }).bar).toBe('#ffeead');
 		expect(draftPieceColors('pegboard', platform, {}, { platform: { colorSource: 'note' } }).bar).toBe(noteColor(60));
 		expect(draftPieceColors('brass', platform).bar).toBe(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:gold' } }).bar);
 		expect(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:copper' } }).bar).not.toBe(draftPieceColors('brass', platform).bar);
@@ -96,8 +98,8 @@ describe('draft look', () => {
 				expect(contrastRatio(marble.body, draftWall(theme).color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 				// Pegboard marbles sit on the bar; Neon's on its deep body inside the glowing edge; Brass's read by color on dark gold
 				if (theme === 'pegboard') expect(contrastRatio(marble.body, platform.bar)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
-				// The film paints Pegboard's platform in the marble color itself, not the Draft Preview's tint of it
-				if (theme === 'pegboard') expect(contrastRatio(marble.body, color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
+				// Pegboard paints a marble's pieces in any swatch of the toy palette
+				if (theme === 'pegboard') for (const swatch of TOY_PALETTE) expect(contrastRatio(marble.body, swatch)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 				expect(marbleContrast(theme, color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 			}
 		}
@@ -108,9 +110,17 @@ describe('draft look', () => {
 		expect(draftMarble('brass', '#3478f6').rim).toBeNull();
 	});
 
-	it("should turn a marble pearl on a dark project wall", () => {
-		// The review's copy of Pegboard with a blue wall: the blue marble went pearl-or-deep, whichever reads more
-		expect(draftMarble('pegboard', '#3478f6', { wallColor: '#1a1a1a' }).tone).toBe('pearl');
+	it('should keep a Pegboard marble deep on a dark project wall, as its pale toy pieces would hide a pearl one', () => {
+		// Pearl or deep, whichever reads more against the wall and the pieces: pale pieces outweigh a dark wall
+		expect(draftMarble('pegboard', '#3478f6', { wallColor: '#1a1a1a' }).tone).toBe('deep');
+	});
+
+	it("should paint one marble's pieces in a mix of sky, orange and butter, and several marbles' each in their own swatch", () => {
+		const mix = ['piece-1', 'piece-2', 'piece-3', 'piece-4', 'piece-5', 'piece-6'].map((id) => toyColor('#3478f6', id, 1));
+		expect(new Set(mix).size).toBe(3);
+		for (const color of mix) expect(TOY_PALETTE.slice(0, 3)).toContain(color);
+		expect(toyColor('#3478f6', 'piece-1', 1)).toBe(toyColor('#ff9f0a', 'piece-1', 1));
+		expect(['#3478f6', '#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#808080'].map((color) => toyColor(color, 'piece-1', 2))).toEqual(['#8ac6d6', '#ff9943', '#a8dcb6', '#bba7e0', '#f4978e', '#ffeead']);
 	});
 
 	it('should draw each Brass skin with its own shape cue in the Draft Preview', () => {

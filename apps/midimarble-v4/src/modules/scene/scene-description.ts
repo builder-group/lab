@@ -194,6 +194,11 @@ export interface TScenePiece {
 	 */
 	assetPath?: string | null;
 	color: string;
+	/**
+	 * The toy palette color Pegboard and Wood skins paint a marble's piece in (`toyColor` in draft-look.ts); absent for a
+	 * piece of no marble. Optional and additive.
+	 */
+	toyColor?: string;
 	/** MIDI pitch of the note a platform plays, for themes that color pieces by note; absent for other pieces */
 	notePitch?: number;
 }
