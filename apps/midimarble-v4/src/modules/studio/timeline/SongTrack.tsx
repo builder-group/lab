@@ -87,7 +87,8 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 			if (!trim.moved && Math.abs(deltaX) < TIME_DEAD_ZONE) return;
 			const value = draggedEdge(trim.edges, edge, deltaX / zoom);
 			setTrim({ ...trim, value, moved: true });
-			if (edge === 'start') onMove({ songId: song.id, delta: roundStored(trim.edges.start - value) });
+			const delta = edge === 'start' ? roundStored(trim.edges.start - value) : 0;
+			onMove({ songId: song.id, delta, trimmed: { ...trimmedSong(song, trim.edges, edge, value), start: song.start + delta } });
 		},
 		onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
 			event.stopPropagation();
@@ -304,6 +305,8 @@ interface TSongTrackProps {
 export interface TSongMove {
 	songId: string;
 	delta: number;
+	/** While an end is dragged, the song as it will land, moved and trimmed, which its part lanes draw */
+	trimmed?: TSong;
 }
 
 /** An end of a song's clip being dragged: the edge, where the drag began, the ends then and where the edge is now, in the file's seconds */

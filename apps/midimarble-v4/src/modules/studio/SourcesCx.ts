@@ -465,7 +465,8 @@ export class SourcesCx {
 		if (project == null || song == null) return false;
 		const asked = { start: trim.start !== undefined ? trim.start : (song.trimStart ?? null), end: trim.end !== undefined ? trim.end : (song.trimEnd ?? null) };
 		const commands = trimSongCommands(project, this.studio.simulation.$result.get(), songId, asked, this.$analysis.get()[songId]?.duration);
-		return commands.length > 0 && this.studio.execute(commands);
+		// Named for the trim, not for the hand-overs of a marble the start trim moves along
+		return commands.length > 0 && this.studio.execute(commands, { label: 'Trim Song' });
 	}
 
 	/**

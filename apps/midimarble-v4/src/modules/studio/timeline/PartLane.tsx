@@ -21,7 +21,9 @@ import { HEADER_WIDTH, PART_LANE_HEIGHT } from './timeline-layout';
  * right-click menu offers Give Part a Marble. Show Part Notes in the timeline's menu hides the ticks, leaving the waveforms.
  */
 export const PartLane: React.FC<TPartLaneProps> = (props) => {
-	const { cx, project, song, part, zoom, width, selection, timeAt } = props;
+	const { cx, project, song, preview, part, zoom, width, selection, timeAt } = props;
+	// While the song's end is dragged the lane follows it, as a clip's linked audio does; who plays a note stays the song's
+	const drawn = preview ?? song;
 	const peaks = useFeatureState(cx.sources.$partPeaks)[part.audio];
 	const isMuted = useFeatureState(cx.$mix).muted.includes(partMixId(song.id, part.id));
 	const isShowingNotes = useFeatureState(cx.$partNotes);
@@ -34,7 +36,7 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 	const noteHeight = part.kind === 'drums' ? DRUM_HEIGHT : NOTE_HEIGHT;
 	const isShownAt = (index: number): boolean => {
 		const note = part.notes[index];
-		return note != null && isPartNoteShown(song, note);
+		return note != null && isPartNoteShown(drawn, note);
 	};
 	const taken = takenCount(takenBy.filter((_marble, index) => isShownAt(index)));
 	const details = [partCountWords(part, part.notes.filter((_note, index) => isShownAt(index)).length), taken > 0 ? `${taken} on marbles` : null].filter(Boolean).join(' · ');
@@ -92,14 +94,15 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 			</div>
 			<TimeGutter />
 			<div className="mm-song-row relative flex-1 overflow-hidden border-b border-[var(--separator)]" style={{ minWidth: width }} aria-label={`${part.name} notes`} onContextMenu={openMenu} {...marquee}>
-				{peaks != null ? <Waveform analysis={peaks} offset={song.start} zoom={zoom} height={PART_LANE_HEIGHT - 1} isFaint part={{ from: song.trimStart ?? 0, to: song.trimEnd ?? Infinity }} /> : null}
+				{peaks != null ? <Waveform analysis={peaks} offset={drawn.start} zoom={zoom} height={PART_LANE_HEIGHT - 1} isFaint part={{ from: drawn.trimStart ?? 0, to: drawn.trimEnd ?? Infinity }} /> : null}
 				{(isShowingNotes ? part.notes : []).map((note, index) => {
 					// A part trims with its song, as a clip's linked audio does: the notes outside its trim come back with the edge
-					if (!isPartNoteShown(song, note)) return null;
+					if (!isShownAt(index)) return null;
 					const marble = takenBy[index];
 					// The splitter makes one strike of notes within 60 ms, so a time and pitch name one note
 					const key = keys[index] ?? '';
-					const time = partNoteTime(song, note);
+					const time = partNoteTime(drawn, note);
+					const end = drawn.trimEnd == null ? Infinity : drawn.start + drawn.trimEnd;
 					const isSelected = selected.has(key);
 					return (
 						<button
@@ -111,7 +114,7 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 							data-selected={isSelected}
 							style={{
 								left: time * zoom - (part.kind === 'drums' ? 1 : 0),
-								width: part.kind === 'drums' ? 2 : Math.max(3, Math.min(note.duration ?? 0.1, 4) * zoom),
+								width: part.kind === 'drums' ? 2 : Math.max(3, Math.min(note.duration ?? 0.1, 4, end - time) * zoom),
 								top: top(note.pitch),
 								height: noteHeight,
 								...(marble != null ? { ['--row-color' as string]: marble.labelColor } : {})
@@ -146,6 +149,8 @@ interface TPartLaneProps {
 	cx: StudioCx;
 	project: TProject;
 	song: TSong;
+	// The song as a dragged end will leave it, moved and trimmed
+	preview?: TSong | undefined;
 	part: TSongPart;
 	zoom: number;
 	width: number;

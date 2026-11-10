@@ -4,7 +4,7 @@ import { openContextMenu } from '@/components';
 import { unreachableStatus } from '@/modules/building';
 import { timingState, timingStatus, type TTimingStatus } from '@/modules/track';
 import { findMarbleConflicts, isHitAudible, MIN_HIT_GAP, type TMix } from '@/modules/music';
-import { playsOnlySong, type THit, type TMarble, toSongKey } from '@/modules/project';
+import { isHitOutsideSong, playsOnlySong, type THit, type TMarble, toSongKey } from '@/modules/project';
 import type { THitResult } from '@/modules/simulation';
 import { formatTime, noteName, toHitKey } from '@/modules/project';
 import { marbleMenu, noteMenu } from '../menus';
@@ -86,7 +86,11 @@ export const MarbleTrack: React.FC<TMarbleTrackProps> = (props) => {
 			/>
 			{marble.hits.map((hit, index) => {
 				const key = toHitKey(marble.id, hit.id);
-				const offset = (drag?.keys.includes(key) === true ? drag.delta : 0) + (move != null && hit.songId === move.songId ? move.delta : 0);
+				const isDragged = drag?.keys.includes(key) === true;
+				const offset = (isDragged ? drag.delta : 0) + (move != null && hit.songId === move.songId ? move.delta : 0);
+				// A note a trimmed start moved before 0 has no place on the timeline; one outside its song is silent, so dim
+				if (hit.time + offset < 0 && !isDragged) return null;
+				const isSilent = (hit.pitch != null && !isHitAudible(mix, marble.id, hit.songId)) || (cx.project != null && isHitOutsideSong(cx.project.songs, hit));
 				return (
 					<HitButton
 						key={hit.id}
@@ -97,7 +101,7 @@ export const MarbleTrack: React.FC<TMarbleTrackProps> = (props) => {
 						selection={selection}
 						status={statuses?.get(hit.id)}
 						isConflict={conflicts.has(hit.id)}
-						style={{ left: Math.max(0, hit.time + offset) * zoom, top: hitsTop + (ROW_HEIGHT - hitsTop) / 2, opacity: hit.pitch == null || isHitAudible(mix, marble.id, hit.songId) ? 1 : 0.4 }}
+						style={{ left: Math.max(0, hit.time + offset) * zoom, top: hitsTop + (ROW_HEIGHT - hitsTop) / 2, opacity: isSilent ? 0.4 : 1 }}
 						onDragStart={(event) => onDragStart(key, event, false)}
 					>
 						<span />
