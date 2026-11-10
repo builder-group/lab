@@ -1,6 +1,6 @@
 import React from 'react';
 import { openContextMenu } from '@/components';
-import { BACKING_ID, type THit, type TProject, type TSong, formatTime, noteName, toHitKey } from '@/modules/project';
+import { BACKING_ID, isOutsideSong, type THit, type TProject, type TSong, formatTime, noteName, toHitKey } from '@/modules/project';
 import { focusedMarble, type StudioCx } from '../StudioCx';
 import { auditionNote, isNoteSelection, playedByMenu } from '@/modules/track';
 import { BACKING_COLOR } from '@/modules/music';
@@ -222,14 +222,17 @@ function boxRect(box: TBox): { left: number; top: number; width: number; height:
 	};
 }
 
-/** Every pitched note of the song with the track that holds it */
+/** Every pitched note the song plays with the track that holds it; a trim hides the rest until its edge comes back */
 function songNotes(project: TProject, song: TSong): TSongNote[] {
 	const owners = [
 		...project.marbles.map((marble) => ({ id: marble.id, name: marble.name, color: marble.labelColor, hits: marble.hits.filter((hit) => hit.songId === song.id) })),
 		{ id: BACKING_ID, name: 'Backing', color: BACKING_COLOR, hits: song.backing }
 	];
 	return owners.flatMap((owner) =>
-		owner.hits.filter(isPitched).map((hit) => ({ key: toHitKey(owner.id, hit.id), ownerId: owner.id, ownerName: owner.name, color: owner.color, hit }))
+		owner.hits
+			.filter(isPitched)
+			.filter((hit) => !isOutsideSong(song, hit.time))
+			.map((hit) => ({ key: toHitKey(owner.id, hit.id), ownerId: owner.id, ownerName: owner.name, color: owner.color, hit }))
 	);
 }
 

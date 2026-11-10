@@ -615,6 +615,52 @@ textarea {
 	cursor: grabbing;
 }
 
+/* A clip's ends trim the song, like a Final Cut clip's: the resize cursor, and a bar in the clip's tint while hovered or dragged */
+.mm-song-edge {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 1;
+	width: 8px;
+	cursor: ew-resize;
+}
+
+.mm-song-edge[data-edge='start'] {
+	left: -2px;
+}
+
+.mm-song-edge[data-edge='end'] {
+	right: -2px;
+}
+
+.mm-song-edge::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	bottom: 2px;
+	width: 3px;
+	border-radius: 1.5px;
+	background: color-mix(in srgb, var(--song-tint) 85%, var(--text));
+	opacity: 0;
+}
+
+.mm-song-edge[data-edge='start']::after {
+	left: 2px;
+}
+
+.mm-song-edge[data-edge='end']::after {
+	right: 2px;
+}
+
+.mm-song-edge:hover::after,
+.mm-song-edge[data-active='true']::after {
+	opacity: 1;
+}
+
+.mm-song-clip[data-trimming='true'] {
+	cursor: ew-resize;
+}
+
 /* A dark row needs more of the tint for the clip to read as one thing */
 @media (prefers-color-scheme: dark) {
 	.mm-song-clip {

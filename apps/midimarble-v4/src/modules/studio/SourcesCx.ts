@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { host, type THostPickedFile } from '@/environment';
-import { createEstimate, moveSongCommands, type TEstimate } from '@/modules/building';
+import { createEstimate, moveSongCommands, trimSongCommands, type TEstimate } from '@/modules/building';
 import {
 	canSplitSong,
 	computePeaks,
@@ -34,8 +34,8 @@ import {
 	type TSplitProgress,
 	type TSplitResult
 } from '@/modules/music';
-import { createId, earliestSongStart, formatTime, shownSongs, type TProject, type TSong, type TSongPart, toSongKey } from '@/modules/project';
-import { handPartNotes } from '@/modules/track';
+import { createId, earliestSongStart, formatTime, notesOutsideSong, shownSongs, type TProject, type TSong, type TSongPart, toHitKey, toSongKey } from '@/modules/project';
+import { deleteHitCommands, handPartNotes } from '@/modules/track';
 import { deleteSongCommands, deleteSongNotice, deleteSongQuestion } from './song-layer';
 import type { StudioCx, TNoticeAction } from './StudioCx';
 import { $expandedSongs } from './timeline/timeline-state';
@@ -44,6 +44,8 @@ import { $expandedSongs } from './timeline/timeline-state';
 const IMPORT_START = IMPORT_RELEASE_LEAD;
 // What stays of a recording dragged before 0, so its clip can still be taken hold of
 const KEPT_OF_RECORDING = 1;
+/** The fix a song's Outside the Song tip offers */
+export const REMOVE_OUTSIDE_LABEL = 'Remove Notes Outside the Song';
 // How often a missing recording is looked for again, so one put back counts without a restart
 export const RECORDING_RECHECK_MS = 2000;
 // How often a running split is asked how far it is
@@ -449,7 +451,37 @@ export class SourcesCx {
 		const song = project?.songs.find((item) => item.id === songId);
 		if (project == null || song == null) return 0;
 		const duration = this.$analysis.get()[songId]?.duration;
-		return Math.max(earliestSongStart(project, songId), Math.min(song.start, duration != null ? KEPT_OF_RECORDING - duration : 0));
+		const playsTo = Math.min(duration ?? Infinity, song.trimEnd ?? Infinity);
+		return Math.max(earliestSongStart(project, songId), Math.min(song.start, Number.isFinite(playsTo) ? KEPT_OF_RECORDING - playsTo : 0));
+	}
+
+	/**
+	 * Trims a song to the part of its file from `start` to `end`, in the file's seconds, as one undo step: an edge left out
+	 * stays where it is, null is the file's own. A start trim moves the song and what is tied to it (`trimSongCommands`).
+	 */
+	trimSong(songId: string, trim: { start?: number | null; end?: number | null }): boolean {
+		const project = this.studio.project;
+		const song = project?.songs.find((item) => item.id === songId);
+		if (project == null || song == null) return false;
+		const asked = { start: trim.start !== undefined ? trim.start : (song.trimStart ?? null), end: trim.end !== undefined ? trim.end : (song.trimEnd ?? null) };
+		const commands = trimSongCommands(project, this.studio.simulation.$result.get(), songId, asked, this.$analysis.get()[songId]?.duration);
+		// Named for the trim, not for the hand-overs of a marble the start trim moves along
+		return commands.length > 0 && this.studio.execute(commands, { label: 'Trim Song' });
+	}
+
+	/**
+	 * Remove Notes Outside the Song: the marbles' notes a trim left outside the song go, with the platforms that play them,
+	 * as Delete Note takes them, in one undo step. Backing outside stays, hidden, for the edge to bring back.
+	 */
+	removeNotesOutside(songId: string): boolean {
+		const project = this.studio.project;
+		if (project == null) return false;
+		const outside = notesOutsideSong(project, songId);
+		const keys = outside.flatMap((item) => item.hits.map((hit) => toHitKey(item.marbleId, hit.id)));
+		if (!keys.length || !this.studio.execute(deleteHitCommands(project, this.studio.simulation.$result.get(), keys), { label: REMOVE_OUTSIDE_LABEL })) return false;
+		this.studio.$selection.set(this.studio.$selection.get().filter((key) => !keys.includes(key)));
+		this.studio.notifyEdit(keys.length === 1 ? 'Removed 1 note outside the song.' : `Removed ${keys.length} notes outside the song.`);
+		return true;
 	}
 
 	/** Moves a song and everything tied to it as one undo step, no earlier than it can go */

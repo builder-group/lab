@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { SoundBankLoader } from 'spessasynth_core';
 import { describe, expect, it } from 'vitest';
 import type { TMarble } from '@/modules/project';
-import { createBackingEvents, createMarbleEvents, mixAudioSource, renderMarbles, type TStereoAudio } from './synthesize';
+import { backingVoices, createBackingEvents, createMarbleEvents, mixAudioSource, renderMarbles, soundingMarbles, type TStereoAudio } from './synthesize';
 
 const sampleRate = 22050;
 
@@ -138,6 +138,29 @@ describe('mixAudioSource function', () => {
 		expect(Array.from(target.left)).toEqual([2, 3]);
 		expect(Array.from(target.right)).toEqual([5, 6]);
 	});
+
+	it("should play only a trimmed song's part of its file, fading in and out at the cut", () => {
+		const target: TStereoAudio = { sampleRate: 1000, left: new Float32Array(1000), right: new Float32Array(1000) };
+
+		// The file's 0 at 0.1 s; it plays from 0.2 to 0.5 s of the file, so from 0.3 to 0.6 s on the timeline
+		mixAudioSource(target, { sampleRate: 1000, channels: [new Float32Array(1000).fill(1)] }, 0.1, { from: 0.2, to: 0.5 });
+
+		expect(peak1000(target.left, 0, 300)).toBe(0);
+		expect(target.left[302]).toBeCloseTo(0.4);
+		expect(peak1000(target.left, 305, 595)).toBe(1);
+		expect(target.left[598]).toBeCloseTo(0.4);
+		expect(peak1000(target.left, 600, 1000)).toBe(0);
+	});
+});
+
+describe('what a trimmed song plays', () => {
+	const song = { id: 'song', name: 'tune.mid', kind: 'midi' as const, start: 1, trimStart: 1, trimEnd: 3, backing: [{ id: 'early', time: 1.5, pitch: 40 }, { id: 'held', time: 3, pitch: 40, duration: 2 }, { id: 'late', time: 4.5, pitch: 40 }] };
+
+	it("should leave the marbles' notes and Backing outside the trim silent, and cut a held note at its end", () => {
+		const melody = { ...marble('melody', 9, []), hits: [{ id: 'in', time: 2.5, pitch: 76, songId: 'song' }, { id: 'out', time: 4.2, pitch: 76, songId: 'song' }, { id: 'own', time: 4.2, pitch: 76 }] };
+		expect(soundingMarbles({ songs: [song], marbles: [melody] })[0]?.hits.map((hit) => hit.id)).toEqual(['in', 'own']);
+		expect(backingVoices({ songs: [song] })[0]?.hits).toEqual([{ id: 'held', time: 3, pitch: 40, duration: 1 }]);
+	});
 });
 
 function marble(id: string, instrument: number, times: number[]): TMarble {
@@ -150,6 +173,12 @@ function marble(id: string, instrument: number, times: number[]): TMarble {
 		start: { position: { x: 0, y: 0 }, time: 0 },
 		hits: times.map((time, index) => ({ id: `${id}-${index}`, time, pitch: 76 }))
 	};
+}
+
+function peak1000(samples: Float32Array, from: number, to: number): number {
+	let max = 0;
+	for (let index = from; index < to; index++) max = Math.max(max, Math.abs(samples[index] ?? 0));
+	return max;
 }
 
 function peak(samples: Float32Array, from: number, to: number): number {

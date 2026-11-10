@@ -1,4 +1,4 @@
-import { roundStored, BACKING_ID, createId, createMarble, MARBLE_SPACING, type THit, type TMarble, type TProject, type TProjectCommand, type TSong, backingOf, backingOnDelete, backingSong, tieOf } from '@/modules/project';
+import { roundStored, BACKING_ID, createId, createMarble, MARBLE_SPACING, type THit, type TMarble, type TProject, type TProjectCommand, type TSong, backingOf, backingOnDelete, backingSong, playedBacking, playedHits, tieOf } from '@/modules/project';
 import { MIN_HIT_GAP } from './marble-proposal';
 import type { TMidiNote } from './midi';
 
@@ -124,7 +124,10 @@ export function songEnd(lastNote: number, tail = SONG_TAIL): number {
  * would still fall through the frame during a Bowl's tail. Marble IDs, empty without hits.
  */
 export function lastPlayingMarbles(project: TProject): string[] {
-	const lasts = project.marbles.flatMap((marble) => (marble.hits.length ? [{ id: marble.id, time: Math.max(...marble.hits.map((hit) => hit.time)) }] : []));
+	const lasts = project.marbles.flatMap((marble) => {
+		const hits = playedHits(project.songs, marble.hits);
+		return hits.length ? [{ id: marble.id, time: Math.max(...hits.map((hit) => hit.time)) }] : [];
+	});
 	if (!lasts.length) return [];
 	const last = Math.max(...lasts.map((item) => item.time));
 	return lasts.filter((item) => item.time >= last - BOWL_TAIL - 1e-9).map((item) => item.id);
@@ -160,10 +163,13 @@ export function projectSongEnd(project: TProject, exit: number | null = null): n
 /** The length of a new project (`createProject`) before it has hits */
 export const DEFAULT_PROJECT_END = 12;
 
-/** Time of the last hit the marbles play, or of Backing without them; null without notes */
+/**
+ * Time of the last hit the marbles play, or of Backing without them; null without notes. Notes outside a trimmed song
+ * don't count, as the song doesn't play them, so Fit to Song fits the film to the trimmed song.
+ */
 export function lastHitTime(project: TProject): number | null {
-	const played = project.marbles.flatMap((marble) => marble.hits.map((hit) => hit.time));
-	const times = played.length ? played : backingOf(project).map((hit) => hit.time);
+	const played = project.marbles.flatMap((marble) => playedHits(project.songs, marble.hits).map((hit) => hit.time));
+	const times = played.length ? played : project.songs.flatMap((song) => playedBacking(song).map((hit) => hit.time));
 	return times.length ? Math.max(...times) : null;
 }
 

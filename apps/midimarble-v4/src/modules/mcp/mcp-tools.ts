@@ -769,7 +769,8 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 	// Read after the waits, so an edit a person made meanwhile stays
 	const project = cx.project;
 	if (project == null) return noProject(cx);
-	const [isExpandedOk, expandedErr, expanded] = expandCommands(project, cx.simulation.$result.get(), items, commands as unknown as TAgentCommand[], packThemes, cx.film.$blenderObjects.get());
+	const durations = Object.fromEntries(Object.entries(cx.sources.$analysis.get()).map(([songId, analysis]) => [songId, analysis.duration]));
+	const [isExpandedOk, expandedErr, expanded] = expandCommands(project, cx.simulation.$result.get(), items, commands as unknown as TAgentCommand[], packThemes, cx.film.$blenderObjects.get(), durations);
 	if (!isExpandedOk) return fail(cx, expandedErr.message);
 	if (!expanded.isChange) {
 		applySelection(cx, args);

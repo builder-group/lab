@@ -1,5 +1,5 @@
 import { MAX_BACKING_NOTE_LENGTH, MAX_NOTE_LENGTH } from '@/modules/music';
-import { roundStored, BACKING_ID, createId, hitsOfSong, type THit, type TProject, type TProjectCommand, type TSong, toHitKey, backingOf } from '@/modules/project';
+import { roundStored, BACKING_ID, createId, hitsOfSong, isOutsideSong, type THit, type TProject, type TProjectCommand, type TSong, toHitKey, backingOf } from '@/modules/project';
 
 // Semitones shown above the highest and below the lowest note of the Song's piano roll
 const PITCH_MARGIN = 2;
@@ -15,11 +15,16 @@ export function songRollRange(project: TProject, song: TSong | undefined): TPitc
 	return { low: Math.max(0, Math.min(...pitches) - PITCH_MARGIN), high: Math.min(127, Math.max(...pitches) + PITCH_MARGIN) };
 }
 
-/** Where a song's clip lies on the timeline: its recording, and its notes as far as they reach; null with nothing to show */
+/**
+ * Where a song's clip lies on the timeline: its recording, and its notes as far as they reach, within its trim, whose edges
+ * are the clip's; null with nothing to show
+ */
 export function songSpan(project: TProject, song: TSong, duration: number | undefined): { from: number; to: number } | null {
-	const hits = hitsOfSong(project, song.id);
-	const recording = song.kind === 'audio' && song.path != null && duration != null ? [song.start, song.start + duration] : [];
-	const times = [...recording, ...hits.map((hit) => hit.time), ...hits.map((hit) => hit.time + (hit.duration ?? 0))];
+	const hits = hitsOfSong(project, song.id).filter((hit) => !isOutsideSong(song, hit.time));
+	const end = song.trimEnd == null ? Infinity : song.start + song.trimEnd;
+	const recording = song.kind === 'audio' && song.path != null && duration != null ? [song.start + (song.trimStart ?? 0), song.start + Math.min(duration, song.trimEnd ?? Infinity)] : [];
+	const edges = song.kind === 'audio' ? [] : [...(song.trimStart != null ? [song.start + song.trimStart] : []), ...(song.trimEnd != null ? [end] : [])];
+	const times = [...recording, ...edges, ...hits.map((hit) => hit.time), ...hits.map((hit) => Math.min(end, hit.time + (hit.duration ?? 0)))];
 	return times.length ? { from: Math.min(...times), to: Math.max(...times) } : null;
 }
 

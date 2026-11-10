@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { audibleProject, BACKING_COLOR, backingNoteLength, marbleNoteLength, soundingMarbles } from '@/modules/music';
-import { type THit, type TProject, backingOf } from '@/modules/project';
+import { playedBacking, type THit, type TProject } from '@/modules/project';
 import type { StudioCx } from '../StudioCx';
 
 /** One note as it sounds: when it starts and ends, and the color its key lights in */
@@ -25,7 +25,9 @@ export function noteSpans(project: TProject, songId?: string): TNoteSpan[] {
 	const marbles = soundingMarbles(project).flatMap((marble) =>
 		pitched(marble.hits.filter((hit) => songId == null || hit.songId === songId)).map((hit, index, hits) => ({ pitch: hit.pitch, color: marble.labelColor, start: hit.time, end: hit.time + marbleNoteLength(hit, hits[index + 1]) }))
 	);
-	const backing = pitched(songId == null ? backingOf(project) : (project.songs.find((song) => song.id === songId)?.backing ?? [])).map((hit, index, hits) => {
+	// What a trimmed song plays of its Backing, as the soundtrack does
+	const songs = songId == null ? project.songs : project.songs.filter((song) => song.id === songId);
+	const backing = pitched(songs.flatMap(playedBacking)).map((hit, index, hits) => {
 		const next = hits.slice(index + 1).find((item) => item.pitch === hit.pitch);
 		return { pitch: hit.pitch, color: BACKING_COLOR, start: hit.time, end: hit.time + backingNoteLength(hit, next) };
 	});

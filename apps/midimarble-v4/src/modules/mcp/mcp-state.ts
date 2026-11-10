@@ -1,7 +1,7 @@
 import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
 import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
 import type { TPiece, TProject, TSong } from '@/modules/project';
-import { DEFAULT_GRAVITY, isPatternGroup, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
+import { DEFAULT_GRAVITY, isPatternGroup, isTrimmed, notesOutsideSong, shownSongs, songPlayedPart, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { hasSong, partNotesTakenBy, takenCount } from '@/modules/music';
 
@@ -25,7 +25,7 @@ export interface THitReport {
 
 export function hitReport(preflight: TExportPreflight): THitReport {
 	const summary = problemSummary(preflight);
-	const tips = preflight.issues.filter((issue) => issue.kind === 'fall' || issue.kind === 'pace').slice(0, MAX_PROBLEMS).map((issue) => issue.title);
+	const tips = preflight.issues.filter((issue) => issue.kind === 'fall' || issue.kind === 'pace' || issue.kind === 'outside').slice(0, MAX_PROBLEMS).map((issue) => issue.title);
 	return {
 		...(tips.length > 0 ? { tips } : {}),
 		hits: summary.label,
@@ -35,6 +35,22 @@ export function hitReport(preflight: TExportPreflight): THitReport {
 			...(issue.detail != null ? { detail: issue.detail } : {}),
 			...(issue.time != null ? { time: round(issue.time) } : {})
 		}))
+	};
+}
+
+/**
+ * A trimmed song's trim: `trim`, the part of the file it plays in the file's seconds (null at the file's own edge),
+ * `plays`, where that lies on the timeline, and `notesOutside`, the marbles' notes the trim left outside, kept and
+ * silent. Nothing for a song that plays its whole file.
+ */
+function songTrim(project: TProject, song: TSong): Record<string, unknown> {
+	if (!isTrimmed(song)) return {};
+	const part = songPlayedPart(project, song);
+	const outside = notesOutsideSong(project, song.id).reduce((sum, item) => sum + item.hits.length, 0);
+	return {
+		trim: { start: song.trimStart ?? null, end: song.trimEnd ?? null },
+		...(part != null && Number.isFinite(part.to) ? { plays: { from: round(song.start + part.from), to: round(song.start + part.to) } } : {}),
+		...(outside > 0 ? { notesOutside: outside } : {})
 	};
 }
 
@@ -66,7 +82,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		playhead: round(view.playhead),
 		isPlaying: view.isPlaying,
 		selection: view.selection,
-		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songParts(project, song), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
+		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, ...songTrim(project, song), backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songParts(project, song), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
 		marbles: project.marbles.map((marble) => {
 			const own = hits.filter((hit) => hit.marbleId === marble.id);
 			return {

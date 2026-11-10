@@ -1,6 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { createId, formatClock, parsePartNoteKey, type THit, type TMarble, type TPartNote, type TProject, type TProjectCommand, type TSong, type TSongPart, toPartNoteKey } from '@/modules/project';
+import { createId, formatClock, isOutsideSong, parsePartNoteKey, type THit, type TMarble, type TPartNote, type TProject, type TProjectCommand, type TSong, type TSongPart, toPartNoteKey } from '@/modules/project';
 import { MIN_HIT_GAP } from './marble-proposal';
 
 // Split into Parts: what the host's split helper finds in a recording (`parts.json`), the parts a song keeps from it with
@@ -190,13 +190,13 @@ export interface TPartHandOver {
  * belongs to one marble at most, as a MIDI note has one place, so it moves: the note that plays it on another marble moves
  * to this one, with its platform, and a free note gets a new note tied to the song. A marble plays one note at a time at
  * least `MIN_HIT_GAP` apart, as MIDI import gives an instrument its marble, so a note too close to its notes or to an
- * earlier one stays where it was; of notes struck together the highest comes first. A note before 0, where the song is
- * cut, is left out. `marble` null is None: the notes are taken off their marbles and are free again. The part keeps its
- * notes either way.
+ * earlier one stays where it was; of notes struck together the highest comes first. A note before 0, or outside the
+ * song's trim, where the song is cut, is left out. `marble` null is None: the notes are taken off their marbles and are free
+ * again. The part keeps its notes either way.
  */
 export function partNoteHandOver(
 	project: Pick<TProject, 'marbles'>,
-	song: Pick<TSong, 'id' | 'start'>,
+	song: Pick<TSong, 'id' | 'start' | 'trimStart' | 'trimEnd'>,
 	part: Pick<TSongPart, 'notes'>,
 	indexes: readonly number[],
 	marble: Pick<TMarble, 'id' | 'hits'> | null
@@ -209,7 +209,7 @@ export function partNoteHandOver(
 			const note = part.notes[index];
 			return note != null ? [{ note, time: partNoteTime(song, note), players: players[index] ?? [] }] : [];
 		})
-		.filter((item) => item.time >= 0)
+		.filter((item) => item.time >= 0 && !isOutsideSong(song, item.time))
 		.sort((a, b) => a.time - b.time || (b.note.pitch ?? -1) - (a.note.pitch ?? -1));
 	if (marble == null) {
 		plan.dropping = candidates.flatMap((item) => item.players.map(toNote));
@@ -239,9 +239,17 @@ export function partNoteHandOver(
 	return plan;
 }
 
-/** The notes of a part from `from` to `to` on the timeline, by default all of them, as selection keys */
-export function partNoteKeys(song: Pick<TSong, 'id' | 'start'>, part: Pick<TSongPart, 'id' | 'notes'>, from = Number.NEGATIVE_INFINITY, to = Number.POSITIVE_INFINITY): string[] {
-	return part.notes.filter((note) => partNoteTime(song, note) >= from - 1e-6 && partNoteTime(song, note) <= to + 1e-6).map((note) => toPartNoteKey(song.id, part.id, note));
+/**
+ * The notes of a part from `from` to `to` on the timeline, by default all of them, as selection keys. A note outside the
+ * song's trim isn't among them: its lane hides it, as the song doesn't play there.
+ */
+export function partNoteKeys(song: Pick<TSong, 'id' | 'start' | 'trimStart' | 'trimEnd'>, part: Pick<TSongPart, 'id' | 'notes'>, from = Number.NEGATIVE_INFINITY, to = Number.POSITIVE_INFINITY): string[] {
+	return part.notes.filter((note) => isPartNoteShown(song, note) && partNoteTime(song, note) >= from - 1e-6 && partNoteTime(song, note) <= to + 1e-6).map((note) => toPartNoteKey(song.id, part.id, note));
+}
+
+/** Whether a part's note lies inside the song's trim, where its lane shows it; one outside comes back with the edge */
+export function isPartNoteShown(song: Pick<TSong, 'start' | 'trimStart' | 'trimEnd'>, note: Pick<TPartNote, 'time'>): boolean {
+	return !isOutsideSong(song, partNoteTime(song, note));
 }
 
 /** One part's notes in a selection, with each one's place in the part */

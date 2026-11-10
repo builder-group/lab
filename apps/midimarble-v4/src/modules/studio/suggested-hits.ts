@@ -1,5 +1,5 @@
 import { suggestedHitTimes } from '@/modules/music';
-import { createId, type TMarble, type TSong } from '@/modules/project';
+import { createId, isOutsideSong, type TMarble, type TSong } from '@/modules/project';
 import type { StudioCx } from './StudioCx';
 
 /** A hit for each beat found in a recording that the marble does not play yet, tied to it */
@@ -20,7 +20,9 @@ export function suggestedHits(cx: StudioCx, marble: TMarble, songId?: string): T
 	return analyzedRecordings(cx)
 		.filter((song) => songId == null || song.id === songId)
 		.flatMap((song) => {
-			const times = suggestedHitTimes(cx.sources.$analysis.get()[song.id]?.onsets ?? [], song.start, taken);
+			// Only the beats the trimmed song plays
+			const onsets = (cx.sources.$analysis.get()[song.id]?.onsets ?? []).filter((onset) => !isOutsideSong(song, song.start + onset));
+			const times = suggestedHitTimes(onsets, song.start, taken);
 			taken.push(...times);
 			return times.map((time) => ({ time, songId: song.id }));
 		});

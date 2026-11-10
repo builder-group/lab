@@ -1,5 +1,5 @@
 import { Err, Ok, type TResult } from 'tuple-result';
-import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit } from '@/modules/building';
+import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit, trimSongCommands } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
 import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bundledPackOf, STARTER_PACK_ID, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
@@ -364,6 +364,7 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			return [...project.track.groups, ...project.film.decorGroups].some((group) => group.id === command.groupId) ? null : `There is no Group ${command.groupId}. get_state lists them, and Decor's in decor.patterns.`;
 		case 'updateSong':
 		case 'moveSong':
+		case 'trimSong':
 		case 'removeSong':
 			return project.songs.some((song) => song.id === command.songId) ? null : `There is no song ${command.songId}. get_state.song.songs lists them.`;
 		case 'removeMarble':
@@ -427,7 +428,8 @@ function filmProblem(project: TProject, items: readonly TLibraryItem[], film: Pa
 	return null;
 }
 
-export function expandCommands(project: TProject, result: TSimulationResult | null, items: readonly TLibraryItem[], input: readonly TAgentCommand[], packThemes: readonly TReadyPackTheme[] = [], blenderObjects: readonly TBlenderObject[] = []): TResult<TExpandedCommands, Error> {
+/** `songDurations` are the recordings' lengths in seconds by song ID, as decoded, which a trim can't reach past */
+export function expandCommands(project: TProject, result: TSimulationResult | null, items: readonly TLibraryItem[], input: readonly TAgentCommand[], packThemes: readonly TReadyPackTheme[] = [], blenderObjects: readonly TBlenderObject[] = [], songDurations: Readonly<Record<string, number>> = {}): TResult<TExpandedCommands, Error> {
 	const commands: TProjectCommand[] = [];
 	const createdIds: string[] = [];
 	const notices: string[] = [];
@@ -439,7 +441,7 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		// The run answers the batch's starting project, and stays right for a later command while the earlier ones left
 		// it as it was, as the look, colors, skins, Decor and titles do
 		const currentRun = command.type === 'decorPattern' && result != null && result.revision === project.revision && runsAlike(project, running) ? result : null;
-		const [isExpandedOk, expandedErr, expanded] = expandOne(running, result, currentRun, items, packThemes, blenderObjects, command);
+		const [isExpandedOk, expandedErr, expanded] = expandOne(running, result, currentRun, items, packThemes, blenderObjects, songDurations, command);
 		if (!isExpandedOk) return Err(expandedErr);
 		const [isAppliedOk, appliedErr, applied] = applyProjectCommands(running, expanded.commands);
 		if (!isAppliedOk) return Err(appliedErr);
@@ -497,10 +499,13 @@ function changesRadius(project: TProject, command: TAgentCommand): boolean {
 }
 
 /** `currentRun` is `result` while it still answers `project`, which a Scatter needs to know the wall the camera shows */
-function expandOne(project: TProject, result: TSimulationResult | null, currentRun: TSimulationResult | null, items: readonly TLibraryItem[], packThemes: readonly TReadyPackTheme[], blenderObjects: readonly TBlenderObject[], command: TAgentCommand): TResult<{ commands: TProjectCommand[]; piece?: TPiece }, Error> {
+function expandOne(project: TProject, result: TSimulationResult | null, currentRun: TSimulationResult | null, items: readonly TLibraryItem[], packThemes: readonly TReadyPackTheme[], blenderObjects: readonly TBlenderObject[], songDurations: Readonly<Record<string, number>>, command: TAgentCommand): TResult<{ commands: TProjectCommand[]; piece?: TPiece }, Error> {
 	switch (command.type) {
 		case 'moveSong':
 			return Ok({ commands: moveSongCommands(project, result, command.songId, command.start) });
+		// As a person drags the song's ends: a start trim moves the song and what is tied to it, so the film opens on the music
+		case 'trimSong':
+			return Ok({ commands: trimSongCommands(project, result, command.songId, { start: command.start, end: command.end }, songDurations[command.songId]) });
 		// A platform goes with its hit, as when a person hands a hit over or deletes it
 		case 'assignHits':
 			return Ok({ commands: assignNotesCommands(project, result, command.hitIds, command.marbleId) });

@@ -93,6 +93,8 @@ function commandLabel(before: TProject, command: TProjectCommand): string | null
 			return command.patch.backingSound !== undefined ? 'Change Backing' : null;
 		case 'moveSong':
 			return 'Move Song';
+		case 'trimSong':
+			return 'Trim Song';
 		case 'addSong':
 			return 'Import Song';
 		case 'removeSong':

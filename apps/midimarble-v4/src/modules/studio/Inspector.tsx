@@ -1,18 +1,19 @@
 import { useFeatureState } from 'feature-react/state';
-import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } from 'lucide-react';
+import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, RotateCcw, Sparkles, Type } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
-import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
+import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
-import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, marbleSong, shownSongs, tiedToSong, tieLabel, tieOf } from '@/modules/project';
+import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
 import { moveMarbleStart, withMarbleStart } from './marble-start';
 import { SONG_LAYER_LABEL } from './song-layer';
+import { REMOVE_OUTSIDE_LABEL } from './SourcesCx';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
 /**
@@ -585,16 +586,29 @@ const HitGlyph: React.FC<{ color?: string }> = (props) => {
 // MARK: - Song
 
 /**
- * The Song layer's inspector: the file and its kind, tempo and meter, and Replace Song…, then Backing with its note
- * count and Sound. The layer exists only while the project has a song file or Backing notes.
+ * The Song layer's inspector: the file and its kind, when it starts, its Trim Start and Trim End in the file's seconds with
+ * a reset to the whole file, tempo and meter, and Replace Song…, then Backing with its note count and Sound. A trim that
+ * leaves a marble's notes outside the song puts its tip on the header, with Remove Notes Outside the Song. The layer exists
+ * only while the project has a song file or Backing notes.
  */
 const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string }> = (props) => {
 	const { cx, project, songId } = props;
+	const duration = useFeatureState(cx.sources.$analysis)[songId]?.duration;
+	const problems = useFeatureState(cx.simulation.$problems);
 	const song = project.songs.find((item) => item.id === songId);
 	if (song == null) return null;
 	const tempo = song.tempo;
 	const backing = song.backing;
 	const kind = song.path == null ? 'Backing' : song.kind === 'audio' ? 'Recording' : 'MIDI';
+	const file = songFileSpan(project, song, duration);
+	const part = songPlayedPart(project, song, duration);
+	const outside = problems.issues.filter((issue) => issue.kind === 'outside' && issue.target?.ids.includes(toSongKey(song.id)) === true);
+	const tip =
+		outside.length > 0
+			? markStatus({ tone: 'warn', isTip: true, label: OUTSIDE_SONG_LABEL, detail: outside.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') }, [
+					{ label: REMOVE_OUTSIDE_LABEL, title: 'Delete them with the platforms that play them', run: () => void cx.sources.removeNotesOutside(song.id) }
+				])
+			: null;
 
 	return (
 		<>
@@ -602,8 +616,19 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 				icon={song.path != null && song.kind === 'audio' ? <AudioLines size={16} strokeWidth={1.7} /> : <FileMusic size={16} strokeWidth={1.7} />}
 				title={SONG_LAYER_LABEL}
 				subtitle={song.path != null ? `${song.name} · ${kind}` : kind}
+				status={tip != null ? <InspectorStatus subject={toSongKey(song.id)} status={tip} /> : null}
 			/>
-			<Panel id="song.file" title="Song">
+			<Panel
+				id="song.file"
+				title="Song"
+				accessory={
+					isTrimmed(song) ? (
+						<button className="mm-icon-button shrink-0" onClick={() => void cx.sources.trimSong(song.id, { start: null, end: null })} title="Play the whole file again" aria-label="Reset Trim" type="button">
+							<RotateCcw size={12} strokeWidth={1.9} />
+						</button>
+					) : null
+				}
+			>
 				{song.path != null ? (
 					<FileField label={song.kind === 'audio' ? 'Recording' : 'MIDI'} name={`${song.name}: choose another file; the marbles keep their notes`} span={2} onChoose={() => void cx.sources.replaceSong(song)}>
 						<span className="flex min-w-0 items-center gap-2">
@@ -612,7 +637,39 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 						</span>
 					</FileField>
 				) : null}
-				<ScrubField id="song-start" label="Starts At" name="Starts At: when the song begins in the film" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
+				<ScrubField id="song-start" label="Starts At" name="Starts At: when the file begins in the film" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
+				{file != null && part != null ? (
+					<>
+						<ScrubField
+							id="song-trim-start"
+							label="Trim Start"
+							name="Trim Start: where in the file the song begins playing. The song moves so it still begins where it did"
+							value={part.from}
+							unit=""
+							step={0.025}
+							precision={3}
+							min={file.from}
+							max={part.to - MIN_SONG_LENGTH}
+							format={formatTime}
+							parse={parseTime}
+							onCommit={(value) => void cx.sources.trimSong(song.id, { start: value })}
+						/>
+						<ScrubField
+							id="song-trim-end"
+							label="Trim End"
+							name="Trim End: where in the file the song stops playing"
+							value={Number.isFinite(part.to) ? part.to : null}
+							unit=""
+							step={0.025}
+							precision={3}
+							min={part.from + MIN_SONG_LENGTH}
+							{...(Number.isFinite(file.to) ? { max: file.to } : {})}
+							format={formatTime}
+							parse={parseTime}
+							onCommit={(value) => void cx.sources.trimSong(song.id, { end: value })}
+						/>
+					</>
+				) : null}
 				{tempo != null ? (
 					<>
 						<ReadoutField label="Tempo" name="Tempo">

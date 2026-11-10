@@ -4,7 +4,7 @@ import {
 	SpessaSynthProcessor,
 	type BasicSoundBank
 } from 'spessasynth_core';
-import type { THit, TMarble, TProject } from '@/modules/project';
+import { isHitOutsideSong, playedBacking, type THit, type TMarble, type TProject } from '@/modules/project';
 
 export const DEFAULT_HIT_VELOCITY = 0.8;
 export const MAX_NOTE_LENGTH = 0.6;
@@ -89,10 +89,14 @@ export interface TBackingVoice {
 
 /**
  * Each song's Backing for rendering, for the songs that have notes. A recording's Backing, such as copies of a part's
- * notes handed there, stays silent: the recording already plays it, as it does the marbles' notes tied to it.
+ * notes handed there, stays silent: the recording already plays it, as it does the marbles' notes tied to it. A trimmed
+ * song plays only the Backing inside its trim (`playedBacking`).
  */
 export function backingVoices(project: Pick<TProject, 'songs'>): TBackingVoice[] {
-	return project.songs.flatMap((song) => (song.backing.length > 0 && !isRecording(song) ? [{ instrument: song.backingSound ?? DEFAULT_BACKING_INSTRUMENT, hits: song.backing, ...(song.backingLevel != null ? { level: song.backingLevel } : {}) }] : []));
+	return project.songs.flatMap((song) => {
+		const hits = playedBacking(song);
+		return hits.length > 0 && !isRecording(song) ? [{ instrument: song.backingSound ?? DEFAULT_BACKING_INSTRUMENT, hits, ...(song.backingLevel != null ? { level: song.backingLevel } : {}) }] : [];
+	});
 }
 
 function isRecording(song: TProject['songs'][number]): boolean {
@@ -101,12 +105,12 @@ function isRecording(song: TProject['songs'][number]): boolean {
 
 /**
  * What the marbles play: a hit with a pitch plays with its marble's Sound, except one tied to a recording, which already
- * holds it. A hit without a pitch plays nothing.
+ * holds it, and one outside its song's trim, which the song doesn't play. A hit without a pitch plays nothing.
  */
 export function soundingMarbles(project: Pick<TProject, 'songs' | 'marbles'>): TMarble[] {
 	const recordings = new Set(project.songs.filter(isRecording).map((song) => song.id));
 	return project.marbles.map((marble) => {
-		const hits = marble.hits.filter((hit) => hit.pitch != null && (hit.songId == null || !recordings.has(hit.songId)));
+		const hits = marble.hits.filter((hit) => hit.pitch != null && (hit.songId == null || !recordings.has(hit.songId)) && !isHitOutsideSong(project.songs, hit));
 		return hits.length === marble.hits.length ? marble : { ...marble, hits };
 	});
 }
@@ -205,11 +209,15 @@ function marbleChannel(index: number): number {
 	return index >= 9 ? index + 1 : index;
 }
 
-// Adds a decoded source into `target` starting at `offsetSeconds`, resampling linearly when rates differ
+/**
+ * Adds a decoded source into `target` with its 0 at `offsetSeconds`, resampling linearly when rates differ. `part` is the
+ * stretch of the source that plays, in its own seconds, as a trimmed song's: the rest stays silent.
+ */
 export function mixAudioSource(
 	target: TStereoAudio,
 	decoded: TDecodedAudio,
-	offsetSeconds: number
+	offsetSeconds: number,
+	part: { from: number; to: number } = { from: 0, to: Infinity }
 ): void {
 	const sourceLeft = decoded.channels[0];
 	if (sourceLeft == null) return;
@@ -217,24 +225,32 @@ export function mixAudioSource(
 	const ratio = decoded.sampleRate / target.sampleRate;
 	const offset = Math.round(offsetSeconds * target.sampleRate);
 	const sourceLength = sourceLeft.length;
-	const start = Math.max(0, offset);
-	const end = Math.min(target.left.length, offset + Math.ceil(sourceLength / ratio));
+	const partStart = Math.round((offsetSeconds + part.from) * target.sampleRate);
+	const partEnd = Number.isFinite(part.to) ? Math.round((offsetSeconds + part.to) * target.sampleRate) : Infinity;
+	const start = Math.max(0, offset, partStart);
+	const end = Math.min(target.left.length, offset + Math.ceil(sourceLength / ratio), partEnd);
+	// A trimmed edge cuts mid-sound, so it comes in and goes out over a few milliseconds instead of clicking
+	const fade = Math.max(1, Math.round(TRIM_FADE * target.sampleRate));
+	const fadesIn = part.from > 0;
+	const fadesOut = Number.isFinite(partEnd);
 	for (let index = start; index < end; index++) {
 		const position = (index - offset) * ratio;
 		const base = Math.floor(position);
 		if (base >= sourceLength) break;
 		const fraction = position - base;
 		const nextIndex = Math.min(base + 1, sourceLength - 1);
+		const gain = Math.min(1, fadesIn ? (index - partStart) / fade : 1, fadesOut ? (partEnd - index) / fade : 1);
 		target.left[index] =
 			(target.left[index] ?? 0) +
-			(sourceLeft[base] ?? 0) * (1 - fraction) +
-			(sourceLeft[nextIndex] ?? 0) * fraction;
+			((sourceLeft[base] ?? 0) * (1 - fraction) + (sourceLeft[nextIndex] ?? 0) * fraction) * gain;
 		target.right[index] =
 			(target.right[index] ?? 0) +
-			(sourceRight[base] ?? 0) * (1 - fraction) +
-			(sourceRight[nextIndex] ?? 0) * fraction;
+			((sourceRight[base] ?? 0) * (1 - fraction) + (sourceRight[nextIndex] ?? 0) * fraction) * gain;
 	}
 }
+
+// Seconds a trimmed recording fades in and out over at its edges
+const TRIM_FADE = 0.005;
 
 export interface TDecodedAudio {
 	sampleRate: number;
