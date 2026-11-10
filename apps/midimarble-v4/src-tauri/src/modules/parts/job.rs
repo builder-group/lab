@@ -190,9 +190,12 @@ mod tests {
         return folder;
     }
 
-    /// A helper stand-in: a shell script that prints what the real one would
+    /// A helper stand-in: a shell script that prints what the real one would. Each gets its own file, so writing the next
+    /// one never changes a script a running helper hasn't read yet.
     fn fake_helper(folder: &Path, lines: &str) -> HelperPaths {
-        let script = folder.join("helper.sh");
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let script = folder.join(format!("helper-{}.sh", number));
         std::fs::write(&script, format!("#!/bin/sh\n{}\n", lines)).unwrap();
         std::process::Command::new("chmod").arg("+x").arg(&script).status().unwrap();
         return HelperPaths { executable: script, models: folder.join("models"), runtime: folder.join("ort.dylib"), basic_pitch: folder.join("bp.onnx") };
