@@ -637,7 +637,19 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 						</span>
 					</FileField>
 				) : null}
-				<ScrubField id="song-start" label="Starts At" name="Starts At: when the file begins in the film" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
+				{/* Where the song is first heard, like a clip's position in Final Cut: past a trimmed start, not the file's 0:00 */}
+				<ScrubField
+					id="song-start"
+					label="Starts At"
+					name="Starts At: when the song begins in the film"
+					span={2}
+					value={song.start + (song.trimStart ?? 0)}
+					unit=""
+					step={0.01}
+					format={formatSignedTime}
+					parse={parseSignedTime}
+					onCommit={(value) => cx.sources.moveSong(song.id, value - (song.trimStart ?? 0))}
+				/>
 				{file != null && part != null ? (
 					<>
 						<ScrubField

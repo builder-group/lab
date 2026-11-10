@@ -21,7 +21,7 @@ Use these with the person. One word per thing.
 | Level | Volume, Gain | How loud a marble or Backing plays, in dB: `marble.level`, `song.backingLevel`. Absent is automatic: the marble whose notes sit highest as it is, the rest 10 dB under it with nothing under 150 Hz |
 | Backing | dropped, unassigned | Notes no marble plays; heard in the film |
 | Release | Start, Fall | When a marble is let go, `marble.start.time`; where, its **Position**, is `marble.start.position`. The fixes read Move Release Earlier and Later |
-| Starts At | Start, Offset | When the song's file begins in the film: `song.start`, changed by `moveSong` |
+| Starts At | Start, Offset | When the song is first heard in the film: `song.start` (where the file's 0:00 sits) plus its `trimStart`; `moveSong` sets `song.start` |
 | Trim Start, Trim End | cut, crop, in and out | The part of its file a song plays, in seconds of the file, as a person drags its clip's ends: `trimSong`, reported as `get_state.song.songs[].trim` |
 | Outside the Song | cut off, dropped | The tip on a song whose trim leaves a marble's notes outside it, "3 of Melody's notes are outside the song": kept and silent; the person's fix is Remove Notes Outside the Song |
 | Track Piece | object, prop, asset | One of any kind of thing the marbles run on, when the kind doesn't matter; after the first mention, piece |
