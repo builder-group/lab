@@ -124,6 +124,8 @@ const CONTEXT = {
 	'Offset|When a song begins': /^Offset$|\bsong offset\b/i,
 	'Offset|A Group': /^Offset$/,
 	'Offset|Where the film opens': /\bfilm offset\b/i,
+	// A song's Trim Start and Trim End are Words; trimming the film's opening is what's banned
+	'Trim|Where the film opens': /\bTrim (the )?(Film|Opening)\b/i,
 	'Fall|When a marble is released': /^Fall$|\bFall (Time|At)\b/,
 	'goal|The piece that collects': /\bgoal (piece|cup)\b|\bin the goal\b/i,
 	'server|The connection': /\b(mcp )?server\b(?! name)/i,

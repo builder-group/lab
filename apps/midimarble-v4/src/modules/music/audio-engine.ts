@@ -189,7 +189,7 @@ export interface TAudioEngine {
 export type TResolveSourceUrl = (source: TSong) => string | null;
 
 /**
- * Every song at its start and every note that isn't in a recording: recordings play as they are, a marble's notes with
+ * Every song at its start and every note that isn't in a recording: recordings play as they are, within their trim, a marble's notes with
  * its Sound and each song's Backing with its own, at the levels of `renderMix`. A project with nothing of these renders as
  * silence. `project` is what's heard, with Mute and Solo applied; `mixedAs` is the whole project, which says who the melody
  * is, so a part heard alone stays at its level in the mix.
@@ -213,7 +213,7 @@ export async function renderProjectAudio(
 		}))
 	);
 	for (const { source, decoded } of decodedSources)
-		if (decoded != null) mixAudioSource(audio, decoded, source.start);
+		if (decoded != null) mixAudioSource(audio, decoded, source.start, playedPart(source));
 	fadeOut(audio, FILM_AUDIO_FADE);
 	return audio;
 }
@@ -236,6 +236,11 @@ function recordingsOf(project: Pick<TProject, 'songs'>): TSong[] {
 	return project.songs.filter((song) => song.kind === 'audio' && song.path != null);
 }
 
+/** The stretch of a recording's file that plays, its trim; a part heard alone plays the same stretch of its own file */
+function playedPart(song: TSong): { from: number; to: number } {
+	return { from: song.trimStart ?? 0, to: song.trimEnd ?? Infinity };
+}
+
 /** The recordings the soundtrack would play without, as their file doesn't load. One already in memory still plays */
 export async function missingRecordings(project: Pick<TProject, 'songs'>, resolveSourceUrl: TResolveSourceUrl): Promise<TSong[]> {
 	const recordings = recordingsOf(project);
@@ -249,7 +254,7 @@ export function createAudioSignature(
 	resolveSourceUrl: TResolveSourceUrl,
 	mixedAs: TProject = project
 ): string {
-	const audioSources = recordingsOf(project).map((song) => ({ url: resolveSourceUrl(song), offset: song.start }));
+	const audioSources = recordingsOf(project).map((song) => ({ url: resolveSourceUrl(song), offset: song.start, ...(song.trimStart != null || song.trimEnd != null ? { trim: [song.trimStart ?? null, song.trimEnd ?? null] } : {}) }));
 	const marbles = soundingMarbles(project).filter((marble) => marble.hits.length > 0).map((marble) => ({
 		instrument: marble.sound,
 		hits: marble.hits.map((hit) => [hit.time, hit.pitch ?? null, hit.velocity ?? null, hit.duration ?? null])

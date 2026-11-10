@@ -6,7 +6,7 @@ import { currentMix } from '@/modules/music';
 import type { THitResult } from '@/modules/simulation';
 import { addHit } from '../menus';
 import { TITLES_KEY } from '../outline';
-import { CAMERA_KEY, parseHitKey, parseShotKey, shownSongs, type TSong, type TSongPart, toHitKey } from '@/modules/project';
+import { CAMERA_KEY, isOutsideSong, parseHitKey, parseShotKey, shownSongs, type TSong, type TSongPart, toHitKey } from '@/modules/project';
 import { songRowLabel } from '../song-layer';
 import { AddLayerButton } from '../add-layers';
 import type { StudioCx } from '../StudioCx';
@@ -171,6 +171,7 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 			for (const song of songs) {
 				if (song.kind !== 'audio') continue;
 				for (const onset of analysis[song.id]?.onsets ?? []) {
+					if (isOutsideSong(song, onset + song.start)) continue;
 					const distance = Math.abs(onset + song.start - time);
 					if (distance < bestDistance) {
 						best = onset + song.start;

@@ -9,9 +9,11 @@ const SId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 // A note of the song. `duration` is the length of an imported MIDI note; Backing plays it, a marble strikes it. `songId` ties
 // a hit imported from a song to it. A hit's time is absolute, so physics and audio never need to know about songs to place it.
+// Only a note cut off a trimmed song's start can lie before 0, since trimming moves the song earlier; an edit refuses any
+// other (`applyProjectCommands`).
 export const SHit = z.strictObject({
 	id: SId,
-	time: z.number().nonnegative(),
+	time: z.number(),
 	pitch: z.number().int().min(0).max(127).optional(),
 	velocity: z.number().min(0).max(1).optional(),
 	duration: z.number().nonnegative().optional(),
@@ -54,8 +56,12 @@ export const SSong = z.strictObject({
 	// Package-relative path, such as `audio/song.wav`. Absent is a song without a file: the notes no marble plays, kept after
 	// the file went
 	path: z.string().optional(),
-	// Timeline time at which the file starts playing
+	// Timeline time of the file's 0, its first second whether or not it plays
 	start: z.number(),
+	// The part of the file the song plays, in seconds of the file, like a trimmed clip's in and out: absent is the file's own
+	// start or end. What lies outside stays in the file and comes back when an edge is dragged out (`trimSong`)
+	trimStart: z.number().nonnegative().optional(),
+	trimEnd: z.number().positive().optional(),
 	tempo: STempo.optional(),
 	// Every note no marble plays, heard in the film without a piece
 	backing: z.array(SHit),

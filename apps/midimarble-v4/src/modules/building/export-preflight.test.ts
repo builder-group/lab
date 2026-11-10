@@ -447,6 +447,32 @@ describe('problemSummary function', () => {
 		expect(preflight.issues.filter((issue) => issue.severity === 'warning').map((issue) => issue.title)).toEqual(["Melody can't reach Note 2"]);
 		expect(problemSummary(preflight).label).toBe('2 of 4 notes on time · 1 problem');
 	});
+	describe("a marble's notes outside a trimmed song", () => {
+		let simulator: TSimulator;
+
+		beforeAll(async () => {
+			simulator = await createSimulator();
+		});
+
+		it('should be a tip on the song, not a problem, while the marble still plays them in its run', () => {
+			// Prepare: every Zigzag note tied to a MIDI song whose end is trimmed before the last four
+			const zigzag = loadFixture('zigzag');
+			const marbles = zigzag.marbles.map((marble) => ({ ...marble, hits: marble.hits.map((hit) => ({ ...hit, songId: 'song' })) }));
+			const cut = marbles[0]?.hits[12]?.time ?? 0;
+			const project: TProject = { ...zigzag, marbles, songs: [{ id: 'song', kind: 'midi', path: 'song.mid', name: 'song.mid', start: 0, trimEnd: cut, backing: [] }] };
+			const whole: TProject = { ...project, songs: project.songs.map(({ trimEnd: _trimEnd, ...song }) => song) };
+
+			// Act
+			const preflight = checkRun(project, simulator.simulate(project), NO_BLENDER_OBJECTS);
+
+			// Assert
+			const tip = preflight.issues.find((item) => item.kind === 'outside');
+			expect(tip).toMatchObject({ severity: 'info', title: `4 of ${marbles[0]?.name ?? ''}'s notes are outside the song`, label: 'Outside the Song', target: { ids: ['song:song'] } });
+			expect(tipsInTimeOrder(preflight)).toContain(tip);
+			expect(problemSummary(preflight).label).toBe(problemSummary(checkRun(whole, simulator.simulate(whole), NO_BLENDER_OBJECTS)).label);
+		});
+	});
+
 	describe('a recording that is missing', () => {
 		let simulator: TSimulator;
 

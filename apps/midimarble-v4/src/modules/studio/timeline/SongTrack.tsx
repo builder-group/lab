@@ -3,7 +3,8 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import { BACKING_COLOR, canSplitSong } from '@/modules/music';
-import { BACKING_ID, hitsOfSong, type TProject, type TSong, toHitKey, formatTime, toSongKey } from '@/modules/project';
+import { SONG_MOVE_STEP } from '@/modules/building';
+import { BACKING_ID, hitsOfSong, isOutsideSong, roundStored, songPlayedPart, type THit, type TProject, type TSong, toHitKey, formatTime, toSongKey } from '@/modules/project';
 import { songMenu } from '../menus';
 import type { TSourceAnalysis } from '../SourcesCx';
 import type { StudioCx } from '../StudioCx';
@@ -13,7 +14,8 @@ import { MixToggles } from './MixToggles';
 import { Keyboard, SongRoll } from './SongRoll';
 import type { TDrag, TDragStart } from './MarbleTrack';
 import { TimeGutter } from './Ruler';
-import { HEADER_WIDTH, NOTE_ROW_HEIGHT, SONG_MOVE_STEP, SONG_ROW_HEIGHT, TIME_DEAD_ZONE } from './timeline-layout';
+import { draggedEdge, edgeChipWords, songEdges, trimmedSong, type TSongEdge, type TSongEdges } from './song-edges';
+import { HEADER_WIDTH, NOTE_ROW_HEIGHT, SONG_ROW_HEIGHT, TIME_DEAD_ZONE } from './timeline-layout';
 import { toggleSongExpanded } from './timeline-state';
 
 /**
@@ -22,7 +24,8 @@ import { toggleSongExpanded } from './timeline-state';
  * expands into a piano roll of every note, where notes change pitch and are handed to marbles or to Backing. A recording
  * stays a flat waveform row, the hits drawn on it as ticks in their marbles' colors so they can be judged against the
  * waveform; once split it expands into its parts' lanes (`PartLane`), which the timeline draws under it. Mute and Solo in the header take out what the song plays. Its notes or waveform sit on a clip, which drags to
- * move the song with everything tied to it, and a double-click on a recording adds a hit tied to it. The row exists only
+ * move the song with everything tied to it, and whose ends drag to trim it, like a Final Cut clip's: a start trim ripples,
+ * the song moving so what it plays still begins where it did. A double-click on a recording adds a hit tied to it. The row exists only
  * while the project has a song file or Backing notes; without a file it reads Song and shows the Backing notes.
  */
 export const SongTrack: React.FC<TSongTrackProps> = (props) => {
@@ -34,18 +37,72 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 	const canExpand = range != null || partCount > 0;
 	// The kind, as the file's name is in Layers and the inspector, and with several songs leads the row
 	const file = isAudio ? 'Recording' : 'MIDI';
+	// While an end is dragged the row shows the song as the trim would leave it, at its old start: a start trim's move is the
+	// drag's shift, which moves the row and everything tied to the song
+	const [trim, setTrim] = React.useState<TTrimDrag | null>(null);
+	const asTrimmed = trim?.moved === true ? trimmedSong(song, trim.edges, trim.edge, trim.value) : song;
+	const played = songPlayedPart(project, song, analysis?.duration);
 	const details =
 		song.path == null
 			? ['Backing', backingCount === 1 ? '1 note' : `${backingCount} notes`]
 			: isAudio
-				? [file, analysis == null ? null : formatTime(analysis.duration)]
+				? [file, played == null || !Number.isFinite(played.to) ? null : formatTime(played.to - played.from)]
 				: [file, song.tempo == null ? null : `${Math.round(song.tempo.bpm)} BPM`];
-	const span = songSpan(project, song, analysis?.duration);
+	const span = songSpan(project, asTrimmed, analysis?.duration);
 	const moved = move?.songId === song.id ? move.delta : 0;
 	const songKey = toSongKey(song.id);
 	const isSelected = selection.includes(songKey);
 	const isMuted = useFeatureState(cx.$mix).muted.includes(song.id);
 	const moveStartRef = React.useRef<number | null>(null);
+
+	// Escape puts a dragged end back, as it does a dragged release
+	React.useEffect(() => {
+		if (trim == null) return;
+		function onKeyDown(event: KeyboardEvent): void {
+			if (event.key !== 'Escape') return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			setTrim(null);
+			onMove(null);
+		}
+		window.addEventListener('keydown', onKeyDown, true);
+		return () => window.removeEventListener('keydown', onKeyDown, true);
+	}, [trim, onMove]);
+
+	/** An end of the clip drags like a Final Cut clip's: the trim cursor, a chip with the time in the file, one undo step on release */
+	const edgeHandlers = (edge: TSongEdge) => ({
+		onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+			if (event.button !== 0) return;
+			event.stopPropagation();
+			const edges = songEdges(project, song, analysis?.duration);
+			if (edges == null) return;
+			event.currentTarget.setPointerCapture(event.pointerId);
+			cx.$selection.set([songKey]);
+			setTrim({ edge, originX: event.clientX, edges, value: edge === 'start' ? edges.start : edges.end, moved: false });
+		},
+		onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+			event.stopPropagation();
+			if (trim == null) return;
+			const deltaX = event.clientX - trim.originX;
+			if (!trim.moved && Math.abs(deltaX) < TIME_DEAD_ZONE) return;
+			const value = draggedEdge(trim.edges, edge, deltaX / zoom);
+			setTrim({ ...trim, value, moved: true });
+			if (edge === 'start') onMove({ songId: song.id, delta: roundStored(trim.edges.start - value) });
+		},
+		onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+			event.stopPropagation();
+			if (trim == null) return;
+			setTrim(null);
+			onMove(null);
+			if (trim.moved) cx.sources.trimSong(song.id, edge === 'start' ? { start: trim.value } : { end: trim.value });
+		},
+		onPointerCancel: (event: React.PointerEvent<HTMLElement>) => {
+			event.stopPropagation();
+			setTrim(null);
+			onMove(null);
+		},
+		onClick: (event: React.MouseEvent) => event.stopPropagation()
+	});
 
 	const clipHandlers = {
 		onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
@@ -181,23 +238,38 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 						<div
 							className="mm-song-clip pointer-events-auto absolute"
 							data-selected={isSelected}
-							data-moving={moved !== 0}
+							data-moving={moved !== 0 && trim == null}
+							data-trimming={trim?.moved === true}
 							style={{ left: span.from * zoom, width: Math.max(8, (span.to - span.from) * zoom), ['--song-tint' as string]: tint }}
 							title={`Drag to move ${song.name === '' ? 'the song' : song.name} and the notes tied to it`}
 							{...clipHandlers}
-						/>
+						>
+							{songEdges(project, song, analysis?.duration) != null ? (
+								<>
+									<span className="mm-song-edge" data-edge="start" data-active={trim?.edge === 'start'} title="Drag to trim the song's start; the song moves so it still begins here" {...edgeHandlers('start')} />
+									<span className="mm-song-edge" data-edge="end" data-active={trim?.edge === 'end'} title="Drag to trim the song's end" {...edgeHandlers('end')} />
+								</>
+							) : null}
+						</div>
 					) : null}
 					{isAudio && analysis != null ? (
 						<>
-							<Waveform analysis={analysis} offset={song.start} zoom={zoom} height={SONG_ROW_HEIGHT - 1} />
-							{analysis.onsets.map((onset) => (
-								<span key={onset} className="pointer-events-none absolute bottom-0 h-1.5 w-px bg-[var(--text-tertiary)]" style={{ left: (onset + song.start) * zoom }} />
-							))}
+							<Waveform analysis={analysis} offset={song.start} zoom={zoom} height={SONG_ROW_HEIGHT - 1} part={{ from: asTrimmed.trimStart ?? 0, to: asTrimmed.trimEnd ?? Infinity }} />
+							{analysis.onsets
+								.filter((onset) => !isOutsideSong(asTrimmed, onset + song.start))
+								.map((onset) => (
+									<span key={onset} className="pointer-events-none absolute bottom-0 h-1.5 w-px bg-[var(--text-tertiary)]" style={{ left: (onset + song.start) * zoom }} />
+								))}
 						</>
 					) : null}
-					{isAudio ? null : <NoteOverview project={project} song={song} zoom={zoom} width={width} height={SONG_ROW_HEIGHT - 1} />}
+					{isAudio ? null : <NoteOverview project={project} song={asTrimmed} zoom={zoom} width={width} height={SONG_ROW_HEIGHT - 1} />}
 				</div>
-				{isAudio ? <HitTicks project={project} song={song} zoom={zoom} width={width} height={SONG_ROW_HEIGHT - 1} drag={drag} move={move} /> : null}
+				{isAudio ? <HitTicks project={project} song={asTrimmed} zoom={zoom} width={width} height={SONG_ROW_HEIGHT - 1} drag={drag} move={move} /> : null}
+				{trim?.moved === true ? (
+					<span className="mm-start-chip" style={{ left: (song.start + (trim.edge === 'start' ? trim.edges.start : trim.value)) * zoom + 10, top: SONG_ROW_HEIGHT / 2 }}>
+						{edgeChipWords(project, asTrimmed, trim.value)}
+					</span>
+				) : null}
 			</div>
 			)}
 		</div>
@@ -228,20 +300,32 @@ interface TSongTrackProps {
 	timeAt: (clientX: number) => number;
 }
 
-/** A song being dragged along the timeline, with what is tied to it following it until it lands */
+/** A song being dragged along the timeline, or a start trim moving it, with what is tied to it following it until it lands */
 export interface TSongMove {
 	songId: string;
 	delta: number;
 }
 
-/** The hits tied to this recording and every marble's own as ticks over the waveform, in their colors; dragged hits move with the drag, tied hits with their song */
+/** An end of a song's clip being dragged: the edge, where the drag began, the ends then and where the edge is now, in the file's seconds */
+interface TTrimDrag {
+	edge: TSongEdge;
+	originX: number;
+	edges: TSongEdges;
+	value: number;
+	moved: boolean;
+}
+
+/**
+ * The hits tied to this recording and every marble's own as ticks over the waveform, in their colors; dragged hits move with
+ * the drag, tied hits with their song, and those outside its trim aren't drawn, as its clip ends before them
+ */
 const HitTicks: React.FC<{ project: TProject; song: TSong; zoom: number; width: number; height: number; drag: TDrag | null; move: TSongMove | null }> = (props) => {
 	const { project, song, zoom, width, height, drag, move } = props;
 	return (
 		<svg className="pointer-events-none absolute top-0 left-0" width={width} height={height} aria-hidden>
 			{project.marbles.map((marble) => (
 				<g key={marble.id} fill={marble.labelColor}>
-					{marble.hits.filter((hit) => hit.songId == null || hit.songId === song.id).map((hit) => {
+					{marble.hits.filter((hit) => hit.songId == null || (hit.songId === song.id && !isOutsideSong(song, hit.time))).map((hit) => {
 						const delta = (drag?.keys.includes(toHitKey(marble.id, hit.id)) === true ? drag.delta : 0) + (move != null && hit.songId === move.songId ? move.delta : 0);
 						return <rect key={hit.id} x={Math.max(0, hit.time + delta) * zoom - 0.75} y={4} width={1.5} height={height - 8} rx={0.75} />;
 					})}
@@ -251,10 +335,11 @@ const HitTicks: React.FC<{ project: TProject; song: TSong; zoom: number; width: 
 	);
 };
 
-/** Every note of a song in one strip, higher notes higher, in the marble colors and Backing in gray */
+/** Every note a song plays in one strip, higher notes higher, in the marble colors and Backing in gray; a trim hides the rest */
 const NoteOverview: React.FC<{ project: TProject; song: TSong; zoom: number; width: number; height: number }> = (props) => {
 	const { project, song, zoom, width, height } = props;
-	const marbles = [...project.marbles.map((marble) => ({ ...marble, hits: marble.hits.filter((hit) => hit.songId === song.id) })), { id: BACKING_ID, labelColor: BACKING_COLOR, hits: song.backing }];
+	const inside = (hit: THit): boolean => !isOutsideSong(song, hit.time);
+	const marbles = [...project.marbles.map((marble) => ({ ...marble, hits: marble.hits.filter((hit) => hit.songId === song.id && inside(hit)) })), { id: BACKING_ID, labelColor: BACKING_COLOR, hits: song.backing.filter(inside) }];
 	const pitches = marbles.flatMap((marble) => marble.hits.flatMap((hit) => (hit.pitch == null ? [] : [hit.pitch])));
 	const low = pitches.length ? Math.min(...pitches) : 60;
 	const high = pitches.length ? Math.max(...pitches) : 72;
@@ -278,9 +363,12 @@ const NoteOverview: React.FC<{ project: TProject; song: TSong; zoom: number; wid
 	);
 };
 
-/** Waveform of a recording or one of its parts, drawn once per zoom on a canvas and redrawn when the appearance changes */
-export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoom: number; height: number; isFaint?: boolean }> = (props) => {
-	const { analysis, offset, zoom, height, isFaint = false } = props;
+/**
+ * Waveform of a recording or one of its parts, drawn once per zoom on a canvas and redrawn when the appearance changes. Only
+ * `part`, the stretch of the file a trimmed song plays, in its seconds, shows; the canvas keeps the rest for an edge dragged out.
+ */
+export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoom: number; height: number; isFaint?: boolean; part?: { from: number; to: number } }> = (props) => {
+	const { analysis, offset, zoom, height, isFaint = false, part } = props;
 	const canvasRef = React.useRef<HTMLCanvasElement>(null);
 	const width = Math.ceil(analysis.duration * zoom);
 	const scheme = useColorScheme();
@@ -311,7 +399,7 @@ export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoo
 		<canvas
 			ref={canvasRef}
 			className={`pointer-events-none absolute top-0 text-[var(--text-secondary)] ${isFaint ? 'opacity-25' : 'opacity-70'}`}
-			style={{ left: offset * zoom, width, height }}
+			style={{ left: offset * zoom, width, height, ...(part != null && (part.from > 0 || part.to < analysis.duration) ? { clipPath: `inset(0 ${Math.max(0, width - part.to * zoom)}px 0 ${Math.max(0, part.from * zoom)}px)` } : {}) }}
 		/>
 	);
 };

@@ -7,3 +7,4 @@ export * from './parse-time';
 export * from './project-file';
 export * from './schema';
 export * from './selection';
+export * from './song-trim';

@@ -1,7 +1,7 @@
 import { cachedFollowCameraTrack, framingStretches, isInFrame, builtStretch, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
 import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
-import { type TProject, type TVec2, formatClock, formatTime, CAMERA_KEY, toHitKey, toSongKey, tieOf } from '@/modules/project';
+import { type TProject, type TVec2, formatClock, formatTime, CAMERA_KEY, notesOutsideSong, shownSongs, toHitKey, toSongKey, tieOf } from '@/modules/project';
 import { BOWL_TYPE, bowlCatch, getPieceDefinition, paceAt, soundsHit, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, FALL_TIP, passThroughs, railReturns, rollingHits, touchingPairs } from './track-problems';
 import { problemsInTimeOrder } from './hit-status';
@@ -43,6 +43,7 @@ export function checkRun(project: TProject, result: TSimulationResult, blenderOb
 		...titleIssues(project),
 		...decorIssues(project, result, names, blenderObjects),
 		...songIssues(project),
+		...outsideIssues(project),
 		...recordingIssues(project, missingRecordings)
 	]);
 	issues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity] || (a.time ?? Infinity) - (b.time ?? Infinity));
@@ -106,6 +107,35 @@ function songIssues(project: TProject): TPreflightIssue[] {
 	if (hasSong(project) || countHits(project) === 0 || project.marbles.some((marble) => marbleSounds(project, marble))) return [];
 	return [{ id: 'song', kind: 'song', severity: 'warning', title: ADD_SONG_LABEL, detail: 'This project has notes but no song, so the film has no sound.', target: null }];
 }
+
+/**
+ * A marble's notes that a trim left outside their song, one tip per marble and song: "3 of Melody's notes are outside the
+ * song". They stay on the marble and in its run, so nothing breaks, but play no sound, so they are worth a look. The Song's
+ * inspector offers Remove Notes Outside the Song, or the edge comes back over them.
+ */
+function outsideIssues(project: TProject): TPreflightIssue[] {
+	const isOnly = shownSongs(project).length <= 1;
+	return project.songs.flatMap((song) =>
+		notesOutsideSong(project, song.id).map(({ marbleId, hits }) => {
+			const marble = project.marbles.find((item) => item.id === marbleId)?.name ?? 'A marble';
+			const count = hits.length === 1 ? `1 of ${marble}'s notes is` : `${hits.length} of ${marble}'s notes are`;
+			return {
+				id: `outside:${song.id}:${marbleId}`,
+				kind: 'outside' as const,
+				severity: 'info' as const,
+				marbleId,
+				title: `${count} outside ${isOnly ? 'the song' : song.name}`,
+				label: OUTSIDE_SONG_LABEL,
+				detail: "The song is trimmed there, so they play no sound. Remove them, or drag the song's edge out over them again.",
+				time: Math.min(...hits.map((hit) => hit.time)),
+				target: { ids: [toSongKey(song.id)] }
+			};
+		})
+	);
+}
+
+/** The tip on a song whose trim leaves a marble's notes outside it */
+export const OUTSIDE_SONG_LABEL = 'Outside the Song';
 
 /** A song file that doesn't load: the film would play without it, so it comes up before the export */
 function recordingIssues(project: TProject, missingRecordings: readonly string[]): TPreflightIssue[] {
@@ -304,7 +334,7 @@ export interface TPreflightTarget {
 	workspace?: 'track' | 'film';
 }
 
-export type TPreflightKind = 'hit' | 'open' | 'scenery' | 'contact' | 'strike' | 'roll' | 'touching' | 'passes' | 'fall' | 'pace' | 'framing' | 'opening' | 'title' | 'decor' | 'simulation' | 'song' | 'recording';
+export type TPreflightKind = 'hit' | 'open' | 'scenery' | 'contact' | 'strike' | 'roll' | 'touching' | 'passes' | 'fall' | 'pace' | 'framing' | 'opening' | 'title' | 'decor' | 'simulation' | 'song' | 'outside' | 'recording';
 
 const severityOrder: Record<TPreflightSeverity, number> = { warning: 0, info: 1 };
 

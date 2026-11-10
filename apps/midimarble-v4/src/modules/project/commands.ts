@@ -1,6 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
 import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SPiece, SProject, SSong, tieOf, type TGroup, type THit, type TMarble, type TProject, type TSong } from './schema';
+import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
 
 // Every edit of a project, an agent's too. One definition per command: its fields here, with an example beside them, and the
 // TypeScript type inferred. `add` replaces what has the same ID, `update` changes the named fields and deletes one with
@@ -16,9 +17,12 @@ function patchOf<GShape extends z.ZodRawShape>(record: z.ZodObject<GShape>) {
 
 const SUpdateProject = z.strictObject({ type: z.literal('updateProject'), patch: SProject.pick({ title: true, length: true, format: true, gravity: true }).partial().strict() });
 const SAddSong = z.strictObject({ type: z.literal('addSong'), song: SSong });
-// A song's start changes only by `moveSong`, which takes what is tied to it along
-const SUpdateSong = z.strictObject({ type: z.literal('updateSong'), songId: z.string(), patch: patchOf(SSong.omit({ start: true })) });
+// A song's start changes only by `moveSong`, which takes what is tied to it along, and its trim only by `trimSong`, which
+// `trimSongCommands` pairs with the move a start trim makes
+const SUpdateSong = z.strictObject({ type: z.literal('updateSong'), songId: z.string(), patch: patchOf(SSong.omit({ start: true, trimStart: true, trimEnd: true })) });
 const SMoveSong = z.strictObject({ type: z.literal('moveSong'), songId: z.string(), start: z.number() });
+// In seconds of the song's file; null is the file's own start or end
+const STrimSong = z.strictObject({ type: z.literal('trimSong'), songId: z.string(), start: z.number().nonnegative().nullable(), end: z.number().positive().nullable() });
 const SRemoveSong = z.strictObject({ type: z.literal('removeSong'), songId: z.string() });
 const SAddMarble = z.strictObject({ type: z.literal('addMarble'), marble: SMarble });
 const SUpdateMarble = z.strictObject({ type: z.literal('updateMarble'), marbleId: z.string(), patch: patchOf(SMarble) });
@@ -34,7 +38,7 @@ const SUpdateGroup = z.strictObject({ type: z.literal('updateGroup'), groupId: z
 const SRemoveGroups = z.strictObject({ type: z.literal('removeGroups'), groupIds: z.array(z.string()) });
 const SUpdateFilm = z.strictObject({ type: z.literal('updateFilm'), film: SFilm.partial() });
 
-export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, SRemoveSong, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm]);
+export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm]);
 
 export type TProjectCommand = z.infer<typeof SProjectCommand>;
 
@@ -44,6 +48,7 @@ export const PROJECT_COMMAND_EXAMPLES: Record<TProjectCommand['type'], string> =
 	addSong: "{ type: 'addSong', song: { id, name, kind: 'audio', path: 'audio/song.wav', start: 1, backing: [] } }",
 	updateSong: "{ type: 'updateSong', songId, patch: { tempo: { bpm: 120, beatsPerBar: 4 }, backingSound: 0 } }",
 	moveSong: "{ type: 'moveSong', songId, start: 2 }",
+	trimSong: "{ type: 'trimSong', songId, start: 12, end: 42 }",
 	removeSong: "{ type: 'removeSong', songId }",
 	addMarble: "{ type: 'addMarble', marble: { id, name, labelColor: '#3478f6', sound: 9, radius: 0.012, start: { position: { x, y }, time: 0 }, notes: [] } }",
 	updateMarble: "{ type: 'updateMarble', marbleId, patch: { name: 'Melody', start: { position: { x, y }, time: 0 } } }",
@@ -76,7 +81,23 @@ export function applyProjectCommands(project: TProject, commands: TProjectComman
 	if (!parsed.success) {
 		return Err(new Error(`Invalid edit: ${parsed.error.issues[0]?.message ?? 'unknown issue'}`));
 	}
+	const early = noteBeforeZero(next);
+	if (early != null) return Err(new Error(`Invalid edit: note ${early} would be before 0:00. Only a note a song's trimmed start cut off can be.`));
 	return Ok(next);
+}
+
+/** A note before 0 that no trim cut off: the film has no time before 0 to play it in */
+function noteBeforeZero(project: TProject): string | null {
+	const isCut = (song: TSong | undefined, hit: THit): boolean => song?.trimStart != null && isOutsideSong(song, hit.time);
+	for (const marble of project.marbles) {
+		const hit = marble.hits.find((item) => item.time < 0 && !isCut(project.songs.find((song) => song.id === item.songId), item));
+		if (hit != null) return hit.id;
+	}
+	for (const song of project.songs) {
+		const hit = song.backing.find((item) => item.time < 0 && !isCut(song, item));
+		if (hit != null) return hit.id;
+	}
+	return null;
 }
 
 function applyCommand(project: TProject, command: TProjectCommand): TResult<TProject, Error> {
@@ -89,6 +110,8 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			return updateList(project, 'songs', command.songId, command.patch, 'Song');
 		case 'moveSong':
 			return moveSong(project, command.songId, command.start);
+		case 'trimSong':
+			return trimSong(project, command.songId, command.start, command.end);
 		case 'removeSong':
 			// The hits stay; only their tie to the song goes
 			return Ok({ ...project, songs: project.songs.filter((song) => song.id !== command.songId), marbles: project.marbles.map((marble) => untied(marble, command.songId)) });
@@ -220,17 +243,20 @@ export function songPlayingAt(project: Pick<TProject, 'songs'>, time: number): T
 }
 
 /**
- * The earliest a song can start: no note before 0 and no release of a marble that goes with it before 0. A recording may
- * start before 0, which cuts what comes before 0 from the film like trimming a clip; on its own it has no limit here.
+ * The earliest a song can start: no note it plays before 0 and no release of a marble that goes with it before 0. A
+ * recording may start before 0, which cuts what comes before 0 from the film like trimming a clip; on its own it has no
+ * limit here. What a trim leaves outside the song sets no limit, and once its start is trimmed nor do the releases: a start
+ * trim moves the song earlier, so a marble that plays only it may be released before 0, already falling as the film opens.
  */
 export function earliestSongStart(project: Pick<TProject, 'songs' | 'marbles'>, songId: string): number {
 	const song = project.songs.find((item) => item.id === songId);
 	if (song == null) return 0;
-	const tied = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === songId).map((hit) => hit.time));
-	const releases = project.marbles.filter((marble) => playsOnlySong(marble, songId)).map((marble) => marble.start.time);
-	const room = Math.min(...tied, ...song.backing.map((hit) => hit.time), ...releases);
+	const inside = (hit: THit): boolean => !isOutsideSong(song, hit.time);
+	const tied = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === songId && inside(hit)).map((hit) => hit.time));
+	const releases = song.trimStart != null ? [] : project.marbles.filter((marble) => playsOnlySong(marble, songId)).map((marble) => marble.start.time);
+	const room = Math.min(...tied, ...song.backing.filter(inside).map((hit) => hit.time), ...releases);
 	if (Number.isFinite(room)) return song.start - room;
-	return song.kind === 'audio' && song.path != null ? Number.NEGATIVE_INFINITY : 0;
+	return (song.kind === 'audio' && song.path != null) || isTrimmed(song) ? Number.NEGATIVE_INFINITY : 0;
 }
 
 /** Whether every hit of a marble is tied to the song, so its whole run moves with it */
@@ -273,20 +299,35 @@ function moveSong(project: TProject, songId: string, start: number): TResult<TPr
 	const earliest = earliestSongStart(project, songId);
 	if (start < earliest - TIME_EPSILON) return Err(new Error(`Song ${songId} can't start before ${earliest}: its first note, or a marble that goes with it, would start before 0`));
 	const delta = start - song.start;
-	const shifted = (hit: THit): THit => ({ ...hit, time: shiftedTime(hit.time, delta) });
+	// What the song plays stays at 0 or later; what a trim cut off its start may go before 0 (`earliestSongStart`)
+	const shifted = (hit: THit): THit => ({ ...hit, time: shiftedTime(hit.time, delta, !isOutsideSong(song, hit.time)) });
 	return Ok({
 		...project,
 		songs: project.songs.map((item) => (item.id === songId ? { ...item, start, backing: item.backing.map(shifted) } : item)),
 		marbles: project.marbles.map((marble) => {
 			if (!marble.hits.some((hit) => hit.songId === songId)) return marble;
 			const hits = sortHits(marble.hits.map((hit) => (hit.songId === songId ? shifted(hit) : hit)));
-			return playsOnlySong(marble, songId) ? { ...marble, hits, start: { ...marble.start, time: shiftedTime(marble.start.time, delta) } } : { ...marble, hits };
+			return playsOnlySong(marble, songId) ? { ...marble, hits, start: { ...marble.start, time: shiftedTime(marble.start.time, delta, song.trimStart == null) } } : { ...marble, hits };
 		})
 	});
 }
 
-function shiftedTime(time: number, delta: number): number {
-	return Math.max(0, Math.round((time + delta) * TIMES_PER_SECOND) / TIMES_PER_SECOND);
+function shiftedTime(time: number, delta: number, isFromZero: boolean): number {
+	const shifted = Math.round((time + delta) * TIMES_PER_SECOND) / TIMES_PER_SECOND;
+	return isFromZero || Math.abs(shifted) < TIME_EPSILON ? Math.max(0, shifted) : shifted;
+}
+
+/** Sets the part of its file a song plays; nothing else moves, as `trimSongCommands` adds the move a start trim makes */
+function trimSong(project: TProject, songId: string, start: number | null, end: number | null): TResult<TProject, Error> {
+	const song = project.songs.find((item) => item.id === songId);
+	if (song == null) return Err(new Error(`Song ${songId} does not exist`));
+	if (start != null && end != null && end - start < MIN_SONG_LENGTH - TIME_EPSILON) return Err(new Error(`Song ${songId} would play less than ${MIN_SONG_LENGTH} s: its trimmed end must come at least that long after its trimmed start`));
+	const trimmed: TSong = { ...song };
+	if (start != null) trimmed.trimStart = start;
+	else delete trimmed.trimStart;
+	if (end != null) trimmed.trimEnd = end;
+	else delete trimmed.trimEnd;
+	return Ok({ ...project, songs: project.songs.map((item) => (item.id === songId ? trimmed : item)) });
 }
 
 /** Moves hits from wherever they are to a marble or to Backing (`BACKING_ID`), keeping their IDs */

@@ -181,6 +181,22 @@ describe('Split into Parts on a song', () => {
 		expect(selectedPartNotes(project, [toPartNoteKey(song.id, 'bass', { time: 0.25, pitch: 40 })])).toBeNull();
 	});
 
+	it('should trim the parts with their song: notes outside the trim are hidden and never handed over', () => {
+		// Prepare: the recording plays from 0.6 to 1.2 s of its file
+		const { song: whole } = splitProject(1);
+		const song = { ...whole, trimStart: 0.6, trimEnd: 1.2 };
+		const bass = song.parts?.[1];
+		if (bass == null) throw new Error('No bass');
+
+		// Act
+		const keys = partNoteKeys(song, bass);
+		const plan = partNoteHandOver({ marbles: [] }, song, bass, [0, 1, 2, 3, 4], { id: 'marble-1', hits: [] });
+
+		// Assert: of the bass notes at 0, 0.5, 1, 1.5 and 1.55 s of the file only the one at 1 s is inside
+		expect(keys).toEqual([toPartNoteKey(song.id, 'bass', { time: 1, pitch: 40 })]);
+		expect(plan.copies.map((hit) => hit.time)).toEqual([2]);
+	});
+
 	it("should color a part's note by the marble that plays it: tied to the song, within 20 ms and of the same pitch", () => {
 		// Prepare: Marble 1 plays the first bass note 10 ms late, the second at another pitch and the third off the song
 		const { project, song } = splitProject(1);

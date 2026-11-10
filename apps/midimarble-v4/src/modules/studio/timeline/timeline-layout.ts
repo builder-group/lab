@@ -24,9 +24,6 @@ export const NOTE_ROW_HEIGHT = 12;
 export const KEYBOARD_WIDTH = 40;
 // Pixels a hit, a note or a song must move sideways before its time changes, like the drag threshold of Logic's regions
 export const TIME_DEAD_ZONE = 5;
-// A dragged song lands on this grid in seconds, like a timeline's snapping. It is whole physics steps at the rate pieces wake
-// up (6 of 240 Hz), so its marbles' runs stay what they were and only start later.
-export const SONG_MOVE_STEP = 0.025;
 const MIN_ZOOM = 20;
 const MAX_ZOOM = 800;
 export const MIN_HEIGHT = 120;

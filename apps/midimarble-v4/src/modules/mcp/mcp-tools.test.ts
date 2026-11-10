@@ -558,6 +558,31 @@ describe('MCP tools', () => {
 		});
 	});
 
+	describe('songs', () => {
+		it('should trim a song as a person drags its ends, and report the trim in get_state', async () => {
+			// Prepare: a MIDI song at 0 with a Backing note at 0.5 s and the marble's notes at 1 and 2 s tied to it
+			const { cx, marbleId, hitId } = studio();
+			cx.execute([
+				{ type: 'addSong', song: { id: 'song-1', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0, backing: [{ id: 'b1', time: 0.5, pitch: 40, duration: 0.2 }] } },
+				{ type: 'upsertHits', marbleId, hits: [{ id: hitId, time: 1, pitch: 60, songId: 'song-1' }, { id: 'hit2', time: 2, pitch: 62, songId: 'song-1' }] }
+			]);
+
+			// Act: play 0.75 to 1.5 s of the file
+			const reply = await execute(cx, { type: 'trimSong', songId: 'song-1', start: 0.75, end: 1.5 });
+
+			// Assert: the song moved 0.25 s earlier so it still begins at 0.5 s, its notes with it; the one after its end is kept
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.songs[0]).toMatchObject({ start: -0.25, trimStart: 0.75, trimEnd: 1.5 });
+			expect(marbleOf(cx).hits.map((hit) => hit.time)).toEqual([0.75, 1.75]);
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { song: { songs: Record<string, unknown>[] } };
+			expect(state.song.songs[0]).toMatchObject({ trim: { start: 0.75, end: 1.5 }, plays: { from: 0.5, to: 1.25 }, notesOutside: 1 });
+			// A trim to the whole file again is the song as it was
+			await execute(cx, { type: 'trimSong', songId: 'song-1', start: null, end: null });
+			expect(cx.project?.songs[0]?.start).toBe(0);
+			expect(marbleOf(cx).hits.map((hit) => hit.time)).toEqual([1, 2]);
+		});
+	});
+
 	describe('marbles and titles', () => {
 		it('should name the real commands in errors', async () => {
 			const { cx } = studio();
