@@ -1,0 +1,102 @@
+{
+	"componentAliases": {
+		"simarine-sc503": "simarine-sc303",
+		"simarine-scq50": "simarine-scq25"
+	},
+	"movedModels": [
+		{
+			"from": "victron-easysolar",
+			"to": "victron-easysolar-ii-gx",
+			"baseStyle": "ii",
+			"models": [
+				"easysolar-ii-gx-24-3000-70",
+				"easysolar-ii-gx-48-3000-35",
+				"easysolar-ii-gx-48-4500-55",
+				"easysolar-ii-gx-48-5000-70",
+				"easysolar-ii-gx-48-6500-100"
+			]
+		},
+		{
+			"from": "victron-easysolar",
+			"to": "victron-easysolar",
+			"baseStyle": "1600",
+			"models": [
+				"easysolar-12-1600-70",
+				"easysolar-24-1600-40"
+			]
+		},
+		{
+			"from": "victron-multiplus",
+			"to": "victron-multiplus-500",
+			"baseStyle": "small-800",
+			"models": [
+				"multiplus-12-500-20",
+				"multiplus-24-500-10",
+				"multiplus-48-500-6",
+				"multiplus-12-800-35",
+				"multiplus-24-800-16",
+				"multiplus-48-800-9",
+				"multiplus-12-1200-50",
+				"multiplus-24-1200-25",
+				"multiplus-48-1200-13",
+				"multiplus-12-1600-70",
+				"multiplus-24-1600-40",
+				"multiplus-48-1600-20",
+				"multiplus-12-500-20-120v",
+				"multiplus-12-800-35-120v",
+				"multiplus-12-1200-50-120v"
+			]
+		},
+		{
+			"from": "victron-multiplus",
+			"to": "victron-multiplus-2000",
+			"baseStyle": "mk2",
+			"models": [
+				"multiplus-12-2000-80",
+				"multiplus-24-2000-50",
+				"multiplus-48-2000-25",
+				"multiplus-12-2000-80-120v",
+				"multiplus-24-2000-50-120v",
+				"multiplus-48-2000-25-120v"
+			]
+		},
+		{
+			"from": "victron-multiplus-ii",
+			"to": "victron-multiplus-ii-2x120v",
+			"baseStyle": "tall",
+			"models": [
+				"mp2-12-3000-120-50-2x120v",
+				"mp2-24-3000-70-50-2x120v"
+			]
+		},
+		{
+			"from": "victron-multiplus-ii",
+			"to": "victron-multiplus-ii-gx",
+			"baseStyle": "gx",
+			"models": [
+				"mp2-gx-24-3000-70-32",
+				"mp2-gx-48-3000-35-32",
+				"mp2-gx-48-5000-70-50",
+				"mp2-gx-48-8000-110-100"
+			]
+		},
+		{
+			"from": "victron-quattro",
+			"to": "victron-quattro-ii",
+			"baseStyle": "ii-24v",
+			"models": [
+				"quattro-ii-24-5000-120-50",
+				"quattro-ii-48-5000-70-50"
+			]
+		},
+		{
+			"from": "victron-quattro",
+			"to": "victron-quattro-ii-2x120v",
+			"baseStyle": "ii-2x120v",
+			"models": [
+				"quattro-ii-12-3000-120-50-2x120v",
+				"quattro-ii-24-3000-70-50-2x120v"
+			]
+		}
+	]
+}

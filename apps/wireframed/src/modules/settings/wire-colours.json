@@ -1,0 +1,82 @@
+{
+	"standards": [
+		{
+			"id": "iec",
+			"label": "IEC / EU",
+			"shortLabel": "IEC",
+			"description": "Brown L1, Black L2, Grey L3, Blue N, Green/Yellow PE, Red DC+, Black DC-.",
+			"colors": {
+				"DC+": "hsl(0 75% 50%)",
+				"DC-": "hsl(0 0% 20%)",
+				"L": "hsl(25 60% 35%)",
+				"L1": "hsl(25 60% 35%)",
+				"L2": "hsl(0 0% 18%)",
+				"L3": "hsl(0 0% 50%)",
+				"N": "hsl(210 80% 50%)",
+				"EARTH": "hsl(142 50% 40%)",
+				"SIG": "hsl(320 80% 50%)",
+				"OPEN": "hsl(210 10% 55%)",
+				"VE.Direct": "hsl(207 90% 40%)",
+				"VE.Can": "hsl(207 90% 40%)",
+				"VE.Bus": "hsl(207 90% 40%)",
+				"USB": "hsl(340 70% 55%)",
+				"NMEA2000": "hsl(220 60% 45%)",
+				"ETHERNET": "hsl(140 35% 35%)",
+				"HDMI": "hsl(230 15% 40%)"
+			}
+		},
+		{
+			"id": "abyc",
+			"label": "ABYC (US marine)",
+			"shortLabel": "ABYC",
+			"description": "Black L1, Red L2, Blue L3, White N, Green PE & DC bonding, Red DC+, Yellow DC-.",
+			"colors": {
+				"DC+": "hsl(0 80% 50%)",
+				"DC-": "hsl(48 95% 50%)",
+				"L": "hsl(0 0% 12%)",
+				"L1": "hsl(0 0% 12%)",
+				"L2": "hsl(0 80% 45%)",
+				"L3": "hsl(215 80% 45%)",
+				"N": "hsl(0 0% 62%)",
+				"EARTH": "hsl(135 60% 35%)"
+			}
+		},
+		{
+			"id": "nec",
+			"label": "NEC (US buildings)",
+			"shortLabel": "NEC",
+			"description": "Black L1, Red L2, Blue L3, White N, Green PE, Red DC+, Black DC-.",
+			"colors": {
+				"DC+": "hsl(0 80% 50%)",
+				"DC-": "hsl(220 8% 18%)",
+				"L": "hsl(0 0% 12%)",
+				"L1": "hsl(0 0% 12%)",
+				"L2": "hsl(0 80% 45%)",
+				"L3": "hsl(215 80% 45%)",
+				"N": "hsl(0 0% 62%)",
+				"EARTH": "hsl(135 60% 35%)"
+			}
+		}
+	],
+	"kinds": [
+		"SIG",
+		"EARTH",
+		"L1",
+		"L2",
+		"L3",
+		"L",
+		"N",
+		"DC+",
+		"DC-",
+		"PV+",
+		"PV-",
+		"VE.Bus",
+		"VE.Can",
+		"VE.Direct",
+		"NMEA2000",
+		"ETHERNET",
+		"USB",
+		"HDMI",
+		"OPEN"
+	]
+}

@@ -1,0 +1,167 @@
+{
+	"switches": {
+		"bluesea-6007": {
+			"componentId": "blue-sea-battery-selector",
+			"model": "bluesea-6007-selector",
+			"switchTopology": "selector-4-position",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-6008": {
+			"componentId": "blue-sea-battery-selector",
+			"model": "bluesea-6008-selector",
+			"switchTopology": "selector-3-position",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-3002": {
+			"componentId": "blue-sea-battery-selector",
+			"model": "bluesea-3002-selector",
+			"switchTopology": "selector-4-position",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-3003": {
+			"componentId": "blue-sea-battery-selector",
+			"model": "bluesea-3003-selector",
+			"switchTopology": "selector-4-position",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-6010": {
+			"componentId": "blue-sea-dual-circuit-switch",
+			"model": "bluesea-6010-dual",
+			"switchTopology": "dual-circuit",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-6011": {
+			"componentId": "blue-sea-dual-circuit-switch",
+			"model": "bluesea-6011-dual-plus",
+			"switchTopology": "dual-circuit-plus",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-5510e": {
+			"componentId": "blue-sea-dual-circuit-switch",
+			"model": "bluesea-5510e-dual",
+			"switchTopology": "dual-circuit",
+			"width": 104,
+			"height": 104
+		},
+		"bluesea-5511e": {
+			"componentId": "blue-sea-dual-circuit-switch",
+			"model": "bluesea-5511e-dual-plus",
+			"switchTopology": "dual-circuit-plus",
+			"width": 104,
+			"height": 104
+		}
+	},
+	"dropProperties": {
+		"victron-phoenix-inverter": {
+			"drop": [
+				"apparent-power"
+			]
+		},
+		"victron-isolation-transformer": {
+			"drop": [
+				"ac-input-voltage-min",
+				"ac-input-voltage-max"
+			],
+			"mint": {
+				"id": "ac-input-voltage",
+				"name": "AC Input Voltage",
+				"value": "230 V"
+			}
+		}
+	},
+	"srpModels": {
+		"srpa0480": "srpa0360"
+	},
+	"srpCurrents": {
+		"srpa0120": "10 A",
+		"srpa0240": "20 A",
+		"srpa0360": "30 A"
+	},
+	"bcdcModels": {
+		"bcdc1212": {
+			"componentId": "redarc-bcdc-single-input",
+			"model": "bcdc1212t-12v"
+		},
+		"bcdc2420": {
+			"componentId": "redarc-bcdc-single-input",
+			"model": "bcdc2420"
+		}
+	},
+	"renamedFuses": {
+		"littelfuse-mega-fuse": {
+			"holder": "mega-fuse",
+			"formerLabel": "MEGA Bolt-Down Fuse"
+		},
+		"littelfuse-midi-fuse": {
+			"holder": "midi-fuse",
+			"formerLabel": "MIDI Bolt-Down Fuse"
+		}
+	},
+	"wagoHalves": {
+		"wago-832-female": {
+			"half": "female",
+			"aspect": 1.1397898583828232
+		},
+		"wago-832-male": {
+			"half": "male",
+			"aspect": 1.5921963499056009
+		}
+	},
+	"fuseHolders": {
+		"mega-fuse": {
+			"holderId": "mega-fuse-holder",
+			"fuseId": "mega-fuse",
+			"fusePriceId": "mega-fuse",
+			"fuseLabel": "Mega Fuse",
+			"formerLabel": "MEGA Fuse"
+		},
+		"anl-fuse": {
+			"holderId": "anl-fuse-holder",
+			"fuseId": "anl-fuse",
+			"fusePriceId": "anl-fuse",
+			"fuseLabel": "ANL Fuse",
+			"formerLabel": "ANL Fuse"
+		},
+		"midi-fuse": {
+			"holderId": "midi-fuse-holder",
+			"fuseId": "midi-fuse",
+			"fusePriceId": "midi-fuse",
+			"fuseLabel": "MIDI Fuse",
+			"formerLabel": "MIDI Fuse"
+		},
+		"maxi-fuse": {
+			"holderId": "maxi-fuse-holder",
+			"fuseId": "maxi-fuse",
+			"fusePriceId": "maxi-fuse",
+			"fuseLabel": "MAXI Fuse",
+			"formerLabel": "MAXI Fuse"
+		},
+		"class-t-fuse": {
+			"holderId": "class-t-fuse-holder",
+			"fuseId": "class-t-fuse",
+			"fusePriceId": "class-t-fuse",
+			"fuseLabel": "Class T Fuse",
+			"formerLabel": "Class T Fuse"
+		},
+		"mrbf-terminal-fuse": {
+			"holderId": "mrbf-terminal-fuse-holder",
+			"fuseId": "mrbf-terminal-fuse",
+			"fusePriceId": "mrbf-terminal-fuse",
+			"fuseLabel": "MRBF Fuse",
+			"formerLabel": "MRBF Terminal Fuse"
+		},
+		"inline-blade-fuse": {
+			"holderId": "inline-blade-fuse-holder",
+			"fuseId": "blade-fuse",
+			"fusePriceId": "inline-blade-fuse",
+			"fuseLabel": "Blade Fuse",
+			"formerLabel": "Inline Blade Fuse"
+		}
+	}
+}

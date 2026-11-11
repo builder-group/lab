@@ -1,0 +1,2173 @@
+[
+	{
+		"name": "adds ways along the bottom",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "main",
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					{
+						"id": "r",
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			},
+			{
+				"devices": [
+					{
+						"id": "main",
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					{
+						"id": "r",
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "b",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "main"
+					},
+					{
+						"id": "r"
+					},
+					{
+						"id": "a"
+					}
+				],
+				"wires": []
+			},
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "main"
+					},
+					{
+						"id": "r"
+					},
+					{
+						"id": "a"
+					},
+					{
+						"id": "b"
+					}
+				],
+				"wires": []
+			}
+		]
+	},
+	{
+		"name": "labels ways with what they feed",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "Lights",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "b",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Lights L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Lights N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Lights PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "a"
+					},
+					{
+						"id": "b"
+					}
+				],
+				"wires": []
+			}
+		]
+	},
+	{
+		"name": "grows and goes up the sides once the bottom is full",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "m0",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m1",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m2",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m3",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			},
+			{
+				"devices": [
+					{
+						"id": "m0",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m1",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m2",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m3",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m4",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m5",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m6",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m7",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m8",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m9",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m10",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m11",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m12",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m13",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 4,
+						"side": "left",
+						"marking": "Circuit 4 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 4,
+						"side": "left",
+						"marking": "Circuit 4 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 4,
+						"side": "left",
+						"marking": "Circuit 4 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "m0"
+					},
+					{
+						"id": "m1"
+					},
+					{
+						"id": "m2"
+					},
+					{
+						"id": "m3"
+					}
+				],
+				"wires": []
+			},
+			{
+				"width": 620,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 4,
+						"side": "bottom",
+						"marking": "Circuit 4 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 4,
+						"side": "bottom",
+						"marking": "Circuit 4 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 4,
+						"side": "bottom",
+						"marking": "Circuit 4 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 5,
+						"side": "bottom",
+						"marking": "Circuit 5 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 5,
+						"side": "bottom",
+						"marking": "Circuit 5 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 5,
+						"side": "bottom",
+						"marking": "Circuit 5 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 6,
+						"side": "bottom",
+						"marking": "Circuit 6 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 6,
+						"side": "bottom",
+						"marking": "Circuit 6 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 6,
+						"side": "bottom",
+						"marking": "Circuit 6 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 7,
+						"side": "bottom",
+						"marking": "Circuit 7 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 7,
+						"side": "bottom",
+						"marking": "Circuit 7 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 7,
+						"side": "bottom",
+						"marking": "Circuit 7 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 8,
+						"side": "left",
+						"marking": "Circuit 8 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 8,
+						"side": "left",
+						"marking": "Circuit 8 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 8,
+						"side": "left",
+						"marking": "Circuit 8 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 9,
+						"side": "left",
+						"marking": "Circuit 9 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 9,
+						"side": "left",
+						"marking": "Circuit 9 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 9,
+						"side": "left",
+						"marking": "Circuit 9 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 10,
+						"side": "left",
+						"marking": "Circuit 10 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 10,
+						"side": "left",
+						"marking": "Circuit 10 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 10,
+						"side": "left",
+						"marking": "Circuit 10 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 11,
+						"side": "left",
+						"marking": "Circuit 11 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 11,
+						"side": "left",
+						"marking": "Circuit 11 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 11,
+						"side": "left",
+						"marking": "Circuit 11 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 12,
+						"side": "right",
+						"marking": "Circuit 12 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 12,
+						"side": "right",
+						"marking": "Circuit 12 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 12,
+						"side": "right",
+						"marking": "Circuit 12 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 13,
+						"side": "right",
+						"marking": "Circuit 13 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 13,
+						"side": "right",
+						"marking": "Circuit 13 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 13,
+						"side": "right",
+						"marking": "Circuit 13 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 14,
+						"side": "right",
+						"marking": "Circuit 14 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 14,
+						"side": "right",
+						"marking": "Circuit 14 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 14,
+						"side": "right",
+						"marking": "Circuit 14 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "m0"
+					},
+					{
+						"id": "m1"
+					},
+					{
+						"id": "m2"
+					},
+					{
+						"id": "m3"
+					},
+					{
+						"id": "m4"
+					},
+					{
+						"id": "m5"
+					},
+					{
+						"id": "m6"
+					},
+					{
+						"id": "m7"
+					},
+					{
+						"id": "m8"
+					},
+					{
+						"id": "m9"
+					},
+					{
+						"id": "m10"
+					},
+					{
+						"id": "m11"
+					},
+					{
+						"id": "m12"
+					},
+					{
+						"id": "m13"
+					}
+				],
+				"wires": []
+			}
+		]
+	},
+	{
+		"name": "keeps a wired way when its device goes",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "b",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "c",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			},
+			{
+				"wire": [
+					2
+				],
+				"devices": [
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "c",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "a"
+					},
+					{
+						"id": "b"
+					},
+					{
+						"id": "c"
+					}
+				],
+				"wires": []
+			},
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "a"
+					},
+					{
+						"id": "c"
+					}
+				],
+				"wires": []
+			}
+		]
+	},
+	{
+		"name": "moves a way with its device",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "b",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			},
+			{
+				"wire": [
+					2
+				],
+				"devices": [
+					{
+						"id": "b",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "a"
+					},
+					{
+						"id": "b"
+					}
+				],
+				"wires": []
+			},
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "b"
+					},
+					{
+						"id": "a"
+					}
+				],
+				"wires": [
+					{
+						"type": "L",
+						"ordinal": 1,
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"ordinal": 1,
+						"marking": "Circuit 1 N"
+					}
+				]
+			}
+		]
+	},
+	{
+		"name": "keeps an RCD on the way it was wired on",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "r",
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					}
+				]
+			},
+			{
+				"wire": [
+					1
+				],
+				"devices": [
+					{
+						"id": "r",
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					{
+						"id": "a",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "r"
+					}
+				],
+				"wires": []
+			},
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "r",
+						"ownWay": true
+					},
+					{
+						"id": "a"
+					}
+				],
+				"wires": [
+					{
+						"type": "L",
+						"ordinal": 1,
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"ordinal": 1,
+						"marking": "Circuit 1 N"
+					}
+				]
+			}
+		]
+	},
+	{
+		"name": "double-pole parts widen it",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "main",
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					{
+						"id": "a",
+						"type": "rcbo",
+						"label": "",
+						"ratedCurrent": "20 A",
+						"tripCurve": "C",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					{
+						"id": "b",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Double"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "main"
+					},
+					{
+						"id": "a"
+					},
+					{
+						"id": "b"
+					}
+				],
+				"wires": []
+			}
+		]
+	},
+	{
+		"name": "shrinks back when devices go",
+		"steps": [
+			{
+				"devices": [
+					{
+						"id": "m0",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m1",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m2",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m3",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m4",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m5",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m6",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m7",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m8",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m9",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			},
+			{
+				"devices": [
+					{
+						"id": "m0",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					{
+						"id": "m1",
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					}
+				]
+			}
+		],
+		"results": [
+			{
+				"width": 460,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 3,
+						"side": "bottom",
+						"marking": "Circuit 3 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 4,
+						"side": "bottom",
+						"marking": "Circuit 4 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 4,
+						"side": "bottom",
+						"marking": "Circuit 4 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 4,
+						"side": "bottom",
+						"marking": "Circuit 4 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 5,
+						"side": "bottom",
+						"marking": "Circuit 5 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 5,
+						"side": "bottom",
+						"marking": "Circuit 5 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 5,
+						"side": "bottom",
+						"marking": "Circuit 5 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 6,
+						"side": "left",
+						"marking": "Circuit 6 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 6,
+						"side": "left",
+						"marking": "Circuit 6 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 6,
+						"side": "left",
+						"marking": "Circuit 6 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 7,
+						"side": "left",
+						"marking": "Circuit 7 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 7,
+						"side": "left",
+						"marking": "Circuit 7 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 7,
+						"side": "left",
+						"marking": "Circuit 7 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 8,
+						"side": "left",
+						"marking": "Circuit 8 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 8,
+						"side": "left",
+						"marking": "Circuit 8 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 8,
+						"side": "left",
+						"marking": "Circuit 8 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 9,
+						"side": "right",
+						"marking": "Circuit 9 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 9,
+						"side": "right",
+						"marking": "Circuit 9 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 9,
+						"side": "right",
+						"marking": "Circuit 9 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 10,
+						"side": "right",
+						"marking": "Circuit 10 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 10,
+						"side": "right",
+						"marking": "Circuit 10 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 10,
+						"side": "right",
+						"marking": "Circuit 10 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "m0"
+					},
+					{
+						"id": "m1"
+					},
+					{
+						"id": "m2"
+					},
+					{
+						"id": "m3"
+					},
+					{
+						"id": "m4"
+					},
+					{
+						"id": "m5"
+					},
+					{
+						"id": "m6"
+					},
+					{
+						"id": "m7"
+					},
+					{
+						"id": "m8"
+					},
+					{
+						"id": "m9"
+					}
+				],
+				"wires": []
+			},
+			{
+				"width": 300,
+				"height": 400,
+				"ports": [
+					{
+						"type": "L",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "N",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "PE",
+						"role": "in",
+						"side": "top"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 1,
+						"side": "bottom",
+						"marking": "Circuit 1 PE"
+					},
+					{
+						"type": "L",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 L"
+					},
+					{
+						"type": "N",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 N"
+					},
+					{
+						"type": "PE",
+						"role": "out",
+						"ordinal": 2,
+						"side": "bottom",
+						"marking": "Circuit 2 PE"
+					},
+					{
+						"type": "GND",
+						"side": "top",
+						"offset": 0.85
+					}
+				],
+				"devices": [
+					{
+						"id": "m0"
+					},
+					{
+						"id": "m1"
+					}
+				],
+				"wires": []
+			}
+		]
+	}
+]

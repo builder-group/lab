@@ -1,0 +1,538 @@
+{
+	"unitGroups": [
+		{
+			"group": "Electrical",
+			"symbols": [
+				"V",
+				"mV",
+				"kV",
+				"A",
+				"mA",
+				"kA",
+				"W",
+				"kW",
+				"VA",
+				"kVA",
+				"Wh",
+				"kWh",
+				"Ah",
+				"mAh",
+				"%",
+				"Ω",
+				"Hz"
+			]
+		},
+		{
+			"group": "Time",
+			"symbols": [
+				"ms",
+				"s",
+				"min",
+				"h"
+			]
+		},
+		{
+			"group": "Physical",
+			"symbols": [
+				"mm",
+				"cm",
+				"m",
+				"g",
+				"kg",
+				"°C",
+				"°F"
+			]
+		}
+	],
+	"chemistries": [
+		"LiFePO₄",
+		"AGM",
+		"Gel",
+		"Lead-acid",
+		"Flooded lead-acid",
+		"Lithium-Ion",
+		"Sodium-Ion"
+	],
+	"fixture": {
+		"splits": [
+			{
+				"text": "12 V",
+				"custom": [],
+				"answer": {
+					"magnitude": "12",
+					"unit": "V"
+				}
+			},
+			{
+				"text": "12 V",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "12",
+					"unit": "V"
+				}
+			},
+			{
+				"text": "12V",
+				"custom": [],
+				"answer": {
+					"magnitude": "12",
+					"unit": "V"
+				}
+			},
+			{
+				"text": "12V",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "12",
+					"unit": "V"
+				}
+			},
+			{
+				"text": "100 Ah",
+				"custom": [],
+				"answer": {
+					"magnitude": "100",
+					"unit": "Ah"
+				}
+			},
+			{
+				"text": "100 Ah",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "100",
+					"unit": "Ah"
+				}
+			},
+			{
+				"text": "2.5mm",
+				"custom": [],
+				"answer": {
+					"magnitude": "2.5",
+					"unit": "mm"
+				}
+			},
+			{
+				"text": "2.5mm",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "2.5",
+					"unit": "mm"
+				}
+			},
+			{
+				"text": "~18.5 V",
+				"custom": [],
+				"answer": {
+					"magnitude": "~18.5",
+					"unit": "V"
+				}
+			},
+			{
+				"text": "~18.5 V",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "~18.5",
+					"unit": "V"
+				}
+			},
+			{
+				"text": "230/400 V",
+				"custom": [],
+				"answer": {
+					"magnitude": "230/400 V",
+					"unit": ""
+				}
+			},
+			{
+				"text": "230/400 V",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "230/400 V",
+					"unit": ""
+				}
+			},
+			{
+				"text": "Yes",
+				"custom": [],
+				"answer": {
+					"magnitude": "Yes",
+					"unit": ""
+				}
+			},
+			{
+				"text": "Yes",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "Yes",
+					"unit": ""
+				}
+			},
+			{
+				"text": "hello",
+				"custom": [],
+				"answer": {
+					"magnitude": "hello",
+					"unit": ""
+				}
+			},
+			{
+				"text": "hello",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "hello",
+					"unit": ""
+				}
+			},
+			{
+				"text": "",
+				"custom": [],
+				"answer": {
+					"magnitude": "",
+					"unit": ""
+				}
+			},
+			{
+				"text": "",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "",
+					"unit": ""
+				}
+			},
+			{
+				"text": "-5 °C",
+				"custom": [],
+				"answer": {
+					"magnitude": "-5",
+					"unit": "°C"
+				}
+			},
+			{
+				"text": "-5 °C",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "-5",
+					"unit": "°C"
+				}
+			},
+			{
+				"text": "4 kW",
+				"custom": [],
+				"answer": {
+					"magnitude": "4",
+					"unit": "kW"
+				}
+			},
+			{
+				"text": "4 kW",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "4",
+					"unit": "kW"
+				}
+			},
+			{
+				"text": "50 mV",
+				"custom": [],
+				"answer": {
+					"magnitude": "50",
+					"unit": "mV"
+				}
+			},
+			{
+				"text": "50 mV",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "50",
+					"unit": "mV"
+				}
+			},
+			{
+				"text": "10 widgets",
+				"custom": [],
+				"answer": {
+					"magnitude": "10 widgets",
+					"unit": ""
+				}
+			},
+			{
+				"text": "10 widgets",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "10",
+					"unit": "widgets"
+				}
+			},
+			{
+				"text": "3 m",
+				"custom": [],
+				"answer": {
+					"magnitude": "3",
+					"unit": "m"
+				}
+			},
+			{
+				"text": "3 m",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "3",
+					"unit": "m"
+				}
+			},
+			{
+				"text": "LiFePO₄",
+				"custom": [],
+				"answer": {
+					"magnitude": "LiFePO₄",
+					"unit": ""
+				}
+			},
+			{
+				"text": "LiFePO₄",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "LiFePO₄",
+					"unit": ""
+				}
+			},
+			{
+				"text": "500A",
+				"custom": [],
+				"answer": {
+					"magnitude": "500",
+					"unit": "A"
+				}
+			},
+			{
+				"text": "500A",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "500",
+					"unit": "A"
+				}
+			},
+			{
+				"text": "5 V 2 A",
+				"custom": [],
+				"answer": {
+					"magnitude": "5 V 2",
+					"unit": "A"
+				}
+			},
+			{
+				"text": "5 V 2 A",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "5 V 2",
+					"unit": "A"
+				}
+			},
+			{
+				"text": "(12) V",
+				"custom": [],
+				"answer": {
+					"magnitude": "(12) V",
+					"unit": ""
+				}
+			},
+			{
+				"text": "(12) V",
+				"custom": [
+					"widgets"
+				],
+				"answer": {
+					"magnitude": "(12) V",
+					"unit": ""
+				}
+			}
+		],
+		"joins": [
+			{
+				"number": "12",
+				"unit": "V",
+				"answer": "12 V"
+			},
+			{
+				"number": "12",
+				"unit": "",
+				"answer": "12"
+			},
+			{
+				"number": "",
+				"unit": "V",
+				"answer": ""
+			},
+			{
+				"number": " 7 ",
+				"unit": " A ",
+				"answer": "7 A"
+			}
+		],
+		"rekeyRules": [
+			[
+				"r-subset",
+				"subset"
+			],
+			[
+				"r-superset",
+				"superset"
+			],
+			[
+				"r-first",
+				"first"
+			]
+		],
+		"rekeyCases": [
+			{
+				"dismissed": [
+					"r-subset|a,b|x"
+				],
+				"issues": [
+					{
+						"ruleId": "r-subset",
+						"instanceKey": "new1",
+						"relatedNodeIds": [
+							"a"
+						]
+					},
+					{
+						"ruleId": "r-subset",
+						"instanceKey": "new2",
+						"relatedNodeIds": [
+							"a",
+							"c"
+						]
+					}
+				],
+				"answer": [
+					"new1",
+					"r-subset|a,b|x"
+				]
+			},
+			{
+				"dismissed": [
+					"r-superset|a,b|x"
+				],
+				"issues": [
+					{
+						"ruleId": "r-superset",
+						"instanceKey": "new1",
+						"relatedNodeIds": [
+							"a"
+						]
+					},
+					{
+						"ruleId": "r-superset",
+						"instanceKey": "new2",
+						"relatedNodeIds": [
+							"a",
+							"b",
+							"c"
+						]
+					}
+				],
+				"answer": [
+					"new2",
+					"r-superset|a,b|x"
+				]
+			},
+			{
+				"dismissed": [
+					"r-first|a,b|x"
+				],
+				"issues": [
+					{
+						"ruleId": "r-first",
+						"instanceKey": "new1",
+						"relatedNodeIds": [
+							"b",
+							"z"
+						]
+					},
+					{
+						"ruleId": "r-first",
+						"instanceKey": "new2",
+						"relatedNodeIds": [
+							"z",
+							"b"
+						]
+					}
+				],
+				"answer": [
+					"new1",
+					"r-first|a,b|x"
+				]
+			},
+			{
+				"dismissed": [
+					"same"
+				],
+				"issues": [
+					{
+						"ruleId": "r-first",
+						"instanceKey": "same",
+						"relatedNodeIds": [
+							"a"
+						]
+					}
+				],
+				"answer": [
+					"same"
+				]
+			},
+			{
+				"dismissed": [
+					"unknown|a|x",
+					"noparts"
+				],
+				"issues": [
+					{
+						"ruleId": "unknown",
+						"instanceKey": "new1",
+						"relatedNodeIds": [
+							"a"
+						]
+					}
+				],
+				"answer": [
+					"noparts",
+					"unknown|a|x"
+				]
+			}
+		]
+	}
+}

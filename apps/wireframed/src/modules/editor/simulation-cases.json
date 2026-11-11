@@ -1,0 +1,699 @@
+{
+	"encodings": [
+		{
+			"states": {
+				"b": {
+					"amps": 2.5
+				},
+				"a": {
+					"state": "off",
+					"devices": {
+						"two": "off",
+						"one": "on"
+					}
+				},
+				"c": {
+					"state": "on",
+					"amps": 0
+				}
+			},
+			"encoded": [
+				{
+					"nodeId": "a",
+					"state": "off"
+				},
+				{
+					"nodeId": "a",
+					"deviceId": "one",
+					"state": "on"
+				},
+				{
+					"nodeId": "a",
+					"deviceId": "two",
+					"state": "off"
+				},
+				{
+					"nodeId": "b",
+					"amps": 2.5
+				},
+				{
+					"nodeId": "c",
+					"state": "on",
+					"amps": 0
+				}
+			]
+		},
+		{
+			"states": {},
+			"encoded": []
+		}
+	],
+	"readings": [
+		{
+			"amps": 0,
+			"wattsPerAmp": null,
+			"reading": "0 A",
+			"compact": "0A",
+			"title": "0 A",
+			"limit": "0A",
+			"override": "0",
+			"placeholder": "0",
+			"battery": "0 A"
+		},
+		{
+			"amps": 0,
+			"wattsPerAmp": 12,
+			"reading": "0 W",
+			"compact": "0W",
+			"title": "0 W",
+			"limit": "0W",
+			"override": "0",
+			"placeholder": "0",
+			"battery": "0 A"
+		},
+		{
+			"amps": 0,
+			"wattsPerAmp": 230,
+			"reading": "0 W",
+			"compact": "0W",
+			"title": "0 W",
+			"limit": "0W",
+			"override": "0",
+			"placeholder": "0",
+			"battery": "0 A"
+		},
+		{
+			"amps": 0.04,
+			"wattsPerAmp": null,
+			"reading": "0.04 A",
+			"compact": "0.04A",
+			"title": "0.04 A",
+			"limit": "0.04A",
+			"override": "0.04",
+			"placeholder": "0.04",
+			"battery": "0.04 A"
+		},
+		{
+			"amps": 0.04,
+			"wattsPerAmp": 12,
+			"reading": "0 W",
+			"compact": "0W",
+			"title": "0 W",
+			"limit": "0W",
+			"override": "0",
+			"placeholder": "0",
+			"battery": "0.04 A"
+		},
+		{
+			"amps": 0.04,
+			"wattsPerAmp": 230,
+			"reading": "9 W",
+			"compact": "9W",
+			"title": "9 W",
+			"limit": "9W",
+			"override": "9",
+			"placeholder": "9",
+			"battery": "0.04 A"
+		},
+		{
+			"amps": 0.5,
+			"wattsPerAmp": null,
+			"reading": "0.50 A",
+			"compact": "0.50A",
+			"title": "0.50 A",
+			"limit": "0.5A",
+			"override": "0.5",
+			"placeholder": "0.5",
+			"battery": "0.50 A"
+		},
+		{
+			"amps": 0.5,
+			"wattsPerAmp": 12,
+			"reading": "6 W",
+			"compact": "6W",
+			"title": "6 W",
+			"limit": "6W",
+			"override": "6",
+			"placeholder": "6",
+			"battery": "0.50 A"
+		},
+		{
+			"amps": 0.5,
+			"wattsPerAmp": 230,
+			"reading": "120 W",
+			"compact": "120W",
+			"title": "115 W",
+			"limit": "115W",
+			"override": "115",
+			"placeholder": "120",
+			"battery": "0.50 A"
+		},
+		{
+			"amps": 1,
+			"wattsPerAmp": null,
+			"reading": "1.0 A",
+			"compact": "1.0A",
+			"title": "1.0 A",
+			"limit": "1A",
+			"override": "1",
+			"placeholder": "1",
+			"battery": "1.0 A"
+		},
+		{
+			"amps": 1,
+			"wattsPerAmp": 12,
+			"reading": "12 W",
+			"compact": "12W",
+			"title": "12 W",
+			"limit": "12W",
+			"override": "12",
+			"placeholder": "12",
+			"battery": "1.0 A"
+		},
+		{
+			"amps": 1,
+			"wattsPerAmp": 230,
+			"reading": "230 W",
+			"compact": "230W",
+			"title": "230 W",
+			"limit": "230W",
+			"override": "230",
+			"placeholder": "230",
+			"battery": "1.0 A"
+		},
+		{
+			"amps": 5.55,
+			"wattsPerAmp": null,
+			"reading": "5.6 A",
+			"compact": "5.6A",
+			"title": "5.6 A",
+			"limit": "5.6A",
+			"override": "5.6",
+			"placeholder": "5.6",
+			"battery": "5.6 A"
+		},
+		{
+			"amps": 5.55,
+			"wattsPerAmp": 12,
+			"reading": "67 W",
+			"compact": "67W",
+			"title": "67 W",
+			"limit": "67W",
+			"override": "67",
+			"placeholder": "67",
+			"battery": "5.6 A"
+		},
+		{
+			"amps": 5.55,
+			"wattsPerAmp": 230,
+			"reading": "1280 W",
+			"compact": "1280W",
+			"title": "1277 W",
+			"limit": "1277W",
+			"override": "1277",
+			"placeholder": "1280",
+			"battery": "5.6 A"
+		},
+		{
+			"amps": 12.34,
+			"wattsPerAmp": null,
+			"reading": "12.3 A",
+			"compact": "12.3A",
+			"title": "12.3 A",
+			"limit": "12.3A",
+			"override": "12.3",
+			"placeholder": "12.3",
+			"battery": "12.3 A"
+		},
+		{
+			"amps": 12.34,
+			"wattsPerAmp": 12,
+			"reading": "150 W",
+			"compact": "150W",
+			"title": "148 W",
+			"limit": "148W",
+			"override": "148",
+			"placeholder": "150",
+			"battery": "12.3 A"
+		},
+		{
+			"amps": 12.34,
+			"wattsPerAmp": 230,
+			"reading": "2840 W",
+			"compact": "2840W",
+			"title": "2838 W",
+			"limit": "2838W",
+			"override": "2838",
+			"placeholder": "2840",
+			"battery": "12.3 A"
+		},
+		{
+			"amps": 99.5,
+			"wattsPerAmp": null,
+			"reading": "99.5 A",
+			"compact": "99.5A",
+			"title": "99.5 A",
+			"limit": "99.5A",
+			"override": "99.5",
+			"placeholder": "99.5",
+			"battery": "99.5 A"
+		},
+		{
+			"amps": 99.5,
+			"wattsPerAmp": 12,
+			"reading": "1190 W",
+			"compact": "1190W",
+			"title": "1194 W",
+			"limit": "1194W",
+			"override": "1194",
+			"placeholder": "1190",
+			"battery": "99.5 A"
+		},
+		{
+			"amps": 99.5,
+			"wattsPerAmp": 230,
+			"reading": "22890 W",
+			"compact": "22890W",
+			"title": "22885 W",
+			"limit": "22885W",
+			"override": "22885",
+			"placeholder": "22890",
+			"battery": "99.5 A"
+		},
+		{
+			"amps": 120.4,
+			"wattsPerAmp": null,
+			"reading": "120 A",
+			"compact": "120A",
+			"title": "120 A",
+			"limit": "120A",
+			"override": "120",
+			"placeholder": "120",
+			"battery": "120 A"
+		},
+		{
+			"amps": 120.4,
+			"wattsPerAmp": 12,
+			"reading": "1440 W",
+			"compact": "1440W",
+			"title": "1445 W",
+			"limit": "1445W",
+			"override": "1445",
+			"placeholder": "1440",
+			"battery": "120 A"
+		},
+		{
+			"amps": 120.4,
+			"wattsPerAmp": 230,
+			"reading": "27690 W",
+			"compact": "27690W",
+			"title": "27692 W",
+			"limit": "27692W",
+			"override": "27692",
+			"placeholder": "27690",
+			"battery": "120 A"
+		},
+		{
+			"amps": 1500,
+			"wattsPerAmp": null,
+			"reading": "1500 A",
+			"compact": "1500A",
+			"title": "1500 A",
+			"limit": "1500A",
+			"override": "1500",
+			"placeholder": "1500",
+			"battery": "1500 A"
+		},
+		{
+			"amps": 1500,
+			"wattsPerAmp": 12,
+			"reading": "18000 W",
+			"compact": "18000W",
+			"title": "18000 W",
+			"limit": "18000W",
+			"override": "18000",
+			"placeholder": "18000",
+			"battery": "1500 A"
+		},
+		{
+			"amps": 1500,
+			"wattsPerAmp": 230,
+			"reading": "345000 W",
+			"compact": "345000W",
+			"title": "345000 W",
+			"limit": "345000W",
+			"override": "345000",
+			"placeholder": "345000",
+			"battery": "1500 A"
+		}
+	],
+	"inputs": [
+		{
+			"text": "",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "clear"
+			}
+		},
+		{
+			"text": "",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "clear"
+			}
+		},
+		{
+			"text": "",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "clear"
+			}
+		},
+		{
+			"text": "  ",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "clear"
+			}
+		},
+		{
+			"text": "  ",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "clear"
+			}
+		},
+		{
+			"text": "  ",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "clear"
+			}
+		},
+		{
+			"text": "5",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "set",
+				"amps": 5
+			}
+		},
+		{
+			"text": "5",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "set",
+				"amps": 0.417
+			}
+		},
+		{
+			"text": "5",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "set",
+				"amps": 0.022
+			}
+		},
+		{
+			"text": "5,5",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "set",
+				"amps": 5.5
+			}
+		},
+		{
+			"text": "5,5",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "set",
+				"amps": 0.458
+			}
+		},
+		{
+			"text": "5,5",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "set",
+				"amps": 0.024
+			}
+		},
+		{
+			"text": "12.345",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "set",
+				"amps": 12.3
+			}
+		},
+		{
+			"text": "12.345",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "set",
+				"amps": 1.029
+			}
+		},
+		{
+			"text": "12.345",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "set",
+				"amps": 0.054
+			}
+		},
+		{
+			"text": "abc",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "keep"
+			}
+		},
+		{
+			"text": "abc",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "keep"
+			}
+		},
+		{
+			"text": "abc",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "keep"
+			}
+		},
+		{
+			"text": "-1",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "keep"
+			}
+		},
+		{
+			"text": "-1",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "keep"
+			}
+		},
+		{
+			"text": "-1",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "keep"
+			}
+		},
+		{
+			"text": "20000",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "set",
+				"amps": 10000
+			}
+		},
+		{
+			"text": "20000",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "set",
+				"amps": 1666.667
+			}
+		},
+		{
+			"text": "20000",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "set",
+				"amps": 86.957
+			}
+		},
+		{
+			"text": "100",
+			"wattsPerAmp": null,
+			"parsed": {
+				"kind": "set",
+				"amps": 100
+			}
+		},
+		{
+			"text": "100",
+			"wattsPerAmp": 12,
+			"parsed": {
+				"kind": "set",
+				"amps": 8.333
+			}
+		},
+		{
+			"text": "100",
+			"wattsPerAmp": 230,
+			"parsed": {
+				"kind": "set",
+				"amps": 0.435
+			}
+		}
+	],
+	"shortfalls": [
+		{
+			"nodes": [
+				{
+					"amps": 10,
+					"wattsPerAmp": 230,
+					"suppliedFraction": 0.5,
+					"state": "on"
+				}
+			],
+			"shortfall": {
+				"asked": 2300,
+				"got": 1150,
+				"unit": "W"
+			}
+		},
+		{
+			"nodes": [
+				{
+					"amps": 10,
+					"wattsPerAmp": 230,
+					"suppliedFraction": 1,
+					"state": "on"
+				}
+			],
+			"shortfall": null
+		},
+		{
+			"nodes": [
+				{
+					"amps": 10,
+					"wattsPerAmp": 230,
+					"suppliedFraction": 0,
+					"state": "on"
+				}
+			],
+			"shortfall": {
+				"asked": 2300,
+				"got": 0,
+				"unit": "W"
+			}
+		},
+		{
+			"nodes": [
+				{
+					"amps": 10,
+					"suppliedFraction": 0.5,
+					"state": "on"
+				},
+				{
+					"amps": 4,
+					"wattsPerAmp": 230,
+					"suppliedFraction": 0.5,
+					"state": "on"
+				}
+			],
+			"shortfall": {
+				"asked": 14,
+				"got": 7,
+				"unit": "A"
+			}
+		},
+		{
+			"nodes": [
+				{
+					"amps": 10,
+					"wattsPerAmp": 230,
+					"suppliedFraction": 0.5,
+					"state": "off"
+				}
+			],
+			"shortfall": null
+		},
+		{
+			"nodes": [
+				{
+					"amps": 10,
+					"suppliedFraction": 0.999,
+					"state": "on"
+				}
+			],
+			"shortfall": null
+		}
+	],
+	"arrayFractions": [
+		{
+			"states": {},
+			"fraction": 1
+		},
+		{
+			"states": {
+				"p1": {
+					"amps": 4
+				}
+			},
+			"fraction": 0.5
+		},
+		{
+			"states": {
+				"p1": {
+					"amps": 16
+				}
+			},
+			"fraction": 1
+		}
+	],
+	"settingAmps": [
+		{
+			"before": {
+				"a": {
+					"amps": 5
+				}
+			},
+			"nodeId": "a",
+			"amps": null,
+			"after": {}
+		},
+		{
+			"before": {
+				"a": {
+					"state": "off",
+					"amps": 5
+				}
+			},
+			"nodeId": "a",
+			"amps": null,
+			"after": {
+				"a": {
+					"state": "off"
+				}
+			}
+		},
+		{
+			"before": {},
+			"nodeId": "a",
+			"amps": 3,
+			"after": {
+				"a": {
+					"amps": 3
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,3513 @@
+{
+	"mppts": [
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-75-10-12v",
+			"name": "SmartSolar MPPT 75/10",
+			"maxPvVoltage": 75,
+			"maxChargeCurrent": 10,
+			"maxPvShortCircuitCurrent": 13,
+			"batteryVoltages": [
+				12,
+				24
+			],
+			"variants": {
+				"12": "smartsolar-mppt-75-10-12v",
+				"24": "smartsolar-mppt-75-10-24v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-75-15-12v",
+			"name": "SmartSolar MPPT 75/15",
+			"maxPvVoltage": 75,
+			"maxChargeCurrent": 15,
+			"maxPvShortCircuitCurrent": 15,
+			"batteryVoltages": [
+				12,
+				24
+			],
+			"variants": {
+				"12": "smartsolar-mppt-75-15-12v",
+				"24": "smartsolar-mppt-75-15-24v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-100-20-12v",
+			"name": "SmartSolar MPPT 100/20",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 20,
+			"maxPvShortCircuitCurrent": 20,
+			"batteryVoltages": [
+				12,
+				24
+			],
+			"variants": {
+				"12": "smartsolar-mppt-100-20-12v",
+				"24": "smartsolar-mppt-100-20-24v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-100-20-48v",
+			"name": "SmartSolar MPPT 100/20 · 48 V",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 20,
+			"maxPvShortCircuitCurrent": 20,
+			"batteryVoltages": [
+				48
+			],
+			"variants": {
+				"48": "smartsolar-mppt-100-20-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-100-30-12v",
+			"name": "SmartSolar MPPT 100/30",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 30,
+			"maxPvShortCircuitCurrent": 35,
+			"batteryVoltages": [
+				12,
+				24
+			],
+			"variants": {
+				"12": "smartsolar-mppt-100-30-12v",
+				"24": "smartsolar-mppt-100-30-24v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-100-50-12v",
+			"name": "SmartSolar MPPT 100/50",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 50,
+			"maxPvShortCircuitCurrent": 60,
+			"batteryVoltages": [
+				12,
+				24
+			],
+			"variants": {
+				"12": "smartsolar-mppt-100-50-12v",
+				"24": "smartsolar-mppt-100-50-24v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-150-35-12v",
+			"name": "SmartSolar MPPT 150/35",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 35,
+			"maxPvShortCircuitCurrent": 40,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-150-35-12v",
+				"24": "smartsolar-mppt-150-35-24v",
+				"36": "smartsolar-mppt-150-35-36v",
+				"48": "smartsolar-mppt-150-35-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-150-45-12v",
+			"name": "SmartSolar MPPT 150/45",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 45,
+			"maxPvShortCircuitCurrent": 50,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-150-45-12v",
+				"24": "smartsolar-mppt-150-45-24v",
+				"36": "smartsolar-mppt-150-45-36v",
+				"48": "smartsolar-mppt-150-45-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-150-60-12v",
+			"name": "SmartSolar MPPT 150/60",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 60,
+			"maxPvShortCircuitCurrent": 50,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-150-60-12v",
+				"24": "smartsolar-mppt-150-60-24v",
+				"36": "smartsolar-mppt-150-60-36v",
+				"48": "smartsolar-mppt-150-60-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-150-70-12v",
+			"name": "SmartSolar MPPT 150/70",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 70,
+			"maxPvShortCircuitCurrent": 50,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-150-70-12v",
+				"24": "smartsolar-mppt-150-70-24v",
+				"36": "smartsolar-mppt-150-70-36v",
+				"48": "smartsolar-mppt-150-70-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-150-85-12v",
+			"name": "SmartSolar MPPT 150/85",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 85,
+			"maxPvShortCircuitCurrent": 70,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-150-85-12v",
+				"24": "smartsolar-mppt-150-85-24v",
+				"36": "smartsolar-mppt-150-85-36v",
+				"48": "smartsolar-mppt-150-85-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-150-100-12v",
+			"name": "SmartSolar MPPT 150/100",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 100,
+			"maxPvShortCircuitCurrent": 70,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-150-100-12v",
+				"24": "smartsolar-mppt-150-100-24v",
+				"36": "smartsolar-mppt-150-100-36v",
+				"48": "smartsolar-mppt-150-100-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-250-60-12v",
+			"name": "SmartSolar MPPT 250/60",
+			"maxPvVoltage": 250,
+			"maxChargeCurrent": 60,
+			"maxPvShortCircuitCurrent": 35,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-250-60-12v",
+				"24": "smartsolar-mppt-250-60-24v",
+				"36": "smartsolar-mppt-250-60-36v",
+				"48": "smartsolar-mppt-250-60-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-250-70-12v",
+			"name": "SmartSolar MPPT 250/70",
+			"maxPvVoltage": 250,
+			"maxChargeCurrent": 70,
+			"maxPvShortCircuitCurrent": 35,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-250-70-12v",
+				"24": "smartsolar-mppt-250-70-24v",
+				"36": "smartsolar-mppt-250-70-36v",
+				"48": "smartsolar-mppt-250-70-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-250-85-12v",
+			"name": "SmartSolar MPPT 250/85",
+			"maxPvVoltage": 250,
+			"maxChargeCurrent": 85,
+			"maxPvShortCircuitCurrent": 70,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-250-85-12v",
+				"24": "smartsolar-mppt-250-85-24v",
+				"36": "smartsolar-mppt-250-85-36v",
+				"48": "smartsolar-mppt-250-85-48v"
+			}
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-smart-solar-mppt",
+			"modelId": "smartsolar-mppt-250-100-12v",
+			"name": "SmartSolar MPPT 250/100",
+			"maxPvVoltage": 250,
+			"maxChargeCurrent": 100,
+			"maxPvShortCircuitCurrent": 70,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			],
+			"variants": {
+				"12": "smartsolar-mppt-250-100-12v",
+				"24": "smartsolar-mppt-250-100-24v",
+				"36": "smartsolar-mppt-250-100-36v",
+				"48": "smartsolar-mppt-250-100-48v"
+			}
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rover-mppt",
+			"modelId": "rover-li-20",
+			"name": "Rover Li 20A",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 20,
+			"maxPvShortCircuitCurrent": 20,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rover-mppt",
+			"modelId": "rover-li-30",
+			"name": "Rover Li 30A",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 30,
+			"maxPvShortCircuitCurrent": 30,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rover-mppt",
+			"modelId": "rover-li-40",
+			"name": "Rover Li 40A",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 40,
+			"maxPvShortCircuitCurrent": 40,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rover-mppt",
+			"modelId": "rover-elite-40",
+			"name": "Rover Elite 40A",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 40,
+			"maxPvShortCircuitCurrent": 40,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rover-mppt",
+			"modelId": "rover-li-60",
+			"name": "Rover Li 60A",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 60,
+			"maxPvShortCircuitCurrent": 60,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			]
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rover-mppt",
+			"modelId": "rover-li-100",
+			"name": "Rover Li 100A",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 100,
+			"maxPvShortCircuitCurrent": 100,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			]
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rego-mppt",
+			"modelId": "rcc60rego",
+			"name": "REGO 12V 60A MPPT",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 60,
+			"maxPvShortCircuitCurrent": 30,
+			"batteryVoltages": [
+				12
+			]
+		},
+		{
+			"brand": "midnite",
+			"componentId": "midnite-kid-mppt",
+			"modelId": "mnkid-b",
+			"name": "The KID (Black)",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 30,
+			"maxPvShortCircuitCurrent": 30,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			]
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-scm-mppt",
+			"modelId": "scm25-mppt",
+			"name": "SCM25 MPPT Solar ChargeMaster",
+			"maxPvVoltage": 75,
+			"maxChargeCurrent": 25,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 360,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-scm-mppt",
+			"modelId": "scm60-mppt-mb",
+			"name": "SCM60 MPPT-MB Solar ChargeMaster",
+			"maxPvVoltage": 145,
+			"maxChargeCurrent": 60,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 900,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			]
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-mppt",
+			"modelId": "mppt-30a",
+			"name": "30A MPPT Bluetooth",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 30,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 450,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-mppt",
+			"modelId": "mppt-60a",
+			"name": "60A MPPT Bluetooth",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 60,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 900,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			]
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-mppt",
+			"modelId": "mppt-100a",
+			"name": "100A MPPT Bluetooth",
+			"maxPvVoltage": 150,
+			"maxChargeCurrent": 100,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 1500,
+			"batteryVoltages": [
+				12,
+				24,
+				36,
+				48
+			]
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-mppt-85-20",
+			"modelId": "gopower-gp-mppt-85-20",
+			"name": "GP-MPPT-85/20",
+			"maxPvVoltage": 85,
+			"maxChargeCurrent": 20,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 250,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-rvc-mppt",
+			"modelId": "gopower-gp-rvc10-mppt",
+			"name": "GP-RVC10-MPPT",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 10,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 150,
+			"batteryVoltages": [
+				12
+			]
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-rvc-mppt",
+			"modelId": "gopower-gp-rvc30-mppt",
+			"name": "GP-RVC30-MPPT",
+			"maxPvVoltage": 100,
+			"maxChargeCurrent": 30,
+			"maxPvShortCircuitCurrent": null,
+			"maxPvPowerW": 600,
+			"batteryVoltages": [
+				12,
+				24
+			]
+		}
+	],
+	"dcdc": [
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-xs",
+			"modelId": "orion-xs-12-12-50",
+			"name": "Orion XS 12/12-50A",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-xs",
+			"modelId": "orion-xs-12-12-70",
+			"name": "Orion XS 12/12-70A",
+			"chargeCurrent": 70,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-tr",
+			"modelId": "orion-tr-smart-12-12-18-iso",
+			"name": "Orion-Tr Smart 12/12-18 Isolated",
+			"chargeCurrent": 18,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": true
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-tr",
+			"modelId": "orion-tr-smart-12-12-30-iso",
+			"name": "Orion-Tr Smart 12/12-30 Isolated",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": true
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-tr",
+			"modelId": "orion-tr-smart-12-12-30-non",
+			"name": "Orion-Tr Smart 12/12-30 Non-isolated",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-tr",
+			"modelId": "orion-tr-smart-12-24-15-iso",
+			"name": "Orion-Tr Smart 12/24-15 Isolated",
+			"chargeCurrent": 15,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": false,
+			"isolated": true
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-tr",
+			"modelId": "orion-tr-smart-24-12-30-iso",
+			"name": "Orion-Tr Smart 24/12-30 Isolated",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": true
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-orion-tr",
+			"modelId": "orion-tr-smart-12-48-8-iso",
+			"name": "Orion-Tr Smart 12/48-8 Isolated",
+			"chargeCurrent": 8,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				48
+			],
+			"solarInput": false,
+			"isolated": true
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-battery-charger",
+			"modelId": "dcdc-12v-20a",
+			"name": "12V 20A DC-DC On-Board Battery Charger",
+			"chargeCurrent": 20,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-battery-charger",
+			"modelId": "dcdc-12v-40a",
+			"name": "12V 40A DC-DC On-Board Battery Charger",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-battery-charger",
+			"modelId": "dcdc-12v-60a",
+			"name": "12V 60A DC-DC On-Board Battery Charger",
+			"chargeCurrent": 60,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-dcdc-mppt",
+			"modelId": "dcc30s",
+			"name": "DCC30S 12V 30A Dual Input DC-DC + MPPT",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-dcdc-mppt",
+			"modelId": "dcc50s",
+			"name": "DCC50S 12V 50A DC-DC + MPPT",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-ip67-dcdc-mppt",
+			"modelId": "rbc2125ds-12v",
+			"name": "IP67 50A DC-DC + MPPT on a 12V bank",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-ip67-dcdc-mppt",
+			"modelId": "rbc2125ds-24v",
+			"name": "IP67 25A DC-DC + MPPT on a 24V bank",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-rego-dcdc",
+			"modelId": "rego-dcdc-60",
+			"name": "REGO 12V 60A DC-DC Charger",
+			"chargeCurrent": 60,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-bcdc-classic",
+			"modelId": "bcdc1225d",
+			"name": "BCDC1225D 12V 25A Dual Input",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-bcdc-classic",
+			"modelId": "bcdc1240d",
+			"name": "BCDC1240D 12V 40A Dual Input",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-bcdc-classic",
+			"modelId": "bcdc1250d",
+			"name": "BCDC1250D 12V 50A Dual Input",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-bcdc-alpha",
+			"modelId": "bcdc-alpha25",
+			"name": "BCDC Alpha25 12V 25A",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-bcdc-alpha",
+			"modelId": "bcdc-alpha50",
+			"name": "BCDC Alpha50 12V 50A",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-bcdc-single-input",
+			"modelId": "bcdc2420",
+			"name": "BCDC2420 24V 20A",
+			"chargeCurrent": 20,
+			"inputVoltages": [
+				24
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-saturn-dcdc",
+			"modelId": "sterling-bb1240",
+			"name": "BB1240 12V to 12V 40A",
+			"chargeCurrent": 38,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-saturn-dcdc",
+			"modelId": "sterling-bb1270",
+			"name": "BB1270 12V to 12V 70A input",
+			"chargeCurrent": 60,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-saturn-dcdc",
+			"modelId": "sterling-bb12120",
+			"name": "BB12120 12V to 12V 120A input",
+			"chargeCurrent": 110,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-saturn-dcdc",
+			"modelId": "sterling-bb122465",
+			"name": "BB122465 12V to 24V 30A",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-saturn-dcdc",
+			"modelId": "sterling-bb1248120",
+			"name": "BB1248120 12V to 48V 26A",
+			"chargeCurrent": 26,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				48
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-trident-bbws",
+			"modelId": "sterling-bbws1225",
+			"name": "TRIDENT BBWS1225 25A",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-trident-bbws",
+			"modelId": "sterling-bbws1240",
+			"name": "TRIDENT BBWS1240 40A",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-bbs1230",
+			"modelId": "sterling-bbs1230",
+			"name": "BBS1230 12V to 12V 30A with Solar",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mac-plus",
+			"modelId": "mac-plus-12-12-50",
+			"name": "Mac Plus 12/12-50",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mac-plus",
+			"modelId": "mac-plus-12-24-30",
+			"name": "Mac Plus 12/24-30",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mac-plus",
+			"modelId": "mac-plus-24-12-50",
+			"name": "Mac Plus 24/12-50",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-magic",
+			"modelId": "magic-12-12-20",
+			"name": "Magic 12/12-20",
+			"chargeCurrent": 20,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": true
+		},
+		{
+			"brand": "enerdrive",
+			"componentId": "enerdrive-dc2dc",
+			"modelId": "enerdrive-en3dc40-plus",
+			"name": "12V 40A+ (EN3DC40+)",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "enerdrive",
+			"componentId": "enerdrive-dc2dc",
+			"modelId": "enerdrive-en3dc30-24",
+			"name": "24V 30A (EN3DC30-24)",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				24
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "projecta",
+			"componentId": "projecta-idc-dcdc",
+			"modelId": "projecta-idc25x",
+			"name": "IDC25X 25A",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "projecta",
+			"componentId": "projecta-idc-dcdc",
+			"modelId": "projecta-idc50x",
+			"name": "IDC50X 50A",
+			"chargeCurrent": 50,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "kickass",
+			"componentId": "kickass-dcdc",
+			"modelId": "kickass-kadcdc25abt-and",
+			"name": "25A Smart DC-DC (KADCDC25ABT-AND)",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "kickass",
+			"componentId": "kickass-dcdc",
+			"modelId": "kickass-kadcdc40abt-and",
+			"name": "40A Smart DC-DC (KADCDC40ABT-AND)",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-dcdc",
+			"modelId": "itechworld-dcdc25",
+			"name": "iTECHDCDC25 25A",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-dcdc",
+			"modelId": "itechworld-dcdc40",
+			"name": "iTECHDCDC40 40A",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "kings",
+			"componentId": "kings-dcdc",
+			"modelId": "kings-akep-dcdc25a",
+			"name": "25A DCDC (AKEP-DCDC25A_01)",
+			"chargeCurrent": 25,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "kings",
+			"componentId": "kings-dcdc",
+			"modelId": "kings-akep-dcdc40a",
+			"name": "40A DCDC (AKEP-DCDC40A_01)",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-dcdc-charger",
+			"modelId": "ecoworthy-dcdc-1220",
+			"name": "20A DC-DC Charger",
+			"chargeCurrent": 20,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-dcdc-charger",
+			"modelId": "ecoworthy-dcdc-1240",
+			"name": "40A DC-DC Charger",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-dcdc-charger",
+			"modelId": "litime-dcdc-12v-40a",
+			"name": "12V 40A DC-DC Charger",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-dcdc-charger",
+			"modelId": "litime-dcdc-12v-60a",
+			"name": "12V 60A DC-DC Charger",
+			"chargeCurrent": 60,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-dcdc-mppt",
+			"modelId": "litime-dcdc-12v-40a-mppt",
+			"name": "12V 40A DC-DC Charger with MPPT",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": true,
+			"isolated": false
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-dcdc-600",
+			"modelId": "clayton-dcdc-600-cd1803",
+			"name": "600W Super Charge 12V Lithium",
+			"chargeCurrent": 40,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				12
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-dcdc-600",
+			"modelId": "clayton-dcdc-600-cd1805",
+			"name": "600W Super Charge 24V Lithium",
+			"chargeCurrent": 20,
+			"inputVoltages": [
+				12,
+				24
+			],
+			"outputVoltages": [
+				24
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "safiery",
+			"componentId": "safiery-scotty-ai",
+			"modelId": "safiery-scotty-ai-1500",
+			"name": "Scotty AI 1.5 kW V3 12–48 V",
+			"chargeCurrent": 30,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				48
+			],
+			"solarInput": false,
+			"isolated": false
+		},
+		{
+			"brand": "safiery",
+			"componentId": "safiery-scotty-ai",
+			"modelId": "safiery-scotty-ai-3000",
+			"name": "Scotty AI 3 kW V3 12–48 V",
+			"chargeCurrent": 60,
+			"inputVoltages": [
+				12
+			],
+			"outputVoltages": [
+				48
+			],
+			"solarInput": false,
+			"isolated": false
+		}
+	],
+	"inverters": [
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-inverter",
+			"modelId": "phx-vd-12-375",
+			"name": "Phoenix 12/375 230V VE.Direct",
+			"continuousW": 375,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-inverter",
+			"modelId": "phx-vd-12-800",
+			"name": "Phoenix 12/800 230V VE.Direct",
+			"continuousW": 800,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-inverter",
+			"modelId": "phx-vd-12-1200",
+			"name": "Phoenix 12/1200 230V VE.Direct",
+			"continuousW": 1150,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-inverter",
+			"modelId": "phx-vd-12-800-120v",
+			"name": "Phoenix 12/800 120V VE.Direct",
+			"continuousW": 800,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-inverter-smart",
+			"modelId": "phx-s-12-1600",
+			"name": "Phoenix Smart 12/1600",
+			"continuousW": 1300,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-inverter-smart",
+			"modelId": "phx-s-12-3000",
+			"name": "Phoenix Smart 12/3000",
+			"continuousW": 2400,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-inverter-smart",
+			"modelId": "phx-s-24-3000",
+			"name": "Phoenix Smart 24/3000",
+			"continuousW": 2400,
+			"dcVoltage": 24,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-inverter-smart",
+			"modelId": "phx-s-48-5000",
+			"name": "Phoenix Smart 48/5000",
+			"continuousW": 4000,
+			"dcVoltage": 48,
+			"acVoltage": 230
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-inverter",
+			"modelId": "phx-vb-12-3000-120v",
+			"name": "Phoenix 12/3000 120V VE.Bus",
+			"continuousW": 2400,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-500",
+			"modelId": "multiplus-12-800-35",
+			"name": "MultiPlus 12/800/35-16",
+			"continuousW": 700,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 35
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-500",
+			"modelId": "multiplus-12-1600-70",
+			"name": "MultiPlus 12/1600/70-16",
+			"continuousW": 1300,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 70
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus",
+			"modelId": "multiplus-12-3000-120",
+			"name": "MultiPlus 12/3000/120-50",
+			"continuousW": 2400,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 120
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-2000",
+			"modelId": "multiplus-12-2000-80-120v",
+			"name": "MultiPlus 12/2000/80-50 120V",
+			"continuousW": 1600,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 80
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-ii",
+			"modelId": "mp2-12-3000-120-32",
+			"name": "MultiPlus-II 12/3000/120-32",
+			"continuousW": 2400,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 120
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-ii",
+			"modelId": "mp2-24-3000-70-32",
+			"name": "MultiPlus-II 24/3000/70-32",
+			"continuousW": 2400,
+			"dcVoltage": 24,
+			"acVoltage": 230,
+			"chargeCurrent": 70
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-ii",
+			"modelId": "mp2-48-5000-70-50",
+			"name": "MultiPlus-II 48/5000/70-50",
+			"continuousW": 4000,
+			"dcVoltage": 48,
+			"acVoltage": 230,
+			"chargeCurrent": 70
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-multiplus-ii",
+			"modelId": "mp2-12-3000-120-50-120v",
+			"name": "MultiPlus-II 12/3000/120-50 120V",
+			"continuousW": 2400,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 120
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-quattro",
+			"modelId": "quattro-12-5000-220",
+			"name": "Quattro 12/5000/220-100/100",
+			"continuousW": 4000,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 220
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-quattro",
+			"modelId": "quattro-24-8000-200",
+			"name": "Quattro 24/8000/200-100/100",
+			"continuousW": 6400,
+			"dcVoltage": 24,
+			"acVoltage": 230,
+			"chargeCurrent": 200
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-quattro",
+			"modelId": "quattro-48-10000-140",
+			"name": "Quattro 48/10000/140-100/100",
+			"continuousW": 8000,
+			"dcVoltage": 48,
+			"acVoltage": 230,
+			"chargeCurrent": 140
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter",
+			"modelId": "inv-12-1000-uk",
+			"name": "1000W 12V Pure Sine (230V)",
+			"continuousW": 1000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter",
+			"modelId": "inv-12-2000-uk",
+			"name": "2000W 12V Pure Sine (230V)",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter",
+			"modelId": "inv-12-3000-uk",
+			"name": "3000W 12V Pure Sine (230V)",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter",
+			"modelId": "inv-12-1000-us",
+			"name": "1000W 12V Pure Sine (120V)",
+			"continuousW": 1000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter",
+			"modelId": "inv-12-2000-us",
+			"name": "2000W 12V Pure Sine (120V)",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter",
+			"modelId": "inv-24-2000-us",
+			"name": "2000W 24V Pure Sine (120V)",
+			"continuousW": 2000,
+			"dcVoltage": 24,
+			"acVoltage": 120
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter-charger",
+			"modelId": "invchg-12-3000-uk",
+			"name": "12V 3000W Inverter Charger (230V)",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 75
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter-charger",
+			"modelId": "invchg-12-3000-us",
+			"name": "12V 3000W Inverter Charger (120V)",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 75
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-inverter-charger-pro",
+			"modelId": "invchg-pro-3000-uk",
+			"name": "12V 3000W Inverter Charger PRO (230V)",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 100
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-ac-master",
+			"modelId": "ac-master-12-700",
+			"name": "AC Master 12/700 (230V)",
+			"continuousW": 700,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-ac-master",
+			"modelId": "ac-master-12-1500",
+			"name": "AC Master 12/1500 (230V)",
+			"continuousW": 1500,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-ac-master",
+			"modelId": "ac-master-12-2000",
+			"name": "AC Master 12/2000 (230V)",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-ac-master",
+			"modelId": "ac-master-24-2000",
+			"name": "AC Master 24/2000 (230V)",
+			"continuousW": 2000,
+			"dcVoltage": 24,
+			"acVoltage": 230
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-ac-master",
+			"modelId": "ac-master-12-2000-120v",
+			"name": "AC Master 12/2000 (120V)",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mass-sine",
+			"modelId": "mass-sine-12-2000-50",
+			"name": "Mass Sine 12/2000 (230V/50Hz)",
+			"continuousW": 1800,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mass-combi-pro",
+			"modelId": "mass-combi-pro-12-3000-150",
+			"name": "Mass Combi Pro 12/3000-150 (230V)",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 150
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mass-combi-pro",
+			"modelId": "mass-combi-pro-24-3500-100",
+			"name": "Mass Combi Pro 24/3500-100 (230V)",
+			"continuousW": 3500,
+			"dcVoltage": 24,
+			"acVoltage": 230,
+			"chargeCurrent": 100
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-inverter",
+			"modelId": "r-12-350rs",
+			"name": "R-12-350RS 350W 230V",
+			"continuousW": 350,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-inverter",
+			"modelId": "r-12-1000rs",
+			"name": "R-12-1000RS 1000W 230V",
+			"continuousW": 1000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-inverter",
+			"modelId": "r-12-2000rs",
+			"name": "R-12-2000RS 2000W 230V",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-inverter",
+			"modelId": "r-12-3000rs",
+			"name": "R-12-3000RS 3000W 230V",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-inverter",
+			"modelId": "r-12-2000rs-na",
+			"name": "R-12-2000RS-NA 2000W 110V",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-inverter",
+			"modelId": "sterling-ps121500",
+			"name": "PS121500 12V 1500W",
+			"continuousW": 1500,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-inverter",
+			"modelId": "sterling-ps122000",
+			"name": "PS122000 12V 2000W",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-inverter",
+			"modelId": "sterling-ps123000",
+			"name": "PS123000 12V 3000W",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-inverter",
+			"modelId": "sterling-ps242000",
+			"name": "PS242000 24V 2000W",
+			"continuousW": 2000,
+			"dcVoltage": 24,
+			"acVoltage": 230
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-inverter",
+			"modelId": "sterling-ps482000",
+			"name": "PS482000 48V 2000W",
+			"continuousW": 2000,
+			"dcVoltage": 48,
+			"acVoltage": 230
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-hornet-inverter",
+			"modelId": "sterling-h122000",
+			"name": "Hornet H122000 12V 2000W",
+			"continuousW": 2080,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-combi",
+			"modelId": "sterling-pcs122500",
+			"name": "Pro Combi S 12V 2500W",
+			"continuousW": 2500,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 90
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-combi",
+			"modelId": "sterling-pcs123500",
+			"name": "Pro Combi S 12V 3500W",
+			"continuousW": 3500,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 130
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-g3-inverter",
+			"modelId": "g3-1312",
+			"name": "G3 1312",
+			"continuousW": 1300,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-g3-inverter",
+			"modelId": "g3-2012",
+			"name": "G3 2012",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-g3-inverter",
+			"modelId": "g3-2324",
+			"name": "G3 2324",
+			"continuousW": 2300,
+			"dcVoltage": 24,
+			"acVoltage": 230
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-g3-inverter-charger",
+			"modelId": "g3-1312-80",
+			"name": "G3 1312-80",
+			"continuousW": 1300,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 80
+		},
+		{
+			"brand": "clayton",
+			"componentId": "clayton-g3-inverter-charger",
+			"modelId": "g3-2012-100",
+			"name": "G3 2012-100",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 100
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-ssw-inverter",
+			"modelId": "gopower-ssw-1500-12",
+			"name": "SSW-1500-12",
+			"continuousW": 1500,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-ssw-inverter",
+			"modelId": "gopower-ssw-2000-12",
+			"name": "SSW-2000-12",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-ssw-inverter",
+			"modelId": "gopower-ssw-3000-12-hw",
+			"name": "SSW-3000-12-HW",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-aic-inverter-charger",
+			"modelId": "gopower-aic-2000-12-sl",
+			"name": "AIC-2000-12-SL",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 100
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-aic-inverter-charger",
+			"modelId": "gopower-aic-3000-12-sl",
+			"name": "AIC-3000-12-SL",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 150
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-ic-inverter-charger",
+			"modelId": "gopower-gp-ic-2000-12",
+			"name": "GP-IC-2000-12",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 100
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-inverter",
+			"modelId": "inverter-12-1000",
+			"name": "1000W 12V Pure Sine Wave",
+			"continuousW": 1000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-inverter",
+			"modelId": "inverter-12-2000",
+			"name": "2000W 12V Pure Sine Wave",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-inverter",
+			"modelId": "inverter-12-3000",
+			"name": "3000W 12V Pure Sine Wave",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-inverter-charger",
+			"modelId": "inverter-charger-12-3000",
+			"name": "12V 3000W Inverter Charger",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 120,
+			"chargeCurrent": 45
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-compact-inverter",
+			"modelId": "ecoworthy-inverter-600-12",
+			"name": "600W 12V Pure Sine",
+			"continuousW": 600,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-pure-sine-inverter",
+			"modelId": "ecoworthy-inverter-1100-230",
+			"name": "1100W 12V (230V)",
+			"continuousW": 1100,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-pure-sine-inverter",
+			"modelId": "ecoworthy-inverter-2000-115",
+			"name": "2000W 12V (120V)",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-pure-sine-inverter",
+			"modelId": "ecoworthy-inverter-2000-230",
+			"name": "2000W 12V (230V)",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 230
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-24v-inverter",
+			"modelId": "ecoworthy-inverter-3000-24",
+			"name": "3000W 24V Pure Sine",
+			"continuousW": 3000,
+			"dcVoltage": 24,
+			"acVoltage": 120
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-inverter-charger",
+			"modelId": "ecoworthy-inverter-charger-1000",
+			"name": "1000W Inverter Charger",
+			"continuousW": 1000,
+			"dcVoltage": 12,
+			"acVoltage": 230,
+			"chargeCurrent": 50
+		},
+		{
+			"brand": "bougerv",
+			"componentId": "bougerv-pure-sine-inverter",
+			"modelId": "bougerv-inverter-12-1000",
+			"name": "1000W 12V Pure Sine",
+			"continuousW": 1000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "bougerv",
+			"componentId": "bougerv-pure-sine-inverter",
+			"modelId": "bougerv-inverter-12-2000",
+			"name": "2000W 12V Pure Sine",
+			"continuousW": 2000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "bougerv",
+			"componentId": "bougerv-pure-sine-inverter",
+			"modelId": "bougerv-inverter-12-3000",
+			"name": "3000W 12V Pure Sine",
+			"continuousW": 3000,
+			"dcVoltage": 12,
+			"acVoltage": 120
+		},
+		{
+			"brand": "midnite",
+			"componentId": "midnite-little-rosie-inverter-charger",
+			"modelId": "mnlr3648m",
+			"name": "Little Rosie 3648 M",
+			"continuousW": 3600,
+			"dcVoltage": 48,
+			"acVoltage": 120,
+			"chargeCurrent": 60
+		},
+		{
+			"brand": "midnite",
+			"componentId": "midnite-little-rosie-inverter-charger",
+			"modelId": "mnlr4548re",
+			"name": "Little Rosie 4548 RE",
+			"continuousW": 4500,
+			"dcVoltage": 48,
+			"acVoltage": 120,
+			"chargeCurrent": 60
+		}
+	],
+	"chargers": [
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger",
+			"modelId": "blue-smart-ip22-12-15-1",
+			"name": "Blue Smart IP22 12/15 (1)",
+			"chargeCurrent": 15,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": null,
+			"outputs": 1
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger",
+			"modelId": "blue-smart-ip22-12-20-1",
+			"name": "Blue Smart IP22 12/20 (1)",
+			"chargeCurrent": 20,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": null,
+			"outputs": 1
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger",
+			"modelId": "blue-smart-ip22-12-30-1",
+			"name": "Blue Smart IP22 12/30 (1)",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": null,
+			"outputs": 1
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger",
+			"modelId": "blue-smart-ip22-12-30-3",
+			"name": "Blue Smart IP22 12/30 (3)",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": null,
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger",
+			"modelId": "blue-smart-ip22-24-16-1",
+			"name": "Blue Smart IP22 24/16 (1)",
+			"chargeCurrent": 16,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": null,
+			"outputs": 1
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger-portable",
+			"modelId": "blue-smart-ip65-12-10",
+			"name": "Blue Smart IP65 12/10",
+			"chargeCurrent": 10,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": null
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-blue-smart-charger-portable",
+			"modelId": "blue-smart-ip67-12-25",
+			"name": "Blue Smart IP67 12/25",
+			"chargeCurrent": 25,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": null
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-ip43",
+			"modelId": "smart-ip43-12-30-3",
+			"name": "Smart IP43 Charger 12/30 (3)",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-ip43",
+			"modelId": "smart-ip43-12-50-3",
+			"name": "Smart IP43 Charger 12/50 (3)",
+			"chargeCurrent": 50,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-ip43",
+			"modelId": "smart-ip43-24-25-3",
+			"name": "Smart IP43 Charger 24/25 (3)",
+			"chargeCurrent": 25,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-phoenix-ip43",
+			"modelId": "smart-ip43-48-13",
+			"name": "Smart IP43 Charger 48/13 (1)",
+			"chargeCurrent": 13,
+			"batteryVoltages": [
+				48
+			],
+			"acVoltage": "universal",
+			"outputs": 1
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-centaur",
+			"modelId": "centaur-12-60",
+			"name": "Centaur 12/60",
+			"chargeCurrent": 60,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-centaur",
+			"modelId": "centaur-12-100",
+			"name": "Centaur 12/100",
+			"chargeCurrent": 100,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-skylla-ip65",
+			"modelId": "skylla-ip65-12-70-3",
+			"name": "Skylla-IP65 12/70 (3)",
+			"chargeCurrent": 70,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-skylla-tg",
+			"modelId": "skylla-tg-24-50",
+			"name": "Skylla-TG 24/50",
+			"chargeCurrent": 50,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": 230,
+			"outputs": 2
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-skylla-tg",
+			"modelId": "skylla-tg-48-50",
+			"name": "Skylla-TG 48/50",
+			"chargeCurrent": 50,
+			"batteryVoltages": [
+				48
+			],
+			"acVoltage": 230,
+			"outputs": 1
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-charge-ultra",
+			"modelId": "sterling-pcu1220",
+			"name": "Pro Charge Ultra 12V 20A",
+			"chargeCurrent": 20,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-charge-ultra",
+			"modelId": "sterling-pcu1230",
+			"name": "Pro Charge Ultra 12V 30A",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-charge-ultra",
+			"modelId": "sterling-pcu1240",
+			"name": "Pro Charge Ultra 12V 40A",
+			"chargeCurrent": 40,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-charge-ultra",
+			"modelId": "sterling-pcu1260",
+			"name": "Pro Charge Ultra 12V 60A",
+			"chargeCurrent": 60,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-charge-ultra",
+			"modelId": "sterling-pcu2430",
+			"name": "Pro Charge Ultra 24V 30A",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-pro-charge-ultra",
+			"modelId": "sterling-pcu4815",
+			"name": "Pro Charge Ultra 48V 15A",
+			"chargeCurrent": 15,
+			"batteryVoltages": [
+				48
+			],
+			"acVoltage": "universal",
+			"outputs": 3
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-chargemaster-plus",
+			"modelId": "cmp-12-35-3",
+			"name": "ChargeMaster Plus 12/35-3",
+			"chargeCurrent": 35,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-chargemaster-plus",
+			"modelId": "cmp-12-50-3",
+			"name": "ChargeMaster Plus 12/50-3",
+			"chargeCurrent": 50,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-chargemaster-plus",
+			"modelId": "cmp-12-75-3",
+			"name": "ChargeMaster Plus 12/75-3",
+			"chargeCurrent": 75,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-chargemaster-plus",
+			"modelId": "cmp-12-100-3",
+			"name": "ChargeMaster Plus 12/100-3",
+			"chargeCurrent": 100,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-chargemaster-plus",
+			"modelId": "cmp-24-40-3",
+			"name": "ChargeMaster Plus 24/40-3",
+			"chargeCurrent": 40,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mass-charger",
+			"modelId": "mass-24-50-2",
+			"name": "Mass 24/50-2 (DNV GL)",
+			"chargeCurrent": 50,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mass-charger",
+			"modelId": "mass-48-25",
+			"name": "Mass 48/25",
+			"chargeCurrent": 25,
+			"batteryVoltages": [
+				48
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-manager-bms",
+			"modelId": "bms1215s2",
+			"name": "Manager15 (BMS1215S2) 230 V",
+			"chargeCurrent": 15,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-manager-bms",
+			"modelId": "bms1230s3",
+			"name": "Manager30 (BMS1230S3) 230 V",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-manager-bms",
+			"modelId": "bms1230s3-na",
+			"name": "Manager30 (BMS1230S3-NA) 110 V",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 120
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-charger",
+			"modelId": "fogstar-charger-12-20",
+			"name": "LiFePO4 Charger 12V 20A",
+			"chargeCurrent": 20,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-charger",
+			"modelId": "fogstar-charger-12-30",
+			"name": "LiFePO4 Charger 12V 30A",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-charger",
+			"modelId": "fogstar-charger-12-40",
+			"name": "LiFePO4 Charger 12V 40A",
+			"chargeCurrent": 40,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-charger",
+			"modelId": "fogstar-charger-12-50",
+			"name": "LiFePO4 Charger 12V 50A",
+			"chargeCurrent": 50,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-charger",
+			"modelId": "fogstar-charger-24-40",
+			"name": "LiFePO4 Charger 24V 40A",
+			"chargeCurrent": 40,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-charger",
+			"modelId": "fogstar-charger-48-35",
+			"name": "LiFePO4 Charger 48V 35A",
+			"chargeCurrent": 35,
+			"batteryVoltages": [
+				48
+			],
+			"acVoltage": 230
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-ac-charger",
+			"modelId": "litime-ac-12v-20a",
+			"name": "12V 20A LiFePO4 Charger",
+			"chargeCurrent": 20,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-ac-charger",
+			"modelId": "litime-ac-12v-40a",
+			"name": "12V 40A LiFePO4 Charger",
+			"chargeCurrent": 40,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-ac-charger",
+			"modelId": "litime-ac-12v-60a",
+			"name": "12V 60A LiFePO4 Charger",
+			"chargeCurrent": 60,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 120
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-ac-charger",
+			"modelId": "litime-ac-24v-20a",
+			"name": "24V 20A LiFePO4 Charger",
+			"chargeCurrent": 20,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-ac-charger",
+			"modelId": "litime-ac-24v-40a",
+			"name": "24V 40A LiFePO4 Charger",
+			"chargeCurrent": 40,
+			"batteryVoltages": [
+				24
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-ac-charger",
+			"modelId": "litime-ac-48v-30a",
+			"name": "48V 30A LiFePO4 Charger",
+			"chargeCurrent": 30,
+			"batteryVoltages": [
+				48
+			],
+			"acVoltage": "universal"
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-gpc-max-charger",
+			"modelId": "gopower-gpc-35-max",
+			"name": "GPC-35-MAX",
+			"chargeCurrent": 35,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 120
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-gpc-max-charger",
+			"modelId": "gopower-gpc-55-max",
+			"name": "GPC-55-MAX",
+			"chargeCurrent": 55,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 120
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-gpc-max-charger",
+			"modelId": "gopower-gpc-75-max",
+			"name": "GPC-75-MAX",
+			"chargeCurrent": 75,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 120
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-gpc-max-charger",
+			"modelId": "gopower-gpc-100-max",
+			"name": "GPC-100-MAX",
+			"chargeCurrent": 100,
+			"batteryVoltages": [
+				12
+			],
+			"acVoltage": 120
+		}
+	],
+	"batteries": [
+		{
+			"brand": "victron",
+			"componentId": "victron-lithium-battery",
+			"modelId": "li-smart-12-100",
+			"name": "Lithium Battery Smart 12,8/100",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-lithium-battery",
+			"modelId": "li-smart-12-200",
+			"name": "Lithium Battery Smart 12,8/200",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 400
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-lithium-battery",
+			"modelId": "li-smart-12-330",
+			"name": "Lithium Battery Smart 12,8/330",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 330,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 400
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-lithium-battery",
+			"modelId": "li-smart-25-200",
+			"name": "Lithium Battery Smart 25,6/200",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 400
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-lithium-battery-ng",
+			"modelId": "li-ng-12-300",
+			"name": "Lithium NG 12,8/300",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 300
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-lithium-battery-ng",
+			"modelId": "li-ng-51-100",
+			"name": "Lithium NG 51,2/100",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-agm-battery",
+			"modelId": "agm-12-90",
+			"name": "AGM Deep Cycle 12V/90Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 90,
+			"chemistry": "agm"
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-agm-battery",
+			"modelId": "agm-12-220",
+			"name": "AGM Deep Cycle 12V/220Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 220,
+			"chemistry": "agm"
+		},
+		{
+			"brand": "victron",
+			"componentId": "victron-agm-battery",
+			"modelId": "gel-12-110",
+			"name": "GEL Deep Cycle 12V/110Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 110,
+			"chemistry": "gel"
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-drift",
+			"modelId": "drift-12-105",
+			"name": "Drift 12V 105Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 105,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-drift",
+			"modelId": "drift-12-230",
+			"name": "Drift 12V 230Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 250
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-drift",
+			"modelId": "drift-12-300",
+			"name": "Drift 12V 300Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 250
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-lithium-battery",
+			"modelId": "drift-eco-12-100",
+			"name": "Drift ECO 12V 100Ah + Bluetooth",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-drift-gen2",
+			"modelId": "drift-gen2-24-230",
+			"name": "Drift Gen2 24V 230Ah",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 300
+		},
+		{
+			"brand": "fogstar",
+			"componentId": "fogstar-drift-gen2",
+			"modelId": "drift-gen2-48-125",
+			"name": "Drift 48V 125Ah (Gen2)",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 125,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "epoch",
+			"componentId": "epoch-essential",
+			"modelId": "essential-12-105",
+			"name": "Essential 12V 105Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 105,
+			"chemistry": "lifepo4"
+		},
+		{
+			"brand": "epoch",
+			"componentId": "epoch-pro",
+			"modelId": "epoch-pro-12-120",
+			"name": "Pro 12V 120Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 120,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "epoch",
+			"componentId": "epoch-essential",
+			"modelId": "essential-12-300",
+			"name": "Essential 12V 300Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "epoch",
+			"componentId": "epoch-elite",
+			"modelId": "elite-12-460",
+			"name": "V2 Elite 12V 460Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 460,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 230
+		},
+		{
+			"brand": "epoch",
+			"componentId": "epoch-elite",
+			"modelId": "elite-24-230",
+			"name": "V2 Elite 24V 230Ah",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 230
+		},
+		{
+			"brand": "epoch",
+			"componentId": "epoch-elite",
+			"modelId": "elite-48-100",
+			"name": "V2 Elite 48V 100Ah",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-lithium-battery",
+			"modelId": "core-12-100",
+			"name": "Core Mini 12V 100Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-lithium-battery",
+			"modelId": "core-12-200",
+			"name": "Core Mini 12V 200Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-lithium-battery",
+			"modelId": "core-12-300",
+			"name": "Core Mini 12V 300Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-lithium-battery",
+			"modelId": "smart-24-50",
+			"name": "Smart Lithium 24V 50Ah",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 50,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 50
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-lithium-battery",
+			"modelId": "smart-48-50",
+			"name": "Smart Lithium 48V 50Ah",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 50,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 50
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-agm-battery",
+			"modelId": "agm-12-100",
+			"name": "AGM 12V 100Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "agm"
+		},
+		{
+			"brand": "renogy",
+			"componentId": "renogy-agm-battery",
+			"modelId": "agm-12-200",
+			"name": "AGM 12V 200Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "agm"
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-lifepo4-battery",
+			"modelId": "litime-12v-50ah",
+			"name": "12V 50Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 50,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 50
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-lifepo4-battery",
+			"modelId": "litime-12v-100ah",
+			"name": "12V 100Ah",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-lifepo4-battery",
+			"modelId": "litime-12v-200ah-xtra-mini-bt",
+			"name": "12V 200Ah Xtra Mini Group 31 Bluetooth",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-lifepo4-battery",
+			"modelId": "litime-12v-230ah-plus",
+			"name": "12V 230Ah Plus",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-lifepo4-battery",
+			"modelId": "litime-12v-320ah-mini-bt",
+			"name": "12V 320Ah Mini Bluetooth",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 320,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-lifepo4-battery",
+			"modelId": "litime-24v-100ah",
+			"name": "24V 100Ah",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "litime",
+			"componentId": "litime-48v-server-rack-battery",
+			"modelId": "litime-l51-2v100-com",
+			"name": "48V 100Ah ComFlex Server Rack",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "sok",
+			"componentId": "sok-48v-server-rack-battery",
+			"modelId": "sok-sk48v100n",
+			"name": "SK48V100N 48V 100Ah Server Rack",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-smart5",
+			"modelId": "roamer-105smart5-max",
+			"name": "105SMART5 MAX",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 105,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 300
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-smart5",
+			"modelId": "roamer-144smart5",
+			"name": "144SMART5",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 144,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-smart5",
+			"modelId": "roamer-230smart5",
+			"name": "230SMART5",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 300
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-smart5",
+			"modelId": "roamer-24-230smart5",
+			"name": "24-230SMART5",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 300
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-xtreme",
+			"modelId": "roamer-100xtreme",
+			"name": "100XTREME",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 250
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-xtreme",
+			"modelId": "roamer-200xtreme",
+			"name": "200XTREME",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 250
+		},
+		{
+			"brand": "roamer",
+			"componentId": "roamer-home",
+			"modelId": "roamer-48-105home",
+			"name": "48-105HOME",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 105,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-lithium-battery",
+			"modelId": "lbat12060",
+			"name": "LBAT12060 60Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 60,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 85
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-lithium-battery",
+			"modelId": "lbat12100",
+			"name": "LBAT12100 100Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 50
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-lithium-battery",
+			"modelId": "lbat12200",
+			"name": "LBAT12200 200Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-lithium-battery",
+			"modelId": "lbatn12100",
+			"name": "REDLAB Icon 100Ah (LBATN12100)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "redarc",
+			"componentId": "redarc-lithium-battery",
+			"modelId": "lbatn12200",
+			"name": "REDLAB Icon 200Ah (LBATN12200)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "enerdrive",
+			"componentId": "enerdrive-btec-ultra",
+			"modelId": "enerdrive-btec-ultra-100",
+			"name": "100Ah Ultra",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "enerdrive",
+			"componentId": "enerdrive-btec-ultra",
+			"modelId": "enerdrive-btec-ultra-120",
+			"name": "120Ah Ultra",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 120,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "enerdrive",
+			"componentId": "enerdrive-btec-ultra",
+			"modelId": "enerdrive-btec-ultra-200",
+			"name": "200Ah Ultra",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-lifepo4-battery",
+			"modelId": "ecoworthy-12v-100ah",
+			"name": "12V 100Ah LiFePO4",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-energyrock-battery",
+			"modelId": "ecoworthy-energyrock-12v-280ah",
+			"name": "12V 280Ah Metal Case",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 280,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-energytrek-battery",
+			"modelId": "ecoworthy-energytrek-12v-314ah",
+			"name": "12V 314Ah EnergyTrek",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 314,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-energytrek-battery",
+			"modelId": "ecoworthy-energytrek-24v-100ah",
+			"name": "24V 100Ah EnergyTrek",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "ecoworthy",
+			"componentId": "ecoworthy-wall-mount-battery",
+			"modelId": "ecoworthy-wall-mount-100",
+			"name": "48V 100Ah Wall-Mount",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "kings",
+			"componentId": "kings-lithium",
+			"modelId": "kings-lithium-100",
+			"name": "100Ah (AKEP-LITHBAT100_01)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "kings",
+			"componentId": "kings-lithium",
+			"modelId": "kings-lithium-120",
+			"name": "120Ah (AKEP-BATLITH120_01)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 120,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 120
+		},
+		{
+			"brand": "kings",
+			"componentId": "kings-lithium",
+			"modelId": "kings-lithium-200",
+			"name": "200Ah (AKEP-BATLITH200_01)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-lithium",
+			"modelId": "itechworld-120x",
+			"name": "iTECH120X (105Ah)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 105,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-lithium",
+			"modelId": "itechworld-120x-pro",
+			"name": "iTECH120X PRO 120Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 120,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-lithium",
+			"modelId": "itechworld-160x-pro",
+			"name": "iTECH160X PRO 160Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 160,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-lithium",
+			"modelId": "itechworld-240x-pro",
+			"name": "iTECH240X PRO 240Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 240,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "itechworld",
+			"componentId": "itechworld-lithium",
+			"modelId": "itechworld-300x-pro",
+			"name": "iTECH300X PRO 300Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "kickass",
+			"componentId": "kickass-lithium",
+			"modelId": "kickass-ka12120x-lion",
+			"name": "Smart 120Ah (KA12120X-LION)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 120,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 120
+		},
+		{
+			"brand": "kickass",
+			"componentId": "kickass-lithium",
+			"modelId": "kickass-ka12200xb-lion",
+			"name": "200Ah (KA12200XB-LION)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "kickass",
+			"componentId": "kickass-lithium",
+			"modelId": "kickass-ka12230x-lion",
+			"name": "Ultra-X 230Ah Compact (KA12230X-LION)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 230
+		},
+		{
+			"brand": "projecta",
+			"componentId": "projecta-lithium-hd",
+			"modelId": "projecta-lb100-hd",
+			"name": "LB100-HD 100Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 150
+		},
+		{
+			"brand": "projecta",
+			"componentId": "projecta-lithium-hd",
+			"modelId": "projecta-lb200-hd",
+			"name": "LB200-HD 200Ah",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 200,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-amps-lifepo4-battery",
+			"modelId": "sterling-amps-lh12100",
+			"name": "LH12100 12V 100Ah Heated",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-amps-lifepo4-battery",
+			"modelId": "sterling-amps-lp12150",
+			"name": "LP12150 12V 150Ah Performance",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 150,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-amps-lifepo4-battery",
+			"modelId": "sterling-amps-lh12300",
+			"name": "LH12300 12V 300Ah Heated",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 300
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-amps-lifepo4-battery",
+			"modelId": "sterling-amps-lh24150",
+			"name": "LH24150 24V 150Ah Heated",
+			"voltage": 25.6,
+			"bankVoltage": 24,
+			"capacityAh": 150,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "sterling",
+			"componentId": "sterling-amps-lifepo4-battery-xl",
+			"modelId": "sterling-amps-lh48125",
+			"name": "LH48125 48V 125Ah Heated",
+			"voltage": 51.2,
+			"bankVoltage": 48,
+			"capacityAh": 125,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mli-ultra",
+			"modelId": "mli-ultra-12-3000",
+			"name": "MLI Ultra 12/3000",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 230,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-agm",
+			"modelId": "agm-12-90",
+			"name": "AGM 12/90 (Group 31)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 90,
+			"chemistry": "agm"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-agm",
+			"modelId": "agm-12-160",
+			"name": "AGM 12/160 (Group 4D)",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 160,
+			"chemistry": "agm"
+		},
+		{
+			"brand": "mastervolt",
+			"componentId": "mastervolt-mvg-gel",
+			"modelId": "mvg-12-120",
+			"name": "MVG 12/120 Gel",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 120,
+			"chemistry": "gel"
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-sun-cycle-lithium",
+			"modelId": "gopower-gp-lifepo4-100",
+			"name": "GP-LiFePO4-100",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 100
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-sun-cycle-advanced-lithium",
+			"modelId": "gopower-gp-adv-lifepo4-300",
+			"name": "GP-ADV-LiFePO4-300",
+			"voltage": 12.8,
+			"bankVoltage": 12,
+			"capacityAh": 300,
+			"chemistry": "lifepo4",
+			"maxContinuousDischargeA": 200
+		},
+		{
+			"brand": "gopower",
+			"componentId": "gopower-sun-cycle-agm",
+			"modelId": "gopower-gp-agm-100-12v",
+			"name": "GP-AGM-100-12V",
+			"voltage": 12,
+			"bankVoltage": 12,
+			"capacityAh": 100,
+			"chemistry": "agm"
+		}
+	],
+	"brandLabels": {
+		"victron": "Victron",
+		"renogy": "Renogy",
+		"midnite": "MidNite Solar",
+		"mastervolt": "Mastervolt",
+		"litime": "LiTime",
+		"gopower": "Go Power!",
+		"redarc": "Redarc",
+		"sterling": "Sterling",
+		"enerdrive": "Enerdrive",
+		"projecta": "Projecta",
+		"kickass": "KickAss",
+		"itechworld": "iTechworld",
+		"kings": "Adventure Kings",
+		"ecoworthy": "ECO-WORTHY",
+		"clayton": "Clayton Power",
+		"safiery": "Safiery",
+		"bougerv": "BougeRV",
+		"fogstar": "Fogstar",
+		"epoch": "Epoch",
+		"sok": "SOK",
+		"roamer": "Roamer"
+	}
+}

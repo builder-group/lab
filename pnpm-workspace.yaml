@@ -4,6 +4,8 @@ packages:
   - 'packages/*'
 
 allowBuilds:
+  # core-js, pulled in by jspdf through canvg, only prints a message on install
+  core-js: false
   # Required by Vite, Vitest, Expo, and React Native tooling
   esbuild: true
 

@@ -1,0 +1,323 @@
+{
+	"defaults": {
+		"sections": {
+			"components": true,
+			"dcAppliances": true,
+			"acAppliances": true,
+			"fusesBreakers": true,
+			"wires": true,
+			"consumables": true
+		},
+		"showPrices": true,
+		"currency": "gbp",
+		"unitSystem": "metric"
+	},
+	"currencies": [
+		{
+			"code": "gbp",
+			"iso": "GBP",
+			"label": "British pound",
+			"common": true,
+			"digits": 2,
+			"rate": null,
+			"rateNote": null
+		},
+		{
+			"code": "usd",
+			"iso": "USD",
+			"label": "US dollar",
+			"common": true,
+			"digits": 2,
+			"rate": null,
+			"rateNote": null
+		},
+		{
+			"code": "eur",
+			"iso": "EUR",
+			"label": "Euro",
+			"common": true,
+			"digits": 2,
+			"rate": null,
+			"rateNote": null
+		},
+		{
+			"code": "cad",
+			"iso": "CAD",
+			"label": "Canadian dollar",
+			"common": true,
+			"digits": 2,
+			"rate": 1.6151,
+			"rateNote": "1 EUR = 1.6151 CAD"
+		},
+		{
+			"code": "aud",
+			"iso": "AUD",
+			"label": "Australian dollar",
+			"common": true,
+			"digits": 2,
+			"rate": 1.6196,
+			"rateNote": "1 EUR = 1.6196 AUD"
+		},
+		{
+			"code": "aed",
+			"iso": "AED",
+			"label": "UAE dirham",
+			"common": false,
+			"digits": 2,
+			"rate": 4.2766262500000005,
+			"rateNote": "1 EUR = 4.2766 AED"
+		},
+		{
+			"code": "ang",
+			"iso": "ANG",
+			"label": "Netherlands Antillean guilder",
+			"common": false,
+			"digits": 2,
+			"rate": 2.084455,
+			"rateNote": "1 EUR = 2.0845 ANG"
+		},
+		{
+			"code": "bgn",
+			"iso": "BGN",
+			"label": "Bulgarian lev",
+			"common": false,
+			"digits": 2,
+			"rate": 1.95583,
+			"rateNote": "1 EUR = 1.9558 BGN"
+		},
+		{
+			"code": "brl",
+			"iso": "BRL",
+			"label": "Brazilian real",
+			"common": false,
+			"digits": 2,
+			"rate": 5.9879,
+			"rateNote": "1 EUR = 5.9879 BRL"
+		},
+		{
+			"code": "chf",
+			"iso": "CHF",
+			"label": "Swiss franc",
+			"common": false,
+			"digits": 2,
+			"rate": 0.9376,
+			"rateNote": "1 EUR = 0.9376 CHF"
+		},
+		{
+			"code": "cny",
+			"iso": "CNY",
+			"label": "Chinese yuan",
+			"common": false,
+			"digits": 2,
+			"rate": 7.8258,
+			"rateNote": "1 EUR = 7.8258 CNY"
+		},
+		{
+			"code": "czk",
+			"iso": "CZK",
+			"label": "Czech koruna",
+			"common": false,
+			"digits": 2,
+			"rate": 24.139,
+			"rateNote": "1 EUR = 24.139 CZK"
+		},
+		{
+			"code": "dkk",
+			"iso": "DKK",
+			"label": "Danish krone",
+			"common": false,
+			"digits": 2,
+			"rate": 7.4747,
+			"rateNote": "1 EUR = 7.4747 DKK"
+		},
+		{
+			"code": "hkd",
+			"iso": "HKD",
+			"label": "Hong Kong dollar",
+			"common": false,
+			"digits": 2,
+			"rate": 9.1282,
+			"rateNote": "1 EUR = 9.1282 HKD"
+		},
+		{
+			"code": "huf",
+			"iso": "HUF",
+			"label": "Hungarian forint",
+			"common": false,
+			"digits": 0,
+			"rate": 363.95,
+			"rateNote": "1 EUR = 363.95 HUF"
+		},
+		{
+			"code": "idr",
+			"iso": "IDR",
+			"label": "Indonesian rupiah",
+			"common": false,
+			"digits": 0,
+			"rate": 20655.26,
+			"rateNote": "1 EUR = 20655.26 IDR"
+		},
+		{
+			"code": "ils",
+			"iso": "ILS",
+			"label": "Israeli shekel",
+			"common": false,
+			"digits": 2,
+			"rate": 3.4634,
+			"rateNote": "1 EUR = 3.4634 ILS"
+		},
+		{
+			"code": "inr",
+			"iso": "INR",
+			"label": "Indian rupee",
+			"common": false,
+			"digits": 2,
+			"rate": 111.2575,
+			"rateNote": "1 EUR = 111.2575 INR"
+		},
+		{
+			"code": "jpy",
+			"iso": "JPY",
+			"label": "Japanese yen",
+			"common": false,
+			"digits": 0,
+			"rate": 185.61,
+			"rateNote": "1 EUR = 185.61 JPY"
+		},
+		{
+			"code": "krw",
+			"iso": "KRW",
+			"label": "South Korean won",
+			"common": false,
+			"digits": 0,
+			"rate": 1607.45,
+			"rateNote": "1 EUR = 1607.45 KRW"
+		},
+		{
+			"code": "mxn",
+			"iso": "MXN",
+			"label": "Mexican peso",
+			"common": false,
+			"digits": 2,
+			"rate": 19.7653,
+			"rateNote": "1 EUR = 19.7653 MXN"
+		},
+		{
+			"code": "myr",
+			"iso": "MYR",
+			"label": "Malaysian ringgit",
+			"common": false,
+			"digits": 2,
+			"rate": 4.6964,
+			"rateNote": "1 EUR = 4.6964 MYR"
+		},
+		{
+			"code": "nok",
+			"iso": "NOK",
+			"label": "Norwegian krone",
+			"common": false,
+			"digits": 2,
+			"rate": 10.877,
+			"rateNote": "1 EUR = 10.877 NOK"
+		},
+		{
+			"code": "nzd",
+			"iso": "NZD",
+			"label": "New Zealand dollar",
+			"common": false,
+			"digits": 2,
+			"rate": 1.9566,
+			"rateNote": "1 EUR = 1.9566 NZD"
+		},
+		{
+			"code": "php",
+			"iso": "PHP",
+			"label": "Philippine peso",
+			"common": false,
+			"digits": 2,
+			"rate": 72.085,
+			"rateNote": "1 EUR = 72.085 PHP"
+		},
+		{
+			"code": "pln",
+			"iso": "PLN",
+			"label": "Polish zloty",
+			"common": false,
+			"digits": 2,
+			"rate": 4.3268,
+			"rateNote": "1 EUR = 4.3268 PLN"
+		},
+		{
+			"code": "qar",
+			"iso": "QAR",
+			"label": "Qatari riyal",
+			"common": false,
+			"digits": 2,
+			"rate": 4.23878,
+			"rateNote": "1 EUR = 4.2388 QAR"
+		},
+		{
+			"code": "ron",
+			"iso": "RON",
+			"label": "Romanian leu",
+			"common": false,
+			"digits": 2,
+			"rate": 5.2584,
+			"rateNote": "1 EUR = 5.2584 RON"
+		},
+		{
+			"code": "sar",
+			"iso": "SAR",
+			"label": "Saudi riyal",
+			"common": false,
+			"digits": 2,
+			"rate": 4.366875,
+			"rateNote": "1 EUR = 4.3669 SAR"
+		},
+		{
+			"code": "sgd",
+			"iso": "SGD",
+			"label": "Singapore dollar",
+			"common": false,
+			"digits": 2,
+			"rate": 1.4804,
+			"rateNote": "1 EUR = 1.4804 SGD"
+		},
+		{
+			"code": "sek",
+			"iso": "SEK",
+			"label": "Swedish krona",
+			"common": false,
+			"digits": 2,
+			"rate": 11.0835,
+			"rateNote": "1 EUR = 11.0835 SEK"
+		},
+		{
+			"code": "thb",
+			"iso": "THB",
+			"label": "Thai baht",
+			"common": false,
+			"digits": 2,
+			"rate": 38.26,
+			"rateNote": "1 EUR = 38.26 THB"
+		},
+		{
+			"code": "try",
+			"iso": "TRY",
+			"label": "Turkish lira",
+			"common": false,
+			"digits": 2,
+			"rate": 56.0483,
+			"rateNote": "1 EUR = 56.0483 TRY"
+		},
+		{
+			"code": "zar",
+			"iso": "ZAR",
+			"label": "South African rand",
+			"common": false,
+			"digits": 2,
+			"rate": 18.6155,
+			"rateNote": "1 EUR = 18.6155 ZAR"
+		}
+	]
+}

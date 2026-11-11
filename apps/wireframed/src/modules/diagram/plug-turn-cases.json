@@ -1,0 +1,167 @@
+[
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb350",
+		"turn": {
+			"rotation": 90
+		},
+		"dx": 0,
+		"dy": 75
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb350",
+		"turn": {
+			"rotation": 180
+		},
+		"dx": -75,
+		"dy": 0
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb350",
+		"turn": {
+			"rotation": 270
+		},
+		"dx": 0,
+		"dy": -75
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb350",
+		"turn": {
+			"flipHorizontal": true
+		},
+		"dx": -75,
+		"dy": 0
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb350",
+		"turn": {
+			"flipVertical": true
+		},
+		"dx": 75,
+		"dy": 0
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb350",
+		"turn": {
+			"rotation": 90,
+			"flipVertical": true
+		},
+		"dx": 0,
+		"dy": 75
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb50",
+		"turn": {
+			"rotation": 90
+		},
+		"dx": 0,
+		"dy": 75
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb50",
+		"turn": {
+			"rotation": 180
+		},
+		"dx": -75,
+		"dy": 0
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb50",
+		"turn": {
+			"rotation": 270
+		},
+		"dx": 0,
+		"dy": -75
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb50",
+		"turn": {
+			"flipHorizontal": true
+		},
+		"dx": -75,
+		"dy": 0
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb50",
+		"turn": {
+			"flipVertical": true
+		},
+		"dx": 75,
+		"dy": 0
+	},
+	{
+		"componentId": "anderson-sb-connector",
+		"modelId": "anderson-sb50",
+		"turn": {
+			"rotation": 90,
+			"flipVertical": true
+		},
+		"dx": 0,
+		"dy": 75
+	},
+	{
+		"componentId": "camlock-single-pole",
+		"modelId": "camlock-pole-earth-s17",
+		"turn": {
+			"rotation": 90
+		},
+		"dx": 0,
+		"dy": 85
+	},
+	{
+		"componentId": "camlock-single-pole",
+		"modelId": "camlock-pole-earth-s17",
+		"turn": {
+			"rotation": 180
+		},
+		"dx": -85,
+		"dy": 0
+	},
+	{
+		"componentId": "camlock-single-pole",
+		"modelId": "camlock-pole-earth-s17",
+		"turn": {
+			"rotation": 270
+		},
+		"dx": 0,
+		"dy": -85
+	},
+	{
+		"componentId": "camlock-single-pole",
+		"modelId": "camlock-pole-earth-s17",
+		"turn": {
+			"flipHorizontal": true
+		},
+		"dx": -85,
+		"dy": 0
+	},
+	{
+		"componentId": "camlock-single-pole",
+		"modelId": "camlock-pole-earth-s17",
+		"turn": {
+			"flipVertical": true
+		},
+		"dx": 85,
+		"dy": 0
+	},
+	{
+		"componentId": "camlock-single-pole",
+		"modelId": "camlock-pole-earth-s17",
+		"turn": {
+			"rotation": 90,
+			"flipVertical": true
+		},
+		"dx": 0,
+		"dy": 85
+	}
+]

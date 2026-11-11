@@ -1,0 +1,592 @@
+{
+	"types": {
+		"ato": {
+			"id": "ato",
+			"tag": "ATO",
+			"family": "blade",
+			"name": "ATO/ATC (standard blade)"
+		},
+		"atm": {
+			"id": "atm",
+			"tag": "ATM",
+			"family": "blade",
+			"name": "ATM (mini blade)"
+		},
+		"maxi": {
+			"id": "maxi",
+			"tag": "MAXI",
+			"family": "maxi",
+			"name": "MAXI"
+		},
+		"midi": {
+			"id": "midi",
+			"tag": "MIDI",
+			"family": "midi",
+			"name": "MIDI"
+		},
+		"ami": {
+			"id": "ami",
+			"tag": "AMI",
+			"family": "midi",
+			"name": "AMI"
+		},
+		"mega": {
+			"id": "mega",
+			"tag": "MEGA",
+			"family": "mega",
+			"name": "MEGA"
+		},
+		"amg": {
+			"id": "amg",
+			"tag": "AMG",
+			"family": "mega",
+			"name": "AMG"
+		},
+		"anl": {
+			"id": "anl",
+			"tag": "ANL",
+			"family": "anl",
+			"name": "ANL"
+		},
+		"ann": {
+			"id": "ann",
+			"tag": "ANN",
+			"family": "anl",
+			"name": "ANN"
+		},
+		"class-t": {
+			"id": "class-t",
+			"tag": "T",
+			"family": "class-t",
+			"name": "Class T"
+		},
+		"mrbf": {
+			"id": "mrbf",
+			"tag": "MRBF",
+			"family": "mrbf",
+			"name": "MRBF"
+		},
+		"class-cc": {
+			"id": "class-cc",
+			"tag": "CC",
+			"family": "class-cc",
+			"name": "Class CC"
+		},
+		"clb-breaker": {
+			"id": "clb-breaker",
+			"tag": "CLB",
+			"family": "clb-breaker",
+			"name": "CLB breaker"
+		},
+		"a-series": {
+			"id": "a-series",
+			"tag": "A",
+			"family": "a-series-breaker",
+			"name": "A-Series breaker"
+		},
+		"a-series-2p": {
+			"id": "a-series-2p",
+			"tag": "A 2P",
+			"family": "a-series-breaker",
+			"name": "A-Series double-pole breaker"
+		},
+		"plug-in": {
+			"id": "plug-in",
+			"tag": "BR",
+			"family": "ac-mcb",
+			"name": "Plug-in breaker"
+		},
+		"plug-in-2p": {
+			"id": "plug-in-2p",
+			"tag": "BR 2P",
+			"family": "ac-mcb",
+			"name": "Plug-in breaker, two-pole"
+		},
+		"thqp": {
+			"id": "thqp",
+			"tag": "THQP",
+			"family": "ac-mcb",
+			"name": "GE THQP slimline"
+		},
+		"thqp-2p": {
+			"id": "thqp-2p",
+			"tag": "THQP 2P",
+			"family": "ac-mcb",
+			"name": "GE THQP slimline, two-pole"
+		},
+		"mnepv": {
+			"id": "mnepv",
+			"tag": "MNEPV",
+			"family": "mnepv",
+			"name": "MNEPV"
+		},
+		"mnepv-600": {
+			"id": "mnepv-600",
+			"tag": "MNEPV",
+			"family": "mnepv-600",
+			"name": "MNEPV 600 V"
+		}
+	},
+	"familyTypes": {
+		"blade": [
+			"ato"
+		],
+		"maxi": [
+			"maxi"
+		],
+		"midi": [
+			"midi",
+			"ami"
+		],
+		"mega": [
+			"mega",
+			"amg"
+		],
+		"anl": [
+			"anl"
+		],
+		"class-t": [
+			"class-t"
+		],
+		"mrbf": [
+			"mrbf"
+		],
+		"class-cc": [
+			"class-cc"
+		],
+		"clb-breaker": [
+			"clb-breaker"
+		],
+		"a-series-breaker": [
+			"a-series"
+		],
+		"mnepv": [
+			"mnepv"
+		],
+		"mnepv-600": [
+			"mnepv-600"
+		]
+	},
+	"componentFamilyTypes": {
+		"dc-fuse-box": {
+			"blade": [
+				"ato",
+				"atm"
+			]
+		},
+		"egis-13-circuit-fuse-block": {
+			"blade": [
+				"atm"
+			]
+		},
+		"gep-frh-a12": {
+			"blade": [
+				"atm"
+			]
+		},
+		"gep-frh-a24": {
+			"blade": [
+				"atm"
+			]
+		},
+		"bep-pro-installer-anl-holder": {
+			"anl": [
+				"anl",
+				"ann"
+			]
+		},
+		"bep-pro-installer-anl-holder-2s": {
+			"anl": [
+				"anl",
+				"ann"
+			]
+		},
+		"whelen-cencom-core": {
+			"blade": [
+				"atm"
+			]
+		},
+		"fedsig-pfpdm": {
+			"blade": [
+				"atm"
+			]
+		},
+		"soundoff-blueprint-controller": {
+			"blade": [
+				"atm"
+			]
+		}
+	},
+	"electronicTrip": [
+		"standby-mcs",
+		"standby-mcs-nx",
+		"standby-mcs-5e",
+		"standby-mcs-6e",
+		"ringcarnation-genisys-compact",
+		"fedsig-pathfinder-pf400"
+	],
+	"electronicPositions": {
+		"soundoff-blueprint-controller": [
+			1,
+			2,
+			3,
+			4,
+			9,
+			10,
+			11,
+			12
+		]
+	},
+	"familyRatings": {
+		"blade": [
+			1,
+			2,
+			3,
+			4,
+			5,
+			7.5,
+			10,
+			15,
+			20,
+			25,
+			30,
+			35,
+			40
+		],
+		"mc4": [
+			5,
+			10,
+			15,
+			20,
+			25,
+			30
+		],
+		"midi": [
+			23,
+			30,
+			40,
+			50,
+			60,
+			70,
+			80,
+			100,
+			125,
+			150,
+			175,
+			200
+		],
+		"mega": [
+			40,
+			60,
+			80,
+			100,
+			125,
+			150,
+			175,
+			200,
+			225,
+			250,
+			275,
+			300,
+			350,
+			400,
+			450,
+			500
+		],
+		"anl": [
+			35,
+			40,
+			50,
+			60,
+			70,
+			75,
+			80,
+			100,
+			125,
+			150,
+			175,
+			200,
+			225,
+			250,
+			275,
+			300,
+			325,
+			350,
+			400,
+			450,
+			500,
+			600,
+			700,
+			750
+		],
+		"class-t": [
+			70,
+			80,
+			90,
+			100,
+			110,
+			125,
+			150,
+			175,
+			200,
+			225,
+			250,
+			300,
+			350,
+			400,
+			450,
+			500,
+			600
+		],
+		"mrbf": [
+			30,
+			40,
+			50,
+			60,
+			70,
+			80,
+			90,
+			100,
+			125,
+			150,
+			175,
+			200,
+			225,
+			250,
+			300
+		],
+		"maxi": [
+			20,
+			25,
+			30,
+			40,
+			50,
+			60,
+			70,
+			80,
+			100
+		],
+		"pv-mcb": [
+			6,
+			10,
+			13,
+			16,
+			20,
+			25,
+			32,
+			40,
+			50,
+			63
+		],
+		"dc-mcb": [
+			1,
+			2,
+			3,
+			4,
+			6,
+			10,
+			13,
+			16,
+			20,
+			25,
+			32,
+			40,
+			50,
+			63,
+			80,
+			100,
+			125,
+			160
+		],
+		"dc-breaker-inline": [
+			5,
+			10,
+			15,
+			20,
+			25,
+			30,
+			35,
+			40,
+			50,
+			60,
+			70,
+			80,
+			100,
+			120,
+			135,
+			150,
+			175,
+			200,
+			250,
+			300
+		],
+		"ac-mcb": [
+			6,
+			10,
+			13,
+			16,
+			20,
+			25,
+			32,
+			40,
+			50,
+			63,
+			80,
+			100,
+			125
+		],
+		"clb-breaker": [
+			3,
+			5,
+			7,
+			10,
+			15,
+			20,
+			25,
+			30
+		],
+		"a-series-breaker": [
+			2.5,
+			5,
+			8,
+			10,
+			15,
+			20,
+			25,
+			30,
+			40,
+			50
+		],
+		"class-cc": [
+			1,
+			1.25,
+			1.5,
+			2,
+			2.5,
+			3,
+			3.5,
+			4,
+			5,
+			6,
+			7,
+			8,
+			9,
+			10,
+			12,
+			15,
+			20,
+			25,
+			30
+		],
+		"mnepv": [
+			1,
+			2,
+			3,
+			4,
+			5,
+			6,
+			7,
+			8,
+			9,
+			10,
+			12,
+			15,
+			20,
+			30,
+			40,
+			50,
+			60,
+			63
+		],
+		"mnepv-600": [
+			15,
+			20,
+			30,
+			50
+		]
+	},
+	"independentPositions": {
+		"victron-mega-fuse-holder-6way": [
+			6
+		]
+	},
+	"modelIndependentPositions": {
+		"blue-sea-st-blade-fuse-block": {
+			"bluesea-5037": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			]
+		},
+		"blue-sea-clb-block": {
+			"bluesea-5050": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			],
+			"bluesea-5051": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			]
+		}
+	},
+	"noWayLayout": [
+		"fused-busbar-pos",
+		"fused-busbar-pos-neg",
+		"victron-lynx-distributor",
+		"victron-lynx-class-t-power-in",
+		"renogy-500a-combiner-box",
+		"blue-sea-mrbf-single",
+		"blue-sea-mrbf-dual",
+		"standby-mcs",
+		"standby-mcs-nx",
+		"standby-mcs-6e",
+		"standby-mcs-5e",
+		"ringcarnation-genisys-compact",
+		"fedsig-pathfinder-pf400",
+		"egis-mrbf-single",
+		"egis-mrbf-dual"
+	],
+	"fillOrder": {
+		"blue-sea-ac-dc-panel": [
+			1,
+			2,
+			3,
+			4,
+			5,
+			9,
+			10,
+			11,
+			12,
+			13,
+			14,
+			15,
+			6,
+			7,
+			8,
+			16,
+			17,
+			18
+		]
+	},
+	"wayCounts": {
+		"redarc-tvms": 0,
+		"midnite-mnpv-combiner": 6
+	}
+}

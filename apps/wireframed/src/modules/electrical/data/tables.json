@@ -1,0 +1,1574 @@
+{
+	"standards": {
+		"iec": {
+			"id": "iec",
+			"label": "IEC 60364 family",
+			"shortLabel": "IEC",
+			"nativeUnit": "mm2",
+			"defaultAcVoltage": 230,
+			"coverage": "UK / EU / AU / Commonwealth",
+			"description": "IEC ampacity tables (mirrored as BS 7671 Table 4D1A, Method C). Default for vans and land installations across the UK, EU, AU/NZ and most Commonwealth countries.",
+			"ampacity": {
+				"awg": {
+					"60": {
+						"1": 110,
+						"2": 95,
+						"3": 85,
+						"4": 70,
+						"6": 55,
+						"8": 40,
+						"10": 30,
+						"12": 20,
+						"14": 15,
+						"16": 10,
+						"18": 5,
+						"1/0": 125,
+						"2/0": 145,
+						"3/0": 165,
+						"4/0": 195,
+						"250 kcmil": 215,
+						"300 kcmil": 240,
+						"350 kcmil": 260,
+						"400 kcmil": 280,
+						"500 kcmil": 320,
+						"600 kcmil": 350,
+						"700 kcmil": 385,
+						"750 kcmil": 400,
+						"1000 kcmil": 455
+					},
+					"75": {
+						"1": 130,
+						"2": 115,
+						"3": 100,
+						"4": 85,
+						"6": 65,
+						"8": 50,
+						"10": 35,
+						"12": 25,
+						"14": 20,
+						"16": 13,
+						"18": 7,
+						"1/0": 150,
+						"2/0": 175,
+						"3/0": 200,
+						"4/0": 230,
+						"250 kcmil": 255,
+						"300 kcmil": 285,
+						"350 kcmil": 310,
+						"400 kcmil": 335,
+						"500 kcmil": 380,
+						"600 kcmil": 420,
+						"700 kcmil": 460,
+						"750 kcmil": 475,
+						"1000 kcmil": 545
+					},
+					"90": {
+						"1": 145,
+						"2": 130,
+						"3": 115,
+						"4": 95,
+						"6": 75,
+						"8": 55,
+						"10": 40,
+						"12": 30,
+						"14": 25,
+						"16": 15,
+						"18": 10,
+						"1/0": 170,
+						"2/0": 195,
+						"3/0": 225,
+						"4/0": 260,
+						"250 kcmil": 290,
+						"300 kcmil": 320,
+						"350 kcmil": 350,
+						"400 kcmil": 380,
+						"500 kcmil": 430,
+						"600 kcmil": 475,
+						"700 kcmil": 520,
+						"750 kcmil": 535,
+						"1000 kcmil": 615
+					},
+					"105": {
+						"1": 170,
+						"2": 145,
+						"3": 125,
+						"4": 110,
+						"6": 85,
+						"8": 65,
+						"10": 45,
+						"12": 35,
+						"14": 28,
+						"16": 18,
+						"18": 12,
+						"1/0": 195,
+						"2/0": 225,
+						"3/0": 260,
+						"4/0": 300,
+						"250 kcmil": 335,
+						"300 kcmil": 370,
+						"350 kcmil": 405,
+						"400 kcmil": 440,
+						"500 kcmil": 495,
+						"600 kcmil": 545,
+						"700 kcmil": 600,
+						"750 kcmil": 615,
+						"1000 kcmil": 710
+					}
+				},
+				"metric": {
+					"60": {
+						"1": 7,
+						"4": 21,
+						"6": 27,
+						"10": 38,
+						"16": 52,
+						"25": 68,
+						"35": 85,
+						"50": 102,
+						"70": 131,
+						"95": 159,
+						"120": 184,
+						"150": 211,
+						"185": 238,
+						"240": 280,
+						"300": 323,
+						"400": 377,
+						"500": 438,
+						"0.5": 2,
+						"0.75": 4,
+						"1.5": 11,
+						"2.5": 16
+					},
+					"75": {
+						"1": 10,
+						"4": 28,
+						"6": 36,
+						"10": 50,
+						"16": 68,
+						"25": 89,
+						"35": 111,
+						"50": 133,
+						"70": 171,
+						"95": 207,
+						"120": 240,
+						"150": 275,
+						"185": 310,
+						"240": 365,
+						"300": 420,
+						"400": 490,
+						"500": 570,
+						"0.5": 3,
+						"0.75": 6,
+						"1.5": 15,
+						"2.5": 21
+					},
+					"90": {
+						"1": 12,
+						"4": 34,
+						"6": 43,
+						"10": 60,
+						"16": 82,
+						"25": 107,
+						"35": 133,
+						"50": 160,
+						"70": 205,
+						"95": 248,
+						"120": 288,
+						"150": 330,
+						"185": 372,
+						"240": 438,
+						"300": 504,
+						"400": 588,
+						"500": 684,
+						"0.5": 4,
+						"0.75": 7,
+						"1.5": 18,
+						"2.5": 25
+					},
+					"105": {
+						"1": 14,
+						"4": 38,
+						"6": 49,
+						"10": 68,
+						"16": 93,
+						"25": 122,
+						"35": 151,
+						"50": 182,
+						"70": 234,
+						"95": 283,
+						"120": 328,
+						"150": 376,
+						"185": 424,
+						"240": 499,
+						"300": 574,
+						"400": 670,
+						"500": 779,
+						"0.5": 5,
+						"0.75": 8,
+						"1.5": 20,
+						"2.5": 29
+					}
+				},
+				"citation": "BS 7671 Table 4D1A",
+				"citationUrl": "https://electrical.theiet.org/bs-7671/",
+				"basis": "Method C (clipped direct), copper, 30 °C ambient, 3 current-carrying conductors"
+			},
+			"derating": {
+				"ambient": [
+					{
+						"tempC": 25,
+						"factor": 1.03
+					},
+					{
+						"tempC": 30,
+						"factor": 1
+					},
+					{
+						"tempC": 35,
+						"factor": 0.94
+					},
+					{
+						"tempC": 40,
+						"factor": 0.87
+					},
+					{
+						"tempC": 45,
+						"factor": 0.79
+					},
+					{
+						"tempC": 50,
+						"factor": 0.71
+					},
+					{
+						"tempC": 55,
+						"factor": 0.61
+					},
+					{
+						"tempC": 60,
+						"factor": 0.5
+					}
+				],
+				"grouping": [
+					{
+						"circuits": 1,
+						"factor": 1
+					},
+					{
+						"circuits": 2,
+						"factor": 0.8
+					},
+					{
+						"circuits": 3,
+						"factor": 0.7
+					},
+					{
+						"circuits": 4,
+						"factor": 0.65
+					},
+					{
+						"circuits": 5,
+						"factor": 0.6
+					},
+					{
+						"circuits": 6,
+						"factor": 0.57
+					},
+					{
+						"circuits": 7,
+						"factor": 0.54
+					},
+					{
+						"circuits": 8,
+						"factor": 0.52
+					},
+					{
+						"circuits": 9,
+						"factor": 0.5
+					},
+					{
+						"circuits": 10,
+						"factor": 0.48
+					}
+				],
+				"ambientCitation": "BS 7671 Table 4B1",
+				"groupingCitation": "BS 7671 Table 4C1"
+			},
+			"voltageDrop": {
+				"critical": 3,
+				"nonCritical": 3,
+				"presets": [
+					3,
+					5,
+					10
+				],
+				"presetLabels": {
+					"3": "Critical / lighting",
+					"5": "General circuits",
+					"10": "Non-critical"
+				},
+				"citation": "BS 7671 Appendix 12 / EN 1648-2",
+				"conductorTempCitation": "BS 7671 Appendix 4 (mV/A/m quoted at the conductor operating temperature)"
+			},
+			"continuous": {
+				"factor": 1.25,
+				"citation": "BS 7671 §523.7 / NEC 210.19"
+			},
+			"methods": [
+				{
+					"id": "C",
+					"label": "Method C — clipped direct",
+					"description": "Cable clipped to a wall, ceiling, tray or trunking surface (reference method).",
+					"factor": 1,
+					"citation": "BS 7671 Table 4A2 Method C"
+				},
+				{
+					"id": "A1",
+					"label": "Method A1 — in conduit (insulated wall)",
+					"description": "Insulated conductors in conduit inside a thermally insulated wall.",
+					"factor": 0.77,
+					"citation": "BS 7671 Table 4A2 Method A1"
+				},
+				{
+					"id": "B1",
+					"label": "Method B1 — in conduit on wall",
+					"description": "Insulated conductors in conduit on a wall or in trunking (typical surface conduit run).",
+					"factor": 0.85,
+					"citation": "BS 7671 Table 4A2 Method B1"
+				},
+				{
+					"id": "D",
+					"label": "Method D — buried in ground",
+					"description": "Cable buried direct in ground or in buried ducts.",
+					"factor": 0.88,
+					"citation": "BS 7671 Table 4A2 Method D"
+				},
+				{
+					"id": "E",
+					"label": "Method E — multicore in free air",
+					"description": "Multicore cable suspended in free air, spaced ≥ 1 cable diameter from any surface.",
+					"factor": 1.1,
+					"citation": "BS 7671 Table 4A2 Method E"
+				},
+				{
+					"id": "F",
+					"label": "Method F — single-core in free air",
+					"description": "Single-core cables in free air, touching, in trefoil or flat formation.",
+					"factor": 1.2,
+					"citation": "BS 7671 Table 4A2 Method F"
+				}
+			],
+			"defaultMethodId": "C",
+			"defaultTempRating": 90,
+			"defaultAmbientC": 30,
+			"dcMinimum": {
+				"mm2": 1,
+				"citation": "BS 7671 Table 52.3: 1.0 mm² copper for power and lighting circuits"
+			}
+		},
+		"abyc": {
+			"id": "abyc",
+			"label": "ABYC E-11 (US marine)",
+			"shortLabel": "ABYC",
+			"nativeUnit": "AWG",
+			"defaultAcVoltage": 120,
+			"coverage": "US & Canadian marine (USCG-referenced)",
+			"description": "ABYC E-11 ampacity tables for stranded tinned copper conductors, with separate derating for engine-room installations.",
+			"ampacity": {
+				"awg": {
+					"60": {
+						"1": 165,
+						"2": 140,
+						"3": 120,
+						"4": 105,
+						"6": 80,
+						"8": 55,
+						"10": 40,
+						"12": 25,
+						"14": 20,
+						"16": 15,
+						"18": 10,
+						"1/0": 195,
+						"2/0": 225,
+						"3/0": 260,
+						"4/0": 300,
+						"250 kcmil": 340,
+						"300 kcmil": 375,
+						"350 kcmil": 420,
+						"400 kcmil": 455,
+						"500 kcmil": 515,
+						"600 kcmil": 575,
+						"700 kcmil": 630,
+						"750 kcmil": 655,
+						"1000 kcmil": 780
+					},
+					"75": {
+						"1": 195,
+						"2": 170,
+						"3": 145,
+						"4": 125,
+						"6": 95,
+						"8": 65,
+						"10": 40,
+						"12": 25,
+						"14": 20,
+						"16": 15,
+						"18": 10,
+						"1/0": 230,
+						"2/0": 265,
+						"3/0": 310,
+						"4/0": 360,
+						"250 kcmil": 405,
+						"300 kcmil": 445,
+						"350 kcmil": 505,
+						"400 kcmil": 545,
+						"500 kcmil": 620,
+						"600 kcmil": 690,
+						"700 kcmil": 755,
+						"750 kcmil": 785,
+						"1000 kcmil": 935
+					},
+					"90": {
+						"1": 210,
+						"2": 180,
+						"3": 155,
+						"4": 135,
+						"6": 100,
+						"8": 70,
+						"10": 55,
+						"12": 40,
+						"14": 30,
+						"16": 25,
+						"18": 20,
+						"1/0": 245,
+						"2/0": 285,
+						"3/0": 330,
+						"4/0": 385,
+						"250 kcmil": 455,
+						"300 kcmil": 500,
+						"350 kcmil": 570,
+						"400 kcmil": 615,
+						"500 kcmil": 700,
+						"600 kcmil": 780,
+						"700 kcmil": 850,
+						"750 kcmil": 885,
+						"1000 kcmil": 1055
+					},
+					"105": {
+						"1": 245,
+						"2": 210,
+						"3": 180,
+						"4": 160,
+						"6": 120,
+						"8": 80,
+						"10": 60,
+						"12": 45,
+						"14": 35,
+						"16": 25,
+						"18": 20,
+						"1/0": 285,
+						"2/0": 330,
+						"3/0": 385,
+						"4/0": 445,
+						"250 kcmil": 455,
+						"300 kcmil": 500,
+						"350 kcmil": 570,
+						"400 kcmil": 615,
+						"500 kcmil": 700,
+						"600 kcmil": 780,
+						"700 kcmil": 850,
+						"750 kcmil": 885,
+						"1000 kcmil": 1055
+					}
+				},
+				"metric": {
+					"60": {
+						"4": 25,
+						"6": 40,
+						"10": 55,
+						"16": 80,
+						"25": 105,
+						"35": 140,
+						"50": 165,
+						"70": 225,
+						"95": 260,
+						"120": 300,
+						"150": 340,
+						"185": 420,
+						"240": 455,
+						"300": 515,
+						"400": 655,
+						"500": 655,
+						"1.5": 15,
+						"2.5": 20
+					},
+					"75": {
+						"4": 25,
+						"6": 40,
+						"10": 65,
+						"16": 95,
+						"25": 125,
+						"35": 170,
+						"50": 195,
+						"70": 265,
+						"95": 310,
+						"120": 360,
+						"150": 405,
+						"185": 505,
+						"240": 545,
+						"300": 620,
+						"400": 785,
+						"500": 785,
+						"1.5": 15,
+						"2.5": 20
+					},
+					"90": {
+						"4": 40,
+						"6": 55,
+						"10": 70,
+						"16": 100,
+						"25": 135,
+						"35": 180,
+						"50": 210,
+						"70": 285,
+						"95": 330,
+						"120": 385,
+						"150": 455,
+						"185": 570,
+						"240": 615,
+						"300": 700,
+						"400": 885,
+						"500": 885,
+						"1.5": 25,
+						"2.5": 30
+					},
+					"105": {
+						"4": 45,
+						"6": 60,
+						"10": 80,
+						"16": 120,
+						"25": 160,
+						"35": 210,
+						"50": 245,
+						"70": 330,
+						"95": 385,
+						"120": 445,
+						"150": 455,
+						"185": 570,
+						"240": 615,
+						"300": 700,
+						"400": 885,
+						"500": 885,
+						"1.5": 25,
+						"2.5": 35
+					}
+				},
+				"citation": "ABYC E-11 Table VI-A",
+				"citationUrl": "https://abycinc.org/page/Standards",
+				"basis": "Outside engine spaces, stranded tinned copper, 30 °C ambient, single conductor NOT bundled, sheathed or in conduit (Table VI-A). Bundling is applied separately as a grouping factor. Metric values derived from published AWG ampacities via nearest-smaller AWG mapping.",
+				"publishedMaxAwg": "4/0",
+				"extensionCitation": "NEC Table 310.17 (copper, single conductor in free air) — the same basis as ABYC's own table"
+			},
+			"derating": {
+				"ambient": [
+					{
+						"tempC": 30,
+						"factor": 1
+					},
+					{
+						"tempC": 40,
+						"factor": 0.91
+					},
+					{
+						"tempC": 50,
+						"factor": 0.82
+					},
+					{
+						"tempC": 60,
+						"factor": 0.71
+					},
+					{
+						"tempC": 70,
+						"factor": 0.58
+					},
+					{
+						"tempC": 80,
+						"factor": 0.41
+					}
+				],
+				"grouping": [
+					{
+						"circuits": 1,
+						"factor": 1
+					},
+					{
+						"circuits": 4,
+						"factor": 0.8
+					},
+					{
+						"circuits": 7,
+						"factor": 0.7
+					},
+					{
+						"circuits": 10,
+						"factor": 0.5
+					}
+				],
+				"ambientCitation": "ABYC E-11 Table VI-B",
+				"groupingCitation": "ABYC E-11 §11.6 (bundling)"
+			},
+			"voltageDrop": {
+				"critical": 3,
+				"nonCritical": 3,
+				"presets": [
+					3,
+					5,
+					10
+				],
+				"presetLabels": {
+					"3": "Critical / lighting",
+					"5": "General circuits",
+					"10": "Non-critical (ABYC)"
+				},
+				"citation": "ABYC E-11 §11.4 (defaulting to critical-load 3% limit)",
+				"conductorTempC": 30,
+				"conductorTempCitation": "ABYC E-11 §11.4 (K = 10.75 Ω·cmil/ft, copper at ≈30 °C)"
+			},
+			"continuous": {
+				"factor": 1.25,
+				"citation": "ABYC E-11 §11.5 / NEC 210.19"
+			},
+			"methods": [
+				{
+					"id": "standard",
+					"label": "Standard marine install",
+					"description": "Stranded tinned copper, outside engine spaces, in sheath or loom (reference for ABYC ampacity).",
+					"factor": 1,
+					"citation": "ABYC E-11 §11.6"
+				},
+				{
+					"id": "conduit",
+					"label": "In conduit / enclosed",
+					"description": "Conductors enclosed in conduit or tightly bundled. Conservative derate from the standard install.",
+					"factor": 0.85,
+					"citation": "ABYC E-11 §11.6 (enclosed)"
+				}
+			],
+			"defaultMethodId": "standard",
+			"defaultTempRating": 105,
+			"defaultAmbientC": 30,
+			"minimumConductor": {
+				"awg": "16",
+				"citation": "ABYC E-11: conductors at least 16 AWG (33 CFR 183.425)"
+			},
+			"dcMinimum": {
+				"mm2": 1,
+				"citation": "Reads as 16 AWG, the ABYC E-11 minimum (33 CFR 183.425)"
+			}
+		},
+		"nec": {
+			"id": "nec",
+			"label": "NEC (US National Electrical Code)",
+			"shortLabel": "NEC",
+			"nativeUnit": "AWG",
+			"defaultAcVoltage": 120,
+			"coverage": "US buildings — home backup, off-grid cabins, shops (NFPA 70-2023)",
+			"description": "NEC Tables 310.16 (raceway / cable) and 310.17 (free air), with the NEC ambient and bundling deratings; AC circuits also the 110.14(C) termination limit. For US homes and buildings; boats use ABYC.",
+			"ampacity": {
+				"awg": {
+					"60": {
+						"1": 110,
+						"2": 95,
+						"3": 85,
+						"4": 70,
+						"6": 55,
+						"8": 40,
+						"10": 30,
+						"12": 20,
+						"14": 15,
+						"1/0": 125,
+						"2/0": 145,
+						"3/0": 165,
+						"4/0": 195,
+						"250 kcmil": 215,
+						"300 kcmil": 240,
+						"350 kcmil": 260,
+						"400 kcmil": 280,
+						"500 kcmil": 320,
+						"600 kcmil": 350,
+						"700 kcmil": 385,
+						"750 kcmil": 400,
+						"1000 kcmil": 455
+					},
+					"75": {
+						"1": 130,
+						"2": 115,
+						"3": 100,
+						"4": 85,
+						"6": 65,
+						"8": 50,
+						"10": 35,
+						"12": 25,
+						"14": 20,
+						"1/0": 150,
+						"2/0": 175,
+						"3/0": 200,
+						"4/0": 230,
+						"250 kcmil": 255,
+						"300 kcmil": 285,
+						"350 kcmil": 310,
+						"400 kcmil": 335,
+						"500 kcmil": 380,
+						"600 kcmil": 420,
+						"700 kcmil": 460,
+						"750 kcmil": 475,
+						"1000 kcmil": 545
+					},
+					"90": {
+						"1": 145,
+						"2": 130,
+						"3": 115,
+						"4": 95,
+						"6": 75,
+						"8": 55,
+						"10": 40,
+						"12": 30,
+						"14": 25,
+						"16": 18,
+						"18": 14,
+						"1/0": 170,
+						"2/0": 195,
+						"3/0": 225,
+						"4/0": 260,
+						"250 kcmil": 290,
+						"300 kcmil": 320,
+						"350 kcmil": 350,
+						"400 kcmil": 380,
+						"500 kcmil": 430,
+						"600 kcmil": 475,
+						"700 kcmil": 520,
+						"750 kcmil": 535,
+						"1000 kcmil": 615
+					},
+					"105": {
+						"1": 145,
+						"2": 130,
+						"3": 115,
+						"4": 95,
+						"6": 75,
+						"8": 55,
+						"10": 40,
+						"12": 30,
+						"14": 25,
+						"16": 18,
+						"18": 14,
+						"1/0": 170,
+						"2/0": 195,
+						"3/0": 225,
+						"4/0": 260,
+						"250 kcmil": 290,
+						"300 kcmil": 320,
+						"350 kcmil": 350,
+						"400 kcmil": 380,
+						"500 kcmil": 430,
+						"600 kcmil": 475,
+						"700 kcmil": 520,
+						"750 kcmil": 535,
+						"1000 kcmil": 615
+					}
+				},
+				"metric": {
+					"60": {
+						"4": 20,
+						"6": 30,
+						"10": 40,
+						"16": 55,
+						"25": 70,
+						"35": 95,
+						"50": 110,
+						"70": 145,
+						"95": 165,
+						"120": 195,
+						"150": 215,
+						"185": 260,
+						"240": 280,
+						"300": 320,
+						"400": 400,
+						"500": 400,
+						"2.5": 15
+					},
+					"75": {
+						"4": 25,
+						"6": 35,
+						"10": 50,
+						"16": 65,
+						"25": 85,
+						"35": 115,
+						"50": 130,
+						"70": 175,
+						"95": 200,
+						"120": 230,
+						"150": 255,
+						"185": 310,
+						"240": 335,
+						"300": 380,
+						"400": 475,
+						"500": 475,
+						"2.5": 20
+					},
+					"90": {
+						"1": 14,
+						"4": 30,
+						"6": 40,
+						"10": 55,
+						"16": 75,
+						"25": 95,
+						"35": 130,
+						"50": 145,
+						"70": 195,
+						"95": 225,
+						"120": 260,
+						"150": 290,
+						"185": 350,
+						"240": 380,
+						"300": 430,
+						"400": 535,
+						"500": 535,
+						"1.5": 18,
+						"2.5": 25
+					},
+					"105": {
+						"1": 14,
+						"4": 30,
+						"6": 40,
+						"10": 55,
+						"16": 75,
+						"25": 95,
+						"35": 130,
+						"50": 145,
+						"70": 195,
+						"95": 225,
+						"120": 260,
+						"150": 290,
+						"185": 350,
+						"240": 380,
+						"300": 430,
+						"400": 535,
+						"500": 535,
+						"1.5": 18,
+						"2.5": 25
+					}
+				},
+				"citation": "NEC Table 310.16",
+				"citationUrl": "https://www.nfpa.org/codes-and-standards/nfpa-70-standard-development/70",
+				"basis": "Copper, not more than three current-carrying conductors in raceway, cable or earth, 30 °C ambient (NFPA 70-2023 Table 310.16). Metric sizes are rated as the largest AWG size not exceeding them. 105 °C conductors take the 90 °C column — the NEC publishes no 105 °C figures.",
+				"publishedRatings": [
+					60,
+					75,
+					90
+				]
+			},
+			"derating": {
+				"ambient": [
+					{
+						"tempC": 10,
+						"factor": 1.15
+					},
+					{
+						"tempC": 15,
+						"factor": 1.12
+					},
+					{
+						"tempC": 20,
+						"factor": 1.08
+					},
+					{
+						"tempC": 25,
+						"factor": 1.04
+					},
+					{
+						"tempC": 30,
+						"factor": 1
+					},
+					{
+						"tempC": 35,
+						"factor": 0.96
+					},
+					{
+						"tempC": 40,
+						"factor": 0.91
+					},
+					{
+						"tempC": 45,
+						"factor": 0.87
+					},
+					{
+						"tempC": 50,
+						"factor": 0.82
+					},
+					{
+						"tempC": 55,
+						"factor": 0.76
+					},
+					{
+						"tempC": 60,
+						"factor": 0.71
+					},
+					{
+						"tempC": 65,
+						"factor": 0.65
+					},
+					{
+						"tempC": 70,
+						"factor": 0.58
+					},
+					{
+						"tempC": 75,
+						"factor": 0.5
+					},
+					{
+						"tempC": 80,
+						"factor": 0.41
+					},
+					{
+						"tempC": 85,
+						"factor": 0.29
+					}
+				],
+				"ambientByRating": {
+					"60": [
+						{
+							"tempC": 10,
+							"factor": 1.29
+						},
+						{
+							"tempC": 15,
+							"factor": 1.22
+						},
+						{
+							"tempC": 20,
+							"factor": 1.15
+						},
+						{
+							"tempC": 25,
+							"factor": 1.08
+						},
+						{
+							"tempC": 30,
+							"factor": 1
+						},
+						{
+							"tempC": 35,
+							"factor": 0.91
+						},
+						{
+							"tempC": 40,
+							"factor": 0.82
+						},
+						{
+							"tempC": 45,
+							"factor": 0.71
+						},
+						{
+							"tempC": 50,
+							"factor": 0.58
+						},
+						{
+							"tempC": 55,
+							"factor": 0.41
+						}
+					],
+					"75": [
+						{
+							"tempC": 10,
+							"factor": 1.2
+						},
+						{
+							"tempC": 15,
+							"factor": 1.15
+						},
+						{
+							"tempC": 20,
+							"factor": 1.11
+						},
+						{
+							"tempC": 25,
+							"factor": 1.05
+						},
+						{
+							"tempC": 30,
+							"factor": 1
+						},
+						{
+							"tempC": 35,
+							"factor": 0.94
+						},
+						{
+							"tempC": 40,
+							"factor": 0.88
+						},
+						{
+							"tempC": 45,
+							"factor": 0.82
+						},
+						{
+							"tempC": 50,
+							"factor": 0.75
+						},
+						{
+							"tempC": 55,
+							"factor": 0.67
+						},
+						{
+							"tempC": 60,
+							"factor": 0.58
+						},
+						{
+							"tempC": 65,
+							"factor": 0.47
+						},
+						{
+							"tempC": 70,
+							"factor": 0.33
+						}
+					],
+					"90": [
+						{
+							"tempC": 10,
+							"factor": 1.15
+						},
+						{
+							"tempC": 15,
+							"factor": 1.12
+						},
+						{
+							"tempC": 20,
+							"factor": 1.08
+						},
+						{
+							"tempC": 25,
+							"factor": 1.04
+						},
+						{
+							"tempC": 30,
+							"factor": 1
+						},
+						{
+							"tempC": 35,
+							"factor": 0.96
+						},
+						{
+							"tempC": 40,
+							"factor": 0.91
+						},
+						{
+							"tempC": 45,
+							"factor": 0.87
+						},
+						{
+							"tempC": 50,
+							"factor": 0.82
+						},
+						{
+							"tempC": 55,
+							"factor": 0.76
+						},
+						{
+							"tempC": 60,
+							"factor": 0.71
+						},
+						{
+							"tempC": 65,
+							"factor": 0.65
+						},
+						{
+							"tempC": 70,
+							"factor": 0.58
+						},
+						{
+							"tempC": 75,
+							"factor": 0.5
+						},
+						{
+							"tempC": 80,
+							"factor": 0.41
+						},
+						{
+							"tempC": 85,
+							"factor": 0.29
+						}
+					],
+					"105": [
+						{
+							"tempC": 10,
+							"factor": 1.15
+						},
+						{
+							"tempC": 15,
+							"factor": 1.12
+						},
+						{
+							"tempC": 20,
+							"factor": 1.08
+						},
+						{
+							"tempC": 25,
+							"factor": 1.04
+						},
+						{
+							"tempC": 30,
+							"factor": 1
+						},
+						{
+							"tempC": 35,
+							"factor": 0.96
+						},
+						{
+							"tempC": 40,
+							"factor": 0.91
+						},
+						{
+							"tempC": 45,
+							"factor": 0.87
+						},
+						{
+							"tempC": 50,
+							"factor": 0.82
+						},
+						{
+							"tempC": 55,
+							"factor": 0.76
+						},
+						{
+							"tempC": 60,
+							"factor": 0.71
+						},
+						{
+							"tempC": 65,
+							"factor": 0.65
+						},
+						{
+							"tempC": 70,
+							"factor": 0.58
+						},
+						{
+							"tempC": 75,
+							"factor": 0.5
+						},
+						{
+							"tempC": 80,
+							"factor": 0.41
+						},
+						{
+							"tempC": 85,
+							"factor": 0.29
+						}
+					]
+				},
+				"grouping": [
+					{
+						"circuits": 1,
+						"factor": 1
+					},
+					{
+						"circuits": 4,
+						"factor": 0.8
+					},
+					{
+						"circuits": 7,
+						"factor": 0.7
+					},
+					{
+						"circuits": 10,
+						"factor": 0.5
+					},
+					{
+						"circuits": 21,
+						"factor": 0.45
+					},
+					{
+						"circuits": 31,
+						"factor": 0.4
+					},
+					{
+						"circuits": 41,
+						"factor": 0.35
+					}
+				],
+				"groupingCounts": "conductors",
+				"ambientCitation": "NEC Table 310.15(B)(1)(1)",
+				"groupingCitation": "NEC Table 310.15(C)(1)"
+			},
+			"voltageDrop": {
+				"critical": 3,
+				"nonCritical": 3,
+				"presets": [
+					2,
+					3,
+					5
+				],
+				"presetLabels": {
+					"2": "Sensitive equipment",
+					"3": "Branch circuit (NEC note)",
+					"5": "Feeder + branch total (NEC note)"
+				},
+				"citation": "NEC 210.19(A) Informational Note No. 4 / 215.2(A) Informational Note No. 2 (3 % branch, 5 % feeder + branch)",
+				"conductorTempC": 75,
+				"conductorTempCitation": "NEC Chapter 9 Table 8 (stranded uncoated copper at 75 °C, K = 12.9 Ω·cmil/ft)",
+				"resistivityOhmCmilPerFt": 12.9
+			},
+			"continuous": {
+				"factor": 1.25,
+				"citation": "NEC 210.19(A)(1) / 215.2(A)(1)"
+			},
+			"methods": [
+				{
+					"id": "raceway",
+					"label": "Raceway, cable or buried (310.16)",
+					"description": "Conductors in conduit or other raceway, in a cable (MC, SER, THHN in EMT), or direct buried — not more than three current-carrying conductors (reference table).",
+					"factor": 1,
+					"citation": "NEC Table 310.16"
+				},
+				{
+					"id": "free-air",
+					"label": "Single conductors in free air (310.17)",
+					"description": "Single insulated conductors run in free air with spacing maintained — battery and inverter cables on standoffs, for example. On an AC circuit the terminations are still limited to Table 310.16 (110.14(C)).",
+					"factor": 1,
+					"citation": "NEC Table 310.17",
+					"ampacity": {
+						"awg": {
+							"60": {
+								"1": 165,
+								"2": 140,
+								"3": 120,
+								"4": 105,
+								"6": 80,
+								"8": 60,
+								"10": 40,
+								"12": 30,
+								"14": 25,
+								"1/0": 195,
+								"2/0": 225,
+								"3/0": 260,
+								"4/0": 300,
+								"250 kcmil": 340,
+								"300 kcmil": 375,
+								"350 kcmil": 420,
+								"400 kcmil": 455,
+								"500 kcmil": 515,
+								"600 kcmil": 575,
+								"700 kcmil": 630,
+								"750 kcmil": 655,
+								"1000 kcmil": 780
+							},
+							"75": {
+								"1": 195,
+								"2": 170,
+								"3": 145,
+								"4": 125,
+								"6": 95,
+								"8": 70,
+								"10": 50,
+								"12": 35,
+								"14": 30,
+								"1/0": 230,
+								"2/0": 265,
+								"3/0": 310,
+								"4/0": 360,
+								"250 kcmil": 405,
+								"300 kcmil": 445,
+								"350 kcmil": 505,
+								"400 kcmil": 545,
+								"500 kcmil": 620,
+								"600 kcmil": 690,
+								"700 kcmil": 755,
+								"750 kcmil": 785,
+								"1000 kcmil": 935
+							},
+							"90": {
+								"1": 220,
+								"2": 190,
+								"3": 165,
+								"4": 140,
+								"6": 105,
+								"8": 80,
+								"10": 55,
+								"12": 40,
+								"14": 35,
+								"16": 24,
+								"18": 18,
+								"1/0": 260,
+								"2/0": 300,
+								"3/0": 350,
+								"4/0": 405,
+								"250 kcmil": 455,
+								"300 kcmil": 500,
+								"350 kcmil": 570,
+								"400 kcmil": 615,
+								"500 kcmil": 700,
+								"600 kcmil": 780,
+								"700 kcmil": 850,
+								"750 kcmil": 885,
+								"1000 kcmil": 1055
+							},
+							"105": {
+								"1": 220,
+								"2": 190,
+								"3": 165,
+								"4": 140,
+								"6": 105,
+								"8": 80,
+								"10": 55,
+								"12": 40,
+								"14": 35,
+								"16": 24,
+								"18": 18,
+								"1/0": 260,
+								"2/0": 300,
+								"3/0": 350,
+								"4/0": 405,
+								"250 kcmil": 455,
+								"300 kcmil": 500,
+								"350 kcmil": 570,
+								"400 kcmil": 615,
+								"500 kcmil": 700,
+								"600 kcmil": 780,
+								"700 kcmil": 850,
+								"750 kcmil": 885,
+								"1000 kcmil": 1055
+							}
+						},
+						"metric": {
+							"60": {
+								"4": 30,
+								"6": 40,
+								"10": 60,
+								"16": 80,
+								"25": 105,
+								"35": 140,
+								"50": 165,
+								"70": 225,
+								"95": 260,
+								"120": 300,
+								"150": 340,
+								"185": 420,
+								"240": 455,
+								"300": 515,
+								"400": 655,
+								"500": 655,
+								"2.5": 25
+							},
+							"75": {
+								"4": 35,
+								"6": 50,
+								"10": 70,
+								"16": 95,
+								"25": 125,
+								"35": 170,
+								"50": 195,
+								"70": 265,
+								"95": 310,
+								"120": 360,
+								"150": 405,
+								"185": 505,
+								"240": 545,
+								"300": 620,
+								"400": 785,
+								"500": 785,
+								"2.5": 30
+							},
+							"90": {
+								"1": 18,
+								"4": 40,
+								"6": 55,
+								"10": 80,
+								"16": 105,
+								"25": 140,
+								"35": 190,
+								"50": 220,
+								"70": 300,
+								"95": 350,
+								"120": 405,
+								"150": 455,
+								"185": 570,
+								"240": 615,
+								"300": 700,
+								"400": 885,
+								"500": 885,
+								"1.5": 24,
+								"2.5": 35
+							},
+							"105": {
+								"1": 18,
+								"4": 40,
+								"6": 55,
+								"10": 80,
+								"16": 105,
+								"25": 140,
+								"35": 190,
+								"50": 220,
+								"70": 300,
+								"95": 350,
+								"120": 405,
+								"150": 455,
+								"185": 570,
+								"240": 615,
+								"300": 700,
+								"400": 885,
+								"500": 885,
+								"1.5": 24,
+								"2.5": 35
+							}
+						},
+						"citation": "NEC Table 310.17"
+					}
+				},
+				{
+					"id": "nm-cable",
+					"label": "NM-B / UF-B cable (60 °C ampacity)",
+					"description": "Non-metallic sheathed cable (Romex) or UF-B: 90 °C conductors, but the ampacity may not exceed the 60 °C column. Derating may start from 90 °C.",
+					"factor": 1,
+					"citation": "NEC 334.80 / 340.80",
+					"maxAmpacityColumnC": 60
+				}
+			],
+			"defaultMethodId": "raceway",
+			"defaultTempRating": 90,
+			"defaultAmbientC": 30,
+			"terminationLimit": {
+				"lowColumnC": 60,
+				"highColumnC": 75,
+				"thresholdAmps": 100,
+				"citation": "NEC 110.14(C)(1)"
+			},
+			"dcMinimum": {
+				"mm2": 0.82,
+				"citation": "NEC Table 310.16: 18 AWG, the smallest conductor it rates"
+			},
+			"specBasis": {
+				"compliance": "NEC (NFPA 70-2023): Art. 210 / 215 circuits, 240 overcurrent protection, 310 conductors",
+				"frequencyHz": 60
+			}
+		}
+	},
+	"awgSizes": [
+		{
+			"awg": "18",
+			"area": 0.82
+		},
+		{
+			"awg": "16",
+			"area": 1.31
+		},
+		{
+			"awg": "14",
+			"area": 2.08
+		},
+		{
+			"awg": "12",
+			"area": 3.31
+		},
+		{
+			"awg": "10",
+			"area": 5.26
+		},
+		{
+			"awg": "8",
+			"area": 8.37
+		},
+		{
+			"awg": "6",
+			"area": 13.3
+		},
+		{
+			"awg": "4",
+			"area": 21.15
+		},
+		{
+			"awg": "3",
+			"area": 26.67
+		},
+		{
+			"awg": "2",
+			"area": 33.62
+		},
+		{
+			"awg": "1",
+			"area": 42.41
+		},
+		{
+			"awg": "1/0",
+			"area": 53.49
+		},
+		{
+			"awg": "2/0",
+			"area": 67.43
+		},
+		{
+			"awg": "3/0",
+			"area": 85.03
+		},
+		{
+			"awg": "4/0",
+			"area": 107.2
+		},
+		{
+			"awg": "250 kcmil",
+			"area": 126.7
+		},
+		{
+			"awg": "300 kcmil",
+			"area": 152
+		},
+		{
+			"awg": "350 kcmil",
+			"area": 177.3
+		},
+		{
+			"awg": "400 kcmil",
+			"area": 202.7
+		},
+		{
+			"awg": "500 kcmil",
+			"area": 253.4
+		},
+		{
+			"awg": "600 kcmil",
+			"area": 304
+		},
+		{
+			"awg": "700 kcmil",
+			"area": 354.7
+		},
+		{
+			"awg": "750 kcmil",
+			"area": 380
+		},
+		{
+			"awg": "1000 kcmil",
+			"area": 506.7
+		}
+	],
+	"mm2Sizes": [
+		0.5,
+		0.75,
+		1,
+		1.5,
+		2.5,
+		4,
+		6,
+		10,
+		16,
+		25,
+		35,
+		50,
+		70,
+		95,
+		120,
+		150,
+		185,
+		240,
+		300,
+		400,
+		500
+	]
+}

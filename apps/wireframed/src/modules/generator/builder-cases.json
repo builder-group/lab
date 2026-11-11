@@ -1,0 +1,5585 @@
+{
+	"banks": [
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 1,
+				"series": 1,
+				"parallelMode": "busbar",
+				"orientation": "vertical",
+				"rows": 1,
+				"cols": 1
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [],
+			"takeoff": {
+				"pos": [
+					0,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 255,
+				"height": 166.90909090909088
+			}
+		},
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 4,
+				"series": 1,
+				"parallelMode": "busbar",
+				"orientation": "vertical",
+				"rows": 4,
+				"cols": 1
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 690,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 935,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Positive Busbar",
+					"x": -155,
+					"y": 625,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 90,
+					"polarity": "dc+",
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 2
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 3
+						},
+						{
+							"type": "DC+",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank +",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Negative Busbar",
+					"x": 400,
+					"y": 625,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 270,
+					"polarity": "dc-",
+					"ports": [
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 2
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 3
+						},
+						{
+							"type": "DC-",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank −",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					4,
+					0
+				],
+				[
+					0,
+					1,
+					5,
+					3
+				],
+				[
+					1,
+					0,
+					4,
+					1
+				],
+				[
+					1,
+					1,
+					5,
+					2
+				],
+				[
+					2,
+					0,
+					4,
+					2
+				],
+				[
+					2,
+					1,
+					5,
+					1
+				],
+				[
+					3,
+					0,
+					4,
+					3
+				],
+				[
+					3,
+					1,
+					5,
+					0
+				]
+			],
+			"takeoff": {
+				"pos": [
+					4,
+					4
+				],
+				"neg": [
+					5,
+					4
+				]
+			},
+			"bounds": {
+				"x": -78,
+				"y": 200,
+				"width": 611,
+				"height": 901.909090909091
+			}
+		},
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 4,
+				"series": 1,
+				"parallelMode": "daisy-chain",
+				"orientation": "vertical",
+				"rows": 4,
+				"cols": 1
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 690,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 935,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					0
+				],
+				[
+					0,
+					1,
+					1,
+					1
+				],
+				[
+					1,
+					0,
+					2,
+					0
+				],
+				[
+					1,
+					1,
+					2,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					0
+				],
+				[
+					2,
+					1,
+					3,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					3,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 255,
+				"height": 901.909090909091
+			}
+		},
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 4,
+				"series": 2,
+				"parallelMode": "busbar",
+				"orientation": "vertical",
+				"rows": 2,
+				"cols": 2
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Positive Busbar",
+					"x": -155,
+					"y": 380,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 90,
+					"polarity": "dc+",
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC+",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank +",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Negative Busbar",
+					"x": 735,
+					"y": 380,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 270,
+					"polarity": "dc-",
+					"ports": [
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC-",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank −",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					1,
+					0,
+					4,
+					0
+				],
+				[
+					0,
+					1,
+					5,
+					1
+				],
+				[
+					3,
+					0,
+					4,
+					1
+				],
+				[
+					2,
+					1,
+					5,
+					0
+				]
+			],
+			"takeoff": {
+				"pos": [
+					4,
+					2
+				],
+				"neg": [
+					5,
+					2
+				]
+			},
+			"bounds": {
+				"x": -78,
+				"y": 200,
+				"width": 946,
+				"height": 411.9090909090909
+			}
+		},
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 4,
+				"series": 4,
+				"parallelMode": "busbar",
+				"orientation": "vertical",
+				"rows": 1,
+				"cols": 4
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 770,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 1105,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					1,
+					0,
+					2,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					3,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 1260,
+				"height": 166.90909090909088
+			}
+		},
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 6,
+				"series": 2,
+				"parallelMode": "busbar",
+				"orientation": "horizontal",
+				"rows": 2,
+				"cols": 3
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 770,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 770,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Positive Busbar",
+					"x": 460,
+					"y": 25,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 180,
+					"polarity": "dc+",
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 2
+						},
+						{
+							"type": "DC+",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank +",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Negative Busbar",
+					"x": 460,
+					"y": 730,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 0,
+					"polarity": "dc-",
+					"ports": [
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 2
+						},
+						{
+							"type": "DC-",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank −",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					1,
+					0,
+					6,
+					2
+				],
+				[
+					0,
+					1,
+					7,
+					0
+				],
+				[
+					3,
+					0,
+					6,
+					1
+				],
+				[
+					2,
+					1,
+					7,
+					1
+				],
+				[
+					5,
+					0,
+					6,
+					0
+				],
+				[
+					4,
+					1,
+					7,
+					2
+				]
+			],
+			"takeoff": {
+				"pos": [
+					6,
+					3
+				],
+				"neg": [
+					7,
+					3
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 24.999999999999996,
+				"width": 925,
+				"height": 761
+			}
+		},
+		{
+			"spec": {
+				"componentId": "lithium-battery",
+				"count": 6,
+				"series": 3,
+				"parallelMode": "daisy-chain",
+				"orientation": "horizontal",
+				"rows": 3,
+				"cols": 2
+			},
+			"nodes": [
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 200,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 445,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 100,
+					"y": 690,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "lithium-battery",
+					"type": "battery",
+					"label": "Lithium Battery",
+					"x": 435,
+					"y": 690,
+					"width": 255,
+					"height": 166.9090909090909,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					1,
+					0,
+					2,
+					1
+				],
+				[
+					3,
+					0,
+					4,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					2,
+					0,
+					5,
+					0
+				],
+				[
+					0,
+					1,
+					3,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					5,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 590,
+				"height": 656.9090909090909
+			}
+		},
+		{
+			"spec": {
+				"componentId": "agm-battery",
+				"count": 8,
+				"series": 4,
+				"parallelMode": "busbar",
+				"orientation": "vertical",
+				"rows": 2,
+				"cols": 4
+			},
+			"nodes": [
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 100,
+					"y": 200,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 435,
+					"y": 200,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 770,
+					"y": 200,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 1105,
+					"y": 200,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 100,
+					"y": 465,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 435,
+					"y": 465,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 770,
+					"y": 465,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "agm-battery",
+					"type": "battery",
+					"label": "AGM Battery",
+					"x": 1105,
+					"y": 465,
+					"width": 255,
+					"height": 185.45454545454547,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Positive Busbar",
+					"x": -155,
+					"y": 395,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 90,
+					"polarity": "dc+",
+					"ports": [
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC+",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC+",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank +",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Bank Negative Busbar",
+					"x": 1405,
+					"y": 395,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 270,
+					"polarity": "dc-",
+					"ports": [
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 0
+						},
+						{
+							"type": "DC-",
+							"side": "top",
+							"role": "bus",
+							"index": 1
+						},
+						{
+							"type": "DC-",
+							"side": "bottom",
+							"role": "bus",
+							"marking": "Bank −",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					1,
+					0,
+					2,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					5,
+					0,
+					6,
+					1
+				],
+				[
+					6,
+					0,
+					7,
+					1
+				],
+				[
+					3,
+					0,
+					8,
+					0
+				],
+				[
+					0,
+					1,
+					9,
+					1
+				],
+				[
+					7,
+					0,
+					8,
+					1
+				],
+				[
+					4,
+					1,
+					9,
+					0
+				]
+			],
+			"takeoff": {
+				"pos": [
+					8,
+					2
+				],
+				"neg": [
+					9,
+					2
+				]
+			},
+			"bounds": {
+				"x": -78,
+				"y": 200,
+				"width": 1616,
+				"height": 450.4545454545455
+			}
+		}
+	],
+	"arrays": [
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 1,
+				"series": 1,
+				"combineMode": "none",
+				"orientation": "vertical",
+				"rows": 1,
+				"cols": 1,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [],
+			"takeoff": {
+				"pos": [
+					0,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 130,
+				"height": 260
+			},
+			"combinerKind": null,
+			"fuses": 0
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 2,
+				"series": 2,
+				"combineMode": "none",
+				"orientation": "vertical",
+				"rows": 1,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					1,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 340,
+				"height": 260
+			},
+			"combinerKind": null,
+			"fuses": 0
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 4,
+				"series": 2,
+				"combineMode": "none",
+				"orientation": "vertical",
+				"rows": 2,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					1,
+					0,
+					3,
+					0
+				],
+				[
+					0,
+					1,
+					2,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					3,
+					0
+				],
+				"neg": [
+					0,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 340,
+				"height": 600
+			},
+			"combinerKind": null,
+			"fuses": 0
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 4,
+				"series": 2,
+				"combineMode": "mc4",
+				"orientation": "vertical",
+				"rows": 2,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "mc4-connector-2to1",
+					"type": "mc4",
+					"label": "Array Combiner (PV+)",
+					"x": 510,
+					"y": 460,
+					"width": 80,
+					"height": 140,
+					"rotation": 90,
+					"polarity": "pv+",
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "mc4-connector-2to1",
+					"type": "mc4",
+					"label": "Array Combiner (PV−)",
+					"x": -110,
+					"y": 460,
+					"width": 80,
+					"height": 140,
+					"rotation": 270,
+					"polarity": "pv-",
+					"ports": [
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 1
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					1,
+					0,
+					4,
+					1
+				],
+				[
+					0,
+					1,
+					5,
+					2
+				],
+				[
+					3,
+					0,
+					4,
+					2
+				],
+				[
+					2,
+					1,
+					5,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					4,
+					0
+				],
+				"neg": [
+					5,
+					0
+				]
+			},
+			"bounds": {
+				"x": -140,
+				"y": 200,
+				"width": 760,
+				"height": 600
+			},
+			"combinerKind": "mc4",
+			"fuses": 0
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 6,
+				"series": 2,
+				"combineMode": "mc4",
+				"fuseStrings": true,
+				"orientation": "vertical",
+				"rows": 3,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 880,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 880,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "mc4-connector",
+					"type": "mc4",
+					"label": "Array Combiner (PV+)",
+					"x": 640,
+					"y": 615,
+					"width": 107.14285714285714,
+					"height": 150,
+					"rotation": 90,
+					"polarity": "pv+",
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 2
+						}
+					]
+				},
+				{
+					"componentId": "mc4-connector",
+					"type": "mc4",
+					"label": "Array Combiner (PV−)",
+					"x": -250,
+					"y": 615,
+					"width": 107.14285714285714,
+					"height": 150,
+					"rotation": 270,
+					"polarity": "pv-",
+					"ports": [
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 1
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 2
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 280,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 620,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 960,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					1,
+					0,
+					8,
+					1
+				],
+				[
+					8,
+					0,
+					6,
+					1
+				],
+				[
+					0,
+					1,
+					7,
+					3
+				],
+				[
+					3,
+					0,
+					9,
+					1
+				],
+				[
+					9,
+					0,
+					6,
+					2
+				],
+				[
+					2,
+					1,
+					7,
+					2
+				],
+				[
+					5,
+					0,
+					10,
+					1
+				],
+				[
+					10,
+					0,
+					6,
+					3
+				],
+				[
+					4,
+					1,
+					7,
+					1
+				]
+			],
+			"takeoff": {
+				"pos": [
+					6,
+					0
+				],
+				"neg": [
+					7,
+					0
+				]
+			},
+			"bounds": {
+				"x": -271.42857142857144,
+				"y": 200,
+				"width": 1040,
+				"height": 940
+			},
+			"combinerKind": "mc4",
+			"fuses": 3
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 8,
+				"series": 2,
+				"combineMode": "mc4",
+				"fuseStrings": true,
+				"orientation": "horizontal",
+				"rows": 2,
+				"cols": 4,
+				"seriesDirection": "columns"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 520,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 520,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 730,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 730,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "mc4-connector-4to1",
+					"type": "mc4",
+					"label": "Array Combiner (PV+)",
+					"x": 415,
+					"y": 1000,
+					"width": 135,
+					"height": 118.125,
+					"rotation": 180,
+					"polarity": "pv+",
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 2
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 3
+						}
+					]
+				},
+				{
+					"componentId": "mc4-connector-4to1",
+					"type": "mc4",
+					"label": "Array Combiner (PV−)",
+					"x": 415,
+					"y": -120,
+					"width": 135,
+					"height": 118.125,
+					"rotation": 0,
+					"polarity": "pv-",
+					"ports": [
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 1
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 2
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"index": 3
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 155,
+					"y": 875,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 365,
+					"y": 875,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 575,
+					"y": 875,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 785,
+					"y": 875,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					6,
+					0,
+					7,
+					1
+				],
+				[
+					1,
+					0,
+					10,
+					0
+				],
+				[
+					10,
+					1,
+					8,
+					4
+				],
+				[
+					0,
+					1,
+					9,
+					1
+				],
+				[
+					3,
+					0,
+					11,
+					0
+				],
+				[
+					11,
+					1,
+					8,
+					3
+				],
+				[
+					2,
+					1,
+					9,
+					2
+				],
+				[
+					5,
+					0,
+					12,
+					0
+				],
+				[
+					12,
+					1,
+					8,
+					2
+				],
+				[
+					4,
+					1,
+					9,
+					3
+				],
+				[
+					7,
+					0,
+					13,
+					0
+				],
+				[
+					13,
+					1,
+					8,
+					1
+				],
+				[
+					6,
+					1,
+					9,
+					4
+				]
+			],
+			"takeoff": {
+				"pos": [
+					8,
+					0
+				],
+				"neg": [
+					9,
+					0
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": -120,
+				"width": 760,
+				"height": 1238.125
+			},
+			"combinerKind": "mc4",
+			"fuses": 4
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 4,
+				"series": 2,
+				"combineMode": "combiner-box",
+				"orientation": "vertical",
+				"rows": 2,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "solar-combiner-box",
+					"type": "combinerBox",
+					"label": "Solar Combiner Box",
+					"x": 155,
+					"y": 870,
+					"width": 230,
+					"height": 153.33333333333334,
+					"rotation": 180,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 1,
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 1,
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 2,
+							"index": 2
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 2,
+							"index": 3
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 3,
+							"index": 4
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 3,
+							"index": 5
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 4,
+							"index": 6
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 4,
+							"index": 7
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					1,
+					0,
+					4,
+					8
+				],
+				[
+					0,
+					1,
+					4,
+					9
+				],
+				[
+					3,
+					0,
+					4,
+					6
+				],
+				[
+					2,
+					1,
+					4,
+					7
+				]
+			],
+			"takeoff": {
+				"pos": [
+					4,
+					0
+				],
+				"neg": [
+					4,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 340,
+				"height": 823.3333333333333
+			},
+			"combinerKind": "combiner-box",
+			"fuses": 0
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 8,
+				"series": 2,
+				"combineMode": "combiner-box",
+				"fuseStrings": true,
+				"orientation": "vertical",
+				"rows": 4,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 880,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 880,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 1220,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 1220,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "solar-combiner-box",
+					"type": "combinerBox",
+					"label": "Solar Combiner Box",
+					"x": 155,
+					"y": 1680,
+					"width": 230,
+					"height": 153.33333333333334,
+					"rotation": 180,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 1,
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 1,
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 2,
+							"index": 2
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 2,
+							"index": 3
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 3,
+							"index": 4
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 3,
+							"index": 5
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"ordinal": 4,
+							"index": 6
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"ordinal": 4,
+							"index": 7
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 365,
+					"y": 1555,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 365,
+					"y": 1555,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 365,
+					"y": 1555,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 365,
+					"y": 1555,
+					"width": 17,
+					"height": 52,
+					"rotation": 0,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					6,
+					0,
+					7,
+					1
+				],
+				[
+					1,
+					0,
+					9,
+					0
+				],
+				[
+					9,
+					1,
+					8,
+					8
+				],
+				[
+					0,
+					1,
+					8,
+					9
+				],
+				[
+					3,
+					0,
+					10,
+					0
+				],
+				[
+					10,
+					1,
+					8,
+					6
+				],
+				[
+					2,
+					1,
+					8,
+					7
+				],
+				[
+					5,
+					0,
+					11,
+					0
+				],
+				[
+					11,
+					1,
+					8,
+					4
+				],
+				[
+					4,
+					1,
+					8,
+					5
+				],
+				[
+					7,
+					0,
+					12,
+					0
+				],
+				[
+					12,
+					1,
+					8,
+					2
+				],
+				[
+					6,
+					1,
+					8,
+					3
+				]
+			],
+			"takeoff": {
+				"pos": [
+					8,
+					0
+				],
+				"neg": [
+					8,
+					1
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 200,
+				"width": 340,
+				"height": 1633.3333333333335
+			},
+			"combinerKind": "combiner-box",
+			"fuses": 4
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 12,
+				"series": 2,
+				"combineMode": "busbar",
+				"fuseStrings": true,
+				"orientation": "vertical",
+				"rows": 6,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 880,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 880,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 1220,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 1220,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 1560,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 1560,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 1900,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 1900,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Array Positive Busbar",
+					"x": 565,
+					"y": 1150,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 270,
+					"polarity": "pv+",
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 2
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 3
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 4
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 5
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"marking": "Array +",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Array Negative Busbar",
+					"x": -230,
+					"y": 1150,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 90,
+					"polarity": "pv-",
+					"ports": [
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 1
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 2
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 3
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 4
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 5
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"marking": "Array −",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 280,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 620,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 960,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 1300,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 1640,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "inline-mc4-fuse",
+					"type": "fuse",
+					"label": "Inline MC4 Fuse",
+					"x": 525,
+					"y": 1980,
+					"width": 35,
+					"height": 104,
+					"rotation": 90,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					6,
+					0,
+					7,
+					1
+				],
+				[
+					8,
+					0,
+					9,
+					1
+				],
+				[
+					10,
+					0,
+					11,
+					1
+				],
+				[
+					1,
+					0,
+					14,
+					1
+				],
+				[
+					14,
+					0,
+					12,
+					5
+				],
+				[
+					0,
+					1,
+					13,
+					0
+				],
+				[
+					3,
+					0,
+					15,
+					1
+				],
+				[
+					15,
+					0,
+					12,
+					4
+				],
+				[
+					2,
+					1,
+					13,
+					1
+				],
+				[
+					5,
+					0,
+					16,
+					1
+				],
+				[
+					16,
+					0,
+					12,
+					3
+				],
+				[
+					4,
+					1,
+					13,
+					2
+				],
+				[
+					7,
+					0,
+					17,
+					1
+				],
+				[
+					17,
+					0,
+					12,
+					2
+				],
+				[
+					6,
+					1,
+					13,
+					3
+				],
+				[
+					9,
+					0,
+					18,
+					1
+				],
+				[
+					18,
+					0,
+					12,
+					1
+				],
+				[
+					8,
+					1,
+					13,
+					4
+				],
+				[
+					11,
+					0,
+					19,
+					1
+				],
+				[
+					19,
+					0,
+					12,
+					0
+				],
+				[
+					10,
+					1,
+					13,
+					5
+				]
+			],
+			"takeoff": {
+				"pos": [
+					12,
+					6
+				],
+				"neg": [
+					13,
+					6
+				]
+			},
+			"bounds": {
+				"x": -153,
+				"y": 200,
+				"width": 851,
+				"height": 1960
+			},
+			"combinerKind": "busbar",
+			"fuses": 6
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 6,
+				"series": 2,
+				"combineMode": "busbar",
+				"orientation": "horizontal",
+				"rows": 2,
+				"cols": 3,
+				"seriesDirection": "columns"
+			},
+			"nodes": [
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 100,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 310,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 520,
+					"y": 200,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "monocrystalline-panel",
+					"type": "solarPanel",
+					"label": "Mono Solar Panel",
+					"x": 520,
+					"y": 540,
+					"width": 130,
+					"height": 260,
+					"rotation": 0,
+					"seriesAllowed": true,
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "right",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "right",
+							"index": 1
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Array Positive Busbar",
+					"x": 270,
+					"y": 870,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 0,
+					"polarity": "pv+",
+					"ports": [
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 1
+						},
+						{
+							"type": "PV+",
+							"side": "top",
+							"index": 2
+						},
+						{
+							"type": "PV+",
+							"side": "bottom",
+							"marking": "Array +",
+							"index": 0
+						}
+					]
+				},
+				{
+					"componentId": "busbar",
+					"type": "busbar",
+					"label": "Array Negative Busbar",
+					"x": 270,
+					"y": 75,
+					"width": 210,
+					"height": 56.00000000000001,
+					"rotation": 180,
+					"polarity": "pv-",
+					"ports": [
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 0
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 1
+						},
+						{
+							"type": "PV-",
+							"side": "top",
+							"index": 2
+						},
+						{
+							"type": "PV-",
+							"side": "bottom",
+							"marking": "Array −",
+							"index": 0
+						}
+					]
+				}
+			],
+			"wires": [
+				[
+					0,
+					0,
+					1,
+					1
+				],
+				[
+					2,
+					0,
+					3,
+					1
+				],
+				[
+					4,
+					0,
+					5,
+					1
+				],
+				[
+					1,
+					0,
+					6,
+					0
+				],
+				[
+					0,
+					1,
+					7,
+					2
+				],
+				[
+					3,
+					0,
+					6,
+					1
+				],
+				[
+					2,
+					1,
+					7,
+					1
+				],
+				[
+					5,
+					0,
+					6,
+					2
+				],
+				[
+					4,
+					1,
+					7,
+					0
+				]
+			],
+			"takeoff": {
+				"pos": [
+					6,
+					3
+				],
+				"neg": [
+					7,
+					3
+				]
+			},
+			"bounds": {
+				"x": 100,
+				"y": 75,
+				"width": 550,
+				"height": 851
+			},
+			"combinerKind": "busbar",
+			"fuses": 0
+		},
+		{
+			"spec": {
+				"componentId": "monocrystalline-panel",
+				"count": 10,
+				"series": 2,
+				"combineMode": "mc4",
+				"orientation": "vertical",
+				"rows": 5,
+				"cols": 2,
+				"seriesDirection": "rows"
+			},
+			"error": "MC4 branch connectors join 2, 3 or 4 strings — not 5. Use a combiner box or busbars."
+		}
+	],
+	"boards": [
+		{
+			"kinds": [
+				"isolator",
+				"rcd",
+				"mcb",
+				"mcb"
+			],
+			"ways": [
+				null,
+				null,
+				1,
+				2
+			],
+			"isolatorAllowed": false,
+			"width": 300,
+			"height": 400,
+			"ports": [
+				{
+					"type": "L",
+					"side": "top",
+					"role": "in",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "top",
+					"role": "in",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "top",
+					"role": "in",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 L",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 N",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 PE",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 L",
+					"index": 3
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 N",
+					"index": 4
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 PE",
+					"index": 5
+				},
+				{
+					"type": "GND",
+					"side": "top",
+					"index": 0
+				}
+			],
+			"devices": [
+				{
+					"type": "isolator",
+					"label": "",
+					"ratedCurrent": "100 A",
+					"poles": "Double"
+				},
+				{
+					"type": "rcd",
+					"label": "",
+					"ratedCurrent": "63 A",
+					"residualCurrent": "30 mA",
+					"poles": "Double",
+					"rcdType": "A"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				}
+			]
+		},
+		{
+			"kinds": [
+				"rcd",
+				"mcb",
+				"mcb",
+				"mcb",
+				"mcb",
+				"mcb",
+				"mcb"
+			],
+			"ways": [
+				null,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			],
+			"isolatorAllowed": true,
+			"width": 380,
+			"height": 400,
+			"ports": [
+				{
+					"type": "L",
+					"side": "top",
+					"role": "in",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "top",
+					"role": "in",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "top",
+					"role": "in",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 L",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 N",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 PE",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 L",
+					"index": 3
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 N",
+					"index": 4
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 PE",
+					"index": 5
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 3,
+					"marking": "Circuit 3 L"
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 3,
+					"marking": "Circuit 3 N"
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 3,
+					"marking": "Circuit 3 PE"
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 4,
+					"marking": "Circuit 4 L"
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 4,
+					"marking": "Circuit 4 N"
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 4,
+					"marking": "Circuit 4 PE"
+				},
+				{
+					"type": "L",
+					"side": "left",
+					"role": "out",
+					"ordinal": 5,
+					"marking": "Circuit 5 L"
+				},
+				{
+					"type": "N",
+					"side": "left",
+					"role": "out",
+					"ordinal": 5,
+					"marking": "Circuit 5 N"
+				},
+				{
+					"type": "PE",
+					"side": "left",
+					"role": "out",
+					"ordinal": 5,
+					"marking": "Circuit 5 PE"
+				},
+				{
+					"type": "L",
+					"side": "right",
+					"role": "out",
+					"ordinal": 6,
+					"marking": "Circuit 6 L"
+				},
+				{
+					"type": "N",
+					"side": "right",
+					"role": "out",
+					"ordinal": 6,
+					"marking": "Circuit 6 N"
+				},
+				{
+					"type": "PE",
+					"side": "right",
+					"role": "out",
+					"ordinal": 6,
+					"marking": "Circuit 6 PE"
+				},
+				{
+					"type": "GND",
+					"side": "top",
+					"index": 0
+				}
+			],
+			"devices": [
+				{
+					"type": "rcd",
+					"label": "",
+					"ratedCurrent": "63 A",
+					"residualCurrent": "30 mA",
+					"poles": "Double",
+					"rcdType": "A"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				}
+			]
+		},
+		{
+			"kinds": [
+				"mcb"
+			],
+			"ways": [
+				1
+			],
+			"isolatorAllowed": true,
+			"width": 300,
+			"height": 400,
+			"ports": [
+				{
+					"type": "L",
+					"side": "top",
+					"role": "in",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "top",
+					"role": "in",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "top",
+					"role": "in",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 L",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 N",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 PE",
+					"index": 2
+				},
+				{
+					"type": "GND",
+					"side": "top",
+					"index": 0
+				}
+			],
+			"devices": [
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				}
+			]
+		},
+		{
+			"kinds": [
+				"rcbo",
+				"rcbo",
+				"spd"
+			],
+			"ways": [
+				1,
+				2,
+				null
+			],
+			"isolatorAllowed": true,
+			"width": 300,
+			"height": 400,
+			"ports": [
+				{
+					"type": "L",
+					"side": "top",
+					"role": "in",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "top",
+					"role": "in",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "top",
+					"role": "in",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 L",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 N",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 PE",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 L",
+					"index": 3
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 N",
+					"index": 4
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 PE",
+					"index": 5
+				},
+				{
+					"type": "GND",
+					"side": "top",
+					"index": 0
+				}
+			],
+			"devices": [
+				{
+					"type": "rcbo",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"residualCurrent": "30 mA",
+					"rcdType": "A"
+				},
+				{
+					"type": "rcbo",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"residualCurrent": "30 mA",
+					"rcdType": "A"
+				},
+				{
+					"type": "spd",
+					"label": "",
+					"spdType": "Type 2"
+				}
+			]
+		},
+		{
+			"kinds": [
+				"isolator",
+				"rcd",
+				"rcd",
+				"mcb",
+				"mcb",
+				"mcb",
+				"mcb"
+			],
+			"ways": [
+				null,
+				null,
+				null,
+				1,
+				2,
+				3,
+				4
+			],
+			"isolatorAllowed": false,
+			"width": 460,
+			"height": 400,
+			"ports": [
+				{
+					"type": "L",
+					"side": "top",
+					"role": "in",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "top",
+					"role": "in",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "top",
+					"role": "in",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 L",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 N",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 PE",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 L",
+					"index": 3
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 N",
+					"index": 4
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 2,
+					"marking": "Circuit 2 PE",
+					"index": 5
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 3,
+					"marking": "Circuit 3 L"
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 3,
+					"marking": "Circuit 3 N"
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 3,
+					"marking": "Circuit 3 PE"
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 4,
+					"marking": "Circuit 4 L"
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 4,
+					"marking": "Circuit 4 N"
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 4,
+					"marking": "Circuit 4 PE"
+				},
+				{
+					"type": "GND",
+					"side": "top",
+					"index": 0
+				}
+			],
+			"devices": [
+				{
+					"type": "isolator",
+					"label": "",
+					"ratedCurrent": "100 A",
+					"poles": "Double"
+				},
+				{
+					"type": "rcd",
+					"label": "",
+					"ratedCurrent": "63 A",
+					"residualCurrent": "30 mA",
+					"poles": "Double",
+					"rcdType": "A"
+				},
+				{
+					"type": "rcd",
+					"label": "",
+					"ratedCurrent": "63 A",
+					"residualCurrent": "30 mA",
+					"poles": "Double",
+					"rcdType": "A"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				},
+				{
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"tripCurve": "B",
+					"poles": "Single"
+				}
+			]
+		},
+		{
+			"kinds": [
+				"isolator",
+				"rcd"
+			],
+			"ways": [
+				null,
+				1
+			],
+			"isolatorAllowed": false,
+			"width": 300,
+			"height": 400,
+			"ports": [
+				{
+					"type": "L",
+					"side": "top",
+					"role": "in",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "top",
+					"role": "in",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "top",
+					"role": "in",
+					"index": 2
+				},
+				{
+					"type": "L",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 L",
+					"index": 0
+				},
+				{
+					"type": "N",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 N",
+					"index": 1
+				},
+				{
+					"type": "PE",
+					"side": "bottom",
+					"role": "out",
+					"ordinal": 1,
+					"marking": "Circuit 1 PE",
+					"index": 2
+				},
+				{
+					"type": "GND",
+					"side": "top",
+					"index": 0
+				}
+			],
+			"devices": [
+				{
+					"type": "isolator",
+					"label": "",
+					"ratedCurrent": "100 A",
+					"poles": "Double"
+				},
+				{
+					"type": "rcd",
+					"label": "",
+					"ratedCurrent": "63 A",
+					"residualCurrent": "30 mA",
+					"poles": "Double",
+					"rcdType": "A"
+				}
+			]
+		}
+	],
+	"deviceTemplates": {
+		"mcb": {
+			"type": "mcb",
+			"label": "",
+			"ratedCurrent": "16 A",
+			"tripCurve": "B",
+			"poles": "Single"
+		},
+		"rcbo": {
+			"type": "rcbo",
+			"label": "",
+			"ratedCurrent": "16 A",
+			"tripCurve": "B",
+			"residualCurrent": "30 mA",
+			"rcdType": "A"
+		},
+		"rcd": {
+			"type": "rcd",
+			"label": "",
+			"ratedCurrent": "63 A",
+			"residualCurrent": "30 mA",
+			"poles": "Double",
+			"rcdType": "A"
+		},
+		"spd": {
+			"type": "spd",
+			"label": "",
+			"spdType": "Type 2"
+		},
+		"isolator": {
+			"type": "isolator",
+			"label": "",
+			"ratedCurrent": "100 A",
+			"poles": "Double"
+		}
+	}
+}

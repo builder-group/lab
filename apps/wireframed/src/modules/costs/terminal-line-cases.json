@@ -1,0 +1,2082 @@
+[
+	{
+		"headline": "12 V lithium, 100 Ah",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "1mm²",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 15,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M8",
+				"quantity": 1,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "Unknown • M5",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 26,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "12 V AGM, 300 Ah, 300 W solar, 50 A DC-DC",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "16mm²",
+				"quantity": 4,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 8,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "25mm²",
+				"quantity": 2,
+				"wireSize": "25mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "6mm²",
+				"quantity": 4,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 6,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 8,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "2.5mm² • M8",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "25mm² • M8",
+				"quantity": 11,
+				"wireSize": "25mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "6mm² • M8",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "16mm² • M8",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "25mm² • M8",
+				"quantity": 1,
+				"wireSize": "25mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M5",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M8",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M8",
+				"quantity": 3,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M6",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 12,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 16,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 12,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "25mm²",
+				"quantity": 14,
+				"wireSize": "25mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "4mm²",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "6mm²",
+				"quantity": 6,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "70mm²",
+				"quantity": 4,
+				"wireSize": "70mm²",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "12 V lithium, 200 Ah, 2 kW inverter-charger, 400 W solar, 30 A DC-DC",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "16mm²",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 23,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "6mm²",
+				"quantity": 6,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "70mm²",
+				"quantity": 2,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "95mm²",
+				"quantity": 2,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 8,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "2.5mm² • M8",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "6mm² • M8",
+				"quantity": 6,
+				"wireSize": "6mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "70mm² • M8",
+				"quantity": 6,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "95mm² • M8",
+				"quantity": 9,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "16mm² • M8",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M6",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M8",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M8",
+				"quantity": 3,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M6",
+				"quantity": 1,
+				"wireSize": "35mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M5",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M8",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M6",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M8",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M8",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "Unknown • M5",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 6,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 16,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 16,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "35mm²",
+				"quantity": 4,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "4mm²",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "6mm²",
+				"quantity": 12,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "70mm²",
+				"quantity": 10,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "95mm²",
+				"quantity": 12,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "12 V lithium, 600 Ah, 2.4 kW inverter-charger, 1.2 kW solar, 50 A DC-DC",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "150mm²",
+				"quantity": 2,
+				"wireSize": "150mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "16mm²",
+				"quantity": 4,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 15,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "35mm²",
+				"quantity": 4,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "4mm²",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "6mm²",
+				"quantity": 6,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "95mm²",
+				"quantity": 2,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "150mm² • M8",
+				"quantity": 13,
+				"wireSize": "150mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 6,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 17,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "35mm² • M8",
+				"quantity": 2,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "4mm² • M8",
+				"quantity": 4,
+				"wireSize": "4mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "95mm² • M8",
+				"quantity": 6,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 16,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "6mm²",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "150mm² • M8",
+				"quantity": 1,
+				"wireSize": "150mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "16mm² • M8",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 7,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M6",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M8",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "25mm² • M5",
+				"quantity": 1,
+				"wireSize": "25mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "25mm² • M8",
+				"quantity": 1,
+				"wireSize": "25mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M8",
+				"quantity": 3,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M6",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M6",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M8",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "Unknown • M5",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "150mm²",
+				"quantity": 16,
+				"wireSize": "150mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 12,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 28,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "25mm²",
+				"quantity": 2,
+				"wireSize": "25mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "35mm²",
+				"quantity": 6,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "4mm²",
+				"quantity": 6,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "6mm²",
+				"quantity": 6,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "70mm²",
+				"quantity": 4,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "95mm²",
+				"quantity": 10,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "24 V lithium, 200 Ah, 3.2 kW inverter-charger, 800 W solar, 35 A DC-DC",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "16mm²",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 15,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "35mm²",
+				"quantity": 2,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "50mm²",
+				"quantity": 2,
+				"wireSize": "50mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "6mm²",
+				"quantity": 10,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "95mm²",
+				"quantity": 2,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 4,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 12,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "35mm² • M8",
+				"quantity": 2,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "50mm² • M8",
+				"quantity": 6,
+				"wireSize": "50mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "6mm² • M8",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "95mm² • M8",
+				"quantity": 9,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 12,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "6mm²",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M6",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M8",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M8",
+				"quantity": 2,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M5",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M8",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "50mm² • M8",
+				"quantity": 4,
+				"wireSize": "50mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "50mm² • M6",
+				"quantity": 2,
+				"wireSize": "50mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M8",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "Unknown • M5",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 6,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 22,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "35mm²",
+				"quantity": 6,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "4mm²",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "50mm²",
+				"quantity": 14,
+				"wireSize": "50mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "6mm²",
+				"quantity": 12,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "95mm²",
+				"quantity": 12,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "48 V lithium, 200 Ah, 4.8 kW inverter-charger, 3 kW solar",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "16mm²",
+				"quantity": 10,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "1mm²",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "35mm²",
+				"quantity": 2,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "4mm²",
+				"quantity": 15,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "70mm²",
+				"quantity": 2,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 10,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "2.5mm² • M8",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "35mm² • M8",
+				"quantity": 6,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "70mm² • M8",
+				"quantity": 9,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "16mm²",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 40,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "10mm² • M5",
+				"quantity": 1,
+				"wireSize": "10mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "10mm² • M8",
+				"quantity": 1,
+				"wireSize": "10mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M6",
+				"quantity": 1,
+				"wireSize": "2.5mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M8",
+				"quantity": 1,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M6",
+				"quantity": 1,
+				"wireSize": "35mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M8",
+				"quantity": 1,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M6",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M8",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M8",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "Unknown • M5",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "10mm²",
+				"quantity": 2,
+				"wireSize": "10mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 12,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 22,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 6,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "35mm²",
+				"quantity": 10,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "4mm²",
+				"quantity": 4,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "70mm²",
+				"quantity": 12,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "12 V lithium, 200 Ah, 2 kW inverter-charger, 400 W solar, 30 A DC-DC + MPPT",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 24,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "6mm²",
+				"quantity": 4,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "70mm²",
+				"quantity": 2,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "95mm²",
+				"quantity": 2,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 4,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 8,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "2.5mm² • M8",
+				"quantity": 4,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "6mm² • M8",
+				"quantity": 3,
+				"wireSize": "6mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "70mm² • M8",
+				"quantity": 6,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "95mm² • M8",
+				"quantity": 7,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "95mm² • M10",
+				"quantity": 2,
+				"wireSize": "95mm²",
+				"studSize": "M10"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 24,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "6mm²",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "16mm² • M8",
+				"quantity": 4,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M6",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M8",
+				"quantity": 3,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M8",
+				"quantity": 3,
+				"wireSize": "35mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "35mm² • M6",
+				"quantity": 1,
+				"wireSize": "35mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "6mm² • M8",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M6",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M8",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M8",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 8,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 16,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 11,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "35mm²",
+				"quantity": 4,
+				"wireSize": "35mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "6mm²",
+				"quantity": 9,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "70mm²",
+				"quantity": 10,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "95mm²",
+				"quantity": 12,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	},
+	{
+		"headline": "12 V lithium, 200 Ah, 2.4 kW inverter-charger, 450 W solar, 50 A DC-DC",
+		"lines": [
+			{
+				"kind": "connector",
+				"connectorType": "bullet",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "120mm²",
+				"quantity": 2,
+				"wireSize": "120mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "16mm²",
+				"quantity": 5,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "2.5mm²",
+				"quantity": 27,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "6mm²",
+				"quantity": 4,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ferrule",
+				"description": "95mm²",
+				"quantity": 2,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "120mm² • M8",
+				"quantity": 3,
+				"wireSize": "120mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "120mm² • M10",
+				"quantity": 4,
+				"wireSize": "120mm²",
+				"studSize": "M10"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M8",
+				"quantity": 8,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "16mm² • M10",
+				"quantity": 1,
+				"wireSize": "16mm²",
+				"studSize": "M10"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "1mm² • M8",
+				"quantity": 8,
+				"wireSize": "1mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "6mm² • M8",
+				"quantity": 2,
+				"wireSize": "6mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "95mm² • M8",
+				"quantity": 4,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "lug",
+				"description": "Unknown • M8",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "mc4",
+				"description": "2.5mm²",
+				"quantity": 6,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "120mm² • M8",
+				"quantity": 1,
+				"wireSize": "120mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "16mm² • M8",
+				"quantity": 2,
+				"wireSize": "16mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "1mm² • M5",
+				"quantity": 4,
+				"wireSize": "1mm²",
+				"studSize": "M5"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M6",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "2.5mm² • M8",
+				"quantity": 2,
+				"wireSize": "2.5mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm²",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "4mm² • M8",
+				"quantity": 1,
+				"wireSize": "4mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M8",
+				"quantity": 3,
+				"wireSize": "70mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "70mm² • M6",
+				"quantity": 1,
+				"wireSize": "70mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M6",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M6"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "ring",
+				"description": "95mm² • M8",
+				"quantity": 1,
+				"wireSize": "95mm²",
+				"studSize": "M8"
+			},
+			{
+				"kind": "connector",
+				"connectorType": "spade",
+				"description": "1mm²",
+				"quantity": 2,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "120mm²",
+				"quantity": 10,
+				"wireSize": "120mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "16mm²",
+				"quantity": 16,
+				"wireSize": "16mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "1mm²",
+				"quantity": 16,
+				"wireSize": "1mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "2.5mm²",
+				"quantity": 8,
+				"wireSize": "2.5mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "4mm²",
+				"quantity": 2,
+				"wireSize": "4mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "6mm²",
+				"quantity": 4,
+				"wireSize": "6mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "70mm²",
+				"quantity": 4,
+				"wireSize": "70mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "95mm²",
+				"quantity": 8,
+				"wireSize": "95mm²",
+				"studSize": null
+			},
+			{
+				"kind": "heatshrink",
+				"connectorType": null,
+				"description": "Unknown",
+				"quantity": 1,
+				"wireSize": "Unknown",
+				"studSize": null
+			}
+		]
+	}
+]

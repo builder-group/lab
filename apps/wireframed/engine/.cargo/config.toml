@@ -1,0 +1,3 @@
+# This machine is memory-limited, and other work runs next to these builds.
+[build]
+jobs = 3

@@ -1,0 +1,215 @@
+// Order matters: the topologies are listed in it, and a lookup takes the first with an id.
+
+use super::switch_topology::{SwitchTopology, position, terminal};
+
+/// The topologies that aren't a multi-step family.
+pub fn named_topologies() -> Vec<SwitchTopology> {
+	vec![
+		SwitchTopology {
+			id: "on-off".to_string(),
+			label: "Single circuit ON/OFF".to_string(),
+			terminals: vec![
+				terminal("DC+", "in", None, "in", None),
+				terminal("DC+", "out", None, "out", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("on", "ON", &[&["in", "out"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "selector-3-position".to_string(),
+			label: "Selector 3 position (1-2-OFF)".to_string(),
+			terminals: vec![
+				terminal("DC+", "position", Some(1), "bat1", None),
+				terminal("DC+", "position", Some(2), "bat2", None),
+				terminal("DC+", "common", None, "common", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("1", "1", &[&["bat1", "common"]]),
+				position("2", "2", &[&["bat2", "common"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "selector-4-position".to_string(),
+			label: "Selector 4 position (1-2-BOTH-OFF)".to_string(),
+			terminals: vec![
+				terminal("DC+", "position", Some(1), "bat1", None),
+				terminal("DC+", "position", Some(2), "bat2", None),
+				terminal("DC+", "common", None, "common", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("1", "1", &[&["bat1", "common"]]),
+				position("both", "BOTH", &[&["bat1", "bat2", "common"]]),
+				position("2", "2", &[&["bat2", "common"]]),
+			],
+			combines: true,
+		},
+		SwitchTopology {
+			id: "dual-circuit".to_string(),
+			label: "Dual Circuit (2 isolated circuits, ON/OFF)".to_string(),
+			terminals: vec![
+				terminal("DC+", "position", Some(1), "bat1", None),
+				terminal("DC+", "position", Some(2), "bat2", None),
+				terminal("DC+", "common", Some(1), "load1", None),
+				terminal("DC+", "common", Some(2), "load2", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("on", "ON", &[&["bat1", "load1"], &["bat2", "load2"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "dual-circuit-plus".to_string(),
+			label: "Dual Circuit Plus (ON / OFF / COMBINE)".to_string(),
+			terminals: vec![
+				terminal("DC+", "position", Some(1), "bat1", None),
+				terminal("DC+", "position", Some(2), "bat2", None),
+				terminal("DC+", "common", Some(1), "load1", None),
+				terminal("DC+", "common", Some(2), "load2", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("on", "ON", &[&["bat1", "load1"], &["bat2", "load2"]]),
+				position("combine", "COMBINE", &[&["bat1", "bat2", "load1", "load2"]]),
+			],
+			combines: true,
+		},
+		SwitchTopology {
+			id: "ac-source-2".to_string(),
+			label: "2 sources + OFF · 2-pole (L/N)".to_string(),
+			terminals: vec![
+				terminal("L", "in", Some(1), "src1", None),
+				terminal("N", "in", Some(1), "src1", None),
+				terminal("L", "in", Some(2), "src2", None),
+				terminal("N", "in", Some(2), "src2", None),
+				terminal("L", "out", None, "out", None),
+				terminal("N", "out", None, "out", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("src1", "Source 1", &[&["src1", "out"]]),
+				position("src2", "Source 2", &[&["src2", "out"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "ac-source-3".to_string(),
+			label: "3 sources + OFF · 2-pole (L/N)".to_string(),
+			terminals: vec![
+				terminal("L", "in", Some(1), "src1", None),
+				terminal("N", "in", Some(1), "src1", None),
+				terminal("L", "in", Some(2), "src2", None),
+				terminal("N", "in", Some(2), "src2", None),
+				terminal("L", "in", Some(3), "src3", None),
+				terminal("N", "in", Some(3), "src3", None),
+				terminal("L", "out", None, "out", None),
+				terminal("N", "out", None, "out", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("src1", "Source 1", &[&["src1", "out"]]),
+				position("src2", "Source 2", &[&["src2", "out"]]),
+				position("src3", "Source 3", &[&["src3", "out"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "ac-source-4".to_string(),
+			label: "4 sources + OFF · 2-pole (L/N)".to_string(),
+			terminals: vec![
+				terminal("L", "in", Some(1), "src1", None),
+				terminal("N", "in", Some(1), "src1", None),
+				terminal("L", "in", Some(2), "src2", None),
+				terminal("N", "in", Some(2), "src2", None),
+				terminal("L", "in", Some(3), "src3", None),
+				terminal("N", "in", Some(3), "src3", None),
+				terminal("L", "in", Some(4), "src4", None),
+				terminal("N", "in", Some(4), "src4", None),
+				terminal("L", "out", None, "out", None),
+				terminal("N", "out", None, "out", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("src1", "Source 1", &[&["src1", "out"]]),
+				position("src2", "Source 2", &[&["src2", "out"]]),
+				position("src3", "Source 3", &[&["src3", "out"]]),
+				position("src4", "Source 4", &[&["src4", "out"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "ac-source-2-split".to_string(),
+			label: "2 sources + OFF · 3-pole (L1/L2/N)".to_string(),
+			terminals: vec![
+				terminal("L", "in", Some(1), "src1", None),
+				terminal("L2", "in", Some(1), "src1", None),
+				terminal("N", "in", Some(1), "src1", None),
+				terminal("L", "in", Some(2), "src2", None),
+				terminal("L2", "in", Some(2), "src2", None),
+				terminal("N", "in", Some(2), "src2", None),
+				terminal("L", "out", None, "out", None),
+				terminal("L2", "out", None, "out", None),
+				terminal("N", "out", None, "out", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("src1", "Source 1", &[&["src1", "out"]]),
+				position("src2", "Source 2", &[&["src2", "out"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "ac-source-3-split".to_string(),
+			label: "3 sources + OFF · 3-pole (L1/L2/N)".to_string(),
+			terminals: vec![
+				terminal("L", "in", Some(1), "src1", None),
+				terminal("L2", "in", Some(1), "src1", None),
+				terminal("N", "in", Some(1), "src1", None),
+				terminal("L", "in", Some(2), "src2", None),
+				terminal("L2", "in", Some(2), "src2", None),
+				terminal("N", "in", Some(2), "src2", None),
+				terminal("L", "in", Some(3), "src3", None),
+				terminal("L2", "in", Some(3), "src3", None),
+				terminal("N", "in", Some(3), "src3", None),
+				terminal("L", "out", None, "out", None),
+				terminal("L2", "out", None, "out", None),
+				terminal("N", "out", None, "out", None),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("src1", "Source 1", &[&["src1", "out"]]),
+				position("src2", "Source 2", &[&["src2", "out"]]),
+				position("src3", "Source 3", &[&["src3", "out"]]),
+			],
+			combines: false,
+		},
+		SwitchTopology {
+			id: "ac-source-2-dual-out".to_string(),
+			label: "2 sources + OFF · 4-pole · 2 load groups".to_string(),
+			terminals: vec![
+				terminal("L", "in", Some(1), "src1", Some("A")),
+				terminal("L2", "in", Some(1), "src1", Some("B")),
+				terminal("N", "in", Some(1), "src1", Some("N")),
+				terminal("L", "in", Some(2), "src2", Some("A")),
+				terminal("L2", "in", Some(2), "src2", Some("B")),
+				terminal("N", "in", Some(2), "src2", Some("N")),
+				terminal("L", "out", Some(1), "out1", Some("A")),
+				terminal("N", "out", Some(1), "out1", Some("N")),
+				terminal("L", "out", Some(2), "out2", Some("B")),
+				terminal("N", "out", Some(2), "out2", Some("N")),
+			],
+			positions: vec![
+				position("off", "OFF", &[]),
+				position("src1", "Source 1", &[&["src1", "out1", "out2"]]),
+				position("src2", "Source 2", &[&["src2", "out1", "out2"]]),
+			],
+			combines: false,
+		},
+	]
+}

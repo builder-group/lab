@@ -1,0 +1,484 @@
+{
+	"cases": [
+		{
+			"label": "Short",
+			"width": 200,
+			"height": 40,
+			"fontSize": 14,
+			"runs": [
+				{
+					"text": "Short",
+					"x": 8,
+					"y": 24.83,
+					"size": 14
+				}
+			]
+		},
+		{
+			"label": "The quick brown fox jumps over the lazy dog near the riverbank at dusk",
+			"width": 200,
+			"height": 40,
+			"fontSize": 14,
+			"runs": [
+				{
+					"text": "The quick brown fox",
+					"x": 8,
+					"y": 18.28,
+					"size": 14
+				},
+				{
+					"text": "jumps over the lazy",
+					"x": 8,
+					"y": 37.18000000000001,
+					"size": 14
+				},
+				{
+					"text": "dog near the",
+					"x": 8,
+					"y": 56.080000000000005,
+					"size": 14
+				},
+				{
+					"text": "riverbank at dusk",
+					"x": 8,
+					"y": 74.98,
+					"size": 14
+				}
+			]
+		},
+		{
+			"label": "The quick brown fox jumps over the lazy dog near the riverbank at dusk",
+			"width": 120,
+			"height": 200,
+			"fontSize": 11,
+			"runs": [
+				{
+					"text": "The quick brown",
+					"x": 8,
+					"y": 66.67,
+					"size": 11
+				},
+				{
+					"text": "fox jumps over",
+					"x": 8,
+					"y": 81.52,
+					"size": 11
+				},
+				{
+					"text": "the lazy dog",
+					"x": 8,
+					"y": 96.37,
+					"size": 11
+				},
+				{
+					"text": "near the",
+					"x": 8,
+					"y": 111.22,
+					"size": 11
+				},
+				{
+					"text": "riverbank at",
+					"x": 8,
+					"y": 126.07,
+					"size": 11
+				},
+				{
+					"text": "dusk",
+					"x": 8,
+					"y": 140.92,
+					"size": 11
+				}
+			]
+		},
+		{
+			"label": "The quick brown fox jumps over the lazy dog near the riverbank at dusk",
+			"width": 300,
+			"height": 60,
+			"fontSize": 20,
+			"textAlign": "center",
+			"runs": [
+				{
+					"text": "The quick brown fox",
+					"x": 36,
+					"y": 24.4,
+					"size": 20
+				},
+				{
+					"text": "jumps over the lazy dog",
+					"x": 12,
+					"y": 51.4,
+					"size": 20
+				},
+				{
+					"text": "near the riverbank at",
+					"x": 24,
+					"y": 78.4,
+					"size": 20
+				},
+				{
+					"text": "dusk",
+					"x": 126,
+					"y": 105.4,
+					"size": 20
+				}
+			]
+		},
+		{
+			"label": "The quick brown fox jumps over the lazy dog near the riverbank at dusk",
+			"width": 300,
+			"height": 60,
+			"fontSize": 12,
+			"textAlign": "right",
+			"runs": [
+				{
+					"text": "The quick brown fox jumps over the lazy",
+					"x": 11.199999999999989,
+					"y": 26.04,
+					"size": 12
+				},
+				{
+					"text": "dog near the riverbank at dusk",
+					"x": 76,
+					"y": 42.24,
+					"size": 12
+				}
+			]
+		},
+		{
+			"label": "Antidisestablishmentarianism is long",
+			"width": 100,
+			"height": 60,
+			"fontSize": 14,
+			"runs": [
+				{
+					"text": "Antidisest",
+					"x": 8,
+					"y": 18.28,
+					"size": 14
+				},
+				{
+					"text": "ablishment",
+					"x": 8,
+					"y": 37.18000000000001,
+					"size": 14
+				},
+				{
+					"text": "arianism",
+					"x": 8,
+					"y": 56.080000000000005,
+					"size": 14
+				},
+				{
+					"text": "is long",
+					"x": 8,
+					"y": 74.98,
+					"size": 14
+				}
+			]
+		},
+		{
+			"label": "one\ntwo\n\nfour",
+			"width": 200,
+			"height": 100,
+			"fontSize": 14,
+			"runs": [
+				{
+					"text": "one",
+					"x": 8,
+					"y": 26.479999999999997,
+					"size": 14
+				},
+				{
+					"text": "two",
+					"x": 8,
+					"y": 45.379999999999995,
+					"size": 14
+				},
+				{
+					"text": "four",
+					"x": 8,
+					"y": 83.18,
+					"size": 14
+				}
+			]
+		},
+		{
+			"label": "The quick brown fox jumps over the lazy dog near the riverbank at dusk\nThe quick brown fox jumps over the lazy dog near the riverbank at dusk",
+			"width": 160,
+			"height": 40,
+			"fontSize": 10,
+			"textAlign": "center",
+			"runs": [
+				{
+					"text": "The quick brown fox",
+					"x": 23,
+					"y": 14.2,
+					"size": 10
+				},
+				{
+					"text": "jumps over the lazy dog",
+					"x": 11,
+					"y": 27.7,
+					"size": 10
+				},
+				{
+					"text": "near the riverbank at",
+					"x": 17,
+					"y": 41.2,
+					"size": 10
+				},
+				{
+					"text": "dusk",
+					"x": 68,
+					"y": 54.7,
+					"size": 10
+				},
+				{
+					"text": "The quick brown fox",
+					"x": 23,
+					"y": 68.2,
+					"size": 10
+				},
+				{
+					"text": "jumps over the lazy dog",
+					"x": 11,
+					"y": 81.7,
+					"size": 10
+				},
+				{
+					"text": "near the riverbank at",
+					"x": 17,
+					"y": 95.2,
+					"size": 10
+				},
+				{
+					"text": "dusk",
+					"x": 68,
+					"y": 108.7,
+					"size": 10
+				}
+			]
+		},
+		{
+			"label": "trailing spaces   ",
+			"width": 60,
+			"height": 30,
+			"fontSize": 14,
+			"runs": [
+				{
+					"text": "trail",
+					"x": 8,
+					"y": 18.28,
+					"size": 14
+				},
+				{
+					"text": "ing",
+					"x": 8,
+					"y": 37.18000000000001,
+					"size": 14
+				},
+				{
+					"text": "space",
+					"x": 8,
+					"y": 56.080000000000005,
+					"size": 14
+				},
+				{
+					"text": "s",
+					"x": 8,
+					"y": 74.98,
+					"size": 14
+				}
+			]
+		},
+		{
+			"label": "x",
+			"width": 4,
+			"height": 4,
+			"fontSize": 14,
+			"runs": [
+				{
+					"text": "x",
+					"x": 8,
+					"y": 18.28,
+					"size": 14
+				}
+			]
+		},
+		{
+			"label": "The quick brown fox jumps over the lazy dog near the riverbank at dusk",
+			"width": 200,
+			"height": 100,
+			"runs": [
+				{
+					"text": "The quick brown fox jumps",
+					"x": 8,
+					"y": 38.945,
+					"size": 11
+				},
+				{
+					"text": "over the lazy dog near the",
+					"x": 8,
+					"y": 53.795,
+					"size": 11
+				},
+				{
+					"text": "riverbank at dusk",
+					"x": 8,
+					"y": 68.64500000000001,
+					"size": 11
+				}
+			]
+		}
+	],
+	"rich": [
+		{
+			"lines": [
+				[
+					{
+						"text": "Some "
+					},
+					{
+						"text": "bold words that keep",
+						"bold": true
+					},
+					{
+						"text": " on going past the end"
+					}
+				]
+			],
+			"width": 104,
+			"size": 14,
+			"wrapped": [
+				[
+					{
+						"text": "Some "
+					},
+					{
+						"text": "bold",
+						"bold": true
+					}
+				],
+				[
+					{
+						"text": "words that",
+						"bold": true
+					}
+				],
+				[
+					{
+						"text": "keep",
+						"bold": true
+					},
+					{
+						"text": " on"
+					}
+				],
+				[
+					{
+						"text": "going past"
+					}
+				],
+				[
+					{
+						"text": "the end"
+					}
+				]
+			]
+		},
+		{
+			"lines": [
+				[
+					{
+						"text": "nospacesatallinthistextjustletters",
+						"italic": true
+					}
+				]
+			],
+			"width": 84,
+			"size": 14,
+			"wrapped": [
+				[
+					{
+						"text": "nospacesat",
+						"italic": true
+					}
+				],
+				[
+					{
+						"text": "allinthist",
+						"italic": true
+					}
+				],
+				[
+					{
+						"text": "extjustlet",
+						"italic": true
+					}
+				],
+				[
+					{
+						"text": "ters",
+						"italic": true
+					}
+				]
+			]
+		},
+		{
+			"lines": [
+				[
+					{
+						"text": "short"
+					}
+				],
+				[
+					{
+						"text": ""
+					}
+				],
+				[
+					{
+						"text": "under",
+						"underline": true
+					},
+					{
+						"text": "line and more words here"
+					}
+				]
+			],
+			"width": 84,
+			"size": 14,
+			"wrapped": [
+				[
+					{
+						"text": "short"
+					}
+				],
+				[
+					{
+						"text": ""
+					}
+				],
+				[
+					{
+						"text": "under",
+						"underline": true
+					},
+					{
+						"text": "line"
+					}
+				],
+				[
+					{
+						"text": "and more"
+					}
+				],
+				[
+					{
+						"text": "words here"
+					}
+				]
+			]
+		}
+	]
+}

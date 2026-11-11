@@ -1,0 +1,1730 @@
+{
+	"sizeLimits": [
+		20,
+		2400
+	],
+	"parts": {
+		"start-battery": {
+			"native": {
+				"width": 220,
+				"height": 172.72727272727272
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"lithium-battery": {
+			"native": {
+				"width": 255,
+				"height": 166.9090909090909
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"agm-battery": {
+			"native": {
+				"width": 255,
+				"height": 185.45454545454547
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"gel-battery": {
+			"native": {
+				"width": 255,
+				"height": 166.9090909090909
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"flooded-battery": {
+			"native": {
+				"width": 255,
+				"height": 185.45454545454547
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"pv-mcb": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"mrbf-terminal-fuse": {
+			"native": {
+				"width": 90,
+				"height": 64.28571428571429
+			},
+			"foot": 0.20476190476190476,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.205,
+				"role": "in"
+			}
+		},
+		"ac-mcb": {
+			"native": {
+				"width": 40,
+				"height": 180
+			}
+		},
+		"dc-mcb": {
+			"native": {
+				"width": 40,
+				"height": 180
+			}
+		},
+		"ac-mcb-double": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"ac-mcb-3p": {
+			"native": {
+				"width": 120,
+				"height": 180
+			}
+		},
+		"ac-mcb-4p": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"ac-mcb-double-split": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"dc-mcb-double": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"rcd": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"rcd-4p": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"rcbo": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"afdd": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"afdd-mcb": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"afdd-rcbo": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"spd": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"pv-spd": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"dc-spd": {
+			"native": {
+				"width": 40,
+				"height": 180
+			}
+		},
+		"ats": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"din-rail": {
+			"native": {
+				"width": 240,
+				"height": 60
+			}
+		},
+		"distribution-panel": {
+			"native": {
+				"width": 300,
+				"height": 400
+			}
+		},
+		"din-rail-enclosure": {
+			"native": {
+				"width": 140,
+				"height": 270
+			}
+		},
+		"ac-din-main-switch": {
+			"native": {
+				"width": 80,
+				"height": 180
+			}
+		},
+		"busbar": {
+			"native": {
+				"width": 210,
+				"height": 56.00000000000001
+			},
+			"busbar": true
+		},
+		"copper-bar": {
+			"native": {
+				"width": 185,
+				"height": 34.25925925925926
+			},
+			"busbar": true
+		},
+		"anderson-sb-connector": {
+			"native": {
+				"width": 110,
+				"height": 83.73134328358209
+			},
+			"dockInsets": {
+				"left": 0.30597014925373134
+			}
+		},
+		"anderson-powerpole": {
+			"native": {
+				"width": 120,
+				"height": 81.6
+			},
+			"dockInsets": {
+				"left": 0.48
+			}
+		},
+		"xt-connector": {
+			"native": {
+				"width": 125,
+				"height": 82
+			},
+			"dockInsets": {
+				"left": 0.4
+			}
+		},
+		"sae-connector": {
+			"native": {
+				"width": 270,
+				"height": 81
+			},
+			"dockInsets": {
+				"left": 0.16
+			}
+		},
+		"deutsch-connector": {
+			"native": {
+				"width": 145,
+				"height": 80
+			},
+			"dockInsets": {
+				"left": 0.5
+			}
+		},
+		"camlock-single-pole": {
+			"native": {
+				"width": 105,
+				"height": 28.411764705882355
+			},
+			"dockInsets": {
+				"left": 0.18823529411764706
+			}
+		},
+		"trailer-connector-round": {
+			"native": {
+				"width": 230,
+				"height": 132
+			},
+			"dockInsets": {
+				"left": 0.24347826086956523
+			}
+		},
+		"trailer-connector-flat": {
+			"native": {
+				"width": 185,
+				"height": 133.2
+			},
+			"dockInsets": {
+				"left": 0.24
+			}
+		},
+		"energy-meter": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"sok-48v-server-rack-battery": {
+			"native": {
+				"width": 305,
+				"height": 83.46707818930041
+			}
+		},
+		"pytes-v5-rack-battery": {
+			"native": {
+				"width": 305,
+				"height": 86.41666666666667
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.6278
+			}
+		},
+		"pytes-v16-lite-battery": {
+			"native": {
+				"width": 335,
+				"height": 310.6970128022759
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.7696
+			}
+		},
+		"ruixu-rack-battery": {
+			"native": {
+				"width": 305,
+				"height": 84.47614107883818
+			}
+		},
+		"ruixu-wall-battery": {
+			"native": {
+				"width": 196.86688311688312,
+				"height": 335
+			},
+			"stud": {
+				"side": "right",
+				"offset": 0.22
+			}
+		},
+		"fortress-eboost-battery": {
+			"native": {
+				"width": 197.51041666666669,
+				"height": 335
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.3
+			}
+		},
+		"fortress-eway": {
+			"native": {
+				"width": 200,
+				"height": 89.13793103448276
+			},
+			"busbar": true
+		},
+		"bslbatt-wall-battery": {
+			"native": {
+				"width": 197.56410256410257,
+				"height": 335
+			}
+		},
+		"bslbatt-rack-battery": {
+			"native": {
+				"width": 305,
+				"height": 140.18633540372673
+			}
+		},
+		"tbb-es100-ii-battery": {
+			"native": {
+				"width": 305,
+				"height": 84.30791545793618
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.131
+			}
+		},
+		"tbb-m12-battery": {
+			"native": {
+				"width": 300,
+				"height": 212.01298701298703
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.14
+			}
+		},
+		"renon-xtreme-lv-battery": {
+			"native": {
+				"width": 186.54901960784315,
+				"height": 335
+			},
+			"stud": {
+				"side": "right",
+				"offset": 0.0667
+			}
+		},
+		"renon-ebrick-ind-battery": {
+			"native": {
+				"width": 154.66922005571033,
+				"height": 335
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.2753
+			}
+		},
+		"litime-48v-server-rack-battery": {
+			"native": {
+				"width": 305,
+				"height": 84.51041666666667
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.1802
+			}
+		},
+		"eg4-lifepower4-battery": {
+			"native": {
+				"width": 305,
+				"height": 97.87784679089026
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.224
+			}
+		},
+		"torqeedo-power-48-5000": {
+			"native": {
+				"width": 310,
+				"height": 137.23320158102766
+			},
+			"dockInsets": {
+				"top": 0.17857142857142858
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"torqeedo-power-24-3500": {
+			"native": {
+				"width": 335,
+				"height": 126.74891774891776
+			},
+			"dockInsets": {
+				"top": 0.18306636155606407
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"epropulsion-bus-bar": {
+			"native": {
+				"width": 190,
+				"height": 81.59509202453987
+			},
+			"busbar": true
+		},
+		"victron-lithium-battery": {
+			"native": {
+				"width": 250,
+				"height": 153.42679127725856
+			},
+			"dockInsets": {
+				"top": 0.06789340101522842
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-lithium-battery-ng": {
+			"native": {
+				"width": 209.5744680851064,
+				"height": 250
+			},
+			"dockInsets": {
+				"top": 0.03492907801418439
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-superpack-ng": {
+			"native": {
+				"width": 250,
+				"height": 158.42490842490844
+			},
+			"dockInsets": {
+				"top": 0.0657514450867052
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-superpack": {
+			"native": {
+				"width": 250,
+				"height": 175.65359477124184
+			},
+			"dockInsets": {
+				"top": 0.05930232558139535
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-agm-battery": {
+			"native": {
+				"width": 255,
+				"height": 170
+			},
+			"dockInsets": {
+				"top": 0.092
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-lynx-shunt": {
+			"native": {
+				"width": 235,
+				"height": 195
+			},
+			"bus": {
+				"left": 0.1880523731587562,
+				"right": 0.009001636661211128,
+				"tab": 0.03600654664484451,
+				"posBar": 0.23076923076923075
+			}
+		},
+		"victron-lynx-smart-bms": {
+			"native": {
+				"width": 240,
+				"height": 195
+			},
+			"bus": {
+				"left": 0.17270833333333338,
+				"right": 0.008814102564102564,
+				"tab": 0.035256410256410256,
+				"posBar": 0.23076923076923075
+			}
+		},
+		"victron-lynx-distributor": {
+			"native": {
+				"width": 365,
+				"height": 215
+			},
+			"bus": {
+				"left": 0.129504741833509,
+				"right": 0.005795574288724973,
+				"tab": 0.023182297154899893,
+				"posBar": 0.20930232558139533
+			}
+		},
+		"victron-lynx-class-t-power-in": {
+			"native": {
+				"width": 355,
+				"height": 215
+			},
+			"bus": {
+				"left": 0.12536294691224262,
+				"right": 0.005958829902491874,
+				"tab": 0.023835319609967497,
+				"posBar": 0.20930232558139533
+			}
+		},
+		"victron-busbar-150": {
+			"native": {
+				"width": 185,
+				"height": 38.60236220472441
+			},
+			"busbar": true
+		},
+		"victron-busbar-250": {
+			"native": {
+				"width": 200,
+				"height": 37.75459513164431
+			},
+			"busbar": true
+		},
+		"victron-busbar-600": {
+			"native": {
+				"width": 200,
+				"height": 57.36782902137233
+			},
+			"busbar": true
+		},
+		"victron-lead-carbon-battery": {
+			"native": {
+				"width": 280,
+				"height": 153.65853658536585
+			},
+			"dockInsets": {
+				"top": 0.06222222222222222
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-agm-telecom-battery": {
+			"native": {
+				"width": 325,
+				"height": 187.4087591240876
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"victron-lynx-power-in": {
+			"native": {
+				"width": 365,
+				"height": 215
+			},
+			"bus": {
+				"left": 0.129504741833509,
+				"right": 0.005795574288724973,
+				"tab": 0.023182297154899893,
+				"posBar": 0.20930232558139533
+			}
+		},
+		"victron-energy-meter": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"renogy-lithium-battery": {
+			"native": {
+				"width": 220,
+				"height": 204.76923076923077
+			},
+			"dockInsets": {
+				"top": 0.07
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"renogy-lithium-pro": {
+			"native": {
+				"width": 315,
+				"height": 148.75
+			},
+			"dockInsets": {
+				"top": 0.1588235294117647
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"renogy-rego": {
+			"native": {
+				"width": 335,
+				"height": 167.5
+			},
+			"dockInsets": {
+				"top": 0.11666666666666667
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"renogy-agm-battery": {
+			"native": {
+				"width": 255,
+				"height": 168.22916666666666
+			},
+			"dockInsets": {
+				"top": 0.072
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"renogy-pro-s1-battery": {
+			"native": {
+				"width": 255,
+				"height": 170
+			},
+			"dockInsets": {
+				"top": 0.12053571428571429
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"fogstar-lithium-battery": {
+			"native": {
+				"width": 225,
+				"height": 180.9375
+			},
+			"dockInsets": {
+				"top": 0.07081174438687392
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"fogstar-drift": {
+			"native": {
+				"width": 270,
+				"height": 174.19354838709677
+			},
+			"dockInsets": {
+				"top": 0.145
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"fogstar-drift-gen2": {
+			"native": {
+				"width": 315,
+				"height": 133.875
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"fogstar-drift-pro": {
+			"native": {
+				"width": 320,
+				"height": 168.88888888888889
+			},
+			"dockInsets": {
+				"top": 0.1
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"fogstar-energy-rack": {
+			"native": {
+				"width": 295,
+				"height": 104.88888888888889
+			},
+			"stud": {
+				"side": "left"
+			}
+		},
+		"fogstar-energy-tower": {
+			"native": {
+				"width": 154.6153846153846,
+				"height": 335
+			},
+			"stud": {
+				"side": "left"
+			}
+		},
+		"fogstar-energy-wall": {
+			"native": {
+				"width": 203.81637168141592,
+				"height": 335
+			},
+			"stud": {
+				"side": "left"
+			}
+		},
+		"fogstar-energy-stackable": {
+			"native": {
+				"width": 335,
+				"height": 115.51724137931035
+			},
+			"stud": {
+				"side": "left"
+			}
+		},
+		"epoch-elite": {
+			"native": {
+				"width": 320,
+				"height": 184.75471698113208
+			},
+			"dockInsets": {
+				"top": 0.0962236746550472
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"epoch-elite-v2t": {
+			"native": {
+				"width": 320,
+				"height": 184.75471698113208
+			},
+			"dockInsets": {
+				"top": 0.17801379811183732
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"epoch-essential": {
+			"native": {
+				"width": 315,
+				"height": 131.55172413793102
+			},
+			"dockInsets": {
+				"top": 0.09977064220183486
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"roamer-smart5": {
+			"native": {
+				"width": 310,
+				"height": 154.35684647302904
+			},
+			"dockInsets": {
+				"top": 0.08083333333333333
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"roamer-seatbase5": {
+			"native": {
+				"width": 235,
+				"height": 150
+			},
+			"dockInsets": {
+				"top": 0.065
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"roamer-xtreme": {
+			"native": {
+				"width": 255,
+				"height": 161.9047619047619
+			},
+			"dockInsets": {
+				"top": 0.08083333333333333
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"roamer-home": {
+			"native": {
+				"width": 290,
+				"height": 153.6138613861386
+			},
+			"dockInsets": {
+				"top": 0.09999999999999999
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"epoch-eco": {
+			"native": {
+				"width": 225,
+				"height": 198.17307692307693
+			},
+			"dockInsets": {
+				"top": 0.06938379427462396
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"epoch-pro": {
+			"native": {
+				"width": 245,
+				"height": 180.40192926045017
+			},
+			"dockInsets": {
+				"top": 0.11317321688500727
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"epoch-original": {
+			"native": {
+				"width": 255,
+				"height": 215.5909090909091
+			},
+			"dockInsets": {
+				"top": 0.08213859020310633
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"battleborn-lithium-battery": {
+			"native": {
+				"width": 250,
+				"height": 176.73611111111111
+			},
+			"dockInsets": {
+				"top": 0.08644400785854617
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"redarc-lithium-battery": {
+			"native": {
+				"width": 245,
+				"height": 177.625
+			},
+			"dockInsets": {
+				"top": 0.04597701149425287
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"sterling-amps-lifepo4-battery": {
+			"native": {
+				"width": 225,
+				"height": 150
+			},
+			"dockInsets": {
+				"top": 0.08333333333333333
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"sterling-amps-lifepo4-battery-xl": {
+			"native": {
+				"width": 315,
+				"height": 162.225
+			},
+			"dockInsets": {
+				"top": 0.0970873786407767
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"sterling-amps-compact-battery": {
+			"native": {
+				"width": 220,
+				"height": 215.6
+			},
+			"dockInsets": {
+				"top": 0.10204081632653061
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"sterling-amps-din-battery": {
+			"native": {
+				"width": 235,
+				"height": 144.13333333333335
+			},
+			"dockInsets": {
+				"top": 0.17391304347826086
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"sterling-rb48-rack-battery": {
+			"native": {
+				"width": 295,
+				"height": 116.44736842105263
+			}
+		},
+		"sargent-lithium-battery": {
+			"native": {
+				"width": 225,
+				"height": 180.8653846153846
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"ecoflow-lfp-battery": {
+			"native": {
+				"width": 260,
+				"height": 212.92916666666667
+			},
+			"dockInsets": {
+				"top": 0.058000508776392776
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"blue-sea-5191": {
+			"native": {
+				"width": 90,
+				"height": 64.28571428571429
+			},
+			"foot": 0.20476190476190476,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.205,
+				"role": "in"
+			}
+		},
+		"blue-sea-mrbf-single": {
+			"native": {
+				"width": 90,
+				"height": 64.28571428571429
+			},
+			"foot": 0.16666666666666666,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.1667,
+				"role": "in"
+			}
+		},
+		"blue-sea-mrbf-dual": {
+			"native": {
+				"width": 110,
+				"height": 55.55555555555556
+			},
+			"foot": 0.11784511784511785,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.1178,
+				"role": "in"
+			}
+		},
+		"blue-sea-powerbar": {
+			"native": {
+				"width": 210,
+				"height": 44.682348210695615
+			},
+			"busbar": true
+		},
+		"blue-sea-2300-pos": {
+			"native": {
+				"width": 210,
+				"height": 73.88888888888889
+			},
+			"busbar": true
+		},
+		"blue-sea-2300-neg": {
+			"native": {
+				"width": 210,
+				"height": 73.88888888888889
+			},
+			"busbar": true
+		},
+		"blue-sea-2301-pos": {
+			"native": {
+				"width": 210,
+				"height": 43.032786885245905
+			},
+			"busbar": true
+		},
+		"blue-sea-2301-neg": {
+			"native": {
+				"width": 210,
+				"height": 43.032786885245905
+			},
+			"busbar": true
+		},
+		"blue-sea-2302-pos": {
+			"native": {
+				"width": 210,
+				"height": 28.37837837837838
+			},
+			"busbar": true
+		},
+		"blue-sea-2302-neg": {
+			"native": {
+				"width": 210,
+				"height": 28.37837837837838
+			},
+			"busbar": true
+		},
+		"blue-sea-dualbus": {
+			"native": {
+				"width": 155,
+				"height": 94.17516339869282
+			},
+			"busbar": true
+		},
+		"blue-sea-dualbus-plus": {
+			"native": {
+				"width": 165,
+				"height": 87.29806138933765
+			},
+			"busbar": true
+		},
+		"blue-sea-maxibus": {
+			"native": {
+				"width": 200,
+				"height": 37.85394932935916
+			},
+			"busbar": true
+		},
+		"blue-sea-maxibus-pos": {
+			"native": {
+				"width": 200,
+				"height": 37.85394932935916
+			},
+			"busbar": true
+		},
+		"blue-sea-maxibus-neg": {
+			"native": {
+				"width": 200,
+				"height": 37.85394932935916
+			},
+			"busbar": true
+		},
+		"blue-sea-powerpost": {
+			"native": {
+				"width": 250,
+				"height": 132.5757575757576
+			},
+			"busbar": true
+		},
+		"blue-sea-powerpost-pos": {
+			"native": {
+				"width": 250,
+				"height": 132.5757575757576
+			},
+			"busbar": true
+		},
+		"blue-sea-powerpost-neg": {
+			"native": {
+				"width": 250,
+				"height": 132.5757575757576
+			},
+			"busbar": true
+		},
+		"mastervolt-mli-ultra": {
+			"native": {
+				"width": 302.5774647887324,
+				"height": 315
+			},
+			"dockInsets": {
+				"top": 0.06861167002012072
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"mastervolt-agm": {
+			"native": {
+				"width": 315,
+				"height": 176.02941176470588
+			},
+			"dockInsets": {
+				"top": 0.09090909090909091
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"mastervolt-mvg-gel": {
+			"native": {
+				"width": 315,
+				"height": 136.9298245614035
+			},
+			"dockInsets": {
+				"top": 0.09090909090909091
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"safiery-solid-state-lithium": {
+			"native": {
+				"width": 285,
+				"height": 171.17117117117118
+			},
+			"dockInsets": {
+				"top": 0.14
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"kickass-lithium": {
+			"native": {
+				"width": 255,
+				"height": 177.08333333333334
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"itechworld-lithium": {
+			"native": {
+				"width": 255,
+				"height": 170
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"kings-lithium": {
+			"native": {
+				"width": 255,
+				"height": 170
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"projecta-lithium-hd": {
+			"native": {
+				"width": 245,
+				"height": 147.68055555555557
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"enerdrive-btec-ultra": {
+			"native": {
+				"width": 245,
+				"height": 167.8409090909091
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"voltacon-din-dc-isolator-32": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"voltacon-din-dc-isolator-63": {
+			"native": {
+				"width": 160,
+				"height": 180
+			}
+		},
+		"mersen-fspdb": {
+			"native": {
+				"width": 45.3363740022805,
+				"height": 140
+			},
+			"busbar": true
+		},
+		"mersen-uscc1": {
+			"native": {
+				"width": 40,
+				"height": 180
+			}
+		},
+		"wago-832": {
+			"native": {
+				"width": 170,
+				"height": 106.7707509881423
+			},
+			"dockInsets": {
+				"left": 0.4525691699604743
+			}
+		},
+		"litime-lifepo4-battery": {
+			"native": {
+				"width": 255,
+				"height": 166.9090909090909
+			},
+			"dockInsets": {
+				"top": 0.10014397018970189
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"vatrer-lifepo4-battery": {
+			"native": {
+				"width": 335,
+				"height": 115.27165354330708
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"vatrer-group-lifepo4-battery": {
+			"native": {
+				"width": 250,
+				"height": 162.61398176291794
+			},
+			"dockInsets": {
+				"top": 0.056074766355140186
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"vatrer-12v-300ah-fan-battery": {
+			"native": {
+				"width": 275,
+				"height": 207.64593908629442
+			},
+			"dockInsets": {
+				"top": 0.13445378151260504
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"vatrer-12v-460ah-battery": {
+			"native": {
+				"width": 305,
+				"height": 161.13207547169813
+			},
+			"dockInsets": {
+				"top": 0.1349206349206349
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"vatrer-12v-560ah-battery": {
+			"native": {
+				"width": 285,
+				"height": 190.2240566037736
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"vatrer-24v-server-rack-battery": {
+			"native": {
+				"width": 290,
+				"height": 101.69683257918552
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.22624434389140272
+			}
+		},
+		"clayton-g4-battery": {
+			"native": {
+				"width": 255,
+				"height": 139.02332361516034
+			},
+			"dockInsets": {
+				"top": 0.05471698113207547
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"midnite-mnepv-breaker": {
+			"native": {
+				"width": 40,
+				"height": 180
+			}
+		},
+		"midnite-busbar": {
+			"native": {
+				"width": 185,
+				"height": 47.74193548387097
+			},
+			"busbar": true
+		},
+		"litime-busbar": {
+			"native": {
+				"width": 175,
+				"height": 87.5
+			},
+			"busbar": true
+		},
+		"bougerv-lifepo4-battery": {
+			"native": {
+				"width": 235,
+				"height": 158.23333333333335
+			},
+			"dockInsets": {
+				"top": 0.05693069306930693
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"bougerv-group24-lifepo4-battery": {
+			"native": {
+				"width": 225,
+				"height": 181.34328358208955
+			},
+			"dockInsets": {
+				"top": 0.08148148148148149
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"mg-lfp-12v": {
+			"native": {
+				"width": 275,
+				"height": 191.45569620253167
+			},
+			"dockInsets": {
+				"top": 0.050990909090909094
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"mg-lfp-smartconnect": {
+			"native": {
+				"width": 275,
+				"height": 199.11392405063293
+			},
+			"dockInsets": {
+				"top": 0.04143356643356643
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"mg-lfp-24v": {
+			"native": {
+				"width": 315,
+				"height": 179.12959381044487
+			},
+			"dockInsets": {
+				"top": 0.06436122448979592
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"gopower-sun-cycle-lithium": {
+			"native": {
+				"width": 250,
+				"height": 178.35365853658539
+			},
+			"dockInsets": {
+				"top": 0.1025
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"gopower-sun-cycle-advanced-lithium": {
+			"native": {
+				"width": 245,
+				"height": 171.88888888888889
+			},
+			"dockInsets": {
+				"top": 0.09
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"gopower-sun-cycle-agm": {
+			"native": {
+				"width": 245,
+				"height": 183.95081967213113
+			},
+			"dockInsets": {
+				"top": 0.11
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"ecoworthy-lifepo4-battery": {
+			"native": {
+				"width": 225,
+				"height": 185.04098360655738
+			},
+			"dockInsets": {
+				"top": 0.11627906976744186
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"ecoworthy-energytrek-battery": {
+			"native": {
+				"width": 285,
+				"height": 179.02918781725887
+			},
+			"dockInsets": {
+				"top": 0.05656565656565657
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"ecoworthy-energyrock-battery": {
+			"native": {
+				"width": 285,
+				"height": 152.37623762376236
+			},
+			"dockInsets": {
+				"top": 0.13
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"ecoworthy-cubix-rack-battery": {
+			"native": {
+				"width": 305,
+				"height": 97.2463768115942
+			}
+		},
+		"ecoworthy-wall-mount-battery": {
+			"native": {
+				"width": 280.4711538461538,
+				"height": 315
+			}
+		},
+		"ecoworthy-powermega-battery": {
+			"native": {
+				"width": 198.9311163895487,
+				"height": 335
+			},
+			"stud": {
+				"side": "left"
+			}
+		},
+		"egis-busbar-100": {
+			"native": {
+				"width": 155,
+				"height": 33.266166822867845
+			},
+			"busbar": true
+		},
+		"egis-busbar-150": {
+			"native": {
+				"width": 185,
+				"height": 39.48322147651007
+			},
+			"busbar": true
+		},
+		"egis-busbar-250": {
+			"native": {
+				"width": 190,
+				"height": 36.68826718175587
+			},
+			"busbar": true
+		},
+		"egis-busbar-600": {
+			"native": {
+				"width": 190,
+				"height": 36.68826718175587
+			},
+			"busbar": true
+		},
+		"richsolar-alpha-1-battery": {
+			"native": {
+				"width": 225,
+				"height": 183.30115830115832
+			},
+			"dockInsets": {
+				"top": 0.08056872037914692
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"richsolar-alpha-battery": {
+			"native": {
+				"width": 320,
+				"height": 130.16949152542372
+			},
+			"dockInsets": {
+				"top": 0.12962962962962962
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"richsolar-lifepo4-20ah": {
+			"native": {
+				"width": 220,
+				"height": 201.66666666666669
+			},
+			"dockInsets": {
+				"top": 0.07878787878787878
+			},
+			"stud": {
+				"side": "top",
+				"offset": 0.12
+			}
+		},
+		"bigbattery-ethos-module": {
+			"native": {
+				"width": 340,
+				"height": 206.82492581602375
+			},
+			"stud": {
+				"side": "right"
+			}
+		},
+		"egis-mrbf-single": {
+			"native": {
+				"width": 90,
+				"height": 64.62843295638127
+			},
+			"foot": 0.8193861066235865,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.8193861066235865,
+				"role": "in"
+			}
+		},
+		"egis-mrbf-dual": {
+			"native": {
+				"width": 110,
+				"height": 54.76590501792114
+			},
+			"foot": 0.8667114695340501,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.8667114695340501,
+				"role": "in"
+			}
+		},
+		"bep-pro-installer-busbar-500": {
+			"native": {
+				"width": 150,
+				"height": 75
+			},
+			"busbar": true
+		},
+		"bep-pro-installer-busbar-650": {
+			"native": {
+				"width": 180,
+				"height": 60
+			},
+			"busbar": true
+		},
+		"gep-fmfh": {
+			"native": {
+				"width": 115,
+				"height": 54.97446373850868
+			},
+			"foot": 0.1348314606741573,
+			"footPort": {
+				"type": "DC+",
+				"side": "bottom",
+				"offset": 0.1348,
+				"role": "in"
+			}
+		}
+	}
+}
