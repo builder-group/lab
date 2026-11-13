@@ -1,5 +1,5 @@
 import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
-import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
+import { bodyLook, ownSkin, resolveTheme, keyLightLayer, wallLayer, wornSkinId, type TSkinned } from '@/modules/scene';
 import type { TPiece, TProject, TSong } from '@/modules/project';
 import { DEFAULT_GRAVITY, isPatternGroup, isTrimmed, notesOutsideSong, shownSongs, songPlayedPart, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
@@ -96,9 +96,16 @@ export function piecesState(project: TProject, result: TSimulationResult | null,
 	});
 }
 
-/** Every Decor item with its ID, for `addDecor`, `updateDecor` and `removeDecor` */
+/** A body's skin by id, only when it isn't its theme's: its own or its Group's */
+function shownSkin(project: TProject, body: TSkinned): { skin?: string } {
+	const look = bodyLook(project, body);
+	const id = wornSkinId(project, body);
+	return look.isThemeSkin && id === look.skin ? {} : { skin: id };
+}
+
+/** Every Decor item with its ID, for `addDecor`, `updateDecor` and `removeDecor`; one following a body or the camera names it, its x and y then from it */
 export function decorItemsState(film: TProject['film']): Record<string, unknown>[] {
-	return film.decor.map((item) => ({ id: item.id, name: item.name, source: item.source, x: round(item.position.x), y: round(item.position.y), scale: item.scale, rotation: item.rotation, ...(item.text != null ? { text: item.text.body } : {}), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}), ...(item.hidden === true ? { hidden: true } : {}) }));
+	return film.decor.map((item) => ({ id: item.id, name: item.name, source: item.source, ...(item.follows != null ? { follows: item.follows } : {}), x: round(item.position.x), y: round(item.position.y), scale: item.scale, rotation: item.rotation, ...(item.text != null ? { text: item.text.body } : {}), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}), ...(item.hidden === true ? { hidden: true } : {}) }));
 }
 
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
@@ -141,7 +148,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 				name: marble.name,
 				labelColor: marble.labelColor,
 				radius: marble.radius,
-				skin: marble.skin?.assetId ?? resolveElementLook(film, 'marble', marble.skin).skin,
+				...shownSkin(project, marble),
 				start: marble.start.position,
 				releasedAt: marble.start.time,
 				...(marble.build != null ? { build: marble.build } : {}),
@@ -169,7 +176,8 @@ export function projectState(project: TProject, result: TSimulationResult | null
 					...(pose != null ? { x: round(pose.position.x), y: round(pose.position.y) } : {}),
 					...(tieOf(piece) != null ? { hitId: tieOf(piece)?.hitId } : {}),
 					angle: round(piece.angle),
-					params: piece.params ?? {}
+					params: piece.params ?? {},
+					...shownSkin(project, piece)
 				};
 			}),
 			...(pieces.length > MAX_PIECES ? { piecesLeftOut: pieces.length - MAX_PIECES } : {}),
@@ -184,6 +192,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 					...(group.marbleId != null ? { marbleId: group.marbleId } : {}),
 					...(group.pattern != null ? { hitIds: group.pattern.hitIds } : {}),
 					...(span != null ? { from: round(span.from), to: round(span.to) } : {}),
+					...(ownSkin(film, { kind: 'group', id: group.id })?.assetId != null ? { skin: ownSkin(film, { kind: 'group', id: group.id })?.assetId } : {}),
 					pieceIds: group.pieceIds
 				};
 			}),
@@ -196,6 +205,8 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		// What the film uses, and in `own` what this project changed on top of its theme
 		wall: { color: wall.color, backgroundColor: wall.backgroundColor, kind: wall.kind, own: wall.own },
 		lights: { key: { color: light.color, strength: light.strength, side: light.side, height: light.height, softness: light.softness, exposure: light.exposure, bloom: light.bloom }, own: film.lights ?? {} },
+		// What bodies and Groups wear over the theme: a body's own entry over its Group's over the theme's part
+		skins: film.skins,
 		theme: { id: theme.id, name: theme.name, base: theme.base, ...(theme.glowColor != null ? { glowColor: theme.glowColor } : {}), ...(theme.pack != null ? { pack: theme.pack.packName } : {}), parts: Object.fromEntries(Object.entries(theme.parts).map(([element, part]) => [element, part.skin])) },
 		...(view.packThemes != null && view.packThemes.length > 0 ? { packThemes: view.packThemes } : {}),
 		// The Packs on this Mac, whose themes and skins wear as they are, and the ones that come with the app, which wearing one of theirs adds

@@ -1,9 +1,9 @@
 import type { TLibraryItem } from '@/modules/scene';
-import { createId, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TProject, type TProjectCommand, type TSkin, type TVec2, type TTitle } from '@/modules/project';
+import { createId, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TProject, type TProjectCommand, type TSkin, type TSkinTarget, type TVec2, type TTitle } from '@/modules/project';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
-import { BUILT_IN_THEMES, isColumnLook, newDecor, resolveTheme, resetKeyLightCommands, setDecorList, wallCommands, skinCommand, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
+import { BUILT_IN_THEMES, isColumnLook, newDecor, ownSkin, resolveTheme, resetKeyLightCommands, setDecorList, setSkinCommand, targetOf, wallCommands, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
 
 
 // Project edits made from the Film workspace. Each function returns the commands of one undoable edit.
@@ -21,83 +21,79 @@ export interface TThemePreset {
 export const themePresets: readonly TThemePreset[] = BUILT_IN_THEMES.map((theme) => ({ ...theme, previewUrl: publicUrl(`themes/${theme.id}-plain.jpg`), notePreviewUrl: publicUrl(`themes/${theme.id}-note.jpg`) }));
 
 /**
- * Sets a built-in skin on the target pieces in one edit, keeping their property overrides: the theme's own skin clears
+ * Sets a built-in skin on what the scope covers in one edit, keeping their property overrides: the theme's own skin clears
  * their skin instead, so they follow the theme again
  */
-export function builtInSkinCommands(project: TProject, target: TSkinTarget, skinId: string): TProjectCommand[] {
+export function builtInSkinCommands(project: TProject, scope: TSkinScope, skinId: string): TProjectCommand[] {
 	const element = skinId.split(':')[0] as TSkinElement;
-	const skinnedIds = skinTargetIds(project, target);
-	const commands = resolveTheme(project.film).parts[element]?.skin !== skinId ? skinCommands(project, target, skinId) : followThemeSkinCommands(project, skinnedIds);
-	return commands;
+	return resolveTheme(project.film).parts[element]?.skin !== skinId ? skinCommands(project, scope, skinId) : followThemeSkinCommands(project, skinScopeTargets(project, scope));
 }
 
-/** The pieces show the theme's skin again and keep their property overrides */
-function followThemeSkinCommands(project: TProject, skinnedIds: readonly string[]): TProjectCommand[] {
-	return skinnedOf(project).flatMap((piece) => {
-		const skin = piece.skin;
-		if (skin == null || !skinnedIds.includes(piece.id)) return [];
+/** They show the theme's skin again and keep their property overrides */
+function followThemeSkinCommands(project: TProject, targets: readonly TSkinTarget[]): TProjectCommand[] {
+	return targets.flatMap((target) => {
+		const skin = ownSkin(project.film, target);
+		if (skin == null) return [];
 		const { assetId: _assetId, ...rest } = skin;
-		return [skinValueCommand(piece, rest)];
+		return [setSkinCommand(target, rest)];
 	});
 }
 
-/** Sets or removes a skin: one that says nothing but its link goes away */
-function skinValueCommand(piece: TSkinned, skin: TSkin): TProjectCommand {
-	const isEmpty = Object.entries(skin).every(([name, value]) => name === 'link' || value == null);
-	return skinCommand(piece, isEmpty ? null : skin);
-}
-
 /** The skin properties the inspector edits, with null removing an override so the theme's value shows again */
-export type TSkinPropertyPatch = { [K in 'colorSource' | 'onHit' | 'glowColor' | 'variant']?: TSkin[K] | null } & { property?: { name: string; value: number | string | null } };
+export type TSkinPropertyPatch = { [K in 'colorSource' | 'onHit' | 'glowColor' | 'variant' | 'fit']?: TSkin[K] | null } & { property?: { name: string; value: number | string | null } };
 
-/**
- * Changes skin properties on the target pieces, as one edit.
- */
-export function skinPropertyCommands(project: TProject, skinnedIds: readonly string[], patch: TSkinPropertyPatch): TProjectCommand[] {
-	return skinnedOf(project)
-		.filter((piece) => skinnedIds.includes(piece.id))
-		.flatMap((piece): TProjectCommand[] => {
-			const { property, ...fields } = patch;
-			const merged: Record<string, unknown> = { ...piece.skin, ...fields };
-			if (property != null) {
-				const others = Object.entries(piece.skin?.properties ?? {}).filter(([name]) => name !== property.name);
-				const entries = property.value != null ? [...others, [property.name, property.value] as const] : others;
-				merged['properties'] = entries.length > 0 ? Object.fromEntries(entries) : null;
-			}
-			const skin = Object.fromEntries(Object.entries(merged).filter(([, value]) => value != null)) as TSkin;
-			return [skinValueCommand(piece, skin)];
-		});
+/** Changes skin properties of bodies or Groups, as one edit */
+export function skinPropertyCommands(project: TProject, targets: readonly TSkinTarget[], patch: TSkinPropertyPatch): TProjectCommand[] {
+	return targets.map((target) => {
+		const own = ownSkin(project.film, target);
+		const { property, ...fields } = patch;
+		const merged: Record<string, unknown> = { ...own, ...fields };
+		if (property != null) {
+			const others = Object.entries(own?.properties ?? {}).filter(([name]) => name !== property.name);
+			const entries = property.value != null ? [...others, [property.name, property.value] as const] : others;
+			merged['properties'] = entries.length > 0 ? Object.fromEntries(entries) : null;
+		}
+		return setSkinCommand(target, Object.fromEntries(Object.entries(merged).filter(([, value]) => value != null)) as TSkin);
+	});
 }
 
-/** Reset to Theme: the pieces lose their own skin and properties, as one edit */
-export function resetToThemeCommands(project: TProject, skinnedIds: readonly string[]): TProjectCommand[] {
-	return skinnedOf(project)
-		.filter((piece) => skinnedIds.includes(piece.id))
-		.flatMap((piece): TProjectCommand[] => {
-			const skin = piece.skin;
-			if (skin == null) return [];
-			return [skinCommand(piece, null)];
-		});
+/** Reset to Theme: bodies or Groups lose their own skin and properties, as one edit. Fit isn't a change, so it stays. */
+export function resetToThemeCommands(project: TProject, targets: readonly TSkinTarget[]): TProjectCommand[] {
+	return targets.flatMap((target): TProjectCommand[] => {
+		const skin = ownSkin(project.film, target);
+		if (skin == null || !isSkinChange(skin)) return [];
+		return [setSkinCommand(target, skin.fit != null ? { fit: skin.fit } : null)];
+	});
 }
 
-/** The pieces wearing something of their own over the theme; a flattened Zigzag's column look is the Pattern's, not a hand change */
-function handSkinnedIds(project: TProject): string[] {
-	return skinnedOf(project)
-		.filter((piece) => Object.keys(piece.skin ?? {}).length > 0 && !('type' in piece && isColumnLook(project, piece)))
-		.map((piece) => piece.id);
+/** Whether an entry changes anything over the theme: Fit alone doesn't, as a body's size never changes its skin */
+function isSkinChange(skin: TSkin): boolean {
+	return Object.entries(skin).some(([name, value]) => name !== 'fit' && value != null);
 }
 
-/** How many changes the project makes over its theme: pieces and marbles with a skin of their own, and each Wall and Key Light value set on the layer */
+/** What wears something of its own over the theme; a flattened Zigzag's column look is the Pattern's, not a hand change */
+function handSkinnedTargets(project: TProject): TSkinTarget[] {
+	const pieces = new Map(project.track.pieces.map((piece) => [piece.id, piece]));
+	return project.film.skins
+		.filter((entry) => {
+			if (!isSkinChange(entry.skin)) return false;
+			const piece = entry.target.kind === 'piece' ? pieces.get(entry.target.id) : undefined;
+			return piece == null || !isColumnLook(project, piece);
+		})
+		.map((entry) => entry.target);
+}
+
+/** How many changes the project makes over its theme: bodies and Groups with a skin of their own, and each Wall and Key Light value set on the layer */
 export function handChangeCount(project: TProject): number {
 	const { wall, lights } = project.film;
 	// The Wall's label color is Track's, like a piece's, so it isn't a change over the theme
-	const skins = handSkinnedIds(project).length;
+	const skins = handSkinnedTargets(project).length;
 	return skins + Object.keys(wall).filter((name) => name !== 'labelColor').length + Object.keys(lights.key ?? {}).length;
 }
 
 /** Clears those changes so the theme shows as it is, as one edit. Added lights and Decor are things added, so they stay. */
 export function resetHandChangesCommands(project: TProject): TProjectCommand[] {
-	const skins = resetToThemeCommands(project, handSkinnedIds(project));
+	const skins = resetToThemeCommands(project, handSkinnedTargets(project));
 	return [...skins, ...wallCommands(project, { kind: null, color: null, backgroundColor: null }), ...resetKeyLightCommands(project)];
 }
 
@@ -105,20 +101,25 @@ function publicUrl(path: string): string {
 	return `/${path}`;
 }
 
-export type TSkinTarget = { kind: 'pieces'; skinnedIds: string[] } | { kind: 'pieceType'; pieceType: string };
+/** What a skin change covers: bodies or Groups by target, or every piece of a type (`marble` for the marbles) */
+export type TSkinScope = { kind: 'targets'; targets: TSkinTarget[] } | { kind: 'pieceType'; pieceType: string };
 
-/** Pieces and marbles a skin target covers: the given pieces, or every one of a type (`marble` for the marbles) */
-export function skinTargetIds(project: TProject, target: TSkinTarget): string[] {
-	return skinTargets(project, target).map((piece) => piece.id);
+/** The scope of these pieces and marbles */
+export function bodiesScope(bodies: readonly TSkinned[]): TSkinScope {
+	return { kind: 'targets', targets: bodies.map(targetOf) };
 }
 
-function skinTargets(project: TProject, target: TSkinTarget): TSkinned[] {
-	return skinnedOf(project).filter((piece) => (target.kind === 'pieces' ? target.skinnedIds.includes(piece.id) : ('type' in piece ? piece.type : 'marble') === target.pieceType));
+/** The targets a scope covers */
+export function skinScopeTargets(project: TProject, scope: TSkinScope): TSkinTarget[] {
+	if (scope.kind === 'targets') return scope.targets;
+	return skinnedOf(project)
+		.filter((body) => ('type' in body ? body.type : 'marble') === scope.pieceType)
+		.map(targetOf);
 }
 
-/** Sets a linked skin on everything targeted, keeping what each has chosen for its properties */
-export function skinCommands(project: TProject, target: TSkinTarget, assetId: string): TProjectCommand[] {
-	return skinTargets(project, target).map((piece) => skinCommand(piece, { ...piece.skin, assetId }));
+/** Sets a skin on everything the scope covers, keeping what each has chosen for its properties */
+export function skinCommands(project: TProject, scope: TSkinScope, assetId: string): TProjectCommand[] {
+	return skinScopeTargets(project, scope).map((target) => setSkinCommand(target, { ...ownSkin(project.film, target), assetId }));
 }
 
 /** The piece type most of the pieces have, so a section selected as a range in Layers shows its platforms' skins */

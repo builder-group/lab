@@ -109,7 +109,7 @@ export function createBareRunProject(options: {
 		hits: item.hitTimes.map((time, hitIndex) => ({ id: `hit-${index + 1}-${hitIndex + 1}`, time }))
 	}));
 	return {
-		$schema: 'marble-project@6',
+		$schema: 'marble-project@7',
 		id: options.id,
 		title: options.title,
 		revision: 0,
@@ -123,6 +123,7 @@ export function createBareRunProject(options: {
 			theme: { base: 'pegboard' },
 			wall: {},
 			lights: { added: [] },
+			skins: [],
 			decor: [],
 			decorGroups: [],
 			madeInBlender: [],

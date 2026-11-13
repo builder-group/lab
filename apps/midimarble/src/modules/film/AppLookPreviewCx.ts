@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { createCameraPose, sampleCameraTrack, type TCameraPose, FilmCameraCache, type TFilmCamera } from '@/modules/camera';
 import { AppLookScene, TrackRenderer, MARBLE_Z, pickPiece, pieceScreenOutline, hitboxOutlines } from '@/modules/canvas';
-import { isPointInPolygon, isRoundDecor, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, isFrameEffect, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, defaultTitleColor, previewScreenTitleLayout, titleOpacity, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
+import { isPointInPolygon, isRoundDecor, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, decorWallPose, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, defaultTitleColor, previewScreenTitleLayout, titleOpacity, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
 import { type TVec2, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { shownDepth, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
@@ -152,12 +152,14 @@ export class AppLookPreviewCx {
 		const project = this.studio.project;
 		if (project == null || this.pose == null) return [];
 		const time = this.studio.$playhead.get();
+		const result = this.studio.simulation.$result.get();
 		return decorList(project.film).flatMap((decor) => {
 			const opacity = decor.hidden === true ? 0 : titleOpacity(time, decor);
-			// A Text draws with the titles, as letters
-			if (opacity <= 0 || isFrameEffect(decor) || decor.text != null) return [];
+			// A Text draws with the titles, as letters; what follows the camera draws over the frame
+			const pose = decorWallPose(decor, result, time);
+			if (opacity <= 0 || pose == null || decor.text != null) return [];
 			const extent = decorExtent(decor);
-			const matrix = this.wallMatrix(decor.position, decor.rotation, decor.scale, Math.hypot(extent.x, extent.y));
+			const matrix = this.wallMatrix(pose.position, pose.rotation, decor.scale, Math.hypot(extent.x, extent.y));
 			if (matrix == null) return [];
 			return [{ key: toDecorKey(decor.id), item: decorItem(decor.source), matrix, opacity, extent: { x: extent.x / decor.scale, y: extent.y / decor.scale } }];
 		});
@@ -225,7 +227,11 @@ export class AppLookPreviewCx {
 		const project = this.studio.project;
 		if (project == null) return [];
 		const time = this.studio.$playhead.get();
-		const shown = decorList(project.film).filter((decor) => decor.hidden !== true && titleOpacity(time, decor) > 0 && !isFrameEffect(decor));
+		const result = this.studio.simulation.$result.get();
+		const shown = decorList(project.film).flatMap((decor) => {
+			const pose = decor.hidden !== true && titleOpacity(time, decor) > 0 ? decorWallPose(decor, result, time) : null;
+			return pose != null ? [{ ...decor, ...pose }] : [];
+		});
 		return [
 			...this.studio.film.$blenderObjects
 				.get()

@@ -18,7 +18,7 @@ export function parseProject(json: string): TResult<TProject, Error> {
 		return Err(new Error("This project's file is damaged and can't be opened. A copy from before its last opening may be in the package as project.json1.", { cause: error }));
 	}
 	const version = typeof value === 'object' && value != null ? (value as Record<string, unknown>)['$schema'] : null;
-	if (version !== 'marble-project@6') return Err(new Error(OTHER_VERSION_WORDS));
+	if (version !== 'marble-project@7') return Err(new Error(OTHER_VERSION_WORDS));
 	const [isProjectOk, projectErr, project] = prepareSchemaValue(projectDefinition, value);
 	if (!isProjectOk) return Err(new Error(shapeWords(value), { cause: projectErr }));
 	return Ok(project);

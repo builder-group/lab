@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "staircase",
 	"title": "Staircase",
 	"revision": 1,
@@ -225,17 +225,18 @@
 		"lights": {
 			"added": []
 		},
+		"skins": [],
 		"decor": [],
+		"decorGroups": [],
 		"madeInBlender": [],
 		"titles": [],
 		"quality": "final",
 		"camera": {
 			"auto": true,
 			"distance": 0.32,
-			"sway": 1,
 			"tilt": 0.54,
+			"sway": 1,
 			"shots": []
-		},
-		"decorGroups": []
+		}
 	}
 }

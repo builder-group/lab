@@ -17,11 +17,21 @@ import type { TWorkspace } from './StudioCx';
 export function buildOutline(project: TProject, options: TOutlineOptions = {}): TOutlineRow[] {
 	const { collapsed = [], workspace = 'film', blenderObjects = [] } = options;
 	const rows: TOutlineRow[] = [{ kind: 'scene', id: SCENE_KEY, depth: 0, parentId: null }];
+	// In Film, Decor that follows a piece, a marble or the camera sits under it, one level, like Blender's Outliner
+	const followers = workspace === 'film' ? followersOf(project) : new Map<string, TDecor[]>();
+	const withFollowers = (row: TOutlineRow & { id: string; depth: number }): void => {
+		rows.push(row);
+		for (const decor of followers.get(row.id) ?? []) rows.push({ kind: 'decor', id: toDecorKey(decor.id), depth: row.depth + 1, parentId: row.id, decor });
+	};
 
 	const shots = [...project.film.camera.shots].sort((a, b) => a.time - b.time);
 	const isCameraOpen = !collapsed.includes(CAMERA_KEY);
-	rows.push({ kind: 'camera', id: CAMERA_KEY, depth: 0, parentId: null, groupKey: CAMERA_KEY, hasChildren: shots.length > 0, isOpen: isCameraOpen });
-	if (isCameraOpen) for (const shot of shots) rows.push({ kind: 'shot', id: toShotKey(shot.id), depth: 1, parentId: CAMERA_KEY, shot });
+	const cameraFollowers = followers.get(CAMERA_KEY) ?? [];
+	rows.push({ kind: 'camera', id: CAMERA_KEY, depth: 0, parentId: null, groupKey: CAMERA_KEY, hasChildren: shots.length > 0 || cameraFollowers.length > 0, isOpen: isCameraOpen });
+	if (isCameraOpen) {
+		for (const shot of shots) rows.push({ kind: 'shot', id: toShotKey(shot.id), depth: 1, parentId: CAMERA_KEY, shot });
+		for (const decor of cameraFollowers) rows.push({ kind: 'decor', id: toDecorKey(decor.id), depth: 1, parentId: CAMERA_KEY, decor });
+	}
 
 	rows.push({ kind: 'wall', id: WALL_KEY, depth: 0, parentId: null, labelColor: project.film.wall.labelColor });
 
@@ -35,8 +45,12 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 	for (const marble of project.marbles) {
 		const pieces = marblePieces(project, marble).filter((piece) => !beyondMarbles.has(piece.id));
 		const isOpen = !collapsed.includes(marble.id);
-		rows.push({ kind: 'marble', id: marble.id, depth: 0, parentId: null, marble, groupKey: marble.id, hasChildren: pieces.length > 0 || project.track.groups.some((group) => group.marbleId === marble.id), isOpen });
-		if (isOpen) rows.push(...marblePieceRows(project, marble.id, pieces, collapsed));
+		const marbleFollowers = followers.get(marble.id) ?? [];
+		rows.push({ kind: 'marble', id: marble.id, depth: 0, parentId: null, marble, groupKey: marble.id, hasChildren: pieces.length > 0 || marbleFollowers.length > 0 || project.track.groups.some((group) => group.marbleId === marble.id), isOpen });
+		if (isOpen) {
+			for (const decor of marbleFollowers) rows.push({ kind: 'decor', id: toDecorKey(decor.id), depth: 1, parentId: marble.id, decor });
+			for (const row of marblePieceRows(project, marble.id, pieces, collapsed)) withFollowers(row);
+		}
 	}
 
 	// Newest first, like Figma's layer list
@@ -50,9 +64,9 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 				const isGroupOpen = !collapsed.includes(group.id);
 				const key = toGroupKey(group.id);
 				rows.push({ kind: 'patternGroup', id: key, depth: 1, parentId: FREE_PIECES_KEY, group, groupKey: group.id, hasChildren: group.pieceIds.length > 0, isOpen: isGroupOpen });
-				if (isGroupOpen) for (const piece of project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id))) rows.push({ kind: 'piece', id: piece.id, depth: 2, parentId: key, piece, marbleId: null });
+				if (isGroupOpen) for (const piece of project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id))) withFollowers({ kind: 'piece', id: piece.id, depth: 2, parentId: key, piece, marbleId: null });
 			}
-			for (const piece of free) rows.push({ kind: 'piece', id: piece.id, depth: 1, parentId: FREE_PIECES_KEY, piece, marbleId: null });
+			for (const piece of free) withFollowers({ kind: 'piece', id: piece.id, depth: 1, parentId: FREE_PIECES_KEY, piece, marbleId: null });
 		}
 	}
 
@@ -73,8 +87,9 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 		if (isOpen) for (const title of titles) rows.push({ kind: 'title', id: title.id, depth: 1, parentId: TITLES_KEY, title });
 	}
 
-	// Newest first, like the titles; what Blender holds comes after, since the app didn't place it
-	const decor = [...decorList(project.film)].reverse();
+	// Newest first, like the titles; what Blender holds comes after, since the app didn't place it. What follows something
+	// sits under it instead
+	const decor = [...decorList(project.film)].reverse().filter((item) => item.follows == null);
 	const childIds = [...decor.map((item) => toDecorKey(item.id)), ...blenderObjects.map((object) => toMadeInBlenderKey(object.name))];
 	if (childIds.length > 0) {
 		const isOpen = !collapsed.includes(DECOR_KEY);
@@ -100,6 +115,18 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 	}
 
 	return rows;
+}
+
+/** Decor that follows something, by the row ID of what it follows: a piece's or marble's ID, or the Camera's key */
+function followersOf(project: TProject): Map<string, TDecor[]> {
+	const followers = new Map<string, TDecor[]>();
+	for (const decor of project.film.decor) {
+		const follows = decor.follows;
+		if (follows == null) continue;
+		const id = follows.kind === 'camera' ? CAMERA_KEY : follows.id;
+		followers.set(id, [...(followers.get(id) ?? []), decor]);
+	}
+	return followers;
 }
 
 /**
@@ -131,6 +158,10 @@ export function groupsOfSelection(project: TProject, selection: readonly string[
 		const key = pieceOfNoteKey(project, selected) ?? selected;
 		const decorId = parseDecorKey(key);
 		if (decorId != null) {
+			// Following something, it opens what it follows, and that one's own group
+			const follows = project.film.decor.find((item) => item.id === decorId)?.follows;
+			if (follows?.kind === 'camera') return [CAMERA_KEY];
+			if (follows != null) return follows.kind === 'marble' ? [follows.id] : groupsOfSelection(project, [follows.id]);
 			const group = project.film.decorGroups.find((item) => item.decorIds.includes(decorId));
 			return group != null ? [DECOR_KEY, group.id] : [DECOR_KEY];
 		}

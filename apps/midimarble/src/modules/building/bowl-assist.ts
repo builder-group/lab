@@ -106,8 +106,7 @@ export async function findBowl(
 				type: BOWL_TYPE,
 				params: { ...params, mirror, entryDelay },
 				angle: 0,
-				place: { kind: 'follows', marbleId, hitId: last.id },
-				...(existing?.skin != null ? { skin: existing.skin } : {})
+				place: { kind: 'follows', marbleId, hitId: last.id }
 			};
 			const next = withPiece(trial, piece);
 			const run = await deps.simulate(next);

@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "christmas",
 	"title": "Christmas",
 	"revision": 0,
@@ -6255,11 +6255,15 @@
 			},
 			"added": []
 		},
+		"skins": [],
 		"decor": [
 			{
 				"id": "decor-mw8e2alexaqh8e9z",
 				"name": "Particles",
 				"source": "decor:snowfall",
+				"follows": {
+					"kind": "camera"
+				},
 				"position": {
 					"x": 0,
 					"y": 0

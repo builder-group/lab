@@ -1,4 +1,4 @@
-import { applyProjectCommands, freePosition, isPatternGroup, type THit, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
+import { applyProjectCommands, freePosition, isPatternGroup, targetKey, type TFilmSkin, type THit, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, tieOf, withBodiesOnly } from '@/modules/project';
 import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_LENGTH, type TDescentPace, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
 import { changedPieces } from './edit-rule';
 import { columnOffset } from './build-track-defaults';
@@ -1182,25 +1182,38 @@ export function withoutPiecesAfter(project: TProject, from: { marbleId: string; 
 		if (pieceIds.length === group.pieceIds.length) return [group];
 		return pieceIds.length > 0 && group.pattern == null ? [{ ...group, pieceIds }] : [];
 	});
-	return { ...project, track: { pieces, groups } };
+	// Skins and Decor of the pieces taken away go with them, as the edit that takes them away does
+	return withBodiesOnly({ ...project, track: { pieces, groups } });
 }
 
-/** `built` with each new platform in the skin of the piece that played its note in `was` */
+/**
+ * `built` wearing what `was` wore: an entry whose piece or Group is there again under its ID, and a new piece on a note
+ * wearing what the piece that played that note wore
+ */
 function withSkinsOf(was: TProject, built: TProject): TProject {
-	const skins = new Map<string, NonNullable<TPiece['skin']>>();
-	for (const piece of was.track.pieces) {
+	if (!was.film.skins.length) return built;
+	const byNote = new Map<string, TFilmSkin['skin']>();
+	const wasPieces = new Map(was.track.pieces.map((piece) => [piece.id, piece]));
+	for (const entry of was.film.skins) {
+		const piece = entry.target.kind === 'piece' ? wasPieces.get(entry.target.id) : undefined;
 		const tie = tieOf(piece);
-		if (tie != null && piece.skin != null) skins.set(`${piece.type}/${tie.marbleId}/${tie.hitId}`, piece.skin);
+		if (piece != null && tie != null) byNote.set(`${piece.type}/${tie.marbleId}/${tie.hitId}`, entry.skin);
 	}
-	if (skins.size === 0) return built;
-	return {
-		...built,
-		track: { ...built.track, pieces: built.track.pieces.map((piece) => {
-			const tie = tieOf(piece);
-			const wanted = tie != null ? skins.get(`${piece.type}/${tie.marbleId}/${tie.hitId}`) : undefined;
-			return wanted != null && piece.skin == null ? { ...piece, skin: wanted } : piece;
-		}) }
+	const taken = new Set(built.film.skins.map((entry) => targetKey(entry.target)));
+	const added: TFilmSkin[] = [];
+	const add = (entry: TFilmSkin): void => {
+		if (taken.has(targetKey(entry.target))) return;
+		taken.add(targetKey(entry.target));
+		added.push(entry);
 	};
+	const groupIds = new Set(built.track.groups.map((group) => group.id));
+	for (const entry of was.film.skins) if (entry.target.kind === 'group' && groupIds.has(entry.target.id)) add(entry);
+	for (const piece of built.track.pieces) {
+		const tie = tieOf(piece);
+		const wanted = tie != null ? byNote.get(`${piece.type}/${tie.marbleId}/${tie.hitId}`) : undefined;
+		if (wanted != null) add({ target: { kind: 'piece', id: piece.id }, skin: wanted });
+	}
+	return added.length > 0 ? { ...built, film: { ...built.film, skins: [...built.film.skins, ...added] } } : built;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { roundStored, createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
-import type { TSimulationResult } from '@/modules/simulation';
-import { decorExtent, decorItem, isFrameEffect, isTextDecor } from './decor-catalog';
+import { trajectoryAt, type TSimulationResult } from '@/modules/simulation';
+import { decorExtent, decorItem, isOnWall, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
 import { cachedObstacleField, distanceToBox, isBoxClear, pathOverlaps, type TWallBox } from './decor-clearance';
 import { titleSpan } from './titles';
@@ -92,9 +92,11 @@ export function newDecor(source: TDecorSource, point: TVec2, taken: readonly str
 	};
 }
 
-export function addDecorCommands(project: TProject, source: TDecorSource, point: TVec2): { commands: TProjectCommand[]; decorId: string } {
+/** A new decoration at a wall point, or following a body at that offset from it */
+export function addDecorCommands(project: TProject, source: TDecorSource, point: TVec2, follows?: { kind: 'piece' | 'marble'; id: string }): { commands: TProjectCommand[]; decorId: string } {
 	const list = decorList(project.film);
-	const decor = newDecor(source, point, list.map((item) => item.name));
+	const made = newDecor(source, point, list.map((item) => item.name));
+	const decor = follows != null ? { ...made, follows } : made;
 	return { commands: setDecorList([...list, decor]), decorId: decor.id };
 }
 
@@ -162,7 +164,7 @@ export function decorAtWall(project: TProject, time: number, point: TVec2): stri
 	const list = decorList(project.film);
 	for (let index = list.length - 1; index >= 0; index--) {
 		const item = list[index];
-		if (item == null || item.hidden === true || isFrameEffect(item)) continue;
+		if (item == null || item.hidden === true || !isOnWall(item)) continue;
 		const span = titleSpan(item, project.length);
 		if (time >= span.start && time <= span.end && distanceToBox(decorBox(item), point.x, point.y) === 0) return toDecorKey(item.id);
 	}
@@ -180,8 +182,8 @@ export interface TDecorOverlap {
 /** Layers a marble's path crosses while they show. Hidden layers and layers outside the film overlap nothing. */
 export function decorOverlaps(project: TProject, result: TSimulationResult, blenderObjects: readonly TBlenderObject[]): TDecorOverlap[] {
 	if (!result.marbles.length) return [];
-	// Particles hang from the camera: nothing they pass over is on their path
-	const decor = decorList(project.film).filter((item) => item.hidden !== true && !isFrameEffect(item));
+	// What follows the camera passes over everything, and what follows a body goes where the body goes: neither is in a path's way
+	const decor = decorList(project.film).filter((item) => item.hidden !== true && isOnWall(item));
 	if (!decor.length && !blenderObjects.length) return [];
 	const field = cachedObstacleField(result);
 	const overlaps: TDecorOverlap[] = [];
@@ -230,6 +232,64 @@ export function moveDecorClear(project: TProject, result: TSimulationResult, dec
 		}
 	}
 	return null;
+}
+
+// MARK: - Following
+
+/** The Decor following a piece or a marble, in list order */
+export function followingDecor(film: Pick<TFilm, 'decor'>, body: { kind: 'piece' | 'marble'; id: string }): TDecor[] {
+	return film.decor.filter((item) => item.follows?.kind === body.kind && item.follows.id === body.id);
+}
+
+/**
+ * Makes Decor follow a piece or a marble, or stop, keeping where it shows at `time`: its position becomes the offset
+ * from the body in the body's frame, or the wall point again. The camera is the frame's, so this takes no camera.
+ */
+export function followCommands(project: TProject, result: TSimulationResult | null, time: number, ids: readonly string[], follows: { kind: 'piece' | 'marble'; id: string } | null): TProjectCommand[] {
+	const list = decorList(project.film);
+	if (!list.some((item) => ids.includes(item.id))) return [];
+	return setDecorList(
+		list.map((item) => {
+			if (!ids.includes(item.id)) return item;
+			const pose = decorWallPose(item, result, time) ?? { position: item.position, rotation: item.rotation };
+			const { follows: _follows, ...rest } = item;
+			if (follows == null) return { ...rest, position: roundedPoint(pose.position), rotation: pose.rotation };
+			const body = bodyPose({ kind: follows.kind, id: follows.id }, result, time);
+			if (body == null) return { ...rest, follows };
+			const dx = pose.position.x - body.position.x;
+			const dy = pose.position.y - body.position.y;
+			const [cos, sin] = [Math.cos(-body.angle), Math.sin(-body.angle)];
+			return { ...rest, follows, position: roundedPoint({ x: dx * cos - dy * sin, y: dx * sin + dy * cos }), rotation: pose.rotation - body.angle };
+		})
+	);
+}
+
+function roundedPoint(point: TVec2): TVec2 {
+	return { x: roundStored(point.x), y: roundStored(point.y) };
+}
+
+/** Where a body stands at `time`: a piece where the run resolved it, turned by its angle; a marble where it is, never turned, as it rolls */
+function bodyPose(body: { kind: 'piece' | 'marble'; id: string }, result: TSimulationResult | null, time: number): { position: TVec2; angle: number } | null {
+	if (result == null) return null;
+	if (body.kind === 'piece') {
+		const piece = result.pieces.find((item) => item.pieceId === body.id);
+		return piece != null ? { position: piece.position, angle: piece.angle } : null;
+	}
+	const samples = result.marbles.find((item) => item.marbleId === body.id)?.samples;
+	const at = samples != null ? trajectoryAt(samples, time) : null;
+	return at != null ? { position: at.position, angle: 0 } : null;
+}
+
+/** Where a decoration shows on the wall at `time`: its own spot, or its body's pose with its offset. Null following the camera, or a body the run doesn't have. */
+export function decorWallPose(decor: Pick<TDecor, 'position' | 'rotation' | 'follows'>, result: TSimulationResult | null, time: number): { position: TVec2; rotation: number } | null {
+	const follows = decor.follows;
+	if (follows == null) return { position: decor.position, rotation: decor.rotation };
+	if (follows.kind === 'camera') return null;
+	const body = bodyPose(follows, result, time);
+	if (body == null) return null;
+	const [cos, sin] = [Math.cos(body.angle), Math.sin(body.angle)];
+	const { x, y } = decor.position;
+	return { position: { x: body.position.x + x * cos - y * sin, y: body.position.y + x * sin + y * cos }, rotation: decor.rotation + body.angle };
 }
 
 // MARK: - Scene description

@@ -3,9 +3,9 @@ import type { StudioCx } from '@/modules/studio';
 import { host } from '@/environment';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { addedPacks, library } from '@/modules/library';
-import { packOriginOf, STARTER_PACK_ID, withStarterPack, type TLibraryItem, type TPack, packAddedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, resolveTheme, skinnedOf } from '@/modules/scene';
+import { packOriginOf, STARTER_PACK_ID, withStarterPack, type TLibraryItem, type TPack, packAddedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, resolveTheme } from '@/modules/scene';
 import { type TPackOrigin, type TPackTheme } from '@/modules/project';
-import { skinCommands, type TSkinTarget } from './film-commands';
+import { skinCommands, type TSkinScope } from './film-commands';
 import { packGroup, type TTileGroup } from './skin-tiles';
 
 /**
@@ -70,7 +70,7 @@ export class FilmLibraryCx {
 	}
 
 	/** Sets the item as the linked skin of the target pieces in one undoable edit */
-	async applySkin(item: TLibraryItem, target: TSkinTarget): Promise<boolean> {
+	async applySkin(item: TLibraryItem, target: TSkinScope): Promise<boolean> {
 		const project = this.studio.project;
 		const packagePath = this.studio.$path.get();
 		if (project == null || packagePath == null) return false;
@@ -149,7 +149,7 @@ export class FilmLibraryCx {
 	openExportPack(): void {
 		const project = this.studio.project;
 		if (project == null) return;
-		const worn = new Set(skinnedOf(project).flatMap((piece) => piece.skin?.assetId ?? []));
+		const worn = new Set(project.film.skins.flatMap((entry) => entry.skin.assetId ?? []));
 		const assetIds = this.$projectItems.get().flatMap((item) => (worn.has(item.id) ? [item.id] : []));
 		this.$exportPack.set({ name: resolveTheme(project.film).name, includesTheme: true, assetIds });
 	}

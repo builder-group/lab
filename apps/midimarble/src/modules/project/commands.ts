@@ -1,6 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SPiece, SProject, SSong, tieOf, type TGroup, type THit, type TMarble, type TProject, type TSong } from './schema';
+import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SPiece, SProject, SSkin, SSkinTarget, SSong, tieOf, type TGroup, type THit, type TMarble, type TProject, type TSkinTarget, type TSong } from './schema';
 import { roundStored } from './format';
 import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
 
@@ -39,8 +39,10 @@ const SAddGroup = z.strictObject({ type: z.literal('addGroup'), group: SGroup })
 const SUpdateGroup = z.strictObject({ type: z.literal('updateGroup'), groupId: z.string(), patch: patchOf(SGroup) });
 const SRemoveGroups = z.strictObject({ type: z.literal('removeGroups'), groupIds: z.array(z.string()) });
 const SUpdateFilm = z.strictObject({ type: z.literal('updateFilm'), film: SFilm.partial() });
+// What a body or Group wears in the film, its entry in `film.skins`; null takes it away, so it wears its Group's or theme's
+const SSetSkin = z.strictObject({ type: z.literal('setSkin'), target: SSkinTarget, skin: SSkin.nullable() });
 
-export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm]);
+export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm, SSetSkin]);
 
 export type TProjectCommand = z.infer<typeof SProjectCommand>;
 
@@ -59,12 +61,13 @@ export const PROJECT_COMMAND_EXAMPLES: Record<TProjectCommand['type'], string> =
 	removeHits: "{ type: 'removeHits', marbleId, hitIds: [] } or { type: 'removeHits', marbleId, from: 20, to: 30 }",
 	assignHits: "{ type: 'assignHits', hitIds: [], marbleId }",
 	addPiece: "{ type: 'addPiece', piece: { id, name, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x, y } } } }",
-	updatePiece: "{ type: 'updatePiece', pieceId, patch: { angle: 0.2, skin: null } }",
+	updatePiece: "{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }",
 	removePieces: "{ type: 'removePieces', pieceIds: [] }",
 	addGroup: "{ type: 'addGroup', group: { id, name, pieceIds: [] } }",
 	updateGroup: "{ type: 'updateGroup', groupId, patch: { name: 'Bridge', pattern: null } }",
 	removeGroups: "{ type: 'removeGroups', groupIds: [] }",
-	updateFilm: "{ type: 'updateFilm', film: { quality: 'draft' } }"
+	updateFilm: "{ type: 'updateFilm', film: { quality: 'draft' } }",
+	setSkin: "{ type: 'setSkin', target: { kind: 'piece', id }, skin: { assetId: 'platform:gold', fit: 'keep' } } or skin: null"
 };
 
 /**
@@ -78,7 +81,7 @@ export function applyProjectCommands(project: TProject, commands: TProjectComman
 		if (!isApplied) return Err(applyErr);
 		next = applied;
 	}
-	next = { ...next, revision: project.revision + 1 };
+	next = { ...withBodiesOnly(next), revision: project.revision + 1 };
 	const parsed = SProject.safeParse(next);
 	if (!parsed.success) {
 		return Err(new Error(`Invalid edit: ${parsed.error.issues[0]?.message ?? 'unknown issue'}`));
@@ -185,6 +188,13 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			const removed = new Set(command.groupIds);
 			return Ok({ ...project, track: { ...project.track, groups: project.track.groups.filter((group) => !removed.has(group.id)) } });
 		}
+		case 'setSkin': {
+			if (!hasTarget(project, command.target)) return Err(new Error(`${TARGET_NOUNS[command.target.kind]} ${command.target.id} does not exist`));
+			const key = targetKey(command.target);
+			const others = project.film.skins.filter((entry) => targetKey(entry.target) !== key);
+			const skins = command.skin != null ? [...others, { target: command.target, skin: command.skin }] : others;
+			return Ok({ ...project, film: { ...project.film, skins } });
+		}
 		case 'updateFilm': {
 			const film = patched(project.film, command.film);
 			// The follow camera reads shot markers in time order
@@ -192,6 +202,39 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			return Ok({ ...project, film: { ...film, ...sorted } });
 		}
 	}
+}
+
+const TARGET_NOUNS: Record<TSkinTarget['kind'], string> = { piece: 'Piece', marble: 'Marble', group: 'Group' };
+
+/** A skin target as one string, unique across kinds */
+export function targetKey(target: TSkinTarget): string {
+	return `${target.kind}:${target.id}`;
+}
+
+function hasTarget(project: TProject, target: TSkinTarget): boolean {
+	const list = target.kind === 'piece' ? project.track.pieces : target.kind === 'marble' ? project.marbles : project.track.groups;
+	return list.some((item) => item.id === target.id);
+}
+
+/**
+ * The project without what can't stand without its body: a skin entry whose piece, marble or Group is gone, and a Decor
+ * following a piece or marble that is gone, as `remove` takes what depends on what it removes. Run once per batch, so a
+ * batch that takes a piece out and puts it back under its ID keeps its skin. The same project when nothing goes.
+ */
+export function withBodiesOnly(project: TProject): TProject {
+	const { skins, decor } = project.film;
+	const isFollowing = decor.some((item) => item.follows != null && item.follows.kind !== 'camera');
+	if (!skins.length && !isFollowing) return project;
+	const ids = { piece: new Set(project.track.pieces.map((piece) => piece.id)), marble: new Set(project.marbles.map((marble) => marble.id)), group: new Set(project.track.groups.map((group) => group.id)) };
+	const keptSkins = skins.filter((entry) => ids[entry.target.kind].has(entry.target.id));
+	const gone = new Set(decor.filter((item) => item.follows != null && item.follows.kind !== 'camera' && !ids[item.follows.kind].has(item.follows.id)).map((item) => item.id));
+	if (keptSkins.length === skins.length && gone.size === 0) return project;
+	const decorGroups = gone.size === 0 ? project.film.decorGroups : project.film.decorGroups.flatMap((group) => {
+		if (!group.decorIds.some((id) => gone.has(id))) return [group];
+		const decorIds = group.decorIds.filter((id) => !gone.has(id));
+		return decorIds.length > 0 ? [{ ...group, decorIds }] : [];
+	});
+	return { ...project, film: { ...project.film, skins: keptSkins.length === skins.length ? skins : keptSkins, ...(gone.size > 0 ? { decor: decor.filter((item) => !gone.has(item.id)), decorGroups } : {}) } };
 }
 
 /** The IDs of the notes `removeHits` takes from `hits`: the ones it names, or those in its range */

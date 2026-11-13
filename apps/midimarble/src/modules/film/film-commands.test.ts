@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneDescription, catalogSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
+import { buildSceneDescription, catalogSkin, ownSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
 import type { TLibraryItem } from '@/modules/scene';
-import { toDecorKey, type TProject } from '@/modules/project';
+import { toDecorKey, type TProject, type TSkinTarget } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { cameraCommands } from '@/modules/camera';
-import { addTextDecorCommands, handChangeCount, newTitle, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinTargetIds, skinCommands, pieceCountLabel, skinAppliedMessage, titleStyleTiming, withTitleStyle } from './film-commands';
+import { addTextDecorCommands, handChangeCount, newTitle, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinScopeTargets, skinCommands, pieceCountLabel, skinAppliedMessage, titleStyleTiming, withTitleStyle } from './film-commands';
 import { apply } from '@/modules/project/test-helpers';
 
 function pieceIds(project: TProject): string[] {
 	return project.track.pieces.map((piece) => piece.id);
 }
+
+const piecesOf = (ids: readonly (string | undefined)[]): TSkinTarget[] => ids.map((id) => ({ kind: 'piece', id: id ?? '' }));
+const scopeOf = (ids: readonly (string | undefined)[]) => ({ kind: 'targets' as const, targets: piecesOf(ids) });
+const pieceSkin = (project: TProject, id: string | undefined) => ownSkin(project.film, { kind: 'piece', id: id ?? '' });
+const marbleSkin = (project: TProject, id: string | undefined) => ownSkin(project.film, { kind: 'marble', id: id ?? '' });
 
 describe('film commands', () => {
 	it('should dress a skin the same in every theme', () => {
@@ -23,31 +28,32 @@ describe('film commands', () => {
 		const [first] = pieceIds(project);
 		if (first == null) throw new Error('fixture');
 		const linked = apply(project, builtInSkinCommands(project, { kind: 'pieceType', pieceType: 'platform' }, 'platform:copper'));
-		const piece = linked.track.pieces.find((piece) => piece.id === first);
-		expect(piece?.skin?.assetId).toBe('platform:copper');
-		const cleared = apply(linked, builtInSkinCommands(linked, { kind: 'pieces', skinnedIds: [first] }, 'platform:gold'));
-		const clearedPiece = cleared.track.pieces.find((piece) => piece.id === first);
-		expect(clearedPiece?.skin).toBeUndefined();
+		expect(pieceSkin(linked, first)?.assetId).toBe('platform:copper');
+		const cleared = apply(linked, builtInSkinCommands(linked, scopeOf([first]), 'platform:gold'));
+		expect(pieceSkin(cleared, first)).toBeUndefined();
 	});
 
 	it('should write property overrides as one edit, keep them through a skin change and reset to the theme', () => {
 		const project = createStaircaseProject();
 		const ids = pieceIds(project).slice(0, 2);
-		const commands = skinPropertyCommands(project, ids, { colorSource: 'note', onHit: 'glow', glowColor: '#00ff88' });
+		const commands = skinPropertyCommands(project, piecesOf(ids), { colorSource: 'note', onHit: 'glow', glowColor: '#00ff88' });
 		expect(commands).toHaveLength(2);
 		const set = apply(project, commands);
-		const skinOf = (next: TProject) => next.track.pieces.find((piece) => piece.id === ids[0])?.skin;
+		const skinOf = (next: TProject) => pieceSkin(next, ids[0]);
 		expect(skinOf(set)).toEqual({ colorSource: 'note', onHit: 'glow', glowColor: '#00ff88' });
-		const skinned = apply(set, skinCommands(set, { kind: 'pieces', skinnedIds: ids }, 'platform:key'));
+		const skinned = apply(set, skinCommands(set, scopeOf(ids), 'platform:key'));
 		expect(skinOf(skinned)).toMatchObject({ assetId: 'platform:key', colorSource: 'note' });
-		const cleared = apply(skinned, skinPropertyCommands(skinned, ids, { glowColor: null }));
+		const cleared = apply(skinned, skinPropertyCommands(skinned, piecesOf(ids), { glowColor: null }));
 		expect(skinOf(cleared)).not.toHaveProperty('glowColor');
-		const extra = apply(set, skinPropertyCommands(set, ids, { property: { name: 'Ribbon Color', value: '#ff0000' } }));
+		const extra = apply(set, skinPropertyCommands(set, piecesOf(ids), { property: { name: 'Ribbon Color', value: '#ff0000' } }));
 		expect(skinOf(extra)?.properties).toEqual({ 'Ribbon Color': '#ff0000' });
-		const reset = apply(skinned, resetToThemeCommands(skinned, ids));
-		expect(reset.track.pieces.some((piece) => piece.skin != null)).toBe(false);
-		// Only overrides that leave nothing remove the component
-		const back = apply(set, skinPropertyCommands(set, ids, { colorSource: null, onHit: null, glowColor: null }));
+		const reset = apply(skinned, resetToThemeCommands(skinned, piecesOf(ids)));
+		expect(reset.film.skins).toEqual([]);
+		// Fit isn't a change over the theme, so Reset keeps it
+		const fitted = apply(skinned, skinPropertyCommands(skinned, piecesOf(ids), { fit: 'keep' }));
+		expect(apply(fitted, resetToThemeCommands(fitted, piecesOf(ids))).film.skins.map((entry) => entry.skin)).toEqual([{ fit: 'keep' }, { fit: 'keep' }]);
+		// Only overrides that leave nothing remove the entry
+		const back = apply(set, skinPropertyCommands(set, piecesOf(ids), { colorSource: null, onHit: null, glowColor: null }));
 		expect(skinOf(back)).toBeUndefined();
 	});
 
@@ -57,10 +63,10 @@ describe('film commands', () => {
 		if (marble == null) throw new Error('fixture');
 		const next = apply(project, builtInSkinCommands(project, { kind: 'pieceType', pieceType: 'marble' }, 'marble:glass'));
 		const skinned = next.marbles.find((item) => item.id === marble.id);
-		expect(skinned?.skin?.assetId).toBe('marble:glass');
-		expect(skinned?.radius).toBe(marble.radius);
-		expect(skinned?.start).toEqual(marble.start);
-		expect(skinTargetIds(next, { kind: 'pieces', skinnedIds: [marble.id] })).toEqual([marble.id]);
+		expect(marbleSkin(next, marble.id)?.assetId).toBe('marble:glass');
+		// The marble's record, its physics among it, stays the very same
+		expect(skinned).toBe(marble);
+		expect(skinScopeTargets(next, { kind: 'pieceType', pieceType: 'marble' })).toEqual([{ kind: 'marble', id: marble.id }]);
 	});
 
 	it('should set the theme once and skip an unchanged theme', () => {
@@ -78,15 +84,15 @@ describe('film commands', () => {
 	it('should link a skin to the selected pieces only', () => {
 		const project = createStaircaseProject();
 		const [first, second] = pieceIds(project);
-		const next = apply(project, skinCommands(project, { kind: 'pieces', skinnedIds: [first ?? ''] }, 'piano-key'));
-		expect(next.track.pieces.find((piece) => piece.id === first)?.skin).toEqual({ assetId: 'piano-key' });
-		expect(next.track.pieces.find((piece) => piece.id === second)?.skin).toBeUndefined();
+		const next = apply(project, skinCommands(project, scopeOf([first]), 'piano-key'));
+		expect(pieceSkin(next, first)).toEqual({ assetId: 'piano-key' });
+		expect(pieceSkin(next, second)).toBeUndefined();
 	});
 
 	it('should skin every piece of a type', () => {
 		const project = createStaircaseProject();
 		const skinned = apply(project, skinCommands(project, { kind: 'pieceType', pieceType: 'platform' }, 'piano-key'));
-		expect(skinned.track.pieces.filter((piece) => piece.skin?.assetId === 'piano-key')).toHaveLength(pieceIds(project).length);
+		expect(skinned.film.skins.filter((entry) => entry.skin.assetId === 'piano-key')).toHaveLength(pieceIds(project).length);
 	});
 
 	it('should add text on the wall as a Text Decor that reaches Blender as wall text by its Decor key', () => {
@@ -214,7 +220,7 @@ describe('hand changes', () => {
 		expect(handChangeCount(project)).toBe(0);
 		const piece = project.track.pieces[0];
 		const changed = apply(project, [
-			...skinCommands(project, { kind: 'pieces', skinnedIds: [piece?.id as string] }, 'platform:copper'),
+			...skinCommands(project, scopeOf([piece?.id]), 'platform:copper'),
 			{ type: 'updateFilm', film: { wall: { color: '#112233', kind: 'grid' }, lights: { key: { strength: 2 }, added: [] } } }
 		]);
 		expect(handChangeCount(changed)).toBe(4);
@@ -229,7 +235,7 @@ describe('hand changes', () => {
 		expect(partner).not.toBeNull();
 		const flattened = apply(project, [
 			{ type: 'addGroup', group: { id: 'zigzag', name: 'Zigzag', pieceIds: [first?.id as string, second?.id as string] } },
-			{ type: 'updatePiece', pieceId: second?.id as string, patch: { skin: { assetId: partner as string } } }
+			{ type: 'setSkin', target: { kind: 'piece', id: second?.id as string }, skin: { assetId: partner as string } }
 		]);
 		expect(handChangeCount(flattened)).toBe(0);
 		expect(resetHandChangesCommands(flattened)).toHaveLength(resetHandChangesCommands(project).length);
@@ -240,10 +246,9 @@ describe('a skin and the label color', () => {
 	it("should leave a marble's label color and film color alone when a skin is applied", () => {
 		const project = createStaircaseProject();
 		const marble = project.marbles[0];
-		const target = { kind: 'pieces' as const, skinnedIds: [marble?.id as string] };
+		const target = { kind: 'targets' as const, targets: [{ kind: 'marble' as const, id: marble?.id as string }] };
 		const next = apply(project, builtInSkinCommands(project, target, 'marble:glass-green'));
-		const dressed = next.marbles.find((item) => item.id === marble?.id);
-		expect(dressed?.skin?.assetId).toBe('marble:glass-green');
+		expect(marbleSkin(next, marble?.id)?.assetId).toBe('marble:glass-green');
 		expect(next.marbles[0]?.labelColor).toBe(project.marbles[0]?.labelColor);
 	});
 });

@@ -40,7 +40,7 @@ export function createId(prefix: string): string {
 export function createProject(options: TCreateProjectOptions = {}): TProject {
 	const { title = 'Untitled', id = createId('project') } = options;
 	return {
-		$schema: 'marble-project@6',
+		$schema: 'marble-project@7',
 		id,
 		title,
 		revision: 0,
@@ -55,6 +55,7 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 			theme: { base: 'pegboard' },
 			wall: {},
 			lights: { added: [] },
+			skins: [],
 			decor: [],
 			decorGroups: [],
 			madeInBlender: [],

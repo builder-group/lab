@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "reference-20",
 	"title": "Reference 20",
 	"revision": 0,
@@ -1201,9 +1201,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-1",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1223,9 +1220,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-2",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1245,9 +1239,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-3",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1267,9 +1258,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-4",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1289,9 +1277,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-5",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1311,9 +1296,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-6",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1333,9 +1315,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-7",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1355,9 +1334,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-8",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1377,9 +1353,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-9",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1399,9 +1372,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-10",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1421,9 +1391,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-11",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1443,9 +1410,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-12",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1465,9 +1429,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-13",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1487,9 +1448,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-14",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1509,9 +1467,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-15",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1531,9 +1486,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-16",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1553,9 +1505,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-17",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1575,9 +1524,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-18",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1597,9 +1543,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-19",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1619,9 +1562,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-20",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1641,9 +1581,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-21",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1663,9 +1600,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-22",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1685,9 +1619,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-23",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:device"
 				}
 			},
 			{
@@ -1707,9 +1638,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-24",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:gold"
 				}
 			},
 			{
@@ -1761,9 +1689,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-25",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -1783,9 +1708,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-26",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -1805,9 +1727,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-27",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -1827,9 +1746,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-28",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -1849,9 +1765,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-29",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -1871,9 +1784,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-30",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -1893,9 +1803,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-31",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -1915,9 +1822,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-32",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -1937,9 +1841,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-33",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -1959,9 +1860,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-34",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -1981,9 +1879,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-35",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2003,9 +1898,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-36",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2025,9 +1917,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-37",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2047,9 +1936,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-38",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2069,9 +1955,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-39",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2091,9 +1974,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-40",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2113,9 +1993,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-41",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2135,9 +2012,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-42",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2157,9 +2031,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-43",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2179,9 +2050,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-44",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2201,9 +2069,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-45",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2223,9 +2088,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-46",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2245,9 +2107,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-47",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:knob"
 				}
 			},
 			{
@@ -2267,9 +2126,6 @@
 					"marbleId": "marble-1",
 					"hitId": "hit-1-48",
 					"contactAt": 0.5
-				},
-				"skin": {
-					"assetId": "platform:key"
 				}
 			},
 			{
@@ -2300,7 +2156,442 @@
 		"lights": {
 			"added": []
 		},
+		"skins": [
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-1"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-2"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-3"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-4"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-5"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-6"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-7"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-8"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-9"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-10"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-11"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-12"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-13"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-14"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-15"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-16"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-17"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-18"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-19"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-20"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-21"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-22"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-23"
+				},
+				"skin": {
+					"assetId": "platform:device"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-24"
+				},
+				"skin": {
+					"assetId": "platform:gold"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-25"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-26"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-27"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-28"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-29"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-30"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-31"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-32"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-33"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-34"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-35"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-36"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-37"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-38"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-39"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-40"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-41"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-42"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-43"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-44"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-45"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-46"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-47"
+				},
+				"skin": {
+					"assetId": "platform:knob"
+				}
+			},
+			{
+				"target": {
+					"kind": "piece",
+					"id": "piece-1-48"
+				},
+				"skin": {
+					"assetId": "platform:key"
+				}
+			}
+		],
 		"decor": [],
+		"decorGroups": [],
 		"madeInBlender": [],
 		"titles": [
 			{
@@ -2310,9 +2601,9 @@
 				"font": "Bfont Regular",
 				"size": 0.045,
 				"color": "#ffffff",
-				"style": "caption",
 				"in": 0,
-				"out": 3.15
+				"out": 3.15,
+				"style": "caption"
 			},
 			{
 				"id": "title-2",
@@ -2321,19 +2612,18 @@
 				"font": "Bfont Regular",
 				"size": 0.045,
 				"color": "#ffffff",
-				"style": "caption",
 				"in": 9.9,
-				"out": 13.05
+				"out": 13.05,
+				"style": "caption"
 			}
 		],
 		"quality": "final",
 		"camera": {
 			"auto": true,
 			"distance": 0.48,
-			"sway": 1,
 			"tilt": 0.54,
+			"sway": 1,
 			"shots": []
-		},
-		"decorGroups": []
+		}
 	}
 }

@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "two-marbles",
 	"title": "Two Marbles",
 	"revision": 0,
@@ -12,15 +12,15 @@
 	"songs": [
 		{
 			"id": "song-mw8vodqdj2nbdomr",
+			"name": "jingle-bells.mid",
 			"kind": "midi",
 			"path": "audio/jingle-bells.mid",
-			"name": "jingle-bells.mid",
 			"start": 0.5,
-			"backing": [],
 			"tempo": {
 				"bpm": 120,
 				"beatsPerBar": 4
-			}
+			},
+			"backing": []
 		}
 	],
 	"marbles": [
@@ -565,6 +565,7 @@
 		"lights": {
 			"added": []
 		},
+		"skins": [],
 		"decor": [],
 		"decorGroups": [],
 		"madeInBlender": [],

@@ -2,6 +2,7 @@ import type { TSceneThemeOverrides } from './scene-description';
 import { createId, type TFilm, type TFilmTheme, type TPackOrigin, type TPackTheme, type TProject, type TProjectCommand, type TSkin, type TThemePart, type TThemeParts } from '@/modules/project';
 import { bundledPackOf, packOrigin, packOriginLine, STARTER_ORIGIN } from './pack-data';
 import { catalogSkin, skinElementOf, resolveSkinLook, SKIN_ELEMENTS, skinnedOf, type TSkinElement, type TSkinLook } from './skin-catalog';
+import { skinOf, type TSkinned } from './body-skins';
 
 // The one theme a film wears: `film.theme` is a built-in base, what changes its skins and a Pack theme's own Wall and
 // Lights. The project's changes are on `film.wall` and `film.lights`, on top of the theme, and every theme keeps them:
@@ -96,6 +97,23 @@ function resolveParts(base: string, parts: TThemeParts | null | undefined): Reco
 export function resolveElementLook(film: Pick<TFilm, 'theme'>, element: TSkinElement, component?: TSkin | null): TSkinLook {
 	const theme = resolveTheme(film);
 	return resolveSkinLook(theme.base, theme.ownParts, element, component);
+}
+
+/** What a body wears and how, from its own skin, its Group's and the theme's */
+export function bodyLook(project: Pick<TProject, 'film' | 'track'>, body: TSkinned): TSkinLook {
+	return resolveElementLook(project.film, skinElementOf(body), skinOf(project, body));
+}
+
+/** The skin a body shows, by id: a library skin's own, else the built-in one it resolves to */
+export function wornSkinId(project: Pick<TProject, 'film' | 'track'>, body: TSkinned): string {
+	const assetId = skinOf(project, body)?.assetId;
+	return assetId != null && catalogSkin(assetId) == null ? assetId : bodyLook(project, body).skin;
+}
+
+/** Select Same Skin: every piece and marble showing the skin this body shows, by its id, like Figma's Select Matching Layers */
+export function sameSkinBodies(project: Pick<TProject, 'film' | 'track' | 'marbles'>, body: TSkinned): TSkinned[] {
+	const id = wornSkinId(project, body);
+	return skinnedOf(project).filter((item) => wornSkinId(project, item) === id);
 }
 
 /** The theme's own parts for the scene description; absent without any */
@@ -245,7 +263,7 @@ function currentThemeParts(project: TProject): TThemeParts {
 	const counts = new Map<TSkinElement, Map<string, { part: TThemePart; count: number }>>();
 	for (const piece of skinnedOf(project)) {
 		const element = skinElementOf(piece);
-		const part = partOf(piece.skin);
+		const part = partOf(skinOf(project, piece));
 		if (part == null) continue;
 		const looks = counts.get(element) ?? new Map<string, { part: TThemePart; count: number }>();
 		const key = JSON.stringify(part);

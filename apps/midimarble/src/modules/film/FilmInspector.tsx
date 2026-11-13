@@ -1,10 +1,10 @@
 import { useFeatureState } from 'feature-react/state';
-import { Bookmark, RotateCcw, Type, Video } from 'lucide-react';
+import { Bookmark, Plus, RotateCcw, Sparkles, Type, Video } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel, TextField } from '@/components';
-import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, songDisplayName, titleSpan, withTitleTime, type TSkinned } from '@/modules/scene';
+import { HelpTip, InspectorHeader, LinkRow, MenuButton, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel, TextField } from '@/components';
+import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, songDisplayName, titleSpan, withTitleTime, followingDecor, ownSkin, skinOf, type TSkinned } from '@/modules/scene';
 import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
-import type { TFilm, TProject, TShot } from '@/modules/project';
+import { toDecorKey, type TFilm, type TGroup, type TProject, type TShot } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { formatTime, parseTime, type TTitle } from '@/modules/project';
@@ -12,6 +12,7 @@ import { cameraCommands } from '@/modules/camera';
 import { builtInSkinCommands, commonPieceType, pieceCountLabel, titleStyles, withTitleStyle, type TTitleStyle } from './film-commands';
 import type { TFilmLink } from './FilmCx';
 import { SkinPicker } from './SkinPickers';
+import { addFollowingDecor, followingItems } from './decor-actions';
 import { SkinPropertyRows } from './SkinProperties';
 import { framingProblemAt, type TExportPreflight } from '@/modules/building';
 
@@ -375,8 +376,8 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 	const skinned = pieces.filter((piece) => 'type' in piece && piece.type === type);
 	const isMixedTypes = skinned.length < pieces.length;
 	const isSingle = pieces.length === 1;
-	const skinIds = [...new Set(skinned.map((piece) => piece.skin?.assetId ?? ''))];
-	const ownSkin = skinIds.length === 1 && skinIds[0] !== '' ? (skinIds[0] as string) : null;
+	const skinIds = [...new Set(skinned.map((piece) => skinOf(project, piece)?.assetId ?? ''))];
+	const shownSkin = skinIds.length === 1 && skinIds[0] !== '' ? (skinIds[0] as string) : null;
 	const link = mergedLink(ids.map((id) => links[id]));
 	const unlinked = ids.filter((id) => links[id]?.link === 'unlinked');
 	const name = isSingle ? (first.name ?? typeLabel) : pieceCountLabel(pieces);
@@ -406,15 +407,67 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 			>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={skinned} selected={pieces} />
 				<SkinPropertyRows cx={cx} project={project} pieces={pieces}>
-					{ownSkin != null ? (
-						<button className="mm-button" data-span="2" onClick={() => applyToAll(ownSkin)} type="button">
+					{shownSkin != null ? (
+						<button className="mm-button" data-span="2" onClick={() => applyToAll(shownSkin)} type="button">
 							Apply to All {typeLabel}s
 						</button>
 					) : null}
 					<LinkState cx={cx} link={link} unlinked={unlinked} />
 				</SkinPropertyRows>
 			</Panel>
+			{isSingle ? <FollowingDecor cx={cx} project={project} body={{ kind: 'type' in first ? 'piece' : 'marble', id: first.id }} /> : null}
 		</>
+	);
+};
+
+/**
+ * A Pattern's or plain Group's skin in Film, which its pieces of that kind wear unless they have their own, like a
+ * Figma component's property set on the instance: so a refit that makes new pieces keeps it
+ */
+export const GroupSkin: React.FC<{ cx: StudioCx; project: TProject; group: TGroup }> = (props) => {
+	const { cx, project, group } = props;
+	const members = project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id));
+	const type = commonPieceType(members) ?? 'platform';
+	const typeLabel = getPieceDefinition(type)?.label ?? type;
+	const pieces = members.filter((piece) => piece.type === type);
+	const hasOwn = ownSkin(project.film, { kind: 'group', id: group.id }) != null;
+	return (
+		<>
+			<InspectorHeader icon={<PieceIcon type={type} size={16} />} title={group.name} subtitle={group.pattern != null ? 'Pattern' : 'Group'} />
+			<Panel id="film.group-skin" title="Appearance" accessory={<HelpTip text={`${SKIN_HELP} A skin given here dresses the ${typeLabel.toLowerCase()}s of ${group.name}, the ones it makes later too; a piece given its own skin keeps it.`} />}>
+				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={pieces} group={group} />
+				{hasOwn ? <SkinPropertyRows cx={cx} project={project} pieces={pieces} group={group} /> : null}
+			</Panel>
+		</>
+	);
+};
+
+/** The Decor that moves with a piece or a marble, each opening its own inspector, and + to add one from what Insert's Decor offers */
+export const FollowingDecor: React.FC<{ cx: StudioCx; project: TProject; body: { kind: 'piece' | 'marble'; id: string } }> = (props) => {
+	const { cx, project, body } = props;
+	const items = followingDecor(project.film, body);
+	const add = (
+		<MenuButton
+			className="mm-icon-button"
+			title="Add Decor that moves with it"
+			label={<Plus size={12} strokeWidth={1.9} />}
+			align="right"
+			items={followingItems(cx).map((source) => ({ label: source.label, onSelect: () => void addFollowingDecor(cx, source, body) }))}
+		/>
+	);
+	return (
+		<Panel id="film.following" title="Decor" accessory={add}>
+			{items.length === 0 ? (
+				<div className="mm-insp-row mm-rest-empty" data-span="2">
+					<span className="mm-insp-secondary">None moves with it</span>
+				</div>
+			) : null}
+			{items.map((decor) => (
+				<LinkRow key={decor.id} icon={<Sparkles size={12} strokeWidth={1.7} />} title={`Select ${decor.name}`} onOpen={() => cx.$selection.set([toDecorKey(decor.id)])}>
+					{decor.name}
+				</LinkRow>
+			))}
+		</Panel>
 	);
 };
 

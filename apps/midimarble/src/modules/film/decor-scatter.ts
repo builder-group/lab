@@ -2,7 +2,7 @@ import { projectToFrame, type TCameraTrack } from '@/modules/camera';
 import type { TProject, TVec2 } from '@/modules/project';
 import { roundStored } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
-import { blenderObjectBox, decorBox, decorList, type TBlenderObject, type TDecorSource, decorExtent, isFrameEffect, cachedObstacleField, isBoxClear, nearestRunPoint, type TWallBox } from '@/modules/scene';
+import { blenderObjectBox, decorBox, decorList, type TBlenderObject, type TDecorSource, decorExtent, isFrameEffect, isOnWall, cachedObstacleField, isBoxClear, nearestRunPoint, type TWallBox } from '@/modules/scene';
 
 // Scatter, a Decor Pattern's layout: fills the free wall the film camera shows, in the frame's side bands, beside the run and
 // clear of every marble's swept path, of the pieces and of the other Decor. Deterministic for a seed, so a re-scatter at the
@@ -101,7 +101,7 @@ export function scatterPlacements(project: TProject, result: TSimulationResult, 
 
 /** Everything a scatter keeps its distance from besides runs and pieces: the other Decor, Text among it, and Blender's objects */
 function keptBoxes(project: TProject, blenderObjects: readonly TBlenderObject[], ownIds: readonly string[]): TWallBox[] {
-	return [...decorList(project.film).filter((item) => !ownIds.includes(item.id) && !isFrameEffect(item)).map(decorBox), ...blenderObjects.map(blenderObjectBox)];
+	return [...decorList(project.film).filter((item) => !ownIds.includes(item.id) && isOnWall(item)).map(decorBox), ...blenderObjects.map(blenderObjectBox)];
 }
 
 function boxesTouch(a: TWallBox, b: TWallBox, margin: number): boolean {

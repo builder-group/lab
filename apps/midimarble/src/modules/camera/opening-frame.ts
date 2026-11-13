@@ -65,7 +65,7 @@ export function measureOpeningFrame(project: TProject, result: TSimulationResult
 	const lookAlike = isHeroShown
 		? decorList(project.film).find((decor) => {
 				const item = decorItem(decor.source);
-				if (item?.round !== true || decor.hidden === true || time < (decor.in ?? 0) || time >= (decor.out ?? Infinity)) return false;
+				if (item?.round !== true || decor.follows != null || decor.hidden === true || time < (decor.in ?? 0) || time >= (decor.out ?? Infinity)) return false;
 				if (item.halfWidth * decor.scale < hero.radius * LOOK_ALIKE_SIZE) return false;
 				const at = projectToFrame(track, frame, decor.position.x, decor.position.y, 0);
 				return inFrame(at) && Math.hypot(at[0] - heroAt[0], (at[1] - heroAt[1]) / aspect) < LOOK_ALIKE_NEAR;
