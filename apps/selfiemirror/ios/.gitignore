@@ -1,0 +1,7 @@
+Pods/
+DerivedData/
+Validation/
+Resources/Models/*.onnx
+*.xcuserstate
+xcuserdata/
+.DS_Store

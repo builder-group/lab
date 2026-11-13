@@ -1,0 +1,8 @@
+platform :ios, '18.0'
+use_frameworks! :linkage => :static
+target 'SelfieMirror' do
+  pod 'onnxruntime-objc', '1.30.0'
+  target 'SelfieMirrorTests' do
+    inherit! :search_paths
+  end
+end

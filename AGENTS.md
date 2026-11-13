@@ -10,7 +10,7 @@
 - `apps/midimarble` is a Tauri macOS app (React, Rust, Rapier) that films marble-run music shorts through Blender; its own AGENTS.md and docs/ govern it
 - `apps/wireframed` is a local-first web app for wiring diagrams
 - `apps/yadori` is a Tauri desktop app for designing a van's wiring and plumbing
-- Standalone Swift projects, including `apps/derive`, are outside the pnpm workspace
+- Standalone Swift projects, `apps/derive` and `apps/selfiemirror` (an Xcode project with CocoaPods under `ios/`), are outside the pnpm workspace
 - Retired apps are kept as `archive/<name>` git tags, not in the tree. To use one as a reference, open it in a temporary worktree (`git worktree add <tmp dir> archive/<name>`) and remove it afterwards; never restore or update it unless explicitly requested.
 - Applications are private experiments. Preserve their behavior and local conventions without assuming published-package API requirements.
 

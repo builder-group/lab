@@ -1,0 +1,81 @@
+name: SelfieMirror
+options:
+  bundleIdPrefix: com.buildergroup.selfiemirror
+  deploymentTarget:
+    iOS: '18.0'
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    GENERATE_INFOPLIST_FILE: YES
+    TARGETED_DEVICE_FAMILY: '1'
+    DEVELOPMENT_TEAM: 9RQRHCCMVL
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  SelfieMirror:
+    type: application
+    platform: iOS
+    sources:
+      - SelfieMirror
+      - path: Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.buildergroup.selfiemirror
+        TARGETED_DEVICE_FAMILY: '1'
+        INFOPLIST_KEY_CFBundleDisplayName: SelfieMirror
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Save your mirror video or aligned photos to your library.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: '0.0.1'
+        CURRENT_PROJECT_VERSION: '23'
+  SelfieMirrorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: Tests
+    dependencies:
+      - target: SelfieMirror
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.buildergroup.selfiemirror.tests
+  SelfieMirrorUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: UITests
+    dependencies:
+      - target: SelfieMirror
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.buildergroup.selfiemirror.uitests
+schemes:
+  SelfieMirror:
+    build:
+      targets:
+        SelfieMirror: all
+        SelfieMirrorTests: [test]
+    test:
+      targets:
+        - name: SelfieMirrorTests
+          skippedTests: [DetectionTests, ModelResourceTests, PhotoLibrarySaveTests]
+  SelfieMirrorUI:
+    build:
+      targets:
+        SelfieMirror: all
+        SelfieMirrorUITests: [test]
+    test:
+      config: Release
+      targets: [SelfieMirrorUITests]
+  SelfieMirrorDevice:
+    build:
+      targets:
+        SelfieMirror: all
+        SelfieMirrorTests: [test]
+    test:
+      config: Release
+      targets:
+        - name: SelfieMirrorTests
+          selectedTests: [DetectionTests, ModelResourceTests, PhotoLibrarySaveTests]
