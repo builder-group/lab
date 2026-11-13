@@ -15,7 +15,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Split into Parts:** an action on a recording, like Logic's Stem Splitter: its right-click menu, File and ⌘K split it into Vocals, Drums, Bass, Guitar, Piano and Other in a helper process on ONNX Runtime, with progress and Stop in a notice. The song expands into a lane per part, its waveform and the notes it suggests as read-only ticks by pitch, faint or in the color of the marble that plays them, with Mute and Solo for listening; Part notes select and hand over as MIDI notes do (1 to 9, Played By with None, a read-only note inspector), each played by one marble at most; Give Part a Marble hands them all to a new marble, and Remove Parts takes the parts away. Delete Marble makes a MIDI song's notes Backing again. Parts are kept in the package as AAC. The splitter downloads on first use, from an address that isn't set yet (architecture.md, release blockers); on this Mac it is in place.
 - **Trimming a song:** dragging a song clip's ends trims it, like Final Cut's clips, non-destructively; a start trim ripples the song and everything tied to it earlier, so the film still opens on the music. Parts trim with their song. Backing outside is hidden and silent; a marble's notes outside stay in its run, silent, with the Outside the Song tip and Remove Notes Outside the Song. Trim Start and Trim End in the Song's inspector, `trimSong` for agents; playback, the soundtrack and Fit to Song play the trim.
 - **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Pegboard for a new project and the playground examples (Studio, with a Deep Glass marble, for Two Marbles and Christmas), column-paired skins, bold outlined captions. Why: references.md.
-- **Data:** `marble-project@6`, no migrations, since the app hasn't shipped. A marble has one color.
+- **Data:** `marble-project@7`, no migrations, since the app hasn't shipped. A marble has one color. Bodies carry no look: what pieces, marbles and Groups wear is `film.skins`, a body's own over its Group's over the theme's; Decor can move with a piece, a marble or the camera (Particles do).
 - **Timeline:** 0 is the film's first frame. An import starts the song's first note at 0.5 s and releases each marble 0.5 s before its own first note; the Christmas example opens with its first sound at 0.5 s. Moving a song takes along a marble that plays only it, released before 0 if need be. A song's start moves only with what is tied to it.
 - **Film length:** changes only when typed, dragged, fitted by Fit to Song (to the notes the marbles play), or set by the first song into a project without notes; a Bowl's catch and taps past the end stretch it and say so. Beside notes an import says which notes fall past the end.
 
@@ -42,6 +42,8 @@ Each line names the commit it ran on; later commits may have changed what it che
 - Patterns on the reference's note times at `d8d9316f`: 58 of 58 on time at Gravity 0.5, nothing struck twice. On 638 ranges of the fixtures at `f26c7f7a`, none left a track worse (references.md).
 
 ## Not verified
+
+- Round 3's bodies and skins in the running app: the Group's Skin row, Fit, the Decor panel's +, Moves With, the Layers nesting and Select Same Skin were checked by unit tests and headless Blender only, not by eye in the window. Making Decor move with a piece is the piece's Decor panel's + or an agent's `follows`; dragging Decor onto a body in Layers isn't built.
 
 - The opening's push-in in motion: Jingle Bells opens at about 0.79 m and eases to 0.65 m by about 7 s, judged from numbers and stills, so `follow-camera.e2e` checks 10 cm/s only from 7 s on. If it reads too fast, lengthen `OPENING_ZOOM_EASE`.
 - Fix and `build.propose` in the running app (tested in Node and with mocks)
@@ -74,7 +76,7 @@ Each line names the commit it ran on; later commits may have changed what it che
 - Dragging a platform off its dot lands through its own settle from the project as it was, so the drop's run comes 60 to 220 ms after release and can differ from the preview.
 - A 7-Group run takes 24 s with nothing moving on the wall.
 - No Problem for a missing asset: only Blender knows, and only while open.
-- The 204 s, 776 piece performance song was built on capsules and doesn't open under `marble-project@6`; it needs building again before its numbers mean anything.
+- The 204 s, 776 piece performance song was built on capsules and doesn't open under `marble-project@7`; it needs building again before its numbers mean anything.
 - Switching Track and Film rebuilds Film's app look or the wall each time, 50 to 80 ms in the bundle.
 - The app's look shows no theme, so a film's theme shows only once Blender's frames are rendered. Cat's-Eye reads weakly on a platform of its hue.
 
