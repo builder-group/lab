@@ -26,7 +26,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from . import anim, assets, decor_effects, themes, walltext
+from . import anim, assets, decor_effects, skins, themes, walltext
 from .util import (
     DETACHED_COLLECTION,
     MANAGED_COLLECTION,
@@ -391,9 +391,37 @@ def write_decor(obj, entry, fps, duration):
     obj['mm_written'] = signature(obj)
 
 
-def attach_effects(entries, managed, camera, scene, fps, duration, theme):
-    """Snowfall: see `decor_effects`"""
-    return decor_effects.attach(entries, managed, camera, scene, fps, duration, theme)
+def attach_effects(entries, managed, camera, scene, fps, duration, theme, marbles=()):
+    """Particles, a Burst and a Color Wash: see `decor_effects`"""
+    return decor_effects.attach(entries, managed, camera, scene, fps, duration, theme, marbles)
+
+
+PULSE_PROPERTY = 'mm_pulse'
+
+
+def write_pulse(obj, entry, holders):
+    """Reacts To on an ordinary decoration: it swells by its Amount on each event of its source and settles within its
+    Decay, through its delta scale, so its own size stays what the layer says. The source is a holder's `Hit · since`
+    or a Marker's `since` on the Scene, read by a simple expression."""
+    pulse = entry.get('pulse') if isinstance(entry.get('pulse'), dict) else None
+    owner = None
+    if pulse is not None:
+        owner = holders.get(pulse.get('holder')) if pulse.get('holder') else bpy.context.scene
+    wanted = json.dumps([pulse, owner.name]) if pulse is not None and owner is not None else None
+    if obj.get(PULSE_PROPERTY) == wanted:
+        return
+    if obj.get(PULSE_PROPERTY) is not None:
+        for index in range(3):
+            obj.driver_remove('delta_scale', index)
+        obj.delta_scale = (1.0, 1.0, 1.0)
+        del obj[PULSE_PROPERTY]
+    if wanted is None:
+        return
+    amount = finite(pulse.get('amount', 0.15), 'amount')
+    tau = max(0.01, finite(pulse.get('decay', 0.25), 'decay') / 5)
+    for index in range(3):
+        skins.drive_expression(obj, 'delta_scale', index, '1 + %.4f*exp(-s/%.4f)' % (amount, tau), [('s', owner, str(pulse['trigger']))])
+    obj[PULSE_PROPERTY] = wanted
 
 
 def attach_followers(entries, managed, camera):
@@ -407,6 +435,7 @@ def attach_followers(entries, managed, camera):
         obj = objects.get(entry.get('id'))
         if obj is None or decor_effects.is_effect(obj) or link_state(obj) == 'unlinked':
             continue
+        write_pulse(obj, entry, holders)
         follows = follows_of(entry)
         target = None
         if follows is not None:

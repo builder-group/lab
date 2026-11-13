@@ -149,6 +149,7 @@ export function buildSceneDescription(
 		};
 	});
 
+	const triggers = sceneTriggers(project, result, { fps: options.fps, duration: result.duration });
 	return {
 		description: {
 			version: SCENE_DESCRIPTION_VERSION,
@@ -161,7 +162,7 @@ export function buildSceneDescription(
 			...themeOverridesOf(project),
 			...themePartsOf(project),
 			...sceneLayers(project.film),
-			...sceneDecor(project),
+			...sceneDecor(project, result, triggers),
 			marbles,
 			pieces: resolvedPieces,
 			camera: {
@@ -171,7 +172,7 @@ export function buildSceneDescription(
 				holdBowl: heldBowls(project, result)
 			},
 			wallTexts: sceneWallTexts(project),
-			triggers: sceneTriggers(project, result, { fps: options.fps, duration: result.duration })
+			triggers
 		},
 		motionFiles
 	};

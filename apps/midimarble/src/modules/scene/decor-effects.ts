@@ -1,5 +1,6 @@
 import type { TDecor, TSnowfall } from '@/modules/project';
 import { decorItem } from './decor-catalog';
+import { reactionDefaults } from './decor-reactions';
 
 // Particles belong to the frame: they hang from the film camera, as `decor_effects.py` builds them. This file
 // holds their settings and the numbers the app's look draws its flakes from. Same layer, same time, same picture.
@@ -8,8 +9,8 @@ export const SNOWFALL_DEFAULTS: TSnowfall = { density: 0.5, size: 1, speed: 1, c
 
 /** A new layer's own settings */
 /** What a new Decor of this source starts with: Particles follow the camera, filling the frame, with their settings */
-export function effectDefaults(source: string): Pick<TDecor, 'snowfall' | 'follows'> {
-	return decorItem(source)?.effect === 'snowfall' ? { follows: { kind: 'camera' }, snowfall: { ...SNOWFALL_DEFAULTS } } : {};
+export function effectDefaults(source: string): Pick<TDecor, 'snowfall' | 'follows' | 'burst' | 'wash'> {
+	return decorItem(source)?.effect === 'snowfall' ? { follows: { kind: 'camera' }, snowfall: { ...SNOWFALL_DEFAULTS } } : reactionDefaults(source);
 }
 
 export function snowfallOf(decor: Pick<TDecor, 'snowfall'>): TSnowfall {

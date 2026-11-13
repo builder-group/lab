@@ -124,7 +124,7 @@ describe('Packs', () => {
 		expect(walls.map((entry) => entry.source.slice(5)).sort()).toEqual(WALL_KINDS.map((item) => item.kind).sort());
 		expect(STARTER_PACK.builtInDecor).toContain('decor:snowfall');
 		expect(STARTER_PACK.builtInDecor.every((source) => decorItem(source) != null)).toBe(true);
-		expect(packContents(STARTER_PACK)).toBe(`1 theme, ${(STARTER_PACK.builtIn ?? []).length - 1} skins, 4 decor items`);
+		expect(packContents(STARTER_PACK)).toBe(`1 theme, ${(STARTER_PACK.builtIn ?? []).length - 1} skins, 6 decor items`);
 		// Starter first, then by name, whatever an older version left on disk under a built-in ID
 		expect(withBuiltInPacks([{ ...pack([]), id: 'studio' }, pack([])]).map((item) => item.id)).toEqual(['starter', 'autumn', 'christmas', 'neon', 'studio']);
 		expect(hasPack('starter') && hasPack('neon') && hasPack('christmas')).toBe(true);

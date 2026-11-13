@@ -1,7 +1,9 @@
-import { roundStored, createId, resolvedTiming, timedSpan, type TDecor, type TDecorFollows, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { roundStored, createId, resolvedTiming, timedSpan, type TDecor, type TDecorFollows, type TDecorWash, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { decorExtent, decorItem, isOnWall, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
+import { sceneReaction, type TSceneBurst, type TScenePulse } from './decor-reactions';
+import type { TSceneTriggers } from './triggers';
 import { cachedObstacleField, distanceToBox, isBoxClear, pathOverlaps, type TWallBox } from './decor-clearance';
 
 // Decor: the decorations of the film in `film.decor`, one layer each. They have no hitbox, so nothing here can change
@@ -297,14 +299,19 @@ export function decorWallPose(decor: Pick<TDecor, 'position' | 'rotation' | 'fol
  * What the Blender worker builds: every decoration, hidden ones marked so they keep any edit made in Blender. A Text goes
  * to `wallTextsOfDecor` instead, since Blender draws it as a text object.
  */
-export function sceneDecor(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers' | 'length'>): { decor?: TSceneDecorItem[]; madeInBlender?: TSceneMadeInBlender[] } {
+export function sceneDecor(
+	project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers' | 'length' | 'track'>,
+	result: Pick<TSimulationResult, 'marbles'>,
+	triggers: Pick<TSceneTriggers, 'events'>
+): { decor?: TSceneDecorItem[]; madeInBlender?: TSceneMadeInBlender[] } {
 	const film = project.film;
 	const decor = decorList(film).flatMap((item): TSceneDecorItem[] => {
 		if (isTextDecor(item)) return [];
-		const { source, footprint: _footprint, text: _text, id, in: _in, out: _out, ...rest } = item;
+		const { source, footprint: _footprint, text: _text, id, in: _in, out: _out, reactsTo: _reactsTo, pulse: _pulse, burst: _burst, wash: _wash, ...rest } = item;
 		return [
 			{
 				...rest,
+				...sceneReaction(project, result, triggers, item),
 				...resolvedTiming(project, item),
 				id: toDecorKey(id),
 				...(source.startsWith('decor:') ? { item: source.slice('decor:'.length) } : { assetPath: source })
@@ -333,6 +340,10 @@ export interface TSceneDecorItem {
 	rotation: number;
 	text?: string;
 	snowfall?: TSnowfall;
+	/** Its reaction, resolved: the Trigger a Pulse reads, a Burst's events, a Color Wash's settings */
+	pulse?: TScenePulse;
+	burst?: TSceneBurst;
+	wash?: TDecorWash;
 	in?: number;
 	out?: number;
 	hidden?: boolean;
