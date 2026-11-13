@@ -19,6 +19,7 @@ Every field below is set with `{ type: 'updateFilm', film: { ... } }` in `projec
 - `{ type: 'applySkin', assetId, ids }` or `{ type: 'applySkin', assetId, pieceType }`, `marble` being a piece type too; `ids` takes pieces, marbles and Groups, and `fit: 'keep'` too. `list_commands` answers with `skins.builtIn` by part (`platform`, `rail`, `tunnel`, `windmill`, `bowl`, `marble`), each `{ id, label, from }`, and `skins.library`, the project's own. The same ids go in a theme's `parts`; one that doesn't exist or fit is an error.
 - **Dress a section in one call**: pass the Group's id from `get_state.layers.groups`. The skin is then the Group's: its pieces of that kind wear it, the ones a refit makes later too, and a piece given its own keeps it. A Zigzag's second column wears the partner of the first's skin (Gold and Copper with Chrome Device, Silver with Dark Housing); a skin without a partner dresses both. A second-column platform given its own skin keeps it.
 - One body's or Group's skin and fields: `{ type: 'setSkin', target: { kind: 'piece', id }, skin: { assetId?, colorSource?, onHit?, glowColor?, variant?, properties?, fit? } }`, `kind` being `piece`, `marble` or `group`; `skin: null` gives it back to its Group or theme. `colorSource` is `skin`, `marble` or `note`, `variant` such as `cats-eye` on Glass.
+- **Pack skins never change.** To change one in Blender, the person uses Make a Copy (`run_command('film.makeSkinCopy')` on the selection), which makes the project's own "Gold Plate Copy" with the same settings and puts it on the selected bodies; Pack updates no longer reach it. A copy, or a skin you made with `add_asset`, is `assets/<id>/asset.blend` in the package: a change saved there reaches every body wearing it on the next sync, which `blender.runScript` makes at once.
 - **Fit**, for a library skin on a platform: `stretch` (the default) fills the platform; `keep` scales it evenly to the platform's smallest size, centered on the face the marble strikes. A body's size is never a change of its skin.
 
 ## Marbles and color
@@ -75,6 +76,28 @@ The app writes the film's timing into Blender on every sync as keyed custom prop
 - `MidiMarble · Events`: a point per struck note, with `time`, `pitch`, `velocity`, `marble` and `piece`, for Blender node trees that draw sparks or rings from each point's age.
 - To hook one up: right-click it in Custom Properties › `Copy As New Driver`, then `Paste Driver` on the target and type its shape in the expression, such as `exp(-var/0.1)` (a flash), `fmod(var, 2)` (alternate) or `var*radians(30)` (a wheel stepping per hit). In a material an Attribute node reads `Hit · since` with type Object and `Marker · Drop · on` with type View Layer. Keep to Blender's simple expressions: the film render runs no Python.
 - On Hit's Press, Wobble and Glow read `Hit · since`. Never key a Trigger by hand: the next sync rewrites it.
+
+### Your Blender script
+
+For what Decor and skins can't do, write `agent/scene.py` in the agent folder. Blender runs it after every sync, with `bpy` and `mm`, and keeps what it makes in its own collection, `MidiMarble · agent`, emptied and made again each run: write what the result is, not steps on top of the last run.
+
+- `mm.holder(id)` is a piece's or marble's holder by its id, with its Triggers; `mm.holders()`, `mm.decor(id)`, `mm.events`, `mm.camera` and `mm.scene` read the rest. `mm.add(obj)` or `mm.new_object(name, data)` puts what you make into the collection; something left elsewhere is moved there and named in `moved`.
+- `mm.drive(target, path, source, trigger, expression, index)` hooks `target.path` to the Trigger, read as `var`, as `Paste Driver` does. Only simple expressions: one Blender would run only with Python fails the run, as a film would play it still.
+- Read anything, change only what you made. A change to a holder, a skin, Decor, the studio or the Scene's frame range, size, camera and world fails the run, is put back and is named in `changed`. `subprocess`, `os.system`, `eval`, writing files and saving or opening the scene are refused before it runs.
+- `run_command('blender.runScript')` syncs and runs it now. The reply, and `get_state.agentScript` after every sync, say `ok` and `objects`, or `error` with `file`, `line`, `message` and `traceback`. A failed run keeps the last good result.
+
+A ring that pulses on a piece's hits:
+
+```python
+import math
+holder = mm.holder('platform-12')
+bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.002, rotation=(math.pi / 2, 0, 0))
+ring = mm.add(bpy.context.active_object)
+ring.name = 'Hit Ring'
+ring.location = holder.matrix_world.translation
+for axis in range(3):
+    mm.drive(ring, 'scale', holder, 'Hit · since', '1 + 0.5*exp(-var/0.08)', axis)
+```
 
 ## The camera
 

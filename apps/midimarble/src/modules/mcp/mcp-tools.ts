@@ -192,7 +192,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
 					agentCommand(REMOVE_PACK, 'Remove an imported Pack from this Mac: args.name. Projects keep what they use from it', withoutPack),
 					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
-					agentCommand(RUN_SCRIPT, "Syncs the film and runs agent/scene.py in Blender now: ok and objects, or the error with file, line and traceback, what it changed of MidiMarble's (put back) or its slow drivers; a failed run keeps the last good result. get_state's agentScript holds the last run, after every sync", withoutProject ?? withoutPackage),
+					agentCommand(RUN_SCRIPT, "Syncs the film and runs agent/scene.py in Blender now: ok and objects, or the error with file, line and traceback, what it changed of MidiMarble's (put back) or the expressions that need Python; a failed run keeps the last good result. get_state's agentScript holds the last run, after every sync", withoutProject ?? withoutPackage),
 					agentCommand(SET_REFERENCES, "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references", withoutProject ?? withoutPackage)
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
