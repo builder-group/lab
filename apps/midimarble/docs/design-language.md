@@ -31,9 +31,9 @@ Names and strings follow [words.md](words.md), which takes precedence over wordi
 
 **Patterns are like Blender modifiers, Flatten like Apply.** Group for Collection, Array with Fit Length for bar Patterns, Curve for rail Patterns, Adjust Last Operation for the inspector. A live Pattern's pieces can't be edited one by one, so there are no overrides and no hand edits to lose. It is checked before it's applied, and what doesn't fit changes nothing and offers what does. Patterns are optional shortcuts; by hand stays first-class. Taste comes mostly from Patterns, since every user's differs.
 
-**Themes and Packs.** A theme only restyles what is there: it never adds or removes anything, and has nothing to edit. Hand changes live on the layers ("From Studio"). Everything comes from a Pack, added per Mac like Blender's asset libraries; the Starter Pack is always present. Pickers and Insert head their tiles by Pack, quiet and Starter first, like Figma's libraries, so a tile never repeats what its heading says. Packs… is the one place for Packs, and Export This Look… there the one way to keep a look. Skins are named for what they are, free of themes. Seasonal content is a Pack.
+**Themes and Packs.** A theme only restyles what is there: it never adds or removes anything, and has nothing to edit. Hand changes live on the layers ("From Studio"). Everything comes from a Pack: the ones MidiMarble comes with are always there, others are imported per Mac. Themes, pickers and Insert head their tiles by Pack, quiet and Starter first, like Figma's libraries, so a tile never repeats what its heading says. **Themes** is the one place to choose a look, a sheet like Keynote's theme chooser whose tiles show this film; its foot is the one place for Import Pack… and Export This Look…. Skins are named for what they are, free of themes. Seasonal content is a Pack.
 
-**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading and atop the timeline's column adds a layer. Every + opens **one Add menu**, like Blender's ⇧A: one list (`studio/add-menu.ts`) filtered to the workspace and the place, kinds apart by separators, a family of one thing in a submenu (Decor Pattern ▸ Row, Zigzag, Scatter), and the menu bar's Insert lists the same. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
+**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading and atop the timeline's column adds a layer. Every + opens **one Add menu**, like Blender's ⇧A: one list (`studio/add-menu.ts`) filtered to the workspace and the place, kinds apart by separators, a family of one thing in a submenu (Array ▸ Line, Zigzag), and the menu bar's Insert lists the same. Skins are chosen in floating pickers from the inspector, in the same panel; themes in the Themes sheet. Nothing opens in place.
 
 **Familiar, native, canvas first.** System font, menus, light and dark. Little text: explanations sit behind a ? or in a tooltip, never as prose in a panel, and only where a concept needs explaining. Every frequent action has a key and can also be done by dragging. Timing and stale previews are always visible, never behind a check button.
 
@@ -45,7 +45,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 
 ```txt
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ ● ● ● [◧] [⌂] [Track|Film]   Song    [◉ Blender] [✦ Agent] [Export Film…] [▭] [◨] │  title bar
+│ ● ● ● [◧] [⌂] [Track|Film]   Song  [▦] [◉ Blender] [✦ Agent] [Export Film…] [▭] [◨] │  title bar
 ├───────────────┬──┬──────────────────────────────────────┬────────────────┤
 │ Layers        │ ▸│                          [⊙ ▢ ◫]    │ 100% ⌄         │
 │  ◇ Scene      │ ✋│                                      │ Scene / Piece  │
@@ -82,7 +82,7 @@ The inspector follows Figma UI3's properties panel: a header with an icon tile, 
 - **Song:** the file (a click chooses another), Starts At, Trim Start and Trim End with a reset on the section while trimmed, tempo and meter when known, then Backing with its Sound; the Outside the Song tip is the header's mark
 - **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead as a row with the status mark and Fix, like Xcode's issue navigator. Fix adds a Wide shot over the problem and keeps it only when that clears it; otherwise it takes it back and says the track needs a look. In Film the Camera row in Layers and its timeline header carry the same mark
 - **Wall:** in Track only its header, "Plain Pegboard", as Track always draws it; Skin and its one color in Film. **Light:** Color, Strength, Side and Height
-- **Scene** (nothing selected): the Theme row, Background (the room around the wall, a look of the whole film) and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
+- **Scene** (nothing selected): the Theme row, Background (the room around the wall, a look of the whole film) and Format, then **Image** (Exposure, Bloom), in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
 ## Canvas
 
@@ -229,7 +229,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 ## Controls
 
 - Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label. Sections and sub-panels disclose alike, as Figma's sections do: the chevron after the title, shown while closed or hovered
-- Title bar buttons (Blender, Agent, Export Film…) share the neutral control style, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
+- Title bar buttons (Themes, Blender, Agent, Export Film…) share the neutral control style, Themes an icon alone with its tooltip, pressed while its sheet is open, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
 - A status is the bar's status mark everywhere, its words and actions in its popover. A Decor item's tip, which has no actions but Move Clear, is a pill tinted amber with a dot and the label on its own line, the detail in a tooltip
 - Pop-up buttons are native selects; menus are translucent, take keyboard focus and flip to stay inside the window
 - Tooltips on window chrome are native `title` tooltips naming the command and shortcut; the tool rail uses Figma-style tooltips with a keycap. The canvas's corner group hangs each tooltip under its own button, one line with a name and its key as macOS and Figma do ("Keep in View F"), the explanation in Help and these docs, and a workspace tab's count explains itself under the tab, below the title bar
