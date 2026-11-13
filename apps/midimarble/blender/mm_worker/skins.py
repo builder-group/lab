@@ -345,7 +345,7 @@ def add_reaction(part, holder, angle, reaction):
 def shared_spec(kind, entity, context, key):
     """The meshes of a skin, built once per apply for every body whose skin builds the same: bodies wearing the same
     unedited skin with the same settings and size share mesh data, as Blender's linked duplicates do. Reactions stay
-    per object: drivers on each object read its own holder's `mm_hit`, and materials read the object's `mm_flash`."""
+    per object: drivers on each object read its own holder's `Hit · since`, and materials read the object's `mm_flash`."""
     share = key
     if kind == 'piece':
         frame = PieceFrame(entity, context)
