@@ -96,10 +96,18 @@ def link_only_to(obj, collection, remove_from=None):
 
 
 def descendants(obj):
+    """Every object under `obj`, depth first in `children` order. Reading `children` scans every object in the file,
+    so the tree is read in one pass: per child it took 1.5 s of a re-apply in a scene of 4,600 objects."""
+    children = {}
+    for other in bpy.data.objects:
+        if other.parent is not None:
+            children.setdefault(other.parent, []).append(other)
     result = []
-    for child in obj.children:
+    stack = list(reversed(children.get(obj, [])))
+    while stack:
+        child = stack.pop()
         result.append(child)
-        result.extend(descendants(child))
+        stack.extend(reversed(children.get(child, [])))
     return result
 
 
