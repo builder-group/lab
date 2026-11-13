@@ -1195,6 +1195,91 @@ describe('MCP tools', () => {
 		expect(refusal).toContain("{ type: 'trimSong', songId: 'song-1', start: 0.5, end: null }");
 	});
 
+	describe('get_state in parts', () => {
+		it('should answer with only the sections named, and page the notes by time and row', async () => {
+			// Prepare: notes at 1 to 4 s, a platform on the one at 2 s and a Decor item
+			const { cx, marbleId, hitId } = studio();
+			await execute(cx, { type: 'upsertHits', marbleId, hits: [{ id: 'h2', time: 2 }, { id: 'h3', time: 3 }, { id: 'h4', time: 4 }] }, { type: 'addPiece', piece: { id: 'p2', name: 'Platform', type: 'platform', params: { length: 0.09 }, angle: 0.1, place: { kind: 'plays', marbleId, hitId: 'h2', contactAt: 0.5 } } }, { type: 'addDecor', decor: { id: 'star-1', source: 'decor:star', position: { x: 0.2, y: 0.3 } } });
+
+			// Act
+			const state = async (args: Record<string, unknown>): Promise<Record<string, unknown>> => JSON.parse(textOf(await runTool(cx, 'get_state', args))) as Record<string, unknown>;
+			const build = await state({ only: ['lastBuild', 'problems'] });
+			const paged = await state({ only: ['marbles'], from: 2, offset: 1, limit: 1 });
+			const pieces = await state({ only: ['pieces', 'decorItems'], from: 1.5, to: 2.5 });
+
+			// Assert
+			expect(Object.keys(build).sort()).toEqual(['hits', 'isCurrent', 'lastBuild', 'problems', 'tips']);
+			expect(build['lastBuild']).toBeNull();
+			const [marble] = paged['marbles'] as { hitList: unknown[][]; hitListPage: unknown; hits: number }[];
+			expect(marble?.hitList.map((row) => row[0])).toEqual(['h3']);
+			expect(marble?.hitListPage).toEqual({ offset: 1, shown: 1, of: 3 });
+			expect(marble?.hits).toBe(4);
+			expect(pieces['pieces']).toEqual([{ id: 'p2', name: 'Platform', type: 'platform', place: 'plays', angle: 0.1, length: 0.09, marbleId, hitId: 'h2', time: 2 }]);
+			expect(pieces['decorItems']).toEqual([{ id: 'star-1', name: 'Star', source: 'decor:star', x: 0.2, y: 0.3, scale: 1, rotation: 0 }]);
+			expect(hitId).toBe('hit1');
+			const unknown = await runTool(cx, 'get_state', { only: ['everything'] });
+			expect(unknown.isError).toBe(true);
+			expect(textOf(unknown)).toContain('only takes problems, build, songs, film');
+			// Without only, as ever, and without pieces or decorItems
+			const whole = await state({});
+			expect(whole['layers']).toBeDefined();
+			expect(whole['pieces']).toBeUndefined();
+		});
+	});
+
+	describe('build.status', () => {
+		function building(): ReturnType<typeof studio> & { finish: () => void; buildTrack: ReturnType<typeof vi.fn> } {
+			const made = studio();
+			let finish: () => void = () => undefined;
+			const $building = createState<unknown>(null);
+			const buildTrack = vi.fn(() => {
+				$building.set({ done: 3, total: 40, at: 2.5, fraction: 0.08, restarts: 0 });
+				return new Promise<null>((resolve) => (finish = () => {
+					$building.set(null);
+					resolve(null);
+				}));
+			});
+			const assist = { $building, $lastBuild: createState({ message: 'Built the track' }), buildTrack, hasOpenHits: true, get isBuilding() { return $building.get() != null; }, isAnswering: false };
+			Object.assign(made.cx, { assist });
+			made.cx.$trackCx.set({} as never);
+			made.cx.$workspace.set('track');
+			return { ...made, finish: () => finish(), buildTrack };
+		}
+
+		it('should say how a build goes, and answer build.track before the MCP call runs out while it keeps building', async () => {
+			// Prepare
+			const { cx, finish } = building();
+
+			// Act: a build that takes longer than 4 minutes
+			const call = runTool(cx, 'run_command', { id: 'build.track' });
+			await vi.advanceTimersByTimeAsync(1000);
+			const running = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'build.status' }))) as Record<string, unknown>;
+			await vi.advanceTimersByTimeAsync(240_000);
+			const early = JSON.parse(textOf(await call)) as Record<string, unknown>;
+			finish();
+			await vi.advanceTimersByTimeAsync(1000);
+			const ended = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'build.status' }))) as Record<string, unknown>;
+
+			// Assert
+			expect(running).toEqual({ running: true, done: 3, total: 40, at: 2.5, fraction: 0.08 });
+			expect(early).toMatchObject({ running: true, done: 3, total: 40 });
+			expect(early['note']).toContain('poll build.status');
+			expect(ended).toMatchObject({ running: false, lastBuild: { message: 'Built the track' } });
+			expect(ended['hits']).toBeTypeOf('string');
+		});
+
+		it('should answer build.track when the build ends in time, as before', async () => {
+			const { cx, finish, buildTrack } = building();
+			const call = runTool(cx, 'run_command', { id: 'build.track', args: { gapPiece: 'rail' } });
+			await vi.advanceTimersByTimeAsync(1000);
+			finish();
+			const reply = JSON.parse(textOf(await call)) as Record<string, unknown>;
+			expect(buildTrack).toHaveBeenCalledWith(undefined, 'rail');
+			expect(reply['running']).toBeUndefined();
+			expect(reply['changed']).toBe(false);
+		});
+	});
+
 	it('should give every command an example whose fields the command takes', () => {
 		for (const [type, example] of Object.entries(AGENT_COMMAND_EXAMPLES)) {
 			const shape = commandShape(type);
