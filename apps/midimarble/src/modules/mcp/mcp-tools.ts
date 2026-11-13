@@ -2,9 +2,9 @@ import { isTauri } from '@tauri-apps/api/core';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
 import { host, songFileKind, specta } from '@/environment';
-import { addTextDecorCommands, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
+import { addTextDecorCommands, CLIP_MAX_FRAMES, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
 import type { TReadyPackTheme } from './project-commands';
-import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
+import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, checkFilmRange, exportTimeLeft, formatEstimate, rangeFileName, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName, type TExportEstimate } from '@/modules/scene';
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { addedPacks, isPackAdded, library } from '@/modules/library';
 import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
@@ -40,6 +40,7 @@ const SET_REFERENCES = 'agent.setReferences';
 const IMPORT_SONG = 'file.importMidi';
 const SPLIT_PARTS = 'song.splitParts';
 const EXPORT_FILM = 'file.export';
+const EXPORT_STATUS = 'export.status';
 const BUILD_STATUS = 'build.status';
 /** How long a build call waits for its build: under the 5 minutes after which the MCP host gives up on a call */
 const BUILD_WAIT_MS = 240_000;
@@ -54,7 +55,7 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'song.splitParts': "args.songId, a recording's, or the selected or only song. It answers once the split is done, about 15 s a minute of song",
 	'song.removeParts': 'args.songId, or the selected or only song',
 	'song.giveMarble': "args.part, such as 'Bass', and args.songId, or the selected or only song; args.from and args.to in seconds for a stretch of it. A new marble plays the part's notes, or args.marbleId's marble does; a part's note belongs to one marble at most, so it moves off the marble that played it, and a note too close to the marble's notes stays. args.marbleId null frees the notes. The part keeps its notes",
-	'file.export': 'args.quality, draft or final, and args.path, an absolute .mp4 path, if wanted; with no quality it says how the running export is going',
+	'file.export': 'args.quality, draft or final; args.from and args.to in seconds for a stretch of the film; args.path, an absolute .mp4 path, if wanted. It answers within seconds with the estimate; export.status then says how far it is',
 	'film.exportPack': 'args.path, plus name and either theme or items',
 	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
 	'film.addText': 'args.text, a Text Decor on the wall, and at, size, color, in and out if wanted',
@@ -104,6 +105,9 @@ const STATE_GROUPS: Record<string, string[]> = {
 	songs: ['song'],
 	film: ['theme', 'wall', 'lights', 'camera', 'decor', 'titles', 'quality']
 };
+
+/** What `preview_clip` takes: a stretch of the film in seconds and, if wanted, frames per second */
+const SPreviewClip = z.strictObject({ from: z.number().min(0), to: z.number(), fps: z.number().positive().max(30).optional() });
 
 const SRunCommand = z.object({ id: z.string().min(1), args: z.record(z.string(), z.unknown()).optional() });
 
@@ -180,6 +184,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					agentCommand(BUILD_PROPOSE, "What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind. Without a kind it's Next, Build Entire Track's step there", withoutProject ?? withoutNotes),
 					agentCommand(BUILD_ACCEPT, 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId', withoutProject ?? withoutNotes),
 					agentCommand(BUILD_STATUS, 'How Build Entire Track is going, small and at once, even while build.track waits: running, done of total notes and at, the time of the note it works on; once it ends, lastBuild and the hit summary', withoutProject),
+					agentCommand(EXPORT_STATUS, "How the film export is going, small and at once, the person's or an agent's: running, phase, frame of frames, elapsedSeconds, leftSeconds and the estimate it started with; once it ends, the film's path or the error", withoutProject),
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
 					agentCommand(REMOVE_PACK, 'Remove an added Pack: args.name. Projects keep what they use from it', withoutPack),
 					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
@@ -200,6 +205,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === SET_REFERENCES) return runSetReferences(cx, commandArgs);
 		if (id === EXPORT_FILM) return runExport(cx, commandArgs);
 		if (id === BUILD_STATUS) return cx.project == null ? noProject(cx) : text(cx, buildStatus(cx));
+		if (id === EXPORT_STATUS) return cx.project == null ? noProject(cx) : text(cx, exportStatus(cx));
 		const busy = WHILE_BUSY.has(id) ? null : await waitUntilFree(cx);
 		if (busy != null) return fail(cx, busy);
 		// An agent stops its own build; one a person started is theirs, as Stop on the pill leaves it
@@ -268,6 +274,24 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const framing = framingProblemAt(cx.simulation.$problems.get(), time);
 		const words = `${frame.width} × ${frame.height} at ${time} s, ${Math.round(frame.renderMs)} ms${framing != null ? `. ${framing.title} here: this frame may not show it` : ''}`;
 		return { content: [{ type: 'imagePath', path: frame.path }, { type: 'text', text: words }], isError: false, packagePath: cx.$path.get() };
+	},
+
+	preview_clip: async (cx, args) => {
+		const { from, to, fps } = SPreviewClip.parse(args);
+		if (cx.project == null) return noProject(cx);
+		await settled(cx);
+		const [isRangeOk, rangeErr, range] = checkFilmRange({ from, to }, cx.filmExport.filmDuration());
+		if (!isRangeOk) return fail(cx, rangeErr.message);
+		const started = Date.now();
+		const [isClipOk, clipErr, clip] = await cx.film.renderClip(range ?? { from, to: cx.filmExport.filmDuration() }, fps);
+		if (!isClipOk) return fail(cx, clipErr.message);
+		const notes = [
+			...(clip.isLowered ? [`fps lowered to ${round2(clip.fps)} so the ${clip.times.length} frames fit one sheet of ${CLIP_MAX_FRAMES} at most; a shorter range shows more of them.`] : []),
+			...(clip.missing > 0 ? [`${clip.missing} frames hadn't rendered in time and are left out; preview_clip again shows them once they have.`] : []),
+			...(clip.moviePath == null ? [clip.movieError != null ? `No movie: ${clip.movieError}` : 'No movie: FFmpeg isn\'t installed on this Mac, so the contact sheet stands alone.'] : [])
+		];
+		const words = { frames: clip.times.length, fps: round2(clip.fps), from: round2(clip.times[0] ?? from), to: round2(clip.times.at(-1) ?? to), sheet: clip.sheetPath, movie: clip.moviePath, ms: Date.now() - started, ...(notes.length > 0 ? { notes } : {}) };
+		return { content: [{ type: 'imagePath', path: clip.sheetPath }, { type: 'text', text: JSON.stringify(words) }], isError: false, packagePath: cx.$path.get() };
 	},
 
 	add_asset: async (cx, args) => {
@@ -423,27 +447,69 @@ async function runPlayRange(cx: StudioCx, args: Record<string, unknown>): Promis
 	return text(cx, { playing: { from, to } });
 }
 
-/** `file.export` with `args.quality`: starts the film export and answers within seconds; with no quality, how it is going */
+/**
+ * `file.export` with `args.quality`: starts the film export, of the whole film or `from` to `to`, and answers within
+ * seconds with its estimate, or with the film when it's done by then; `export.status` follows it
+ */
 async function runExport(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
-	const { quality, path } = z.object({ quality: z.enum(['draft', 'final']).optional(), path: SPath.optional() }).parse(args);
+	const parsed = z.object({ quality: z.enum(['draft', 'final']), path: SPath.optional(), from: z.number().optional(), to: z.number().optional() }).safeParse(args);
+	if (!parsed.success) return fail(cx, `${EXPORT_FILM} needs ${PANEL_COMMANDS[EXPORT_FILM] ?? 'args.quality'}.`);
+	const { quality, path, from, to } = parsed.data;
 	if (cx.project == null) return noProject(cx);
-	if (quality != null && !cx.filmExport.isRunning) {
-		await settled(cx);
-		cx.filmExport.updateSettings({ preset: quality, ...(path != null ? { fileName: filmFileName(path), chosenPath: path } : {}) });
-		void cx.filmExport.start();
-		await sleep(50);
-	}
+	if (cx.filmExport.isRunning) return fail(cx, `A film is exporting already. ${EXPORT_STATUS} says how far it is; film.cancelExport stops it.`);
+	await settled(cx);
+	const [isRangeOk, rangeErr, range] = checkFilmRange({ from, to }, cx.filmExport.filmDuration());
+	if (!isRangeOk) return fail(cx, `${rangeErr.message} Nothing was exported.`);
+	// A path is taken as given; without one a stretch gets a name of its own, so it never replaces the film
+	const fileName = path != null ? filmFileName(path) : rangeFileName(filmFileName(cx.project.title), range);
+	cx.filmExport.updateSettings({ preset: quality, range, fileName, chosenPath: path ?? null });
+	void cx.filmExport.start();
+	await sleep(50);
 	const deadline = Date.now() + EXPORT_WAIT_MS;
-	while (cx.filmExport.isRunning && quality != null && Date.now() < deadline) await sleep(250);
+	while (cx.filmExport.isRunning && Date.now() < deadline) await sleep(250);
 	const job = cx.filmExport.$job.get();
 	if (job.phase === 'failed') return fail(cx, job.error ?? 'The export failed');
-	return text(cx, {
+	return text(cx, { ...exportStatus(cx), ...(cx.filmExport.isRunning ? { note: `Still exporting. ${EXPORT_STATUS} says how far it is, small and at once.` } : {}) });
+}
+
+/**
+ * How the film export is going, the person's or an agent's: the frames done of all, the time gone and left, and the
+ * estimate it started with. The time left comes from the render's own pace once its first frames are done
+ */
+export function exportStatus(cx: StudioCx): Record<string, unknown> {
+	const job = cx.filmExport.$job.get();
+	const running = cx.filmExport.isRunning;
+	const elapsed = job.startedAt == null ? null : ((job.finishedAt ?? Date.now()) - job.startedAt) / 1000;
+	const left = running && elapsed != null ? exportTimeLeft({ frame: job.frame, frames: job.frames, msPerFrame: job.msPerFrame, estimateSeconds: job.estimateSeconds, elapsedSeconds: elapsed }) : null;
+	const estimate = job.estimateSeconds != null ? { seconds: Math.round(job.estimateSeconds), words: formatEstimate(job.estimateSeconds), from: estimateWords(job.estimateBasis) } : null;
+	return {
+		running,
 		phase: job.phase,
-		...(job.frames != null ? { frame: job.frame, frames: job.frames } : {}),
-		...(job.progress != null ? { progress: Math.round(job.progress * 100) / 100 } : {}),
-		...(job.result != null ? { result: job.result } : {}),
-		...(cx.filmExport.isRunning ? { note: `Still exporting. Run ${EXPORT_FILM} with no quality to check again.` } : {})
-	});
+		...(job.preset != null ? { quality: job.preset } : {}),
+		...(job.range != null ? { from: job.range.from, to: job.range.to } : {}),
+		...(job.frames != null ? { frame: job.frame ?? 0, frames: job.frames } : {}),
+		...(elapsed != null ? { elapsedSeconds: Math.round(elapsed) } : {}),
+		...(left != null ? { leftSeconds: Math.round(left.seconds), left: formatEstimate(left.seconds), leftFrom: left.basis === 'pace' ? "this render's pace" : 'the estimate' } : {}),
+		...(job.preset != null ? { estimate } : {}),
+		...(job.result != null ? { result: { path: job.result.path, duration: job.result.duration, width: job.result.width, height: job.result.height, renderSeconds: job.result.renderSeconds } } : {}),
+		...(job.error != null ? { error: job.error } : {})
+	};
+}
+
+/** Where an estimate comes from, in words */
+function estimateWords(basis: TExportEstimate['basis']): string {
+	switch (basis) {
+		case 'scene':
+			return "the last film of this quality on this Mac, scaled by this scene's background frames";
+		case 'measured':
+			return 'the last film of this quality on this Mac';
+		case 'preview':
+			return "the playhead's Blender frame scaled to the film, rough";
+		case 'typical':
+			return 'typical Draft speed';
+		case 'none':
+			return 'nothing yet: no film of this quality has rendered on this Mac';
+	}
 }
 
 /** A command's own reading of its arguments, whose failure names what the command needs rather than the parser's report */
@@ -1057,6 +1123,10 @@ function fail(cx: StudioCx, message: string): TToolReply {
 
 function noProject(cx: StudioCx): TToolReply {
 	return fail(cx, NO_PROJECT);
+}
+
+function round2(value: number): number {
+	return Math.round(value * 100) / 100;
 }
 
 function sleep(ms: number): Promise<void> {

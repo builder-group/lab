@@ -11,7 +11,8 @@ describe('FilmExportCx class', () => {
 		const studio = {
 			project: createProject({ title: 'Film' }),
 			$path: createState<string | null>('/tmp/Film.marble'),
-			film: { prepareRender: () => new Promise<boolean>((resolve) => prepared.push(resolve)), $error: createState<string | null>(null) }
+			simulation: { $result: createState(null) },
+			film: { prepareRender: () => new Promise<boolean>((resolve) => prepared.push(resolve)), $error: createState<string | null>(null), $preview: createState(null), live: { $pace: createState(null) } }
 		} as unknown as StudioCx;
 		const exporter = new FilmExportCx(studio);
 		const first = exporter.start();
@@ -29,5 +30,24 @@ describe('FilmExportCx class', () => {
 		prepared[1]?.(true);
 		await second;
 		expect(exporter.$job.get().phase).toBe('canceled');
+	});
+
+	it('should offer the Repeat Range that is on, named so it never replaces the film', () => {
+		const project = createProject({ title: 'Song' });
+		const repeat = createState({ projectId: project.id, isOn: true, start: 4, end: 8 });
+		const studio = {
+			project,
+			$path: createState<string | null>('/tmp/Song.marble'),
+			$repeatRange: repeat,
+			simulation: { $result: createState({ duration: 20 }) }
+		} as unknown as StudioCx;
+		const exporter = new FilmExportCx(studio);
+		exporter.openSheet();
+		expect(exporter.$settings.get()).toMatchObject({ range: { from: 4, to: 8 }, fileName: 'Song 4-8s.mp4' });
+		exporter.chooseRange(null);
+		expect(exporter.$settings.get()).toMatchObject({ range: null, fileName: 'Song.mp4' });
+		repeat.set({ projectId: project.id, isOn: false, start: 4, end: 8 });
+		exporter.openSheet();
+		expect(exporter.$settings.get().range).toBeNull();
 	});
 });

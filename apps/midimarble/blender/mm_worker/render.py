@@ -12,7 +12,8 @@ sequencer instead.
 The live worker notices jobs that exit without an answer and reports them as failed.
 
 Frames are rendered by time, not by frame number: output frame i shows time i / preset fps, so 30 and 60 fps
-presets work regardless of the frame rate the keyframes were written at.
+presets work regardless of the frame rate the keyframes were written at. `from` and `to` render a stretch of the film,
+the frames the whole film shows there, with screen titles timed from its first frame; the app cuts the soundtrack to it.
 
 The draft preset renders the same scene with Workbench instead of the requested engine: solid colors from each
 material's viewport color under flat lighting, through the scene's view transform and look so it matches what Fast
@@ -26,6 +27,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -106,9 +108,10 @@ def start_render_film(worker, args):
     job_dir.mkdir(parents=True)
     width, height = preset_size(scene, preset['short'])
     scene_fps = scene.render.fps / scene.render.fps_base
-    start_time = scene.frame_start / scene_fps
+    film_start = scene.frame_start / scene_fps
     duration = (scene.frame_end - scene.frame_start) / scene_fps
-    frame_count = max(1, int(round(duration * preset['fps'])))
+    first, frame_count = film_range(args, film_start, duration, preset['fps'])
+    start_time = film_start + first / preset['fps']
     samples = args.get('samples')
     screen_titles = burned_screen_titles(worker.project_dir, start_time) if find_ffmpeg() is not None else []
     job = {
@@ -147,6 +150,53 @@ def start_render_film(worker, args):
     worker.jobs[job_id] = process
     return {'jobId': job_id, 'pid': process.pid, 'frames': frame_count, 'fps': preset['fps'], 'width': width,
             'height': height, 'engine': engine, 'jobDir': str(job_dir)}
+
+
+def film_range(args, film_start, duration, fps):
+    """(first frame, frame count) of the film to render: all of it, or the stretch from `from` to `to`, in the
+    scene's seconds, kept inside the film. A range renders the same frames the whole film shows there."""
+    total = max(1, int(round(duration * fps)))
+    start, end = args.get('from'), args.get('to')
+    if start is None and end is None:
+        return 0, total
+    if not all(value is None or isinstance(value, (int, float)) for value in (start, end)):
+        raise WorkerError('INVALID_ARGS', 'from and to are seconds')
+    first = 0 if start is None else min(total, max(0, int(round((start - film_start) * fps))))
+    last = total if end is None else min(total, max(0, int(round((end - film_start) * fps))))
+    if last <= first:
+        raise WorkerError('INVALID_ARGS', 'to must come after from, inside the film')
+    return first, last - first
+
+
+def encode_clip(worker, args):
+    """`encode_clip {frames, fps, outputPath}`: preview frames of an agent's clip as a silent MP4 the person can watch,
+    with FFmpeg. Without FFmpeg `path` is None: the clip's contact sheet stands alone, as setting up Blender's own
+    encoder isn't worth it for a few small frames."""
+    frames = [resolve_package_path(worker.project_dir, frame) for frame in args.get('frames') or []]
+    fps = args.get('fps')
+    if not frames or not all(frame.is_file() for frame in frames):
+        raise WorkerError('INVALID_ARGS', 'encode_clip needs frames that exist in the package')
+    if not isinstance(fps, (int, float)) or not 0 < fps <= 60:
+        raise WorkerError('INVALID_ARGS', 'encode_clip needs fps from 0 to 60')
+    output = resolve_package_path(worker.project_dir, args.get('outputPath'))
+    if output.suffix.lower() != '.mp4':
+        raise WorkerError('INVALID_ARGS', 'outputPath must end in .mp4')
+    ffmpeg = find_ffmpeg()
+    if ffmpeg is None:
+        return {'path': None}
+    extension = frames[0].suffix.lower()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='mm-clip-') as folder:
+        for index, frame in enumerate(frames):
+            os.symlink(frame, Path(folder) / ('%05d%s' % (index, extension)))
+        command = [ffmpeg, '-y', '-loglevel', 'error', '-framerate', '%g' % fps,
+                   '-i', str(Path(folder) / ('%05d' + extension)), '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+                   '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+                   '-movflags', '+faststart', str(output)]
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    if completed.returncode != 0:
+        raise WorkerError('FAILED', 'FFmpeg failed: ' + completed.stderr[-500:])
+    return {'path': str(output)}
 
 
 def cancel(worker, args):

@@ -8,7 +8,7 @@ import type { TRenderPreset } from '@/modules/scene';
 import { FILM_LOUDNESS, FILM_PEAK, formatLoudness, mutedSoundtrackNote } from '@/modules/music';
 import type { StudioCx } from '@/modules/studio';
 import { formatClock } from '@/modules/project';
-import { estimateExport, filmSize, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption, renderPresets, type TExportEstimate } from '@/modules/scene';
+import { exportTimeLeft, filmSize, formatEstimate, formatFilmRange, getRenderPreset, renderPresetOption, renderPresets, type TExportEstimate } from '@/modules/scene';
 import { ExportPreflight } from './ExportPreflight';
 import type { TExportJob } from './FilmExportCx';
 
@@ -65,8 +65,11 @@ interface TExportSheetProps {
 const ExportSettings: React.FC<{ cx: StudioCx }> = (props) => {
 	const { cx } = props;
 	const settings = useFeatureState(cx.filmExport.$settings);
-	const measured = useFeatureState(cx.filmExport.$measured);
-	const preview = useFeatureState(cx.film.$preview);
+	// What the estimate and the range read
+	useFeatureState(cx.filmExport.$measured);
+	useFeatureState(cx.film.$preview);
+	useFeatureState(cx.film.live.$pace);
+	useFeatureState(cx.$repeatRange);
 	const result = useFeatureState(cx.simulation.$result);
 	const project = useFeatureState(cx.$history)?.present;
 	const preflight = useFeatureState(cx.simulation.$problems);
@@ -77,10 +80,15 @@ const ExportSettings: React.FC<{ cx: StudioCx }> = (props) => {
 	// Issues never block an export; the default button only says that it goes ahead despite them
 	const exportLabel = preflight.warnings > 0 ? 'Export Anyway' : 'Export';
 
-	const duration = result?.duration ?? project.length;
+	const range = settings.range;
+	const duration = range != null ? range.to - range.from : (result?.duration ?? project.length);
 	const preset = getRenderPreset(settings.preset);
 	const size = filmSize(project.format, settings.preset);
-	const estimate = estimateExport({ duration, frame: project.format, preset: settings.preset, measured: measured[preset.engine], preview });
+	const estimate = cx.filmExport.estimate(settings);
+	// A Repeat Range that's on can be exported alone, like Logic's bounce of the cycle range; an agent's range shows too
+	const repeat = cx.filmExport.repeatRange();
+	const offered = range ?? repeat;
+	const isRepeat = repeat != null && offered != null && offered.from === repeat.from && offered.to === repeat.to;
 
 	return (
 		<>
@@ -107,6 +115,20 @@ const ExportSettings: React.FC<{ cx: StudioCx }> = (props) => {
 						cx.execute([{ type: 'updateFilm', film: { quality: value as TRenderPreset } }]);
 					}}
 				/>
+				{offered != null ? (
+					<>
+						<label htmlFor="export-range">Range</label>
+						<Select
+							id="export-range"
+							value={range != null ? 'range' : 'film'}
+							options={[
+								{ value: 'film', label: 'Entire Film' },
+								{ value: 'range', label: isRepeat ? `Repeat Range · ${formatFilmRange(offered)}` : formatFilmRange(offered) }
+							]}
+							onChange={(value) => cx.filmExport.chooseRange(value === 'range' ? offered : null)}
+						/>
+					</>
+				) : null}
 				<label htmlFor="export-name">Save As</label>
 				<div className="flex gap-1.5">
 					<input
@@ -134,8 +156,8 @@ const ExportSettings: React.FC<{ cx: StudioCx }> = (props) => {
 					</div>
 					<div className="mm-tabular">{formatLoudness({ lufs: FILM_LOUDNESS, truePeak: FILM_PEAK })}</div>
 					<div className="flex items-baseline justify-between gap-3">
-						<span className="font-medium">{estimate.seconds != null ? formatEstimate(estimate.seconds) : 'Time unknown'}</span>
-						{estimate.basis !== 'none' ? <span className="text-[11px] text-[var(--text-secondary)]">{basisLabel(estimate.basis, settings.preset)}</span> : null}
+						<span className="font-medium">{estimate?.seconds != null ? formatEstimate(estimate.seconds) : 'Time unknown'}</span>
+						{estimate != null && estimate.basis !== 'none' ? <span className="text-[11px] text-[var(--text-secondary)]">{basisLabel(estimate.basis, settings.preset)}</span> : null}
 					</div>
 				</div>
 			</div>
@@ -173,7 +195,7 @@ const ExportProgress: React.FC<{ cx: StudioCx; job: TExportJob }> = (props) => {
 	const { cx, job } = props;
 	const now = useNow(job.startedAt != null);
 	const elapsed = job.startedAt == null ? 0 : (now - job.startedAt) / 1000;
-	const remaining = job.frames == null ? null : remainingExportSeconds({ frame: job.frame, frames: job.frames, msPerFrame: job.msPerFrame });
+	const left = exportTimeLeft({ frame: job.frame, frames: job.frames, msPerFrame: job.msPerFrame, estimateSeconds: job.estimateSeconds, elapsedSeconds: elapsed });
 
 	return (
 		<>
@@ -181,7 +203,7 @@ const ExportProgress: React.FC<{ cx: StudioCx; job: TExportJob }> = (props) => {
 			<progress className="mm-progress" max={1} value={job.phase === 'preparing' ? undefined : job.progress} aria-label="Export progress" />
 			<div className="mm-tabular flex justify-between text-[11px] text-[var(--text-secondary)]">
 				<span>Elapsed {formatClock(elapsed)}</span>
-				<span>{remaining != null ? `About ${formatClock(remaining)} remaining` : job.phase === 'encoding' ? 'Finishing…' : 'Estimating…'}</span>
+				<span>{job.phase === 'encoding' ? 'Finishing…' : left != null ? `About ${formatClock(left.seconds)} remaining` : 'Estimating…'}</span>
 			</div>
 			<div className="flex justify-end gap-2">
 				<button className="mm-button" data-size="dialog" onClick={() => cx.filmExport.cancel()} type="button">
@@ -285,6 +307,7 @@ export function exportStatusLabel(job: TExportJob): string {
 }
 
 function basisLabel(basis: TExportEstimate['basis'], preset: TRenderPreset): string {
+	if (basis === 'scene') return `From your last ${getRenderPreset(preset).label} and this scene's background render`;
 	if (basis === 'measured') return `From your last ${getRenderPreset(preset).label} export`;
 	if (basis === 'typical') return 'Typical Draft speed';
 	return 'From the playhead preview';

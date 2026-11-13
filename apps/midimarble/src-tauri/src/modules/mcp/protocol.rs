@@ -216,10 +216,10 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "run_command",
-            "Runs a studio command by id, or `project.execute` with `args.commands`. Each edit is one named Undo step. Answers with the new hit summary and errors in plain words. Songs, playback, references and export are commands too: `file.importMidi` { path } adds a MIDI file or a recording as a Song, making a project when none is open; `play.range` { from, to } plays for the person; `agent.setReferences` { paths, text } stores the film's look references; `file.export` { quality: draft or final, path? } starts the film and answers with its progress, and with no quality says how it is going.",
+            "Runs a studio command by id, or `project.execute` with `args.commands`. Each edit is one named Undo step. Answers with the new hit summary and errors in plain words. Songs, playback, references and export are commands too: `file.importMidi` { path } adds a MIDI file or a recording as a Song, making a project when none is open; `play.range` { from, to } plays for the person; `agent.setReferences` { paths, text } stores the film's look references; `file.export` { quality: draft or final, from?, to?, path? } starts the film, or a stretch of it, and answers with its estimate; `export.status` says how far it is.",
             json!({
                 "id": { "type": "string" },
-                "args": { "type": "object", "description": "`select` (layer keys) for any command; `path` for file.importMidi and for commands that open a panel for a person; `commands` and `label` for project.execute; `from` and `to` in seconds for play.range; `paths` and `text` for agent.setReferences; `quality` and `path` for file.export; `value` for marble.speed; `wait: false`, `from` (a hit ID: Rebuild From Here) and `gapPiece` (`rail`, `switchback` or `chain`, tried first across a long gap) for build.track. list_commands says what each command needs" }
+                "args": { "type": "object", "description": "`select` (layer keys) for any command; `path` for file.importMidi and for commands that open a panel for a person; `commands` and `label` for project.execute; `from` and `to` in seconds for play.range; `paths` and `text` for agent.setReferences; `quality`, `from`, `to` and `path` for file.export; `value` for marble.speed; `wait: false`, `from` (a hit ID: Rebuild From Here) and `gapPiece` (`rail`, `switchback` or `chain`, tried first across a long gap) for build.track. list_commands says what each command needs" }
             }),
             &["id"],
         ),
@@ -231,6 +231,16 @@ pub fn tool_definitions() -> Vec<Value> {
                 "quality": { "type": "string", "enum": ["draft", "blender"] }
             }),
             &["time"],
+        ),
+        tool(
+            "preview_clip",
+            "A stretch of the film as one image: a contact sheet of Film's background frames, Blender's look small, each with its time, at most 30. With FFmpeg it also writes a silent MP4 of them into the agent folder for the person to watch. Frames already rendered come at once; a few seconds of new ones take seconds.",
+            json!({
+                "from": { "type": "number", "description": "Seconds" },
+                "to": { "type": "number", "description": "Seconds" },
+                "fps": { "type": "number", "description": "Frames per second, up to 30. Left out, as many as fit 30 frames" }
+            }),
+            &["from", "to"],
         ),
         tool(
             "add_asset",
@@ -323,6 +333,7 @@ mod tests {
                 "list_commands",
                 "run_command",
                 "preview_frame",
+                "preview_clip",
                 "add_asset"
             ]
         );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatClock } from '@/modules/project';
-import { estimateExport, filmFileName, filmFrameCount, filmSize, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption } from '@/modules/scene';
+import { estimateExport, exportTimeLeft, filmFileName, filmFrameCount, filmSize, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption } from '@/modules/scene';
 import { resolveFilmOutput } from './FilmExportCx';
 
 const portrait = { width: 9, height: 16 };
@@ -48,6 +48,18 @@ describe('estimateExport function', () => {
 		expect(estimate).toMatchObject({ basis: 'none', seconds: null });
 	});
 
+	it("should scale the last render by this scene's background frames against that render's", () => {
+		const measured = { preset: 'final' as const, engine: 'eevee' as const, msPerFrame: 3000, pixels: 1080 * 1920, background: { frameMs: 300, width: 360, height: 640 } };
+		// The same scene: the last render's time per frame
+		expect(estimateExport({ duration: 10, frame: portrait, preset: 'final', measured, background: { frameMs: 300, width: 360, height: 640 } })).toMatchObject({ basis: 'scene', msPerFrame: 3000 });
+		// Fog made the background frames 2.5 times slower: the film takes 2.5 times as long
+		const foggy = estimateExport({ duration: 10, frame: portrait, preset: 'final', measured, background: { frameMs: 750, width: 360, height: 640 } });
+		expect(foggy.msPerFrame).toBeCloseTo(7500);
+		expect(foggy.seconds).toBeCloseTo(301 * 7.5 * 1.05);
+		// Without background frames, the last render alone
+		expect(estimateExport({ duration: 10, frame: portrait, preset: 'final', measured })).toMatchObject({ basis: 'measured', msPerFrame: 3000 });
+	});
+
 	it('should estimate the draft preset from Workbench times, not the Eevee preview', () => {
 		const preview = { renderMs: 450, width: 540, height: 960 };
 		const typical = estimateExport({ duration: 10, frame: portrait, preset: 'draft', preview });
@@ -77,6 +89,16 @@ describe('export progress formatting', () => {
 	it('should estimate the remaining time from the frames left', () => {
 		expect(remainingExportSeconds({ frame: 100, frames: 300, msPerFrame: 500 })).toBeCloseTo(105);
 		expect(remainingExportSeconds({ frame: null, frames: 300, msPerFrame: null })).toBeNull();
+	});
+
+	it("should tell the time left from the estimate until the render's own pace is steady", () => {
+		const job = { frames: 300, msPerFrame: 9000, estimateSeconds: 900, elapsedSeconds: 60 };
+		expect(exportTimeLeft({ ...job, frame: null })).toEqual({ seconds: 840, basis: 'estimate' });
+		// The first frames load the scene and compile shaders, so they don't count yet
+		expect(exportTimeLeft({ ...job, frame: 2 })).toEqual({ seconds: 840, basis: 'estimate' });
+		expect(exportTimeLeft({ ...job, frame: 100, msPerFrame: 3000 })).toEqual({ seconds: 630, basis: 'pace' });
+		expect(exportTimeLeft({ ...job, frame: 1, estimateSeconds: null })).toBeNull();
+		expect(exportTimeLeft({ ...job, frame: null, elapsedSeconds: 2000 })?.seconds).toBe(0);
 	});
 
 	it('should format rough estimates and clock durations', () => {

@@ -59,6 +59,15 @@ export interface TMeasuredRender {
 	msPerFrame: number;
 	/** Pixels per frame of that render */
 	pixels: number;
+	/** Film's background frames of the scene that render exported, as they were then, which `estimateExport` scales by */
+	background?: TBackgroundPace | null;
+}
+
+/** How long Film's background render took a frame of a scene lately, and its frames' size: the scene's own cost */
+export interface TBackgroundPace {
+	frameMs: number;
+	width: number;
+	height: number;
 }
 
 export interface TExportEstimate {
@@ -66,10 +75,11 @@ export interface TExportEstimate {
 	msPerFrame: number | null;
 	seconds: number | null;
 	/**
-	 * `measured` from an earlier film render with this engine, `preview` scaled from the playhead preview,
-	 * `typical` from Workbench times measured on the reference fixtures
+	 * `scene` from this scene's background frames against the last render's, `measured` from an earlier film render
+	 * with this engine, `preview` scaled from the playhead preview, `typical` from Workbench times measured on the
+	 * reference fixtures
 	 */
-	basis: 'measured' | 'preview' | 'typical' | 'none';
+	basis: 'scene' | 'measured' | 'preview' | 'typical' | 'none';
 }
 
 // Encoding and muxing after the last frame, relative to the render time
@@ -79,9 +89,12 @@ const WORKBENCH_TYPICAL_MS = 70;
 const WORKBENCH_TYPICAL_PIXELS = 720 * 1280;
 
 /**
- * Estimated export time: frame count times the per-frame time. A film render measured with the same engine
- * is scaled by pixel count; otherwise the last Eevee playhead preview is scaled to the film size. Workbench
- * (the draft preset) is not comparable with the Eevee preview and falls back to its typical time.
+ * Estimated export time: frame count times the per-frame time. The last film render of this quality on this Mac
+ * grounds it, as the same Blender on the same machine made it; what the scene costs since is read from Film's
+ * background frames, which render the same look small: a scene whose background frames take twice as long as the
+ * ones of the last render's scene takes about twice as long to export, as fog or many Decor items do. Without
+ * background frames the last render scales by pixel count alone; without a render the playhead's Eevee preview
+ * scales to the film size. Workbench is not comparable with Eevee frames and falls back to its typical time.
  */
 export function estimateExport(options: {
 	duration: number;
@@ -89,15 +102,22 @@ export function estimateExport(options: {
 	preset: TRenderPreset;
 	measured?: TMeasuredRender | null;
 	preview?: { renderMs: number; width: number; height: number } | null;
+	background?: TBackgroundPace | null;
 }): TExportEstimate {
-	const { preset, measured, preview } = options;
+	const { preset, measured, preview, background } = options;
 	const { engine, fps } = getRenderPreset(preset);
 	const frames = filmFrameCount(options.duration, fps);
 	const size = filmSize(options.frame, preset);
 	const pixels = size.width * size.height;
 	let msPerFrame: number | null = null;
 	let basis: TExportEstimate['basis'] = 'none';
-	if (measured != null && measured.engine === engine && measured.pixels > 0) {
+	const then = measured?.background;
+	if (measured != null && measured.engine === engine && engine !== 'workbench' && measured.pixels > 0 && then != null && isPace(then) && background != null && isPace(background)) {
+		// Per pixel, a film frame costs what it did against a background frame at the last render
+		const ratio = measured.msPerFrame / measured.pixels / (then.frameMs / (then.width * then.height));
+		msPerFrame = ratio * (background.frameMs / (background.width * background.height)) * pixels;
+		basis = 'scene';
+	} else if (measured != null && measured.engine === engine && measured.pixels > 0) {
 		msPerFrame = measured.msPerFrame * (pixels / measured.pixels);
 		basis = 'measured';
 	} else if (engine === 'workbench') {
@@ -109,6 +129,26 @@ export function estimateExport(options: {
 	}
 	const seconds = msPerFrame == null ? null : ((frames * msPerFrame) / 1000) * (1 + ENCODE_OVERHEAD);
 	return { frames, msPerFrame, seconds, basis };
+}
+
+function isPace(pace: TBackgroundPace): boolean {
+	return pace.frameMs > 0 && pace.width * pace.height > 0;
+}
+
+/** Frames done before a render's own pace counts: its first frames load the scene and compile shaders */
+export const STEADY_FRAMES = 3;
+
+/**
+ * Seconds left of a running render: from its own pace once `STEADY_FRAMES` are done, else what the estimate before it
+ * started has left after the time gone, or null without either
+ */
+export function exportTimeLeft(job: { frame: number | null; frames: number | null; msPerFrame: number | null; estimateSeconds: number | null; elapsedSeconds: number }): { seconds: number; basis: 'pace' | 'estimate' } | null {
+	if (job.frames != null && job.frame != null && job.frame >= STEADY_FRAMES) {
+		const seconds = remainingExportSeconds({ frame: job.frame, frames: job.frames, msPerFrame: job.msPerFrame });
+		if (seconds != null) return { seconds, basis: 'pace' };
+	}
+	if (job.estimateSeconds == null) return null;
+	return { seconds: Math.max(0, job.estimateSeconds - job.elapsedSeconds), basis: 'estimate' };
 }
 
 /** Remaining seconds of a running render from its rate so far, or null before the first frame */

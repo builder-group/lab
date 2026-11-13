@@ -2,12 +2,13 @@ import { createState } from 'feature-state';
 import type { StudioCx } from '@/modules/studio';
 import { host } from '@/environment';
 import { blender, renderFilm, type TExportedFilm } from '@/modules/blender';
-import type { TFilmEngine, TRenderPreset } from '@/modules/scene';
 import { soundtrackProject } from '@/modules/music';
-import { filmFileName, type TMeasuredRender } from '@/modules/scene';
+import { estimateExport, filmFileName, rangeFileName, type TExportEstimate, type TFilmRange, type TMeasuredRender, type TRenderPreset } from '@/modules/scene';
 
-const MEASURED_KEY = 'midimarble-v4:measured-render';
+const MEASURED_KEY = 'midimarble-v4:measured-export';
 const RENDERS_FOLDER = 'renders';
+/** A render this short says little about a frame's time: its first frames load the scene and compile shaders */
+const MEASURE_MIN_FRAMES = 90;
 
 /**
  * Film export: the settings of the export sheet and the render job it starts. The job keeps running when the
@@ -15,10 +16,10 @@ const RENDERS_FOLDER = 'renders';
  */
 export class FilmExportCx {
 	readonly $isSheetOpen = createState(false);
-	readonly $settings = createState<TExportSettings>({ preset: 'final', fileName: 'Film.mp4', chosenPath: null });
+	readonly $settings = createState<TExportSettings>({ preset: 'final', fileName: 'Film.mp4', chosenPath: null, range: null });
 	readonly $job = createState<TExportJob>(IDLE_JOB);
-	/** Per-frame times of earlier film renders by engine, for the estimate */
-	readonly $measured = createState<Partial<Record<TFilmEngine, TMeasuredRender>>>(readMeasured());
+	/** Per-frame times of the last film render of each quality on this Mac, for the estimate */
+	readonly $measured = createState<Partial<Record<TRenderPreset, TMeasuredRender>>>(readMeasured());
 
 	private abort: AbortController | null = null;
 
@@ -37,13 +38,49 @@ export class FilmExportCx {
 		const project = this.studio.project;
 		if (project == null) return;
 		if (!this.isRunning && this.$job.get().phase !== 'done') {
+			// Like Logic's bounce of the cycle range, a Repeat Range that's on is what the sheet offers first
+			const range = this.repeatRange();
 			this.$settings.set((settings) => ({
 				...settings,
 				preset: chosenQuality(project.id) ?? 'draft',
-				fileName: settings.chosenPath == null ? filmFileName(project.title) : settings.fileName
+				range,
+				fileName: settings.chosenPath == null ? rangeFileName(filmFileName(project.title), range) : settings.fileName
 			}));
 		}
 		this.$isSheetOpen.set(true);
+	}
+
+	/** The whole film or a stretch of it; a name the person didn't choose follows, so a stretch never replaces the film */
+	chooseRange(range: TFilmRange | null): void {
+		this.$settings.set((settings) => ({ ...settings, range, fileName: settings.chosenPath == null ? rangeFileName(settings.fileName, range) : settings.fileName }));
+	}
+
+	/** The Repeat Range while it's on, inside the film: the stretch the sheet can export */
+	repeatRange(): TFilmRange | null {
+		const repeat = this.studio.$repeatRange.get();
+		const end = this.filmDuration();
+		if (repeat == null || !repeat.isOn || repeat.projectId !== this.studio.project?.id || repeat.start >= end) return null;
+		return { from: repeat.start, to: Math.min(repeat.end, end) };
+	}
+
+	/** How long the film runs, as the export renders it */
+	filmDuration(): number {
+		return this.studio.simulation.$result.get()?.duration ?? this.studio.project?.length ?? 0;
+	}
+
+	/** How long the export takes with these settings, before it starts: what the sheet shows and an agent's reply says */
+	estimate(settings: TExportSettings = this.$settings.get()): TExportEstimate | null {
+		const project = this.studio.project;
+		if (project == null) return null;
+		const preset = settings.preset;
+		return estimateExport({
+			duration: settings.range != null ? settings.range.to - settings.range.from : this.filmDuration(),
+			frame: project.format,
+			preset,
+			measured: this.$measured.get()[preset],
+			preview: this.studio.film.$preview.get(),
+			background: this.studio.film.live.$pace.get()
+		});
 	}
 
 	/** Another project opened: a path chosen for the last one never receives this one's film */
@@ -91,7 +128,10 @@ export class FilmExportCx {
 		const abort = new AbortController();
 		this.abort = abort;
 		const startedAt = Date.now();
-		this.$job.set({ ...IDLE_JOB, phase: 'preparing', step: 'Preparing the film…', startedAt, outsidePackage: output.outsidePackage });
+		const estimate = this.estimate(settings);
+		// The scene's own pace as this film starts, which its measured time is set against next time
+		const background = this.studio.film.live.$pace.get();
+		this.$job.set({ ...IDLE_JOB, phase: 'preparing', step: 'Preparing the film…', startedAt, outsidePackage: output.outsidePackage, preset: settings.preset, range: settings.range, estimateSeconds: estimate?.seconds ?? null, estimateBasis: estimate?.basis ?? 'none' });
 
 		const isPrepared = await this.studio.film.prepareRender();
 		// Canceled while preparing: Cancel already said so, and the job may be another export's by now
@@ -105,6 +145,7 @@ export class FilmExportCx {
 			resolveSourceUrl: this.studio.resolveSourceUrl,
 			soundtrack: soundtrackProject(project, this.studio.$mix.get()),
 			preset: settings.preset,
+			range: settings.range,
 			outputPath: output.relativePath,
 			// The worker writes inside the package; a location outside it receives a copy when the film is done
 			destinationPath: output.outsidePackage ? (settings.chosenPath ?? undefined) : undefined,
@@ -131,7 +172,7 @@ export class FilmExportCx {
 			return;
 		}
 		if (import.meta.env.DEV) console.debug('[export] done', result);
-		this.remember(settings.preset, result);
+		this.remember(settings.preset, result, background);
 		this.$job.set({ ...this.$job.get(), phase: 'done', progress: 1, result, finishedAt: Date.now() });
 	}
 
@@ -145,9 +186,9 @@ export class FilmExportCx {
 		this.$job.set({ ...this.$job.get(), phase: 'failed', error: message });
 	}
 
-	private remember(preset: TRenderPreset, result: TExportedFilm): void {
-		if (!(result.msPerFrame > 0)) return;
-		const measured = { ...this.$measured.get(), [result.engine]: { preset, engine: result.engine, msPerFrame: result.msPerFrame, pixels: result.width * result.height } };
+	private remember(preset: TRenderPreset, result: TExportedFilm, background: TMeasuredRender['background']): void {
+		if (!(result.msPerFrame > 0) || result.frames < MEASURE_MIN_FRAMES) return;
+		const measured = { ...this.$measured.get(), [preset]: { preset, engine: result.engine, msPerFrame: result.msPerFrame, pixels: result.width * result.height, background } };
 		this.$measured.set(measured);
 		try {
 			localStorage.setItem(MEASURED_KEY, JSON.stringify(measured));
@@ -164,6 +205,8 @@ export interface TExportSettings {
 	fileName: string;
 	/** Absolute path from the save panel, if one was chosen */
 	chosenPath: string | null;
+	/** The stretch of the film to export; null for the whole film */
+	range: TFilmRange | null;
 }
 
 export interface TExportJob {
@@ -181,6 +224,12 @@ export interface TExportJob {
 	error: string | null;
 	/** The save panel pointed outside the package; the film was written to the package's Renders folder */
 	outsidePackage: boolean;
+	preset: TRenderPreset | null;
+	/** The stretch exported; null for the whole film */
+	range: TFilmRange | null;
+	/** Seconds the export was estimated to take as it started, and from what */
+	estimateSeconds: number | null;
+	estimateBasis: TExportEstimate['basis'];
 }
 
 /** A first film should be quick to check, so the sheet opens on Draft until the person chooses for this project */
@@ -206,7 +255,11 @@ const IDLE_JOB: TExportJob = {
 	progress: 0,
 	result: null,
 	error: null,
-	outsidePackage: false
+	outsidePackage: false,
+	preset: null,
+	range: null,
+	estimateSeconds: null,
+	estimateBasis: 'none'
 };
 
 /**
@@ -221,10 +274,10 @@ export function resolveFilmOutput(packagePath: string, settings: Pick<TExportSet
 	return { relativePath: `${RENDERS_FOLDER}/${filmFileName(settings.fileName)}`, outsidePackage: settings.chosenPath != null };
 }
 
-function readMeasured(): Partial<Record<TFilmEngine, TMeasuredRender>> {
+function readMeasured(): Partial<Record<TRenderPreset, TMeasuredRender>> {
 	try {
 		const value: unknown = JSON.parse(localStorage.getItem(MEASURED_KEY) ?? '{}');
-		return value != null && typeof value === 'object' ? (value as Partial<Record<TFilmEngine, TMeasuredRender>>) : {};
+		return value != null && typeof value === 'object' ? (value as Partial<Record<TRenderPreset, TMeasuredRender>>) : {};
 	} catch {
 		return {};
 	}

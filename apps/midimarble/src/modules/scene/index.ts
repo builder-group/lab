@@ -7,6 +7,7 @@ export * from './decor-effects';
 export * from './decor';
 export * from './display-colors';
 export * from './export-estimate';
+export * from './film-range';
 export * from './label-colors';
 export * from './pack-data';
 export * from './packs';

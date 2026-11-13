@@ -2,16 +2,21 @@ import { convertFileSrc } from '@tauri-apps/api/core';
 import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { blender, type TPreviewFrameResult } from '@/modules/blender';
-import { buildSceneDescription, renderFps } from '@/modules/scene';
+import { buildSceneDescription, rangeFileName, renderFps, type TFilmRange } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import type { TCameraAngles } from '@/modules/camera';
 import type { TBlenderObject, TDecorSource } from '@/modules/scene';
-import { sceneSignature } from './live-preview';
+import { clipPlan, renderContactSheet } from './clip-sheet';
+import { framePath, sceneSignature } from './live-preview';
 import { LivePreviewCx } from './LivePreviewCx';
 
 const PREVIEW_DEBOUNCE_MS = 220;
 /** Enough pixels for the export sheet's small still on a Retina screen */
 const OPENING_FRAME_WIDTH = 216;
+/** How long an agent's clip waits for its frames: fog and many Decor items make each take seconds */
+const CLIP_WAIT_MS = 120_000;
+/** Where an agent's clips go, in the package */
+const CLIP_FOLDER = 'agent/clips';
 /** How often an unchanged scene asks Blender what the user added there */
 const INSPECT_EVERY_MS = 2000;
 
@@ -196,6 +201,39 @@ export class FilmCx {
 		});
 	}
 
+	/**
+	 * An agent's clip: Film's background frames from `from` to `to`, with the film's look, as a contact sheet with each
+	 * frame's time and, with FFmpeg, a silent MP4 the person can watch, both in the project's `agent/clips/`. Frames
+	 * already rendered come at once; the rest render first, ahead of the playhead's
+	 */
+	async renderClip(range: TFilmRange, fps?: number): Promise<TResult<TFilmClip, Error>> {
+		const packagePath = this.studio.$path.get();
+		if (packagePath == null) return Err(new Error('The project has no package yet, so no frames. Run file.save with args.path.'));
+		if (!(await this.prepareRender())) return Err(new Error(this.$error.get() ?? "Blender couldn't prepare the film. Wait for the track to update, then try again."));
+		const timeline = this.live.frameTimeline;
+		if (timeline == null) return Err(new Error("Blender hasn't shown this film yet. Try again in a moment."));
+		const plan = clipPlan(range, timeline, fps);
+		const [isFramesOk, framesErr, frames] = await this.live.renderFrames(plan.indices, CLIP_WAIT_MS);
+		if (!isFramesOk) return Err(framesErr);
+		const shown = plan.indices.flatMap((index, order) => (frames.rendered.has(index) ? [{ path: framePath(frames.folder, index), time: plan.times[order] ?? 0 }] : []));
+		if (shown.length === 0) return Err(new Error(`No frame rendered within ${CLIP_WAIT_MS / 1000} s. Each frame takes long in this scene; try a shorter range or a lower fps.`));
+		const name = `${CLIP_FOLDER}/${rangeFileName('Clip', range).replace(/\.mp4$/, '')}`;
+		const [isSheetOk, sheetErr, png] = await renderContactSheet(shown);
+		if (!isSheetOk) return Err(sheetErr);
+		const [isWrittenOk, writtenErr, sheetPath] = await blender.writePackageFile(packagePath, `${name}.png`, png);
+		if (!isWrittenOk) return Err(new Error(writtenErr.message));
+		const [isMovieOk, movieErr, movie] = await blender.encodeClip(packagePath, { frames: shown.map((frame) => frame.path), fps: plan.fps, outputPath: `${name}.mp4` });
+		return Ok({
+			sheetPath,
+			moviePath: isMovieOk ? movie.path : null,
+			...(isMovieOk ? {} : { movieError: movieErr.message }),
+			times: shown.map((frame) => frame.time),
+			missing: plan.indices.length - shown.length,
+			fps: plan.fps,
+			isLowered: plan.isLowered
+		});
+	}
+
 	/** Reads link states of app-owned objects from Blender */
 	async refreshLinks(): Promise<void> {
 		const packagePath = this.startedFor;
@@ -356,6 +394,21 @@ export interface TFilmPreview {
 	time: number;
 	revision: number;
 	renderMs: number;
+}
+
+export interface TFilmClip {
+	/** Absolute path of the contact sheet PNG */
+	sheetPath: string;
+	/** Absolute path of the silent MP4, null on a Mac without FFmpeg */
+	moviePath: string | null;
+	movieError?: string;
+	/** Seconds of each frame shown */
+	times: number[];
+	/** Frames that hadn't rendered when the wait ran out */
+	missing: number;
+	fps: number;
+	/** The fps asked was lowered so the frames fit one sheet */
+	isLowered: boolean;
 }
 
 export interface TOpeningFrameStill {

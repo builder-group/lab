@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { specta } from '@/environment/specta';
 import { SCENE_DESCRIPTION_PATH, type TSceneBuild } from '@/modules/scene';
-import type { TFilmEngine, TRenderPreset } from '@/modules/scene';
+import type { TFilmEngine, TFilmRange, TRenderPreset } from '@/modules/scene';
 
 /**
  * Host wrapper around the Blender worker of an open package. In the browser UI development surface every
@@ -144,10 +144,16 @@ export const blender = {
 				outputPath: options.outputPath,
 				audioPath: options.audioPath ?? null,
 				...(options.jobId != null ? { jobId: options.jobId } : {}),
-				...(options.samples != null ? { samples: options.samples } : {})
+				...(options.samples != null ? { samples: options.samples } : {}),
+				...(options.range != null ? { from: options.range.from, to: options.range.to } : {})
 			},
 			{ timeoutMs: 120_000 }
 		);
+	},
+
+	/** Package frames as a silent MP4 at `fps` with FFmpeg; `path` is null on a Mac without FFmpeg */
+	encodeClip(packagePath: string, options: { frames: string[]; fps: number; outputPath: string }): Promise<TResult<{ path: string | null }, BlenderError>> {
+		return this.request(packagePath, 'encode_clip', options, { timeoutMs: 60_000 });
 	},
 
 	/** Reads a job's progress and, once it finished, its result or error. A finished job is reported once. */
@@ -349,7 +355,10 @@ export interface TRenderFilmOptions {
 	jobId?: string;
 	/** Overrides the preset's samples per frame */
 	samples?: number;
+	/** A stretch of the film in seconds, rendered as the whole film shows it; the whole film without */
+	range?: TFilmRange | null;
 }
+
 
 export interface TRenderFilmStarted {
 	jobId: string;
