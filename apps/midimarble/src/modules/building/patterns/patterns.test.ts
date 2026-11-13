@@ -172,6 +172,19 @@ describe('runGroupChange function', () => {
 		expect(again.track.groups?.filter(isPatternGroup)[0]?.pattern.width).toBe(0.16);
 	});
 
+	// An agent's refit took in new notes and the platforms had to be dressed again
+	it('should keep every skin when a refit takes in a new note, and dress the new platform as most of them are', () => {
+		const project = smallProject([1, 1.4, 1.8, 2.2, 2.6]);
+		const made = apply(project, runGroupChange(project, change, { sim }).commands);
+		const bars = made.track.pieces.filter((piece) => made.track.groups[0]?.pieceIds.includes(piece.id));
+		const dressed = apply(made, bars.map((piece, index) => ({ type: 'addPiece' as const, piece: { ...piece, skin: { assetId: index === 0 ? 'platform:copper' : 'platform:gift' } } })));
+
+		const again = apply(dressed, runGroupChange(dressed, { ...change, to: 2.6 }, { sim }).commands);
+		const skins = again.track.pieces.filter((piece) => piece.type === 'platform').map((piece) => [piece.place.kind === 'plays' ? piece.place.hitId : '', piece.skin?.assetId]);
+
+		expect(skins).toEqual([['h1', 'platform:copper'], ['h2', 'platform:gift'], ['h3', 'platform:gift'], ['h4', 'platform:gift'], ['h5', 'platform:gift']]);
+	});
+
 	it('should open a track on a Long Rail before the first note, from a release at the start of the range', () => {
 		const project = smallProject([2, 2.4]);
 		const outcome = runGroupChange(project, { ...change, kind: 'longRail', from: 0.5, to: 1.95 }, { sim });
