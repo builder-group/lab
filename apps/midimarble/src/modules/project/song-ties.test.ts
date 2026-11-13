@@ -73,14 +73,25 @@ describe('moveSong command', () => {
 		expect(hitTimes(back, 'melody')).toEqual([1.2345]);
 	});
 
-	it('should refuse a start that would put a note or a release before 0 and name the song', () => {
+	it('should refuse a start that would put a note before 0, naming the song and the earliest start', () => {
 		const from = project([song('a')], [tied('x', 2)]);
 
-		expect(earliestSongStart(from, 'a')).toBe(0.5);
-		const [isOk, error] = applyProjectCommands(from, [{ type: 'moveSong', songId: 'a', start: 0.4 }]);
+		expect(earliestSongStart(from, 'a')).toBe(-1);
+		const [isOk, error] = applyProjectCommands(from, [{ type: 'moveSong', songId: 'a', start: -1.1 }]);
 		expect(isOk).toBe(false);
-		expect(error?.message).toContain('Song a');
+		expect(error?.message).toContain("Song a can't start before -1");
+		expect(error?.message).toContain('Start it at -1 or later');
 		expect(applyProjectCommands(from, [{ type: 'moveSong', songId: 'nope', start: 1 }])[0]).toBe(false);
+	});
+
+	// The agent moved the release first, then the song: the move takes it along, as a start trim does
+	it('should take the release of a marble that plays only this song along, before 0 if need be', () => {
+		const from = project([song('a')], [tied('x', 2)]);
+
+		const moved = apply(from, [{ type: 'moveSong', songId: 'a', start: 0.2 }]);
+
+		expect(hitTimes(moved, 'melody')).toEqual([1.2]);
+		expect(moved.marbles[0]?.start.time).toBe(-0.3);
 	});
 
 	it('should let a recording start before 0, like trimming a clip, as far as what goes with it allows', () => {
@@ -92,7 +103,7 @@ describe('moveSong command', () => {
 		expect(moved.songs[0]?.start).toBe(-3);
 
 		const withHit = project([song('a', { kind: 'audio', start: 0.75 })], [tied('t', 2)]);
-		expect(earliestSongStart(withHit, 'a')).toBeCloseTo(0.25, 6);
+		expect(earliestSongStart(withHit, 'a')).toBeCloseTo(-1.25, 6);
 	});
 
 	it('should not change a start through updateSong, which would leave the hits behind', () => {

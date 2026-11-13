@@ -243,18 +243,17 @@ export function songPlayingAt(project: Pick<TProject, 'songs'>, time: number): T
 }
 
 /**
- * The earliest a song can start: no note it plays before 0 and no release of a marble that goes with it before 0. A
- * recording may start before 0, which cuts what comes before 0 from the film like trimming a clip; on its own it has no
- * limit here. What a trim leaves outside the song sets no limit, and once its start is trimmed nor do the releases: a start
- * trim moves the song earlier, so a marble that plays only it may be released before 0, already falling as the film opens.
+ * The earliest a song can start: no note it plays before 0. A marble that plays only it goes along, released before 0 if
+ * need be, already falling as the film opens, as a start trim moves it. A recording may start before 0, which cuts what
+ * comes before 0 from the film like trimming a clip; on its own it has no limit here. What a trim leaves outside the song
+ * sets no limit.
  */
 export function earliestSongStart(project: Pick<TProject, 'songs' | 'marbles'>, songId: string): number {
 	const song = project.songs.find((item) => item.id === songId);
 	if (song == null) return 0;
 	const inside = (hit: THit): boolean => !isOutsideSong(song, hit.time);
 	const tied = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === songId && inside(hit)).map((hit) => hit.time));
-	const releases = song.trimStart != null ? [] : project.marbles.filter((marble) => playsOnlySong(marble, songId)).map((marble) => marble.start.time);
-	const room = Math.min(...tied, ...song.backing.filter(inside).map((hit) => hit.time), ...releases);
+	const room = Math.min(...tied, ...song.backing.filter(inside).map((hit) => hit.time));
 	if (Number.isFinite(room)) return song.start - room;
 	return (song.kind === 'audio' && song.path != null) || isTrimmed(song) ? Number.NEGATIVE_INFINITY : 0;
 }
@@ -291,13 +290,14 @@ export function tieLabel(songId: string | null): string {
 
 /**
  * A song at a new start, with its Backing and the hits tied to it. A marble that plays only this song starts that much
- * later too, so its whole run moves and stays on time. Hits that aren't tied stay put, so a marble with both changes its run.
+ * later too, so its whole run moves and stays on time, its release before 0 if need be (`earliestSongStart`). Hits that
+ * aren't tied stay put, so a marble with both changes its run.
  */
 function moveSong(project: TProject, songId: string, start: number): TResult<TProject, Error> {
 	const song = project.songs.find((item) => item.id === songId);
 	if (song == null) return Err(new Error(`Song ${songId} does not exist`));
 	const earliest = earliestSongStart(project, songId);
-	if (start < earliest - TIME_EPSILON) return Err(new Error(`Song ${songId} can't start before ${earliest}: its first note, or a marble that goes with it, would start before 0`));
+	if (start < earliest - TIME_EPSILON) return Err(new Error(`Song ${songId} can't start before ${earliest}: a note it plays would come before 0. Start it at ${earliest} or later, or trim its start to leave those notes out.`));
 	const delta = start - song.start;
 	// What the song plays stays at 0 or later; what a trim cut off its start may go before 0 (`earliestSongStart`)
 	const shifted = (hit: THit): THit => ({ ...hit, time: shiftedTime(hit.time, delta, !isOutsideSong(song, hit.time)) });
@@ -307,7 +307,7 @@ function moveSong(project: TProject, songId: string, start: number): TResult<TPr
 		marbles: project.marbles.map((marble) => {
 			if (!marble.hits.some((hit) => hit.songId === songId)) return marble;
 			const hits = sortHits(marble.hits.map((hit) => (hit.songId === songId ? shifted(hit) : hit)));
-			return playsOnlySong(marble, songId) ? { ...marble, hits, start: { ...marble.start, time: shiftedTime(marble.start.time, delta, song.trimStart == null) } } : { ...marble, hits };
+			return playsOnlySong(marble, songId) ? { ...marble, hits, start: { ...marble.start, time: shiftedTime(marble.start.time, delta, false) } } : { ...marble, hits };
 		})
 	});
 }
