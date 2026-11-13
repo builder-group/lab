@@ -1,10 +1,10 @@
-"""Wall text: native Blender text objects on the wall from `TSceneDescription.wallTexts`.
+"""Text: native Blender text objects from `TSceneDescription.wallTexts`, on the wall or on the screen.
 
-Each text is a FONT object in `MidiMarble · managed` tagged `mm_role = 'text'` and its title's `mm_id`. It is
-centered on its wall position, raised toward the camera by its extrusion and turned by its wall angle. The text is
-app-owned: re-applying updates it while it still holds what the app last wrote (`mm_written`). A text the user
-edited in Blender, or marked `mm_link = 'unlinked'`, is left alone; when its title is removed it moves to
-`MidiMarble · detached` instead of being deleted.
+Each Text is a FONT object tagged `mm_role = 'text'` and its Decor key as `mm_id`. On the wall it is in
+`MidiMarble · managed`, centered on its wall position, raised toward the camera by its extrusion and turned by its wall
+angle. The text is app-owned: re-applying updates it while it still holds what the app last wrote (`mm_written`). A
+text the user edited or moved in Blender, or marked `mm_link = 'unlinked'`, is left alone; when its Text is removed in
+the app, one on the wall moves to `MidiMarble · detached` and one on the screen stays there, instead of being deleted.
 
 Fonts: `font` names a loaded Blender font (the built-in one is `Bfont Regular`) or a font file, package-relative
 or absolute. Font files are packed so the scene keeps them.
@@ -13,10 +13,9 @@ Timing: optional `in` and `out` seconds show a title only inside its range. The 
 from 0 to 1 over `FADE` seconds after `in` and back to 0 over the `FADE` seconds before `out`; the title material
 mixes to transparent by it, and `hide_render` keeps the title out of renders and the ID pass while it is hidden.
 
-Styles: a Text has no `style` and sits on the wall as above. `caption` (near the top of the frame), `songName`
-(above the center) and `endCard` (centered) are screen titles: `attach_screen_texts` parents them to the film camera, after the camera
-exists, and drivers on its lens and distance keep them the same size and place in the frame while it moves. Their
-`size` is the letter height as a fraction of the frame height; they cast no shadow and have no extrusion.
+Place: a Text without a `style` is on the wall, as above. One with a style (`caption`, `songName`, `endCard`) is on the
+screen: it lives in the screen scene and the compositor lays it over the film (`screen.py`). Its `size` is the letter
+height as a share of the frame height, and it has no extrusion.
 """
 import hashlib
 import json
@@ -26,13 +25,13 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix
 
-from . import anim, themes
+from . import anim, screen, themes
 from .util import OWNER, WorkerError, finite, link_only_to, parse_color, resolve_package_path, tag
 
 TEXT_ROLE = 'text'
 BUILTIN_FONT = 'Bfont Regular'
-# The built-in font is thin and reads faint on the wall, so a title without its own font draws in the encoder's bold one
-# (`render.SCREEN_TITLE_FONTS`); with none of them on the machine the built-in letters are thickened by `BOLD_OFFSET` of their size
+# The built-in font is thin and reads faint on the wall, so a title without its own font draws in a bold rounded one,
+# the app's look frame's too; with none of them on the machine the built-in letters are thickened by `BOLD_OFFSET` of their size
 BOLD_FONTS = ('/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf')
 BOLD_OFFSET = 0.03
 # Gap between the back of the letters and the wall plane so they never z-fight with it
@@ -45,30 +44,23 @@ WALL_GLOW = 1.2
 FADE = 0.25
 VISIBLE_PROPERTY = 'mm_visible'
 TIMING_PATHS = ('["%s"]' % VISIBLE_PROPERTY, 'hide_render')
-SCREEN_STYLES = ('caption', 'songName', 'endCard')
-SCREEN_PROPERTY = 'mm_screen'
-# Screen titles sit this far along the way to the nearest wall in the frame, in front of bars on long posts at the default camera
-SCREEN_DEPTH = 0.65
-# Glow of a screen title: the themes darken the film (Studio exposure -1.25) and the view transform rolls off bright
-# values, so strength 3 still read pale lavender; at 6 a white title reads white
-SCREEN_GLOW = 6.0
-# Height of a screen title's center above the frame center, as a fraction of the half frame height; matches
-# `render.SCREEN_TITLE_HEIGHTS` and the Draft Preview's `SCREEN_TITLE_HEIGHT`. A caption sits a tenth of the frame from
-# its top, as the reference's section titles do
-SCREEN_HEIGHTS = {'caption': 0.8, 'songName': 0.3, 'endCard': 0.0}
-# Font size over letter height, the same as `render.SCREEN_TITLE_FONT_SCALE` and the Draft Preview's: the encoder
-# draws a title's font at 1.4 times its `size`, so the Blender preview scales its unit letters the same way
-SCREEN_FONT_SCALE = 1.4
-SCREEN_PATHS = (('location', 1), ('location', 2), ('scale', 0), ('scale', 1), ('scale', 2))
+SCREEN_STYLES = screen.STYLES
+SCREEN_PROPERTY = screen.STYLE_PROPERTY
+SCREEN_FONT_SCALE = screen.FONT_SCALE
 
 
 def is_text(obj):
     return obj.get('mm_owner') == OWNER and obj.get('mm_role') == TEXT_ROLE and obj.type == 'FONT'
 
 
+def text_objects(managed):
+    """Every Text the app wrote: the ones on the wall in `managed` and the ones on the screen"""
+    return [obj for obj in (managed.objects if managed else []) if is_text(obj)] + screen.texts()
+
+
 def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, duration=None):
     report = {'created': [], 'updated': [], 'skipped': [], 'removed': []}
-    existing = {obj['mm_id']: obj for obj in managed.objects if is_text(obj)}
+    existing = {obj['mm_id']: obj for obj in text_objects(managed)}
     for entry in texts or []:
         mm_id = entry.get('id')
         if not isinstance(mm_id, str) or not mm_id:
@@ -78,19 +70,28 @@ def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, dura
             report['skipped'].append(mm_id)
             continue
         created = obj is None
+        # On the wall it is in the film's scene, on the screen in the screen's
+        home = screen.collection(True) if screen.is_screen_entry(entry) else managed
         if created:
             data = bpy.data.curves.new(entry.get('text') or mm_id, 'FONT')
             obj = bpy.data.objects.new(entry.get('text') or mm_id, data)
-            managed.objects.link(obj)
+            home.objects.link(obj)
             tag(obj, mm_id, TEXT_ROLE)
+        elif obj.name not in home.objects:
+            for other in list(obj.users_collection):
+                other.objects.unlink(obj)
+            home.objects.link(obj)
         write_text(project_dir, obj, entry)
         write_timing(obj, entry, fps, duration)
+        for part in screen.write_parts(obj, bool(entry.get('plate'))) if screen.is_screen_entry(entry) else []:
+            write_timing(part, entry, fps, duration)
         report['created' if created else 'updated'].append(mm_id)
     for mm_id, obj in existing.items():
         if link_state(obj) == 'unlinked':
-            detached = detached_collection()
-            link_only_to(obj, detached, remove_from=managed)
+            if obj.get(SCREEN_PROPERTY) is None:
+                link_only_to(obj, detached_collection(), remove_from=managed)
         else:
+            screen.remove_parts(obj)
             data = obj.data
             bpy.data.objects.remove(obj)
             if data is not None and data.users == 0:
@@ -102,21 +103,21 @@ def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, dura
 def write_text(project_dir, obj, entry):
     data = obj.data
     size = finite(entry.get('size', 0.03), 'size')
-    screen = entry.get('style') if entry.get('style') in SCREEN_STYLES else None
+    style = entry.get('style') if screen.is_screen_entry(entry) else None
     data.body = str(entry.get('text') or '')
-    if screen is not None:
-        # Unit letters scaled by the camera drivers; `size` is a fraction of the frame height
+    if style is not None:
+        # Unit letters the screen scales (`screen.place`); `size` is a share of the frame height
         data.size = 1.0
         data.extrude = 0.0
         data.bevel_depth = 0.0
-        obj[SCREEN_PROPERTY] = screen
-        obj['mm_screen_size'] = max(size, 1e-3)
+        obj[SCREEN_PROPERTY] = style
+        obj[screen.SIZE_PROPERTY] = max(size, 1e-3)
     else:
         data.size = max(size, 1e-4)
         # Extrusion grows both ways from the text plane, so half the relief each way
         data.extrude = TITLE_RELIEF / 2
         data.bevel_depth = min(TITLE_RELIEF * 0.12, size * 0.01)
-        detach_from_camera(obj)
+        leave_screen(obj)
     data.bevel_resolution = 2
     data.align_x = 'CENTER'
     data.align_y = 'CENTER'
@@ -124,14 +125,17 @@ def write_text(project_dir, obj, entry):
     if font is not None:
         data.font = font
     data.offset = BOLD_OFFSET * data.size if font is not None and font.name == BUILTIN_FONT else 0.0
-    material = title_material(entry.get('color') or '#1d1d1f', screen is not None)
-    if len(data.materials):
-        data.materials[0] = material
+    color = entry.get('color') or '#1d1d1f'
+    if style is not None:
+        # The screen paints it once the film's look is set (`screen.attach`)
+        obj[screen.COLOR_PROPERTY] = color
+    elif len(data.materials):
+        data.materials[0] = title_material(color)
     else:
-        data.materials.append(material)
+        data.materials.append(title_material(color))
     position = entry.get('position') or {'x': 0.0, 'y': 0.0}
     angle = finite(entry.get('angle', 0.0), 'angle')
-    if screen is None:
+    if style is None:
         # Text local +Z points at the camera (-Y), local +Y up the wall; the wall angle turns it in the wall plane
         obj.matrix_basis = (
             Matrix.Translation((finite(position['x'], 'x'), -(TITLE_RELIEF / 2 + WALL_GAP), finite(position['y'], 'y')))
@@ -144,87 +148,32 @@ def write_text(project_dir, obj, entry):
     obj['mm_written'] = signature(obj)
 
 
-def attach_screen_texts(managed, camera, scene):
-    """
-    Parents caption, song name and end card titles to the film camera. Drivers place them at `SCREEN_DEPTH` of the way to the
-    wall's nearest point, and scale them by the frame height there, so a caption stays at the
-    top of the frame at its size whatever the camera does. Returns how many were attached.
-    """
-    if camera is None or camera.type != 'CAMERA' or managed is None:
-        return 0
-    # The sensor spans the longer image side, so the half frame height per meter is shorter in landscape
-    width, height = scene.render.resolution_x, max(scene.render.resolution_y, 1)
-    fit = min(1.0, height / max(width, 1))
-    # An orthographic camera (the framed still camera) sees the same frame height at every distance
-    ortho = camera.data.type == 'ORTHO'
-    count = 0
-    for obj in managed.objects:
-        style = obj.get(SCREEN_PROPERTY) if is_text(obj) else None
-        if style not in SCREEN_STYLES or link_state(obj) == 'unlinked':
-            continue
-        obj.parent = camera
-        obj.matrix_parent_inverse.identity()
-        obj.matrix_basis = Matrix.Identity(4)
-        obj.visible_shadow = False
-        size = float(obj.get('mm_screen_size', 0.06))
-        # The wall is nearest at the frame's edge toward the camera: at the slant `focus / abs(wall)` it comes closer by this share of the focus
-        nearest = 'focus/(1+%g/lens*sqrt(max(focus*focus-wall*wall,0))/abs(wall))' % (camera.data.sensor_width / 2 * 0.85)
-        distance = '%g*abs(wall)' % SCREEN_DEPTH if ortho else '%g*%s' % (SCREEN_DEPTH, nearest)
-        frame_half = 'ortho*%g' % (fit / 2) if ortho else '(%s)*%g/lens' % (distance, camera.data.sensor_width / 2 * fit)
-        expressions = {
-            ('location', 1): '%s*%g' % (frame_half, SCREEN_HEIGHTS.get(style, 0.0)),
-            ('location', 2): '-(%s)' % distance,
-        }
-        for index in range(3):
-            # Letter height is `size` of the full frame height: the font is `SCREEN_FONT_SCALE` times that, as encoded
-            expressions[('scale', index)] = '%s*%g' % (frame_half, 2 * size * SCREEN_FONT_SCALE)
-        for path, index in SCREEN_PATHS:
-            obj.driver_remove(path, index)
-            driver = obj.driver_add(path, index).driver
-            driver.type = 'SCRIPTED'
-            add_variable(driver, 'focus', camera.data, 'dof.focus_distance')
-            add_variable(driver, 'lens', camera.data, 'lens')
-            add_variable(driver, 'ortho', camera.data, 'ortho_scale')
-            wall = driver.variables.new()
-            wall.name = 'wall'
-            wall.type = 'TRANSFORMS'
-            wall.targets[0].id = camera
-            wall.targets[0].transform_type = 'LOC_Y'
-            wall.targets[0].transform_space = 'WORLD_SPACE'
-            driver.expression = expressions[(path, index)]
-        obj['mm_written'] = signature(obj)
-        count += 1
-    return count
-
-
-def add_variable(driver, name, target_id, data_path):
-    variable = driver.variables.new()
-    variable.name = name
-    variable.type = 'SINGLE_PROP'
-    variable.targets[0].id_type = 'CAMERA'
-    variable.targets[0].id = target_id
-    variable.targets[0].data_path = data_path
-
-
-def detach_from_camera(obj):
-    """Turns a screen title back into text on the wall: no camera parent, drivers or screen tags"""
-    if SCREEN_PROPERTY not in obj and obj.parent is None:
+def leave_screen(obj):
+    """Turns a Text on the screen back into one on the wall: no parts, no screen tags"""
+    if SCREEN_PROPERTY not in obj:
         return
-    for path, index in SCREEN_PATHS:
-        obj.driver_remove(path, index)
-    obj.parent = None
-    obj.visible_shadow = True
+    screen.remove_parts(obj)
     obj.scale = (1.0, 1.0, 1.0)
-    for name in (SCREEN_PROPERTY, 'mm_screen_size'):
+    for name in (SCREEN_PROPERTY, screen.SIZE_PROPERTY, screen.COLOR_PROPERTY):
         if name in obj:
             del obj[name]
 
 
-def title_material(color, emissive=False):
+def attach_screen_texts(scene):
     """
-    Title color that mixes to transparent by the object's `mm_visible`, shared per color. Screen titles glow in
-    their color instead of taking the scene's light, so a white caption reads white over any wall.
+    Lays the Texts on the screen over the film, once the studio has set its frame, look and compositor. One edited or
+    moved in Blender keeps its place and color. Returns how many the screen shows.
     """
+    ours = [obj for obj in screen.texts() if link_state(obj) == 'linked']
+    # Placing and painting them changes what `signature` reads, so what counts as written is set again after
+    count = screen.attach(scene, ours)
+    for obj in ours:
+        obj['mm_written'] = signature(obj)
+    return count
+
+
+def title_material(color):
+    """A wall Text's color, lit like the pieces, that mixes to transparent by the object's `mm_visible`; shared per color"""
     def build(material):
         linear = parse_color(color)
         material.diffuse_color = linear
@@ -232,15 +181,9 @@ def title_material(color, emissive=False):
         principled = themes._principled(material)
         themes._set(principled, 'Base Color', linear)
         themes._set(principled, 'Roughness', 0.38)
-        if not emissive:
-            themes._set(principled, 'Emission Color', linear)
-            themes._set(principled, 'Emission Strength', WALL_GLOW)
+        themes._set(principled, 'Emission Color', linear)
+        themes._set(principled, 'Emission Strength', WALL_GLOW)
         output = next(node for node in tree.nodes if node.type == 'OUTPUT_MATERIAL')
-        if emissive:
-            emission = tree.nodes.new('ShaderNodeEmission')
-            emission.inputs['Color'].default_value = linear
-            emission.inputs['Strength'].default_value = SCREEN_GLOW
-            principled = emission
         transparent = tree.nodes.new('ShaderNodeBsdfTransparent')
         mix = tree.nodes.new('ShaderNodeMixShader')
         visible = tree.nodes.new('ShaderNodeAttribute')
@@ -250,7 +193,7 @@ def title_material(color, emissive=False):
         tree.links.new(transparent.outputs['BSDF'], mix.inputs[1])
         tree.links.new(principled.outputs[0], mix.inputs[2])
         tree.links.new(mix.outputs['Shader'], output.inputs['Surface'])
-    return themes._shared(('MM · screen title ' if emissive else 'MM · title ') + color, build)
+    return themes._shared('MM · title ' + color, build)
 
 
 def title_range(entry, duration):
@@ -324,10 +267,11 @@ def resolve_font(project_dir, name):
 
 def signature(obj):
     data = obj.data
-    # Camera drivers move screen titles every frame, so their place is the style and size instead of the transform
-    screen = obj.get(SCREEN_PROPERTY)
-    placement = ([screen, round(float(obj.get('mm_screen_size', 0.0)), 6), obj.parent.name if obj.parent else None] if screen
-                 else [round(value, 6) for value in (*obj.location, *obj.rotation_euler, *obj.scale)])
+    # On the screen its style, size and color count too: the screen places and paints it from them
+    style = obj.get(SCREEN_PROPERTY)
+    placement = [round(value, 6) for value in (*obj.location, *obj.rotation_euler, *obj.scale)]
+    if style:
+        placement += [style, round(float(obj.get(screen.SIZE_PROPERTY, 0.0)), 6), obj.get(screen.COLOR_PROPERTY)]
     values = [
         placement,
         data.body, round(data.size, 6), round(data.extrude, 6), round(data.bevel_depth, 6), round(data.offset, 6),
@@ -350,5 +294,5 @@ def link_state(obj):
 def inspect(managed):
     return [
         {'mmId': obj['mm_id'], 'name': obj.name, 'text': obj.data.body, 'link': link_state(obj)}
-        for obj in (managed.objects if managed else []) if is_text(obj)
+        for obj in text_objects(managed)
     ]

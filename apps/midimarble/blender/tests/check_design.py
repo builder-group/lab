@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import hand_triggers  # noqa: E402
 
-from mm_worker import assets, render, themes, walltext  # noqa: E402
+from mm_worker import assets, render, screen, themes, walltext  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION, STUDIO_COLLECTION, parse_color  # noqa: E402
 
@@ -179,8 +179,7 @@ def holder(mm_id):
 
 
 def text_object(mm_id):
-    collection = bpy.data.collections[MANAGED_COLLECTION]
-    return next((obj for obj in collection.objects if obj.get('mm_id') == mm_id and obj.type == 'FONT'), None)
+    return next((obj for obj in walltext.text_objects(bpy.data.collections[MANAGED_COLLECTION]) if obj.get('mm_id') == mm_id), None)
 
 
 def asset_part(skin, name):
@@ -414,56 +413,41 @@ def main():
     check(visible_at(text_object('text-timed'), 0.0) == (1.0, False), 'a range covering the film clears the timing')
     scene.frame_set(0)
 
-    # Screen titles: a caption near the top and an end card in the center hang from the camera at a fixed frame size
+    # Text on the screen: a caption near the top, a song name in the upper third and an end card in the center, in their
+    # own scene under an orthographic camera, laid over the film by the compositor
     caption = dict(title, id='text-caption', text='CAPTION', style='caption', size=0.06, color='#ffffff')
-    end_card = dict(title, id='text-end', text='END', style='endCard', size=0.08, color='#ffffff')
+    end_card = dict(title, id='text-end', text='END', style='endCard', size=0.08, color='#ffffff', plate=True)
     song_name = dict(title, id='text-song', text='SONG', style='songName', size=0.07, color='#ffffff')
     write_package(root, records, hit, asset=True, texts=[caption, end_card, song_name])
     report = apply(worker)
-    camera_obj = scene.camera
-    check(report['texts']['screen'] == 3, 'apply attaches the caption, song name and end card to the camera')
+    overlay = screen.screen_scene()
+    check(report['texts']['screen'] == 3 and overlay is not None, 'apply puts the caption, song name and end card on the screen')
     caption_obj, end_obj, song_obj = text_object('text-caption'), text_object('text-end'), text_object('text-song')
-    check(caption_obj.parent == camera_obj and end_obj.parent == camera_obj and not caption_obj.visible_shadow,
-          'screen titles are parented to the film camera and cast no shadow')
-    for frame in (0, round(DURATION * FPS)):
-        scene.frame_set(frame)
-        bpy.context.view_layer.update()
-        center = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world.translation)
-        top = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world @ Vector((0.0, 0.5, 0.0)))
-        end_center = world_to_camera_view(scene, camera_obj, end_obj.matrix_world.translation)
-        check(abs(center.y - 0.9) < 0.01 and abs(center.x - 0.5) < 0.01 and 0 < center.z,
-              'the caption sits at the top center of the frame at frame %d (%.3f, %.3f; focus %.3f, camera %s, caption %s, lens %.1f)' % (
-                  frame, center.x, center.y, camera_obj.data.dof.focus_distance, tuple(round(v, 3) for v in camera_obj.matrix_world.translation),
-                  tuple(round(v, 3) for v in caption_obj.matrix_world.translation), camera_obj.data.lens))
-        check(abs((top.y - center.y) * 2 - 0.06 * walltext.SCREEN_FONT_SCALE) < 0.004, 'the caption keeps its size in the frame at frame %d, its font 1.4 times its letter height like the encoder' % frame)
-        check(abs(end_center.y - 0.5) < 0.01, 'the end card sits in the center at frame %d' % frame)
-        song_center = world_to_camera_view(scene, camera_obj, song_obj.matrix_world.translation)
-        check(abs(song_center.y - 0.65) < 0.01 and abs(song_center.x - 0.5) < 0.01 and song_obj.parent == camera_obj,
-              'the song name sits upright in the upper third of the frame at frame %d (%.3f)' % (frame, song_center.y))
-    # The film's rig camera is perspective and moves; the drivers follow its distance to the wall and its focus
-    camera_obj.data.type = 'PERSP'
-    camera_obj.data.dof.focus_distance = 0.5
-    walltext.attach_screen_texts(bpy.data.collections[MANAGED_COLLECTION], camera_obj, scene)
-    for location in ((0.0, -0.6, 0.1), (0.05, -0.35, 0.2)):
-        camera_obj.location = location
-        bpy.context.view_layer.update()
-        center = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world.translation)
-        top = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world @ Vector((0.0, 0.5, 0.0)))
-        check(abs(center.y - 0.9) < 0.01 and abs((top.y - center.y) * 2 - 0.06 * walltext.SCREEN_FONT_SCALE) < 0.004 and 0 < center.z,
-              'a perspective camera %.2f m from the wall keeps the caption at the top' % abs(location[1]))
+    check(all(obj.name in overlay.collection.objects and obj.name not in bpy.data.collections[MANAGED_COLLECTION].objects
+              for obj in (caption_obj, end_obj, song_obj)), 'Text on the screen lives in the screen scene, not in the film')
+    check(overlay.camera.data.type == 'ORTHO' and not overlay.camera.data.dof.use_dof and overlay.render.film_transparent,
+          'the screen has an orthographic camera without depth of field over a transparent film')
+    half = screen.ORTHO_SCALE / 2
+    check(abs(caption_obj.location.y - 0.8 * half) < 1e-6 and abs(song_obj.location.y - 0.3 * half) < 1e-6 and abs(end_obj.location.y) < 1e-6
+          and abs(caption_obj.location.x) < 1e-6, 'each style sits at its height in the frame')
+    check(abs(caption_obj.scale.y - 2 * half * 0.06 * screen.FONT_SCALE * screen.GLYPH_SCALE) < 1e-6,
+          'the caption is its size of the frame height, its font 1.4 times its letter height')
+    parts = lambda obj: sorted(child.get('mm_part') for child in obj.children)  # noqa: E731
+    check(parts(caption_obj) == ['outline', 'shadow'] and parts(end_obj) == ['plate', 'shadow'],
+          'plain letters get an outline and a shadow, a plate a box and a shadow')
+    check(all(child.data == caption_obj.data for child in caption_obj.children), "a Text's parts share its letters")
+    group = scene.compositing_node_group
+    check(scene.render.use_compositing and group is not None and group.nodes.get(screen.OVER_NODE) is not None
+          and group.nodes[screen.LAYER_NODE].scene == overlay, "the film's compositor lays the screen over the picture")
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['texts']}
-    check(states == {'text-caption': 'linked', 'text-end': 'linked', 'text-song': 'linked'}, 'camera drivers do not detach a screen title')
-    # The film encoder burns a song name in like a caption, in the upper third, outlined like the preview unless it asks for a plate
-    song = {'text': 'SONG', 'style': 'songName', 'size': 0.07, 'color': '#ffffff', 'in': None, 'out': 3.0}
-    filters = render.screen_title_filters({'height': 1920, 'duration': 10.0, 'screenTitles': [song, dict(song, plate=True)]}, Path(root))
-    check(not filters or (':y=672.0-text_h/2' in filters[0] and 'box=' not in filters[0] and 'borderw=10' in filters[0]),
-          'the encoder draws a song name in the upper third with a dark outline')
-    check(not filters or 'boxcolor=black@0.28' in filters[1], 'a title that asks for a plate gets its backing')
+    check(states == {'text-caption': 'linked', 'text-end': 'linked', 'text-song': 'linked'}, 'placing and painting a Text on the screen does not detach it')
     write_package(root, records, hit, asset=True, texts=[dict(caption, style='wall')])
-    apply(worker)
-    unparented = text_object('text-caption')
-    check(unparented.parent is None and (unparented.animation_data is None or unparented.animation_data.drivers.find('location', index=2) is None),
-          'a caption switched back to a wall title leaves the camera')
+    report = apply(worker)
+    onto_wall = text_object('text-caption')
+    check(onto_wall.name in bpy.data.collections[MANAGED_COLLECTION].objects and not onto_wall.children and report['texts']['screen'] == 0,
+          'a caption switched to the wall joins the film and loses its parts')
+    group = scene.compositing_node_group
+    check(group is None or group.nodes.get(screen.OVER_NODE) is None, 'with no Text on the screen the compositor has no screen nodes')
     scene.frame_set(0)
 
     # Project themes: a base theme with a few colors on top. The wall, the key light and Neon's glowing edges follow
