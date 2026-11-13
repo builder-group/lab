@@ -60,13 +60,7 @@ export function guideX(points: readonly TVec2[], y: number): number {
  */
 export function straightBand(project: TProject, marbleId?: string): TFrameBand {
 	const width = BAND_FRAMES * frameWidthAt(project.film.camera.distance, project.format.width / project.format.height);
-	// A marble waiting on its start rail lands `landingOffset` from where it is released, and its column lies there
-	const releaseX = (marble: TMarble): number => {
-		const x = marble.start.position.x;
-		const rail = startRailOf(project, marble.id);
-		const railX = freePosition(rail)?.x;
-		return railX != null && Math.abs(railX - x) < 0.02 ? x + (rail?.params['landingOffset'] ?? 0) : x;
-	};
+	const releaseX = (marble: TMarble): number => releaseColumn(project, marble);
 	const { marbles } = project;
 	if (marbles.length <= 1) {
 		const marble = project.marbles[0];
@@ -81,6 +75,14 @@ export function straightBand(project: TProject, marbleId?: string): TFrameBand {
 	// With several marbles the camera moves back for the group, so the whole band is at least the film frame
 	if (marbleId == null || slot < 0) return { centerX, halfWidth: Math.max(span / 2 + MARBLE_HALF_WIDTH, width / 2) };
 	return { centerX: centerX - span / 2 + slot * MARBLE_SPACING, halfWidth: MARBLE_HALF_WIDTH };
+}
+
+/** Where a marble falls from its release: a marble waiting on its start rail lands `landingOffset` from where it is released, and its column lies there */
+export function releaseColumn(project: TProject, marble: TMarble): number {
+	const x = marble.start.position.x;
+	const rail = startRailOf(project, marble.id);
+	const railX = freePosition(rail)?.x;
+	return railX != null && Math.abs(railX - x) < 0.02 ? x + (rail?.params['landingOffset'] ?? 0) : x;
 }
 
 /** The ID of the Rail a marble starts on: Build Track makes it, tied to no hit, and it stays the marble's in Layers */

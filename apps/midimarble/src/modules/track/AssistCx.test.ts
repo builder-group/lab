@@ -19,7 +19,7 @@ vi.mock('@/modules/building', async (original) => ({
 			if (index > 0) stubs.between();
 			isCommitted &&= deps.commit(commands, { marbleId: 'marble', hitId: 'hit1', targetTime: 1 });
 		}
-		return { project, result: { hits: stubs.builtHits, pieces: [], contacts: [], marbles: [] }, added: 1, turned: [], releaseShift: 0, bowls: [], attention: [], isStopped: !isCommitted };
+		return { project, result: { hits: stubs.builtHits, pieces: [], contacts: [], marbles: [] }, added: 1, turned: [], releaseShift: 0, bowls: [], attention: [], isStopped: !isCommitted, stall: null, refusal: null, risks: [] };
 	},
 	hasFixes: () => true,
 	fixHelps: () => true,

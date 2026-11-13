@@ -7,6 +7,7 @@ import { gapTypeOf, restOrder } from './rest-order';
 import { addKnownFaults, hitKey, noKnownFaults, reasonWords, verdictWithRoom, type TKnownFaults } from './verdict';
 import { answerWorkerRequest, type TAutoPlaceAnswer, type TContinueAnswer, type TGapAnswer, type TGapPieceType } from './worker-protocol';
 import { checkFraming } from './export-preflight';
+import { releaseFrame } from './release-frame';
 import { withBowls } from './bowl-assist';
 import { withStartRails } from './start-rail';
 import { hitReach, openHits, RELEASE_LEAD } from './reachability';
@@ -197,6 +198,10 @@ export interface TBuildOutcome {
 	isStopped: boolean;
 	/** Set when it stopped because no new note came for `STALL_MS`: the note it was working on and why that note failed */
 	stall: TBuildStall | null;
+	/** Set when it placed nothing because the frame can't hold the releases (`releaseFrame`): why, and the fix */
+	refusal: string | null;
+	/** Releases the frame holds with little room, which the build started with anyway */
+	risks: string[];
 }
 
 export interface TBuildStall {
@@ -1209,6 +1214,12 @@ export async function buildTrack(whole: TProject, deps: TBuildTrackDeps, options
 	// What Rebuild From Here keeps; the first commit takes the rest away, so it all stays one undo step
 	const project = from != null ? withoutPiecesAfter(asked, from) : asked;
 	const people = new Map(project.track.pieces.map((piece) => [piece.id, playedShape(piece)]));
+	// What the releases alone say comes first, so a track that can't fit the frame is refused at once and not after the build
+	const frame = releaseFrame(project);
+	if (frame.refusal != null) {
+		const result = await deps.simulate(project);
+		return { project, result, added: 0, turned: [], releaseShift: 0, attention: [], bowls: [], counts: emptyCounts(), attempts: 0, isStopped: false, stall: null, refusal: frame.refusal, risks: [] };
+	}
 	const watch: TStallWatch = { most: 0, since: performance.now(), after: options.stallAfter ?? STALL_MS, target: null, reasons: null, stall: null };
 	const watched: TBuildTrackDeps = { ...deps, isCanceled: () => deps.isCanceled?.() === true || isStalled(watch, project) };
 	const build = createBuildRun(asked, project, watched, gapPiece, from, { ...BUILD_DEFAULTS, ...options.settings }, watch);
@@ -1248,7 +1259,9 @@ export async function buildTrack(whole: TProject, deps: TBuildTrackDeps, options
 		counts: build.counts,
 		attempts: build.attempts,
 		isStopped: build.isStopped,
-		stall: watch.stall
+		stall: watch.stall,
+		refusal: null,
+		risks: frame.risks
 	};
 }
 

@@ -23,6 +23,7 @@ export * from './place-piece';
 export * from './problems-client';
 export * from './progress-estimate';
 export * from './propose';
+export * from './release-frame';
 export * from './reachability';
 export * from './request-queue';
 export * from './rest-order';
