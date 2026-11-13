@@ -1,4 +1,4 @@
-import { FILM_LAYERS, type TMarble, type TPiece, type TProject, type TProjectCommand, type TTitle, backingOf, freePosition, tieOf } from '@/modules/project';
+import { BACKING_ID, FILM_LAYERS, type TMarble, type TPiece, type TProject, type TProjectCommand, type TTitle, backingOf, freePosition, hitsToRemove, tieOf } from '@/modules/project';
 import { pieceLabel } from '@/modules/simulation';
 
 /**
@@ -113,8 +113,11 @@ function commandLabel(before: TProject, command: TProjectCommand): string | null
 			const isNew = command.hits.some((hit) => !ids.has(hit.id));
 			return `${isNew ? 'Add' : 'Move'} ${counted(command.hits.length, 'Note')}`;
 		}
-		case 'removeHits':
-			return `Delete ${counted(command.hitIds.length, 'Note')}`;
+		case 'removeHits': {
+			const owner = command.marbleId === BACKING_ID ? backingOf(before) : (before.marbles.find((marble) => marble.id === command.marbleId)?.hits ?? []);
+			const [, , named] = hitsToRemove(owner, command);
+			return `Delete ${counted(named?.length ?? 0, 'Note')}`;
+		}
 		case 'assignHits':
 			return `Hand Over ${counted(command.hitIds.length, 'Note')}`;
 		case 'addGroup': {

@@ -8,7 +8,7 @@ import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
 // `null`, `remove` also takes what can't stand without it.
 
 /** A record's fields as an update names them: any of them, and `null` to delete it */
-function patchOf<GShape extends z.ZodRawShape>(record: z.ZodObject<GShape>) {
+export function patchOf<GShape extends z.ZodRawShape>(record: z.ZodObject<GShape>) {
 	const entries = Object.entries(record.shape)
 		.filter(([name]) => name !== 'id')
 		.map(([name, field]) => [name, (field as z.ZodType).nullable().optional()]);
@@ -28,7 +28,8 @@ const SAddMarble = z.strictObject({ type: z.literal('addMarble'), marble: SMarbl
 const SUpdateMarble = z.strictObject({ type: z.literal('updateMarble'), marbleId: z.string(), patch: patchOf(SMarble) });
 const SRemoveMarble = z.strictObject({ type: z.literal('removeMarble'), marbleId: z.string() });
 const SUpsertHits = z.strictObject({ type: z.literal('upsertHits'), marbleId: z.string(), hits: z.array(SHit) });
-const SRemoveHits = z.strictObject({ type: z.literal('removeHits'), marbleId: z.string(), hitIds: z.array(z.string()) });
+// By ID, or every note from `from` (seconds, a note on it included) to `to` (before it); an end left out is the film's own
+const SRemoveHits = z.strictObject({ type: z.literal('removeHits'), marbleId: z.string(), hitIds: z.array(z.string()).optional(), from: z.number().optional(), to: z.number().optional() });
 const SAssignHits = z.strictObject({ type: z.literal('assignHits'), hitIds: z.array(z.string()), marbleId: z.string() });
 const SAddPiece = z.strictObject({ type: z.literal('addPiece'), piece: SPiece });
 const SUpdatePiece = z.strictObject({ type: z.literal('updatePiece'), pieceId: z.string(), patch: patchOf(SPiece) });
@@ -50,11 +51,11 @@ export const PROJECT_COMMAND_EXAMPLES: Record<TProjectCommand['type'], string> =
 	moveSong: "{ type: 'moveSong', songId, start: 2 }",
 	trimSong: "{ type: 'trimSong', songId, start: 12, end: 42 }",
 	removeSong: "{ type: 'removeSong', songId }",
-	addMarble: "{ type: 'addMarble', marble: { id, name, labelColor: '#3478f6', sound: 9, radius: 0.012, start: { position: { x, y }, time: 0 }, notes: [] } }",
+	addMarble: "{ type: 'addMarble', marble: { id, name, labelColor: '#3478f6', sound: 9, radius: 0.012, start: { position: { x, y }, time: 0 }, hits: [] } }",
 	updateMarble: "{ type: 'updateMarble', marbleId, patch: { name: 'Melody', start: { position: { x, y }, time: 0 } } }",
 	removeMarble: "{ type: 'removeMarble', marbleId }",
-	upsertHits: "{ type: 'upsertHits', marbleId, notes: [{ id, time }] }",
-	removeHits: "{ type: 'removeHits', marbleId, hitIds: [] }",
+	upsertHits: "{ type: 'upsertHits', marbleId, hits: [{ id, time, pitch: 60 }] }",
+	removeHits: "{ type: 'removeHits', marbleId, hitIds: [] } or { type: 'removeHits', marbleId, from: 20, to: 30 }",
 	assignHits: "{ type: 'assignHits', hitIds: [], marbleId }",
 	addPiece: "{ type: 'addPiece', piece: { id, name, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x, y } } } }",
 	updatePiece: "{ type: 'updatePiece', pieceId, patch: { angle: 0.2, skin: null } }",
@@ -145,7 +146,11 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			return Ok({ ...project, marbles: upsertById(project.marbles, { ...marble, hits: withHits(marble.hits, command.hits) }) });
 		}
 		case 'removeHits': {
-			const removed = new Set(command.hitIds);
+			const owner = command.marbleId === BACKING_ID ? backingOf(project) : project.marbles.find((item) => item.id === command.marbleId)?.hits;
+			if (owner == null) return Err(new Error(`Marble ${command.marbleId} does not exist`));
+			const [isNamedOk, namedErr, named] = hitsToRemove(owner, command);
+			if (!isNamedOk) return Err(namedErr);
+			const removed = new Set(named);
 			if (command.marbleId === BACKING_ID) {
 				return Ok({ ...project, songs: project.songs.map((song) => (song.backing.some((hit) => removed.has(hit.id)) ? { ...song, backing: song.backing.filter((hit) => !removed.has(hit.id)) } : song)) });
 			}
@@ -182,6 +187,17 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			return Ok({ ...project, film: { ...film, ...sorted } });
 		}
 	}
+}
+
+/** The IDs of the notes `removeHits` takes from `hits`: the ones it names, or those in its range */
+export function hitsToRemove(hits: readonly THit[], command: { hitIds?: string[] | undefined; from?: number | undefined; to?: number | undefined }): TResult<string[], Error> {
+	const isRange = command.from != null || command.to != null;
+	if (command.hitIds != null && isRange) return Err(new Error('removeHits takes hitIds or a range, from and to, not both'));
+	if (command.hitIds != null) return Ok(command.hitIds);
+	if (!isRange) return Err(new Error('removeHits needs hitIds, or from and to in seconds'));
+	const from = command.from ?? Number.NEGATIVE_INFINITY;
+	const to = command.to ?? Number.POSITIVE_INFINITY;
+	return Ok(hits.filter((hit) => hit.time >= from - TIME_EPSILON && hit.time < to - TIME_EPSILON).map((hit) => hit.id));
 }
 
 const MIN_FILM_LENGTH = 0.5;

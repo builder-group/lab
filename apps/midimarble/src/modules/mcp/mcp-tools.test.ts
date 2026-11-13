@@ -10,7 +10,7 @@ import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
-import { expandCommands, packsToAdd, type TAgentCommand } from './project-commands';
+import { AGENT_COMMAND_EXAMPLES, expandCommands, packsToAdd, SAgentCommand, type TAgentCommand } from './project-commands';
 import { busyReason, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
@@ -1096,7 +1096,131 @@ describe('MCP tools', () => {
 		expect(body.errors).toBeUndefined();
 		expect(body.notes).toEqual([`Zigzag 5: ${offColumn.words}`]);
 	});
+
+	describe('updates that name part of a value', () => {
+		it("should change only the params, place and build fields an update names, and delete one with null", async () => {
+			// Prepare: a Bowl-like piece with several params, and a platform tied to the hit
+			const { cx, marbleId, hitId } = studio();
+			const bowl = { id: 'bowl', name: 'Bowl', type: 'bowl', params: { size: 0.2, radius: 0.05, mirror: 1 }, angle: 0, place: { kind: 'free', position: { x: 0, y: -2 } } } as TPiece;
+			const platform = { id: 'tied', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } } as TPiece;
+			await execute(cx, { type: 'addPiece', piece: bowl }, { type: 'addPiece', piece: platform });
+
+			// Act
+			await execute(cx, { type: 'updatePiece', pieceId: 'bowl', patch: { params: { size: 0.3, mirror: null } } }, { type: 'updatePiece', pieceId: 'tied', patch: { place: { contactAt: 0.3 } } }, { type: 'updateMarble', marbleId, patch: { build: { lookAhead: 4 } } });
+			await execute(cx, { type: 'updateMarble', marbleId, patch: { build: { variety: 2 } } });
+
+			// Assert
+			const pieces = cx.project?.track.pieces;
+			expect(pieces?.find((piece) => piece.id === 'bowl')?.params).toEqual({ size: 0.3, radius: 0.05 });
+			expect(pieces?.find((piece) => piece.id === 'tied')?.place).toEqual({ kind: 'plays', marbleId, hitId, contactAt: 0.3 });
+			expect(marbleOf(cx).build).toEqual({ lookAhead: 4, variety: 2 });
+		});
+
+		it('should say where a field goes and show its own shape, not the command\'s first example', async () => {
+			const { cx, marbleId } = studio();
+			const wall = textOf(await execute(cx, { type: 'updateFilm', wall: { color: '#ffffff' } }));
+			expect(wall).toContain('wall goes inside film');
+			expect(wall).toContain("film: { wall: { color: '#f6e3b8'");
+			expect(wall).not.toContain('undefined is not');
+			const skin = textOf(await execute(cx, { type: 'updateMarble', marbleId, patch: { skin: 'marble:glass' } }));
+			expect(skin).toContain('patch.skin');
+			expect(skin).toContain("patch: { skin: { assetId: 'marble:glass'");
+			expect(skin).not.toContain("name: 'Melody'");
+			expect(textOf(await execute(cx, { type: 'updateMarble', marbleId, level: -6 }))).toContain('level goes inside patch');
+		});
+	});
+
+	describe('removeHits over a range', () => {
+		it('should remove the notes from one time to another with their platforms, and say how many', async () => {
+			// Prepare: notes at 1, 2, 3 and 4 s, the one at 2 s with a platform
+			const { cx, marbleId, hitId } = studio();
+			await execute(cx, { type: 'upsertHits', marbleId, hits: [{ id: 'h2', time: 2 }, { id: 'h3', time: 3 }, { id: 'h4', time: 4 }] }, { type: 'addPiece', piece: { id: 'p2', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId: 'h2', contactAt: 0.5 } } });
+
+			// Act: from 2 s up to 4 s, which keeps the note on 4 s
+			const reply = JSON.parse(textOf(await execute(cx, { type: 'removeHits', marbleId, from: 2, to: 4 }))) as { notices: string[] };
+
+			// Assert
+			expect(marbleOf(cx).hits.map((hit) => hit.id)).toEqual([hitId, 'h4']);
+			expect(cx.project?.track.pieces).toEqual([]);
+			expect(reply.notices[0]).toMatch(/^Removed 2 of .+'s notes from 0:02.* to 0:04/);
+			expect(textOf(await execute(cx, { type: 'removeHits', marbleId, hitIds: [hitId], from: 1 }))).toContain('not both');
+			await execute(cx, { type: 'removeHits', marbleId, from: 3 });
+			expect(marbleOf(cx).hits.map((hit) => hit.id)).toEqual([hitId]);
+		});
+	});
+
+	describe('Decor by ID', () => {
+		it('should add an item without a name, change one field of it and remove it, each by its ID', async () => {
+			const { cx } = studio();
+			const added = await execute(cx, { type: 'addDecor', decor: { id: 'vine-lit', source: 'decor:star', position: { x: 0.1, y: 0.2 }, in: 4 } });
+			expect(added.isError).toBe(false);
+			expect(cx.project?.film.decor[0]).toMatchObject({ id: 'vine-lit', name: 'Star', position: { x: 0.1, y: 0.2 }, scale: 1, rotation: 0, in: 4 });
+
+			await execute(cx, { type: 'updateDecor', decorId: 'vine-lit', patch: { position: { y: 0.5 }, in: null, scale: 2 } });
+			expect(cx.project?.film.decor[0]).toMatchObject({ position: { x: 0.1, y: 0.5 }, scale: 2 });
+			expect(cx.project?.film.decor[0]?.in).toBeUndefined();
+
+			// add with the same ID replaces it in place, keeping its name
+			await execute(cx, { type: 'addDecor', decor: { id: 'vine-lit', source: 'decor:star', position: { x: 0, y: 0 } } });
+			expect(cx.project?.film.decor).toHaveLength(1);
+			expect(cx.project?.film.decor[0]).toMatchObject({ name: 'Star', scale: 1 });
+
+			expect(textOf(await execute(cx, { type: 'updateDecor', decorId: 'nope', patch: { scale: 2 } }))).toContain('There is no Decor item nope');
+			expect(textOf(await execute(cx, { type: 'addDecor', decor: { id: 'vine.lit', source: 'decor:star', position: { x: 0, y: 0 } } }))).toContain('no dots');
+			await execute(cx, { type: 'removeDecor', decorIds: ['vine-lit'] });
+			expect(cx.project?.film.decor).toEqual([]);
+		});
+
+		it('should name a Decor item updateFilm writes without one', async () => {
+			const { cx } = studio();
+			await execute(cx, { type: 'updateFilm', film: { decor: [{ id: 'd1', source: 'decor:star', position: { x: 0, y: 0 }, scale: 1, rotation: 0 }] } });
+			expect(cx.project?.film.decor[0]?.name).toBe('Star');
+		});
+	});
+
+	it('should say how to move a song earlier when a marble that goes with it would be released before 0', async () => {
+		// Prepare: a song at 0.5 s, its marble released at 0 and playing only it
+		const { cx, marbleId, hitId } = studio();
+		cx.execute([
+			{ type: 'addSong', song: { id: 'song-1', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0.5, backing: [] } },
+			{ type: 'upsertHits', marbleId, hits: [{ id: hitId, time: 1, pitch: 60, songId: 'song-1' }] }
+		]);
+
+		// Act
+		const refusal = textOf(await execute(cx, { type: 'moveSong', songId: 'song-1', start: 0 }));
+
+		// Assert
+		expect(refusal).toContain('would be released before 0:00');
+		expect(refusal).toContain(`{ type: 'updateMarble', marbleId: '${marbleId}', patch: { start: { time: 0.5 } } }`);
+		expect(refusal).toContain("{ type: 'trimSong', songId: 'song-1', start: 0.5, end: null }");
+	});
+
+	it('should give every command an example whose fields the command takes', () => {
+		for (const [type, example] of Object.entries(AGENT_COMMAND_EXAMPLES)) {
+			const shape = commandShape(type);
+			const named = [...example.replace(/'[^']*'/g, "''").matchAll(/(\w+):/g)].map((match) => match[1] ?? '');
+			expect(named.filter((field) => !shape.has(field)), `${type}: ${example}`).toEqual([]);
+		}
+	});
 });
+
+/** Every field name a command's shape takes, at any depth */
+function commandShape(type: string): Set<string> {
+	const names = new Set<string>();
+	const walk = (schema: unknown): void => {
+		const def = (schema as { def?: Record<string, unknown> }).def;
+		if (def == null) return;
+		const shape = def['shape'] as Record<string, unknown> | undefined;
+		if (shape != null) for (const [name, field] of Object.entries(shape)) {
+			names.add(name);
+			walk(field);
+		}
+		for (const key of ['innerType', 'element', 'valueType', 'in', 'out']) if (def[key] != null) walk(def[key]);
+		for (const option of (def['options'] as unknown[] | undefined) ?? []) walk(option);
+	};
+	walk(SAgentCommand.options.find((option) => (option.shape.type as { value: string }).value === type));
+	return names;
+}
 
 describe('expandCommands function', () => {
 	it('should place a free piece with its parameters, and pass project commands through', () => {

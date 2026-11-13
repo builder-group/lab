@@ -1,7 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit, trimSongCommands } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
-import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bundledPackOf, STARTER_PACK_ID, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
+import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bundledPackOf, deleteDecorCommands, newDecor, setDecorList, STARTER_PACK_ID, type TBlenderObject, type TDecorSource, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
 import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
@@ -9,7 +9,7 @@ import { skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, createId, type TDecorPattern, backingOf, longestFilmLength, patched, PROJECT_COMMAND_EXAMPLES, SProjectCommand, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, playsOnlySong, PROJECT_COMMAND_EXAMPLES, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
 import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -62,7 +62,19 @@ const SApplyTheme = z.strictObject({ type: z.literal('applyTheme'), theme: z.str
 /** Flatten a live Pattern, Track's or Decor's: its pieces or items stay as they are, to edit one by one, and the Pattern is gone */
 const SFlattenPattern = z.strictObject({ type: z.literal('flattenPattern'), groupId: z.string() });
 
-const SAgentCommand = z.discriminatedUnion('type', [...SProjectCommand.options, SPlacePiece, SApplySkin, SApplyTheme, SPlaceDecor, SDecorPatternCommand, SFlattenPattern]);
+/** One Decor item of `film.decor`, as get_state's `decorItems` lists it */
+const SDecorItem = SFilm.shape.decor.element;
+/**
+ * A Decor item by its ID, as `add` takes one: it replaces the item with that ID in its place, or comes last. A name,
+ * scale and rotation left out are what placeDecor gives, an ID left out a new one
+ */
+const SAddDecor = z.strictObject({ type: z.literal('addDecor'), decor: SDecorItem.partial({ id: true, name: true, scale: true, rotation: true }) });
+/** One Decor item's fields; `position`, `text` and `snowfall` change only the fields named */
+const SUpdateDecor = z.strictObject({ type: z.literal('updateDecor'), decorId: z.string(), patch: patchOf(SDecorItem) });
+/** Decor items by ID, out of their Groups and Patterns too, as Delete does */
+const SRemoveDecor = z.strictObject({ type: z.literal('removeDecor'), decorIds: z.array(z.string()).min(1) });
+
+export const SAgentCommand = z.discriminatedUnion('type', [...SProjectCommand.options, SPlacePiece, SApplySkin, SApplyTheme, SPlaceDecor, SDecorPatternCommand, SFlattenPattern, SAddDecor, SUpdateDecor, SRemoveDecor]);
 
 export type TAgentCommand = z.infer<typeof SAgentCommand>;
 
@@ -74,7 +86,10 @@ export const AGENT_COMMAND_EXAMPLES: Record<TAgentCommand['type'], string> = {
 	applyTheme: "{ type: 'applyTheme', theme: 'studio' }",
 	placeDecor: "{ type: 'placeDecor', source: 'decor:snowfall', at: { x, y } }",
 	decorPattern: "{ type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x, y }, count: 5 }",
-	flattenPattern: "{ type: 'flattenPattern', groupId: 'group-h1' }"
+	flattenPattern: "{ type: 'flattenPattern', groupId: 'group-h1' }",
+	addDecor: "{ type: 'addDecor', decor: { id: 'vine-lit', source: 'assets/vine/asset.blend', position: { x, y }, in: 4.2, out: 4.6 } }",
+	updateDecor: "{ type: 'updateDecor', decorId, patch: { position: { y: 0.4 }, scale: 1.5, out: null } }",
+	removeDecor: "{ type: 'removeDecor', decorIds: [] }"
 };
 
 /** An added Pack's theme with its items in the project, ready to wear */
@@ -123,22 +138,30 @@ export function commandProblem(command: { type: string }): string | null {
 	if (shape == null) return `There is no project command called ${command.type}. They are: ${Object.keys(AGENT_COMMAND_EXAMPLES).join(', ')}.`;
 	const checked = shape.safeParse(command);
 	if (checked.success) return null;
+	const type = command.type as TAgentCommand['type'];
+	const fieldExample = (field: string | null | undefined): string => (type === 'updateFilm' ? (field != null ? FILM_EXAMPLES[field] : null) : (field != null ? FIELD_EXAMPLES[`${type}.${field}`] : null)) ?? `It looks like ${AGENT_COMMAND_EXAMPLES[type]}`;
+	// `{ type: 'updateFilm', wall }` or `{ type: 'updateMarble', marbleId, skin }`: the field is right, its place isn't
+	const misplaced = misplacedFields(shape as unknown as z.ZodObject, checked.error.issues);
+	if (misplaced != null) return `${command.type} doesn't fit: ${misplaced.words}. ${fieldExample(misplaced.field)}.`;
 	const issues = checked.error.issues.map((issue) => {
 		const where = issue.path.join('.');
 		if (issue.code === 'unrecognized_keys') return `${where !== '' ? `${where} has ` : ''}unknown ${issue.keys.length === 1 ? 'field' : 'fields'} ${issue.keys.join(', ')}`;
 		return `${where !== '' ? `${where}: ` : ''}${issueWords(issue.message)}`;
 	});
-	const example = command.type === 'updateFilm' ? filmExample(checked.error.issues) : `It looks like ${AGENT_COMMAND_EXAMPLES[command.type as TAgentCommand['type']]}`;
+	const example = type === 'updateFilm' ? filmExample(checked.error.issues) : fieldExample(patchField(checked.error.issues));
 	return `${command.type} doesn't fit: ${issues.join('; ')}. ${example}.`;
 }
 
 /**
  * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall, lights and
- * theme, down to one part of a theme and one field of that part, and an update only those of a skin or a marble's start,
- * so nothing has to be read back first or guessed. `null` clears a field.
+ * theme, down to one part of a theme and one field of that part, and an update only those of a skin, a piece's `params`
+ * and `place`, a marble's `start` and `build`, a song's `tempo` and a Decor item's `position`, `text` and `snowfall`, so
+ * nothing has to be read back first or guessed. `null` clears a field. A command without the object it changes is left
+ * for `commandProblem` to name.
  */
 function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCommand {
 	if (command.type === 'updateFilm') {
+		if (!isObject(command.film)) return command;
 		const { film } = project;
 		const patch = command.film as Record<string, unknown>;
 		const merged = { ...patch };
@@ -147,6 +170,8 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 			const parts = theme['parts'];
 			merged['theme'] = withoutNulls({ ...film.theme, ...theme, ...(isObject(parts) ? { parts: withNamedParts(film.theme.parts ?? {}, parts) } : {}) });
 		}
+		// A Decor item written without a name keeps the one it has, or is named after what it shows, as Add Decor names it
+		if (Array.isArray(patch['decor'])) merged['decor'] = patch['decor'].map((item: unknown) => (isObject(item) && item['name'] == null ? { ...item, name: film.decor.find((was) => was.id === item['id'])?.name ?? decorLabel(item) } : item));
 		if (isObject(patch['camera'])) merged['camera'] = withoutNulls({ ...film.camera, ...patch['camera'] });
 		if (isObject(patch['wall'])) merged['wall'] = withoutNulls({ ...film.wall, ...patch['wall'] });
 		if (isObject(patch['lights'])) {
@@ -157,15 +182,45 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 	}
 	if (command.type === 'updatePiece' && isObject(command.patch)) {
 		const current = project.track.pieces.find((item) => item.id === command.pieceId);
-		return withCurrentSkin(command, current?.skin);
+		const next = withCurrentSkin(command, current?.skin);
+		if (current == null) return next;
+		// A place of another kind replaces the one there; the same kind, or none named, changes only the fields given
+		const place = (next.patch as Record<string, unknown>)['place'];
+		const isSamePlace = isObject(place) && (place['kind'] == null || place['kind'] === current.place.kind);
+		return { ...next, patch: { ...next.patch, ...withNamedFields(next.patch, 'params', current.params), ...(isSamePlace ? withNamedFields(next.patch, 'place', current.place) : {}) } } as TAgentCommand;
 	}
 	if (command.type === 'updateMarble' && isObject(command.patch)) {
 		const current = project.marbles.find((item) => item.id === command.marbleId);
 		const next = withCurrentSkin(command, current?.skin);
-		const start = (next.patch as Record<string, unknown>)['start'];
-		return isObject(start) && current != null ? ({ ...next, patch: { ...next.patch, start: withoutNulls({ ...current.start, ...start }) } } as TAgentCommand) : next;
+		if (current == null) return next;
+		return { ...next, patch: { ...next.patch, ...withNamedFields(next.patch, 'start', current.start), ...withNamedFields(next.patch, 'build', current.build) } } as TAgentCommand;
+	}
+	if (command.type === 'updateSong' && isObject(command.patch)) {
+		const current = project.songs.find((item) => item.id === command.songId);
+		return current == null ? command : ({ ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'tempo', current.tempo) } } as TAgentCommand);
+	}
+	// A Group's ID among applySkin's ids stands for its pieces, such as the group an applyPattern reply names
+	if (command.type === 'applySkin' && command.ids != null) return { ...command, ids: [...new Set(command.ids.flatMap((id) => project.track.groups.find((group) => group.id === id)?.pieceIds ?? [id]))] };
+	if (command.type === 'updateDecor' && isObject(command.patch)) {
+		const current = project.film.decor.find((item) => item.id === command.decorId);
+		if (current == null) return command;
+		return { ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'position', current.position), ...withNamedFields(command.patch, 'text', current.text), ...withNamedFields(command.patch, 'snowfall', current.snowfall) } } as TAgentCommand;
 	}
 	return command;
+}
+
+/** What a Decor item shows, as its name: a Text's words, a built-in item's label, an asset's ID */
+function decorLabel(item: Record<string, unknown>): string {
+	const text = item['text'];
+	if (isObject(text) && typeof text['body'] === 'string' && text['body'].trim() !== '') return text['body'];
+	const source = typeof item['source'] === 'string' ? item['source'] : '';
+	return decorItem(source)?.label ?? /^assets\/(.+)\/asset\.blend$/.exec(source)?.[1] ?? 'Decor';
+}
+
+/** `patch[name]` merged over the current value, field by field, when both are objects; nothing to change otherwise */
+function withNamedFields(patch: object, name: string, current: object | undefined): Record<string, unknown> {
+	const given = (patch as Record<string, unknown>)[name];
+	return isObject(given) && current != null ? { [name]: withoutNulls({ ...current, ...given }) } : {};
 }
 
 /** A theme's parts with the ones `given` names changed field by field; the parts it doesn't name keep their skins */
@@ -181,6 +236,47 @@ function withNamedParts(current: Record<string, unknown>, given: Record<string, 
 function withCurrentSkin<GCommand extends { patch: object }>(command: GCommand, current: TSkin | undefined): GCommand {
 	const skin = (command.patch as Record<string, unknown>)['skin'];
 	return isObject(skin) ? { ...command, patch: { ...command.patch, skin: withoutNulls({ ...current, ...skin }) } } : command;
+}
+
+/** What a wrong field of an update looks like when right, by command and field: an error shows this one, not the command's */
+const FIELD_EXAMPLES: Record<string, string> = {
+	'updateMarble.skin': "{ type: 'updateMarble', marbleId, patch: { skin: { assetId: 'marble:glass', colorSource: 'marble' } } }. A skin is { assetId?, colorSource?: skin, marble or note, onHit?: none, press, wobble or glow, glowColor?, variant?, properties? }, naming only what changes; applySkin dresses several at once",
+	'updatePiece.skin': "{ type: 'updatePiece', pieceId, patch: { skin: { assetId: 'platform:copper', onHit: 'glow' } } }. A skin is { assetId?, colorSource?: skin, marble or note, onHit?: none, press, wobble or glow, glowColor?, variant?, properties? }, naming only what changes; applySkin dresses several at once",
+	'updateMarble.start': "{ type: 'updateMarble', marbleId, patch: { start: { position: { x, y }, time: 0 } } }, naming only what changes",
+	'updateMarble.level': "{ type: 'updateMarble', marbleId, patch: { level: -6 } }, in dB; null is automatic and -120 is silent",
+	'updateMarble.build': "{ type: 'updateMarble', marbleId, patch: { build: { tolerance: 0.05, lookAhead: 4, variety: 3 } } }, naming only what changes",
+	'updateMarble.labelColor': "{ type: 'updateMarble', marbleId, patch: { labelColor: '#ff1a2e' } }",
+	'updatePiece.params': "{ type: 'updatePiece', pieceId, patch: { params: { length: 0.08 } } }: numbers by name, and the params it doesn't name stay; null removes one",
+	'updatePiece.place': "{ type: 'updatePiece', pieceId, patch: { place: { contactAt: 0.4 } } }, naming only what changes; a place is { kind: 'free', position: { x, y } }, { kind: 'plays', marbleId, hitId, contactAt } or { kind: 'follows', marbleId, hitId, contactAt?, offset? }",
+	'updateSong.backingLevel': "{ type: 'updateSong', songId, patch: { backingLevel: -10 } }, in dB; null is automatic and -120 is silent",
+	'updateSong.backingSound': "{ type: 'updateSong', songId, patch: { backingSound: 0 } }, a General MIDI program from 0 to 127",
+	'updateSong.tempo': "{ type: 'updateSong', songId, patch: { tempo: { bpm: 120, beatsPerBar: 4 } } }"
+};
+
+/** The field of an update's `patch` that went wrong, or an unknown one in it */
+function patchField(issues: readonly { path: PropertyKey[]; code: string; keys?: string[] }[]): string | null {
+	for (const issue of issues) {
+		if (issue.path[0] !== 'patch') continue;
+		if (typeof issue.path[1] === 'string') return issue.path[1];
+		if (issue.code === 'unrecognized_keys' && issue.keys?.[0] != null) return issue.keys[0];
+	}
+	return null;
+}
+
+/**
+ * Fields given beside `patch` or `film` that belong inside it, such as `{ type: 'updateFilm', wall }`: the words that say
+ * where they go, or null
+ */
+function misplacedFields(shape: z.ZodObject, issues: readonly { path: PropertyKey[]; code: string; keys?: string[] }[]): { words: string; field: string } | null {
+	const unknown = issues.flatMap((issue) => (issue.path.length === 0 && issue.code === 'unrecognized_keys' ? (issue.keys ?? []) : []));
+	for (const holder of ['patch', 'film']) {
+		const inner = shape.shape[holder];
+		if (!(inner instanceof z.ZodObject)) continue;
+		const belong = unknown.filter((key) => key in inner.shape);
+		const [field] = belong;
+		if (field != null) return { words: `${belong.join(', ')} ${belong.length === 1 ? 'goes' : 'go'} inside ${holder}`, field };
+	}
+	return null;
 }
 
 /** A merged value without the fields named `null`, at any depth of its objects, so its schema judges what's left */
@@ -231,6 +327,8 @@ export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (
 		const patch = command['type'] === 'updatePiece' || command['type'] === 'updateMarble' ? command['patch'] : null;
 		if (isObject(patch) && isObject(patch['skin'])) skin(patch['skin']['assetId']);
 		if (command['type'] === 'placeDecor') decor(command['source']);
+		const decorFields = command['type'] === 'addDecor' ? command['decor'] : command['type'] === 'updateDecor' ? command['patch'] : null;
+		if (isObject(decorFields)) decor(decorFields['source']);
 		if (command['type'] === 'decorPattern' && Array.isArray(command['sources'])) for (const source of command['sources']) decor(source);
 		const decorList = isObject(film) ? film['decor'] : null;
 		if (Array.isArray(decorList)) for (const item of decorList) if (isObject(item)) decor(item['source']);
@@ -298,6 +396,7 @@ function livePatternProblem(project: TProject, pieceId: string, next: TPiece | n
 
 const NOTHING_THERE = 'get_state lists them: marbles[].marbleId, layers.pieces[].id, layers.titles[].id.';
 const NO_SUCH_HIT = 'get_state.marbles[].hitList lists them.';
+const NO_SUCH_DECOR = "get_state({ only: ['decorItems'] }) lists them.";
 
 /** Why a piece can't stand: a type there is no such thing as, or a tie to a marble or hit that isn't there */
 function pieceReferenceProblem(project: TProject, piece: Pick<TPiece, 'type' | 'place'>): string | null {
@@ -380,8 +479,20 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			const marble = missingMarble(command.marbleId);
 			if (marble != null) return marble;
 			const owner = project.marbles.find((item) => item.id === command.marbleId);
-			const missing = owner == null ? undefined : command.hitIds.find((id) => !owner.hits.some((hit) => hit.id === id));
+			const [isNamedOk, namedErr] = hitsToRemove(owner?.hits ?? [], command);
+			if (!isNamedOk) return `${namedErr.message}. It looks like ${AGENT_COMMAND_EXAMPLES.removeHits}.`;
+			const missing = owner == null ? undefined : command.hitIds?.find((id) => !owner.hits.some((hit) => hit.id === id));
 			return missing != null ? `There is no note ${missing} on that marble. ${NO_SUCH_HIT}` : null;
+		}
+		case 'addDecor':
+			return command.decor.text != null ? fontProblem(command.decor.text) : null;
+		case 'updateDecor': {
+			if (!project.film.decor.some((item) => item.id === command.decorId)) return `There is no Decor item ${command.decorId}. ${NO_SUCH_DECOR}`;
+			return command.patch.text != null ? fontProblem(command.patch.text) : null;
+		}
+		case 'removeDecor': {
+			const missing = command.decorIds.find((id) => !project.film.decor.some((item) => item.id === id));
+			return missing != null ? `There is no Decor item ${missing}. ${NO_SUCH_DECOR}` : null;
 		}
 		case 'updateFilm':
 			return filmProblem(project, items, command.film);
@@ -444,7 +555,9 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		const [isExpandedOk, expandedErr, expanded] = expandOne(running, result, currentRun, items, packThemes, blenderObjects, songDurations, command);
 		if (!isExpandedOk) return Err(expandedErr);
 		const [isAppliedOk, appliedErr, applied] = applyProjectCommands(running, expanded.commands);
-		if (!isAppliedOk) return Err(appliedErr);
+		const fix = command.type === 'moveSong' && !isAppliedOk ? moveSongFix(running, command.songId, command.start) : null;
+		if (!isAppliedOk) return Err(fix != null ? new Error(`${appliedErr.message}. ${fix}`) : appliedErr);
+		if (expanded.notice != null) notices.push(expanded.notice);
 		if (changesRadius(running, command)) notices.push('A marble\'s radius changes the run, so notes can move. Read notes in this reply; 0.012 is the usual radius, and Undo takes it back.');
 		if (command.type === 'updateFilm' && command.film.titles != null) notices.push(...titleOverlapNotes(running.film.titles, applied.film.titles, applied.length));
 		running = applied;
@@ -452,6 +565,20 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		if (expanded.piece != null) createdIds.push(expanded.piece.id);
 	}
 	return Ok({ commands, createdIds, summary: summaryOf(input), isChange: JSON.stringify({ ...running, revision: 0 }) !== JSON.stringify({ ...project, revision: 0 }), notices });
+}
+
+/**
+ * What to do when a song can't move as early as asked: release the marbles that go with it later first, in the same
+ * call, or trim its start, which may cut what falls before 0:00. Null when it isn't moving earlier
+ */
+function moveSongFix(project: TProject, songId: string, start: number): string | null {
+	const song = project.songs.find((item) => item.id === songId);
+	const earlier = song == null ? 0 : song.start - start;
+	if (song == null || earlier <= 0) return null;
+	const early = project.marbles.filter((marble) => playsOnlySong(marble, songId) && marble.start.time - earlier < 0);
+	const [first] = early;
+	const release = first != null ? `${early.map((marble) => marble.name).join(' and ')} would be released before 0:00. Release ${early.length === 1 ? 'it' : 'them'} at least ${seconds(earlier)} s first, before moveSong in the same call: { type: 'updateMarble', marbleId: '${first.id}', patch: { start: { time: ${seconds(earlier)} } } }. ` : '';
+	return `${release}Or open later in the song with { type: 'trimSong', songId: '${songId}', start: ${seconds((song.trimStart ?? 0) + earlier)}, end: ${song.trimEnd ?? null} }, which moves it ${seconds(earlier)} s earlier and may cut what falls before 0:00.`;
 }
 
 /**
@@ -499,7 +626,7 @@ function changesRadius(project: TProject, command: TAgentCommand): boolean {
 }
 
 /** `currentRun` is `result` while it still answers `project`, which a Scatter needs to know the wall the camera shows */
-function expandOne(project: TProject, result: TSimulationResult | null, currentRun: TSimulationResult | null, items: readonly TLibraryItem[], packThemes: readonly TReadyPackTheme[], blenderObjects: readonly TBlenderObject[], songDurations: Readonly<Record<string, number>>, command: TAgentCommand): TResult<{ commands: TProjectCommand[]; piece?: TPiece }, Error> {
+function expandOne(project: TProject, result: TSimulationResult | null, currentRun: TSimulationResult | null, items: readonly TLibraryItem[], packThemes: readonly TReadyPackTheme[], blenderObjects: readonly TBlenderObject[], songDurations: Readonly<Record<string, number>>, command: TAgentCommand): TResult<{ commands: TProjectCommand[]; piece?: TPiece; notice?: string }, Error> {
 	switch (command.type) {
 		case 'moveSong':
 			return Ok({ commands: moveSongCommands(project, result, command.songId, command.start) });
@@ -509,9 +636,22 @@ function expandOne(project: TProject, result: TSimulationResult | null, currentR
 		// A platform goes with its hit, as when a person hands a hit over or deletes it
 		case 'assignHits':
 			return Ok({ commands: assignNotesCommands(project, result, command.hitIds, command.marbleId) });
-		case 'removeHits':
+		case 'removeHits': {
 			if (command.marbleId === BACKING_ID) return Ok({ commands: [command] });
-			return Ok({ commands: deleteHitCommands(project, result, command.hitIds.map((id) => toHitKey(command.marbleId, id))) });
+			const marble = project.marbles.find((item) => item.id === command.marbleId);
+			const [isNamedOk, namedErr, hitIds] = hitsToRemove(marble?.hits ?? [], command);
+			if (!isNamedOk) return Err(namedErr);
+			// A range says what it took, since its notes weren't named
+			const range = command.hitIds == null ? `${command.from != null ? ` from ${formatTime(command.from)}` : ''}${command.to != null ? ` to ${formatTime(command.to)}` : ' on'}` : null;
+			const notice = range != null ? `Removed ${hitIds.length} of ${marble?.name ?? 'the marble'}'s notes${range}${hitIds.length > 0 ? ', with their platforms' : ''}.` : undefined;
+			return Ok({ commands: hitIds.length > 0 ? deleteHitCommands(project, result, hitIds.map((id) => toHitKey(command.marbleId, id))) : [], ...(notice != null ? { notice } : {}) });
+		}
+		case 'addDecor':
+			return addDecorExpansion(project, items, command);
+		case 'updateDecor':
+			return Ok({ commands: setDecorList(project.film.decor.map((item) => (item.id === command.decorId ? patched(item, command.patch) : item))) });
+		case 'removeDecor':
+			return Ok({ commands: deleteDecorCommands(project, command.decorIds) });
 		case 'flattenPattern': {
 			const group = project.track.groups.find((item) => item.id === command.groupId);
 			if (group != null) return Ok({ commands: flattenCommands(project, group) });
@@ -600,6 +740,20 @@ function decorPatternExpansion(project: TProject, result: TSimulationResult | nu
 	return Ok({ commands: applyDecorPatternCommands(project, { id: existing?.id ?? createId('group') }, pattern, placements).commands });
 }
 
+/** `addDecor`: the item as given, with what it leaves out as placeDecor makes it, replacing the one with its ID in place */
+function addDecorExpansion(project: TProject, items: readonly TLibraryItem[], command: Extract<TAgentCommand, { type: 'addDecor' }>): TResult<{ commands: TProjectCommand[] }, Error> {
+	const given = command.decor;
+	const isText = given.source === TEXT_DECOR_SOURCE;
+	if (isText && given.text == null) return Err(new Error(`A Text needs its letters: text: { body: 'Hello', font: 'Bfont Regular', size: 0.04 }. run_command('film.addText', { text }) makes one with the usual size.`));
+	const source: TDecorSource | null = isText ? { source: TEXT_DECOR_SOURCE, label: given.text?.body ?? 'Text' } : decorSource(items, given.source);
+	if (source == null) return Err(new Error(`${given.source} isn't a Decor item of this project. A source is a built-in id such as 'decor:star', 'assets/<id>/asset.blend' for one add_asset added, or 'text' with text: { body, font, size }.`));
+	const existing = given.id != null ? project.film.decor.find((item) => item.id === given.id) : undefined;
+	const made = newDecor(source, given.position, project.film.decor.filter((item) => item !== existing).map((item) => item.name));
+	const decor = { ...made, ...(existing != null ? { name: existing.name } : {}), ...given, id: given.id ?? made.id } as TDecor;
+	const list = existing != null ? project.film.decor.map((item) => (item === existing ? decor : item)) : [...project.film.decor, decor];
+	return Ok({ commands: setDecorList(list) });
+}
+
 function decorSource(items: readonly TLibraryItem[], source: string): ReturnType<typeof builtInSource> | null {
 	if (decorItem(source) != null) return builtInSource(source);
 	const id = /^assets\/(.+)\/asset\.blend$/.exec(source)?.[1] ?? source;
@@ -626,6 +780,12 @@ function summaryOf(input: readonly TAgentCommand[]): string | null {
 			return `Place Decor${count}`;
 		case 'decorPattern':
 			return first.groupId != null ? 'Change Pattern' : 'Make Pattern';
+		case 'addDecor':
+			return `Add Decor${count}`;
+		case 'updateDecor':
+			return `Change Decor${count}`;
+		case 'removeDecor':
+			return 'Delete Decor';
 		default:
 			return null;
 	}
