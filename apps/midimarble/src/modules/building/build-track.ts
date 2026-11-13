@@ -9,7 +9,7 @@ import { answerWorkerRequest, type TAutoPlaceAnswer, type TContinueAnswer, type 
 import { checkFraming } from './export-preflight';
 import { withBowls } from './bowl-assist';
 import { withStartRails } from './start-rail';
-import { hitReach, openHits } from './reachability';
+import { hitReach, openHits, RELEASE_LEAD } from './reachability';
 import { bandAlongGuide } from './frame-band';
 import { startRailId } from '@/modules/scene';
 import { findLongGaps, openLongGaps, type TLongGap } from './long-gap';
@@ -1277,10 +1277,27 @@ function isStalled(watch: TStallWatch, project: TProject): boolean {
 	const { target } = watch;
 	if (target == null || performance.now() - watch.since < watch.after) return false;
 	const index = project.marbles.find((marble) => marble.id === target.marbleId)?.hits.findIndex((hit) => hit.id === target.hitId) ?? -1;
-	// A search's reason names its kind first, "gapPiece: …", which a person needn't read
-	const why = ([...(watch.reasons ?? [])].reverse().find((reason) => reason !== '') ?? '').replace(/^[a-z][A-Za-z ]*: /, '');
-	watch.stall = { marbleId: target.marbleId, hitId: target.hitId, index: Math.max(0, index), time: target.targetTime, why: why !== '' ? `${why[0]?.toUpperCase() ?? ''}${why.slice(1)}` : '' };
+	watch.stall = { marbleId: target.marbleId, hitId: target.hitId, index: Math.max(0, index), time: target.targetTime, why: stallWhy(project, target, watch.reasons ?? []) };
 	return true;
+}
+
+/** A release this long before the marble's first note is a fall too long to aim at it: twice an import's lead */
+const LONG_RELEASE_LEAD = 1;
+
+/**
+ * Why a build stopped at `target`, always a sentence that names a cause: the last reason its searches gave, else a release
+ * too long before the marble's first note, else that nothing tried played the note
+ */
+export function stallWhy(project: TProject, target: Pick<THitResult, 'marbleId' | 'hitId'>, reasons: readonly string[]): string {
+	// A search's reason names its kind first, "gapPiece: …", which a person needn't read
+	const said = ([...reasons].reverse().find((reason) => reason.trim() !== '') ?? '').replace(/^[a-z][A-Za-z ]*: /, '').trim();
+	if (said !== '') return `${said[0]?.toUpperCase() ?? ''}${said.slice(1)}`;
+	const marble = project.marbles.find((item) => item.id === target.marbleId);
+	const name = marble?.name ?? 'The marble';
+	const first = marble?.hits[0];
+	const lead = marble != null && first != null ? Math.round((first.time - marble.start.time) * 100) / 100 : 0;
+	if (first?.id === target.hitId && lead > LONG_RELEASE_LEAD) return `${name} is released ${lead} s before its first note, a fall too long to aim at it. Release it about ${RELEASE_LEAD} s before the note.`;
+	return `No piece tried here played this note of ${name} on time.`;
 }
 
 /** The project with no notes past `time`, which a build then knows nothing of */

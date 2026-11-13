@@ -195,7 +195,7 @@ It works like a patient person. Marbles are built together in time order, so eac
 - **One undo step,** finished or stopped. Stop or any other edit ends it; what it built stays.
 - **Your pieces stay.** A placed piece is turned only when nothing else solves a note, and the notice says so. Pieces are never removed.
 - **It finishes.** A note nothing solves gets the flattest tilt that plays it, or stays open, and the notice names those notes with Fix.
-- **It never hangs.** A build that places no new note for 30 s stops there, keeps what it built and says which note held it and why: "Stopped building at Note 37 of Melody (0:48): no new note for 30 s."
+- **It never hangs.** A build that places no new note for 30 s stops there, keeps what it built and says which note held it and why, always in a sentence that names the cause: the last reason its searches gave, else a release too long before the marble's first note, else that no piece tried played the note: "Stopped building at Note 1 of Melody (0:01.30): no new note for 30 s. Melody is released 1.3 s before its first note, a fall too long to aim at it. Release it about 0.5 s before the note."
 - **The same project gets the same track.**
 
 ### Recovery
