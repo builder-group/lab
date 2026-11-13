@@ -9,7 +9,7 @@ import { commonPieceType, skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TSkinTarget, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TSkinTarget, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TDecorText, tieOf, timedSpan, toHitKey } from '@/modules/project';
 import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -120,8 +120,8 @@ const FILM_EXAMPLES: Record<string, string> = {
 	lights: "{ type: 'updateFilm', film: { lights: { key: { color: '#ffd08a', strength: 4, side: 0.4, height: 0.3, softness: 0.2, exposure: 0, bloom: 0.2, pool: 0.5 } } } }; lights has key and added, a film has one Key Light, and pool puts its light in a soft spot around the camera's view",
 	camera: "{ type: 'updateFilm', film: { camera: { distance: 0.55, tilt: 0.56, turn: 1.66, sway: 0, auto: true } } }; name only what changes. A shot looks like { id, time, distance: 1.1, hold: 2 }",
 	quality: "{ type: 'updateFilm', film: { quality: 'final' } }, with draft or final",
-	titles: "{ type: 'updateFilm', film: { titles: [...] } } with every title as get_state.layers.titles lists it, each { id, name?, text, font, size, style, color?, in?, out?, plate? }; run_command('film.addTitle', { text, style, in, out }) adds one",
-	decor: 'Decor is easier with placeDecor and decorPattern; a Text is a Decor item with source text and text: { body, font, size, color }',
+
+	decor: 'Decor is easier with placeDecor and decorPattern; a Text is a Decor item with source text and text: { body, font, size, color }, on the screen with text.screen: { style, plate } (film.addText makes either). in and out are seconds, { markerId, offset } or { hitId, offset }',
 	decorGroups: "Decor Patterns are easier with decorPattern; a Group is { id, name, decorIds }, and flattenPattern turns a Pattern into one"
 };
 
@@ -360,10 +360,10 @@ const KNOWN_FONT = /\.(ttf|otf|ttc)$/i;
 const BUILT_IN_FONT = 'Bfont Regular';
 const MARBLE_RADIUS = { min: 0.004, max: 0.04 };
 
-/** A title's or a Text's font that Blender can't draw */
-function fontProblem(text: Pick<TTitle, 'font'>): string | null {
+/** A Text's font that Blender can't draw */
+function fontProblem(text: Pick<TDecorText, 'font'>): string | null {
 	if (text.font === BUILT_IN_FONT || KNOWN_FONT.test(text.font)) return null;
-	return `${text.font} isn't a font a title or Text can use, and it would show in the built-in one. Use '${BUILT_IN_FONT}' or a .ttf or .otf file in the project, such as assets/fonts/name.ttf.`;
+	return `${text.font} isn't a font a Text can use, and it would show in the built-in one. Use '${BUILT_IN_FONT}' or a .ttf or .otf file in the project, such as assets/fonts/name.ttf.`;
 }
 
 function marbleProblem(marble: Pick<TMarble, 'radius'>): string | null {
@@ -385,7 +385,7 @@ function livePatternProblem(project: TProject, pieceId: string, next: TPiece | n
 	return `${patternLockWords(group)} { type: 'flattenPattern', groupId: '${group.id}' } does, or applyPattern fits it again.`;
 }
 
-const NOTHING_THERE = 'get_state lists them: marbles[].marbleId, layers.pieces[].id, layers.titles[].id.';
+const NOTHING_THERE = 'get_state lists them: marbles[].marbleId, layers.pieces[].id.';
 const NO_SUCH_HIT = 'get_state.marbles[].hitList lists them.';
 const NO_SUCH_DECOR = "get_state({ only: ['decorItems'] }) lists them.";
 
@@ -508,8 +508,7 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 					if (problem != null) return problem;
 					continue;
 				}
-				const title = project.film.titles.find((item) => item.id === id);
-				return title != null ? `${title.name ?? id} is neither a piece nor a marble, so it wears no skin.` : `There is nothing called ${id}. ${NOTHING_THERE}`;
+				return `There is nothing called ${id}. ${NOTHING_THERE}`;
 			}
 			const targets = skinned.filter((item) => command.ids?.includes(item.id) ?? ('type' in item ? item.type : 'marble') === command.pieceType);
 			for (const item of targets) {
@@ -533,7 +532,7 @@ function filmProblem(project: TProject, items: readonly TLibraryItem[], film: Pa
 			if (problem != null) return problem;
 		}
 	}
-	for (const text of [...(film.titles ?? []), ...(film.decor ?? []).flatMap((item) => item.text ?? [])]) {
+	for (const text of (film.decor ?? []).flatMap((item) => item.text ?? [])) {
 		const problem = fontProblem(text);
 		if (problem != null) return problem;
 	}
@@ -562,7 +561,7 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		if (!isAppliedOk) return Err(fix != null ? new Error(`${appliedErr.message.replace(/\.$/, '')}. ${fix}`) : appliedErr);
 		if (expanded.notice != null) notices.push(expanded.notice);
 		if (changesRadius(running, command)) notices.push('A marble\'s radius changes the run, so notes can move. Read notes in this reply; 0.012 is the usual radius, and Undo takes it back.');
-		if (command.type === 'updateFilm' && command.film.titles != null) notices.push(...titleOverlapNotes(running.film.titles, applied.film.titles, applied.length));
+		if (applied.film.decor !== running.film.decor) notices.push(...screenTextOverlapNotes(running, applied));
 		running = applied;
 		commands.push(...expanded.commands);
 		if (expanded.piece != null) createdIds.push(expanded.piece.id);
@@ -584,27 +583,31 @@ function moveSongFix(project: TProject, songId: string, start: number): string |
 }
 
 /**
- * Titles a change puts on the screen at the same time as another, in words for the reply: a caption running into the
+ * Texts a change puts on the screen at the same time as another, in words for the reply: a caption running into the
  * End Card's last seconds, say. Pairs that already met before the change aren't said again
  */
-export function titleOverlapNotes(before: readonly TTitle[], after: readonly TTitle[], length: number): string[] {
-	const together = (a: TTitle, b: TTitle): { from: number; to: number } | null => {
-		const from = Math.max(a.in ?? 0, b.in ?? 0);
-		const to = Math.min(a.out ?? length, b.out ?? length);
+export function screenTextOverlapNotes(before: TProject, after: TProject): string[] {
+	type TScreenText = TDecor & { text: TDecorText };
+	const onScreen = (project: TProject): TScreenText[] => project.film.decor.filter((item): item is TScreenText => item.text?.screen != null && item.hidden !== true);
+	const together = (project: TProject, a: TScreenText, b: TScreenText): { from: number; to: number } | null => {
+		const [first, second] = [timedSpan(project, a), timedSpan(project, b)];
+		const from = Math.max(first.start, second.start);
+		const to = Math.min(first.end, second.end);
 		return to > from ? { from, to } : null;
 	};
-	const was = new Map(before.map((title) => [title.id, title]));
+	const was = new Map(onScreen(before).map((item) => [item.id, item]));
+	const shown = onScreen(after);
 	const notes: string[] = [];
 	const said = new Set<string>();
-	for (const title of after.filter((item) => JSON.stringify(was.get(item.id)) !== JSON.stringify(item))) {
-		for (const other of after) {
-			const pair = [title.id, other.id].sort().join(' ');
-			const span = other.id !== title.id && !said.has(pair) ? together(title, other) : null;
+	for (const item of shown.filter((entry) => was.get(entry.id) !== entry)) {
+		for (const other of shown) {
+			const pair = [item.id, other.id].sort().join(' ');
+			const span = other.id !== item.id && !said.has(pair) ? together(after, item, other) : null;
 			if (span == null) continue;
 			said.add(pair);
-			const [earlierTitle, earlierOther] = [was.get(title.id), was.get(other.id)];
-			if (earlierTitle != null && earlierOther != null && together(earlierTitle, earlierOther) != null) continue;
-			notes.push(`"${title.text}" is on the screen with "${other.text}" from ${seconds(span.from)} to ${seconds(span.to)} s. To show one at a time, change one's in or out in film.titles.`);
+			const [earlierItem, earlierOther] = [was.get(item.id), was.get(other.id)];
+			if (earlierItem != null && earlierOther != null && together(before, earlierItem, earlierOther) != null) continue;
+			notes.push(`"${item.text.body}" is on the screen with "${other.text.body}" from ${seconds(span.from)} to ${seconds(span.to)} s. To show one at a time, change one's in or out with updateDecor.`);
 		}
 	}
 	return notes;

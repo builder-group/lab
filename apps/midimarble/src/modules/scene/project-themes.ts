@@ -205,16 +205,15 @@ export function defaultTitleColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
 }
 
 /**
- * Wears a theme as one edit. The Wall and Lights changes stay on top of it, whichever theme it is; titles and Text still
- * in the old look's title color take the new one's. A marble's color stays: it tells marbles apart
+ * Wears a theme as one edit. The Wall and Lights changes stay on top of it, whichever theme it is; Text still in the
+ * old look's title color takes the new one's. A marble's color stays: it tells marbles apart
  */
 function lookCommands(project: TProject, theme: TFilm['theme']): TProjectCommand[] {
 	const oldColor = defaultTitleColor(project.film);
 	const newColor = defaultTitleColor({ theme, wall: project.film.wall });
 	const isOld = (color: string | undefined): boolean => oldColor !== newColor && color?.toLowerCase() === oldColor;
-	const titles = project.film.titles.some((title) => isOld(title.color)) ? { titles: project.film.titles.map((title) => (isOld(title.color) ? { ...title, color: newColor } : title)) } : {};
 	const decor = project.film.decor.some((item) => isOld(item.text?.color)) ? { decor: project.film.decor.map((item) => (item.text != null && isOld(item.text.color) ? { ...item, text: { ...item.text, color: newColor } } : item)) } : {};
-	return [{ type: 'updateFilm', film: { theme, ...titles, ...decor } }];
+	return [{ type: 'updateFilm', film: { theme, ...decor } }];
 }
 
 /** Switches to a built-in theme; a Pack theme's own look leaves with it */

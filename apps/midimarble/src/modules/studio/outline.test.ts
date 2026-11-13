@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { TPiece, TProject, TTitle } from '@/modules/project';
-import { buildOutline, DECOR_KEY, FREE_PIECES_KEY, groupsOfSelection, isFilmRow, LIGHTS_KEY, pieceOfNoteKey, TITLES_KEY } from './outline';
+import type { TDecor, TPiece, TProject } from '@/modules/project';
+import { buildOutline, DECOR_KEY, FREE_PIECES_KEY, groupsOfSelection, isFilmRow, LIGHTS_KEY, pieceOfNoteKey } from './outline';
 import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, toHitKey, toSongKey, toLightKey, toShotKey, WALL_KEY } from '@/modules/project';
 import { startRailId } from '@/modules/scene';
 
@@ -8,8 +8,8 @@ function piece(id: string, tie?: { marbleId: string; hitId: string }): TPiece {
 	return { id, type: 'platform', params: {}, angle: 0, place: tie != null ? { kind: 'plays', ...tie, contactAt: 0.5 } : { kind: 'free', position: { x: 0, y: 0 } } };
 }
 
-function project(options: { hasSong?: boolean; pieces?: TPiece[]; titles?: TTitle[]; shots?: { id: string; time: number }[] } = {}): TProject {
-	const { hasSong = true, pieces = [], titles = [], shots = [] } = options;
+function project(options: { hasSong?: boolean; pieces?: TPiece[]; decor?: TDecor[]; shots?: { id: string; time: number }[] } = {}): TProject {
+	const { hasSong = true, pieces = [], decor = [], shots = [] } = options;
 	return {
 		songs: hasSong ? [{ id: 'source', kind: 'midi', path: 'song.mid', name: 'Jingle Bells.mid', start: 0, backing: [] }] : [],
 		marbles: [
@@ -17,7 +17,7 @@ function project(options: { hasSong?: boolean; pieces?: TPiece[]; titles?: TTitl
 			{ id: 'marble-2', name: 'Bass', hits: [] }
 		],
 		track: { pieces, groups: [] },
-		film: { theme: { base: 'pegboard' }, wall: {}, lights: { added: [] }, decor: [], madeInBlender: [], titles, camera: { shots } }
+		film: { theme: { base: 'pegboard' }, wall: {}, lights: { added: [] }, decor, decorGroups: [], madeInBlender: [], camera: { shots } }
 	} as unknown as TProject;
 }
 
@@ -41,12 +41,12 @@ describe('buildOutline function', () => {
 		expect(rail).toMatchObject({ kind: 'piece', parentId: 'marble-1', marbleId: 'marble-1', depth: 1 });
 	});
 
-	it('should order Camera with shots, Wall, Song, marbles with their pieces in hit order, Pieces, Lights and Titles, leaving out empty groups', () => {
-		const title = { id: 'title-1', text: 'Jingle Bells' } as TTitle;
+	it('should order Camera with shots, Wall, Song, marbles with their pieces in hit order, Pieces, Lights and Decor, leaving out empty groups', () => {
+		const title = { id: 'title-1', name: 'Jingle Bells', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: 'Jingle Bells', font: 'Bfont Regular', size: 0.05, screen: { style: 'songName' } } } as TDecor;
 		const rows = buildOutline(
 			project({
 				pieces: [piece('p-b', { marbleId: 'marble-1', hitId: 'b' }), piece('p-a', { marbleId: 'marble-1', hitId: 'a' }), piece('free-1'), piece('free-2')],
-				titles: [title],
+				decor: [title],
 				shots: [
 					{ id: 'late', time: 5 },
 					{ id: 'early', time: 1 }
@@ -70,8 +70,8 @@ describe('buildOutline function', () => {
 			'free-1',
 			LIGHTS_KEY,
 			KEY_LIGHT_KEY,
-			TITLES_KEY,
-			'title-1'
+			DECOR_KEY,
+			'decor:title-1'
 		]);
 	});
 
@@ -98,11 +98,11 @@ describe('buildOutline function', () => {
 		expect(group?.kind === 'group' ? group.help : null).toBe('Pieces no marble plays or moves with; marbles can still hit them');
 	});
 
-	it('should leave out the Song without one and empty groups: Pieces, Titles and Decor', () => {
+	it('should leave out the Song without one and empty groups: Pieces and Decor', () => {
 		const rows = buildOutline(project({ hasSong: false }));
 
 		expect(rows.map((row) => row.kind)).toEqual(['scene', 'camera', 'wall', 'marble', 'marble', 'group', 'light']);
-		expect(rows.some((row) => row.id === TITLES_KEY || row.id === DECOR_KEY)).toBe(false);
+		expect(rows.some((row) => row.id === DECOR_KEY)).toBe(false);
 		expect(buildOutline(project({ hasSong: false }), { workspace: 'track' }).map((row) => row.kind)).toEqual(['scene', 'camera', 'wall', 'marble', 'marble']);
 	});
 
@@ -123,10 +123,10 @@ describe('buildOutline function', () => {
 		expect(rows.find((row) => row.id === 'marble-1')).toMatchObject({ hasChildren: true, isOpen: false });
 	});
 
-	it('should mark Lights and titles as Film rows', () => {
-		const title = { id: 'title-1', text: 'End' } as TTitle;
-		const rows = buildOutline(project({ titles: [title], shots: [{ id: 'shot', time: 1 }] }));
+	it('should mark Lights and Decor as Film rows', () => {
+		const title = { id: 'title-1', name: 'End', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: 'End', font: 'Bfont Regular', size: 0.05, screen: { style: 'endCard' } } } as TDecor;
+		const rows = buildOutline(project({ decor: [title], shots: [{ id: 'shot', time: 1 }] }));
 
-		expect(rows.filter(isFilmRow).map((row) => row.id)).toEqual([LIGHTS_KEY, KEY_LIGHT_KEY, TITLES_KEY, 'title-1']);
+		expect(rows.filter(isFilmRow).map((row) => row.id)).toEqual([LIGHTS_KEY, KEY_LIGHT_KEY, DECOR_KEY, 'decor:title-1']);
 	});
 });

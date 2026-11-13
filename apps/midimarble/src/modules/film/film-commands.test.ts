@@ -4,7 +4,7 @@ import type { TLibraryItem } from '@/modules/scene';
 import { toDecorKey, type TProject, type TSkinTarget } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { cameraCommands } from '@/modules/camera';
-import { addTextDecorCommands, handChangeCount, newTitle, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinScopeTargets, skinCommands, pieceCountLabel, skinAppliedMessage, titleStyleTiming, withTitleStyle } from './film-commands';
+import { addScreenTextCommands, addTextDecorCommands, handChangeCount, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinScopeTargets, skinCommands, pieceCountLabel, skinAppliedMessage, screenStyleTiming, withScreenStyle, withTextPlace, type TTextDecor } from './film-commands';
 import { apply } from '@/modules/project/test-helpers';
 
 function pieceIds(project: TProject): string[] {
@@ -160,56 +160,82 @@ describe('itemFitsPieceType function', () => {
 		expect(skinAppliedMessage({ skinLabel: 'Copper', pieceType: 'platform', selected: platforms, keepsSkinColor: true })).toBe("Copper applied to 5 platforms. They keep Copper's color with Color by Note");
 	});
 
-	it('should give a title style its size and default timing, keeping times set by hand', () => {
-		// A title made before its style is chosen shows the whole film, as one an agent sets by hand
-		const text = { id: 'text-1', text: 'Title', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'endCard' as const };
-		const context = { playhead: 6, end: 35, songName: 'Jingle Bells', aspect: 9 / 16 };
-		expect(withTitleStyle(text, 'caption', context)).toEqual({ ...text, style: 'caption', size: 0.035, in: 6, out: 9 });
-		// Song Name opens the film in the frame, shrunk to fit the frame width
-		const songName = withTitleStyle(text, 'songName', context);
-		expect(songName).toEqual({ ...text, text: 'Jingle Bells', style: 'songName', size: 0.047, out: 3 });
-		expect(withTitleStyle({ ...text, style: 'caption' }, 'endCard', context)).toEqual({ ...text, style: 'endCard', size: 0.08, in: 32 });
-		expect(withTitleStyle({ ...text, in: 2 }, 'caption', context).in).toBe(2);
-		// A new title starts in its style's own times
-		expect(newTitle('songName', context)).toMatchObject({ text: 'Jingle Bells', style: 'songName', size: 0.047, out: 3 });
-		expect(newTitle('caption', { ...context, text: 'Verse' })).toMatchObject({ text: 'Verse', name: 'Verse', style: 'caption', in: 6, out: 9 });
+	const screenText = (style: 'caption' | 'songName' | 'endCard', timing: { in?: number; out?: number } = {}): TTextDecor => ({
+		id: 'text-1',
+		name: 'Text',
+		source: 'text',
+		position: { x: 0, y: 0 },
+		scale: 1,
+		rotation: 0,
+		text: { body: 'Text', font: 'Bfont Regular', size: 0.03, color: '#ffffff', screen: { style } },
+		...timing
 	});
 
-	it('should re-time a title only while it still has its style\'s own times', () => {
-		const text = { id: 'text-1', text: 'Title', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'caption' as const };
-		const context = { playhead: 31, end: 35, songName: null };
-		const songName = withTitleStyle(text, 'songName', context);
+	it('should give a Text on the screen its style\'s size and default timing, keeping times set by hand', () => {
+		// One made before its style is chosen shows the whole film, as one an agent sets by hand
+		const text = screenText('endCard');
+		const context = { playhead: 6, end: 35, songName: 'Jingle Bells', aspect: 9 / 16 };
+		expect(withScreenStyle(text, 'caption', context)).toEqual({ ...text, text: { ...text.text, size: 0.035, screen: { style: 'caption' } }, in: 6, out: 9 });
+		// Song Name opens the film in the frame, shrunk to fit the frame width
+		expect(withScreenStyle(text, 'songName', context)).toEqual({ ...text, name: 'Jingle Bells', text: { ...text.text, body: 'Jingle Bells', size: 0.047, screen: { style: 'songName' } }, out: 3 });
+		expect(withScreenStyle(screenText('caption'), 'endCard', context)).toMatchObject({ text: { size: 0.08, screen: { style: 'endCard' } }, in: 32 });
+		expect(withScreenStyle({ ...text, in: 2 }, 'caption', context).in).toBe(2);
+		// A time at a Marker is set by hand too
+		expect(withScreenStyle({ ...text, in: { markerId: 'drop' } }, 'caption', context).in).toEqual({ markerId: 'drop' });
+		// A new Text starts in its style's own times
+		const project = createStaircaseProject();
+		expect(addScreenTextCommands(project, 'songName', { ...context, end: project.length }).decor).toMatchObject({ name: 'Jingle Bells', source: 'text', text: { body: 'Jingle Bells', size: 0.047, screen: { style: 'songName' } }, out: 3 });
+		expect(addScreenTextCommands(project, 'caption', { ...context, playhead: 1, end: project.length }, { body: 'Verse' }).decor).toMatchObject({ name: 'Verse', text: { body: 'Verse', screen: { style: 'caption' } }, in: 1, out: 4 });
+	});
+
+	it('should re-time a Text on the screen only while it still has its style\'s own times', () => {
+		const text = screenText('caption');
+		const context = { playhead: 31, end: 35, songName: null, aspect: 9 / 16 };
+		const songName = withScreenStyle(text, 'songName', context);
 		expect(songName).toMatchObject({ out: 3 });
 		expect(songName.in).toBeUndefined();
 		// Song Name's own times become End Card's, then Caption's at the playhead, then the whole film again
-		const endCard = withTitleStyle(songName, 'endCard', context);
+		const endCard = withScreenStyle(songName, 'endCard', context);
 		expect(endCard).toMatchObject({ in: 32 });
 		expect(endCard.out).toBeUndefined();
-		const caption = withTitleStyle(endCard, 'caption', context);
+		const caption = withScreenStyle(endCard, 'caption', context);
 		expect(caption).toMatchObject({ in: 31, out: 34 });
 		// A caption made earlier at another playhead still has its own 3 s
-		expect(withTitleStyle(caption, 'songName', { ...context, playhead: 10 })).toMatchObject({ out: 3 });
+		expect(withScreenStyle(caption, 'songName', { ...context, playhead: 10 })).toMatchObject({ out: 3 });
 		// Times typed by hand stay
 		const typed = { ...songName, out: 5 };
-		expect(withTitleStyle(typed, 'endCard', context)).toMatchObject({ out: 5 });
-		expect(withTitleStyle(typed, 'endCard', context).in).toBeUndefined();
+		expect(withScreenStyle(typed, 'endCard', context)).toMatchObject({ out: 5 });
+		expect(withScreenStyle(typed, 'endCard', context).in).toBeUndefined();
 		// A caption near the end of the film still gets 3 s
-		expect(withTitleStyle(text, 'caption', { ...context, playhead: 34 })).toMatchObject({ in: 32 });
-		expect(titleStyleTiming('caption', { playhead: 0, end: 35 })).toEqual({ out: 3 });
-		expect(titleStyleTiming('songName', { playhead: 0, end: 2 })).toEqual({});
+		expect(withScreenStyle(text, 'caption', { ...context, playhead: 34 })).toMatchObject({ in: 32 });
+		expect(screenStyleTiming('caption', { playhead: 0, end: 35 })).toEqual({ out: 3 });
+		expect(screenStyleTiming('songName', { playhead: 0, end: 2 })).toEqual({});
 	});
 
-	it('should recolor titles and Text that still have the old theme\'s title color when the theme changes', () => {
+	it('should move a Text between the wall and the screen, keeping its words and color', () => {
 		const project = createStaircaseProject();
-		const title = { id: 'text-1', name: 'Title', text: 'Title', font: 'Bfont Regular', size: 0.03, color: defaultTitleColor(project.film), style: 'caption' as const };
-		const custom = { ...title, id: 'text-2', color: '#ff0000' };
+		const { decor } = addTextDecorCommands(project, { x: 0.2, y: -0.4 }, { frameHeight: 0.5, body: 'Verse' });
+		const context = { playhead: 2, end: 35, songName: null, aspect: 9 / 16 };
+		const onScreen = withTextPlace({ ...decor, follows: { kind: 'camera' } }, 'screen', context, { point: { x: 0, y: 0 }, frameHeight: 0.5 });
+		expect(onScreen).toMatchObject({ position: { x: 0, y: 0 }, text: { body: 'Verse', size: 0.035, screen: { style: 'caption' } }, in: 2, out: 5 });
+		expect(onScreen.follows).toBeUndefined();
+		const onWall = withTextPlace(onScreen, 'wall', context, { point: { x: 0.1, y: -0.3 }, frameHeight: 0.5 });
+		expect(onWall).toMatchObject({ position: { x: 0.1, y: -0.3 }, text: { body: 'Verse', size: 0.03 }, in: 2, out: 5 });
+		expect(onWall.text.screen).toBeUndefined();
+		expect(withTextPlace(onWall, 'wall', context, { point: { x: 9, y: 9 }, frameHeight: 0.5 })).toBe(onWall);
+	});
+
+	it('should recolor Text that still has the old theme\'s title color when the theme changes', () => {
+		const project = createStaircaseProject();
+		const title = { ...screenText('caption'), text: { ...screenText('caption').text, color: defaultTitleColor(project.film) } };
+		const custom = { ...title, id: 'text-2', text: { ...title.text, color: '#ff0000' } };
 		const { decor } = addTextDecorCommands(project, { x: 0, y: 0 }, { frameHeight: 0.5 });
 		const text = { ...decor, text: { ...decor.text, color: defaultTitleColor(project.film) } };
-		const withTitles = apply(project, [{ type: 'updateFilm', film: { titles: [title, custom], decor: [text] } }]);
+		const withTitles = apply(project, [{ type: 'updateFilm', film: { decor: [text, title, custom] } }]);
 		const other = withTitles.film.theme.base === 'studio' ? 'pegboard' : 'studio';
 		const next = apply(withTitles, themeCommands(withTitles, other));
-		expect(next.film.titles.find((item) => item.id === 'text-1')?.color).toBe(defaultTitleColor(next.film));
-		expect(next.film.titles.find((item) => item.id === 'text-2')?.color).toBe('#ff0000');
+		expect(next.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe(defaultTitleColor(next.film));
+		expect(next.film.decor.find((item) => item.id === 'text-2')?.text?.color).toBe('#ff0000');
 		expect(next.film.decor[0]?.text?.color).toBe(defaultTitleColor(next.film));
 	});
 });

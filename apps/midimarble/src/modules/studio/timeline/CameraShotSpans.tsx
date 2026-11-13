@@ -1,7 +1,7 @@
 import React from 'react';
 import { SHOT_EASE_SECONDS, shotSpans } from '@/modules/scene';
 import type { TProject } from '@/modules/project';
-import { parseShotKey } from '@/modules/project';
+import { parseShotKey, timedShots } from '@/modules/project';
 
 /**
  * How long each shot frames, as a band behind its marker on the Camera track: to its hold's end, where a fade shows
@@ -9,7 +9,7 @@ import { parseShotKey } from '@/modules/project';
  */
 export const CameraShotSpans: React.FC<TCameraShotSpansProps> = (props) => {
 	const { project, zoom, selection, dragged } = props;
-	const shots = project.film.camera.shots.map((shot) => (dragged != null && shot.id === dragged.shotId ? { ...shot, time: dragged.time } : shot));
+	const shots = timedShots(project).map((shot) => (dragged != null && shot.id === dragged.shotId ? { ...shot, time: dragged.time } : shot));
 	const selected = new Set(selection.map(parseShotKey).filter((id) => id != null));
 	return (
 		<>

@@ -1,42 +1,47 @@
 import { Type } from 'lucide-react';
 import React from 'react';
-import { titleClips } from '@/modules/scene';
-import type { TProject, TTitle } from '@/modules/project';
-import { roundStored, formatTime } from '@/modules/project';
-import { TITLES_KEY } from '../outline';
+import { screenTextClips, setDecorList } from '@/modules/scene';
+import type { TDecor, TProject, TTime } from '@/modules/project';
+import { anchoredAt, isTimeAnchor, roundStored, formatTime, toDecorKey } from '@/modules/project';
+import { TEXT_ROW_KEY } from '../outline';
 import type { StudioCx } from '../StudioCx';
 import { TimeGutter } from './Ruler';
 import { CAMERA_ROW_HEIGHT, HEADER_WIDTH } from './timeline-layout';
 
-type TClipDrag = { titleId: string; edge: 'move' | 'in' | 'out'; originX: number; grab: number; start: number; end: number; moved: boolean };
+type TClipDrag = { decorId: string; edge: 'move' | 'in' | 'out'; originX: number; grab: number; start: number; end: number; moved: boolean };
 
-/** Shortest title clip the trim handles leave, in seconds */
+/** Shortest clip the trim handles leave, in seconds */
 const MIN_CLIP = 0.1;
 
 /**
- * The Titles track of the Film workspace, after Camera like the Titles group in Layers: each title is a clip from
- * its In to its Out time, like a title in Final Cut's timeline. Click selects the title, dragging the clip moves it
- * and dragging an edge trims it, each as one undo step. Absent while the project has no titles.
+ * The Text track of the Film workspace, after Camera: each Text on the screen is a clip from its In to its Out, like a
+ * title in Final Cut's timeline. Click selects the Text, dragging the clip moves it and dragging an edge trims it, each
+ * as one undo step; an edge at a note or a Marker stays there, with the offset the drag gives it. Absent while no Text
+ * is on the screen.
  */
-export const TitlesRow: React.FC<TTitlesRowProps> = (props) => {
+export const TextRow: React.FC<TTextRowProps> = (props) => {
 	const { cx, project, zoom, width, selection, timeAt } = props;
-	const clips = titleClips(project);
+	const clips = screenTextClips(project);
 	const [drag, setDrag] = React.useState<TClipDrag | null>(null);
 	if (!clips.length) return null;
-	const isSelected = clips.some((clip) => selection.includes(clip.titleId));
+	const isSelected = clips.some((clip) => selection.includes(toDecorKey(clip.decorId)));
 
-	function commit(next: TClipDrag): void {
-		const title = project.film.titles.find((item) => item.id === next.titleId);
-		if (title == null) return;
-		const { in: _in, out: _out, ...rest } = title;
-		const value: TTitle = { ...rest };
-		if (next.start > 0) value.in = roundStored(next.start);
-		if (next.end < project.length) value.out = roundStored(next.end);
-		cx.execute([{ type: 'updateFilm', film: { titles: project.film.titles.map((item) => (item.id === title.id ? value : item)) } }]);
+	function commit(next: TClipDrag, clip: { start: number; end: number }): void {
+		const decor = project.film.decor.find((item) => item.id === next.decorId);
+		if (decor == null) return;
+		// An edge the drag didn't move keeps what it had; a moved one keeps its note or Marker, at a new offset
+		const edge = (stored: TTime | undefined, seconds: number, isDefault: boolean): TTime | undefined => (isTimeAnchor(stored) ? anchoredAt(project, stored, seconds) : isDefault ? undefined : roundStored(seconds));
+		const { in: start, out, ...rest } = decor;
+		const value: TDecor = { ...rest };
+		const nextIn = next.start !== clip.start ? edge(start, next.start, next.start <= 0) : start;
+		const nextOut = next.end !== clip.end ? edge(out, next.end, next.end >= project.length) : out;
+		if (nextIn != null) value.in = nextIn;
+		if (nextOut != null) value.out = nextOut;
+		cx.execute(setDecorList(project.film.decor.map((item) => (item.id === decor.id ? value : item))));
 	}
 
 	function dragTo(current: TClipDrag, clientX: number): TClipDrag {
-		const clip = clips.find((item) => item.titleId === current.titleId);
+		const clip = clips.find((item) => item.decorId === current.decorId);
 		if (clip == null) return current;
 		const time = timeAt(clientX);
 		if (current.edge === 'in') return { ...current, start: Math.min(Math.max(0, time), clip.end - MIN_CLIP) };
@@ -52,61 +57,62 @@ export const TitlesRow: React.FC<TTitlesRowProps> = (props) => {
 				className="mm-track-header sticky left-0 z-20 flex shrink-0 items-center gap-1.5 border-r border-b border-[var(--separator)] pr-2.5 pl-5"
 				style={{ width: HEADER_WIDTH }}
 				data-selected={isSelected}
-				data-track={TITLES_KEY}
-				onClick={() => cx.$selection.set(clips.map((clip) => clip.titleId))}
+				data-track={TEXT_ROW_KEY}
+				onClick={() => cx.$selection.set(clips.map((clip) => toDecorKey(clip.decorId)))}
 			>
 				<span className="mm-song-icon">
 					<Type size={12} strokeWidth={1.75} />
 				</span>
-				<span className="min-w-0 flex-1 truncate font-medium">Titles</span>
-				<span className="shrink-0 text-[11px] text-[var(--text-secondary)] tabular-nums">{clips.length === 1 ? '1 title' : `${clips.length} titles`}</span>
+				<span className="min-w-0 flex-1 truncate font-medium">Text</span>
+				<span className="shrink-0 text-[11px] text-[var(--text-secondary)] tabular-nums">{clips.length === 1 ? '1 Text' : `${clips.length} Texts`}</span>
 			</div>
 			<TimeGutter />
 			<div
 				className="relative flex-1 border-b border-[var(--separator)]"
 				style={{ minWidth: width }}
-				aria-label="Title clips"
+				aria-label="Text clips"
 				onPointerDown={(event) => {
 					if (event.button !== 0 || event.target !== event.currentTarget || event.shiftKey) return;
 					cx.$selection.set([]);
 				}}
 			>
 				{clips.map((clip, index) => {
-					const isClipSelected = selection.includes(clip.titleId);
-					const span = drag?.titleId === clip.titleId ? drag : clip;
-					// Overlapping titles stack in two rows so each stays clickable
+					const key = toDecorKey(clip.decorId);
+					const isClipSelected = selection.includes(key);
+					const span = drag?.decorId === clip.decorId ? drag : clip;
+					// Overlapping Texts stack in two rows so each stays clickable
 					const top = clips.slice(0, index).some((other) => other.end > clip.start && other.start < clip.end) ? 15 : 4;
 					const onEdgeDown = (edge: TClipDrag['edge']) => (event: React.PointerEvent<HTMLElement>) => {
 						if (event.button !== 0) return;
 						event.stopPropagation();
 						if (event.shiftKey) {
-							cx.$selection.set(isClipSelected ? selection.filter((item) => item !== clip.titleId) : [...selection, clip.titleId]);
+							cx.$selection.set(isClipSelected ? selection.filter((item) => item !== key) : [...selection, key]);
 							return;
 						}
 						event.currentTarget.setPointerCapture(event.pointerId);
-						cx.$selection.set([clip.titleId]);
-						setDrag({ titleId: clip.titleId, edge, originX: event.clientX, grab: timeAt(event.clientX) - clip.start, start: clip.start, end: clip.end, moved: false });
+						cx.$selection.set([key]);
+						setDrag({ decorId: clip.decorId, edge, originX: event.clientX, grab: timeAt(event.clientX) - clip.start, start: clip.start, end: clip.end, moved: false });
 					};
 					const onMove = (event: React.PointerEvent<HTMLElement>): void => {
-						if (drag?.titleId !== clip.titleId) return;
+						if (drag?.decorId !== clip.decorId) return;
 						const moved = drag.moved || Math.abs(event.clientX - drag.originX) > 2;
 						if (moved) setDrag({ ...dragTo(drag, event.clientX), moved });
 					};
 					const onUp = (): void => {
-						if (drag?.titleId !== clip.titleId) return;
+						if (drag?.decorId !== clip.decorId) return;
 						setDrag(null);
-						if (drag.moved && (drag.start !== clip.start || drag.end !== clip.end)) commit(drag);
+						if (drag.moved && (drag.start !== clip.start || drag.end !== clip.end)) commit(drag, clip);
 					};
 					return (
 						<div
-							key={clip.titleId}
+							key={clip.decorId}
 							role="button"
 							tabIndex={-1}
 							className="mm-title-clip absolute z-10 flex h-[13px] cursor-grab items-center overflow-hidden rounded-[3px] px-1.5 text-[10px] leading-none whitespace-nowrap"
 							data-selected={isClipSelected}
 							style={{ left: span.start * zoom, width: Math.max(4, (span.end - span.start) * zoom), top }}
 							title={`${clip.text} · ${formatTime(span.start)} to ${formatTime(span.end)}`}
-							aria-label={`Title ${clip.text} from ${formatTime(span.start)} to ${formatTime(span.end)}`}
+							aria-label={`Text ${clip.text} from ${formatTime(span.start)} to ${formatTime(span.end)}`}
 							aria-pressed={isClipSelected}
 							onPointerDown={onEdgeDown('move')}
 							onPointerMove={onMove}
@@ -139,7 +145,7 @@ export const TitlesRow: React.FC<TTitlesRowProps> = (props) => {
 	);
 };
 
-interface TTitlesRowProps {
+interface TTextRowProps {
 	cx: StudioCx;
 	project: TProject;
 	zoom: number;

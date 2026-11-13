@@ -408,7 +408,7 @@ describe('applyProjectCommands function', () => {
 		addGroup: { type: 'addGroup', group: group('g2', ['p2']) },
 		updateGroup: { type: 'updateGroup', groupId: 'g', patch: { name: 'Bridge' } },
 		removeGroups: { type: 'removeGroups', groupIds: ['g'] },
-		updateFilm: { type: 'updateFilm', film: { theme: { base: 'studio' }, titles: [], camera: { auto: false, distance: 2, tilt: 1, sway: 0, shots: [{ id: 'shot-4', time: 4, distance: 1 }, { id: 'shot-3', time: 3, distance: 1 }] } } },
+		updateFilm: { type: 'updateFilm', film: { theme: { base: 'studio' }, decor: [], camera: { auto: false, distance: 2, tilt: 1, sway: 0, shots: [{ id: 'shot-4', time: 4, distance: 1 }, { id: 'shot-3', time: 3, distance: 1 }] } } },
 		setSkin: { type: 'setSkin', target: { kind: 'group', id: 'g' }, skin: { assetId: 'platform:gold', fit: 'keep' } }
 	};
 

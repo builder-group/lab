@@ -128,7 +128,6 @@ export function createBareRunProject(options: {
 			decor: [],
 			decorGroups: [],
 			madeInBlender: [],
-			titles: [],
 			quality: 'final',
 			camera: { auto: true, distance: DEFAULT_CAMERA_DISTANCE, tilt: DEFAULT_CAMERA_TILT, sway: DEFAULT_CAMERA_SWAY, shots: [] }
 		}

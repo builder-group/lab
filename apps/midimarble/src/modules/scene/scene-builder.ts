@@ -1,4 +1,4 @@
-import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
+import { resolvedTiming, timedShots, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
 import { PLAIN_PIECE_COLOR, toyColor } from './display-colors';
 import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
@@ -15,30 +15,26 @@ import type { TMarbleSample, TMarbleTrack, TSimulationResult } from '@/modules/s
 import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides, type TSceneWallText } from './scene-description';
 
 /**
- * Blender's text objects: each Text Decor on the wall, by its Decor key so a pick in Blender selects it, then the titles on
- * the screen. A hidden Text leaves the film.
+ * Blender's text objects: each Text, by its Decor key so a pick in Blender selects it. One on the wall has its place there; one
+ * on the screen has its `style` and goes into the screen overlay. A hidden Text leaves the film.
  */
-function sceneWallTexts(film: Pick<TFilm, 'decor' | 'titles' | 'theme' | 'wall'>): TSceneWallText[] {
+function sceneWallTexts(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers' | 'length'>): TSceneWallText[] {
+	const film = project.film;
 	const color = defaultTitleColor(film);
-	const onWall = film.decor.flatMap((item): TSceneWallText[] => {
+	return film.decor.flatMap((item): TSceneWallText[] => {
 		if (item.text == null || item.hidden === true) return [];
-		const { body, font, size } = item.text;
+		const { body, font, size, screen } = item.text;
 		return [
 			{
 				id: toDecorKey(item.id),
 				text: body,
 				font,
-				size: size * item.scale,
 				color: item.text.color ?? color,
-				position: { ...item.position },
-				angle: item.rotation,
-				...(item.in != null ? { in: item.in } : {}),
-				...(item.out != null ? { out: item.out } : {})
+				...(screen != null ? { size, position: { x: 0, y: 0 }, angle: 0, style: screen.style, ...(screen.plate === true ? { plate: true } : {}) } : { size: size * item.scale, position: { ...item.position }, angle: item.rotation }),
+				...resolvedTiming(project, item)
 			}
 		];
 	});
-	const onScreen = film.titles.map(({ name: _name, labelColor: _labelColor, ...title }): TSceneWallText => ({ ...title, color: title.color ?? color, position: { x: 0, y: 0 }, angle: 0 }));
-	return [...onWall, ...onScreen];
 }
 
 export const MOTION_FOLDER = '.cache/motion';
@@ -165,16 +161,16 @@ export function buildSceneDescription(
 			...themeOverridesOf(project),
 			...themePartsOf(project),
 			...sceneLayers(project.film),
-			...sceneDecor(project.film),
+			...sceneDecor(project),
 			marbles,
 			pieces: resolvedPieces,
 			camera: {
-				...buildSceneCamera(project.film.camera),
+				...buildSceneCamera(project),
 				descent: descentCurve(result),
 				holdAfter: lastStruckTime(result),
 				holdBowl: heldBowls(project, result)
 			},
-			wallTexts: sceneWallTexts(project.film),
+			wallTexts: sceneWallTexts(project),
 			triggers: sceneTriggers(project, result, { fps: options.fps, duration: result.duration })
 		},
 		motionFiles
@@ -215,7 +211,8 @@ function heldBowls(project: TProject, result: TSimulationResult): { x: number; y
 const CAMERA_LEAD = 0.15;
 const CAMERA_SMOOTHING = 0.6;
 
-function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
+function buildSceneCamera(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers'>): TSceneCamera {
+	const camera = project.film.camera;
 	return {
 		mode: camera.auto ? 'rig' : 'manual',
 		distance: camera.distance,
@@ -224,7 +221,7 @@ function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
 		smoothing: CAMERA_SMOOTHING,
 		...(camera.turn != null ? { side: camera.turn } : {}),
 		sway: camera.sway,
-		shots: camera.shots.map((shot) => ({
+		shots: timedShots(project).map((shot) => ({
 			time: shot.time,
 			distance: shot.distance,
 			length: shotHold(shot)

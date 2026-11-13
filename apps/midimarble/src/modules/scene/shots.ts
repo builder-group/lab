@@ -1,4 +1,4 @@
-import { roundStored, createId, type TProject, type TProjectCommand, type TShot } from '@/modules/project';
+import { anchoredAt, isTimeAnchor, resolveTime, roundStored, createId, type TProject, type TProjectCommand, type TShot } from '@/modules/project';
 import { SHOT_HOLD } from './shot-timing';
 
 // Shot markers ease the follow camera to their distance after their time. The presets are shares of the rig's distance.
@@ -23,15 +23,11 @@ export function shotPresetOf(shot: Pick<TShot, 'distance'>, baseDistance: number
 	return shotPresets.find((preset) => shotPresetDistance(preset.scale, baseDistance) === shot.distance) ?? null;
 }
 
-/** Shots in time order, which the follow camera assumes */
-export function sortShots(shots: TShot[]): TShot[] {
-	return [...shots].sort((a, b) => a.time - b.time);
-}
 
-/** Adds a marker at the given time: a Push In that holds 2 s unless `options` say otherwise, and returns its id */
-export function addShotCommands(project: TProject, time: number, id = createId('shot'), options: Partial<Pick<TShot, 'distance' | 'hold'>> = {}): { commands: TProjectCommand[]; shotId: string } {
+/** Adds a Shot at the given time, seconds or a note or Marker with an offset: a Push In that holds 2 s unless `options` say otherwise, and returns its id */
+export function addShotCommands(project: TProject, time: TShot['time'], id = createId('shot'), options: Partial<Pick<TShot, 'distance' | 'hold'>> = {}): { commands: TProjectCommand[]; shotId: string } {
 	const camera = project.film.camera;
-	const shot: TShot = { id, time: roundStored(Math.max(0, time)), distance: roundStored(options.distance ?? shotPresetDistance(NEW_SHOT_SCALE, camera.distance)), hold: options.hold ?? SHOT_HOLD };
+	const shot: TShot = { id, time: typeof time === 'number' ? roundStored(Math.max(0, time)) : time, distance: roundStored(options.distance ?? shotPresetDistance(NEW_SHOT_SCALE, camera.distance)), hold: options.hold ?? SHOT_HOLD };
 	return { commands: shotsCommands(project, [...camera.shots, shot]), shotId: id };
 }
 
@@ -49,12 +45,18 @@ export function framingFixCommands(project: TProject, span: { from: number; to: 
 	return { ...added, time };
 }
 
-/** Changes one marker */
-export function updateShotCommands(project: TProject, shotId: string, patch: Partial<Omit<TShot, 'id'>>): TProjectCommand[] {
+/**
+ * Changes one Shot. Seconds for its `time` keep it at its note or Marker when it has one, with the offset that puts it
+ * there; `at` gives it another anchor, or plain seconds.
+ */
+export function updateShotCommands(project: TProject, shotId: string, patch: Partial<Omit<TShot, 'id' | 'time'>> & { time?: number; at?: TShot['time'] }): TProjectCommand[] {
 	const camera = project.film.camera;
 	const shot = camera.shots.find((item) => item.id === shotId);
 	if (shot == null) return [];
-	const next: TShot = { ...shot, ...patch, ...(patch.time != null ? { time: roundStored(Math.max(0, patch.time)) } : {}) };
+	const { time: seconds, at, ...rest } = patch;
+	const moved = seconds == null ? undefined : isTimeAnchor(shot.time) ? anchoredAt(project, shot.time, Math.max(0, seconds)) : roundStored(Math.max(0, seconds));
+	const time = at ?? moved;
+	const next: TShot = { ...shot, ...rest, ...(time != null ? { time } : {}) };
 	return shotsCommands(
 		project,
 		camera.shots.map((item) => (item.id === shotId ? next : item))
@@ -68,5 +70,5 @@ export function removeShotsCommands(project: TProject, shotIds: string[]): TProj
 }
 
 function shotsCommands(project: TProject, shots: TShot[]): TProjectCommand[] {
-	return [{ type: 'updateFilm', film: { camera: { ...project.film.camera, shots: sortShots(shots) } } }];
+	return [{ type: 'updateFilm', film: { camera: { ...project.film.camera, shots: [...shots].sort((a, b) => (resolveTime(project, a.time) ?? 0) - (resolveTime(project, b.time) ?? 0)) } } }];
 }

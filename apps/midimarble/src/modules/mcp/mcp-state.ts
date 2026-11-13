@@ -1,7 +1,7 @@
 import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
 import { bodyLook, ownSkin, resolveTheme, keyLightLayer, wallLayer, wornSkinId, type TSkinned } from '@/modules/scene';
-import type { TPiece, TProject, TSong } from '@/modules/project';
-import { DEFAULT_GRAVITY, isPatternGroup, isTrimmed, notesOutsideSong, shownSongs, songPlayedPart, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
+import type { TPiece, TProject, TSong, TTimed } from '@/modules/project';
+import { DEFAULT_GRAVITY, isPatternGroup, isTimeAnchor, resolveTime, timedSpan, isTrimmed, notesOutsideSong, shownSongs, songPlayedPart, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { hasSong, partNotesTakenBy, takenCount } from '@/modules/music';
 
@@ -104,8 +104,22 @@ function shownSkin(project: TProject, body: TSkinned): { skin?: string } {
 }
 
 /** Every Decor item with its ID, for `addDecor`, `updateDecor` and `removeDecor`; one following a body or the camera names it, its x and y then from it */
-export function decorItemsState(film: TProject['film']): Record<string, unknown>[] {
-	return film.decor.map((item) => ({ id: item.id, name: item.name, source: item.source, ...(item.follows != null ? { follows: item.follows } : {}), x: round(item.position.x), y: round(item.position.y), scale: item.scale, rotation: item.rotation, ...(item.text != null ? { text: item.text.body } : {}), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}), ...(item.hidden === true ? { hidden: true } : {}) }));
+/**
+ * In and Out as stored, seconds or an anchor (`{ markerId, offset }`, `{ hitId, offset }`), and beside an anchor the seconds
+ * it stands at now, `inSeconds` and `outSeconds`
+ */
+export function timingState(project: TProject, item: TTimed): Record<string, unknown> {
+	const span = timedSpan(project, item);
+	return {
+		...(item.in != null ? { in: item.in } : {}),
+		...(isTimeAnchor(item.in) ? { inSeconds: span.start } : {}),
+		...(item.out != null ? { out: item.out } : {}),
+		...(isTimeAnchor(item.out) ? { outSeconds: span.end } : {})
+	};
+}
+
+export function decorItemsState(project: TProject): Record<string, unknown>[] {
+	return project.film.decor.map((item) => ({ id: item.id, name: item.name, source: item.source, ...(item.follows != null ? { follows: item.follows } : {}), x: round(item.position.x), y: round(item.position.y), scale: item.scale, rotation: item.rotation, ...(item.text != null ? { text: item.text.body, ...(item.text.screen != null ? { place: 'screen', style: item.text.screen.style, size: item.text.size, ...(item.text.screen.plate === true ? { plate: true } : {}) } : { place: 'wall' }) } : {}), ...timingState(project, item), ...(item.hidden === true ? { hidden: true } : {}) }));
 }
 
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
@@ -199,11 +213,10 @@ export function projectState(project: TProject, result: TSimulationResult | null
 				};
 			}),
 			lights: film.lights.added.length,
-			// On the screen, every field, so `updateFilm`'s titles can write one back changed; text on the wall is a Text
-			// Decor, under decor.texts
-			titles: film.titles
+			// Text is Decor, on the wall or on the screen: under decor.texts
 		},
-		camera: film.camera,
+		// A shot at a note or a Marker shows its anchor as `time` and, beside it, the seconds it stands at now
+		camera: { ...film.camera, shots: film.camera.shots.map((shot) => (isTimeAnchor(shot.time) ? { ...shot, seconds: resolveTime(project, shot.time) } : shot)) },
 		// What the film uses, and in `own` what this project changed on top of its theme
 		wall: { color: wall.color, backgroundColor: wall.backgroundColor, kind: wall.kind, own: wall.own },
 		lights: { key: { color: light.color, strength: light.strength, side: light.side, height: light.height, softness: light.softness, exposure: light.exposure, bloom: light.bloom }, own: film.lights ?? {} },
@@ -216,8 +229,13 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		decor: {
 			count: film.decor.length,
 			sources: countBy(film.decor.map((item) => item.source)),
-			// Text on the wall: its key works in args.select, and updateFilm's decor changes it like any Decor
-			texts: film.decor.flatMap((item) => (item.text != null ? [{ key: toDecorKey(item.id), text: item.text.body, x: round(item.position.x), y: round(item.position.y), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}) }] : [])),
+			// Text, on the wall at x and y or on the screen in a style: its key works in args.select, and updateDecor changes it
+			// like any Decor
+			texts: film.decor.flatMap((item) =>
+				item.text != null
+					? [{ key: toDecorKey(item.id), id: item.id, text: item.text.body, ...(item.text.screen != null ? { place: 'screen', style: item.text.screen.style } : { place: 'wall', x: round(item.position.x), y: round(item.position.y) }), ...timingState(project, item) }]
+					: []
+			),
 			// Patterns and plain Groups by groupId, which decorPattern and flattenPattern take
 			patterns: film.decorGroups.map((group) => ({ groupId: group.id, name: group.name, items: group.decorIds.length, ...(group.pattern != null ? { pattern: group.pattern } : {}) }))
 		},
@@ -285,8 +303,6 @@ export function resolveSelection(project: TProject, result: TSimulationResult | 
 			const hits = result?.hits.filter((item) => item.marbleId === marbleId) ?? [];
 			return { kind: 'marble', key, id: marbleId, marbleId, name: marble.name, labelColor: marble.labelColor, radius, hits: marble.hits.length, onTime: hits.filter((item) => item.status === 'onTime').length };
 		}
-		const title = project.film.titles.find((item) => item.id === key);
-		if (title != null) return { kind: 'title', key, id: title.id, text: title.text };
 		const lightId = parseLightKey(key);
 		if (lightId != null) return { kind: 'light', key, id: lightId };
 		const decorId = parseDecorKey(key);

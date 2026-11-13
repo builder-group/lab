@@ -179,36 +179,37 @@ const SThemeParts = z.strictObject(
  * A title: text on the screen, over the film, like a video editor's caption. Text on the wall is a Text Decor (`SDecor`'s
  * `text`). Its `style` places it in the frame, and `size` is the letter height as a fraction of the frame height.
  */
-const STitle = z.strictObject({
-	id: SId,
-	name: z.string().optional(),
-	// Organizes Layers; the film never reads it
-	labelColor: z
-		.string()
-		.regex(/^#[0-9a-fA-F]{6}$/)
-		.optional(),
-	text: z.string(),
-	font: z.string(),
-	size: z.number().positive(),
-	// Absent reads in the color that stands apart from the wall (`defaultTitleColor`)
-	color: z.string().optional(),
-	// Film time in seconds when the title appears and disappears; absent means the start and the end of the film
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional(),
-	// `caption` near the top of the frame, `songName` in its upper third, `endCard` centered
-	style: z.enum(['caption', 'songName', 'endCard']),
-	// A soft dark plate and shadow behind plain text; absent is plain text
-	plate: z.boolean().optional()
-});
+/** The styles of a Text on the screen: `caption` near the top of the frame, `songName` in its upper third, `endCard` centered */
+export const SCREEN_TEXT_STYLES = ['caption', 'songName', 'endCard'] as const;
 
-/** A Text Decor's letters: what it says, its font, its letter height in meters at scale 1 and its color */
+/**
+ * A Text Decor's letters: what it says, its font, its size and its color. On the wall (no `screen`) `size` is the letter
+ * height in meters at scale 1 and the letters take the scene's light. On the screen it is flat over the film, where depth of
+ * field, bloom and light don't reach it: `size` is the letter height as a share of the frame height, `screen.style` says
+ * where in the frame it sits, and the Decor's position, scale and rotation aren't read.
+ */
 const SDecorText = z.strictObject({
 	body: z.string(),
 	font: z.string(),
 	size: z.number().positive(),
 	// Absent reads in the color that stands apart from the wall (`defaultTitleColor`)
-	color: z.string().optional()
+	color: z.string().optional(),
+	screen: z
+		.strictObject({
+			style: z.enum(SCREEN_TEXT_STYLES),
+			// A soft dark plate and shadow behind plain text; absent is plain text
+			plate: z.boolean().optional()
+		})
+		.optional()
 });
+
+/**
+ * When something timed starts or ends, the same for Decor's In and Out and a Shot: seconds of the film, or `offset` seconds
+ * after a note (`hitId`, unique across the marbles and Backing) or a Marker (`markerId`). An anchored time moves with its
+ * note or Marker, so with the song; it's never stored in seconds, `resolveTime` reads it. When the note or Marker goes it
+ * becomes the seconds it stood at (`applyProjectCommands`).
+ */
+export const STime = z.union([z.number(), z.strictObject({ hitId: SId, offset: z.number().optional() }), z.strictObject({ markerId: SId, offset: z.number().optional() })]);
 
 /**
  * Where a marble is at a note, from which the hop after it runs again to the bit: in the coordinates of the world it ran in,
@@ -283,7 +284,7 @@ export const SPiece = z.strictObject({
 
 const SShot = z.strictObject({
 	id: SId,
-	time: z.number(),
+	time: STime,
 	distance: z.number().positive(),
 	// Seconds the shot holds before the camera eases back to the rig; absent or 0 holds until the next shot
 	hold: z.number().nonnegative().optional()
@@ -387,7 +388,7 @@ export const TEXT_DECOR_SOURCE = 'text';
 /**
  * A decoration of the film, one layer in the Decor group. Decor has no hitbox: the simulation never reads this list, so
  * it can't change a hit. `source` is a built-in item (`decor:bauble-red`), a package asset (`assets/<id>/asset.blend`)
- * or `text`, a Text on the wall with its letters in `text`.
+ * or `text`, a Text with its letters in `text`.
  */
 /**
  * What a Decor moves with, like a child in Blender's Outliner: a piece (it turns with it), a marble (it moves with it and
@@ -412,13 +413,13 @@ const SDecor = z.strictObject({
 	rotation: z.number(),
 	// A Snowfall's settings: how many flakes (0..1), their size and fall speed as shares of the usual, and their color
 	snowfall: z.strictObject({ density: z.number().min(0).max(1), size: z.number().positive(), speed: z.number().nonnegative(), color: SHexColor }).optional(),
-	// A Text's letters, lit like the pieces; its letter height on the wall is `text.size` times `scale`
+	// A Text's letters, on the wall or on the screen; its letter height on the wall is `text.size` times `scale`
 	text: SDecorText.optional(),
 	// Half width and half height of an asset at scale 1, from its manifest; built-in items know their own
 	footprint: z.strictObject({ x: z.number().positive(), y: z.number().positive() }).optional(),
-	// Film time in seconds it shows, like a title; absent means the start and the end of the film
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional(),
+	// When it shows; absent means the start and the end of the film
+	in: STime.optional(),
+	out: STime.optional(),
 	hidden: z.boolean().optional()
 });
 
@@ -457,8 +458,8 @@ const SDecorGroup = z.strictObject({
 /** What the project sets on an object added directly in Blender, by its Blender name. The app never moves or deletes it. */
 const SMadeInBlender = z.strictObject({
 	name: z.string().min(1),
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional(),
+	in: STime.optional(),
+	out: STime.optional(),
 	hidden: z.boolean().optional()
 });
 
@@ -480,8 +481,6 @@ export const SFilm = z.strictObject({
 	decor: z.array(SDecor),
 	decorGroups: z.array(SDecorGroup),
 	madeInBlender: z.array(SMadeInBlender),
-	// The titles on the screen, in Layers order
-	titles: z.array(STitle),
 	quality: z.enum(['draft', 'final']),
 	camera: z.strictObject({
 		// Follow Marbles: on, the app moves the camera; off, it's moved in Blender
@@ -569,7 +568,9 @@ export type TPlace = z.infer<typeof SPlace>;
 export type TPlays = z.infer<typeof SPlays>;
 export type TFollows = z.infer<typeof SFollows>;
 export type THandOver = z.infer<typeof SHandOver>;
-export type TTitle = z.infer<typeof STitle>;
+export type TTime = z.infer<typeof STime>;
+export type TTimeAnchor = Exclude<TTime, number>;
+export type TScreenTextStyle = (typeof SCREEN_TEXT_STYLES)[number];
 export type TFilm = z.infer<typeof SFilm>;
 export type TFilmTheme = z.infer<typeof SFilmTheme>;
 export type TPackTheme = z.infer<typeof SPackTheme>;

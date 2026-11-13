@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, type TProject } from '@/modules/project';
-import { addShotCommands, framingFixCommands, removeShotsCommands, shotPresetDistance, shotPresetOf, sortShots, updateShotCommands } from './shots';
+import { addShotCommands, framingFixCommands, removeShotsCommands, shotPresetDistance, shotPresetOf, updateShotCommands } from './shots';
 import { apply } from '@/modules/project/test-helpers';
 
 function addShot(project: TProject, time: number, id: string): TProject {
@@ -57,12 +57,8 @@ describe('shot markers', () => {
 	});
 
 	it('should sort shots by time and clamp negative times to zero', () => {
-		const shots = [
-			{ id: 'b', time: 2, distance: 1 },
-			{ id: 'a', time: 1, distance: 1 }
-		];
-		expect(sortShots(shots).map((shot) => shot.id)).toEqual(['a', 'b']);
-		const project = addShot(createProject({ title: 'Shots' }), -1, 'zero');
+		const project = addShot(addShot(addShot(createProject({ title: 'Shots' }), 2, 'b'), 1, 'a'), -1, 'zero');
+		expect(project.film.camera.shots.map((shot) => shot.id)).toEqual(['zero', 'a', 'b']);
 		expect(project.film.camera.shots[0]?.time).toBe(0);
 	});
 });

@@ -2591,33 +2591,54 @@
 				}
 			}
 		],
-		"decor": [],
-		"decorGroups": [],
-		"madeInBlender": [],
-		"titles": [
+		"decor": [
 			{
 				"id": "title-1",
 				"name": "Title 1",
-				"text": "Brass Steps",
-				"font": "Bfont Regular",
-				"size": 0.045,
-				"color": "#ffffff",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "Brass Steps",
+					"font": "Bfont Regular",
+					"size": 0.045,
+					"color": "#ffffff",
+					"screen": {
+						"style": "caption"
+					}
+				},
 				"in": 0,
-				"out": 3.15,
-				"style": "caption"
+				"out": 3.15
 			},
 			{
 				"id": "title-2",
 				"name": "Title 2",
-				"text": "Night Keys",
-				"font": "Bfont Regular",
-				"size": 0.045,
-				"color": "#ffffff",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "Night Keys",
+					"font": "Bfont Regular",
+					"size": 0.045,
+					"color": "#ffffff",
+					"screen": {
+						"style": "caption"
+					}
+				},
 				"in": 9.9,
-				"out": 13.05,
-				"style": "caption"
+				"out": 13.05
 			}
 		],
+		"decorGroups": [],
+		"madeInBlender": [],
 		"quality": "final",
 		"camera": {
 			"auto": true,

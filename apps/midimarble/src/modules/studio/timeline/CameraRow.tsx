@@ -4,7 +4,7 @@ import { openContextMenu } from '@/components';
 import { addShotCommands, updateShotCommands } from '@/modules/scene';
 import { useRunPreflight } from '@/modules/canvas';
 import { cameraBadge, StatusIcon } from '@/modules/track';
-import type { TProject } from '@/modules/project';
+import { timedShots, type TProject } from '@/modules/project';
 import { commandItem } from '../commands';
 import { roundStored, formatTime, CAMERA_KEY, parseShotKey, toShotKey } from '@/modules/project';
 import type { StudioCx } from '../StudioCx';
@@ -20,7 +20,7 @@ import { CAMERA_ROW_HEIGHT, HEADER_WIDTH } from './timeline-layout';
  */
 export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 	const { cx, project, zoom, width, selection, timeAt } = props;
-	const shots = project.film.camera.shots;
+	const shots = timedShots(project);
 	const isSelected = selection.includes(CAMERA_KEY) || selection.some((key) => parseShotKey(key) != null);
 	const [drag, setDrag] = React.useState<{ shotId: string; grab: number; originX: number; time: number; moved: boolean } | null>(null);
 

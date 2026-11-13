@@ -1,5 +1,5 @@
 import type { TLibraryItem } from '@/modules/scene';
-import { createId, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TProject, type TProjectCommand, type TSkin, type TSkinTarget, type TVec2, type TTitle } from '@/modules/project';
+import { isTimeAnchor, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TProject, type TProjectCommand, type TScreenTextStyle, type TSkin, type TSkinTarget, type TVec2 } from '@/modules/project';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
@@ -180,21 +180,27 @@ export function itemFitsPieceType(item: TLibraryItem, pieceType: string | null):
 	return manifest.pieceType == null || pieceType == null || manifest.pieceType === pieceType;
 }
 
-// MARK: - Text and titles
+// MARK: - Text
 
-/** A new Text Decor's letters: Blender's font, which it draws bold, and no color of its own so it follows the wall */
+/** A new Text's letters: Blender's font, which it draws bold, and no color of its own so it follows the wall */
 const DEFAULT_TEXT = { body: 'Text', font: 'Bfont Regular' };
 
-/** A new title's text and font */
-const DEFAULT_TITLE = { text: 'Title', font: 'Bfont Regular' };
+/** A Text Decor, which always has its letters */
+export type TTextDecor = TDecor & { text: TDecorText };
 
-export type TTitleStyle = TTitle['style'];
+/** Where a Text is: on the wall among the pieces, or flat on the screen */
+export type TTextPlace = 'wall' | 'screen';
+
+export const textPlaces: readonly { place: TTextPlace; label: string }[] = [
+	{ place: 'wall', label: 'On the Wall' },
+	{ place: 'screen', label: 'On the Screen' }
+];
 
 /**
- * Title styles of the Title inspector: Caption, Song Name and End Card sit in the frame, and Blender hangs them from the
- * film camera, so they stay put while the camera moves. Text on the wall is a Text Decor.
+ * Styles of a Text on the screen: where in the frame it sits and when it shows by default. Blender lays it over the film,
+ * so it stays put and sharp while the camera moves.
  */
-export const titleStyles: readonly { style: TTitleStyle; label: string }[] = [
+export const screenTextStyles: readonly { style: TScreenTextStyle; label: string }[] = [
 	{ style: 'caption', label: 'Caption' },
 	{ style: 'songName', label: 'Song Name' },
 	{ style: 'endCard', label: 'End Card' }
@@ -204,14 +210,26 @@ export const titleStyles: readonly { style: TTitleStyle; label: string }[] = [
 // Text on the wall, more for the song name and the end card. A caption is a section title like the reference's: smaller,
 // bold white with a dark outline at the top of the frame
 const TEXT_HEIGHT = 0.06;
-const TITLE_HEIGHT: Record<TTitleStyle, number> = { caption: 0.035, songName: 0.07, endCard: 0.08 };
+const SCREEN_HEIGHT: Record<TScreenTextStyle, number> = { caption: 0.035, songName: 0.07, endCard: 0.08 };
 // Seconds each style shows by default, like a title preset in Final Cut or CapCut: a song name opens the film, a
 // caption shows from the playhead and an end card closes the film
 const STYLE_SECONDS = 3;
-// Share of the frame width a screen title may fill, and the width of a letter over its letter height in the bold
-// rounded font the encoder draws with (`SCREEN_TITLE_FONT_SCALE` 1.4 times about 0.6 of the font size)
-const SCREEN_TITLE_WIDTH = 0.86;
+// Share of the frame width a Text on the screen may fill, and the width of a letter over its letter height in the bold
+// rounded font Blender draws it in (its font size is 1.4 times the letter height, a letter about 0.6 of that)
+const SCREEN_TEXT_WIDTH = 0.86;
 const LETTER_WIDTH = 0.84;
+
+/** What a new Text or a changed Style reads: the playhead, the film's end, the song's name and the frame's width over its height */
+export interface TScreenTextContext {
+	playhead: number;
+	end: number;
+	songName: string | null;
+	aspect: number;
+}
+
+export function screenTextContext(project: TProject, playhead: number, songName: string | null): TScreenTextContext {
+	return { playhead, end: project.length, songName, aspect: project.format.width / project.format.height };
+}
 
 /** Height of the film frame on the wall at `time`, through the film camera; a new Text's letter size follows it */
 export function frameHeightOnWall(project: TProject, result: TSimulationResult | null, time: number): number {
@@ -221,10 +239,10 @@ export function frameHeightOnWall(project: TProject, result: TSimulationResult |
 	return Number.isFinite(height) && height > 0 ? height : 0.5;
 }
 
-/** A new Text Decor at a wall point, in a size that reads in the frame and the color that stands apart from the wall */
-export function addTextDecorCommands(project: TProject, point: TVec2, options: { frameHeight: number; body?: string }): { commands: TProjectCommand[]; decorId: string; decor: TDecor & { text: TDecorText } } {
+/** A new Text on the wall at a point, in a size that reads in the frame and the color that stands apart from the wall */
+export function addTextDecorCommands(project: TProject, point: TVec2, options: { frameHeight: number; body?: string }): { commands: TProjectCommand[]; decorId: string; decor: TTextDecor } {
 	const body = options.body ?? DEFAULT_TEXT.body;
-	const decor: TDecor & { text: TDecorText } = {
+	const decor: TTextDecor = {
 		...newDecor({ source: TEXT_DECOR_SOURCE, label: body }, point, project.film.decor.map((item) => item.name)),
 		name: body,
 		text: { ...DEFAULT_TEXT, body, size: textSize(options.frameHeight) }
@@ -232,17 +250,23 @@ export function addTextDecorCommands(project: TProject, point: TVec2, options: {
 	return { commands: setDecorList([...project.film.decor, decor]), decorId: decor.id, decor };
 }
 
-/** A new title in a style, with its default timing and a size that fits the frame */
-export function newTitle(style: TTitleStyle, context: { playhead: number; end: number; songName: string | null; aspect: number; text?: string }): TTitle {
-	const text = context.text ?? (style === 'songName' && context.songName != null ? context.songName : DEFAULT_TITLE.text);
-	return { id: createId('text'), name: text, ...DEFAULT_TITLE, text, style, size: screenTitleSize(style, text, context.aspect), ...titleStyleTiming(style, context) };
+/** A new Text on the screen in a style, with the style's default timing and a size that fits the frame */
+export function addScreenTextCommands(project: TProject, style: TScreenTextStyle, context: TScreenTextContext, options: { body?: string } = {}): { commands: TProjectCommand[]; decorId: string; decor: TTextDecor } {
+	const body = options.body ?? (style === 'songName' && context.songName != null ? context.songName : DEFAULT_TEXT.body);
+	const decor: TTextDecor = {
+		...newDecor({ source: TEXT_DECOR_SOURCE, label: body }, { x: 0, y: 0 }, project.film.decor.map((item) => item.name)),
+		name: body,
+		text: { ...DEFAULT_TEXT, body, size: screenTextSize(style, body, context.aspect), screen: { style } },
+		...screenStyleTiming(style, context)
+	};
+	return { commands: setDecorList([...project.film.decor, decor]), decorId: decor.id, decor };
 }
 
 /**
  * Default In and Out of a style, absent for the start and the end of the film: Song Name the first 3 s, Caption 3 s
  * from the playhead and End Card the last 3 s
  */
-export function titleStyleTiming(style: TTitleStyle, context: { playhead: number; end: number }): { in?: number; out?: number } {
+export function screenStyleTiming(style: TScreenTextStyle, context: Pick<TScreenTextContext, 'playhead' | 'end'>): { in?: number; out?: number } {
 	const { end } = context;
 	if (end <= STYLE_SECONDS) return {};
 	if (style === 'songName') return { out: STYLE_SECONDS };
@@ -253,42 +277,60 @@ export function titleStyleTiming(style: TTitleStyle, context: { playhead: number
 }
 
 /**
- * The title in another style with that style's size and default timing. The timing follows the new style while it
- * is still the old style's default or the whole film; times set by hand stay. A Song Name reads the song's name
- * while the text is still the default, and a title shrinks to fit the frame width.
+ * The Text in another place. Onto the screen it becomes a Caption with the caption's size and, while it shows the whole
+ * film, its timing, and stops moving with anything. Onto the wall it stands at `wall.point` in a size that reads in the
+ * frame there, and keeps when it shows.
  */
-export function withTitleStyle(title: TTitle, style: TTitleStyle, context: { playhead: number; end: number; songName: string | null; aspect?: number }): TTitle {
-	const { style: previous, in: start, out, ...rest } = title;
-	const next: TTitle = { ...rest, style };
-	if (style === 'songName' && title.text === DEFAULT_TITLE.text && context.songName != null) next.text = context.songName;
-	next.size = screenTitleSize(style, next.text, context.aspect ?? 9 / 16);
-	const timing = hasStyleTiming(title, previous, context) ? titleStyleTiming(style, context) : { in: start, out };
+export function withTextPlace(decor: TTextDecor, place: TTextPlace, context: TScreenTextContext, wall: { point: TVec2; frameHeight: number }): TTextDecor {
+	if ((decor.text.screen != null) === (place === 'screen')) return decor;
+	if (place === 'screen') {
+		const { follows: _follows, ...rest } = decor;
+		const timing = decor.in == null && decor.out == null ? screenStyleTiming('caption', context) : {};
+		return { ...rest, position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { ...decor.text, size: screenTextSize('caption', decor.text.body, context.aspect), screen: { style: 'caption' } }, ...timing };
+	}
+	const { screen: _screen, ...text } = decor.text;
+	return { ...decor, position: { x: wall.point.x, y: wall.point.y }, text: { ...text, size: textSize(wall.frameHeight) } };
+}
+
+/**
+ * The Text on the screen in another style with that style's size and default timing. The timing follows the new style
+ * while it is still the old style's default or the whole film; times set by hand, and times at a note or a Marker, stay.
+ * A Song Name reads the song's name while the text is still the default, and a Text shrinks to fit the frame width.
+ */
+export function withScreenStyle(decor: TTextDecor, style: TScreenTextStyle, context: TScreenTextContext): TTextDecor {
+	const screen = decor.text.screen;
+	if (screen == null) return decor;
+	const { in: start, out, ...rest } = decor;
+	const body = style === 'songName' && decor.text.body === DEFAULT_TEXT.body && context.songName != null ? context.songName : decor.text.body;
+	const timing = hasStyleTiming(decor, screen.style, context) ? screenStyleTiming(style, context) : { in: start, out };
+	const next: TTextDecor = { ...rest, name: body, text: { ...decor.text, body, size: screenTextSize(style, body, context.aspect), screen: { ...screen, style } } };
 	if (timing.in != null) next.in = timing.in;
 	if (timing.out != null) next.out = timing.out;
 	return next;
 }
 
-/** Whether a title's In and Out are still what its style gave it, or the whole film */
-function hasStyleTiming(title: TTitle, style: TTitleStyle, context: { playhead: number; end: number }): boolean {
-	if (title.in == null && title.out == null) return true;
+/** Whether a Text's In and Out are still what its style gave it, or the whole film */
+function hasStyleTiming(decor: Pick<TDecor, 'in' | 'out'>, style: TScreenTextStyle, context: Pick<TScreenTextContext, 'playhead' | 'end'>): boolean {
+	if (decor.in == null && decor.out == null) return true;
+	if (isTimeAnchor(decor.in) || isTimeAnchor(decor.out)) return false;
 	if (style === 'caption') {
 		// A caption's default starts at the playhead it was made at, so any 3 s span counts
-		const length = Math.min(context.end, title.out ?? context.end) - Math.max(0, title.in ?? 0);
+		const length = Math.min(context.end, decor.out ?? context.end) - Math.max(0, decor.in ?? 0);
 		return Math.abs(length - STYLE_SECONDS) < 0.005;
 	}
-	const timing = titleStyleTiming(style, context);
-	return sameTime(title.in, timing.in) && sameTime(title.out, timing.out);
+	const timing = screenStyleTiming(style, context);
+	return sameTime(decor.in, timing.in) && sameTime(decor.out, timing.out);
 }
 
 function sameTime(a: number | undefined, b: number | undefined): boolean {
 	return a == null || b == null ? a === b : Math.abs(a - b) < 0.005;
 }
 
-/** Letter height of a title as a share of the frame height: the style's, smaller when the text would not fit */
-function screenTitleSize(style: TTitleStyle, text: string, aspect: number): number {
-	const fit = (SCREEN_TITLE_WIDTH * aspect) / (Math.max(1, text.length) * LETTER_WIDTH);
+/** Letter height of a Text on the screen as a share of the frame height: the style's, smaller when the text would not fit */
+function screenTextSize(style: TScreenTextStyle, text: string, aspect: number): number {
+	const fit = (SCREEN_TEXT_WIDTH * aspect) / (Math.max(1, text.length) * LETTER_WIDTH);
 	// Rounded down to a tenth of a percent, at least 2 % of the frame height
-	return Math.max(0.02, Math.floor(Math.min(TITLE_HEIGHT[style], fit) * 1000) / 1000);
+	return Math.max(0.02, Math.floor(Math.min(SCREEN_HEIGHT[style], fit) * 1000) / 1000);
 }
 
 function roundTime(time: number): number {

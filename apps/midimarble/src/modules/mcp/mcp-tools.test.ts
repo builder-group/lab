@@ -5,7 +5,7 @@ import { Ok } from 'tuple-result';
 import { host } from '@/environment';
 import { addedPacks, library } from '@/modules/library';
 import { BUNDLED_PACKS, DEFAULT_ADDED_PACKS, ownSkin, skinOf, type TLibraryItem, type TPack } from '@/modules/scene';
-import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject, type TTitle } from '@/modules/project';
+import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject } from '@/modules/project';
 import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
@@ -301,14 +301,14 @@ describe('MCP tools', () => {
 		expect(state.marbles[0]).toMatchObject({ marbleId, hitColumns: ['hitId', 'time', 'note', 'status', 'x', 'y', 'songId'], hitList: [['hit1', 1, 'C4', 'open', 0, -1, null]] });
 	});
 
-	it('should select a marble and a title by their IDs', async () => {
+	it('should select a marble by its ID and a Text by its key', async () => {
 		const { cx, marbleId } = studio();
-		await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Hello' } });
-		const titleId = cx.project?.film.titles[0]?.id;
+		await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Hello', place: 'screen' } });
+		const titleId = `decor:${cx.project?.film.decor[0]?.id ?? ''}`;
 		const reply = await runTool(cx, 'run_command', { id: 'edit.select', args: { select: [marbleId, titleId] } });
 		expect(reply.isError).toBe(false);
 		const state = JSON.parse(textOf(await runTool(cx, 'get_state', {})));
-		expect(state.selection).toMatchObject([{ kind: 'marble', id: marbleId }, { kind: 'title', id: titleId }]);
+		expect(state.selection).toMatchObject([{ kind: 'marble', id: marbleId }, { kind: 'decor', key: titleId }]);
 	});
 
 	it("should refuse a command's wrong fields, naming them, with no Undo step", async () => {
@@ -685,15 +685,12 @@ describe('MCP tools', () => {
 			expect(cx.project?.songs[0]?.backing).toEqual([{ id: hitId, time: 1, pitch: 60 }]);
 		});
 
-		it('should refuse ids that are not there and fonts a title can not use', async () => {
+		it('should refuse ids that are not there and fonts a Text can not use', async () => {
 			const { cx } = studio();
 			expect(textOf(await execute(cx, { type: 'removePieces', pieceIds: ['nobody'] }))).toContain('There is nothing called nobody');
 			expect((await execute(cx, { type: 'removeMarble', marbleId: 'nope' })).isError).toBe(true);
 			expect((await execute(cx, { type: 'removeSong', songId: 'nope' })).isError).toBe(true);
-			await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Hello' } });
-			const titles = cx.project?.film.titles.map((title) => ({ ...title, font: 'Georgia' }));
-			expect(textOf(await execute(cx, { type: 'updateFilm', film: { titles } }))).toContain("isn't a font");
-			// A Text on the wall is held to the same fonts
+			// A Text is held to the fonts Blender can draw
 			await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Hello' } });
 			const decor = cx.project?.film.decor.map((item) => (item.text != null ? { ...item, text: { ...item.text, font: 'Georgia' } } : item));
 			expect(textOf(await execute(cx, { type: 'updateFilm', film: { decor } }))).toContain("isn't a font");
@@ -805,34 +802,63 @@ describe('MCP tools', () => {
 	});
 
 	describe('titles and shots', () => {
-		it('should add a title on the screen with its words, readable in get_state', async () => {
+		it('should add a Text on the screen with its words, readable in get_state', async () => {
 			const { cx } = studio();
-			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Jingle Bells', style: 'songName', color: '#112233' } }))) as { changed: boolean };
+			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Jingle Bells', place: 'screen', style: 'songName', color: '#112233', plate: true } }))) as { changed: boolean };
 			expect(reply.changed).toBe(true);
-			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { titles: { text: string; style: string }[] } };
-			expect(state.layers.titles).toEqual([expect.objectContaining({ text: 'Jingle Bells', style: 'songName' })]);
-			expect(cx.project?.film.titles[0]?.color).toBe('#112233');
-			expect((await runTool(cx, 'run_command', { id: 'film.addTitle', args: { style: 'wall' } })).isError).toBe(true);
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { decor: { texts: { text: string; place: string; style: string }[] } };
+			expect(state.decor.texts).toEqual([expect.objectContaining({ text: 'Jingle Bells', place: 'screen', style: 'songName' })]);
+			expect(cx.project?.film.decor[0]?.text).toMatchObject({ color: '#112233', screen: { style: 'songName', plate: true } });
+			// A style places a Text on the screen, a point one on the wall
+			expect((await runTool(cx, 'run_command', { id: 'film.addText', args: { style: 'caption' } })).isError).toBe(true);
+			expect((await runTool(cx, 'run_command', { id: 'film.addText', args: { place: 'screen', at: { x: 0, y: 0 } } })).isError).toBe(true);
 		});
 
-		it('should note a title over another, and take the titles get_state lists back changed', async () => {
+		it('should note a Text on the screen over another, and change one with updateDecor', async () => {
 			// Prepare
 			const { cx } = studio();
 			const length = cx.project?.length ?? 0;
-			await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Merry Christmas', style: 'endCard' } });
+			await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Merry Christmas', place: 'screen', style: 'endCard' } });
 
 			// Act
-			const over = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Jingle', in: 0, out: length } }))) as { notices?: string[] };
-			const { layers } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { titles: TTitle[] } };
-			const titles = layers.titles.map((title) => (title.text === 'Jingle' ? { ...title, out: 1 } : title));
-			const written = await execute(cx, { type: 'updateFilm', film: { titles } });
-			const unwritten = await execute(cx, { type: 'updateFilm', film: { titles: [{ id: 'a', text: 'A', style: 'caption' }] } });
+			const over = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Jingle', place: 'screen', in: 0, out: length } }))) as { notices?: string[] };
+			const decorId = cx.project?.film.decor.find((item) => item.text?.body === 'Jingle')?.id ?? '';
+			const written = await execute(cx, { type: 'updateDecor', decorId, patch: { out: 1 } });
 
 			// Assert
 			expect(over.notices).toEqual([expect.stringContaining('"Jingle" is on the screen with "Merry Christmas"')]);
 			expect(written.isError).toBe(false);
-			expect(cx.project?.film.titles.find((title) => title.text === 'Jingle')?.out).toBe(1);
-			expect(textOf(unwritten)).toContain('as get_state.layers.titles lists it');
+			expect(cx.project?.film.decor.find((item) => item.id === decorId)?.out).toBe(1);
+			// Its place is a field of its text: without `screen` it is on the wall, its words kept
+			expect((await execute(cx, { type: 'updateDecor', decorId, patch: { text: { screen: null } } })).isError).toBe(false);
+			expect(cx.project?.film.decor.find((item) => item.id === decorId)?.text).toMatchObject({ body: 'Jingle' });
+			expect(cx.project?.film.decor.find((item) => item.id === decorId)?.text?.screen).toBeUndefined();
+		});
+
+		it('should time a Text and a shot to a Marker, showing the anchor and its seconds in get_state', async () => {
+			// Prepare
+			const { cx } = studio();
+			expect((await execute(cx, { type: 'addMarker', marker: { id: 'drop', name: 'Drop', time: 2 } })).isError).toBe(false);
+
+			// Act
+			const added = await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Drop', place: 'screen', in: { markerId: 'drop', offset: 0.5 } } });
+			const shot = await runTool(cx, 'run_command', { id: 'camera.addShot', args: { time: { markerId: 'drop' } } });
+			const missing = await runTool(cx, 'run_command', { id: 'camera.addShot', args: { time: { markerId: 'nope' } } });
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', { only: ['decorItems'] }))) as { decorItems: Record<string, unknown>[] };
+
+			// Assert
+			expect(added.isError).toBe(false);
+			expect(shot.isError).toBe(false);
+			expect(textOf(missing)).toContain('Marker nope does not exist');
+			expect(state.decorItems[0]).toMatchObject({ in: { markerId: 'drop', offset: 0.5 }, inSeconds: 2.5 });
+			expect(cx.project?.film.camera.shots[0]?.time).toEqual({ markerId: 'drop' });
+			const { camera } = JSON.parse(textOf(await runTool(cx, 'get_state', { only: ['camera'] }))) as { camera: { shots: Record<string, unknown>[] } };
+			expect(camera.shots[0]).toMatchObject({ time: { markerId: 'drop' }, seconds: 2 });
+			// Removing the Marker leaves both where they stood, in seconds, and the reply says so
+			const removed = JSON.parse(textOf(await execute(cx, { type: 'removeMarker', markerId: 'drop' }))) as { notices?: string[] };
+			expect(removed.notices?.join(' ')).toContain('2 times were at a note or Marker that is gone');
+			expect(cx.project?.film.decor[0]?.in).toBe(2.5);
+			expect(cx.project?.film.camera.shots[0]?.time).toBe(2);
 		});
 
 		it('should make a Decor Pattern, change it and flatten it through project.execute', async () => {
@@ -857,7 +883,6 @@ describe('MCP tools', () => {
 			expect(reply.changed).toBe(true);
 			const text = cx.project?.film.decor[0];
 			expect(text).toMatchObject({ source: 'text', position: { x: 0.1, y: -0.2 }, out: 4, text: { body: 'Fin', color: '#112233' } });
-			expect(cx.project?.film.titles).toEqual([]);
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { decor: { texts: { key: string; text: string }[] } };
 			expect(state.decor.texts).toEqual([expect.objectContaining({ key: `decor:${text?.id ?? ''}`, text: 'Fin' })]);
 		});
