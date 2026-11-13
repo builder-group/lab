@@ -34,7 +34,7 @@ Use these with the person. One word per thing.
 | Theme | style, preset | Dresses the whole film; one per project |
 | Gravity | Marble Speed | How fast all marbles fall; the command stays `marble.speed` |
 | Format | Frame, aspect | The shape of the film |
-| Tilt | Pitch | The camera's angle; the field stays `pitch` |
+| Tilt | Pitch | The camera's downward angle, `camera.tilt`, in radians |
 | Skin | material, asset | How one piece looks |
 | Decor | prop | Things on the wall; no hitbox |
 | Pack | bundle, plugin, Installed | A set of themes, skins and decor, added per Mac for every project, in the Packs… sheet |

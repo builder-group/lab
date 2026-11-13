@@ -7,9 +7,10 @@ Each marble falls and bounces. A **note** is a moment in the song a marble must 
 A project has any number of songs, and a marble needs none.
 
 - **MIDI**: `run_command('file.importMidi', { path, parts? })`. Without `parts` one marble plays the melody, the melodic instrument whose notes sit highest, and every other note is Backing. `parts`, such as `['Melody', 'Bass']`, gives each named part a marble of its own. The reply's `parts` lists each part with what it became: `marble`, `backing` or, for drums, `left out`.
-- **Where it lands**: the first song starts at 0.5 s, each marble released 0.5 s before its own first note; a song added beside others starts at the playhead. A hit's time is the MIDI note's time plus the song's `start` (`get_state.song.songs`), its **Starts At**.
+- **Where it lands**: a song's first note, or a recording's first beat, lands at 0.5 s, never before 0, and each marble is released 0.5 s before its own first note. Beside other songs the first note lands at the playhead when it is past 0. A hit's time is the MIDI note's time plus the song's `start` (`get_state.song.songs`).
+- **Line up a recording of the same song**: compare first notes in `get_state.song.songs`, `moveSong` the recording, then `play.range` and ask the person.
 - **Recording** (a video's sound counts): comes in as the song alone. `run_command('song.splitParts', { songId })` splits it into Vocals, Drums, Bass, Guitar, Piano and Other, each with its notes, about 15 s a minute of song; the first split on a Mac also downloads the splitter, 60 MB. It answers when done.
-- **Part notes** are read-only suggestions that stay on the part, never Backing, each played by one marble at most. `run_command('song.giveMarble', { songId, part: 'Bass' })` hands them to a new marble named after the part, at least 180 ms apart, tied to the recording. `from` and `to` (seconds) hand over a stretch; `marbleId` (an id or a name) hands them to that marble, moving a note from another marble with its platform and leaving one too close to its notes; `marbleId: null` frees them. Given again, the new marble takes them over.
+- **Part notes** are read-only suggestions that stay on the part, never Backing, each played by one marble at most. `run_command('song.giveMarble', { songId, part: 'Bass' })` hands them to a new marble named after the part, at least 180 ms apart, tied to the recording. `from` and `to` (seconds) hand over a stretch; `marbleId` (an id or a name) hands them to that marble, moving a note from another marble with its platform and leaving one too close to its notes; `marbleId: null` frees them. To have a marble play a part instead of its own notes from a time on, first `{ type: 'removeHits', marbleId, from }`. Given again, the new marble takes them over.
 - `song.removeParts { songId }` takes the parts away; marbles keep their notes. `get_state.song.songs[].parts` has each part's `notes`, `taken` and `takenBy` per marble.
 - A sung melody comes out about 70 to 80 % right, an instrument about 90 to 95 %: check the notes on the marble's row before building.
 - `songId` may be left out for the selected or only song.
@@ -59,14 +60,14 @@ A Pattern makes a stretch of the track one shape, a live Group, on a song with o
 
 ## One step at a time
 
-`run_command('build.propose', { marbleId, hitIds: [hitId], kind? })` says what would be placed and changes nothing. `run_command('build.accept', { proposalId })` lands exactly that as one Undo step, and refuses a proposal made before the track last changed. Its reply's `selection` is what landed, ready for an `updatePiece`.
+`run_command('build.propose', { marbleId, hitIds: [hitId], kind? })` says what would be placed and changes nothing. `run_command('build.accept', { proposalId })` lands exactly that as one Undo step, and refuses a proposal made before the track last changed: propose again. Its reply's `selection` is what landed, ready for an `updatePiece`.
 
 **Without `kind`** it is Next, Build Entire Track's step at the next open hit (`get_state.marbles[].nextOpen`), with the marble's `build`: you, the person and `build.track` get the same pieces. `chose` says what: `platform`, `zigzag` or `staircase`, or for the rest before the hit `longRail`, `rail`, `switchback` or `chain`. It never changes a piece before the hit; where only that would reach it the reply is `refused`, and `build.fix` on the piece before or `build.rebuildFrom` an earlier hit is your call.
 
 **With `kind`**, placed as asked:
 
 - `platform` or `windmill` for the note itself; `flip` for a note's platform; `remove` for its piece; `fix` for what Fix would change on the first of their pieces with a Problem.
-- `rail`, `chain` or `tunnel`: a plain piece across the rest before the note.
+- `rail`, `chain` or `tunnel`: a plain piece across the rest before the note. A `platform` after a rest is placed where the marble falls through it.
 - `zigzag` or `staircase` over the notes in `hitIds` (with `width`, `bounce`, `maxTilt` if wanted); `longRail` or `switchback` for the rest before the note.
 - `movePattern` with `groupId` moves a live Pattern whole: `dot` puts its first note's dot there, `shift` moves it that many notes along; notes it leaves keep their pieces.
 
@@ -89,7 +90,7 @@ Other steps: `build.fix` with a platform in `args.select` solves its tilt and bo
 | Missed | the marble passes the platform | `build.fix` |
 | Rolls | it rests or rolls on it | tilt it |
 | Blocked | the marble's own run already passes through the platform's spot earlier | `build.fix` |
-| Can't Reach | no platform can play it: too soon after the release, or after the marble fell or lay still | change the hits before, move the release, or make it Backing with `edit.makeBacking` |
+| Can't Reach | no platform can play it: too soon after the release, or after the marble fell or lay still | change the hits before, move the release (`updateMarble` `start.time` or `start.position`), or make it Backing with `edit.makeBacking` |
 
 `build.fix` fixes broken hits; for an Open hit, change the hits before it or place it by hit.
 
@@ -118,7 +119,7 @@ Each marble's band runs straight down from its release. To send it another way: 
 
 Two notes further apart than one bounce holds are a rest: about 0.7 s at the default Gravity, 0.6 to 2 s by rhythm and Gravity. A free-falling marble drops about 5 m in 2 s and leaves the track. Building tries a single Curved Rail (through a rest of up to 1.55 s), then a straight Rail where one reads well, then a Rail with the Switchback layout. `'chain'` is curved turns and falls back to the Switchback layout when its turns would hold the marble. A rail, tunnel or windmill never plays a note, and a marble riding one can't strike until it leaves.
 
-- **To place your own**: `{ type: 'placePiece', pieceType: 'rail', hit: { marbleId, hitId }, params: { entryDelay: 0.3 } }` on the hit before the rest, `entryDelay` being seconds after that hit the marble meets it. `path` sets its shape, or `layout: 'switchback'`, `'chain'`, `'c'` or `'curve'` with `params` such as `turns`, `width` and `drop`. Building keeps a rail or tunnel that bridges a rest.
+- **To place your own**: `{ type: 'placePiece', pieceType: 'rail', hit: { marbleId, hitId }, params: { entryDelay: 0.3 } }` on the hit before the rest, `entryDelay` being seconds after that hit the marble meets it. `path` sets its shape, or `layout: 'switchback'`, `'chain'`, `'c'` or `'curve'` with `params` such as `turns`, `width` and `drop`. Building keeps a rail or tunnel that bridges a rest. A Curved Rail or Switchback that building places across a rest is a live Pattern: `flattenPattern` before editing its pieces.
 - **Too many rails**: a song of held notes, such as Jingle Bells' half notes, gets a rail every third note (8 rails in its first 32 notes) and reads choppy. Lower Gravity before building, `run_command('marble.speed', { value: 0.15 })` on a track with no pieces, which turns notes just over the line back into bounces (6 rails and an 8-note Zigzag there); or fit one Zigzag over the phrase with `applyPattern`, which holds long notes on Curved Rails inside it. A note a full second long stays a rest at any Gravity.
 
 ## Gravity

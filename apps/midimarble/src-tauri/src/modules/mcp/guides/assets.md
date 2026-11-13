@@ -44,7 +44,7 @@ bpy.ops.wm.save_as_mainfile(filepath='asset.blend')
 }
 ```
 
-- `role` is `skin` or `decoration`; `add_asset` also takes `decor`.
+- The manifest's `role` is `skin` or `decoration`; `add_asset`'s `role` is `skin` or `decor`.
 - `id`: lowercase letters, digits and `-`; a taken id gets a free suffix.
 - For Decor, `fittedParams` takes `width` and `height` in meters, which keep it clear of the run.
 - `properties`, optional, are inspector rows written to the material inputs and nodes of that name.
