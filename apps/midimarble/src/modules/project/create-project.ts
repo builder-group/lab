@@ -60,7 +60,6 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 			decor: [],
 			decorGroups: [],
 			madeInBlender: [],
-			titles: [],
 			quality: 'final',
 			camera: {
 				auto: true,

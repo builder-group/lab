@@ -10,19 +10,17 @@ import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions
 import { TileDetail, TileGroupHeading } from './TilePicker';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { grouped, packGroup, type TTileGroup } from './skin-tiles';
-import type { TTitleStyle } from './film-commands';
 
 /** MIME type of a library item dragged onto the preview or the inspector */
 export const LIBRARY_DRAG_TYPE = 'application/x-midimarble-asset';
 /** MIME type of a listed Decor item dragged onto the viewer */
 const DECOR_DRAG_TYPE = 'application/x-midimarble-decor';
 /** MIME type of a title style dragged onto the viewer */
-const TITLE_DRAG_TYPE = 'application/x-midimarble-title';
 
 /** Whether a drag over the viewer brings something Insert offers */
 function isInsertDrag(event: React.DragEvent): boolean {
 	const { types } = event.dataTransfer;
-	return types.includes(LIBRARY_DRAG_TYPE) || types.includes(DECOR_DRAG_TYPE) || types.includes(TITLE_DRAG_TYPE);
+	return types.includes(LIBRARY_DRAG_TYPE) || types.includes(DECOR_DRAG_TYPE);
 }
 
 /** The decoration a drop on the viewer brings: a built-in item, or a library item whose role is decoration */
@@ -33,14 +31,7 @@ function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSource | nul
 	return data !== '' ? libraryDecorSource(cx, JSON.parse(data) as { id: string; scope: string; packId?: string | null }) : null;
 }
 
-/** Adds the title a drop on the viewer brings; a screen title sits in the frame, so where it lands doesn't matter */
-function dropTitle(event: React.DragEvent, cx: StudioCx): boolean {
-	const style = event.dataTransfer.getData(TITLE_DRAG_TYPE);
-	if (style === '') return false;
-	event.preventDefault();
-	cx.addScreenTitle(style as TTitleStyle);
-	return true;
-}
+
 
 /**
  * Film's Insert popover, only what Film is for: Decor under a heading per Pack, Starter first, then what an agent made or
@@ -69,7 +60,6 @@ export function insertDropHandlers<E extends Element>(options: {
 		onDragLeave: () => setDropTarget(false),
 		onDrop: (event) => {
 			setDropTarget(false);
-			if (dropTitle(event, studio)) return;
 			const decor = readDecorDrop(event, studio);
 			if (decor != null) {
 				event.preventDefault();
@@ -173,11 +163,6 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 					</div>
 				))}
 			</section>
-			<InsertSection title="Titles">
-				{TITLE_TILES.map((title) => (
-					<InsertTile key={title.style} label={title.label} title={title.description} preview={<span className="mm-title-preview" data-style={title.style} />} onAdd={() => add(() => cx.addScreenTitle(title.style))} {...drag(TITLE_DRAG_TYPE, title.style)} />
-				))}
-			</InsertSection>
 			{status === 'error' && error != null ? (
 				<p role="alert" className="mm-caption px-1 pt-2 !text-[var(--bad)]">
 					{error}
@@ -194,25 +179,6 @@ interface TFilmInsertProps {
 	/** Arms a Text, the Decor of letters on the wall, for the next click on the preview */
 	onAddText: () => void;
 }
-
-const TITLE_TILES: readonly { style: TTitleStyle; label: string; description: string }[] = [
-	{ style: 'caption', label: 'Caption', description: 'Shows for 3 s from the playhead' },
-	{ style: 'songName', label: 'Song Name', description: "Opens the film with the song's name" },
-	{ style: 'endCard', label: 'End Card', description: 'Closes the film' }
-];
-
-const InsertSection: React.FC<{ title: string; help?: string; children: React.ReactNode }> = (props) => {
-	const { title, help, children } = props;
-	return (
-		<section className="mm-library-section" aria-label={title}>
-			<div className="mm-library-section-title">
-				{title}
-				{help != null ? <HelpTip text={help} side="right" /> : null}
-			</div>
-			<div className="mm-library-grid">{children}</div>
-		</section>
-	);
-};
 
 const InsertTile: React.FC<TInsertTileProps> = (props) => {
 	const { label, detail, onDetail, title, preview, onAdd, onDragStart, onDragEnd, onContextMenu } = props;

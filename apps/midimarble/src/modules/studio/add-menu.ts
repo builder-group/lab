@@ -57,7 +57,6 @@ const ADD_ITEMS: readonly TAddItem[] = [
 	DECOR_ARRAY_ITEM,
 	{ command: 'decor.scatter', title: 'Scatter', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },
 	{ command: 'film.addText', title: 'Text', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film', showsKey: true },
-	{ command: 'film.addTitle', title: 'Title', workspaces: ['film'], places: EVERYWHERE, group: 'film' },
 	{ command: 'light.add', title: 'Light', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },
 	{ command: 'camera.addShot', title: 'Shot', workspaces: ['track', 'film'], places: EVERYWHERE, group: 'camera', showsKey: true }
 ];

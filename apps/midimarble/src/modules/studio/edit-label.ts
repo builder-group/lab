@@ -1,4 +1,4 @@
-import { BACKING_ID, FILM_LAYERS, type TMarble, type TPiece, type TProject, type TProjectCommand, type TTitle, backingOf, freePosition, hitsToRemove, tieOf } from '@/modules/project';
+import { BACKING_ID, FILM_LAYERS, type TMarble, type TPiece, type TProject, type TProjectCommand, backingOf, freePosition, hitsToRemove, tieOf } from '@/modules/project';
 import { pieceLabel } from '@/modules/simulation';
 
 /**
@@ -11,10 +11,10 @@ export function editLabel(before: TProject, after: TProject, commands: readonly 
 }
 
 /** What a selection key can name and an edit can add, remove or change */
-type TLayer = TMarble | TPiece | TTitle;
+type TLayer = TMarble | TPiece;
 
 function layersOf(project: TProject): TLayer[] {
-	return [...project.marbles, ...project.track.pieces, ...project.film.titles];
+	return [...project.marbles, ...project.track.pieces];
 }
 
 function layersLabel(before: TProject, after: TProject, commands: readonly TProjectCommand[]): string | null {
@@ -24,7 +24,7 @@ function layersLabel(before: TProject, after: TProject, commands: readonly TProj
 	if (removed.length > 0) return `Delete ${noun(removed)}`;
 	const added = layersOf(after).filter((layer) => !had.has(layer.id));
 	if (added.length > 0) return `Add ${noun(added)}`;
-	const touched = new Set(commands.flatMap((command) => touchedIds(command, had)));
+	const touched = new Set(commands.flatMap((command) => touchedIds(command)));
 	const changed = layersOf(after).filter((layer) => touched.has(layer.id));
 	const first = changed[0];
 	const old = first != null ? had.get(first.id) : null;
@@ -32,8 +32,8 @@ function layersLabel(before: TProject, after: TProject, commands: readonly TProj
 	return changeLabel(old, first, changed);
 }
 
-/** The layers a command names; titles change as a whole list, so those that differ */
-function touchedIds(command: TProjectCommand, had: ReadonlyMap<string, TLayer>): string[] {
+/** The layers a command names */
+function touchedIds(command: TProjectCommand): string[] {
 	switch (command.type) {
 		case 'addMarble':
 			return [command.marble.id];
@@ -43,8 +43,6 @@ function touchedIds(command: TProjectCommand, had: ReadonlyMap<string, TLayer>):
 			return [command.piece.id];
 		case 'updatePiece':
 			return [command.pieceId];
-		case 'updateFilm':
-			return (command.film.titles ?? []).filter((title) => !isSame(title, had.get(title.id))).map((title) => title.id);
 		default:
 			return [];
 	}
@@ -61,7 +59,7 @@ function changeLabel(old: TLayer, next: TLayer, changed: TLayer[]): string | nul
 	if (angleOf(old) !== angleOf(next)) return 'Tilt';
 	if (!isSame(skinOf(old), skinOf(next))) return 'Change Skin';
 	if (isSame(old, next)) return null;
-	return 'text' in next ? 'Edit Title' : `Change ${noun(changed)}`;
+	return `Change ${noun(changed)}`;
 }
 
 function tieOfLayer(layer: TLayer): ReturnType<typeof tieOf> {
@@ -171,7 +169,7 @@ function noun(layers: readonly TLayer[]): string {
 
 function kindLabel(layer: TLayer): string {
 	if ('type' in layer) return pieceLabel(layer.type);
-	return 'text' in layer ? 'Title' : 'Marble';
+	return 'Marble';
 }
 
 function counted(count: number, one: string): string {

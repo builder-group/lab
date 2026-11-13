@@ -1,53 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { buildSceneDescription } from './scene-builder';
 import { applyProjectCommands, createProject, type TProject } from '@/modules/project';
-import { newTitle } from '@/modules/film';
+import { addScreenTextCommands } from '@/modules/film';
 import { defaultTitleColor, themeCommands, titleColorOnWall } from './project-themes';
-import { previewScreenTitleLayout, screenTitleLayout, songDisplayName, titleClips, titleOpacity, titleSpan, TITLE_FADE, withTitleTime } from './titles';
+import { previewScreenTitleLayout, screenTextClips, screenTitleLayout, songDisplayName, titleOpacity, TITLE_FADE } from './screen-text';
 
 const TEXT = { text: 'Fin', font: 'Bfont Regular', size: 0.03, color: '#1d1d1f' };
 
-describe('title timing', () => {
-	it('should default to the whole film', () => {
-		expect(titleSpan(TEXT, 35)).toEqual({ start: 0, end: 35 });
-	});
-
-	it('should read typed In and Out times and drop the defaults', () => {
-		const timed = withTitleTime(TEXT, 'in', '0:02.5', 35);
-		expect(timed).toEqual({ ...TEXT, in: 2.5 });
-		const closed = withTitleTime(timed ?? TEXT, 'out', '12', 35);
-		expect(closed).toEqual({ ...TEXT, in: 2.5, out: 12 });
-		expect(withTitleTime(closed ?? TEXT, 'in', '0:00', 35)).toEqual({ ...TEXT, out: 12 });
-		expect(withTitleTime(closed ?? TEXT, 'out', '1:00', 35)).toEqual({ ...TEXT, in: 2.5 });
-	});
-
-	it('should reject text that is not a time or an Out before In', () => {
-		const timed = { ...TEXT, in: 4 };
-		expect(withTitleTime(timed, 'out', 'soon', 35)).toBeNull();
-		expect(withTitleTime(timed, 'out', '0:03', 35)).toBeNull();
-		expect(withTitleTime({ ...TEXT, out: 3 }, 'in', '5', 35)).toBeNull();
-	});
-
-	it('should list titles as clips by start and pass the times to the scene description', () => {
+describe('screenTextClips function', () => {
+	it('should list Text on the screen as clips by start and pass the times to the scene description', () => {
 		// Prepare
-		let project: TProject = createProject({ title: 'Titles' });
-		const title = newTitle('caption', { playhead: 0, end: project.length, songName: null, aspect: 9 / 16, text: 'Fin' });
-		const titleId = title.id;
-		const [isAddedOk, addedErr, added] = applyProjectCommands(project, [{ type: 'updateFilm', film: { titles: [title] } }]);
+		const project: TProject = createProject({ title: 'Titles' });
+		const { commands, decorId } = addScreenTextCommands(project, 'caption', { playhead: 0, end: project.length, songName: null, aspect: 9 / 16 }, { body: 'Fin' });
+		const [isAddedOk, addedErr, added] = applyProjectCommands(project, commands);
 		if (!isAddedOk) throw addedErr;
-		const [isTimedOk, timedErr, timed] = applyProjectCommands(added, [
-			{ type: 'updateFilm', film: { titles: added.film.titles.map((title) => (title.id === titleId ? { ...title, in: 1, out: 3 } : title)) } }
-		]);
+		const [isTimedOk, timedErr, timed] = applyProjectCommands(added, [{ type: 'updateFilm', film: { decor: added.film.decor.map((item) => ({ ...item, in: 1, out: 3 })) } }]);
 		if (!isTimedOk) throw timedErr;
-		project = timed;
 
 		// Act
-		const clips = titleClips(project);
-		const description = buildSceneDescription(project, { revision: 0, duration: project.length, marbles: [], pieces: [], hits: [], contacts: [] } as never, { fps: 30 }).description;
+		const clips = screenTextClips(timed);
+		const description = buildSceneDescription(timed, { revision: 0, duration: timed.length, marbles: [], pieces: [], hits: [], contacts: [] } as never, { fps: 30 }).description;
 
 		// Assert
-		expect(clips).toEqual([{ titleId, text: 'Fin', start: 1, end: 3 }]);
-		expect(description.wallTexts).toEqual([expect.objectContaining({ id: titleId, in: 1, out: 3 })]);
+		expect(clips).toEqual([{ decorId, text: 'Fin', start: 1, end: 3 }]);
+		expect(description.wallTexts).toEqual([expect.objectContaining({ id: `decor:${decorId}`, style: 'caption', in: 1, out: 3 })]);
 	});
 });
 
@@ -90,7 +66,7 @@ describe('title color', () => {
 		const project = createProject({ id: 'p', title: 'T' });
 		project.film.theme = { base: 'pegboard' };
 		const { color: _color, ...unset } = TEXT;
-		project.film.titles.push({ id: 'text-1', name: 'Fin', ...unset, style: 'caption' });
+		project.film.decor.push({ id: 'text-1', name: 'Fin', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: unset.text, font: unset.font, size: unset.size, screen: { style: 'caption' } } });
 		const build = buildSceneDescription(project, { revision: project.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
 		// Pegboard's pale board takes dark titles
 		expect(build.description.wallTexts?.[0]?.color).toBe(DARK);
@@ -99,18 +75,18 @@ describe('title color', () => {
 });
 
 describe('titleOpacity function', () => {
-	it('should show a title without timing for the whole film', () => {
-		expect(titleOpacity(0, {})).toBe(1);
-		expect(titleOpacity(30, {})).toBe(1);
+	it('should show what has no timing for the whole film', () => {
+		expect(titleOpacity(0, { start: 0, end: 30 }, 30)).toBe(1);
+		expect(titleOpacity(30, { start: 0, end: 30 }, 30)).toBe(1);
 	});
 
 	it('should fade in after In and out before Out, hidden outside the range', () => {
-		const range = { in: 2, out: 6 };
-		expect(titleOpacity(1.9, range)).toBe(0);
-		expect(titleOpacity(2 + TITLE_FADE / 2, range)).toBeCloseTo(0.5);
-		expect(titleOpacity(4, range)).toBe(1);
-		expect(titleOpacity(6 - TITLE_FADE / 2, range)).toBeCloseTo(0.5);
-		expect(titleOpacity(6, range)).toBe(0);
+		const span = { start: 2, end: 6 };
+		expect(titleOpacity(1.9, span, 30)).toBe(0);
+		expect(titleOpacity(2 + TITLE_FADE / 2, span, 30)).toBeCloseTo(0.5);
+		expect(titleOpacity(4, span, 30)).toBe(1);
+		expect(titleOpacity(6 - TITLE_FADE / 2, span, 30)).toBeCloseTo(0.5);
+		expect(titleOpacity(6, span, 30)).toBe(0);
 	});
 });
 

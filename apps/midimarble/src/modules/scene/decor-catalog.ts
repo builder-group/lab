@@ -1,5 +1,5 @@
 import { STARTER_PACK } from './pack-data';
-import type { TDecor, TFilm } from '@/modules/project';
+import type { TDecor, TDecorText, TFilm } from '@/modules/project';
 import catalog from '../../../blender/mm_worker/decor_catalog.json';
 
 // The Decor items. The Starter Pack lists the ones every project is offered, another Pack brings the rest; `origin` names a Pack. The Blender worker builds the same items from the same file (`decor.py`), and `check_design.py` holds its meshes to these sizes.
@@ -56,15 +56,23 @@ export function isFrameEffect(decor: Pick<TDecor, 'source'>): boolean {
 	return decorItem(decor.source)?.effect != null;
 }
 
-/** Whether a decoration stays at its own spot on the wall: one that follows a body or the camera moves with it */
-export function isOnWall(decor: Pick<TDecor, 'follows'>): boolean {
-	return decor.follows == null;
+/**
+ * Whether a decoration stays at its own spot on the wall: one that follows a body or the camera moves with it, and a Text on
+ * the screen has no place on the wall at all
+ */
+export function isOnWall(decor: Pick<TDecor, 'follows' | 'text'>): boolean {
+	return decor.follows == null && decor.text?.screen == null;
+}
+
+/** Whether a decoration is a Text on the screen: flat over the film, where its Style puts it */
+export function isScreenText(decor: Pick<TDecor, 'text'>): decor is Pick<TDecor, 'text'> & { text: TDecorText & { screen: NonNullable<TDecorText['screen']> } } {
+	return decor.text?.screen != null;
 }
 
 /** Half extents of an asset whose manifest gives none */
 const ASSET_FOOTPRINT = { x: 0.02, y: 0.02 };
 
-/** Whether a decoration is a Text: letters on the wall, from its `text` */
+/** Whether a decoration is a Text: letters on the wall or on the screen, from its `text` */
 export function isTextDecor(decor: Pick<TDecor, 'text'>): decor is Pick<TDecor, 'text'> & { text: NonNullable<TDecor['text']> } {
 	return decor.text != null;
 }

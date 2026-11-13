@@ -1,5 +1,5 @@
 import { melodyMarbleId } from '@/modules/music';
-import type { TProject, TVec2 } from '@/modules/project';
+import { timedSpan, type TProject, type TTimed, type TVec2 } from '@/modules/project';
 import { decorItem, decorList } from '@/modules/scene';
 import type { TMarbleTrack, TSimulationResult } from '@/modules/simulation';
 import type { TCameraTrack } from './follow-camera';
@@ -54,6 +54,10 @@ export function measureOpeningFrame(project: TProject, result: TSimulationResult
 	// The film's first frame is 0 on the timeline
 	const time = 0;
 	const frame = 0;
+	const isShownAt = (decor: TTimed): boolean => {
+		const span = timedSpan(project, decor);
+		return time >= span.start && time < span.end;
+	};
 	const inFrame = ([u, v]: [number, number]): boolean => u >= 0 && u <= 1 && v >= 0 && v <= 1;
 
 	const heroPoint = openingPosition(heroTrack);
@@ -65,7 +69,7 @@ export function measureOpeningFrame(project: TProject, result: TSimulationResult
 	const lookAlike = isHeroShown
 		? decorList(project.film).find((decor) => {
 				const item = decorItem(decor.source);
-				if (item?.round !== true || decor.follows != null || decor.hidden === true || time < (decor.in ?? 0) || time >= (decor.out ?? Infinity)) return false;
+				if (item?.round !== true || decor.follows != null || decor.hidden === true || !isShownAt(decor)) return false;
 				if (item.halfWidth * decor.scale < hero.radius * LOOK_ALIKE_SIZE) return false;
 				const at = projectToFrame(track, frame, decor.position.x, decor.position.y, 0);
 				return inFrame(at) && Math.hypot(at[0] - heroAt[0], (at[1] - heroAt[1]) / aspect) < LOOK_ALIKE_NEAR;
@@ -85,7 +89,7 @@ export function measureOpeningFrame(project: TProject, result: TSimulationResult
 	if (firstHit?.dot != null && isUnderButtons(projectToFrame(track, frame, firstHit.dot.x, firstHit.dot.y, 0))) underButtons.push('The first piece');
 	// A Text on the wall can drift under the buttons as the camera moves; a title sits where its style puts it
 	for (const decor of project.film.decor) {
-		if (decor.text == null || decor.hidden === true || time < (decor.in ?? 0) || time >= (decor.out ?? Infinity)) continue;
+		if (decor.text == null || decor.text.screen != null || decor.hidden === true || !isShownAt(decor)) continue;
 		if (isUnderButtons(projectToFrame(track, frame, decor.position.x, decor.position.y, 0))) underButtons.push(decor.name);
 	}
 

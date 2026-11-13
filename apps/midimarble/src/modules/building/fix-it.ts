@@ -511,7 +511,7 @@ function refusalWords(error: unknown): string {
 
 function pieceName(project: TProject, id: string): string {
 	const piece = project.track.pieces.find((item) => item.id === id);
-	const other = project.marbles.find((item) => item.id === id)?.name ?? project.film.titles.find((item) => item.id === id)?.name;
+	const other = project.marbles.find((item) => item.id === id)?.name;
 	return piece?.name ?? other ?? getPieceDefinition(piece?.type ?? '')?.label ?? 'Piece';
 }
 

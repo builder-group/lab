@@ -1,9 +1,8 @@
-import { roundStored, createId, type TDecor, type TDecorFollows, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { roundStored, createId, resolvedTiming, timedSpan, type TDecor, type TDecorFollows, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { decorExtent, decorItem, isOnWall, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
 import { cachedObstacleField, distanceToBox, isBoxClear, pathOverlaps, type TWallBox } from './decor-clearance';
-import { titleSpan } from './titles';
 
 // Decor: the decorations of the film in `film.decor`, one layer each. They have no hitbox, so nothing here can change
 // a hit. The Blender file may hold more: objects the user added there, listed as Made in Blender, which the app never
@@ -23,7 +22,7 @@ export function madeInBlenderLayer(film: Pick<TFilm, 'madeInBlender'>, name: str
 }
 
 /** Sets In, Out or Hidden on a Blender object; a value of null clears it. An entry that sets nothing goes away. */
-export function madeInBlenderCommands(project: TProject, name: string, patch: { in?: number | null; out?: number | null; hidden?: boolean | null }): TProjectCommand[] {
+export function madeInBlenderCommands(project: TProject, name: string, patch: { in?: TMadeInBlender['in'] | null; out?: TMadeInBlender['out'] | null; hidden?: boolean | null }): TProjectCommand[] {
 	const merged: Record<string, unknown> = { ...madeInBlenderLayer(project.film, name), ...patch };
 	const entry = Object.fromEntries(Object.entries(merged).filter(([key, value]) => value != null && (key !== 'hidden' || value === true))) as TMadeInBlender;
 	const others = project.film.madeInBlender.filter((item) => item.name !== name);
@@ -165,7 +164,7 @@ export function decorAtWall(project: TProject, time: number, point: TVec2): stri
 	for (let index = list.length - 1; index >= 0; index--) {
 		const item = list[index];
 		if (item == null || item.hidden === true || !isOnWall(item)) continue;
-		const span = titleSpan(item, project.length);
+		const span = timedSpan(project, item);
 		if (time >= span.start && time <= span.end && distanceToBox(decorBox(item), point.x, point.y) === 0) return toDecorKey(item.id);
 	}
 	return null;
@@ -188,13 +187,13 @@ export function decorOverlaps(project: TProject, result: TSimulationResult, blen
 	const field = cachedObstacleField(result);
 	const overlaps: TDecorOverlap[] = [];
 	for (const item of decor) {
-		const marbles = pathOverlaps(field, decorBox(item), titleSpan(item, project.length));
+		const marbles = pathOverlaps(field, decorBox(item), timedSpan(project, item));
 		if (marbles.length > 0) overlaps.push({ key: toDecorKey(item.id), name: item.name, marbles });
 	}
 	for (const object of blenderObjects) {
 		const layer = madeInBlenderLayer(project.film, object.name);
 		if (layer.hidden === true) continue;
-		const marbles = pathOverlaps(field, blenderObjectBox(object), titleSpan(layer, project.length));
+		const marbles = pathOverlaps(field, blenderObjectBox(object), timedSpan(project, layer));
 		if (marbles.length > 0) overlaps.push({ key: toMadeInBlenderKey(object.name), name: object.name, marbles });
 	}
 	return overlaps;
@@ -298,13 +297,15 @@ export function decorWallPose(decor: Pick<TDecor, 'position' | 'rotation' | 'fol
  * What the Blender worker builds: every decoration, hidden ones marked so they keep any edit made in Blender. A Text goes
  * to `wallTextsOfDecor` instead, since Blender draws it as a text object.
  */
-export function sceneDecor(film: Pick<TFilm, 'decor' | 'madeInBlender'>): { decor?: TSceneDecorItem[]; madeInBlender?: TMadeInBlender[] } {
+export function sceneDecor(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers' | 'length'>): { decor?: TSceneDecorItem[]; madeInBlender?: TSceneMadeInBlender[] } {
+	const film = project.film;
 	const decor = decorList(film).flatMap((item): TSceneDecorItem[] => {
 		if (isTextDecor(item)) return [];
-		const { source, footprint: _footprint, text: _text, id, ...rest } = item;
+		const { source, footprint: _footprint, text: _text, id, in: _in, out: _out, ...rest } = item;
 		return [
 			{
 				...rest,
+				...resolvedTiming(project, item),
 				id: toDecorKey(id),
 				...(source.startsWith('decor:') ? { item: source.slice('decor:'.length) } : { assetPath: source })
 			}
@@ -312,9 +313,12 @@ export function sceneDecor(film: Pick<TFilm, 'decor' | 'madeInBlender'>): { deco
 	});
 	return {
 		...(decor.length > 0 ? { decor } : {}),
-		...(film.madeInBlender.length > 0 ? { madeInBlender: film.madeInBlender } : {})
+		...(film.madeInBlender.length > 0 ? { madeInBlender: film.madeInBlender.map(({ in: _in, out: _out, ...layer }) => ({ ...layer, ...resolvedTiming(project, { in: _in, out: _out }) })) } : {})
 	};
 }
+
+/** What the project sets on an object made in Blender, its In and Out in seconds */
+export type TSceneMadeInBlender = Omit<TMadeInBlender, 'in' | 'out'> & { in?: number; out?: number };
 
 export interface TSceneDecorItem {
 	/** The object's `mm_id`, the layer's selection key */

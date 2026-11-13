@@ -31,7 +31,7 @@ export type TMenuLine =
 	  }
 	| 'separator'
 	| { standard: specta.StandardMenuItem }
-	/** A submenu of commands, such as Insert › Decor Pattern ▸ */
+	/** A submenu of commands, such as Insert › Array ▸ */
 	| { submenu: string; items: TMenuLine[] }
 	| 'recent';
 

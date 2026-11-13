@@ -14,7 +14,7 @@ function guides(): string {
 /** The look notes of the Packs the app comes with, which agents get with their themes */
 function packNotes(): string {
 	const folder = new URL('../../../packs/', import.meta.url);
-	return readdirSync(folder).map((name) => readFileSync(new URL(`${name}/AGENTS.md`, folder), 'utf8')).join('\n');
+	return readdirSync(folder).filter((name) => name.endsWith('.marblepack')).map((name) => readFileSync(new URL(`${name}/AGENTS.md`, folder), 'utf8')).join('\n');
 }
 
 describe('MCP guides', () => {

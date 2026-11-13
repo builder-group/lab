@@ -3,7 +3,7 @@ import type { TShot } from '@/modules/project';
 import { shotEvents } from '@/modules/camera';
 import { shotHold, shotSpans } from './shot-timing';
 
-const shot = (id: string, time: number, hold?: number): TShot => ({
+const shot = (id: string, time: number, hold?: number): TShot & { time: number } => ({
 	id,
 	time,
 	distance: 0.5,

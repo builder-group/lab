@@ -1,19 +1,15 @@
 import { pasteDecorCommands } from '@/modules/scene';
-import { createId, type TDecor, type TPiece, type TProject, type TProjectCommand, type TTitle } from '@/modules/project';
+import type { TDecor, TPiece, TProject, TProjectCommand } from '@/modules/project';
 
-/** What ⌘C kept: free pieces from Track, titles and Decor from Film */
+/** What ⌘C kept: free pieces from Track, Decor from Film */
 export interface TClipboard {
 	pieces: TPiece[];
-	titles: TTitle[];
 	decor: TDecor[];
 }
 
 /** Commands of one Paste in Film, and the copies, for selecting them and for the next Paste to step on from */
-export function pasteFilmCommands(project: TProject, kept: Pick<TClipboard, 'titles' | 'decor'>): { commands: TProjectCommand[]; titles: TTitle[]; decor: TDecor[] } {
+export function pasteFilmCommands(project: TProject, kept: Pick<TClipboard, 'decor'>): { commands: TProjectCommand[]; decor: TDecor[] } {
 	const decor = pasteDecorCommands(project, kept.decor);
-	// A title's place in the frame is its style's, so a copy differs only by its ID
-	const titles = kept.titles.map((title) => ({ ...title, id: createId('text') }));
 	const pasted = decor.commands.flatMap((command) => (command.type === 'updateFilm' ? (command.film.decor ?? []) : [])).filter((item) => decor.decorIds.includes(item.id));
-	const addTitles: TProjectCommand[] = titles.length > 0 ? [{ type: 'updateFilm', film: { titles: [...project.film.titles, ...titles] } }] : [];
-	return { commands: [...decor.commands, ...addTitles], titles, decor: pasted };
+	return { commands: decor.commands, decor: pasted };
 }

@@ -1,5 +1,6 @@
 import { decorList, type TBlenderObject, startRailOf } from '@/modules/scene';
-import type { TDecor, TDecorGroup, TPiece, TGroup, TMarble, TLight, TProject, TShot, TSong, TTitle } from '@/modules/project';
+import type { TDecor, TDecorGroup, TPiece, TGroup, TMarble, TLight, TProject, TSong, TTimedShot } from '@/modules/project';
+import { timedShots } from '@/modules/project';
 import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf, parseDecorKey, parseHitKey } from '@/modules/project';
 import { hitOwners } from '@/modules/building';
 import { songRowLabel } from './song-layer';
@@ -9,10 +10,10 @@ import type { TWorkspace } from './StudioCx';
  * The project's layers in display order, which the Layers list draws and Shift ranges and arrow keys follow, the same in
  * both workspaces where they have the row: the Scene, the Camera with its shots, the Wall, the Song while the project has
  * one, each marble with the Rail it starts on and the pieces it plays or that follow it in hit order, Track Pieces (those no
- * marble plays, follows or starts on), then in Film the Lights, Titles and Decor. Track is the skeleton and stops after the
+ * marble plays, follows or starts on), then in Film the Lights and Decor, a Text among it. Track is the skeleton and stops after the
  * pieces; Film is what the viewer sees. A group with nothing in it has no row: what it holds is added through Insert. Rows of
  * a collapsed group leave out their children. The timeline shows only what changes over time: the Camera, the Song, the
- * marbles, and in Film Titles.
+ * marbles, and in Film Text on the screen.
  */
 export function buildOutline(project: TProject, options: TOutlineOptions = {}): TOutlineRow[] {
 	const { collapsed = [], workspace = 'film', blenderObjects = [] } = options;
@@ -24,7 +25,7 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 		for (const decor of followers.get(row.id) ?? []) rows.push({ kind: 'decor', id: toDecorKey(decor.id), depth: row.depth + 1, parentId: row.id, decor });
 	};
 
-	const shots = [...project.film.camera.shots].sort((a, b) => a.time - b.time);
+	const shots = timedShots(project);
 	const isCameraOpen = !collapsed.includes(CAMERA_KEY);
 	const cameraFollowers = followers.get(CAMERA_KEY) ?? [];
 	rows.push({ kind: 'camera', id: CAMERA_KEY, depth: 0, parentId: null, groupKey: CAMERA_KEY, hasChildren: shots.length > 0 || cameraFollowers.length > 0, isOpen: isCameraOpen });
@@ -80,14 +81,7 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 		for (const light of lights) rows.push({ kind: 'light', id: toLightKey(light.id), depth: 1, parentId: LIGHTS_KEY, label: light.name, light });
 	}
 
-	const titles = [...project.film.titles].reverse();
-	if (titles.length > 0) {
-		const isOpen = !collapsed.includes(TITLES_KEY);
-		rows.push({ kind: 'group', id: TITLES_KEY, depth: 0, parentId: null, label: 'Titles', groupKey: TITLES_KEY, childIds: titles.map((title) => title.id), isOpen });
-		if (isOpen) for (const title of titles) rows.push({ kind: 'title', id: title.id, depth: 1, parentId: TITLES_KEY, title });
-	}
-
-	// Newest first, like the titles; what Blender holds comes after, since the app didn't place it. What follows something
+	// Newest first; what Blender holds comes after, since the app didn't place it. What follows something
 	// sits under it instead
 	const decor = [...decorList(project.film)].reverse().filter((item) => item.follows == null);
 	const childIds = [...decor.map((item) => toDecorKey(item.id)), ...blenderObjects.map((object) => toMadeInBlenderKey(object.name))];
@@ -130,7 +124,7 @@ function followersOf(project: TProject): Map<string, TDecor[]> {
 }
 
 /**
- * The groups that start closed: in Film the marbles' pieces and Decor, so the Lights and Titles are in view
+ * The groups that start closed: in Film the marbles' pieces and Decor, so the Lights are in view
  * without scrolling; none in Track, where the pieces are the work
  */
 export function defaultCollapsed(project: TProject, workspace: 'track' | 'film'): string[] {
@@ -184,7 +178,7 @@ export function groupsOfSelection(project: TProject, selection: readonly string[
 export interface TOutlineOptions {
 	/** Group keys of folded groups: a marble ID, the Camera key or a group row's ID */
 	collapsed?: string[];
-	/** Track leaves out the Lights, the titles and Decor; Film, the default, shows every layer */
+	/** Track leaves out the Lights and Decor; Film, the default, shows every layer */
 	workspace?: TWorkspace;
 	/** Objects the Blender file holds that the app doesn't own, listed under Decor as Made in Blender */
 	blenderObjects?: readonly TBlenderObject[];
@@ -199,8 +193,8 @@ const PIECES_GROUP_LABEL = 'Track Pieces';
 /** The ? beside the Track Pieces group: unlinked pieces still collide */
 const PIECES_GROUP_HELP = 'Pieces no marble plays or moves with; marbles can still hit them';
 
-/** Group row of the screen titles; its ID is never a selection key */
-export const TITLES_KEY = 'group:titles';
+/** The timeline's Text row, which holds the clips of every Text on the screen */
+export const TEXT_ROW_KEY = 'group:text';
 
 /** Group row of the decorations; its ID is never a selection key */
 export const DECOR_KEY = 'group:decor';
@@ -235,16 +229,15 @@ export type TOutlineRow =
 	// `light` is null for the Key Light, which comes from the theme
 	| (TOutlineRowBase & { kind: 'light'; label: string; light: TLight | null })
 	| (TOutlineRowBase & { kind: 'camera'; groupKey: string; hasChildren: boolean; isOpen: boolean })
-	| (TOutlineRowBase & { kind: 'shot'; shot: TShot })
-	| (TOutlineRowBase & { kind: 'title'; title: TTitle })
+	| (TOutlineRowBase & { kind: 'shot'; shot: TTimedShot })
 	| (TOutlineRowBase & { kind: 'decor'; decor: TDecor })
 	// A Decor Pattern or plain Group: selects as itself, with its items under it
 	| (TOutlineRowBase & { kind: 'decorGroup'; group: TDecorGroup; groupKey: string; hasChildren: boolean; isOpen: boolean })
 	| (TOutlineRowBase & { kind: 'madeInBlender'; name: string });
 
-/** Whether a row belongs to the Film workspace only: the Lights, the titles and Decor */
+/** Whether a row belongs to the Film workspace only: the Lights and Decor */
 export function isFilmRow(row: TOutlineRow): boolean {
-	return row.kind === 'light' || row.kind === 'title' || row.kind === 'decor' || row.kind === 'decorGroup' || row.kind === 'madeInBlender' || (row.kind === 'group' && (row.id === TITLES_KEY || row.id === LIGHTS_KEY || row.id === DECOR_KEY));
+	return row.kind === 'light' || row.kind === 'decor' || row.kind === 'decorGroup' || row.kind === 'madeInBlender' || (row.kind === 'group' && (row.id === LIGHTS_KEY || row.id === DECOR_KEY));
 }
 
 /** Whether a click on the row selects the row itself; group rows select their children instead */

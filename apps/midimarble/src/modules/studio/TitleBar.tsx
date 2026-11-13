@@ -58,7 +58,7 @@ interface TTitleBarProps {
 
 const workspaces: { id: TWorkspace; label: string; purpose: string; shortcut: string }[] = [
 	{ id: 'track', label: 'Track', purpose: 'Track: shapes and timing, in 2D, 3D or Camera', shortcut: '⌘1' },
-	{ id: 'film', label: 'Film', purpose: 'Film: skins, camera and titles', shortcut: '⌘2' }
+	{ id: 'film', label: 'Film', purpose: 'Film: skins, camera and Text', shortcut: '⌘2' }
 ];
 
 function problemsLabel(workspace: TWorkspace, count: number): string {

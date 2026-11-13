@@ -25,7 +25,7 @@ Every field below is set with `{ type: 'updateFilm', film: { ... } }` in `projec
 
 - **A marble has one color**, its `labelColor`: `{ type: 'updateMarble', marbleId, patch: { labelColor: '#ff1a2e' } }`, shown on its row and in the film; skins with `colorSource: 'marble'` and platforms with Color: Marble wear it. `get_state.marbles[].labelColor` says what it is.
 - Marble skins: `marble:contrast` is the theme's (on Studio a deep glass marble in its color; elsewhere pearl on a dark wall or its color made deep on a light one). `marble:glass`, `marble:metal`, `marble:magic` and `marble:deep` look the same in every theme; Glass, Magic and Deep take the marble's color. `marble:pearl` asks for pearl. A marble in `get_state.marbles` names its `skin` only when it isn't the theme's.
-- On the skin None (`marble:none`, `platform:none`) a marble is a plain Pegboard marble in its color and a piece wears its marble's color. On Pegboard and Wood skins, and in Track, a piece wears a soft toy color its marble gives it (rails and Bowls stay silver). A piece's, title's or Decor's own `labelColor` is only its icon in Layers.
+- On the skin None (`marble:none`, `platform:none`) a marble is a plain Pegboard marble in its color and a piece wears its marble's color. On Pegboard and Wood skins, and in Track, a piece wears a soft toy color its marble gives it (rails and Bowls stay silver). A piece's or Decor's own `labelColor` is only its icon in Layers.
 
 ## Wall and light
 
@@ -53,18 +53,25 @@ Live arrangements of Decor, each one row in Layers, as Blender's Array modifier 
 - **Scatter**: `{ type: 'decorScatter', sources: [...], density: 0.5 }` fills the free wall the camera shows beside the run, `density` 0 to 1; a new `seed` scatters again.
 - `{ type: 'decorArray', groupId, count: 9 }` or `{ type: 'decorScatter', groupId, density: 0.3 }` changes one, keeping what isn't named, and makes its items again. Edit items one by one only after `{ type: 'flattenPattern', groupId }`, which keeps them in a plain Group. `get_state.decor.patterns` lists both, with `pattern.kind` `line`, `zigzag` or `scatter`.
 
-## Words: Text and titles
+## Words: Text
 
-Ask "on the wall or on the screen?".
+One Text, a Decor item, in one of two places. Ask "on the wall or on the screen?".
 
-- **Text**, on the wall, a Decor item lit like the pieces: `run_command('film.addText', { text, at: { x, y }, size, color, in, out })`, only `text` needed, `size` the letter height in meters. `get_state.decor.texts` lists them. Change one with `{ type: 'updateDecor', decorId, patch: { text: { body: 'New words' } } }`, `text` being `{ body, font, size, color? }`; the letter height is `size` times `scale`.
-- **Title**, on the screen, with In and Out: `run_command('film.addTitle', { text, style, color, plate, in, out })`. `style` is `caption` (default), `songName` or `endCard`: Song Name shows the first 3 s, a Caption 3 s from the playhead, an End Card the last 3 s; `in` and `out` in seconds override them. A section's title is a `caption`, bold white with a dark outline near the top, shown 1 to 2 s before the section changes; sections start at a phrase's `from` in `get_state.song.songs[].phrases`.
-- To change titles, write `get_state.layers.titles` back changed, every title: `film: { titles: [...] }`, each `{ id, name?, text, font, size, style, color?, in?, out?, plate? }`, `size` a share of the frame's height. A reply notes titles on screen at once, such as a caption running into the End Card's last 3 s.
-- `font` is `Bfont Regular` or a `.ttf` or `.otf` in the project, for Text too.
+- **On the wall**, among the pieces and lit like them: `run_command('film.addText', { text, at: { x, y }, size, color, in, out })`, only `text` needed, `size` the letter height in meters.
+- **On the screen**, flat over the film, sharp whatever the camera does: `run_command('film.addText', { text, place: 'screen', style, color, plate, in, out })`. `style` is `caption` (default, near the top), `songName` (upper third) or `endCard` (center): Song Name shows the first 3 s, a Caption 3 s from the playhead, an End Card the last 3 s; `in` and `out` override them. A section's title is a `caption`, bold white with a dark outline, shown 1 to 2 s before the section changes. `plate: true` puts a soft dark box behind it. A reply notes Texts on the screen at once, such as a caption running into the End Card's last 3 s.
+- `get_state.decor.texts` lists both with their `place`. Change one with `{ type: 'updateDecor', decorId, patch: { text: { body: 'New words' } } }`, `text` being `{ body, font, size, color?, screen?: { style, plate? } }`: on the wall the letter height is `size` meters times `scale`, on the screen `size` is a share of the frame's height. `text.screen` moves it onto the screen, `text: { screen: null }` back onto the wall.
+- `font` is `Bfont Regular` or a `.ttf` or `.otf` in the project.
 
 ## Timing
 
-The film opens at 0 on the timeline, always. To open later in the song, trim its start and remember Decor, titles and shots stay at their times: see building-a-track, A shorter film.
+The film opens at 0 on the timeline, always. To open later in the song, trim its start: see building-a-track, A shorter film.
+
+Every time in the film is the same kind of value: Decor's `in` and `out` (a Text's too) and a shot's `time`. It is seconds, or a moment that moves with the music:
+
+- `{ markerId, offset }`: `offset` seconds after a Marker (`get_state.markers`), such as `in: { markerId: 'marker-drop', offset: -0.2 }`
+- `{ hitId, offset }`: `offset` seconds after a note, any marble's or Backing's (`hitList` rows)
+
+`offset` may be left out. A time at a note or a Marker follows it when a song moves or its start is trimmed, so time what belongs to a song moment to that moment and it never drifts. `get_state` shows the note or Marker and, beside it, the seconds it stands at now: `in` with `inSeconds`, `out` with `outSeconds`, a shot's `time` with `seconds`. Removing the note or Marker turns the time into those seconds, and the reply says so. Plain seconds stay where they are whatever the song does.
 
 ## Triggers
 
@@ -97,7 +104,7 @@ With more than one marble the camera widens beyond `distance` when it must, to a
 ## Judging it
 
 - `preview_frame(time)` shows a Blender frame. Look near the start, at a busy moment and at the end. Can you read the marble against the wall? Does the wall feel like the place the song asks for? Is one thing the brightest in the frame? Is the hook, if there is one, in the first second?
-- **For timing** (a burst on a hit, a title changing), `preview_clip({ from: 12.2, to: 13.4 })`: one contact sheet of Film's background frames, Blender's look with lights, glow and fog, 360 px wide, each with its time. At most 30 frames, up to every frame at 30 fps: a 1 s stretch shows every other frame, a 6 s one about four a second. A higher `fps` than fits is lowered, and `notes` says so.
+- **For timing** (a burst on a hit, a Text changing), `preview_clip({ from: 12.2, to: 13.4 })`: one contact sheet of Film's background frames, Blender's look with lights, glow and fog, 360 px wide, each with its time. At most 30 frames, up to every frame at 30 fps: a 1 s stretch shows every other frame, a 6 s one about four a second. A higher `fps` than fits is lowered, and `notes` says so.
 - Rendered frames come at once; new ones take about a quarter second each, longer with fog, and the first call after a change a few seconds more.
 - With FFmpeg it also writes a silent MP4, `movie`, in `agent/clips/`: tell the person its path. A clip of the same stretch replaces the last.
 - Then `run_command('play.range', { from, to })` for the person, and ask them.

@@ -88,14 +88,14 @@ describe('theme commands', () => {
 		expect(apply(parted, themeCommands(parted, 'neon')).film.theme).toEqual({ base: 'neon' });
 	});
 
-	it("should recolor titles still in the old wall's title color", () => {
+	it("should recolor Text still in the old wall's title color", () => {
 		const project = withTheme('neon');
-		const title = { id: 'text-1', text: 'Hi', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'caption' as const };
-		const withTitle = { ...project, film: { ...project.film, titles: [title] } };
+		const title = { id: 'text-1', name: 'Hi', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: 'Hi', font: 'Bfont Regular', size: 0.03, color: '#ffffff', screen: { style: 'caption' as const } } };
+		const withTitle = { ...project, film: { ...project.film, decor: [title] } };
 		const onLight = apply(withTitle, packThemeCommands(withTitle, { id: 'theme-light', name: 'Light', base: 'studio', wall: { color: '#f7f5f0' } }, ORIGIN));
-		expect(onLight.film.titles.find((item) => item.id === 'text-1')?.color).toBe('#1f3a5f');
+		expect(onLight.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe('#1f3a5f');
 		const back = apply(onLight, themeCommands(onLight, 'neon'));
-		expect(back.film.titles.find((item) => item.id === 'text-1')?.color).toBe('#ffffff');
+		expect(back.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe('#ffffff');
 	});
 });
 

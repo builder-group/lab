@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SMarker, SPiece, SProject, SSkin, SSkinTarget, SSong, type TGroup, type THit, tieOf, type TMarble, type TMarker, type TProject, type TSkinTarget, type TSong } from './schema';
 import { roundStored } from './format';
 import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
+import { resolveTime, withTimesKept } from './timing';
 
 // Every edit of a project, an agent's too. One definition per command: its fields here, with an example beside them, and the
 // TypeScript type inferred. `add` replaces what has the same ID, `update` changes the named fields and deletes one with
@@ -88,7 +89,9 @@ export function applyProjectCommands(project: TProject, commands: TProjectComman
 		if (!isApplied) return Err(applyErr);
 		next = applied;
 	}
-	next = { ...withBodiesOnly(next), revision: project.revision + 1 };
+	const [isTimed, timedErr, timed] = withTimesKept(project, withBodiesOnly(next));
+	if (!isTimed) return Err(new Error(`Invalid edit: ${timedErr.message}`));
+	next = { ...timed, revision: project.revision + 1 };
 	const parsed = SProject.safeParse(next);
 	if (!parsed.success) {
 		return Err(new Error(`Invalid edit: ${parsed.error.issues[0]?.message ?? 'unknown issue'}`));
@@ -221,7 +224,8 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 		case 'updateFilm': {
 			const film = patched(project.film, command.film);
 			// The follow camera reads shot markers in time order
-			const sorted = command.film.camera != null ? { camera: { ...film.camera, shots: [...film.camera.shots].sort((a, b) => a.time - b.time) } } : {};
+			const at = (shot: TProject['film']['camera']['shots'][number]): number => resolveTime(project, shot.time) ?? 0;
+			const sorted = command.film.camera != null ? { camera: { ...film.camera, shots: [...film.camera.shots].sort((a, b) => at(a) - at(b)) } } : {};
 			return Ok({ ...project, film: { ...film, ...sorted } });
 		}
 	}

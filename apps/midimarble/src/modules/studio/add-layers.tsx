@@ -9,7 +9,7 @@ function addLayerEntries(cx: StudioCx, workspace: TWorkspace, place: TAddPlace):
 	return addMenu(place, workspace).map((item) => (item === 'separator' ? item : addEntry(cx, item)));
 }
 
-/** One line of the Add menu as a menu entry: a command, or a submenu of its kinds such as Decor Pattern ▸ */
+/** One line of the Add menu as a menu entry: a command, or a submenu of its kinds such as Array ▸ */
 export function addEntry(cx: StudioCx, item: TAddItem | TAddChoice): TMenuItem {
 	if ('submenu' in item) {
 		const submenu = item.submenu.map((choice) => addEntry(cx, choice));

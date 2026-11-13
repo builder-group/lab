@@ -13,11 +13,6 @@ const ITEM_ID = 'item-1';
 
 /** One item of each layer, what the scene description calls the list and the Blender module that applies it. A new kind fails to compile here. */
 const LAYER_PARTS: Record<TFilmLayer['kind'], { film: Partial<TFilm>; sceneField: string; blenderModule: string }> = {
-	title: {
-		film: { titles: [{ id: ITEM_ID, name: 'Title', text: 'Title', font: 'Bfont Regular', size: 0.03, style: 'caption' }] },
-		sceneField: 'wallTexts',
-		blenderModule: 'walltext.py'
-	},
 	decor: {
 		film: { decor: [{ id: ITEM_ID, name: 'Bauble', source: 'decor:bauble-red', position: { x: 0, y: 0 }, scale: 1, rotation: 0 }] },
 		sceneField: 'decor',

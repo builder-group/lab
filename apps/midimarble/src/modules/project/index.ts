@@ -9,3 +9,4 @@ export * from './project-file';
 export * from './schema';
 export * from './selection';
 export * from './song-trim';
+export * from './timing';

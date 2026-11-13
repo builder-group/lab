@@ -2,18 +2,19 @@ import { useFeatureState } from 'feature-react/state';
 import { Box, ExternalLink, Sparkles, Type } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
-import type { TDecor, TDecorText, TProject, TProjectCommand, TSnowfall } from '@/modules/project';
+import { TimeField } from './TimeField';
+import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace } from './film-commands';
+import type { TDecor, TDecorText, TProject, TProjectCommand, TScreenTextStyle, TSnowfall, TTime } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
-import { formatTime, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
-import { followCommands, madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, SNOWFALL_DEFAULTS, snowfallOf, titleSpan, withTitleTime } from '@/modules/scene';
+import { timedSpan, toDecorKey, toMadeInBlenderKey, withTimedField } from '@/modules/project';
+import { followCommands, madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, setDecorList, SNOWFALL_DEFAULTS, snowfallOf, songDisplayName } from '@/modules/scene';
 import { getPieceDefinition } from '@/modules/simulation';
 import { moveDecorClearAction, revealMadeInBlender } from './decor-actions';
 import { ColorWell } from './SceneLayerInspector';
 import { TextColorField, useTypeAtOnce } from './FilmInspector';
 import { decorTips } from '@/modules/building';
 
-// Inspectors of the Decor group: Position, Scale, Rotation and In and Out
-// with the title pattern. Decor has no hitbox. Made in Blender objects keep their place in Blender, so they show only In, Out and their tip.
+// Inspectors of the Decor group: Position, Scale, Rotation and In and Out. Decor has no hitbox. Made in Blender objects keep their place in Blender, so they show only In, Out and their tip.
 
 /** What a Decor follows, by name; null on the wall */
 function followsName(project: TProject, decor: TDecor): string | null {
@@ -61,28 +62,26 @@ function useDecorTip(cx: StudioCx, key: string): string | null {
 
 export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
 	const { cx, project, decor } = props;
-	const [timingKey, setTimingKey] = React.useState(0);
 	const tip = useDecorTip(cx, toDecorKey(decor.id));
 	const item = decorItem(decor.source);
-	const span = titleSpan(decor, project.length);
+	const span = timedSpan(project, decor);
 	const update = (patch: Parameters<typeof updateDecorCommands>[2]): void => void cx.execute(updateDecorCommands(requireProject(cx), [decor.id], patch));
 
-	function setTime(field: 'in' | 'out', typed: string): void {
-		const value = withTitleTime(decor, field, typed, project.length);
-		if (value == null) {
-			// Not a time, or it would end before it starts: the field shows the time it had
-			setTimingKey((key) => key + 1);
-			return;
-		}
-		update({ in: value.in, out: value.out });
+	/** False when it would end before it starts, so the field shows the time it had */
+	function setTime(field: 'in' | 'out', time: TTime): boolean {
+		const current = requireProject(cx);
+		const value = withTimedField(current, decor, field, time);
+		return value != null && cx.execute(setDecorList(current.film.decor.map((entry) => (entry.id === decor.id ? value : entry))));
 	}
 
 	const text = decor.text;
+	const isOnScreen = text?.screen != null;
 	const kind = text != null ? 'Text' : (item?.label ?? 'Decor');
 	// The kind under a name that isn't already it; a name that is, as it is when new, says where the item comes from instead
 	const followed = followsName(project, decor);
 	// Moving with something, the tie is the subtitle, as a piece's is
-	const subtitle = followed != null ? `Moves with ${followed}` : !decor.name.startsWith(kind) ? kind : text != null ? 'Text on the wall' : (item?.origin ?? 'Decor');
+	// A Text's subtitle is its place, since its name is its words
+	const subtitle = followed != null ? `Moves with ${followed}` : text != null ? (isOnScreen ? 'Text on the Screen' : 'Text on the Wall') : !decor.name.startsWith(kind) ? kind : (item?.origin ?? 'Decor');
 	return (
 		<>
 			<InspectorHeader
@@ -100,7 +99,7 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 					</button>
 				</DecorTip>
 			) : null}
-			{item?.effect == null ? (
+			{item?.effect == null && !isOnScreen ? (
 			<Panel id="film.decor.place" title="Position">
 				{text == null ? <FollowsField cx={cx} project={project} decor={decor} /> : null}
 				<ScrubField id="decor-x" label="X" name="X" value={decor.position.x * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => update({ position: { ...decor.position, x: value / 100 } })} />
@@ -113,31 +112,70 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 			</Panel>
 			) : null}
 			<Panel id="film.decor.timing" title="Timing">
-				<TextField key={`in-${timingKey}`} id="decor-in" label="In" name="Time it appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
-				<TextField key={`out-${timingKey}`} id="decor-out" label="Out" name="Time it disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
+				<TimeField cx={cx} project={project} id="decor-in" label="In" name="Time it appears" value={decor.in} seconds={span.start} onChange={(time) => setTime('in', time)} />
+				<TimeField cx={cx} project={project} id="decor-out" label="Out" name="Time it disappears" value={decor.out} seconds={span.end} onChange={(time) => setTime('out', time)} />
 			</Panel>
 		</>
 	);
 };
 
-/** A Text's letters: what it says and its letter height, then its color. Its font is Blender's bold one, or an agent's choice */
+/**
+ * A Text's letters and where it is: On the Wall among the pieces, lit like them, its Size a letter height in centimeters;
+ * or On the Screen, flat over the film in a Style's place, its Size a share of the frame height. Its font is Blender's bold
+ * one, or an agent's choice.
+ */
 const TextPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor; text: TDecorText }> = (props) => {
 	const { cx, project, decor, text } = props;
 	useTypeAtOnce(cx, toDecorKey(decor.id));
+	const screen = text.screen;
+	const replace = (next: TDecor): void => {
+		const current = requireProject(cx);
+		cx.execute(setDecorList(current.film.decor.map((entry) => (entry.id === decor.id ? next : entry))));
+	};
 	const write = (patch: Partial<TDecorText>, extra: Partial<TDecor> = {}): void => {
 		const next = { ...text, ...patch };
 		if (next.color == null) delete next.color;
 		cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { ...extra, text: next }));
 	};
+	const context = (): ReturnType<typeof screenTextContext> => screenTextContext(requireProject(cx), cx.$playhead.get(), songDisplayName(requireProject(cx)));
+
+	function setPlace(place: TTextPlace): void {
+		const current = requireProject(cx);
+		const result = cx.simulation.$result.get();
+		const time = cx.$playhead.get();
+		// Onto the wall it lands in the middle of the frame, where it was on the screen
+		replace(withTextPlace({ ...decor, text } as TTextDecor, place, context(), { point: previewPointToWall(current, result, time, 0.5, 0.5), frameHeight: frameHeightOnWall(current, result, time) }));
+	}
+
 	return (
 		<>
-			<Panel id="film.decor.text" title="Text">
-				{/* The name follows the text so Layers reads the same, as a title's does */}
+			<Panel
+				id="film.decor.text"
+				title="Text"
+				accessory={<HelpTip text="On the Wall, a Text stands among the pieces and takes their light. On the Screen, it lies flat over the film and stays sharp and in place while the camera moves: a Caption near the top, a Song Name in the upper third, an End Card in the middle." />}
+			>
+				{/* The name follows the text so Layers reads the same */}
 				<TextField id="text-content" label="Text" name="Text" value={text.body} span={2} allowEmpty={false} onCommit={(body) => write({ body }, { name: body })} />
-				<ScrubField id="text-size" label="Size" name="Letter height" value={text.size * decor.scale * 100} unit="cm" step={0.05} precision={1} min={0.2} max={50} onCommit={(value) => write({ size: value / 100 }, { scale: 1 })} />
+				<SelectField id="text-place" label="Place" value={screen != null ? 'screen' : 'wall'} options={textPlaces.map((item) => ({ value: item.place, label: item.label }))} onChange={(value) => setPlace(value as TTextPlace)} />
+				{screen != null ? (
+					<>
+						<SelectField id="text-style" label="Style" value={screen.style} options={screenTextStyles.map((item) => ({ value: item.style, label: item.label }))} onChange={(value) => replace(withScreenStyle({ ...decor, text } as TTextDecor, value as TScreenTextStyle, context()))} />
+						<ScrubField id="text-size" label="Size" name="Letter height as a share of the frame height" value={text.size * 100} unit="%" step={0.05} precision={1} min={1} max={40} onCommit={(value) => write({ size: value / 100 })} />
+					</>
+				) : (
+					<ScrubField id="text-size" label="Size" name="Letter height" value={text.size * decor.scale * 100} unit="cm" step={0.05} precision={1} min={0.2} max={50} onCommit={(value) => write({ size: value / 100 }, { scale: 1 })} />
+				)}
 			</Panel>
 			<Panel id="film.decor.text.appearance" title="Appearance">
 				<TextColorField project={project} color={text.color} onChange={(color) => write({ color })} onClear={() => write({ color: undefined })} />
+				{screen != null ? (
+					<span className="mm-ifield" data-span="2">
+						<label htmlFor="text-plate" className="mm-ifield-label">
+							Plate
+						</label>
+						<input id="text-plate" type="checkbox" className="mm-checkbox" checked={screen.plate === true} onChange={(event) => write({ screen: { style: screen.style, ...(event.target.checked ? { plate: true } : {}) } })} title="A soft dark plate and shadow behind the text" />
+					</span>
+				) : null}
 			</Panel>
 		</>
 	);
@@ -164,18 +202,13 @@ const SnowfallPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
 /** An object added directly in Blender: it stays where Blender has it, and the app only hides and times it */
 export const MadeInBlenderInspector: React.FC<{ cx: StudioCx; project: TProject; name: string }> = (props) => {
 	const { cx, project, name } = props;
-	const [timingKey, setTimingKey] = React.useState(0);
 	const tip = useDecorTip(cx, toMadeInBlenderKey(name));
 	const layer = madeInBlenderLayer(project.film, name);
-	const span = titleSpan(layer, project.length);
+	const span = timedSpan(project, layer);
 
-	function setTime(field: 'in' | 'out', typed: string): void {
-		const value = withTitleTime(layer, field, typed, project.length);
-		if (value == null) {
-			setTimingKey((key) => key + 1);
-			return;
-		}
-		cx.execute(madeInBlenderCommands(requireProject(cx), name, { in: value.in ?? null, out: value.out ?? null }));
+	function setTime(field: 'in' | 'out', time: TTime): boolean {
+		const value = withTimedField(requireProject(cx), layer, field, time);
+		return value != null && cx.execute(madeInBlenderCommands(requireProject(cx), name, { in: value.in ?? null, out: value.out ?? null }));
 	}
 
 	return (
@@ -196,8 +229,8 @@ export const MadeInBlenderInspector: React.FC<{ cx: StudioCx; project: TProject;
 				</button>
 			</Panel>
 			<Panel id="film.madeInBlender.timing" title="Timing">
-				<TextField key={`in-${timingKey}`} id="blender-in" label="In" name="Time it appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
-				<TextField key={`out-${timingKey}`} id="blender-out" label="Out" name="Time it disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
+				<TimeField cx={cx} project={project} id="blender-in" label="In" name="Time it appears" value={layer.in} seconds={span.start} onChange={(time) => setTime('in', time)} />
+				<TimeField cx={cx} project={project} id="blender-out" label="Out" name="Time it disappears" value={layer.out} seconds={span.end} onChange={(time) => setTime('out', time)} />
 			</Panel>
 		</>
 	);

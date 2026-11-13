@@ -4,7 +4,7 @@ import type { TWorkspace } from './StudioCx';
 
 /**
  * What the inspector shows for a selection. Each layer owns its settings: the
- * Song its file and Backing, the Camera its framing, a shot or a title its own, a marble its color and release,
+ * Song its file and Backing, the Camera its framing, a shot its own, a marble its color and release,
  * the Wall its skin and colors, a light its color, strength and direction.
  * Nothing selected is the Scene. The same selection shows the same inspector whether it was made in Layers or in the
  * timeline, and in either workspace, except that Track has no Lights or Decor: a selection left over from Film
@@ -52,10 +52,6 @@ function selectedTarget(project: TProject, selection: readonly string[]): TInspe
 	const hitKeys = selection.filter((key) => parseHitKey(key) != null || parsePartNoteKey(key) != null);
 	if (hitKeys.length > 0) return { kind: 'hits', keys: hitKeys };
 
-	const titleIds = project.film.titles.filter((title) => selected.has(title.id)).map((title) => title.id);
-	if (titleIds.length === 1) return { kind: 'title', id: titleIds[0] as string };
-	if (titleIds.length > 1) return { kind: 'titles', ids: titleIds };
-
 	const shot = project.film.camera.shots.find((item) => selection.some((key) => parseShotKey(key) === item.id));
 	if (shot != null) return { kind: 'shot', id: shot.id };
 
@@ -91,8 +87,6 @@ export type TInspectorTarget =
 	| { kind: 'hits'; keys: string[] }
 	| { kind: 'group'; id: string }
 	| { kind: 'patternRange'; marbleId: string; from: number; to: number }
-	| { kind: 'title'; id: string }
-	| { kind: 'titles'; ids: string[] }
 	| { kind: 'shot'; id: string }
 	| { kind: 'marble'; marbleId: string }
 	| { kind: 'light'; id: string }

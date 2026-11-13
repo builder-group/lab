@@ -11,7 +11,7 @@ import time
 import bpy
 import numpy as np
 
-from . import anim, assets, camera, contacts, decor, skins, studio, themes, triggers, walltext
+from . import anim, assets, camera, contacts, decor, screen, skins, studio, themes, triggers, walltext
 from .util import (
     DEFAULT_MARBLE_RADIUS,
     DEFAULT_PIECE_DEPTH,
@@ -133,8 +133,8 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     report['camera'] = studio.update_camera(
         scene, bounds, camera_settings, marbles, marble_motion, fps)
     report['cameraFramed'] = report['camera'] in ('framed', 'baked')
-    # Captions and end cards hang from the film camera, which exists only once the studio is set up
-    report['texts']['screen'] = walltext.attach_screen_texts(managed, studio.studio_object('studio.camera'), scene)
+    # Text on the screen is laid over the film once the studio has set the frame and the film's compositor
+    report['texts']['screen'] = walltext.attach_screen_texts(scene)
     # Snowfall also hangs from it, and fits its lens
     report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme)
     # Decor that moves with a piece, a marble or the camera hangs on it, once they are all written

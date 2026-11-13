@@ -1,11 +1,11 @@
 import { cachedFollowCameraTrack, framingStretches, isInFrame, builtStretch, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
 import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
-import { type TProject, type TVec2, formatClock, formatTime, CAMERA_KEY, notesOutsideSong, shownSongs, toHitKey, toSongKey, tieOf } from '@/modules/project';
+import { type TProject, type TVec2, formatClock, formatTime, CAMERA_KEY, notesOutsideSong, shownSongs, timedSpan, toDecorKey, toHitKey, toSongKey, tieOf } from '@/modules/project';
 import { BOWL_TYPE, bowlCatch, getPieceDefinition, paceAt, soundsHit, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, FALL_TIP, passThroughs, railReturns, rollingHits, touchingPairs } from './track-problems';
 import { problemsInTimeOrder } from './hit-status';
-import { decorOverlaps, overlapLabel, type TBlenderObject, getRenderPreset } from '@/modules/scene';
+import { decorOverlaps, isScreenText, overlapLabel, type TBlenderObject, getRenderPreset } from '@/modules/scene';
 
 /** For a run with no Blender to ask: a worker, a script or a test */
 export const NO_BLENDER_OBJECTS: readonly TBlenderObject[] = [];
@@ -91,11 +91,12 @@ export function runIssues(project: TProject, result: TSimulationResult): TPrefli
 
 /**
  * True when `runIssues` of the same run reads the same for both projects: the run's input, which carries the names
- * of marbles and pieces, what frames the camera, and the Decor and titles the opening frame looks at. Commands copy only
+ * of marbles and pieces, what frames the camera, the Decor the opening frame looks at, and the Markers and Backing notes a
+ * Shot or a Decor may be timed to. Commands copy only
  * what they change, so an unchanged section keeps its identity, and a film edit elsewhere asks the worker nothing.
  */
 export function isSameProblemInput(a: TProject, b: TProject): boolean {
-	return a.marbles === b.marbles && a.track.pieces === b.track.pieces && a.gravity === b.gravity && a.length === b.length && a.film.camera === b.film.camera && a.film.quality === b.film.quality && a.film.decor === b.film.decor && a.film.titles === b.film.titles && a.format === b.format;
+	return a.marbles === b.marbles && a.track.pieces === b.track.pieces && a.gravity === b.gravity && a.length === b.length && a.film.camera === b.film.camera && a.film.quality === b.film.quality && a.film.decor === b.film.decor && a.markers === b.markers && a.songs === b.songs && a.format === b.format;
 }
 
 const NO_MISSING_RECORDINGS: readonly string[] = [];
@@ -853,21 +854,23 @@ function measureFraming(project: TProject, result: TSimulationResult, track: TCa
 /** A letter's width over its height in the film's built-in font, about; a title wider than the frame by this is cut off whatever the font */
 const LETTER_WIDTH = 0.55;
 
-/** A title wider than the frame on any of its lines. A Text on the wall is cut off only by where the camera looks, which a person sees */
+/** A Text on the screen wider than the frame on any of its lines. One on the wall is cut off only by where the camera looks, which a person sees */
 function titleIssues(project: TProject): TPreflightIssue[] {
 	const aspect = project.format.width / project.format.height;
-	return project.film.titles.flatMap((title) => {
-		const longest = Math.max(...title.text.split('\n').map((line) => line.length));
-		if (longest * LETTER_WIDTH * title.size <= aspect) return [];
+	return project.film.decor.flatMap((item) => {
+		if (!isScreenText(item) || item.hidden === true) return [];
+		const longest = Math.max(...item.text.body.split('\n').map((line) => line.length));
+		if (longest * LETTER_WIDTH * item.text.size <= aspect) return [];
+		const time = timedSpan(project, item).start;
 		return [
 			{
-				id: `title:${title.id}`,
+				id: `title:${item.id}`,
 				kind: 'title' as const,
 				severity: 'warning' as const,
-				title: `“${title.text.split('\n')[0]}” is cut off`,
-				detail: 'The title is wider than the frame. A shorter line or a smaller Size fits it.',
-				time: title.in ?? 0,
-				target: { ids: [title.id], time: title.in ?? 0, workspace: 'film' as const }
+				title: `“${item.text.body.split('\n')[0]}” is cut off`,
+				detail: 'The Text is wider than the frame. A shorter line or a smaller Size fits it.',
+				time,
+				target: { ids: [toDecorKey(item.id)], time, workspace: 'film' as const }
 			}
 		];
 	});
@@ -916,8 +919,7 @@ function createNames(project: TProject): TNames {
 	const marbles = new Map(project.marbles.map((marble) => [marble.id, marble.name]));
 	const pieces = new Map<string, string>([
 		...marbles,
-		...project.track.pieces.map((piece): [string, string] => [piece.id, layerName(project, piece.id) ?? piece.type]),
-		...project.film.titles.map((title): [string, string] => [title.id, title.name ?? title.id])
+		...project.track.pieces.map((piece): [string, string] => [piece.id, layerName(project, piece.id) ?? piece.type])
 	]);
 	return { marble: (id) => marbles.get(id) ?? 'Marble', piece: (id) => pieces.get(id) ?? id };
 }

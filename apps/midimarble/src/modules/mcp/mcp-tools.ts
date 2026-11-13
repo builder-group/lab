@@ -2,17 +2,17 @@ import { isTauri } from '@tauri-apps/api/core';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
 import { host, songFileKind, specta } from '@/environment';
-import { addTextDecorCommands, CLIP_MAX_FRAMES, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
+import { addScreenTextCommands, addTextDecorCommands, CLIP_MAX_FRAMES, frameHeightOnWall, previewPointToWall, screenTextContext } from '@/modules/film';
 import type { TReadyPackTheme } from './project-commands';
 import { BUILT_IN_THEMES, bundledPackOf, isBundledPack, packOrigin, packOriginOf, filmFileName, addShotCommands, checkFilmRange, exportTimeLeft, formatEstimate, rangeFileName, toItemId, songDisplayName, type TExportEstimate } from '@/modules/scene';
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { packNotes, packsOnThisMac, library } from '@/modules/library';
 import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
-import { createProject, formatTime, isPatternGroup, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
+import { createProject, formatTime, isPatternGroup, SCREEN_TEXT_STYLES, STime, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { decorItemsState, hitReport, piecesState, projectState, resolveSelection } from './mcp-state';
-import { builtInSkins, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
+import { builtInSkins, expandCommands, screenTextOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -58,9 +58,8 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.export': 'args.quality, draft or final; args.from and args.to in seconds for a stretch of the film; args.path, an absolute .mp4 path, if wanted. It answers within seconds with the estimate; export.status then says how far it is',
 	'film.exportPack': 'args.path, plus name and either theme or items, and notes, its AGENTS.md',
 	'film.importPack': 'args.path, a .marblepack folder',
-	'film.addText': 'args.text, a Text Decor on the wall, and at, size, color, in and out if wanted',
-	'film.addTitle': 'args.text, a title on the screen, and style, color, plate, in and out if wanted',
-	'camera.addShot': 'args.time, distance and hold if wanted',
+	'film.addText': "args.text, and if wanted place ('wall', the default, or 'screen'), color, in and out; on the wall at and size, on the screen style (caption, songName, endCard) and plate",
+	'camera.addShot': 'args.time (seconds, { markerId, offset } or { hitId, offset }), distance and hold if wanted',
 	'marble.speed': 'args.value, Gravity from 0.05 to 2',
 	'film.theme': "project.execute with { type: 'applyTheme', theme }",
 	'film.format': "project.execute with { type: 'updateProject', patch: { format } }",
@@ -95,15 +94,15 @@ const SGetState = z.strictObject({
 	limit: z.number().int().positive().optional()
 });
 
-/** Every section `get_state({ only })` answers with; `pieces`, `decorItems` and `titles` come only when named */
-const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'skins', 'image', 'themes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
+/** Every section `get_state({ only })` answers with; `pieces` and `decorItems` come only when named */
+const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'camera', 'wall', 'lights', 'theme', 'skins', 'image', 'themes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
 
 /** Names `only` takes for several sections at once */
 const STATE_GROUPS: Record<string, string[]> = {
 	problems: ['hits', 'isCurrent', 'problems', 'tips'],
 	build: ['building', 'lastBuild'],
 	songs: ['song'],
-	film: ['theme', 'skins', 'wall', 'lights', 'image', 'camera', 'decor', 'titles', 'quality']
+	film: ['theme', 'skins', 'wall', 'lights', 'image', 'camera', 'decor', 'quality']
 };
 
 /** What `preview_clip` takes: a stretch of the film in seconds and, if wanted, frames per second */
@@ -147,7 +146,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const unknown = only.filter((name) => !STATE_SECTIONS.includes(name) && STATE_GROUPS[name] == null);
 		if (unknown.length > 0) return fail(cx, `get_state has no ${unknown.join(', ')}. only takes ${[...Object.keys(STATE_GROUPS), ...STATE_SECTIONS.filter((name) => STATE_GROUPS[name] == null)].join(', ')}.`);
 		// Sections only `only` gives, worked out only when asked
-		const extra: Record<string, () => unknown> = { pieces: () => piecesState(project, result, range), decorItems: () => decorItemsState(project.film), titles: () => project.film.titles };
+		const extra: Record<string, () => unknown> = { pieces: () => piecesState(project, result, range), decorItems: () => decorItemsState(project) };
 		const keys = [...new Set(only.flatMap((name) => STATE_GROUPS[name] ?? [name]))];
 		// A section with nothing to say, such as lastBuild before any build, answers null
 		return text(cx, Object.fromEntries(keys.map((key) => [key, extra[key]?.() ?? state[key] ?? null])));
@@ -568,10 +567,7 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		const given = cx.sources.givePartMarble(song.id, found.id, { ...(from != null ? { from } : {}), ...(to != null ? { to } : {}), ...(marbleId !== undefined ? { marbleId: marble?.id ?? null } : {}) });
 		if (given == null) throw new Error(marbleId === null ? `No marble plays ${found.name}'s notes${stretch}.` : `${marble?.name ?? 'The marble'} plays ${found.name}'s notes${stretch} already, or they are too close to its notes.`);
 	},
-	'film.addText': async (cx, args) => {
-		addText(cx, args);
-	},
-	'film.addTitle': async (cx, args) => addTitle(cx, args),
+	'film.addText': async (cx, args) => addText(cx, args),
 	'camera.addShot': async (cx, args) => {
 		const { time, distance, hold } = SShotArgs.parse(args);
 		const project = cx.project;
@@ -627,61 +623,52 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 };
 
 const SShotArgs = z.strictObject({
-	time: z.number().min(0).optional(),
+	time: STime.optional(),
 	distance: z.number().positive().optional(),
 	hold: z.number().nonnegative().optional()
 });
 
 const SColorArg = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A color is like #1d1d1f');
 
-const STitleArgs = z.object({
-	text: z.string().regex(/\S/, 'A title needs words').optional(),
-	style: z.enum(titleStyles.map((item) => item.style) as [TTitleStyle, ...TTitleStyle[]]).optional(),
+const STextArgs = z.strictObject({
+	text: z.string().regex(/\S/, 'A Text needs words').optional(),
+	place: z.enum(['wall', 'screen']).optional(),
 	color: SColorArg.optional(),
-	plate: z.boolean().optional(),
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional()
+	in: STime.optional(),
+	out: STime.optional(),
+	// On the wall
+	at: z.strictObject({ x: z.number(), y: z.number() }).optional(),
+	size: z.number().positive().max(0.5).optional(),
+	// On the screen
+	style: z.enum(SCREEN_TEXT_STYLES).optional(),
+	plate: z.boolean().optional()
 });
 
 /**
- * A title on the screen with its words, as Add Title then typing makes one: a Caption from the playhead unless `style`
- * says. Answers with the titles it shares the screen with
+ * A Text with its words, as Add Text makes one. On the wall it stands at the frame's middle at the playhead unless `at`
+ * says. On the screen it is a Caption from the playhead unless `style` says, and the reply names the Texts it shares the
+ * screen with. Either is a Decor item, which `updateDecor` changes.
  */
-function addTitle(cx: StudioCx, args: Record<string, unknown>): string[] {
-	const { text, style = 'caption', color, plate, in: start, out } = STitleArgs.parse(args);
+function addText(cx: StudioCx, args: Record<string, unknown>): string[] {
+	const { text, place = 'wall', at, size, color, in: start, out, style, plate } = STextArgs.parse(args);
 	const project = cx.project;
 	if (project == null) throw new Error('No project is open.');
-	const title = newTitle(style, { playhead: cx.$playhead.get(), end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height, ...(text != null ? { text } : {}) });
-	const added = { ...title, ...(color != null ? { color } : {}), ...(plate === true ? { plate } : {}), ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
-	const titles = [...project.film.titles, added];
-	cx.$workspace.set('film');
-	if (!cx.execute([{ type: 'updateFilm', film: { titles } }])) return [];
-	cx.$selection.set([added.id]);
-	return titleOverlapNotes(project.film.titles, titles, project.length);
-}
-
-const STextArgs = z.object({
-	text: z.string().regex(/\S/, 'A Text needs words').optional(),
-	at: z.strictObject({ x: z.number(), y: z.number() }).optional(),
-	size: z.number().positive().max(0.5).optional(),
-	color: SColorArg.optional(),
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional()
-});
-
-/** A Text Decor on the wall with its words, as Add Text and a click make one: at the frame's middle at the playhead unless `at` says */
-function addText(cx: StudioCx, args: Record<string, unknown>): void {
-	const { text, at, size, color, in: start, out } = STextArgs.parse(args);
-	const project = cx.project;
-	if (project == null) throw new Error('No project is open.');
+	if (place === 'wall' && (style != null || plate != null)) throw new Error("style and plate are for a Text on the screen. Add place: 'screen'.");
+	if (place === 'screen' && (at != null || size != null)) throw new Error("at and size are for a Text on the wall. On the screen its style places it; updateDecor's text.size changes its size, a share of the frame height.");
 	const result = cx.simulation.$result.get();
 	const playhead = cx.$playhead.get();
-	const point = at ?? previewPointToWall(project, result, playhead, 0.5, 0.5);
-	const { decor } = addTextDecorCommands(project, point, { frameHeight: frameHeightOnWall(project, result, playhead), ...(text != null ? { body: text } : {}) });
-	const letters = { ...decor.text, ...(size != null ? { size } : {}), ...(color != null ? { color } : {}) };
+	const body = text != null ? { body: text } : {};
+	const { decor } =
+		place === 'screen'
+			? addScreenTextCommands(project, style ?? 'caption', screenTextContext(project, playhead, songDisplayName(project)), body)
+			: addTextDecorCommands(project, at ?? previewPointToWall(project, result, playhead, 0.5, 0.5), { frameHeight: frameHeightOnWall(project, result, playhead), ...body });
+	const letters = { ...decor.text, ...(size != null ? { size } : {}), ...(color != null ? { color } : {}), ...(decor.text.screen != null && plate === true ? { screen: { ...decor.text.screen, plate } } : {}) };
 	const added = { ...decor, text: letters, ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
 	cx.$workspace.set('film');
-	if (cx.execute([{ type: 'updateFilm', film: { decor: [...project.film.decor, added] } }])) cx.$selection.set([toDecorKey(added.id)]);
+	if (!cx.execute([{ type: 'updateFilm', film: { decor: [...project.film.decor, added] } }])) return [];
+	cx.$selection.set([toDecorKey(added.id)]);
+	const after = cx.project;
+	return after != null ? screenTextOverlapNotes(project, after) : [];
 }
 
 /**
@@ -997,7 +984,7 @@ function unknownSelection(cx: StudioCx, args: Record<string, unknown>): string |
 	if (!Array.isArray(select) || project == null) return null;
 	const isKnown = (key: unknown): boolean => {
 		if (typeof key !== 'string') return false;
-		if ([...project.marbles, ...project.track.pieces, ...project.film.titles].some((piece) => piece.id === key)) return true;
+		if ([...project.marbles, ...project.track.pieces].some((piece) => piece.id === key)) return true;
 		const hit = parseHitKey(key);
 		if (hit != null) return project.marbles.some((marble) => marble.id === hit.marbleId && marble.hits.some((item) => item.id === hit.hitId));
 		return key === WALL_KEY || key === CAMERA_KEY || key.includes(':');

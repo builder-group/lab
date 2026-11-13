@@ -10,9 +10,9 @@ describe('addMenu function', () => {
 	it('should list from one source, filtered to the workspace and the place, with a separator between kinds', () => {
 		expect(titles('layers', 'track')).toEqual(['Song…', '—', 'Marble', ...pieces, '—', 'Shot']);
 		expect(titles('timeline', 'track')).toEqual(['Song…', '—', 'Marble', '—', 'Shot']);
-		expect(titles('layers', 'film')).toEqual(['Song…', '—', 'Decor…', 'Array', 'Scatter', 'Text', 'Title', 'Light', '—', 'Shot']);
-		expect(titles('timeline', 'film')).toEqual(['Song…', '—', 'Title', '—', 'Shot']);
-		expect(titles('menuBar')).toEqual(['Marble', ...pieces, '—', 'Decor…', 'Array', 'Scatter', 'Text', 'Title', 'Light', '—', 'Shot']);
+		expect(titles('layers', 'film')).toEqual(['Song…', '—', 'Decor…', 'Array', 'Scatter', 'Text', 'Light', '—', 'Shot']);
+		expect(titles('timeline', 'film')).toEqual(['Song…', '—', 'Shot']);
+		expect(titles('menuBar')).toEqual(['Marble', ...pieces, '—', 'Decor…', 'Array', 'Scatter', 'Text', 'Light', '—', 'Shot']);
 	});
 
 	// Blender's words: an Array, in a Line or a Zigzag, and a Scatter, each made where adding lives (owner, 13 Nov)

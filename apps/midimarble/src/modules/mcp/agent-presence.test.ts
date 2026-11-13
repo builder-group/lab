@@ -150,8 +150,8 @@ describe('touchedKeys', () => {
 		expect(touchedKeys(project, { ...project, marbles: renamed })).toEqual([marbleId]);
 		// Notes are shown on their own
 		expect(touchedKeys(project, { ...project, marbles: project.marbles.map((marble) => ({ ...marble, hits: [] })) })).toEqual([]);
-		const title = { id: 'text-1', text: 'Fin', font: 'Bfont Regular', size: 0.03, style: 'caption' as const };
-		expect(touchedKeys(project, { ...project, film: { ...project.film, titles: [title] } })).toEqual(['text-1']);
+		const text = { id: 'text-1', name: 'Fin', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: 'Fin', font: 'Bfont Regular', size: 0.03, screen: { style: 'caption' as const } } };
+		expect(touchedKeys(project, { ...project, film: { ...project.film, decor: [text] } })).toEqual(['decor:text-1']);
 		expect(touchedKeys(project, { ...project, film: { ...project.film, wall: { color: '#123456' } } as TProject['film'] })).toContain('wall');
 		expect(touchedKeys(project, { ...project, film: { ...project.film, lights: { ...project.film.lights, key: { color: '#ffffff' } } } as TProject['film'] })).toContain('light:key');
 	});

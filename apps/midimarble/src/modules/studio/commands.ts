@@ -181,17 +181,16 @@ async function duplicateSelection(cx: StudioCx): Promise<void> {
 }
 
 function canCopy(cx: StudioCx): boolean {
-	return hasPieces(cx) || (inFilm(cx) && (selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0));
+	return hasPieces(cx) || (inFilm(cx) && selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0);
 }
 
-/** ⌘C: Track's pieces as free pieces where they are now, Film's titles and Decor. The selection stays */
+/** ⌘C: Track's pieces as free pieces where they are now, Film's Decor. The selection stays */
 function copySelection(cx: StudioCx): void {
 	const project = cx.project;
 	if (project == null) return;
 	if (trackCx(cx) == null) {
 		const decorIds = selectedDecorIds(cx.$selection.get(), cx.project?.film);
-		const titleIds = selectedTitleIds(cx);
-		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], decor: project.film.decor.filter((item) => decorIds.includes(item.id)), titles: project.film.titles.filter((title) => titleIds.includes(title.id)) });
+		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], decor: project.film.decor.filter((item) => decorIds.includes(item.id)) });
 		return;
 	}
 	const pieces = freePieces(project, cx.simulation.$result.get(), selectedPieceIds(project, cx.$selection.get()));
@@ -199,19 +198,19 @@ function copySelection(cx: StudioCx): void {
 		cx.notify('These track pieces have no place on the track yet, so there is nothing to copy');
 		return;
 	}
-	cx.$clipboard.set({ pieces, decor: cx.$clipboard.get()?.decor ?? [], titles: cx.$clipboard.get()?.titles ?? [] });
+	cx.$clipboard.set({ pieces, decor: cx.$clipboard.get()?.decor ?? [] });
 }
 
-/** Whether what ⌘C kept belongs in this workspace: pieces in Track, titles and Decor in Film */
+/** Whether what ⌘C kept belongs in this workspace: pieces in Track, Decor in Film */
 function canPaste(cx: StudioCx): boolean {
 	const kept = cx.$clipboard.get();
 	if (kept == null || cx.project == null) return false;
-	return trackCx(cx) != null ? kept.pieces.length > 0 : inFilm(cx) && (kept.titles.length > 0 || kept.decor.length > 0);
+	return trackCx(cx) != null ? kept.pieces.length > 0 : inFilm(cx) && kept.decor.length > 0;
 }
 
 /**
  * ⌘V in Track: the kept pieces as free pieces, in the nearest spot clear of the run, as Duplicate finds it. A piece
- * that played a note pastes free, since a note has one platform. In Film: the kept titles and Decor beside where they
+ * that played a note pastes free, since a note has one platform. In Film: the kept Decor beside where it
  * were, and the next ⌘V steps on from these. One Undo step, the copies selected.
  */
 async function pasteClipboard(cx: StudioCx): Promise<void> {
@@ -221,8 +220,8 @@ async function pasteClipboard(cx: StudioCx): Promise<void> {
 	if (trackCx(cx) == null) {
 		const pasted = pasteFilmCommands(project, kept);
 		if (cx.execute(pasted.commands, { label: 'Paste' })) {
-			cx.$clipboard.set({ ...kept, decor: pasted.decor, titles: pasted.titles });
-			cx.$selection.set([...pasted.decor.map((item) => toDecorKey(item.id)), ...pasted.titles.map((piece) => piece.id)]);
+			cx.$clipboard.set({ ...kept, decor: pasted.decor });
+			cx.$selection.set(pasted.decor.map((item) => toDecorKey(item.id)));
 		}
 		return;
 	}
@@ -401,7 +400,7 @@ export const commands: readonly TCommand[] = [
 		section: 'Edit',
 		shortcut: '⌫',
 		keywords: 'remove',
-		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || selectedMarkerIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0)) || isSongSelected(cx),
+		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || selectedMarkerIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0)) || isSongSelected(cx),
 		run: (cx) => {
 			// A Song layer alone deletes its file and Backing; the marbles keep their hits
 			const songId = cx.$selection.get().length === 1 ? parseSongKey(cx.$selection.get()[0] ?? '') : null;
@@ -705,15 +704,6 @@ export const commands: readonly TCommand[] = [
 		}
 	},
 	{
-		id: 'film.addTitle',
-		title: 'Add Title',
-		section: 'Film',
-		keywords: 'caption screen overlay subtitle song name end card credits heading',
-		isEnabled: hasProject,
-		// A Caption from the playhead, on the screen like a video editor's title; its Style makes it a Song Name or End Card
-		run: (cx) => cx.addScreenTitle('caption')
-	},
-	{
 		id: 'film.resetToTrack',
 		title: 'Discard Blender Changes',
 		section: 'Film',
@@ -954,7 +944,6 @@ export type TCommandId =
 	| 'film.restartBlender'
 	| 'film.renderPreview'
 	| 'film.addText'
-	| 'film.addTitle'
 	| 'film.resetToTrack'
 	| 'camera.addShot'
 	| 'marker.add'
@@ -1108,12 +1097,6 @@ export function commandItem(cx: StudioCx, id: TCommandId): TMenuItem {
 	};
 }
 
-/** Deletes the selected hits, or in Film the selected shots */
-function selectedTitleIds(cx: StudioCx): string[] {
-	const selection = cx.$selection.get();
-	return cx.project?.film.titles.filter((title) => selection.includes(title.id)).map((title) => title.id) ?? [];
-}
-
 /** One piece selected that plays on time and has no problem: Fix has nothing to do for it */
 function isOnlyOnTimePiece(cx: StudioCx): boolean {
 	const project = cx.project;
@@ -1148,12 +1131,6 @@ export function deleteSelectedHits(cx: StudioCx): boolean {
 	const shotIds = selectedShotIds(cx);
 	if (shotIds.length > 0) {
 		const applied = cx.execute(removeShotsCommands(project, shotIds));
-		if (applied) cx.$selection.set([]);
-		return applied;
-	}
-	const titleIds = selectedTitleIds(cx);
-	if (inFilm(cx) && titleIds.length > 0) {
-		const applied = cx.execute([{ type: 'updateFilm', film: { titles: project.film.titles.filter((title) => !titleIds.includes(title.id)) } }]);
 		if (applied) cx.$selection.set([]);
 		return applied;
 	}
