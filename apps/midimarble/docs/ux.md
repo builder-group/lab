@@ -195,6 +195,7 @@ It works like a patient person. Marbles are built together in time order, so eac
 - **One undo step,** finished or stopped. Stop or any other edit ends it; what it built stays.
 - **Your pieces stay.** A placed piece is turned only when nothing else solves a note, and the notice says so. Pieces are never removed.
 - **It finishes.** A note nothing solves gets the flattest tilt that plays it, or stays open, and the notice names those notes with Fix.
+- **It refuses at once what can't fit.** Before placing anything it checks the releases against the frame: a marble's first note lies below its release, and the frame holds every marble for the whole film, whenever each plays. Releases further apart than that, or one outside the frame, place nothing and the notice says which marbles, how far apart against what the frame holds, and the fix: "Melody and Bass are released 80 cm apart, and the frame holds marbles at most 56 cm apart, so the first notes of Melody and Bass would lie outside the frame. Move a release nearer the other, to within 56 cm." A release inside the frame but nearer its edge than its marble's band needs builds anyway, and the report says it may stall there. A note that lies outside the frame later names its fix the same way, or the piece before it to turn toward the middle.
 - **It never hangs.** A build that places no new note for 30 s stops there, keeps what it built and says which note held it and why: "Stopped building at Note 37 of Melody (0:48): no new note for 30 s."
 - **The same project gets the same track.**
 

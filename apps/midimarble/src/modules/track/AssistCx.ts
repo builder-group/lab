@@ -280,6 +280,12 @@ export class AssistCx {
 		if (outcome == null) return null;
 		// With another project open, nothing of this build is about it
 		if (this.studio.project?.id !== project.id) return null;
+		// Refused before placing anything: the words say why and what to change
+		if (outcome.refusal != null) {
+			this.$lastBuild.set(buildReport(project, outcome, '', 0, Math.round(performance.now() - startedAt), from));
+			this.studio.notify(outcome.refusal, 'error');
+			return outcome;
+		}
 		// The build's last run is about the project it built, so what an edit since then broke still offers Fix
 		this.baseline = { projectId: project.id, revision: expected.revision, hits: outcome.result.hits };
 		this.lastFixRevision = expected.revision;
@@ -338,7 +344,7 @@ export class AssistCx {
 		const noticeId = this.studio.notify(`Building up to here · 0 of ${total} notes`, 'info', { progress: 0, actions: [{ label: 'Stop', title: 'Keep the pieces built so far', run: () => (run.isCanceled = true) }] });
 		const land = this.buildStep('Build Up to Here');
 		try {
-			await buildTrack(project, {
+			const outcome = await buildTrack(project, {
 				...deps,
 				commit: (commands) => {
 					if (this.studio.project !== expected || !land(commands)) return false;
@@ -351,6 +357,7 @@ export class AssistCx {
 				}
 			}, { until: time });
 			this.studio.dismissNotice(noticeId);
+			if (outcome.refusal != null) this.studio.notify(outcome.refusal, 'error');
 			if (!this.studio.$playing.get() && !this.studio.isInAgentStep) this.studio.$trackCx.get()?.showBuilt();
 		} catch (error) {
 			this.studio.notifyFailed('Building stopped. What it built stays.', error);
@@ -764,6 +771,8 @@ export interface TBuildReport {
 	attention: { marble: string; marbleId: string; hitId: string; hit: number; time: number; status: string }[];
 	/** Set when it stopped because no new note came for 30 s: the note it was working on, 1-based, and why that note failed */
 	stall: { marble: string; marbleId: string; hitId: string; hit: number; time: number; why: string } | null;
+	/** Set when it placed nothing because the frame can't hold the releases: why, and the fix */
+	refusal: string | null;
 }
 
 function buildReport(project: TProject, outcome: TBuildOutcome, label: string, problems: number, ms: number, from?: { marbleId: string; hitId: string }): TBuildReport {
@@ -778,8 +787,8 @@ function buildReport(project: TProject, outcome: TBuildOutcome, label: string, p
 	const rebuilt = from != null ? `Rebuilt after Note ${(fromMarble?.hits.findIndex((hit) => hit.id === from.hitId) ?? 0) + 1} of ${fromMarble?.name ?? 'the marble'}` : null;
 	const stall = outcome.stall != null ? { marble: nameOf(outcome.stall.marbleId), marbleId: outcome.stall.marbleId, hitId: outcome.stall.hitId, hit: outcome.stall.index + 1, time: outcome.stall.time, why: outcome.stall.why } : null;
 	const stalled = stall != null ? `Stopped building at Note ${stall.hit} of ${stall.marble} (${formatTime(stall.time)}): no new note for 30 s.${stall.why !== '' ? ` ${stall.why}` : ''} ${label}. The pieces so far stay.` : null;
-	const first = stalled != null ? stalled : outcome.isStopped ? `Stopped building: ${label}. The pieces so far stay.` : problems === 0 ? `${rebuilt ?? 'Built the track'}: ${label}, ${pieces}.` : `${rebuilt ?? 'Built what fits'}: ${label}, ${pieces}.`;
-	const message = [first, turned, moved, outcome.isStopped ? '' : needs].filter(Boolean).join(' ');
+	const first = outcome.refusal != null ? outcome.refusal : stalled != null ? stalled : outcome.isStopped ? `Stopped building: ${label}. The pieces so far stay.` : problems === 0 ? `${rebuilt ?? 'Built the track'}: ${label}, ${pieces}.` : `${rebuilt ?? 'Built what fits'}: ${label}, ${pieces}.`;
+	const message = [first, ...outcome.risks, turned, moved, outcome.isStopped || outcome.refusal != null ? '' : needs].filter(Boolean).join(' ');
 	const details = [...outcome.bowls, `Took ${Math.max(1, Math.round(ms / 1000))} s.`, ...attention.map((hit) => `${hit.marble} note ${hit.hit} at ${formatTime(hit.time)}: ${hit.status}.`)].join('\n');
-	return { message, headline: first, details, isStopped: outcome.isStopped, seconds: Math.round(ms / 100) / 10, added: outcome.added, turned: outcome.turned, releaseShift: outcome.releaseShift, bowls: outcome.bowls, attention, stall };
+	return { message, headline: first, details, isStopped: outcome.isStopped, seconds: Math.round(ms / 100) / 10, added: outcome.added, turned: outcome.turned, releaseShift: outcome.releaseShift, bowls: outcome.bowls, attention, stall, refusal: outcome.refusal };
 }

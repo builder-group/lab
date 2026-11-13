@@ -7,6 +7,7 @@ import { frameBand } from './frame-band';
 import { stageAlongGuide, stageBand } from '@/modules/scene';
 import { findLongGaps, openLongGaps } from './long-gap';
 import { isInBand } from './trials';
+import { outsideFrameFix } from './release-frame';
 
 // The one verdict: given a track before and after, what changed and which facts hold, with reasons. It states them and
 // doesn't choose: whoever asks decides what a fact means for what it's doing. Build Track refuses a step with any reason;
@@ -150,7 +151,7 @@ export function reasonWords(project: TProject, reason: TVerdictReason): string {
 		case 'crossing':
 			return `${marbleName(reason.marbleId)} hits ${project.marbles.some((marble) => marble.id === reason.otherId) ? marbleName(reason.otherId) : pieceName(reason.otherId)}.`;
 		case 'outsideBand':
-			return `${hitName(reason.marbleId, reason.hitId)} lies outside the frame.`;
+			return `${hitName(reason.marbleId, reason.hitId)} lies outside the frame. ${outsideFrameFix(project, reason.marbleId)}`;
 		case 'struckTwice':
 			return `The marble strikes ${pieceName(reason.pieceId)} twice.`;
 		case 'rolls':
@@ -160,7 +161,7 @@ export function reasonWords(project: TProject, reason: TVerdictReason): string {
 		case 'touching':
 			return `${pieceName(reason.a)} touches ${pieceName(reason.b)}.`;
 		case 'nextOutOfBand':
-			return `The marble lands outside the frame at ${hitName(reason.marbleId, reason.hitId)}.`;
+			return `The marble lands outside the frame at ${hitName(reason.marbleId, reason.hitId)}. ${outsideFrameFix(project, reason.marbleId)}`;
 		case 'noRoom':
 			return `There's no room for a platform at ${hitName(reason.marbleId, reason.hitId)}.`;
 		case 'offPace':
