@@ -291,9 +291,9 @@ describe('Decor', () => {
 	describe('Decor Patterns', () => {
 		const star = builtInSource('decor:star');
 		const resolve = (source: string): ReturnType<typeof builtInSource> | null => (source.startsWith('decor:') ? builtInSource(source) : null);
-		const row = { kind: 'row' as const, sources: ['decor:star', 'decor:bauble-red'], position: { x: 0.1, y: 0.2 }, rotation: 0, count: 4, width: 0.05, scale: 1 };
+		const row = { kind: 'line' as const, sources: ['decor:star', 'decor:bauble-red'], position: { x: 0.1, y: 0.2 }, rotation: 0, count: 4, width: 0.05, scale: 1 };
 
-		it('should line a Row up from its start and step a Zigzag to the side and back, the items in turn', () => {
+		it('should line an Array up from its start and step a Zigzag Array to the side and back, the items in turn', () => {
 			const placed = decorPatternPlacements(project, row, { result: null, track: null, resolve }) ?? [];
 			expect(placed.map((item) => item.position)).toEqual([0.1, 0.15, 0.2, 0.25].map((x) => ({ x, y: 0.2 })));
 			expect(placed.map((item) => item.source.source)).toEqual(['decor:star', 'decor:bauble-red', 'decor:star', 'decor:bauble-red']);
@@ -309,7 +309,7 @@ describe('Decor', () => {
 			const placed = decorPatternPlacements(project, row, { result: null, track: null, resolve }) ?? [];
 			const made = apply(project, applyDecorPatternCommands(project, { id: 'group-row' }, row, placed).commands);
 			const [group] = made.film.decorGroups;
-			expect(group).toMatchObject({ id: 'group-row', name: 'Row', pattern: row });
+			expect(group).toMatchObject({ id: 'group-row', name: 'Array', pattern: row });
 			const longer = { ...row, count: 6 };
 			const again = apply(made, applyDecorPatternCommands(made, { id: 'group-row' }, longer, decorPatternPlacements(made, longer, { result: null, track: null, resolve }) ?? []).commands);
 			expect(again.film.decor).toHaveLength(6);
@@ -317,7 +317,7 @@ describe('Decor', () => {
 			// Flatten, like Figma's Detach Instance: the items stay, in a plain Group with the Pattern's name
 			const flat = apply(again, flattenDecorPatternCommands(again, 'group-row'));
 			expect(flat.film.decor).toEqual(again.film.decor);
-			expect(flat.film.decorGroups).toEqual([{ id: 'group-row', name: 'Row', decorIds: again.film.decorGroups[0]?.decorIds }]);
+			expect(flat.film.decorGroups).toEqual([{ id: 'group-row', name: 'Array', decorIds: again.film.decorGroups[0]?.decorIds }]);
 			// ⇧⌘G takes the plain Group apart; a live Pattern stays
 			expect(apply(flat, ungroupDecorCommands(flat, ['group-row'])).film.decorGroups).toEqual([]);
 			expect(ungroupDecorCommands(again, ['group-row'])).toEqual([]);

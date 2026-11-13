@@ -34,13 +34,12 @@ export type TAddItem = {
 
 const EVERYWHERE: readonly TAddPlace[] = ['layers', 'timeline', 'menuBar'];
 
-/** Decor Pattern ▸ Row, Zigzag, Scatter: a new Pattern of each Layout. Make Pattern, on selected Decor, turns it into one */
-export const DECOR_PATTERN_ITEM: TAddItem = {
-	title: 'Decor Pattern',
+/** Array ▸ Line, Zigzag: a new Array of each Layout, as Blender's Array modifier repeats. Make Array, on selected Decor, turns it into one */
+export const DECOR_ARRAY_ITEM: TAddItem = {
+	title: 'Array',
 	submenu: [
-		{ command: 'decor.row', title: 'Row' },
-		{ command: 'decor.zigzag', title: 'Zigzag' },
-		{ command: 'decor.scatter', title: 'Scatter' }
+		{ command: 'decor.array', title: 'Line' },
+		{ command: 'decor.zigzag', title: 'Zigzag' }
 	],
 	workspaces: ['film'],
 	places: ['layers', 'menuBar'],
@@ -55,7 +54,8 @@ const ADD_ITEMS: readonly TAddItem[] = [
 	// Pieces have no timeline row, so the timeline's + leaves them out
 	...PIECE_TYPES.map((type): TAddItem => ({ command: pieceToolId(type), title: pieceDefinitions[type].label, workspaces: ['track'], places: ['layers', 'menuBar'], group: 'track', showsKey: true })),
 	{ command: 'decor.add', title: 'Decor…', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },
-	DECOR_PATTERN_ITEM,
+	DECOR_ARRAY_ITEM,
+	{ command: 'decor.scatter', title: 'Scatter', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },
 	{ command: 'film.addText', title: 'Text', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film', showsKey: true },
 	{ command: 'film.addTitle', title: 'Title', workspaces: ['film'], places: EVERYWHERE, group: 'film' },
 	{ command: 'light.add', title: 'Light', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },

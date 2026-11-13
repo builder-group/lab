@@ -4,13 +4,13 @@ import type { TPatternKind } from '@/modules/building';
 import { PieceIcon } from './piece-icons';
 
 /**
- * Each Pattern's shape, drawn as lucide draws its glyphs, so a live Pattern reads as what it makes. A Decor Pattern's Zigzag is
- * Track's; its Row and Scatter are dots in a line and dots strewn about, filled at 4 units across so they read at 14 px
+ * Each Pattern's shape, drawn as lucide draws its glyphs, so a live Pattern reads as what it makes. A Zigzag Array is
+ * Track's Zigzag; a Line Array and a Scatter are dots in a line and dots strewn about, filled at 4 units across so they read at 14 px
  * as strongly as the line shapes, where stroked points would be specks
  */
-const SHAPES: Record<TPatternKind | 'switchback' | 'row' | 'scatter', string | [number, number][]> = {
+const SHAPES: Record<TPatternKind | 'switchback' | 'line' | 'scatter', string | [number, number][]> = {
 	zigzag: 'M5 4 19 9 5 14 19 19',
-	row: [
+	line: [
 		[5, 12],
 		[12, 12],
 		[19, 12]

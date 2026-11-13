@@ -4,13 +4,14 @@ Film dresses the track without changing a hit. Make it fit the song and the pers
 
 Every field below is set with `{ type: 'updateFilm', film: { ... } }` in `project.execute` unless it says otherwise. Name only what changes; `null` returns a field to the theme's.
 
-## Theme and Packs
+## Themes and Packs
 
-- `{ type: 'applyTheme', theme: 'studio' }` wears one theme for the whole film: `pegboard`, `studio`, `neon` or an id from `get_state.packThemes`. A new project wears Pegboard: matte toy platforms on birch rods and the Silver Rail (`rail:silver`) for rails and the Bowl. A theme restyles what is there; Decor is never part of one.
-- **Packs** are added per Mac, for every project. `get_state.packs` and `list_commands.packs` say which are `added` (Starter always, Studio on a fresh Mac) and `available` (Neon, Christmas). Wearing a theme or skin of an available Pack, or placing its Decor, adds it, and the reply says so. `run_command('film.addPack', { name })` or `{ path }` adds one, `film.removePack { name }` removes it.
-- Every theme keeps what the project changed on `film.wall` and `film.lights`.
+- `{ type: 'applyTheme', theme: 'studio' }` wears one theme for the whole film: an id from `get_state.themes`, such as `pegboard`, `studio` or `neon`. A new project wears Pegboard: matte toy platforms on birch rods and the Silver Rail (`rail:silver`) for rails and the Bowl. A theme restyles what is there; Decor is never part of one.
+- **Read a Pack's notes before you dress a film in it.** `list_commands.themes` lists every Pack on this Mac with its themes and `notes`, its `AGENTS.md`: the mood, palette, which skin goes on what, what reacts, what to avoid and how to make a similar look. Christmas has no theme of its own; its notes say how to wear it over Studio.
+- **Packs:** Starter, Studio, Neon and Christmas come with MidiMarble and are always there. `get_state.packs` names every Pack on this Mac. `run_command('film.importPack', { path })` imports a `.marblepack`; `film.removePack { name }` removes an imported one. Projects keep what they use from a Pack.
+- Every theme keeps what the project changed on `film.wall`, `film.lights` and `film.image`.
 - Change the theme worn: `film: { theme: { base, parts, glowColor } }`. `parts` dresses a piece type, `{ platform: { skin: 'platform:copper' } }`, naming only what changes; `{ rail: null }` gives a part back to the base. `glowColor` replaces the marble-colored glowing edges of a theme that has them. `get_state.theme` shows it.
-- Keep a look: `run_command('film.exportPack', { path, name, theme: true })` writes a Pack with it as a theme.
+- Keep a look: `run_command('film.exportPack', { path, name, theme: true, notes })` writes a Pack with it as a theme; `notes` becomes its `AGENTS.md`, so write it as the notes of the Packs MidiMarble comes with are.
 
 ## Skins
 
@@ -29,8 +30,9 @@ Every field below is set with `{ type: 'updateFilm', film: { ... } }` in `projec
 ## Wall and light
 
 - **Wall**: `film: { wall: { color, backgroundColor, kind, labelColor } }`. `color` is the wall you see; `backgroundColor` the **Background**, the room around it, seen only beyond the wall and in reflections; `kind` is `plain` (one smooth color, turning a theme's pattern off), `plaster`, `pegboard` (holes), `grid` or `none`; `labelColor` the plain Pegboard wall's color in Track, and the film's under `kind: 'none'`.
-- **Light**: `film: { lights: { key: { color, strength, side, height, softness, exposure, bloom, pool } } }`. `strength` from 0, about 3 to 5 as usual; `side` -1 left to 1 right; `height` -1 below to 1 above; `softness`, `bloom` and `pool` 0 to 1, `pool` putting the light in a soft spot around the view so the wall falls off; `exposure` -3 to 3 stops. One Key Light, plus `added`, a list of `{ id, name, color, strength, side, height }` that `light.add` makes.
-- `get_state.wall` and `get_state.lights` show what the film uses and, in `own`, what it sets on top of the theme. `run_command('edit.select', { select: ['wall'] })` or `['light:key']` shows that inspector to the person.
+- **Light**: `film: { lights: { key: { color, strength, side, height, softness, pool } } }`. `strength` from 0, about 3 to 5 as usual; `side` -1 left to 1 right; `height` -1 below to 1 above; `softness` and `pool` 0 to 1, `pool` putting the light in a soft spot around the view so the wall falls off. One Key Light, plus `added`, a list of `{ id, name, color, strength, side, height }` that `light.add` makes.
+- **Image**, the whole frame after the render, the Scene's Image in Film: `film: { image: { exposure, bloom } }`, `exposure` -3 to 3 stops on top of the theme's (Blender's Exposure), `bloom` 0 to 1, how much what glows spills light (the compositor's Bloom glare).
+- `get_state.wall`, `get_state.lights` and `get_state.image` show what the film uses and, in `own`, what it sets on top of the theme. `run_command('edit.select', { select: ['wall'] })` or `['light:key']` shows that inspector to the person.
 
 ## Decor
 
@@ -43,12 +45,13 @@ Things on the wall behind the track, with no hitbox. Starter: Sphere, Ring, Cube
 - **Particles**, drifting snow, sparks or dust over the whole frame, is one item that follows the camera: `{ type: 'placeDecor', source: 'decor:snowfall', at: { x: 0, y: 0 } }`.
 - **Less is better**: Decor should never crowd the run. Keep side Decor inside the frame's width (see The camera). `problems` warns when Decor overlaps a path.
 
-### Decor Patterns
+### Array and Scatter
 
-A live arrangement of Decor, one row in Layers. `{ type: 'decorPattern', layout: 'row', sources: ['decor:star', 'decor:bauble-red'], at: { x, y }, count: 7 }` makes one, the sources in turn.
+Live arrangements of Decor, each one row in Layers, as Blender's Array modifier and scattering are.
 
-- `layout`: `row` (items `width` meters apart from `at`, along `rotation`), `zigzag` (a row stepping `height` to the side and back) or `scatter` (fills the free wall the camera shows beside the run, `density` 0 to 1, a new `seed` scatters again).
-- `{ type: 'decorPattern', groupId, density: 0.3 }` changes one, keeping what isn't named, and makes its items again. Edit items one by one only after `{ type: 'flattenPattern', groupId }`, which keeps them in a plain Group.
+- **Array**: `{ type: 'decorArray', layout: 'line', sources: ['decor:star', 'decor:bauble-red'], at: { x, y }, count: 7 }`, the sources in turn. `layout` is `line` (items `width` meters apart from `at`, along `rotation`) or `zigzag` (a line stepping `height` to the side and back).
+- **Scatter**: `{ type: 'decorScatter', sources: [...], density: 0.5 }` fills the free wall the camera shows beside the run, `density` 0 to 1; a new `seed` scatters again.
+- `{ type: 'decorArray', groupId, count: 9 }` or `{ type: 'decorScatter', groupId, density: 0.3 }` changes one, keeping what isn't named, and makes its items again. Edit items one by one only after `{ type: 'flattenPattern', groupId }`, which keeps them in a plain Group. `get_state.decor.patterns` lists both, with `pattern.kind` `line`, `zigzag` or `scatter`.
 
 ## Words: Text and titles
 
@@ -107,11 +110,3 @@ With more than one marble the camera widens beyond `distance` when it must, to a
 - **Estimate**: the call answers within seconds with `estimate: { seconds, words: 'About 25 minutes', from }`, from the last film of that quality on this Mac scaled by this scene's background frames, so fog and many Decor items count. Before any film of that quality, `from` says it is a rough guess from one Blender frame; with no frame either it is null. The film has started by then: tell the person the estimate, and `film.cancelExport` stops it if they'd rather not wait.
 - **Progress**: `run_command('export.status')` answers at once: `running`, `phase`, `frame` of `frames`, `elapsedSeconds`, `leftSeconds` and `left` in words; once it ends, `result.path` or `error`. Poll it about every minute. A second `file.export` while one runs is refused; `film.cancelExport` stops it.
 
-## A Christmas look
-
-The Christmas Pack brings skins and Decor but no theme. One `project.execute` sets this look:
-
-- `{ type: 'applyTheme', theme: 'studio' }`, then `{ type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } }`. Green Glass is `marble:glass-green`.
-- `wall: { color: '#d6d8d6', backgroundColor: '#c8cdd2', kind: 'plain' }` and `lights: { key: { color: '#fff8f0', strength: 3, exposure: 1.25, softness: 0.55, pool: 1 } }`.
-- Red or green marbles: `{ type: 'updateMarble', marbleId, patch: { labelColor: '#c8202e' } }`.
-- Snow (`decor:snowfall`) and a Scatter of the six items: `{ type: 'decorPattern', layout: 'scatter', sources: [...], density: 0.5 }`. Beside a red marble leave out `decor:bauble-red`, which reads as a second marble.

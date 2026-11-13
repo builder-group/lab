@@ -26,7 +26,7 @@ A song plays; marbles play its notes; you build the track they fall through; the
 All of it is large on a song of hundreds of notes, so name what you need: `get_state({ only: ['problems'] })`.
 
 - `songs` answers as `song` (`song.songs[]`); `layers` holds `titles` and `groups` (Patterns).
-- `problems`: the hit summary, problems and tips. `build`: `building` and `lastBuild`. `marbles`, `songs`, `selection`. `film`: theme, wall, lights, camera, decor, titles, quality. Any top-level field by name, such as `lastBuild`, `gravity` or `patterns`.
+- `problems`: the hit summary, problems and tips. `build`: `building` and `lastBuild`. `marbles`, `songs`, `selection`. `film`: theme, wall, lights, image, camera, decor, titles, quality. Any top-level field by name, such as `lastBuild`, `gravity` or `patterns`.
 - Only when named: `pieces`, every track piece's `id`, `type`, `place` (free, plays or follows), `x`, `y`, `angle`, a platform's `length`, `marbleId`, `hitId`, `time` and `groupId`, to place words or Decor beside platforms; `decorItems`, every Decor item with its `id`.
 - `marbleId`, `from` and `to` (seconds) narrow `hitList` and `pieces` to one marble and a stretch; `offset` and `limit` page each `hitList`, and `hitListPage` says `{ offset, shown, of }`: `get_state({ only: ['marbles'], marbleId, from: 20, to: 30 })`.
 

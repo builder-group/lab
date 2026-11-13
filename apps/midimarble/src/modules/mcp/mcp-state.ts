@@ -222,7 +222,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 			sources: countBy(film.decor.map((item) => item.source)),
 			// Text on the wall: its key works in args.select, and updateFilm's decor changes it like any Decor
 			texts: film.decor.flatMap((item) => (item.text != null ? [{ key: toDecorKey(item.id), text: item.text.body, x: round(item.position.x), y: round(item.position.y), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}) }] : [])),
-			// Patterns and plain Groups by groupId, which decorPattern and flattenPattern take
+			// Arrays, Scatters and plain Groups by groupId, which decorArray, decorScatter and flattenPattern take
 			patterns: film.decorGroups.map((group) => ({ groupId: group.id, name: group.name, items: group.decorIds.length, ...(group.pattern != null ? { pattern: group.pattern } : {}) }))
 		},
 		quality: film.quality

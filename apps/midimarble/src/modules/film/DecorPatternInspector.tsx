@@ -7,48 +7,40 @@ import { packsOnThisMac } from '@/modules/library';
 import { decorItem } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import { GroupIcon } from '@/modules/canvas';
-import { applyDecorPattern, decorPatternContext, LINE_START, scatterItems } from './decor-actions';
-import { DECOR_LAYOUTS, decorLayoutLabel, lineWidth, withDecorLayout, type TDecorLayout } from './decor-patterns';
-import { previewPointToWall } from './film-commands';
+import { applyDecorPattern, scatterItems } from './decor-actions';
+import { ARRAY_LAYOUTS, arrayLayoutLabel, withArrayLayout, type TArrayLayout } from './decor-patterns';
 
-// A Decor Pattern's inspector, the shape of Track's: what it arranges and how, like Blender's Array modifier. Each change
+// The inspector of an Array, like Blender's Array modifier, or a Scatter, the shape of Track's Patterns' own. Each change
 // makes its items again as one Undo step; Flatten (⌥⌘B) keeps them as they are in a plain Group.
 
-/** A Decor Group: a Pattern's Layout, items and settings, or a plain Group's name and count */
+/** A Decor Group: an Array's Layout, items and settings, a Scatter's, or a plain Group's name and count */
 export const DecorGroupInspector: React.FC<{ cx: StudioCx; project: TProject; group: TDecorGroup }> = (props) => {
-	const { cx, project, group } = props;
+	const { cx, group } = props;
 	const count = group.decorIds.length;
 	const items = `${count} ${count === 1 ? 'item' : 'items'}`;
-	const layout = group.pattern != null ? decorLayoutLabel(group.pattern.kind) : null;
-	// A name that already says its Layout, as it does until renamed, isn't repeated under it
-	const subtitle = layout != null && !group.name.startsWith(layout) ? `${layout} · ${items}` : items;
+	// An Array says its Layout, a Scatter what it is unless its name does
+	const kind = group.pattern?.kind;
+	const what = kind == null ? null : kind === 'scatter' ? (group.name.startsWith('Scatter') ? null : 'Scatter') : `${group.name.startsWith('Array') ? '' : 'Array · '}${arrayLayoutLabel(kind)}`;
+	const subtitle = what != null ? `${what} · ${items}` : items;
 	return (
 		<>
 			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={subtitle} />
-			{isDecorPatternGroup(group) ? <DecorPatternSettings cx={cx} project={project} group={group} /> : null}
+			{isDecorPatternGroup(group) ? <DecorPatternSettings cx={cx} group={group} /> : null}
 		</>
 	);
 };
 
-const DecorPatternSettings: React.FC<{ cx: StudioCx; project: TProject; group: TDecorPatternGroup }> = (props) => {
-	const { cx, project, group } = props;
+const DecorPatternSettings: React.FC<{ cx: StudioCx; group: TDecorPatternGroup }> = (props) => {
+	const { cx, group } = props;
 	const { pattern } = group;
 	const set = (next: TDecorPattern): void => void applyDecorPattern(cx, group, next);
-	const first = project.film.decor.find((item) => item.id === group.decorIds[0]);
-
-	function setLayout(kind: TDecorLayout): void {
-		const sources = pattern.sources.flatMap((source) => decorPatternContext(cx).resolve(source) ?? []);
-		const scale = first?.scale ?? 1;
-		// A Scatter's first item can be anywhere along the film, so a Row or Zigzag made from it starts where a new one does,
-		// in the frame the playhead shows, rather than off screen
-		const position = pattern.kind === 'scatter' ? previewPointToWall(project, cx.simulation.$result.get(), cx.$playhead.get(), LINE_START.u, LINE_START.v) : (first?.position ?? { x: 0, y: 0 });
-		set(withDecorLayout(pattern, kind, { position, scale, width: lineWidth(sources, scale) }));
-	}
+	const isScatter = pattern.kind === 'scatter';
+	const help = isScatter ? 'Fills the free wall the camera shows beside the run with its items, clear of every path and piece. A change places them again; Flatten (⌥⌘B) keeps them as they are to edit one by one.' : "Repeats its items in a line, like Blender's Array modifier. A change places them again; Flatten (⌥⌘B) keeps them as they are to edit one by one.";
 
 	return (
 		<>
-			<Panel id="decor.pattern" title="Pattern" accessory={<HelpTip text="Arranges its items as one thing, like Track's Patterns. A change places them again; Flatten (⌥⌘B) keeps them as they are to edit one by one." />}>
-				<SelectField id="decor-pattern-layout" label="Layout" value={pattern.kind} options={DECOR_LAYOUTS.map((layout) => ({ value: layout.kind, label: layout.label }))} onChange={(value) => setLayout(value as TDecorLayout)} />
+			<Panel id="decor.pattern" title={isScatter ? 'Scatter' : 'Array'} accessory={<HelpTip text={help} />}>
+				{pattern.kind !== 'scatter' ? <SelectField id="decor-pattern-layout" label="Layout" value={pattern.kind} options={ARRAY_LAYOUTS.map((layout) => ({ value: layout.kind, label: layout.label }))} onChange={(value) => set(withArrayLayout(pattern, value as TArrayLayout))} /> : null}
 				<PatternItems cx={cx} pattern={pattern} onChange={(sources) => set({ ...pattern, sources })} />
 				{pattern.kind === 'scatter' ? (
 					<>
@@ -79,7 +71,7 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; project: TProject; group: T
 	);
 };
 
-/** The items a Pattern repeats in turn, as toggles; one always stays */
+/** The items an Array repeats or a Scatter scatters, in turn, as toggles; one always stays */
 const PatternItems: React.FC<{ cx: StudioCx; pattern: TDecorPattern; onChange: (sources: string[]) => void }> = (props) => {
 	const { cx, pattern, onChange } = props;
 	useFeatureState(packsOnThisMac);
@@ -100,7 +92,7 @@ const PatternItems: React.FC<{ cx: StudioCx; pattern: TDecorPattern; onChange: (
 			{items.map((item) => {
 				const isIn = pattern.sources.includes(item.id);
 				return (
-					<button key={item.id} className="mm-button" data-applied={isIn} aria-pressed={isIn} onClick={() => toggle(item.id)} title={isIn ? `${item.label} is in the Pattern; click to leave it out` : `Add ${item.label} to the Pattern`} type="button">
+					<button key={item.id} className="mm-button" data-applied={isIn} aria-pressed={isIn} onClick={() => toggle(item.id)} title={isIn ? `${item.label} is in it; click to leave it out` : `Add ${item.label}`} type="button">
 						{isIn ? <Check size={12} strokeWidth={2.2} aria-hidden /> : null}
 						{item.label}
 					</button>

@@ -434,7 +434,7 @@ const SDecor = z.strictObject({
 /** The items a Decor Pattern repeats, in turn: built-in items or package assets, as a Decor's `source` */
 const SDecorSources = z.array(z.string().min(1)).min(1);
 
-/** Where a Row or Zigzag starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
+/** Where an Array starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
 const decorLineShape = {
 	sources: SDecorSources,
 	position: SVec2,
@@ -445,13 +445,13 @@ const decorLineShape = {
 };
 
 /**
- * What a Decor Pattern arranges, like a Blender modifier on its items: `scatter` fills the free wall the camera shows beside
- * the run (Density 0 to 1, deterministic for a seed); `row` lines items up; `zigzag` lines them up stepping `height` meters
- * to the side and back. Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
+ * What a Decor Pattern arranges, as Blender's words have it: an Array, like its Array modifier, in the Layout `line` (items
+ * in a line) or `zigzag` (a line stepping `height` meters to the side and back), or a `scatter`, which fills the free wall
+ * the camera shows beside the run (Density 0 to 1, deterministic for a seed). Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
  */
 const SDecorPattern = z.discriminatedUnion('kind', [
 	z.strictObject({ kind: z.literal('scatter'), sources: SDecorSources, density: z.number().min(0).max(1), seed: z.number().int().min(0) }),
-	z.strictObject({ kind: z.literal('row'), ...decorLineShape }),
+	z.strictObject({ kind: z.literal('line'), ...decorLineShape }),
 	z.strictObject({ kind: z.literal('zigzag'), ...decorLineShape, height: z.number().positive() })
 ]);
 

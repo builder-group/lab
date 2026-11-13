@@ -56,7 +56,7 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'song.removeParts': 'args.songId, or the selected or only song',
 	'song.giveMarble': "args.part, such as 'Bass', and args.songId, or the selected or only song; args.from and args.to in seconds for a stretch of it. A new marble plays the part's notes, or args.marbleId's marble does; a part's note belongs to one marble at most, so it moves off the marble that played it, and a note too close to the marble's notes stays. args.marbleId null frees the notes. The part keeps its notes",
 	'file.export': 'args.quality, draft or final; args.from and args.to in seconds for a stretch of the film; args.path, an absolute .mp4 path, if wanted. It answers within seconds with the estimate; export.status then says how far it is',
-	'film.exportPack': 'args.path, plus name and either theme or items',
+	'film.exportPack': 'args.path, plus name and either theme or items, and notes, its AGENTS.md',
 	'film.importPack': 'args.path, a .marblepack folder',
 	'film.addText': 'args.text, a Text Decor on the wall, and at, size, color, in and out if wanted',
 	'film.addTitle': 'args.text, a title on the screen, and style, color, plate, in and out if wanted',
@@ -620,8 +620,8 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		if (cx.project?.gravity !== value) throw new Error(cx.$notice.get()?.message ?? `Gravity stays ${cx.project?.gravity.toFixed(2)}.`);
 	},
 	'film.exportPack': async (cx, args) => {
-		const { path, name, description, author, theme, items } = z.object({ path: SPath, name: z.string(), description: z.string().optional(), author: z.string().optional(), theme: z.boolean().optional(), items: z.array(z.string()).optional() }).parse(args);
-		const [isExportedOk, exportedErr] = await cx.library.exportPack({ name, ...(description != null ? { description } : {}), ...(author != null ? { author } : {}), includesTheme: theme === true, assetIds: items ?? [] }, path);
+		const { path, name, description, author, theme, items, notes } = z.object({ path: SPath, name: z.string(), description: z.string().optional(), author: z.string().optional(), theme: z.boolean().optional(), items: z.array(z.string()).optional(), notes: z.string().optional() }).parse(args);
+		const [isExportedOk, exportedErr] = await cx.library.exportPack({ name, ...(description != null ? { description } : {}), ...(author != null ? { author } : {}), ...(notes != null ? { agentNotes: notes } : {}), includesTheme: theme === true, assetIds: items ?? [] }, path);
 		if (!isExportedOk) throw exportedErr;
 	}
 };

@@ -31,7 +31,7 @@ Use these with the person. One word per thing.
 | Rail, Tunnel, Windmill, Bowl | scenery | The other pieces. A Rail's Layout is Drawn, Curve, C, Chain or Switchback |
 | On Time, 12 ms Early, 12 ms Late, Missed, Rolls, Blocked, Waiting, Open, Can't Reach | | A note's status. Early and Late carry the milliseconds |
 | Track, Film | Compose, Design | The two workspaces |
-| Theme | style, preset | Dresses the whole film; one per project |
+| Theme | style, preset, look | Dresses the whole film; one per project, chosen in Themes from the title bar |
 | Gravity | Marble Speed | How fast all marbles fall; the command stays `marble.speed` |
 | Format | Frame, aspect | The shape of the film |
 | Tilt | Pitch | The camera's downward angle, `camera.tilt`, in radians |
@@ -39,7 +39,9 @@ Use these with the person. One word per thing.
 | Fit | | How a library skin takes a platform's size: **Stretch** or **Keep Proportions** (`fit: 'keep'`) |
 | Decor | prop | Things on the wall; no hitbox |
 | Moves With | Follows, parented, attached | Decor that moves with a piece, a marble or the camera (`follows`), under it in Layers |
-| Pack | bundle, plugin, Installed | A set of themes, skins and decor, added per Mac for every project, in the Packs… sheet |
+| Pack | bundle, plugin, Installed, added | The file that brings themes, skins and decor, with an AGENTS.md of look notes. Starter, Studio, Neon and Christmas are always there; others are imported once per Mac, for every project |
+| Array, Scatter | Decor Pattern, Row | Decor repeated in a Line or Zigzag, or scattered over the free wall; both live until Flatten |
+| Image | Post, Grade | The Scene's Exposure and Bloom: the whole frame after the render |
 | Layer | object | A row in Layers |
 | Shot | keyframe | A camera move at a time |
 | Sway | wobble, drift | How much the camera turns and rolls on its own |

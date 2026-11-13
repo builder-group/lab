@@ -9,7 +9,7 @@ import type { TrackCx } from '@/modules/track';
 import { addMarkerCommands, parseMarkerKey, toMarkerKey, BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
 import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands, sameSkinBodies, type TSkinned } from '@/modules/scene';
-import { addDecorLine, canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
+import { addDecorArray, canMakeDecorArray, flattenDecorPattern, groupSelectedDecor, makeDecorArray, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from './suggested-hits';
@@ -752,22 +752,22 @@ export const commands: readonly TCommand[] = [
 			if (cx.execute(markerCommands)) cx.$selection.set([toMarkerKey(markerId)]);
 		}
 	},
-	// Add › Decor Pattern ›: Row, Zigzag and Scatter, each a new Pattern, selected so its inspector shows its settings
+	// Add › Array › Line or Zigzag and Add › Scatter, each live, selected so its inspector shows its settings
 	{
-		id: 'decor.row',
-		title: 'Add Decor Row',
+		id: 'decor.array',
+		title: 'Add Array',
 		section: 'Film',
-		keywords: 'decoration bauble pattern line array repeat arrange',
+		keywords: 'decor decoration bauble pattern line row repeat arrange modifier',
 		isEnabled: hasProject,
-		run: (cx) => addDecorLine(cx, 'row')
+		run: (cx) => addDecorArray(cx, 'line')
 	},
 	{
 		id: 'decor.zigzag',
-		title: 'Add Decor Zigzag',
+		title: 'Add Zigzag Array',
 		section: 'Film',
-		keywords: 'decoration bauble pattern line array repeat arrange',
+		keywords: 'decor decoration bauble pattern line row repeat arrange modifier',
 		isEnabled: hasProject,
-		run: (cx) => addDecorLine(cx, 'zigzag')
+		run: (cx) => addDecorArray(cx, 'zigzag')
 	},
 	{
 		id: 'decor.scatter',
@@ -778,13 +778,13 @@ export const commands: readonly TCommand[] = [
 		run: (cx) => scatterDecor(cx)
 	},
 	{
-		id: 'decor.pattern',
-		title: 'Make Pattern',
+		id: 'decor.makeArray',
+		title: 'Make Array',
 		section: 'Film',
-		keywords: 'decor row zigzag line array repeat arrange scatter',
-		isEnabled: canMakeDecorPattern,
-		// A Row of the selected Decor, like Blender's Array modifier; its Layout makes it a Zigzag or a Scatter
-		run: (cx) => makeDecorPattern(cx)
+		keywords: 'decor row zigzag line pattern repeat arrange modifier',
+		isEnabled: canMakeDecorArray,
+		// An Array of the selected Decor, like Blender's Array modifier; its Layout makes it a Zigzag
+		run: (cx) => makeDecorArray(cx)
 	},
 	{
 		id: 'decor.add',
@@ -959,10 +959,10 @@ export type TCommandId =
 	| 'camera.addShot'
 	| 'marker.add'
 	| 'light.add'
-	| 'decor.row'
+	| 'decor.array'
 	| 'decor.zigzag'
 	| 'decor.scatter'
-	| 'decor.pattern'
+	| 'decor.makeArray'
 	| 'decor.add'
 	| 'film.cancelExport'
 	| 'edit.undo'

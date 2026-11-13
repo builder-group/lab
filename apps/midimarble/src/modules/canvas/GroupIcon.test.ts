@@ -13,6 +13,6 @@ describe('GroupIcon', () => {
 		expect(icon({})).toContain('lucide-folder');
 		// A Decor Pattern wears the same shape as Track's of its kind
 		expect(icon({ pattern: { kind: 'zigzag' } })).toBe(zigzag);
-		expect(icon({ pattern: { kind: 'scatter' } })).not.toBe(icon({ pattern: { kind: 'row' } }));
+		expect(icon({ pattern: { kind: 'scatter' } })).not.toBe(icon({ pattern: { kind: 'line' } }));
 	});
 });

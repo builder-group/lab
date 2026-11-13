@@ -2,29 +2,37 @@ import type { TCameraTrack } from '@/modules/camera';
 import { roundStored, createId, isDecorPatternGroup, type TDecor, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { decorExtent, isFrameEffect, newDecor, type TBlenderObject, type TDecorSource } from '@/modules/scene';
-import { DEFAULT_SCATTER_DENSITY, MAX_SCATTER_ITEMS, scatterPlacements, type TScatterPlacement } from './decor-scatter';
+import { MAX_SCATTER_ITEMS, scatterPlacements, type TScatterPlacement } from './decor-scatter';
 
-// Decor Patterns: like Track's Patterns, an arrangement of ordinary Decor items that stays live as one thing. Its settings
-// make its items again, one Undo step each, as a Blender modifier does; Flatten keeps the items as they are in a plain Group.
+// Decor Patterns: an Array, like Blender's Array modifier, or a Scatter, an arrangement of ordinary Decor items that stays
+// live as one thing, as Track's Patterns do. Its settings make its items again, one Undo step each, as a Blender modifier
+// does; Flatten keeps the items as they are in a plain Group.
 // Decor has no hitbox, so nothing here can change a run.
 
 export type TDecorLayout = TDecorPattern['kind'];
 
-/** The Layout pop-up's choices, the order a person meets them */
-export const DECOR_LAYOUTS: readonly { kind: TDecorLayout; label: string; help: string }[] = [
-	{ kind: 'row', label: 'Row', help: 'Items in a line, Width apart' },
-	{ kind: 'zigzag', label: 'Zigzag', help: 'Items in a line, stepping Height to the side and back' },
-	{ kind: 'scatter', label: 'Scatter', help: 'Fills the free wall the camera shows beside the run' }
+/** An Array's Layout */
+export type TArrayLayout = Exclude<TDecorLayout, 'scatter'>;
+
+/** An Array's Layout pop-up, the order a person meets them */
+export const ARRAY_LAYOUTS: readonly { kind: TArrayLayout; label: string; help: string }[] = [
+	{ kind: 'line', label: 'Line', help: 'Items in a line, Width apart' },
+	{ kind: 'zigzag', label: 'Zigzag', help: 'Items in a line, stepping Height to the side and back' }
 ];
 
-export function decorLayoutLabel(kind: TDecorLayout): string {
-	return DECOR_LAYOUTS.find((layout) => layout.kind === kind)?.label ?? 'Pattern';
+/** What it is, as its new Group is named and its inspector heads it: Array or Scatter */
+export function decorPatternLabel(kind: TDecorLayout): string {
+	return kind === 'scatter' ? 'Scatter' : 'Array';
 }
 
-/** A Row or Zigzag's usual length, and its gap between items as a share of an item's width */
+export function arrayLayoutLabel(kind: TArrayLayout): string {
+	return ARRAY_LAYOUTS.find((layout) => layout.kind === kind)?.label ?? 'Line';
+}
+
+/** An Array's usual length, and its gap between items as a share of an item's width */
 const LINE_COUNT = 5;
 const LINE_GAP = 0.6;
-/** A Zigzag's step to the side, as a share of its Width */
+/** A Zigzag Array's step to the side, as a share of its Width */
 const ZIGZAG_HEIGHT = 0.6;
 
 /** What a Pattern needs from the studio to place its items: the run and camera for a Scatter */
@@ -63,20 +71,19 @@ export function decorPatternPlacements(project: TProject, pattern: TDecorPattern
 	});
 }
 
-/** A Pattern in another Layout, filling what the new one needs from the old one's settings and items */
-export function withDecorLayout(pattern: TDecorPattern, kind: TDecorLayout, start: { position: TVec2; width: number; scale: number }): TDecorPattern {
+/** An Array in its other Layout, keeping its start, count, Width and items */
+export function withArrayLayout(pattern: Extract<TDecorPattern, { kind: TArrayLayout }>, kind: TArrayLayout): TDecorPattern {
 	if (kind === pattern.kind) return pattern;
-	const { sources } = pattern;
-	if (kind === 'scatter') return { kind, sources, density: DEFAULT_SCATTER_DENSITY, seed: 1 };
-	const line = pattern.kind === 'scatter' ? { sources, position: start.position, rotation: 0, count: LINE_COUNT, width: start.width, scale: start.scale } : { sources, position: pattern.position, rotation: pattern.rotation, count: pattern.count, width: pattern.width, scale: pattern.scale };
-	return kind === 'row' ? { kind, ...line } : { kind, ...line, height: roundStored(line.width * ZIGZAG_HEIGHT) };
+	const { sources, position, rotation, count, width, scale } = pattern;
+	const line = { sources, position, rotation, count, width, scale };
+	return kind === 'line' ? { kind, ...line } : { kind, ...line, height: roundStored(width * ZIGZAG_HEIGHT) };
 }
 
-/** A new Row of `sources` from `start`, its items an item's width and a gap apart */
-export function newLinePattern(kind: 'row' | 'zigzag', sources: readonly TDecorSource[], start: { position: TVec2; scale: number }): TDecorPattern {
+/** A new Array of `sources` from `start`, its items an item's width and a gap apart */
+export function newArrayPattern(kind: TArrayLayout, sources: readonly TDecorSource[], start: { position: TVec2; scale: number }): TDecorPattern {
 	const width = lineWidth(sources, start.scale);
 	const line = { sources: sources.map((item) => item.source), position: { x: roundStored(start.position.x), y: roundStored(start.position.y) }, rotation: 0, count: LINE_COUNT, width, scale: start.scale };
-	return kind === 'row' ? { kind, ...line } : { kind, ...line, height: roundStored(width * ZIGZAG_HEIGHT) };
+	return kind === 'line' ? { kind, ...line } : { kind, ...line, height: roundStored(width * ZIGZAG_HEIGHT) };
 }
 
 /** The widest of the items, and a gap, apart */
@@ -87,7 +94,7 @@ export function lineWidth(sources: readonly TDecorSource[], scale: number): numb
 
 /**
  * The commands that make a Pattern's items again: its old items go, the new ones take their IDs in order so Blender updates
- * them in place, and the Group holds them with the Pattern. A new Group gets the Layout's name, "Row", then "Row 2".
+ * them in place, and the Group holds them with the Pattern. A new Group is named for what it is, "Array", then "Array 2".
  */
 export function applyDecorPatternCommands(project: TProject, group: Pick<TDecorGroup, 'id'> & { name?: string }, pattern: TDecorPattern, placements: readonly TScatterPlacement[]): { commands: TProjectCommand[]; group: TDecorPatternGroup; count: number; isAtMost: boolean } {
 	const existing = project.film.decorGroups.find((item) => item.id === group.id);
@@ -99,10 +106,10 @@ export function applyDecorPatternCommands(project: TProject, group: Pick<TDecorG
 		names.push(decor.name);
 		return { ...decor, id: oldIds[index] ?? decor.id, scale: placement.scale, rotation: placement.rotation };
 	});
-	const label = decorLayoutLabel(pattern.kind);
+	const label = decorPatternLabel(pattern.kind);
 	const others = project.film.decorGroups.filter((item) => item.id !== group.id);
-	// A name nobody typed follows the Layout, as Track names its Patterns: a Scatter switched to Zigzag reads Zigzag
-	const was = existing != null && isDecorPatternGroup(existing) ? decorLayoutLabel(existing.pattern.kind) : null;
+	// A name nobody typed follows what it is, as Track names its Patterns
+	const was = existing != null && isDecorPatternGroup(existing) ? decorPatternLabel(existing.pattern.kind) : null;
 	const isDefault = existing != null && was != null && was !== label && isDefaultName(existing.name, was);
 	const name = isDefault ? nextDecorGroupName(others, label) : (existing?.name ?? group.name ?? nextDecorGroupName(project.film.decorGroups, label));
 	const next: TDecorPatternGroup = { id: group.id, name, decorIds: made.map((item) => item.id), pattern };

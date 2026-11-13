@@ -7,7 +7,7 @@ import { problemSummary, problemWorkspace, type TPreflightIssue } from '@/module
 import { sameSkinBodies, selectedDecorIds, updateDecorCommands } from '@/modules/scene';
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
 import { addEntry } from './add-layers';
-import { DECOR_PATTERN_ITEM } from './add-menu';
+import { DECOR_ARRAY_ITEM } from './add-menu';
 import { commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
 import { suggestedHitChoices } from './suggested-hits';
 import type { StudioCx } from './StudioCx';
@@ -150,7 +150,7 @@ export function decorMenu(cx: StudioCx, overlaps: boolean): TMenuEntry[] {
 		clearLabelItem(cx, cx.project?.film.decor.some((item) => ids.includes(item.id) && item.labelColor != null) === true, () => decorLabelCommands(cx, ids, null)),
 		'separator',
 		commandItem(cx, 'edit.group'),
-		commandItem(cx, 'decor.pattern'),
+		commandItem(cx, 'decor.makeArray'),
 		'separator',
 		commandItem(cx, 'edit.delete')
 	]);
@@ -182,8 +182,8 @@ export function filmObjectMenu(cx: StudioCx, id: string): TMenuEntry[] | null {
 /** Right-click on empty space in Film's preview: what works here, as Track's canvas lists its assists */
 export function filmMenu(cx: StudioCx): TMenuEntry[] {
 	const working = (id: TCommandId): TMenuEntry | null => (isCommandEnabled(cx, getCommand(id)) ? commandItem(cx, id) : null);
-	const pattern = addEntry(cx, DECOR_PATTERN_ITEM);
-	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), pattern.disabled === true ? null : pattern, working('film.addText'), working('film.addTitle'), working('light.add'), working('camera.addShot'), 'separator', working('film.editInBlender'), 'separator', working('file.export')]);
+	const array = addEntry(cx, DECOR_ARRAY_ITEM);
+	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), array.disabled === true ? null : array, working('decor.scatter'), working('film.addText'), working('film.addTitle'), working('light.add'), working('camera.addShot'), 'separator', working('film.editInBlender'), 'separator', working('file.export')]);
 }
 
 /**

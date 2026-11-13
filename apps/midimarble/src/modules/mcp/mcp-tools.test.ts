@@ -840,20 +840,22 @@ describe('MCP tools', () => {
 			expect(textOf(unwritten)).toContain('as get_state.layers.titles lists it');
 		});
 
-		it('should make a Decor Pattern, change it and flatten it through project.execute', async () => {
+		it('should make an Array, change its Layout, refuse decorScatter on it and flatten it through project.execute', async () => {
 			const { cx } = studio();
-			const made = await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x: 0, y: 0.1 }, count: 3 });
+			const made = await execute(cx, { type: 'decorArray', layout: 'line', sources: ['decor:star'], at: { x: 0, y: 0.1 }, count: 3 });
 			expect(made.isError).toBe(false);
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { decor: { patterns: { groupId: string; items: number; pattern: { kind: string } }[] } };
 			const [pattern] = state.decor.patterns;
-			expect(pattern).toMatchObject({ items: 3, pattern: { kind: 'row' } });
-			expect((await execute(cx, { type: 'decorPattern', groupId: pattern?.groupId, layout: 'zigzag', count: 5 })).isError).toBe(false);
+			expect(pattern).toMatchObject({ items: 3, pattern: { kind: 'line' } });
+			expect(cx.project?.film.decorGroups[0]?.name).toBe('Array');
+			expect((await execute(cx, { type: 'decorArray', groupId: pattern?.groupId, layout: 'zigzag', count: 5 })).isError).toBe(false);
+			expect(textOf(await execute(cx, { type: 'decorScatter', groupId: pattern?.groupId, density: 0.5 }))).toContain('decorArray changes it');
 			expect(cx.project?.film.decor).toHaveLength(5);
 			expect(cx.project?.film.decorGroups[0]?.pattern).toMatchObject({ kind: 'zigzag', count: 5, position: { x: 0, y: 0.1 } });
 			expect((await execute(cx, { type: 'flattenPattern', groupId: pattern?.groupId })).isError).toBe(false);
 			expect(cx.project?.film.decorGroups[0]?.pattern).toBeUndefined();
-			// A Row needs a place to start
-			expect(textOf(await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'] }))).toContain('needs at');
+			// An Array needs a place to start
+			expect(textOf(await execute(cx, { type: 'decorArray', layout: 'line', sources: ['decor:star'] }))).toContain('needs at');
 		});
 
 		it('should add text on the wall as a Text Decor where it is asked, readable in get_state', async () => {
@@ -1504,7 +1506,7 @@ describe('expandCommands function', () => {
 		const result = { ...simulator.simulate(project), revision: project.revision };
 		simulator.dispose();
 		const marbleId = project.marbles[0]?.id ?? '';
-		const scatter: TAgentCommand = { type: 'decorPattern', layout: 'scatter', sources: ['decor:star'], density: 0.5, seed: 1 };
+		const scatter: TAgentCommand = { type: 'decorScatter', sources: ['decor:star'], density: 0.5, seed: 1 };
 
 		// Act
 		const [isDressedOk, dressedErr, dressed] = expandCommands(project, result, [], [{ type: 'updateFilm', film: { wall: { color: '#1d4a2c' } } }, { type: 'updateMarble', marbleId, patch: { labelColor: '#e0202e' } }, scatter]);
