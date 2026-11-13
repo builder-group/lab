@@ -11,7 +11,7 @@ import time
 import bpy
 import numpy as np
 
-from . import anim, assets, camera, contacts, decor, skins, studio, themes, triggers, walltext
+from . import agent_script, anim, assets, camera, contacts, decor, skins, studio, themes, triggers, walltext
 from .util import (
     DEFAULT_MARBLE_RADIUS,
     DEFAULT_PIECE_DEPTH,
@@ -146,6 +146,8 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     scene['mm_revision'] = int(description.get('revision', 0))
     scene['mm_project_id'] = str(description.get('projectId', ''))
     scene.frame_set(scene.frame_current)
+    if args.get('agentScript', True):
+        report['agentScript'] = run_agent_script(project_dir, args, progress)
     report.update({
         'fps': fps,
         'frameStart': scene.frame_start,
@@ -153,6 +155,18 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
         'revision': scene['mm_revision'],
         'ms': round((time.perf_counter() - began) * 1000, 1),
     })
+    return report
+
+
+def run_agent_script(project_dir, args, progress=lambda fraction, phase: None):
+    """Runs `agent/scene.py` (`agent_script.py`); when it changed app objects, the sync is applied again over them"""
+    progress(1.0, 'Running scene.py')
+    report = agent_script.run(project_dir)
+    relink = report.pop('relink', [])
+    if relink and args.get('descriptionPath'):
+        # A holder the script moved or keyed is the app's again; what it deleted the apply makes again
+        ids = [mm_id for mm_id in relink if mm_id != '*']
+        apply_scene(project_dir, {**args, 'relink': sorted({*(args.get('relink') or []), *ids}), 'agentScript': False}, progress)
     return report
 
 

@@ -578,19 +578,46 @@ def write_user_visibility(obj, override, prior, fps, duration):
             obj.keyframe_insert(data_path=path, frame=seconds * fps)
 
 
-def select_objects(names):
-    """Selects objects by name for the user, in the open Blender window; the scene itself doesn't change"""
+def select_objects(names, ids=()):
+    """Selects objects for the user in the open Blender window and frames them; the scene itself doesn't change.
+
+    `names` are objects by name (Made in Blender), `ids` app layers by ID: a piece's or marble's skin, or a Decor item,
+    each with everything under it, its root the active object."""
     view_layer = bpy.context.view_layer
+    wanted = set(names)
+    active = None
+    for mm_id in ids:
+        root = selectable_root(mm_id)
+        if root is None:
+            continue
+        wanted.update(obj.name for obj in [root, *descendants(root)])
+        active = active or root
     selected = []
     for obj in view_layer.objects:
-        should_select = obj.name in names
+        should_select = obj.name in wanted
         obj.select_set(should_select)
         if should_select:
             selected.append(obj.name)
-            view_layer.objects.active = obj
+            if active is None:
+                view_layer.objects.active = obj
+    if active is not None and active.name in view_layer.objects:
+        view_layer.objects.active = active
     if selected and not bpy.app.background:
         frame_selection()
-    return {'selected': selected}
+    return {'selected': selected, 'active': view_layer.objects.active.name if selected and view_layer.objects.active else None}
+
+
+def selectable_root(mm_id):
+    """What Open in Blender selects for an app layer: a body's skin root (its holder without one), a Decor item's root"""
+    managed = bpy.data.collections.get(MANAGED_COLLECTION)
+    for obj in (managed.objects if managed else []):
+        if obj.get('mm_id') != mm_id or obj.get('mm_owner') != OWNER:
+            continue
+        if obj.get('mm_role') in ('piece', 'marble'):
+            return next((child for child in obj.children if child.get('mm_skin')), obj)
+        if obj.get('mm_role') in (DECOR_ROLE, walltext.TEXT_ROLE):
+            return obj
+    return None
 
 
 def frame_selection():
