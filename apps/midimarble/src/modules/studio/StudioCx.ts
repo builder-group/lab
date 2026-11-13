@@ -3,7 +3,7 @@ import type { TResult } from 'tuple-result';
 import { isTauri } from '@tauri-apps/api/core';
 import { host, notSongFileMessage, songFileKind, specta, type THostPickedFile, type THostRecentProject } from '@/environment';
 import { audibleProject, createAudioEngine, DEFAULT_PROJECT_END, EMPTY_MIX, endsOnBowl, isAutoEnd, projectSongEnd, type TAudioEngine, type TMix } from '@/modules/music';
-import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, parsePartNoteKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
+import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, formatTime, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, parsePartNoteKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
 import type { TClipboard } from './clipboard';
 import { editLabel } from './edit-label';
 import { hasUnsavedChanges, saveChangesQuestion, savePanelTitle } from './document';
@@ -836,17 +836,22 @@ export class StudioCx {
 	}
 
 	/**
-	 * Fit to Song: ends the film `filmTail` after the last note, measured on a what-if run when it ends on a Bowl.
-	 * A newer edit in the meantime wins.
+	 * Fit to Song: ends the film `filmTail` after the last note the marbles play, measured on a what-if run when it ends on a
+	 * Bowl, and says where. It lands at once without a Bowl to measure. An edit while it measures, such as the run settling,
+	 * makes it measure again; one that set the length meanwhile wins.
 	 */
 	async fitToSong(): Promise<void> {
-		const history = this.$history.get();
-		const project = history?.present;
-		if (project == null) return;
 		const client = this.simulation.assists;
-		const end = client != null ? await fittedSongEnd(project, (trial) => client.simulateAssist(trial)) : projectSongEnd(project);
-		if (end == null || this.$history.get()?.present !== project || Math.abs(end - project.length) < 0.005) return;
-		this.execute([{ type: 'updateProject', patch: { length: end } }]);
+		const asked = this.project;
+		for (let tries = 0; tries < FIT_TRIES; tries++) {
+			const project = this.project;
+			if (project == null || asked == null || project.length !== asked.length) return;
+			const end = client != null && endsOnBowl(project) ? await fittedSongEnd(project, (trial) => client.simulateAssist(trial)) : projectSongEnd(project);
+			if (this.project !== project) continue;
+			if (end == null || Math.abs(end - project.length) < 0.005) return;
+			if (this.execute([{ type: 'updateProject', patch: { length: end } }], { label: 'Fit to Song' })) this.notifyEdit(`The film now runs to ${formatTime(end)}.`);
+			return;
+		}
 	}
 
 	/**
@@ -1254,6 +1259,8 @@ export class StudioCx {
 
 // Seconds a T on an existing hit lands after it, while stopped
 const TAP_STEP = 0.5;
+// How often Fit to Song measures again when edits keep landing while it measures, such as a run settling
+const FIT_TRIES = 3;
 
 /** A notice that offers a fix, or details to read, stays until it is used or closed, or the next edit */
 function hasFix(notice: TNotice): boolean {
