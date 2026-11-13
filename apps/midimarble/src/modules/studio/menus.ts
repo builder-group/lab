@@ -4,7 +4,7 @@ import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, deta
 import { canSplitSong, hasParts, partNoteTime, selectedPartNotes } from '@/modules/music';
 import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TSongPart, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, parseHitKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary, problemWorkspace, type TPreflightIssue } from '@/modules/building';
-import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
+import { sameSkinBodies, selectedDecorIds, updateDecorCommands } from '@/modules/scene';
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
 import { addEntry } from './add-layers';
 import { DECOR_PATTERN_ITEM } from './add-menu';
@@ -91,7 +91,7 @@ function selectionLabelItem(cx: StudioCx): TMenuEntry | null {
 /** Right-click on a piece, on the canvas or in the sidebar. `pieceId` is the one under the pointer, which Flatten leaves selected. */
 export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	// Film shows what works there: Track's edits ask for the wall
-	if (cx.$workspace.get() !== 'track') return tidyMenu([canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null, 'separator', commandItem(cx, 'edit.rename'), selectionLabelItem(cx)]);
+	if (cx.$workspace.get() !== 'track') return tidyMenu([commandItem(cx, 'edit.selectSameSkin'), 'separator', canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null, 'separator', commandItem(cx, 'edit.rename'), selectionLabelItem(cx)]);
 	const selection = cx.$selection.get();
 	const selected = cx.project?.track.pieces.filter((piece) => selection.includes(piece.id)) ?? [];
 	const isOnlyPiece = selected.length === 1 && ![...(cx.project?.marbles ?? []), ...(cx.project?.film.titles ?? [])].some((layer) => selection.includes(layer.id));
@@ -232,6 +232,7 @@ export function marbleMenu(cx: StudioCx, marble: TMarble, time?: number): TMenuE
 		{ section: marble.name },
 		time != null ? { label: `Add Note at ${formatTime(time)}`, onSelect: () => addHit(cx, marble, time) } : null,
 		{ label: 'Select All Notes', disabled: !marble.hits.length, onSelect: () => cx.$selection.set(marble.hits.map((hit) => toHitKey(marble.id, hit.id))) },
+		cx.$workspace.get() === 'film' ? { label: 'Select Same Skin', onSelect: () => cx.$selection.set(sameSkinBodies(project, marble).map((item) => item.id)) } : null,
 		...suggestedHitChoices(cx, marble),
 		marble.hits.some((hit) => hit.songId != null) ? { label: tieLabel(null), onSelect: () => cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: tiedToSong(marble.hits, null) }], { label: tieLabel(null) }) } : null,
 		'separator',

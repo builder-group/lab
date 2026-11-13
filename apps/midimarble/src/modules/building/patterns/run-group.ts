@@ -1,5 +1,5 @@
 import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
-import { columnSkins } from '@/modules/scene';
+import { columnSkins, ownSkin, setSkinCommand } from '@/modules/scene';
 import { type TSimulationResult, type TSimulator, soundsHit } from '@/modules/simulation';
 import { LONG_FALL, touchingPairs } from '../track-problems';
 import { RELEASE_LEAD } from '../reachability';
@@ -113,7 +113,7 @@ export function flattenCommands(project: Pick<TProject, 'track' | 'film'>, group
 	const columns = columnSkins({ ...project, track: { ...project.track, groups: project.track.groups.filter((item) => item.id === group.id) } });
 	return [
 		{ type: 'addGroup', group: { id, name, ...(marbleId != null ? { marbleId } : {}), pieceIds } },
-		...[...columns].map(([pieceId, skin]): TProjectCommand => ({ type: 'updatePiece', pieceId, patch: { skin } }))
+		...[...columns].map(([pieceId, skin]) => setSkinCommand({ kind: 'piece', id: pieceId }, { ...ownSkin(project.film, { kind: 'piece', id: pieceId }), ...skin }))
 	];
 }
 
@@ -301,7 +301,7 @@ export function runGroupChange(project: TProject, change: TGroupChange, options:
 	}
 	const steps = 1 + later.length;
 	const askFit = (hitIds: string[], item: TPatternAsk, step: number, label: string, pieceIds: readonly string[]): TFitPatternResult =>
-		keepingSkins(
+		keepingNames(
 			project,
 			pieceIds,
 			fitPattern(
@@ -411,12 +411,11 @@ function withReleaseAt(project: TProject, marbleId: string, time: number): TProj
 }
 
 /**
- * A fit makes its pieces new, so each takes the look and name of the piece it replaces: the one on its hit, keeping its
- * skin, or none. A piece on a hit that had none, as when the range takes in new notes, wears the skin most of the replaced
- * pieces of its type wear, so a Pattern dressed in one skin stays so. A Skin's Depth comes along
- * through `barSizeOf`.
+ * A fit makes its pieces new, so each takes the name of the piece it replaces on its hit. What they wear needs nothing:
+ * a skin given the whole Pattern is its Group's, which keeps its ID, and a piece's own goes with the piece. A Skin's Depth
+ * comes along through `barSizeOf`.
  */
-function keepingSkins(project: TProject, pieceIds: readonly string[], fit: TFitPatternResult): TFitPatternResult {
+function keepingNames(project: TProject, pieceIds: readonly string[], fit: TFitPatternResult): TFitPatternResult {
 	const replaced = new Set([...pieceIds, ...fit.removedIds]);
 	const old = project.track.pieces.filter((piece) => replaced.has(piece.id));
 	if (!old.length) return fit;
@@ -425,22 +424,9 @@ function keepingSkins(project: TProject, pieceIds: readonly string[], fit: TFitP
 		const type = piece.type;
 		const sameType = old.filter((item) => item.type === type);
 		const own = sameType.find((item) => tieOf(item) != null && tieOf(item)?.hitId === tieOf(piece)?.hitId) ?? sameType.find((item) => item.id === piece.id);
-		const skin = own != null ? own.skin : mostWorn(sameType);
-		dressed.set(piece.id, { ...piece, ...(own?.name != null ? { name: own.name } : {}), ...(skin != null ? { skin } : {}) });
+		if (own?.name != null) dressed.set(piece.id, { ...piece, name: own.name });
 	}
 	return { ...fit, pieces: fit.pieces.map((piece) => dressed.get(piece.id) ?? piece), project: { ...fit.project, track: { ...fit.project.track, pieces: fit.project.track.pieces.map((piece) => dressed.get(piece.id) ?? piece) } } };
-}
-
-/** The skin most of these pieces wear, of a tie the first one's; undefined when none wears one */
-function mostWorn(pieces: readonly TPiece[]): TPiece['skin'] {
-	const counts = new Map<string, { skin: NonNullable<TPiece['skin']>; count: number }>();
-	for (const piece of pieces) {
-		if (piece.skin == null || Object.keys(piece.skin).length === 0) continue;
-		const key = JSON.stringify(piece.skin);
-		const counted = counts.get(key) ?? { skin: piece.skin, count: 0 };
-		counts.set(key, { ...counted, count: counted.count + 1 });
-	}
-	return [...counts.values()].reduce<{ skin: NonNullable<TPiece['skin']>; count: number } | null>((best, item) => (best == null || item.count > best.count ? item : best), null)?.skin;
 }
 
 /** The size a Group's bars have now, so running it again keeps a Length or Depth changed by hand */
@@ -455,7 +441,7 @@ function refitBarsWithoutTurn(group: TPatternGroup, marble: TMarble, working: TP
 	const span = patternSpan(marble, group);
 	if (takesSilence(group.pattern.kind) || span == null) return null;
 	const hits = hitsInRange(marble, span.from, span.to).map((hit) => hit.id);
-	const fit = keepingSkins(wearing, group.pieceIds, fitPattern({ project: withoutPieces(working, group.pieceIds), marbleId: marble.id, hitIds: hits, kind: group.pattern.kind, width: group.pattern.width, bounce: group.pattern.bounce, drop: dropForBounce(group.pattern.kind, group.pattern.bounce), ...(group.pattern.maxTilt != null ? { maxTilt: group.pattern.maxTilt } : {}), keepsDirection: true, ...barSizeOf(working, group.pieceIds) }, { sim }));
+	const fit = keepingNames(wearing, group.pieceIds, fitPattern({ project: withoutPieces(working, group.pieceIds), marbleId: marble.id, hitIds: hits, kind: group.pattern.kind, width: group.pattern.width, bounce: group.pattern.bounce, drop: dropForBounce(group.pattern.kind, group.pattern.bounce), ...(group.pattern.maxTilt != null ? { maxTilt: group.pattern.maxTilt } : {}), keepsDirection: true, ...barSizeOf(working, group.pieceIds) }, { sim }));
 	return fit.pieces.length > 0 ? fit : null;
 }
 

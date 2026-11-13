@@ -362,7 +362,8 @@ describe('Decor', () => {
 
 		it('come as Library items with their settings', () => {
 			expect(DECOR_ITEMS.filter((item) => item.effect != null).map((item) => item.label)).toEqual(['Particles']);
-			expect(effectDefaults('decor:snowfall')).toEqual({ snowfall: { density: 0.5, size: 1, speed: 1, color: '#fff1d6' } });
+			// Particles follow the camera, as an ordinary Decor following something
+			expect(effectDefaults('decor:snowfall')).toEqual({ follows: { kind: 'camera' }, snowfall: { density: 0.5, size: 1, speed: 1, color: '#fff1d6' } });
 			expect(effectDefaults('decor:star')).toEqual({});
 			expect(isFrameEffect({ source: 'decor:snowfall' })).toBe(true);
 			expect(isFrameEffect({ source: 'decor:star' })).toBe(false);

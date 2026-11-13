@@ -8,7 +8,7 @@ import { newProjectTitle } from '@/environment';
 import type { TrackCx } from '@/modules/track';
 import { addMarkerCommands, parseMarkerKey, toMarkerKey, BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
-import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands } from '@/modules/scene';
+import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands, sameSkinBodies, type TSkinned } from '@/modules/scene';
 import { addDecorLine, canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
@@ -465,6 +465,17 @@ export const commands: readonly TCommand[] = [
 		shortcut: '⌘A',
 		isEnabled: (cx) => trackCx(cx) != null,
 		run: (cx) => cx.$selection.set(cx.project?.track.pieces.map((piece) => piece.id) ?? [])
+	},
+	{
+		id: 'edit.selectSameSkin', workspace: 'film',
+		title: 'Select Same Skin',
+		section: 'Edit',
+		keywords: 'matching skin all pieces marbles wearing look like this',
+		isEnabled: (cx) => selectedBody(cx) != null,
+		run: (cx) => {
+			const body = selectedBody(cx);
+			if (cx.project != null && body != null) cx.$selection.set(sameSkinBodies(cx.project, body).map((item) => item.id));
+		}
 	},
 	{ id: 'edit.deselect', title: 'Deselect', section: 'Edit', keywords: 'select scene none project length speed theme', isEnabled: (cx) => cx.$selection.get().length > 0, run: (cx) => cx.$selection.set([]) },
 	{
@@ -949,6 +960,7 @@ export type TCommandId =
 	| 'edit.rename'
 	| 'edit.delete'
 	| 'edit.selectAll'
+	| 'edit.selectSameSkin'
 	| 'edit.deselect'
 	| 'edit.firstProblem'
 	| 'view.track'
@@ -1188,3 +1200,11 @@ function focusMarbleSpeed(cx: StudioCx): void {
 	);
 }
 
+/** The first selected piece or marble, whose skin Select Same Skin matches */
+function selectedBody(cx: StudioCx): TSkinned | null {
+	const project = cx.project;
+	if (project == null) return null;
+	const [first] = cx.$selection.get();
+	if (first == null) return null;
+	return project.track.pieces.find((piece) => piece.id === first) ?? project.marbles.find((marble) => marble.id === first) ?? null;
+}

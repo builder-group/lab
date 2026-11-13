@@ -1,7 +1,7 @@
 import { addedBuiltInDecor, addedPacks } from '@/modules/library';
-import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
+import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, isOnWall, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
-import type { TDecor, TDecorGroup, TDecorPattern, TProject, TProjectCommand, TVec2 } from '@/modules/project';
+import { TEXT_DECOR_SOURCE, type TDecor, type TDecorGroup, type TDecorPattern, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { roundStored, createId, parseDecorKey, toDecorKey, toGroupKey, toMadeInBlenderKey } from '@/modules/project';
 import { DEFAULT_SCATTER_DENSITY } from './decor-scatter';
@@ -11,6 +11,10 @@ import { imageToWall } from './image-to-wall';
 
 // Decor's edits that need the studio: what the Add menu, Insert, ⌘K and the viewer's drops share.
 
+function isTextSource(source: string): boolean {
+	return source === TEXT_DECOR_SOURCE;
+}
+
 /** A new decoration at a point of the frame in 0..1 image coordinates at the playhead, selected, as one edit */
 export function placeDecor(cx: StudioCx, source: TDecorSource, u = 0.5, v = 0.5): boolean {
 	const project = cx.project;
@@ -19,6 +23,23 @@ export function placeDecor(cx: StudioCx, source: TDecorSource, u = 0.5, v = 0.5)
 	const { commands, decorId } = addDecorCommands(project, source, point);
 	if (!cx.execute(commands)) return false;
 	cx.$workspace.set('film');
+	cx.$selection.set([toDecorKey(decorId)]);
+	return true;
+}
+
+/** What a body can carry: the listed items that stand somewhere, then Decor from the Library that is in this project */
+export function followingItems(cx: StudioCx): TDecorSource[] {
+	const assets = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'decoration' ? [assetDecorSource(item.id, item.manifest.label, item.manifest.fittedParams)] : []));
+	const builtIn = listedDecorItems(addedBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => !isFrameEffect({ source: item.id }) && !isTextSource(item.id));
+	return [...builtIn.map((item) => builtInSource(item.id)), ...assets];
+}
+
+/** A new decoration following a piece or a marble, centered on it and selected, as one edit */
+export function addFollowingDecor(cx: StudioCx, source: TDecorSource, body: { kind: 'piece' | 'marble'; id: string }): boolean {
+	const project = cx.project;
+	if (project == null) return false;
+	const { commands, decorId } = addDecorCommands(project, source, { x: 0, y: 0 }, body);
+	if (!cx.execute(commands)) return false;
 	cx.$selection.set([toDecorKey(decorId)]);
 	return true;
 }
@@ -122,7 +143,7 @@ function selectedPatternItems(cx: StudioCx): TDecor[] {
 	const project = cx.project;
 	if (project == null) return [];
 	const ids = selectedDecorIds(cx.$selection.get());
-	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && !isFrameEffect(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
+	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && isOnWall(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
 }
 
 /** A new Pattern's items: the selected ones, else the items last scattered, else the Starter Pack's; none opens Packs… */

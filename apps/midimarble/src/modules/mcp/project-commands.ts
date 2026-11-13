@@ -5,11 +5,11 @@ import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bun
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
 import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
-import { skinCommands } from '@/modules/film/film-commands';
+import { commonPieceType, skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TSkinTarget, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
 import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -35,8 +35,11 @@ const SPlacePiece = z.strictObject({
 	/** How a Rail gets its paths: `path` (drawn, the default), `curve`, `c`, `chain` or `switchback`, shaped by `params` such as `turns`, `width` and `drop` */
 	layout: z.enum(RAIL_LAYOUTS).optional()
 });
-/** A library item as the skin of a piece type, or of pieces and marbles by ID */
-const SApplySkin = z.strictObject({ type: z.literal('applySkin'), assetId: z.string(), pieceType: z.string().optional(), ids: z.array(z.string()).optional() });
+/**
+ * A skin on a piece type, or on pieces, marbles and Groups by ID, keeping what each has set for its properties; `fit` too
+ * when given. A Group's skin dresses its pieces of the skin's kind, the ones a refit makes later too, unless they have their own
+ */
+const SApplySkin = z.strictObject({ type: z.literal('applySkin'), assetId: z.string(), pieceType: z.string().optional(), ids: z.array(z.string()).optional(), fit: z.enum(['stretch', 'keep']).optional() });
 /** A decoration at a wall point: `source` is a built-in `decor:` id or `assets/<id>/asset.blend` */
 const SPlaceDecor = z.strictObject({ type: z.literal('placeDecor'), source: z.string(), at: SVec });
 /**
@@ -82,7 +85,7 @@ export type TAgentCommand = z.infer<typeof SAgentCommand>;
 export const AGENT_COMMAND_EXAMPLES: Record<TAgentCommand['type'], string> = {
 	...PROJECT_COMMAND_EXAMPLES,
 	placePiece: "{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle }",
-	applySkin: "{ type: 'applySkin', assetId, pieceType }",
+	applySkin: "{ type: 'applySkin', assetId, pieceType } or { type: 'applySkin', assetId, ids: [groupId] }",
 	applyTheme: "{ type: 'applyTheme', theme: 'studio' }",
 	placeDecor: "{ type: 'placeDecor', source: 'decor:snowfall', at: { x, y } }",
 	decorPattern: "{ type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x, y }, count: 5 }",
@@ -183,7 +186,7 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 	}
 	if (command.type === 'updatePiece' && isObject(command.patch)) {
 		const current = project.track.pieces.find((item) => item.id === command.pieceId);
-		const next = withCurrentSkin(command, current?.skin);
+		const next = command;
 		if (current == null) return next;
 		// A place of another kind replaces the one there; the same kind, or none named, changes only the fields given
 		const place = (next.patch as Record<string, unknown>)['place'];
@@ -192,7 +195,7 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 	}
 	if (command.type === 'updateMarble' && isObject(command.patch)) {
 		const current = project.marbles.find((item) => item.id === command.marbleId);
-		const next = withCurrentSkin(command, current?.skin);
+		const next = command;
 		if (current == null) return next;
 		return { ...next, patch: { ...next.patch, ...withNamedFields(next.patch, 'start', current.start), ...withNamedFields(next.patch, 'build', current.build) } } as TAgentCommand;
 	}
@@ -200,8 +203,6 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 		const current = project.songs.find((item) => item.id === command.songId);
 		return current == null ? command : ({ ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'tempo', current.tempo) } } as TAgentCommand);
 	}
-	// A Group's ID among applySkin's ids stands for its pieces, such as the group an applyPattern reply names
-	if (command.type === 'applySkin' && command.ids != null) return { ...command, ids: [...new Set(command.ids.flatMap((id) => project.track.groups.find((group) => group.id === id)?.pieceIds ?? [id]))] };
 	if (command.type === 'updateDecor' && isObject(command.patch)) {
 		const current = project.film.decor.find((item) => item.id === command.decorId);
 		if (current == null) return command;
@@ -234,15 +235,10 @@ function withNamedParts(current: Record<string, unknown>, given: Record<string, 
 	return parts;
 }
 
-function withCurrentSkin<GCommand extends { patch: object }>(command: GCommand, current: TSkin | undefined): GCommand {
-	const skin = (command.patch as Record<string, unknown>)['skin'];
-	return isObject(skin) ? { ...command, patch: { ...command.patch, skin: withoutNulls({ ...current, ...skin }) } } : command;
-}
-
 /** What a wrong field of an update looks like when right, by command and field: an error shows this one, not the command's */
 const FIELD_EXAMPLES: Record<string, string> = {
-	'updateMarble.skin': "{ type: 'updateMarble', marbleId, patch: { skin: { assetId: 'marble:glass', colorSource: 'marble' } } }. A skin is { assetId?, colorSource?: skin, marble or note, onHit?: none, press, wobble or glow, glowColor?, variant?, properties? }, naming only what changes; applySkin dresses several at once",
-	'updatePiece.skin': "{ type: 'updatePiece', pieceId, patch: { skin: { assetId: 'platform:copper', onHit: 'glow' } } }. A skin is { assetId?, colorSource?: skin, marble or note, onHit?: none, press, wobble or glow, glowColor?, variant?, properties? }, naming only what changes; applySkin dresses several at once",
+	'updateMarble.skin': "A body's skin is the film's: { type: 'setSkin', target: { kind: 'marble', id }, skin: { assetId: 'marble:glass', colorSource: 'marble' } }, or applySkin for several",
+	'updatePiece.skin': "A body's skin is the film's: { type: 'setSkin', target: { kind: 'piece', id }, skin: { assetId: 'platform:copper', onHit: 'glow' } }, or applySkin for several. A skin is { assetId?, colorSource?, onHit?, glowColor?, variant?, properties?, fit? }",
 	'updateMarble.start': "{ type: 'updateMarble', marbleId, patch: { start: { position: { x, y }, time: 0 } } }, naming only what changes",
 	'updateMarble.level': "{ type: 'updateMarble', marbleId, patch: { level: -6 } }, in dB; null is automatic and -120 is silent",
 	'updateMarble.build': "{ type: 'updateMarble', marbleId, patch: { build: { tolerance: 0.05, lookAhead: 4, variety: 3 } } }, naming only what changes",
@@ -370,13 +366,7 @@ function fontProblem(text: Pick<TTitle, 'font'>): string | null {
 	return `${text.font} isn't a font a title or Text can use, and it would show in the built-in one. Use '${BUILT_IN_FONT}' or a .ttf or .otf file in the project, such as assets/fonts/name.ttf.`;
 }
 
-function pieceProblem(items: readonly TLibraryItem[], piece: TPiece): string | null {
-	return piece.skin?.assetId != null ? skinProblem(piece.skin.assetId, skinElement(piece.type), items) : null;
-}
-
-function marbleProblem(items: readonly TLibraryItem[], marble: Pick<TMarble, 'radius' | 'skin'>): string | null {
-	const problem = marble.skin?.assetId != null ? skinProblem(marble.skin.assetId, 'marble', items) : null;
-	if (problem != null) return problem;
+function marbleProblem(marble: Pick<TMarble, 'radius'>): string | null {
 	if (marble.radius < MARBLE_RADIUS.min || marble.radius > MARBLE_RADIUS.max) return `A marble's radius is in meters, from ${MARBLE_RADIUS.min} to ${MARBLE_RADIUS.max}; ${marble.radius} is outside that. get_state.marbles[].radius has the current one.`;
 	return null;
 }
@@ -433,10 +423,10 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			const next = patched(piece, command.patch);
 			// Only what this edit names: a piece a file left tied to nothing can still be renamed
 			const reference = command.patch.place != null || command.patch.type != null ? pieceReferenceProblem(project, next) : null;
-			return reference ?? livePatternProblem(project, piece.id, next) ?? pieceProblem(items, next);
+			return reference ?? livePatternProblem(project, piece.id, next);
 		}
 		case 'addPiece':
-			return pieceReferenceProblem(project, command.piece) ?? livePatternProblem(project, command.piece.id, command.piece) ?? pieceProblem(items, command.piece);
+			return pieceReferenceProblem(project, command.piece) ?? livePatternProblem(project, command.piece.id, command.piece);
 		case 'addGroup':
 			return groupReferenceProblem(project, command.group);
 		case 'updateGroup':
@@ -449,11 +439,11 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			return partOf != null ? livePatternProblem(project, partOf, null) : null;
 		}
 		case 'addMarble':
-			return marbleProblem(items, command.marble) ?? hitsReferenceProblem(project, command.marble.hits);
+			return marbleProblem(command.marble) ?? hitsReferenceProblem(project, command.marble.hits);
 		case 'updateMarble': {
 			const marble = project.marbles.find((item) => item.id === command.marbleId);
 			if (marble == null) return missingMarble(command.marbleId);
-			return marbleProblem(items, patched(marble, command.patch)) ?? hitsReferenceProblem(project, command.patch.hits);
+			return marbleProblem(patched(marble, command.patch)) ?? hitsReferenceProblem(project, command.patch.hits);
 		}
 		case 'updateProject': {
 			const { length } = command.patch;
@@ -486,10 +476,15 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			return missing != null ? `There is no note ${missing} on that marble. ${NO_SUCH_HIT}` : null;
 		}
 		case 'addDecor':
-			return command.decor.text != null ? fontProblem(command.decor.text) : null;
+			return followsProblem(project, command.decor.follows) ?? (command.decor.text != null ? fontProblem(command.decor.text) : null);
 		case 'updateDecor': {
 			if (!project.film.decor.some((item) => item.id === command.decorId)) return `There is no Decor item ${command.decorId}. ${NO_SUCH_DECOR}`;
-			return command.patch.text != null ? fontProblem(command.patch.text) : null;
+			return followsProblem(project, command.patch.follows) ?? (command.patch.text != null ? fontProblem(command.patch.text) : null);
+		}
+		case 'setSkin': {
+			const element = targetElement(project, command.target);
+			if (element == null) return `There is no ${command.target.kind} ${command.target.id}. ${NOTHING_THERE}`;
+			return command.skin?.assetId != null ? skinProblem(command.skin.assetId, element, items) : null;
 		}
 		case 'removeDecor': {
 			const missing = command.decorIds.find((id) => !project.film.decor.some((item) => item.id === id));
@@ -506,6 +501,13 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			const skinned = [...project.marbles, ...project.track.pieces];
 			for (const id of command.ids ?? []) {
 				if (skinned.some((item) => item.id === id)) continue;
+				const group = project.track.groups.find((item) => item.id === id);
+				if (group != null) {
+					const element = targetElement(project, { kind: 'group', id });
+					const problem = element != null ? skinProblem(command.assetId, element, items) : null;
+					if (problem != null) return problem;
+					continue;
+				}
 				const title = project.film.titles.find((item) => item.id === id);
 				return title != null ? `${title.name ?? id} is neither a piece nor a marble, so it wears no skin.` : `There is nothing called ${id}. ${NOTHING_THERE}`;
 			}
@@ -664,9 +666,9 @@ function expandOne(project: TProject, result: TSimulationResult | null, currentR
 			return isPieceOk ? Ok({ commands: [{ type: 'addPiece', piece }], piece }) : Err(pieceErr);
 		}
 		case 'applySkin': {
-			const target = command.ids != null ? { kind: 'pieces' as const, skinnedIds: command.ids } : command.pieceType != null ? { kind: 'pieceType' as const, pieceType: command.pieceType } : null;
+			const target = command.ids != null ? { kind: 'targets' as const, targets: command.ids.map((id) => targetById(project, id)) } : command.pieceType != null ? { kind: 'pieceType' as const, pieceType: command.pieceType } : null;
 			if (target == null) return Err(new Error('applySkin needs a pieceType or ids'));
-			const commands = skinCommands(project, target, command.assetId);
+			const commands = skinCommands(project, target, command.assetId).map((item) => (command.fit != null && item.type === 'setSkin' && item.skin != null ? { ...item, skin: command.fit === 'keep' ? { ...item.skin, fit: 'keep' as const } : withoutFit(item.skin) } : item));
 			return commands.length > 0 ? Ok({ commands }) : Err(new Error(`Nothing is a ${command.pieceType ?? 'target'} in this project yet, so ${command.assetId} has nothing to dress.`));
 		}
 		case 'applyTheme': {
@@ -738,6 +740,36 @@ function decorPatternExpansion(project: TProject, result: TSimulationResult | nu
 	const placements = decorPatternPlacements(project, pattern, { result: currentRun ?? result, track, blenderObjects, resolve: (source) => decorSource(items, source) }, existing?.decorIds ?? []);
 	if (placements == null) return Err(new Error('The run is still updating. Try again in a moment.'));
 	return Ok({ commands: applyDecorPatternCommands(project, { id: existing?.id ?? createId('group') }, pattern, placements).commands });
+}
+
+/** A skin target by its ID: a Group, a marble or a piece */
+function targetById(project: TProject, id: string): TSkinTarget {
+	if (project.track.groups.some((group) => group.id === id)) return { kind: 'group', id };
+	return project.marbles.some((marble) => marble.id === id) ? { kind: 'marble', id } : { kind: 'piece', id };
+}
+
+/** The element a target wears: a piece's, a marble's, or the kind most of a Group's pieces are; null when it isn't there */
+function targetElement(project: TProject, target: TSkinTarget): TSkinElement | null {
+	if (target.kind === 'marble') return project.marbles.some((marble) => marble.id === target.id) ? 'marble' : null;
+	if (target.kind === 'piece') {
+		const piece = project.track.pieces.find((item) => item.id === target.id);
+		return piece != null ? skinElement(piece.type) : null;
+	}
+	const group = project.track.groups.find((item) => item.id === target.id);
+	if (group == null) return null;
+	return skinElement(commonPieceType(project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id))) ?? 'platform');
+}
+
+function withoutFit(skin: TSkin): TSkin {
+	const { fit: _fit, ...rest } = skin;
+	return rest;
+}
+
+/** Why a Decor can't follow what it names: a piece or marble that isn't there */
+function followsProblem(project: TProject, follows: TDecor['follows'] | null | undefined): string | null {
+	if (follows == null || follows.kind === 'camera') return null;
+	const list = follows.kind === 'piece' ? project.track.pieces : project.marbles;
+	return list.some((item) => item.id === follows.id) ? null : `There is no ${follows.kind} ${follows.id} to follow. ${NOTHING_THERE}`;
 }
 
 /** `addDecor`: the item as given, with what it leaves out as placeDecor makes it, replacing the one with its ID in place */

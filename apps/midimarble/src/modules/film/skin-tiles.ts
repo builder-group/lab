@@ -1,6 +1,6 @@
 import { isPackAdded as isAddedOnThisMac } from '@/modules/library';
-import { marbleColors, type TPackOrigin, type TProject, type TWallKind, type TWallSkin } from '@/modules/project';
-import { appliedColors, themeMarble, resolveTheme, skinnedOf, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, BUNDLED_PACKS } from '@/modules/scene';
+import { marbleColors, type TPackOrigin, type TProject, type TSkin, type TWallKind, type TWallSkin } from '@/modules/project';
+import { appliedColors, themeMarble, resolveTheme, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, BUNDLED_PACKS } from '@/modules/scene';
 
 // What a selection's picker offers, as tiles: the theme's choice first, then the skins of the added Packs under a quiet
 // heading per Pack, Starter first, like Figma's pickers grouped by library, and which one the selection wears. A mixed
@@ -63,15 +63,12 @@ export interface TLookTile {
  * the theme (`builtInSkinCommands`), so it has no second tile. The first tile gives the selection back to its theme,
  * properties too.
  */
-export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TSkinElement, pieces: readonly TSkinned[], usedSkins: ReadonlySet<string> = new Set(), isPackAdded: TIsPackAdded = isAddedOnThisMac): TLookTile[] {
+export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TSkinElement, worn: readonly (TSkin | undefined)[], first: TSkinned | undefined, usedSkins: ReadonlySet<string> = new Set(), isPackAdded: TIsPackAdded = isAddedOnThisMac): TLookTile[] {
 	const theme = resolveTheme(film);
 	const part = theme.parts[element].skin;
-	const owns = pieces.map((piece) => {
-		const assetId = piece.skin?.assetId;
-		return assetId != null ? assetId : null;
-	});
-	const shown = themeSkinShown(film, theme, element, pieces[0]);
-	const hasPieces = pieces.length > 0;
+	const owns = worn.map((skin) => skin?.assetId ?? null);
+	const shown = themeSkinShown(film, theme, element, first);
+	const hasPieces = worn.length > 0;
 	return [
 		{ id: THEME_DEFAULT_TILE, label: themeTileLabel(shown?.label), ...(shown != null ? { skinLabel: shown.label } : {}), detail: '', group: null, previewUrl: shown?.previewUrl ?? null, isCurrent: hasPieces && owns.every((own) => own == null || own === part) },
 		...grouped(
@@ -87,7 +84,7 @@ function themeTileLabel(skin: string | undefined): string {
 
 /** Every skin the project wears or its theme names, which keeps a hidden skin on the tiles */
 export function usedSkinIds(project: Pick<TProject, 'track' | 'marbles' | 'film'>): ReadonlySet<string> {
-	const worn = skinnedOf(project).flatMap((piece) => piece.skin?.assetId ?? []);
+	const worn = project.film.skins.flatMap((entry) => entry.skin.assetId ?? []);
 	const named = Object.values(project.film.theme.parts ?? {}).flatMap((part) => part.skin ?? []);
 	return new Set([...worn, ...named]);
 }

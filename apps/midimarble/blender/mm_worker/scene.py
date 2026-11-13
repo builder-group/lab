@@ -137,6 +137,8 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     report['texts']['screen'] = walltext.attach_screen_texts(managed, studio.studio_object('studio.camera'), scene)
     # Snowfall also hangs from it, and fits its lens
     report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme)
+    # Decor that moves with a piece, a marble or the camera hangs on it, once they are all written
+    report['decor']['following'] = decor.attach_followers(description.get('decor') or [], managed, studio.studio_object('studio.camera'))
     # What the user added in Blender stays theirs; only its visibility follows the project's In, Out and Hidden
     report['madeInBlender'] = decor.apply_user_decor(description.get('madeInBlender') or [], scene, fps, duration)
     # The wall covers the run and the camera's view, so the film never shows its edge

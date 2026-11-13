@@ -48,7 +48,7 @@ function piecesByOrder(project: TProject): string[] {
 }
 
 function piecesOf(project: TProject): string[] {
-	const marbles = project.marbles.map(({ radius, start, skin }) => JSON.stringify({ radius, start, skin }));
+	const marbles = project.marbles.map(({ radius, start }) => JSON.stringify({ radius, start }));
 	return [...marbles, ...project.track.pieces.map(({ id: _id, name: _name, ...rest }) => JSON.stringify(rest))];
 }
 

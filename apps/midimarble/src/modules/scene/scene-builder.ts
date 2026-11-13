@@ -2,6 +2,7 @@ import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDeco
 import { PLAIN_PIECE_COLOR, toyColor } from './display-colors';
 import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
+import { skinOf } from './body-skins';
 import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
 import { skinElement } from './skin-catalog';
 import { sceneDecor } from './decor';
@@ -83,6 +84,7 @@ export function buildSceneDescription(
 
 	const marbleFor = (track: TMarbleTrack, id: string, samples: TMarbleSample[]): TSceneMarble => {
 		const marble = project.marbles.find((item) => item.id === track.marbleId);
+		const skin = marble != null ? skinOf(project, marble) : undefined;
 		const motionPath = `${MOTION_FOLDER}/${id}.bin`;
 		const bytes = encodeRecords(
 			samples.map((sample) => [sample.time, sample.position.x, sample.position.y, sample.angle])
@@ -94,8 +96,8 @@ export function buildSceneDescription(
 			radius: track.radius,
 			pathDepth: pathDepth(result.pieces, track.radius),
 			color: marble?.labelColor ?? DEFAULT_PIECE_COLOR,
-			...(marble?.skin != null ? { skin: marble.skin } : {}),
-			...(skinAssetPath(marble?.skin?.assetId) != null ? { assetPath: skinAssetPath(marble?.skin?.assetId) } : {}),
+			...(skin != null ? { skin } : {}),
+			...(skinAssetPath(skin?.assetId) != null ? { assetPath: skinAssetPath(skin?.assetId) } : {}),
 			motionPath,
 			sampleCount: samples.length
 		};
@@ -111,7 +113,8 @@ export function buildSceneDescription(
 	const resolvedPieces: TScenePiece[] = result.pieces.map((item) => {
 		const own = pieces.get(item.pieceId);
 		const column = columns.get(item.pieceId);
-		const piece = own != null && column != null ? { ...own, skin: column } : own;
+		const piece = own;
+		const skin = column ?? (piece != null ? skinOf(project, piece) : undefined);
 		const marbleId = tieOf(piece)?.marbleId;
 		const marbleColor = project.marbles.find((marble) => marble.id === marbleId)?.labelColor;
 		let motionPath: string | null = null;
@@ -137,11 +140,11 @@ export function buildSceneDescription(
 			musical: getPieceDefinition(item.type)?.musical === true,
 			motionPath,
 			sampleCount,
-			skin: piece?.skin != null ? piece.skin : null,
-			assetPath: skinAssetPath(piece?.skin?.assetId),
+			skin: skin ?? null,
+			assetPath: skinAssetPath(skin?.assetId),
 			// The skin None wears its marble's color, or plain wood
 			color:
-				piece != null && resolveElementLook(project.film, skinElement(item.type), piece.skin).skin.endsWith(':none') ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR)
+				piece != null && resolveElementLook(project.film, skinElement(item.type), skin).skin.endsWith(':none') ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR)
 				: (marbleColor ?? DEFAULT_PIECE_COLOR),
 			...(marbleColor != null ? { toyColor: toyColor(marbleColor, item.pieceId, project.marbles.length) } : {}),
 			...notePitchOf(project, piece),

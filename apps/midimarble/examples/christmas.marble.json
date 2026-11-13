@@ -6256,11 +6256,15 @@
 			},
 			"added": []
 		},
+		"skins": [],
 		"decor": [
 			{
 				"id": "decor-mw8e2alexaqh8e9z",
 				"name": "Particles",
 				"source": "decor:snowfall",
+				"follows": {
+					"kind": "camera"
+				},
 				"position": {
 					"x": 0,
 					"y": 0

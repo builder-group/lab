@@ -51,9 +51,14 @@ export function isRoundDecor(source: string): boolean {
 	return decorItem(source)?.round === true || ROUND_SHAPES.has(source);
 }
 
-/** Whether a decoration belongs to the frame rather than the wall */
+/** Whether a source is an effect such as Particles, which fills the frame wherever it stands */
 export function isFrameEffect(decor: Pick<TDecor, 'source'>): boolean {
 	return decorItem(decor.source)?.effect != null;
+}
+
+/** Whether a decoration stays at its own spot on the wall: one that follows a body or the camera moves with it */
+export function isOnWall(decor: Pick<TDecor, 'follows'>): boolean {
+	return decor.follows == null;
 }
 
 /** Half extents of an asset whose manifest gives none */

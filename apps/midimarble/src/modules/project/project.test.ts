@@ -138,10 +138,41 @@ describe('commands', () => {
 		const project = apply(createProject(), [{ type: 'addPiece', piece: piece('a') }]);
 		const [, , withPiece] = applyProjectCommands(project, [{ type: 'updatePiece', pieceId: 'a', patch: { angle: 0.1, place: { kind: 'free', position: { x: 1, y: 2 } } } }]);
 		expect(freePosition(withPiece?.track.pieces[0])?.x).toBe(1);
-		const [, , skinned] = applyProjectCommands(withPiece as TProject, [{ type: 'updatePiece', pieceId: 'a', patch: { skin: { assetId: 'platform:copper' } } }]);
-		expect(skinned?.track.pieces[0]?.skin).toEqual({ assetId: 'platform:copper' });
-		const [, , without] = applyProjectCommands(skinned as TProject, [{ type: 'updatePiece', pieceId: 'a', patch: { skin: null } }]);
-		expect(without?.track.pieces[0]?.skin).toBeUndefined();
+		const [, , skinned] = applyProjectCommands(withPiece as TProject, [{ type: 'setSkin', target: { kind: 'piece', id: 'a' }, skin: { assetId: 'platform:copper' } }]);
+		expect(skinned?.film.skins).toEqual([{ target: { kind: 'piece', id: 'a' }, skin: { assetId: 'platform:copper' } }]);
+		// A skin is the film's: the piece itself, what a run reads, stays the very same
+		expect(skinned?.track).toBe(withPiece?.track);
+		const [, , without] = applyProjectCommands(skinned as TProject, [{ type: 'setSkin', target: { kind: 'piece', id: 'a' }, skin: null }]);
+		expect(without?.film.skins).toEqual([]);
+		const [isMissing] = applyProjectCommands(withPiece as TProject, [{ type: 'setSkin', target: { kind: 'group', id: 'nope' }, skin: { assetId: 'platform:gold' } }]);
+		expect(isMissing).toBe(false);
+	});
+
+	it("should take a body's skin and the Decor following it away with the body, and keep them when a batch puts it back", () => {
+		const decor = (id: string, follows: { kind: 'piece' | 'marble'; id: string } | { kind: 'camera' }) => ({ id, name: id, source: 'decor:star', follows, position: { x: 0.01, y: 0 }, scale: 1, rotation: 0 });
+		const project = apply(createProject(), [
+			{ type: 'addMarble', marble: createMarble(1, { x: 0, y: 0 }, 'm') },
+			{ type: 'addPiece', piece: piece('a') },
+			{ type: 'addPiece', piece: piece('b') },
+			{ type: 'addGroup', group: group('g', ['a', 'b']) },
+			{ type: 'setSkin', target: { kind: 'piece', id: 'a' }, skin: { assetId: 'platform:gold' } },
+			{ type: 'setSkin', target: { kind: 'group', id: 'g' }, skin: { assetId: 'platform:copper' } },
+			{ type: 'setSkin', target: { kind: 'marble', id: 'm' }, skin: { assetId: 'marble:glass' } },
+			{ type: 'updateFilm', film: { decor: [decor('on-a', { kind: 'piece', id: 'a' }), decor('on-m', { kind: 'marble', id: 'm' }), decor('snow', { kind: 'camera' })], decorGroups: [{ id: 'dg', name: 'Stars', decorIds: ['on-a'] }] } }
+		]);
+		const without = apply(project, [{ type: 'removePieces', pieceIds: ['a'] }]);
+		expect(without.film.skins.map((entry) => entry.target.id)).toEqual(['g', 'm']);
+		expect(without.film.decor.map((item) => item.id)).toEqual(['on-m', 'snow']);
+		expect(without.film.decorGroups).toEqual([]);
+		// Out and back in one batch, as a refit under the same ID: it keeps what it wore and carried
+		const back = apply(project, [{ type: 'removePieces', pieceIds: ['a'] }, { type: 'addPiece', piece: piece('a') }]);
+		expect(back.film.skins).toHaveLength(3);
+		expect(back.film.decor).toHaveLength(3);
+		const noMarble = apply(project, [{ type: 'removeMarble', marbleId: 'm' }]);
+		expect(noMarble.film.skins.map((entry) => entry.target.id)).toEqual(['a', 'g']);
+		expect(noMarble.film.decor.map((item) => item.id)).toEqual(['on-a', 'snow']);
+		// The Group gone, its pieces lose its skin and keep their own
+		expect(apply(project, [{ type: 'removeGroups', groupIds: ['g'] }]).film.skins.map((entry) => entry.target.id)).toEqual(['a', 'm']);
 	});
 
 	it('removes a marble', () => {
@@ -222,14 +253,14 @@ describe('update commands', () => {
 	it('should merge the named fields and delete one with null', () => {
 		const marbleId = 'marble-1';
 		const project = apply(createProject({ id: 'p', title: 'T' }), [
-			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, marbleId), skin: { variant: 'a' } } },
+			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, marbleId), level: -6 } },
 			{ type: 'addSong', song: { ...song('s'), tempo: { bpm: 120, beatsPerBar: 4 } } },
 			{ type: 'addPiece', piece: { ...piece('a'), labelColor: '#445566' } },
 			{ type: 'addGroup', group: { ...group('g', ['a']), marbleId } }
 		]);
 
 		const next = apply(project, [
-			{ type: 'updateMarble', marbleId, patch: { name: 'Bass', skin: null } },
+			{ type: 'updateMarble', marbleId, patch: { name: 'Bass', level: null } },
 			{ type: 'updateSong', songId: 's', patch: { name: 'Mine', tempo: null } },
 			{ type: 'updatePiece', pieceId: 'a', patch: { angle: 0.5, labelColor: null } },
 			{ type: 'updateGroup', groupId: 'g', patch: { name: 'Bridge', marbleId: null } }
@@ -237,7 +268,7 @@ describe('update commands', () => {
 
 		const marble = next.marbles.find((item) => item.id === marbleId);
 		expect(marble).toMatchObject({ name: 'Bass', radius: 0.012, sound: 9 });
-		expect(marble).not.toHaveProperty('skin');
+		expect(marble).not.toHaveProperty('level');
 		expect(next.songs[0]).toMatchObject({ name: 'Mine', path: 'audio/s.wav' });
 		expect(next.songs[0]).not.toHaveProperty('tempo');
 		expect(next.track.pieces[0]).toMatchObject({ name: 'a', angle: 0.5 });
@@ -346,7 +377,8 @@ describe('applyProjectCommands function', () => {
 			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, marbleId), hits: [{ id: 'a', time: 1, songId: 's' }, { id: 'b', time: 2 }] } },
 			{ type: 'addSong', song: { ...song('s'), kind: 'midi', backing: [{ id: 'c', time: 3 }] } },
 			{ type: 'addMarker', marker: { id: 'drop', name: 'Drop', time: 2, songId: 's' } },
-			{ type: 'addPiece', piece: { ...piece('p1'), skin: { assetId: 'platform:copper' } } },
+			{ type: 'addPiece', piece: piece('p1') },
+			{ type: 'setSkin', target: { kind: 'piece', id: 'p1' }, skin: { assetId: 'platform:copper' } },
 			{ type: 'addPiece', piece: piece('p2') },
 			{ type: 'addGroup', group: group('g', ['p1']) },
 			{ type: 'updateFilm', film: { camera: { auto: true, distance: 1, tilt: 1, sway: 1, shots: [{ id: 'shot-2', time: 2, distance: 1 }, { id: 'shot-1', time: 1, distance: 1 }] } } }
@@ -371,12 +403,13 @@ describe('applyProjectCommands function', () => {
 		removeHits: { type: 'removeHits', marbleId: 'marble-1', hitIds: ['a'] },
 		assignHits: { type: 'assignHits', hitIds: ['a', 'c'], marbleId: 'marble-1' },
 		addPiece: { type: 'addPiece', piece: { ...piece('p1'), angle: 1 } },
-		updatePiece: { type: 'updatePiece', pieceId: 'p1', patch: { angle: 1, skin: null } },
+		updatePiece: { type: 'updatePiece', pieceId: 'p1', patch: { angle: 1, name: null } },
 		removePieces: { type: 'removePieces', pieceIds: ['p1'] },
 		addGroup: { type: 'addGroup', group: group('g2', ['p2']) },
 		updateGroup: { type: 'updateGroup', groupId: 'g', patch: { name: 'Bridge' } },
 		removeGroups: { type: 'removeGroups', groupIds: ['g'] },
-		updateFilm: { type: 'updateFilm', film: { theme: { base: 'studio' }, titles: [], camera: { auto: false, distance: 2, tilt: 1, sway: 0, shots: [{ id: 'shot-4', time: 4, distance: 1 }, { id: 'shot-3', time: 3, distance: 1 }] } } }
+		updateFilm: { type: 'updateFilm', film: { theme: { base: 'studio' }, titles: [], camera: { auto: false, distance: 2, tilt: 1, sway: 0, shots: [{ id: 'shot-4', time: 4, distance: 1 }, { id: 'shot-3', time: 3, distance: 1 }] } } },
+		setSkin: { type: 'setSkin', target: { kind: 'group', id: 'g' }, skin: { assetId: 'platform:gold', fit: 'keep' } }
 	};
 
 	it.each(Object.values(commands))('should never mutate its input: $type', (command) => {

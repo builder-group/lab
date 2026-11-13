@@ -78,8 +78,7 @@ function decode(bytes: Uint8Array): number[] {
 describe('buildSceneDescription', () => {
 	it.each(['marble:glass', 'marble:metal', 'marble:magic'])("carries a marble's built-in skin %s, without an asset", (assetId) => {
 		const { project, result, marbleId } = fixture();
-		const marble = project.marbles.find((item) => item.id === marbleId);
-		if (marble != null) marble.skin = { assetId };
+		project.film.skins.push({ target: { kind: 'marble', id: marbleId }, skin: { assetId } });
 		const [described] = buildSceneDescription(project, result, { fps: 30 }).description.marbles;
 		expect(described?.skin?.assetId).toBe(assetId);
 		expect(described?.assetPath).toBeUndefined();
@@ -87,8 +86,7 @@ describe('buildSceneDescription', () => {
 
 	it("carries the asset of a marble's library skin", () => {
 		const { project, result, marbleId } = fixture();
-		const marble = project.marbles.find((item) => item.id === marbleId);
-		if (marble != null) marble.skin = { assetId: 'green-glass' };
+		project.film.skins.push({ target: { kind: 'marble', id: marbleId }, skin: { assetId: 'green-glass' } });
 		expect(buildSceneDescription(project, result, { fps: 30 }).description.marbles[0]?.assetPath).toBe('assets/green-glass/asset.blend');
 	});
 

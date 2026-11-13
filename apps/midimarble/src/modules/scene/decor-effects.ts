@@ -7,8 +7,9 @@ import { decorItem } from './decor-catalog';
 export const SNOWFALL_DEFAULTS: TSnowfall = { density: 0.5, size: 1, speed: 1, color: '#fff1d6' };
 
 /** A new layer's own settings */
-export function effectDefaults(source: string): Pick<TDecor, 'snowfall'> {
-	return decorItem(source)?.effect === 'snowfall' ? { snowfall: { ...SNOWFALL_DEFAULTS } } : {};
+/** What a new Decor of this source starts with: Particles follow the camera, filling the frame, with their settings */
+export function effectDefaults(source: string): Pick<TDecor, 'snowfall' | 'follows'> {
+	return decorItem(source)?.effect === 'snowfall' ? { follows: { kind: 'camera' }, snowfall: { ...SNOWFALL_DEFAULTS } } : {};
 }
 
 export function snowfallOf(decor: Pick<TDecor, 'snowfall'>): TSnowfall {

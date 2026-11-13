@@ -439,7 +439,9 @@
 		"lights": {
 			"added": []
 		},
+		"skins": [],
 		"decor": [],
+		"decorGroups": [],
 		"madeInBlender": [],
 		"titles": [],
 		"quality": "final",
@@ -449,7 +451,6 @@
 			"tilt": 0.54,
 			"sway": 1,
 			"shots": []
-		},
-		"decorGroups": []
+		}
 	}
 }

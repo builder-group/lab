@@ -40,7 +40,7 @@ function agent(commands: TAgentCommand[]): TProjectCommand[] {
 }
 
 /** An inspector tile's edit: what clicking Glass on a selected marble runs */
-const tile = (marbleId: string, skinId: string): TProjectCommand[] => builtInSkinCommands(project, { kind: 'pieces', skinnedIds: [marbleId] }, skinId);
+const tile = (marbleId: string, skinId: string): TProjectCommand[] => builtInSkinCommands(project, { kind: 'targets', targets: [{ kind: 'marble', id: marbleId }] }, skinId);
 
 const scenes: Record<string, TProjectCommand[]> = {
 	default: [],

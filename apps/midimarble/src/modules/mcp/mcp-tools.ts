@@ -96,14 +96,14 @@ const SGetState = z.strictObject({
 });
 
 /** Every section `get_state({ only })` answers with; `pieces`, `decorItems` and `titles` come only when named */
-const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'packThemes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
+const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'skins', 'packThemes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
 
 /** Names `only` takes for several sections at once */
 const STATE_GROUPS: Record<string, string[]> = {
 	problems: ['hits', 'isCurrent', 'problems', 'tips'],
 	build: ['building', 'lastBuild'],
 	songs: ['song'],
-	film: ['theme', 'wall', 'lights', 'camera', 'decor', 'titles', 'quality']
+	film: ['theme', 'skins', 'wall', 'lights', 'camera', 'decor', 'titles', 'quality']
 };
 
 /** What `preview_clip` takes: a stretch of the film in seconds and, if wanted, frames per second */

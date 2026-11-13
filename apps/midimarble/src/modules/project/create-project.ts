@@ -56,6 +56,7 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 			theme: { base: 'pegboard' },
 			wall: {},
 			lights: { added: [] },
+			skins: [],
 			decor: [],
 			decorGroups: [],
 			madeInBlender: [],

@@ -41,6 +41,10 @@ from .util import (
 )
 
 DECOR_ROLE = 'decor'
+# The constraint a decoration moving with a marble copies its location by
+FOLLOW_CONSTRAINT = 'MM moves with'
+# How far in front of the lens a decoration following the camera stands, as `CAMERA_DECOR_DISTANCE` in the app
+CAMERA_DECOR_DISTANCE = 0.5
 PART_ROLE = 'decor-part'
 # Gap between the back of an item and the wall plane so they never z-fight
 WALL_GAP = 0.0002
@@ -345,20 +349,34 @@ def create_decor(project_dir, entry, managed, asset_cache):
     return root, None
 
 
-def write_decor(obj, entry, fps, duration):
+def follows_of(entry):
+    """What a decoration moves with: `{'kind': 'piece' | 'marble', 'id'}`, `{'kind': 'camera'}`, or None on the wall"""
+    follows = entry.get('follows')
+    return follows if isinstance(follows, dict) and follows.get('kind') in ('piece', 'marble', 'camera') else None
+
+
+def decor_matrix(entry):
+    """Where a decoration stands, in the frame of what it moves with: the wall, its body's holder (from the body's
+    center, turned with a piece) or the camera (from the frame's center, `CAMERA_DECOR_DISTANCE` in front of the lens)"""
     position = entry.get('position') or {'x': 0.0, 'y': 0.0}
-    scale = finite(entry.get('scale', 1.0), 'scale')
+    x, y = finite(position['x'], 'x'), finite(position['y'], 'y')
+    scale = Matrix.Diagonal((finite(entry.get('scale', 1.0), 'scale'),) * 3 + (1.0,))
     rotation = finite(entry.get('rotation', 0.0), 'rotation')
+    follows = follows_of(entry)
+    if follows is not None and follows['kind'] == 'camera':
+        # The camera looks along its -Z with +Y up, so local +Z already points at the lens
+        return Matrix.Translation((x, y, -CAMERA_DECOR_DISTANCE)) @ Matrix.Rotation(rotation, 4, 'Z') @ scale
+    # Local +Z points at the camera (-Y), local +Y up the wall, as a title's; the wall angle turns it in the wall plane.
+    # On a body it stands at the body's own depth, in its middle
+    depth = 0.0 if follows is not None else -WALL_GAP
+    return Matrix.Translation((x, depth, y)) @ Matrix.Rotation(-rotation, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'X') @ scale
+
+
+def write_decor(obj, entry, fps, duration):
     is_effect = decor_effects.is_effect(obj)
-    # Local +Z points at the camera (-Y), local +Y up the wall, as a title's; the wall angle turns it in the wall plane
-    # An effect hangs from the camera (`decor_effects.attach`); it has no place on the wall
+    # An effect hangs from the camera (`decor_effects.attach`), fitted to its lens; it has no place of its own
     if not is_effect:
-        obj.matrix_basis = (
-            Matrix.Translation((finite(position['x'], 'x'), -WALL_GAP, finite(position['y'], 'y')))
-            @ Matrix.Rotation(-rotation, 4, 'Y')
-            @ Matrix.Rotation(math.pi / 2, 4, 'X')
-            @ Matrix.Diagonal((scale, scale, scale, 1.0))
-        )
+        obj.matrix_basis = decor_matrix(entry)
     label = str(entry.get('name') or '').strip()[:48]
     if label and obj.name != label and not obj.name.startswith(label + '.'):
         obj.name = label
@@ -376,6 +394,42 @@ def write_decor(obj, entry, fps, duration):
 def attach_effects(entries, managed, camera, scene, fps, duration, theme):
     """Snowfall: see `decor_effects`"""
     return decor_effects.attach(entries, managed, camera, scene, fps, duration, theme)
+
+
+def attach_followers(entries, managed, camera):
+    """Hangs each decoration on what it moves with, after the holders and the camera are written, like a child in the
+    Outliner: parented to a piece's holder, so it moves and turns with it, or to the camera; a marble's holder rolls, so
+    a decoration on a marble copies only its location. One on the wall again is let go. Returns how many follow."""
+    holders = {obj.get('mm_id'): obj for obj in managed.objects if obj.get('mm_owner') == OWNER and obj.get('mm_role') in ('piece', 'marble')}
+    objects = {obj['mm_id']: obj for obj in managed.objects if is_decor(obj)}
+    count = 0
+    for entry in entries or []:
+        obj = objects.get(entry.get('id'))
+        if obj is None or decor_effects.is_effect(obj) or link_state(obj) == 'unlinked':
+            continue
+        follows = follows_of(entry)
+        target = None
+        if follows is not None:
+            target = camera if follows['kind'] == 'camera' else holders.get(follows.get('id'))
+        constraint = obj.constraints.get(FOLLOW_CONSTRAINT)
+        if target is not None and follows['kind'] == 'marble':
+            if obj.parent is not None:
+                obj.parent = None
+            if constraint is None:
+                constraint = obj.constraints.new('COPY_LOCATION')
+                constraint.name = FOLLOW_CONSTRAINT
+            constraint.target = target
+            constraint.use_offset = True
+        else:
+            if constraint is not None:
+                obj.constraints.remove(constraint)
+            if obj.parent is not target:
+                basis = obj.matrix_basis.copy()
+                obj.parent = target
+                obj.matrix_parent_inverse.identity()
+                obj.matrix_basis = basis
+        count += target is not None
+    return count
 
 
 def remove_tree(obj):

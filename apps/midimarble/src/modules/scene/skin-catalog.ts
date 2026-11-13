@@ -1,5 +1,6 @@
 import type { TAssetProperty } from './asset-manifest';
-import type { TMarble, TPackOrigin, TPiece, TProject, TProjectCommand, TSkin, TThemeParts } from '@/modules/project';
+import type { TPackOrigin, TProject, TSkin, TThemeParts } from '@/modules/project';
+import type { TSkinned } from './body-skins';
 import { bundledPackOf, packOrigin, STARTER_ORIGIN } from './pack-data';
 import catalog from '../../../blender/mm_worker/skin_catalog.json';
 
@@ -71,9 +72,6 @@ export function skinElement(type: string): TSkinElement {
 	return (SKIN_ELEMENTS as string[]).includes(type) ? (type as TSkinElement) : 'platform';
 }
 
-/** What wears a skin: a piece, or a marble, which has no `type` */
-export type TSkinned = TPiece | TMarble;
-
 /** Everything in the project that wears a skin */
 export function skinnedOf(project: Pick<TProject, 'track' | 'marbles'>): TSkinned[] {
 	return [...project.track.pieces, ...project.marbles];
@@ -82,11 +80,6 @@ export function skinnedOf(project: Pick<TProject, 'track' | 'marbles'>): TSkinne
 /** The element of a piece or a marble */
 export function skinElementOf(piece: TSkinned): TSkinElement {
 	return 'type' in piece ? skinElement(piece.type) : 'marble';
-}
-
-/** The edit that gives a piece or a marble a skin; null takes its skin away */
-export function skinCommand(piece: TSkinned, skin: TSkin | null): TProjectCommand {
-	return 'type' in piece ? { type: 'updatePiece', pieceId: piece.id, patch: { skin } } : { type: 'updateMarble', marbleId: piece.id, patch: { skin } };
 }
 
 export function elementLabel(element: TSkinElement): string {

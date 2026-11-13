@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
 import { host } from '@/environment';
 import { addedPacks, library } from '@/modules/library';
-import { BUNDLED_PACKS, DEFAULT_ADDED_PACKS, type TLibraryItem, type TPack } from '@/modules/scene';
+import { BUNDLED_PACKS, DEFAULT_ADDED_PACKS, ownSkin, skinOf, type TLibraryItem, type TPack } from '@/modules/scene';
 import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject, type TTitle } from '@/modules/project';
 import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
@@ -419,6 +419,10 @@ describe('MCP tools', () => {
 		return cx.project?.marbles[0] as TMarble;
 	}
 
+	function marbleSkinOf(cx: StudioCx) {
+		return ownSkin(cx.project!.film, { kind: 'marble', id: marbleOf(cx).id });
+	}
+
 	function skinItem(id: string, pieceType: string): TLibraryItem {
 		return { id, scope: 'project', path: `/x/${id}`, blendPath: `/x/${id}/asset.blend`, previewUrl: null, manifest: { id, label: id, role: 'skin', pieceType }, manifestError: null } as unknown as TLibraryItem;
 	}
@@ -429,7 +433,7 @@ describe('MCP tools', () => {
 			const marble = marbleOf(cx);
 			const reply = await execute(cx, { type: 'applySkin', assetId: skin, ids: [marble.id] });
 			expect(reply.isError).toBe(false);
-			expect(marbleOf(cx).skin?.assetId).toBe(skin);
+			expect(marbleSkinOf(cx)?.assetId).toBe(skin);
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { marbles: { skin: string }[] };
 			expect(state.marbles[0]?.skin).toBe(skin);
 		});
@@ -440,12 +444,13 @@ describe('MCP tools', () => {
 			for (const assetId of ['marble:nosuchthing', 'platform:copper', 'rail:gold', 'gift-red']) {
 				const reply = await execute(cx, { type: 'applySkin', assetId, ids: [marble.id] });
 				expect(reply.isError, assetId).toBe(true);
-				expect(marbleOf(cx).skin).toBeUndefined();
+				expect(marbleSkinOf(cx)).toBeUndefined();
 			}
 			expect(textOf(await execute(cx, { type: 'applySkin', assetId: 'marble:nosuchthing', pieceType: 'marble' }))).toContain('marble:glass');
 			expect(textOf(await execute(cx, { type: 'applySkin', assetId: 'platform:copper', pieceType: 'marble' }))).toContain("can't dress a Marble");
 			expect((await execute(cx, { type: 'applySkin', assetId: 'marble:glass', ids: ['nobody'] })).isError).toBe(true);
-			expect((await execute(cx, { type: 'updateMarble', marbleId: marble.id, patch: { skin: { assetId: 'marble:nope' } } })).isError).toBe(true);
+			expect((await execute(cx, { type: 'setSkin', target: { kind: 'marble', id: marble.id }, skin: { assetId: 'marble:nope' } })).isError).toBe(true);
+			expect((await execute(cx, { type: 'setSkin', target: { kind: 'marble', id: 'nobody' }, skin: { assetId: 'marble:glass' } })).isError).toBe(true);
 		});
 
 		it('should take a marble skin from the library, and no other piece type', async () => {
@@ -454,7 +459,7 @@ describe('MCP tools', () => {
 			const marble = marbleOf(cx);
 			expect((await execute(cx, { type: 'applySkin', assetId: 'gift-red', ids: [marble.id] })).isError).toBe(true);
 			expect((await execute(cx, { type: 'applySkin', assetId: 'green-glass', ids: [marble.id] })).isError).toBe(false);
-			expect(marbleOf(cx).skin?.assetId).toBe('green-glass');
+			expect(marbleSkinOf(cx)?.assetId).toBe('green-glass');
 		});
 
 		it('should list every built-in skin and the library in list_commands', async () => {
@@ -508,20 +513,20 @@ describe('MCP tools', () => {
 			expect(cx.$confirmPrompt.get()).toBeNull();
 		});
 
-	it('should clear a skin\'s field on a marble and a piece, and a start\'s velocity', async () => {
+	it("should clear a start's velocity, and point a skin given on a body to the film's setSkin", async () => {
 			// Prepare
-			const { cx, marbleId, hitId } = studio();
-			const piece = { id: 'p', name: 'p', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 }, skin: { variant: 'a', assetId: 'platform:copper' } };
-			await execute(cx, { type: 'addPiece', piece }, { type: 'updateMarble', marbleId, patch: { skin: { variant: 'a' }, start: { velocity: { x: 0.1, y: 0 } } } });
+			const { cx, marbleId } = studio();
+			await execute(cx, { type: 'updateMarble', marbleId, patch: { start: { velocity: { x: 0.1, y: 0 } } } });
 
 			// Act
-			const reply = await execute(cx, { type: 'updateMarble', marbleId, patch: { skin: { variant: null }, start: { velocity: null } } }, { type: 'updatePiece', pieceId: 'p', patch: { skin: { variant: null } } });
+			const reply = await execute(cx, { type: 'updateMarble', marbleId, patch: { start: { velocity: null } } });
+			const onBody = await execute(cx, { type: 'updateMarble', marbleId, patch: { skin: { variant: 'a' } } } as never);
 
 			// Assert
 			expect(reply.isError).toBe(false);
-			expect(marbleOf(cx).skin ?? {}).not.toHaveProperty('variant');
 			expect(marbleOf(cx).start).not.toHaveProperty('velocity');
-			expect(cx.project?.track.pieces[0]?.skin).toEqual({ assetId: 'platform:copper' });
+			expect(onBody.isError).toBe(true);
+			expect(textOf(onBody)).toContain('setSkin');
 		});
 
 		it('should refuse null on a field that must have a value', async () => {
@@ -1277,13 +1282,20 @@ describe('MCP tools', () => {
 			expect(marbleOf(cx).build).toEqual({ lookAhead: 4, variety: 2 });
 		});
 
-		it("should dress a Group's pieces when applySkin names the Group", async () => {
+		it("should dress a Group with applySkin naming the Group: one entry its pieces wear, with Fit", async () => {
 			const { cx, marbleId, hitId } = studio();
 			const platform = { id: 'tied', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } } as TPiece;
 			await execute(cx, { type: 'addPiece', piece: platform }, { type: 'addGroup', group: { id: 'zigzag-1', name: 'Zigzag', pieceIds: ['tied'] } });
-			const reply = await execute(cx, { type: 'applySkin', assetId: 'platform:copper', ids: ['zigzag-1'] });
+			const reply = await execute(cx, { type: 'applySkin', assetId: 'platform:copper', ids: ['zigzag-1'], fit: 'keep' });
 			expect(reply.isError).toBe(false);
-			expect(cx.project?.track.pieces[0]?.skin?.assetId).toBe('platform:copper');
+			expect(cx.project?.film.skins).toEqual([{ target: { kind: 'group', id: 'zigzag-1' }, skin: { assetId: 'platform:copper', fit: 'keep' } }]);
+			expect(skinOf(cx.project!, cx.project!.track.pieces[0]!)?.assetId).toBe('platform:copper');
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', { only: ['layers', 'skins'] }))) as { layers: { groups: { skin?: string }[]; pieces: { skin?: string }[] }; skins: unknown[] };
+			expect(state.layers.groups[0]?.skin).toBe('platform:copper');
+			expect(state.layers.pieces[0]?.skin).toBe('platform:copper');
+			expect(state.skins).toHaveLength(1);
+			// A Group's skin is for its pieces' kind
+			expect((await execute(cx, { type: 'applySkin', assetId: 'rail:candy', ids: ['zigzag-1'] })).isError).toBe(true);
 		});
 
 		it('should say where a field goes and show its own shape, not the command\'s first example', async () => {
@@ -1293,8 +1305,8 @@ describe('MCP tools', () => {
 			expect(wall).toContain("film: { wall: { color: '#f6e3b8'");
 			expect(wall).not.toContain('undefined is not');
 			const skin = textOf(await execute(cx, { type: 'updateMarble', marbleId, patch: { skin: 'marble:glass' } }));
-			expect(skin).toContain('patch.skin');
-			expect(skin).toContain("patch: { skin: { assetId: 'marble:glass'");
+			expect(skin).toContain('unknown field skin');
+			expect(skin).toContain("{ type: 'setSkin', target: { kind: 'marble', id }, skin: { assetId: 'marble:glass'");
 			expect(skin).not.toContain("name: 'Melody'");
 			expect(textOf(await execute(cx, { type: 'updateMarble', marbleId, level: -6 }))).toContain('level goes inside patch');
 		});

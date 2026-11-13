@@ -89,6 +89,7 @@ export const menuLayout: readonly TMenuSection[] = [
 			// ⌫ stays with the web view, where it also edits text, so the item shows no key
 			{ command: 'edit.delete', hasNoKey: true },
 			{ command: 'edit.selectAll', title: 'Select All', text: 'selectAll' },
+			{ command: 'edit.selectSameSkin' },
 			{ command: 'edit.deselect' },
 			'separator',
 			{ command: 'edit.rename', showsKey: true },

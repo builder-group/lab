@@ -226,17 +226,18 @@
 		"lights": {
 			"added": []
 		},
+		"skins": [],
 		"decor": [],
+		"decorGroups": [],
 		"madeInBlender": [],
 		"titles": [],
 		"quality": "final",
 		"camera": {
 			"auto": true,
 			"distance": 0.32,
-			"sway": 1,
 			"tilt": 0.54,
+			"sway": 1,
 			"shots": []
-		},
-		"decorGroups": []
+		}
 	}
 }

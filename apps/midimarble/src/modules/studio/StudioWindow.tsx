@@ -48,7 +48,7 @@ export const StudioWindow: React.FC<{ cx: StudioCx }> = (props) => {
 							const item = cx.library.$projectItems.get().find((candidate) => candidate.id === asset.id && candidate.scope === asset.scope);
 							if (item == null) return;
 							cx.$selection.set([id]);
-							void cx.library.applySkin(item, { kind: 'pieces', skinnedIds: [id] });
+							void cx.library.applySkin(item, { kind: 'targets', targets: [{ kind: 'piece', id }] });
 						}}
 					/>
 				)

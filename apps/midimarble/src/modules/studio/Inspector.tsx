@@ -5,7 +5,7 @@ import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, Scru
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
-import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
+import { CameraInspector, FollowingDecor, FormatField, GroupSkin, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
 import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
@@ -52,8 +52,11 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 			const fromPart = selectedPartNotes(project, target.keys);
 			return fromPart != null ? <PartNoteInspector cx={cx} project={project} selected={fromPart} /> : <HitInspector cx={cx} project={project} hitKeys={target.keys} />;
 		}
-		case 'group':
+		case 'group': {
+			const group = project.track.groups.find((item) => item.id === target.id);
+			if (isFilm && group != null) return <GroupSkin cx={cx} project={project} group={group} />;
 			return <GroupInspector cx={cx} project={project} groupId={target.id} />;
+		}
 		case 'patternRange':
 			return <PatternRangeInspector cx={cx} project={project} target={target} />;
 		case 'title': {
@@ -73,6 +76,7 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 				<>
 					<MarbleInspector cx={cx} project={project} marble={marble} isFilm={isFilm} />
 					{isFilm ? <MarbleSkin cx={cx} project={project} marble={marble} /> : null}
+					{isFilm ? <FollowingDecor cx={cx} project={project} body={{ kind: 'marble', id: marble.id }} /> : null}
 				</>
 			);
 		}

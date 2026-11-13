@@ -6,7 +6,7 @@ import { fitPattern } from './fit-pattern';
 import { measurePattern } from './measures';
 import { dropForBounce } from './registry';
 import { flattenCommands, patternOfPiece, runGroupChange } from './run-group';
-import { startRailId } from '@/modules/scene';
+import { ownSkin, skinOf, startRailId } from '@/modules/scene';
 
 // Real fits of a few hits, which an otherwise busy machine runs several times slower
 vi.setConfig({ testTimeout: 30_000 });
@@ -165,22 +165,26 @@ describe('runGroupChange function', () => {
 		const made = apply(project, runGroupChange(project, change, { sim }).commands);
 		const group = made.track.groups?.[0];
 		const [bar] = made.track.pieces.filter((piece) => group?.pieceIds.includes(piece.id));
-		const dressed = apply(made, [{ type: 'addPiece', piece: { ...bar!, skin: { assetId: 'platform:gift' } } }]);
+		const dressed = apply(made, [{ type: 'setSkin', target: { kind: 'piece', id: bar!.id }, skin: { assetId: 'platform:gift' } }]);
 		const again = apply(dressed, runGroupChange(dressed, { ...change, groupId: group!.id, width: 0.16 }, { sim }).commands);
 
-		expect(again.track.pieces.find((piece) => piece.id === bar!.id)?.skin?.assetId).toBe('platform:gift');
+		expect(ownSkin(again.film, { kind: 'piece', id: bar!.id })?.assetId).toBe('platform:gift');
 		expect(again.track.groups?.filter(isPatternGroup)[0]?.pattern.width).toBe(0.16);
 	});
 
-	// An agent's refit took in new notes and the platforms had to be dressed again
-	it('should keep every skin when a refit takes in a new note, and dress the new platform as most of them are', () => {
+	// An agent's refit took in new notes: the Pattern's skin is its Group's, so the new platform wears it with no remapping
+	it("should dress a refit's new platform in the Group's skin and keep a piece's own", () => {
 		const project = smallProject([1, 1.4, 1.8, 2.2, 2.6]);
 		const made = apply(project, runGroupChange(project, change, { sim }).commands);
-		const bars = made.track.pieces.filter((piece) => made.track.groups[0]?.pieceIds.includes(piece.id));
-		const dressed = apply(made, bars.map((piece, index) => ({ type: 'addPiece' as const, piece: { ...piece, skin: { assetId: index === 0 ? 'platform:copper' : 'platform:gift' } } })));
+		const group = made.track.groups[0];
+		const [first] = made.track.pieces.filter((piece) => group?.pieceIds.includes(piece.id));
+		const dressed = apply(made, [
+			{ type: 'setSkin', target: { kind: 'group', id: group!.id }, skin: { assetId: 'platform:gift' } },
+			{ type: 'setSkin', target: { kind: 'piece', id: first!.id }, skin: { assetId: 'platform:copper' } }
+		]);
 
-		const again = apply(dressed, runGroupChange(dressed, { ...change, to: 2.6 }, { sim }).commands);
-		const skins = again.track.pieces.filter((piece) => piece.type === 'platform').map((piece) => [piece.place.kind === 'plays' ? piece.place.hitId : '', piece.skin?.assetId]);
+		const again = apply(dressed, runGroupChange(dressed, { ...change, groupId: group!.id, to: 2.6 }, { sim }).commands);
+		const skins = again.track.pieces.filter((piece) => piece.type === 'platform').map((piece) => [piece.place.kind === 'plays' ? piece.place.hitId : '', skinOf(again, piece)?.assetId]);
 
 		expect(skins).toEqual([['h1', 'platform:copper'], ['h2', 'platform:gift'], ['h3', 'platform:gift'], ['h4', 'platform:gift'], ['h5', 'platform:gift']]);
 	});

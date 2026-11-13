@@ -141,8 +141,10 @@ describe('Theme parts', () => {
 
 	it('should keep the current look as a theme: the look most of a type wear becomes its part', () => {
 		const base = createProject();
-		const platform = (id: string, assetId?: string): TPiece => ({ id, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } }, ...(assetId != null ? { skin: { assetId } } : {}) });
-		const project = { ...base, film: { ...base.film, theme: { base: 'studio' } }, track: { ...base.track, pieces: [...base.track.pieces, platform('a', 'platform:copper'), platform('b', 'platform:copper'), platform('c', 'platform:key'), platform('d', 'library-skin')] } };
+		const platform = (id: string): TPiece => ({ id, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } });
+		const worn = { a: 'platform:copper', b: 'platform:copper', c: 'platform:key', d: 'library-skin' };
+		const skins = Object.entries(worn).map(([id, assetId]) => ({ target: { kind: 'piece' as const, id }, skin: { assetId } }));
+		const project = { ...base, film: { ...base.film, theme: { base: 'studio' }, skins }, track: { ...base.track, pieces: [...base.track.pieces, ...Object.keys(worn).map(platform)] } };
 		const theme = currentLookTheme(project, 'Mine');
 		expect(theme).toMatchObject({ name: 'Mine', base: 'studio', parts: { platform: { skin: 'platform:copper' } } });
 		expect(theme.id).not.toBe('studio');

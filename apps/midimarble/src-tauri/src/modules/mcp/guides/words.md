@@ -35,8 +35,10 @@ Use these with the person. One word per thing.
 | Gravity | Marble Speed | How fast all marbles fall; the command stays `marble.speed` |
 | Format | Frame, aspect | The shape of the film |
 | Tilt | Pitch | The camera's downward angle, `camera.tilt`, in radians |
-| Skin | material, asset | How one piece looks |
+| Skin | material, asset, prefab | How one piece or marble looks, the film's (`film.skins`): its own, else its Group's, else the theme's |
+| Fit | | How a library skin takes a platform's size: **Stretch** or **Keep Proportions** (`fit: 'keep'`) |
 | Decor | prop | Things on the wall; no hitbox |
+| Moves With | Follows, parented, attached | Decor that moves with a piece, a marble or the camera (`follows`), under it in Layers |
 | Pack | bundle, plugin, Installed | A set of themes, skins and decor, added per Mac for every project, in the Packs… sheet |
 | Layer | object | A row in Layers |
 | Shot | keyframe | A camera move at a time |

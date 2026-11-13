@@ -124,6 +124,7 @@ export function createBareRunProject(options: {
 			theme: { base: 'pegboard' },
 			wall: {},
 			lights: { added: [] },
+			skins: [],
 			decor: [],
 			decorGroups: [],
 			madeInBlender: [],

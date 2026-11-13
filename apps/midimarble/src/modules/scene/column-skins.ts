@@ -1,4 +1,5 @@
 import { isPatternGroup, type TPiece, type TProject, type TSkin } from '@/modules/project';
+import { ownSkin, skinOf } from './body-skins';
 import { resolveElementLook } from './project-themes';
 import { catalogSkin } from './skin-catalog';
 
@@ -14,8 +15,8 @@ import { catalogSkin } from './skin-catalog';
  * piece's own (`flattenCommands`), like Blender's Apply. It comes from the Pattern, so the theme row doesn't count it as a
  * change and its Reset leaves it. A platform in a Group whose skin is only the theme's partner skin
  */
-export function isColumnLook(project: Pick<TProject, 'track' | 'film'>, piece: Pick<TPiece, 'id' | 'type' | 'skin'>): boolean {
-	const skin = piece.skin;
+export function isColumnLook(project: Pick<TProject, 'track' | 'film'>, piece: Pick<TPiece, 'id' | 'type'>): boolean {
+	const skin = ownSkin(project.film, { kind: 'piece', id: piece.id });
 	if (piece.type !== 'platform' || skin?.assetId == null || Object.entries(skin).some(([name, value]) => name !== 'assetId' && value != null)) return false;
 	const partner = catalogSkin(resolveElementLook(project.film, 'platform', undefined).skin)?.partner;
 	return partner != null && skin.assetId === partner && project.track.groups.some((group) => !isPatternGroup(group) && group.pieceIds.includes(piece.id));
@@ -36,11 +37,11 @@ export function columnSkins(project: Pick<TProject, 'track' | 'film'>): Map<stri
 		const [first, second] = columns;
 		const lead = first[0];
 		if (lead == null || !second.length) continue;
-		const firstSkin = resolveElementLook(project.film, 'platform', lead.skin).skin;
+		const firstSkin = resolveElementLook(project.film, 'platform', skinOf(project, lead)).skin;
 		const partner = catalogSkin(firstSkin)?.partner;
 		if (partner == null) continue;
 		for (const piece of second) {
-			if (resolveElementLook(project.film, 'platform', piece.skin).skin === firstSkin) skins.set(piece.id, { assetId: partner });
+			if (resolveElementLook(project.film, 'platform', skinOf(project, piece)).skin === firstSkin) skins.set(piece.id, { assetId: partner });
 		}
 	}
 	return skins;

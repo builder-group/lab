@@ -149,14 +149,23 @@ const skinPropertyShape = {
 	variant: z.string().optional()
 };
 
-const SSkin = z.strictObject({
+export const SSkin = z.strictObject({
 	// A built-in skin such as `platform:copper`, or a library item's ID. Absent shows the theme's skin with the overrides
 	// below
 	assetId: z.string().optional(),
 	...skinPropertyShape,
 	// Values of the extra properties a library skin's manifest declares, by their names
-	properties: z.record(z.string(), z.union([z.number(), z.string()])).optional()
+	properties: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+	// How a library skin takes the body's size: `stretch` fills it on every axis (absent), `keep` scales it evenly to the
+	// body's smallest fitted size, centered on the contact face. A body's size is never a change of its skin.
+	fit: z.enum(['stretch', 'keep']).optional()
 });
+
+/** What wears a skin: a piece, a marble, or a Group (a Pattern's or a plain one), whose pieces wear it unless they have their own */
+export const SSkinTarget = z.strictObject({ kind: z.enum(['piece', 'marble', 'group']), id: SId });
+
+/** One body's or Group's skin in the film, keyed by what wears it; a body without one wears its Group's, else its theme's */
+const SFilmSkin = z.strictObject({ target: SSkinTarget, skin: SSkin });
 
 /** What a theme dresses one element type with: a skin and property defaults; absent fields keep the base's */
 const SThemePart = z.strictObject({ skin: z.string().optional(), ...skinPropertyShape });
@@ -236,7 +245,6 @@ const SMarbleBuild = z.strictObject({
 export const SMarble = z.strictObject({
 	id: SId,
 	name: z.string(),
-	// Organizes Layers and colors its pieces in Track; in the film only the skin None wears it
 	// Its one color: the icon, the timeline row, its run, and in the film what Color: Marble shows on it and on the pieces it plays
 	labelColor: z.string(),
 	// General MIDI program used for MIDI playback and the rendered soundtrack
@@ -248,7 +256,6 @@ export const SMarble = z.strictObject({
 	// The line its run stays near; absent is straight down from where it starts. Only the builder reads it, never a run.
 	guide: SGuideLine.optional(),
 	build: SMarbleBuild.optional(),
-	skin: SSkin.optional(),
 	hits: z.array(SHit),
 	handOvers: z.array(SHandOver).optional(),
 	// The hit from which this marble flies free and the pieces wait where its hand-overs have them
@@ -271,8 +278,7 @@ export const SPiece = z.strictObject({
 	angle: z.number(),
 	// Exactly one of free, plays, follows
 	place: SPlace,
-	path: SPath.optional(),
-	skin: SSkin.optional()
+	path: SPath.optional()
 });
 
 const SShot = z.strictObject({
@@ -372,6 +378,9 @@ export const SPackTheme = z.strictObject({
 	lights: SLights.optional()
 });
 
+/** How far in front of the lens a Decor following the camera stands, in meters */
+export const CAMERA_DECOR_DISTANCE = 0.5;
+
 /** Where a Text Decor's `source` points: it has no file, its `text` is what it shows */
 export const TEXT_DECOR_SOURCE = 'text';
 
@@ -380,17 +389,26 @@ export const TEXT_DECOR_SOURCE = 'text';
  * it can't change a hit. `source` is a built-in item (`decor:bauble-red`), a package asset (`assets/<id>/asset.blend`)
  * or `text`, a Text on the wall with its letters in `text`.
  */
+/**
+ * What a Decor moves with, like a child in Blender's Outliner: a piece (it turns with it), a marble (it moves with it and
+ * doesn't roll), or the camera (it stays in the frame). One level: Decor never follows Decor.
+ */
+const SDecorFollows = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('piece'), id: SId }), z.strictObject({ kind: z.literal('marble'), id: SId }), z.strictObject({ kind: z.literal('camera') })]);
+
 const SDecor = z.strictObject({
 	id: SId,
 	name: z.string(),
 	// Organizes Layers; the film never reads it
 	labelColor: SHexColor.optional(),
 	source: z.string().min(1),
-	// Wall point in meters the item is centered on
+	// What it moves with; absent stays where it is on the wall
+	follows: SDecorFollows.optional(),
+	// Where it is centered, in meters: a wall point; following a body, from the body's center in the body's frame; following
+	// the camera, from the frame's center on a plane `CAMERA_DECOR_DISTANCE` in front of the lens
 	position: SVec2,
-	// A share of the item's own size
+	// A share of the item's own size; following a body it keeps it, never fitted
 	scale: z.number().positive(),
-	// Radians, counter-clockwise as seen from the front
+	// Radians, counter-clockwise as seen from the front; following a piece, on top of the piece's angle
 	rotation: z.number(),
 	// A Snowfall's settings: how many flakes (0..1), their size and fall speed as shares of the usual, and their color
 	snowfall: z.strictObject({ density: z.number().min(0).max(1), size: z.number().positive(), speed: z.number().nonnegative(), color: SHexColor }).optional(),
@@ -456,6 +474,8 @@ export const SFilm = z.strictObject({
 	}),
 	// The Key Light's values on top of the base theme, and the added lights
 	lights: SLights,
+	// What bodies and Groups wear over the theme, at most one entry per target; nothing here changes a run
+	skins: z.array(SFilmSkin).refine((skins) => new Set(skins.map((entry) => `${entry.target.kind}:${entry.target.id}`)).size === skins.length, 'A body or Group has one skin entry.'),
 	// The Decor layers, and the Groups and Patterns that hold some of them
 	decor: z.array(SDecor),
 	decorGroups: z.array(SDecorGroup),
@@ -555,6 +575,10 @@ export type TFilmTheme = z.infer<typeof SFilmTheme>;
 export type TPackTheme = z.infer<typeof SPackTheme>;
 export type TPackOrigin = z.infer<typeof SPackOrigin>;
 export type TSkin = z.infer<typeof SSkin>;
+export type TSkinFit = NonNullable<TSkin['fit']>;
+export type TSkinTarget = z.infer<typeof SSkinTarget>;
+export type TFilmSkin = z.infer<typeof SFilmSkin>;
+export type TDecorFollows = z.infer<typeof SDecorFollows>;
 export type TThemePart = z.infer<typeof SThemePart>;
 export type TThemeParts = z.infer<typeof SThemeParts>;
 export type TWallKind = z.infer<typeof SWallKind>;
