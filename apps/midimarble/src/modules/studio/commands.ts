@@ -9,7 +9,7 @@ import type { TrackCx } from '@/modules/track';
 import { addMarkerCommands, parseMarkerKey, toMarkerKey, BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
 import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands, sameSkinBodies, type TSkinned } from '@/modules/scene';
-import { addDecorArray, canMakeDecorArray, flattenDecorPattern, groupSelectedDecor, makeDecorArray, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
+import { addDecorArray, blenderTarget, canMakeDecorArray, copySelectedSkin, openSelectionInBlender, wornSkin, flattenDecorPattern, groupSelectedDecor, makeDecorArray, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from './suggested-hits';
@@ -102,6 +102,15 @@ function hasBlender(cx: StudioCx): boolean {
 function canRunBlender(cx: StudioCx): boolean {
 	const status = cx.film.$status.get();
 	return cx.project != null && status !== 'unavailable' && status !== 'missing';
+}
+
+/** Make a Copy works on bodies that wear one Pack skin; the project's own skin is already its own */
+export function canCopySkin(cx: StudioCx): boolean {
+	const project = cx.project;
+	const target = project != null ? blenderTarget(project, cx.$selection.get()) : null;
+	if (project == null || target?.kind !== 'skin') return false;
+	const source = wornSkin(project, cx.library.$projectItems.get(), target.bodies);
+	return source != null && source.kind !== 'project';
 }
 
 /** Selected pieces that Blender reports as unlinked */
@@ -687,7 +696,8 @@ export const commands: readonly TCommand[] = [
 			cx.library.$isThemesOpen.set(true);
 		}
 	},
-	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene', isEnabled: canRunBlender, run: (cx) => void cx.film.openInBlender() },
+	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene skin decor selection', isEnabled: canRunBlender, run: (cx) => openSelectionInBlender(cx) },
+	{ id: 'film.makeSkinCopy', title: 'Make a Copy of Skin', section: 'Film', keywords: 'duplicate edit own pack skin blender', isEnabled: (cx) => canRunBlender(cx) && canCopySkin(cx), run: (cx) => copySelectedSkin(cx) },
 	{ id: 'film.restartBlender', title: 'Restart Blender', section: 'Film', keywords: 'blender reconnect stuck error', isEnabled: canRunBlender, run: (cx) => void cx.film.restart() },
 	{ id: 'film.renderPreview', title: 'Refresh Preview', section: 'Film', keywords: 'render update eevee playhead', isEnabled: hasBlender, run: (cx) => cx.film.requestPreview(0) },
 	{
@@ -941,6 +951,7 @@ export type TCommandId =
 	| 'song.giveMarble'
 	| 'file.export'
 	| 'film.editInBlender'
+	| 'film.makeSkinCopy'
 	| 'film.restartBlender'
 	| 'film.renderPreview'
 	| 'film.addText'

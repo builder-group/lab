@@ -4,7 +4,7 @@ from pathlib import Path
 
 import bpy
 
-from . import decor, live_preview, preview, render, scene
+from . import decor, live_preview, preview, render, scene, skin_copy
 from .util import WorkerError
 
 PROTOCOL_VERSION = 1
@@ -19,6 +19,8 @@ class Worker:
         self.jobs = {}
         # Background preview frames job (`live_preview`), at most one
         self.preview = None
+        # Blender windows `open_file` opened on a package file
+        self.opened = []
 
     def handle(self, op, args, progress=lambda fraction, phase: None):
         if not isinstance(args, dict):
@@ -48,7 +50,13 @@ class Worker:
         if op == 'inspect':
             return scene.inspect()
         if op == 'select_objects':
-            return decor.select_objects(args.get('names') or [])
+            return decor.select_objects(args.get('names') or [], args.get('ids') or [])
+        if op == 'copy_skin':
+            return skin_copy.copy_skin(self.project_dir, args)
+        if op == 'open_file':
+            return skin_copy.open_file(self, self.project_dir, args)
+        if op == 'run_agent_script':
+            return scene.run_agent_script(self.project_dir, args)
         if op == 'save':
             return self.save()
         if op == 'shutdown':

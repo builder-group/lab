@@ -8,7 +8,7 @@ import { sameSkinBodies, selectedDecorIds, updateDecorCommands } from '@/modules
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
 import { addEntry } from './add-layers';
 import { DECOR_ARRAY_ITEM } from './add-menu';
-import { commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
+import { canCopySkin, commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
 import { suggestedHitChoices } from './suggested-hits';
 import type { StudioCx } from './StudioCx';
 
@@ -85,7 +85,7 @@ function selectionLabelItem(cx: StudioCx): TMenuEntry | null {
 /** Right-click on a piece, on the canvas or in the sidebar. `pieceId` is the one under the pointer, which Flatten leaves selected. */
 export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	// Film shows what works there: Track's edits ask for the wall
-	if (cx.$workspace.get() !== 'track') return tidyMenu([commandItem(cx, 'edit.selectSameSkin'), 'separator', canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null, 'separator', commandItem(cx, 'edit.rename'), selectionLabelItem(cx)]);
+	if (cx.$workspace.get() !== 'track') return tidyMenu([commandItem(cx, 'edit.selectSameSkin'), ...blenderItems(cx), 'separator', canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null, 'separator', commandItem(cx, 'edit.rename'), selectionLabelItem(cx)]);
 	const selection = cx.$selection.get();
 	const selected = cx.project?.track.pieces.filter((piece) => selection.includes(piece.id)) ?? [];
 	const isOnlyPiece = selected.length === 1 && !(cx.project?.marbles ?? []).some((layer) => selection.includes(layer.id));
@@ -114,6 +114,11 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	]);
 }
 
+/** Open in Blender for the selection, and Make a Copy where it wears a Pack's skin, as Final Cut offers "Open a copy in Motion" */
+function blenderItems(cx: StudioCx): TMenuEntry[] {
+	return [commandItem(cx, 'film.editInBlender'), ...(canCopySkin(cx) ? [commandItem(cx, 'film.makeSkinCopy')] : [])];
+}
+
 /** The piece's link: Play a Note… and Move with a Marble…, or Detach. Linking is Track's work */
 function pieceLinkItems(cx: StudioCx): TMenuEntry[] {
 	const follow = followItems(cx);
@@ -140,6 +145,8 @@ export function decorMenu(cx: StudioCx, overlaps: boolean): TMenuEntry[] {
 		'separator',
 		commandItem(cx, 'edit.group'),
 		commandItem(cx, 'decor.makeArray'),
+		'separator',
+		commandItem(cx, 'film.editInBlender'),
 		'separator',
 		commandItem(cx, 'edit.delete')
 	]);
@@ -220,6 +227,7 @@ export function marbleMenu(cx: StudioCx, marble: TMarble, time?: number): TMenuE
 		time != null ? { label: `Add Note at ${formatTime(time)}`, onSelect: () => addHit(cx, marble, time) } : null,
 		{ label: 'Select All Notes', disabled: !marble.hits.length, onSelect: () => cx.$selection.set(marble.hits.map((hit) => toHitKey(marble.id, hit.id))) },
 		cx.$workspace.get() === 'film' ? { label: 'Select Same Skin', onSelect: () => cx.$selection.set(sameSkinBodies(project, marble).map((item) => item.id)) } : null,
+		...(cx.$workspace.get() === 'film' ? blenderItems(cx) : []),
 		...suggestedHitChoices(cx, marble),
 		marble.hits.some((hit) => hit.songId != null) ? { label: tieLabel(null), onSelect: () => cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: tiedToSong(marble.hits, null) }], { label: tieLabel(null) }) } : null,
 		'separator',

@@ -39,9 +39,9 @@ export const library = {
 
 	/**
 	 * Adds an asset from outside the project, checking its manifest. `path` is a folder with
-	 * `asset.blend` or a `.blend` file; `manifestJson` is the manifest as an agent wrote it.
+	 * `asset.blend` or a `.blend` file; `manifestJson` is the manifest as an agent wrote it, or Make a Copy's (`copy`).
 	 */
-	async addAsset(packagePath: string, path: string, manifestJson: string, pack?: TPackOrigin): Promise<TResult<TLibraryItem, Error>> {
+	async addAsset(packagePath: string, path: string, manifestJson: string, pack?: TPackOrigin, origin: 'agent' | 'copy' = 'agent'): Promise<TResult<TLibraryItem, Error>> {
 		if (!isTauri()) return Err(unavailable());
 		const [isManifestOk, manifestErr, manifest] = parseCandidateManifest(manifestJson);
 		if (!isManifestOk) return Err(new Error(`This item's manifest can't be read: ${manifestErr.message}`));
@@ -51,7 +51,7 @@ export const library = {
 			manifest.id,
 			items.map((item) => item.id)
 		);
-		const stored: TAssetManifest = { ...manifest, id: itemId, origin: 'agent', ...(pack != null ? { pack } : {}) };
+		const stored: TAssetManifest = { ...manifest, id: itemId, origin, ...(pack != null ? { pack } : {}) };
 		const result = await specta.commands.libraryAddAsset(packagePath, path, itemId, serializeAssetManifest(stored));
 		if (result.status === 'error') return Err(new Error(result.error));
 		return Ok(toLibraryItem(result.data));

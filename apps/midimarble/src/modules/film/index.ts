@@ -12,6 +12,7 @@ export * from './ThemesSheet';
 export * from './SceneLayerInspector';
 export * from './SkinProperties';
 export * from './ThemePanel';
+export * from './blender-round-trip';
 export * from './blender-state';
 export * from './clip-sheet';
 export * from './decor-actions';

@@ -42,6 +42,7 @@ const SPLIT_PARTS = 'song.splitParts';
 const EXPORT_FILM = 'file.export';
 const EXPORT_STATUS = 'export.status';
 const BUILD_STATUS = 'build.status';
+const RUN_SCRIPT = 'blender.runScript';
 /** How long a build call waits for its build: under the 5 minutes after which the MCP host gives up on a call */
 const BUILD_WAIT_MS = 240_000;
 const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or file.new or file.open.';
@@ -95,7 +96,7 @@ const SGetState = z.strictObject({
 });
 
 /** Every section `get_state({ only })` answers with; `pieces` and `decorItems` come only when named */
-const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'camera', 'wall', 'lights', 'theme', 'skins', 'image', 'themes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
+const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'camera', 'wall', 'lights', 'theme', 'skins', 'image', 'themes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references', 'agentScript'];
 
 /** Names `only` takes for several sections at once */
 const STATE_GROUPS: Record<string, string[]> = {
@@ -128,6 +129,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (range.marbleId != null && !project.marbles.some((marble) => marble.id === range.marbleId)) return fail(cx, `There is no marble ${range.marbleId}. Marbles: ${project.marbles.map((marble) => `${marble.name} (${marble.id})`).join(', ')}.`);
 		const references = cx.$references.get();
 		const result = cx.simulation.$result.get();
+		const agentScript = cx.film.$agentScript.get();
 		const state = projectState(project, result, {
 				path: cx.$path.get(),
 				workspace: cx.$workspace.get(),
@@ -142,6 +144,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				packs: packsOnThisMac.get().map((pack) => pack.name),
 				references: { images: references.images.length, text: references.text }
 			}, range);
+		// The last run of agent/scene.py, from the sync that ran it
+		if (agentScript != null) state['agentScript'] = agentScript;
 		if (only == null) return text(cx, state);
 		const unknown = only.filter((name) => !STATE_SECTIONS.includes(name) && STATE_GROUPS[name] == null);
 		if (unknown.length > 0) return fail(cx, `get_state has no ${unknown.join(', ')}. only takes ${[...Object.keys(STATE_GROUPS), ...STATE_SECTIONS.filter((name) => STATE_GROUPS[name] == null)].join(', ')}.`);
@@ -187,6 +191,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
 					agentCommand(REMOVE_PACK, 'Remove an imported Pack from this Mac: args.name. Projects keep what they use from it', withoutPack),
 					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
+					agentCommand(RUN_SCRIPT, "Syncs the film and runs agent/scene.py in Blender now: ok and objects, or the error with file, line and traceback, what it changed of MidiMarble's (put back) or the expressions that need Python; a failed run keeps the last good result. get_state's agentScript holds the last run, after every sync", withoutProject ?? withoutPackage),
 					agentCommand(SET_REFERENCES, "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references", withoutProject ?? withoutPackage)
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
@@ -206,6 +211,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === EXPORT_FILM) return runExport(cx, commandArgs);
 		if (id === BUILD_STATUS) return cx.project == null ? noProject(cx) : text(cx, buildStatus(cx));
 		if (id === EXPORT_STATUS) return cx.project == null ? noProject(cx) : text(cx, exportStatus(cx));
+		if (id === RUN_SCRIPT) return runAgentScript(cx);
 		const busy = WHILE_BUSY.has(id) ? null : await waitUntilFree(cx);
 		if (busy != null) return fail(cx, busy);
 		// An agent stops its own build; one a person started is theirs, as Stop on the pill leaves it
@@ -1064,6 +1070,16 @@ async function settled(cx: StudioCx): Promise<void> {
 }
 
 /** Creates the package's agent folder on first agent use, or says why there is none */
+/** `blender.runScript`: the film synced with agent/scene.py run, and how the run went */
+async function runAgentScript(cx: StudioCx): Promise<TToolReply> {
+	if (cx.project == null) return noProject(cx);
+	if (cx.$path.get() == null) return fail(cx, 'The project has no package yet, so no agent folder. Run file.save with args.path.');
+	const report = await cx.film.runAgentScript();
+	if (report == null) return fail(cx, cx.film.$error.get() ?? "Blender isn't ready. Wait for the film to update, then try again.");
+	if (!report.ran) return fail(cx, 'There is no agent/scene.py in the agent folder. Write it there, then run blender.runScript again.');
+	return text(cx, { agentScript: report });
+}
+
 async function agentFolder(cx: StudioCx): Promise<{ agentFolder: string | null; agentFolderNote?: string }> {
 	const path = cx.$path.get();
 	const project = cx.project;

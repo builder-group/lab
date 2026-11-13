@@ -20,7 +20,7 @@ One word per concept, used everywhere: in labels, menus, tooltips, errors and do
 
 No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for where a Text on the screen sits. **From Studio** with its reset, the Skin row's **Gold Plate · From Studio** (a skin of its own reads its name, with the same reset), and the picker's **Theme: Gold Plate**, read the same on every layer, the Wall's and a marble's alike.
 
-Every skin tile, Decor item and theme sits under a quiet heading that says where it comes from, as Figma heads a picker by library: **Starter** first, then the other Packs by name (**Christmas Pack**, **Neon Pack**, **Studio Pack**, an imported one), then an imported Pack this Mac doesn't have that the project uses (**Autumn Pack · Not on This Mac**, with **Import…**), then **Made by Agent** and **Imported**. The tile itself says it only for what the heading doesn't, such as "Can't be read". Everything comes from a Pack; nothing is called built-in.
+Every skin tile, Decor item and theme sits under a quiet heading that says where it comes from, as Figma heads a picker by library: **Starter** first, then the other Packs by name (**Christmas Pack**, **Neon Pack**, **Studio Pack**, an imported one), then an imported Pack this Mac doesn't have that the project uses (**Autumn Pack · Not on This Mac**, with **Import…**), then **This Project** (copies made with Make a Copy), **Made by Agent** and **Imported**. The tile itself says it only for what the heading doesn't, such as "Can't be read". Everything comes from a Pack; nothing is called built-in.
 
 ### Music and notes
 
@@ -158,6 +158,8 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | How long a film is | minutes and seconds ("0:35"), never frames except in render progress; **Fit to Song** | frames, Length row | Logic's end marker |
 | Where an exported film goes | **In the Project**, or the folder chosen with Choose… | Renders folder | Show in Finder finds it |
 | Blender | **Blender**: the title bar button; states **Ready**, **Starting**, **Rendering Preview**, **Not Installed**, **Error** in its tooltip; menu Open in Blender, Restart Blender, Show Blender Log, Install Blender… | worker, bridge, mailbox, Edit in Blender | |
+| A Pack skin of the project's own | **Make a Copy** (the Skin row's ⋯, a body's right-click, ⌘K **Make a Copy of Skin**): "Gold Plate Copy" under **This Project**. Notice: "Made Gold Plate Copy, this project's own skin. Starter updates no longer reach it." Open in Blender on a Pack skin asks "Make a copy of Gold Plate to open in Blender?" with **Make a Copy** | Detach, Unpack, Make Local, Duplicate Skin, Edit Contents | Final Cut's "Open a copy in Motion", Finder's "Copy" |
+| The agent's Blender script | `agent/scene.py`, its collection **MidiMarble · agent** | add-on, plugin, macro | a file in the agent folder |
 | Changed in Blender | **Changed in Blender** ("Changed in Blender · moved") with **Discard Blender Changes**; the camera's notice says "changed in Blender" too, and turning **Follow Marbles** on gives it back. **Detach** stays Track's untie | unlinked, taken over, Detached, Edited in Blender, Regenerate Camera | one wording for pieces and the camera; says what the button throws away |
 
 ### Window and agents

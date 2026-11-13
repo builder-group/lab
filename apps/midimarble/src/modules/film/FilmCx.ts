@@ -1,7 +1,7 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { blender, type TPreviewFrameResult } from '@/modules/blender';
+import { blender, type TAgentScriptReport, type TCopySkinResult, type TPreviewFrameResult } from '@/modules/blender';
 import { buildSceneDescription, rangeFileName, renderFps, type TFilmRange } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import type { TProject } from '@/modules/project';
@@ -48,6 +48,8 @@ export class FilmCx {
 	readonly live: LivePreviewCx;
 	/** The Themes browser's Blender stills of this film at a time, by theme key, for the project they were rendered from */
 	readonly $themeStills = createState<TThemeStills | null>(null);
+	/** The last run of the agent's `agent/scene.py`, from the sync that ran it */
+	readonly $agentScript = createState<TAgentScriptReport | null>(null);
 
 	private syncedKey: string | null = null;
 	private idPixels: TIdPixels | null = null;
@@ -64,6 +66,8 @@ export class FilmCx {
 	private orbitEndedAt: number | null = null;
 	/** Counts the Themes browser's requests, so a closed or newer one stops an older one between stills */
 	private themeStillsTurn = 0;
+	/** A skin's own file is open in a Blender window: coming back to the app syncs, so its save shows */
+	private isFileOpen = false;
 
 	constructor(private readonly studio: StudioCx) {
 		this.live = new LivePreviewCx({ getPlayhead: () => studio.$playhead.get(), isPlaying: () => studio.$playing.get() });
@@ -140,15 +144,18 @@ export class FilmCx {
 		else this.requestPreview(0);
 	}
 
-	/** Opens the scene in Blender's window, with `select` the objects to select there */
-	async openInBlender(select: string[] = []): Promise<void> {
+	/**
+	 * Opens the scene in Blender's window with `select` selected and framed there: `names` objects by name (Made in
+	 * Blender), `ids` app layers by selection key (a body's skin, a Decor item)
+	 */
+	async openInBlender(select: { names?: string[]; ids?: string[] } = {}): Promise<void> {
 		const packagePath = this.studio.$path.get();
 		if (packagePath == null) return;
 		await this.enqueue(async () => {
 			await this.sync();
 			const [isShownOk, shownErr] = await blender.show(packagePath);
 			if (!isShownOk) this.fail(shownErr.message);
-			else if (select.length > 0) {
+			else if ((select.names?.length ?? 0) + (select.ids?.length ?? 0) > 0) {
 				const [isSelectedOk, selectedErr] = await blender.selectObjects(packagePath, select);
 				if (!isSelectedOk && import.meta.env.DEV) console.warn('[film] select', selectedErr);
 			}
@@ -156,6 +163,51 @@ export class FilmCx {
 			this.syncedKey = null;
 			this.startedFor = packagePath;
 		});
+	}
+
+	/**
+	 * Opens a package `.blend`, a skin's own file, in a Blender window of its own, as Blender's Asset Browser opens an
+	 * asset's file. Saving there is the way back: on returning to the app the film syncs, and every body wearing it follows.
+	 */
+	async openFile(path: string): Promise<boolean> {
+		const packagePath = this.studio.$path.get();
+		if (packagePath == null || !(await this.detect())) return false;
+		return this.enqueue(async () => {
+			if (!(await this.ensureStarted(packagePath))) return false;
+			const [isOpenedOk, openedErr] = await blender.openFile(packagePath, path);
+			if (!isOpenedOk) {
+				this.studio.notify(`Blender couldn't open the skin: ${openedErr.message}`, 'error');
+				return false;
+			}
+			if (!this.isFileOpen && typeof window !== 'undefined') window.addEventListener('focus', () => this.resyncAfterFile());
+			this.isFileOpen = true;
+			return true;
+		});
+	}
+
+	/** Back from a skin's own file: the worker reloads a file whose save changed it, which rebuilds every skin made from it */
+	private resyncAfterFile(): void {
+		this.syncedKey = null;
+		this.forcedApplies++;
+		this.requestPreview(0);
+	}
+
+	/** Writes the skin `id` wears in Blender as an asset at `path`, once the scene is in step (Make a Copy) */
+	copySkin(args: Parameters<typeof blender.copySkin>[1]): Promise<TResult<TCopySkinResult, Error>> {
+		return this.enqueue(async () => {
+			const packagePath = this.studio.$path.get();
+			if (packagePath == null || !(await this.sync())) return Err(new Error(this.$error.get() ?? "Blender isn't ready. Wait for the film to update, then try again."));
+			const [isCopiedOk, copiedErr, copied] = await blender.copySkin(packagePath, args);
+			return isCopiedOk ? Ok(copied) : Err(new Error(copiedErr.message));
+		});
+	}
+
+	/** Syncs the film and runs `agent/scene.py` with it now, for an agent's `blender.runScript`; null without Blender */
+	async runAgentScript(): Promise<TAgentScriptReport | null> {
+		if (!(await this.detect())) return null;
+		const isSynced = await this.enqueue(() => this.sync({ force: true }));
+		if (isSynced) this.requestPreview(0);
+		return isSynced ? (this.$agentScript.get() ?? { ran: false }) : null;
 	}
 
 	/** Piece ID under a point of the preview, from the object ID image, in 0..1 image coordinates */
@@ -357,7 +409,7 @@ export class FilmCx {
 		return true;
 	}
 
-	private async sync(options: { relink?: string[] } = {}): Promise<boolean> {
+	private async sync(options: { relink?: string[]; force?: boolean } = {}): Promise<boolean> {
 		const project = this.studio.project;
 		const result = this.studio.simulation.$result.get();
 		const packagePath = this.studio.$path.get();
@@ -365,7 +417,7 @@ export class FilmCx {
 		if (!(await this.ensureStarted(packagePath))) return false;
 		const fps = renderFps(project);
 		const key = `${packagePath}:${result.revision}:${fps}`;
-		const isForced = (options.relink?.length ?? 0) > 0;
+		const isForced = (options.relink?.length ?? 0) > 0 || options.force === true;
 		if (this.syncedKey === key && !isForced) {
 			// An object added in Blender since the last look shows up in Layers once the app next talks to Blender
 			if (Date.now() - this.inspectedAt > INSPECT_EVERY_MS) void this.refreshLinks();
@@ -380,6 +432,7 @@ export class FilmCx {
 		}
 		if (import.meta.env.DEV) console.debug('[film] apply_scene', applied);
 		if (applied.camera === 'takenOver') this.leaveCameraToBlender();
+		this.$agentScript.set(applied.agentScript?.ran === true ? applied.agentScript : null);
 		this.syncedKey = key;
 		if (isForced) this.forcedApplies++;
 		this.live.sceneApplied(packagePath, sceneSignature(build, String(this.forcedApplies)), applied);
