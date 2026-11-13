@@ -11,7 +11,7 @@ import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNo
 import { createProject, formatTime, isPatternGroup, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
-import { hitReport, projectState, resolveSelection } from './mcp-state';
+import { decorItemsState, hitReport, piecesState, projectState, resolveSelection } from './mcp-state';
 import { builtInSkins, expandCommands, packsToAdd, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
@@ -40,13 +40,16 @@ const SET_REFERENCES = 'agent.setReferences';
 const IMPORT_SONG = 'file.importMidi';
 const SPLIT_PARTS = 'song.splitParts';
 const EXPORT_FILM = 'file.export';
+const BUILD_STATUS = 'build.status';
+/** How long a build call waits for its build: under the 5 minutes after which the MCP host gives up on a call */
+const BUILD_WAIT_MS = 240_000;
 const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or file.new or file.open.';
 
 /** Commands that ask a person through a panel, with what they need instead */
 const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.open': 'args.path, the .marble package to open',
 	'file.saveAs': 'args.path, where to save',
-	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording (a video's sound counts), and for a MIDI file args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']; it makes a project when none is open. A recording comes in whole; song.splitParts then finds its parts",
+	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording (a video's sound counts), and for a MIDI file args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']; it makes a project when none is open, and with args.newProject: true when one is, else it adds the song beside the project's songs. A recording comes in whole; song.splitParts then finds its parts",
 	'file.replaceSong': 'removeSong, then file.importMidi with args.path',
 	'song.splitParts': "args.songId, a recording's, or the selected or only song. It answers once the split is done, about 15 s a minute of song",
 	'song.removeParts': 'args.songId, or the selected or only song',
@@ -81,6 +84,27 @@ const WHILE_BUSY = new Set<string>(['build.stop']);
 
 const SPath = z.string().regex(/^\//, 'Use an absolute path');
 
+/** What `get_state` takes: `only` names the sections to answer with, and the rest pages the notes and pieces (`TStateRange`) */
+const SGetState = z.strictObject({
+	only: z.array(z.string()).min(1).optional(),
+	marbleId: z.string().optional(),
+	from: z.number().optional(),
+	to: z.number().optional(),
+	offset: z.number().int().min(0).optional(),
+	limit: z.number().int().positive().optional()
+});
+
+/** Every section `get_state({ only })` answers with; `pieces`, `decorItems` and `titles` come only when named */
+const STATE_SECTIONS = ['project', 'song', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'packThemes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
+
+/** Names `only` takes for several sections at once */
+const STATE_GROUPS: Record<string, string[]> = {
+	problems: ['hits', 'isCurrent', 'problems', 'tips'],
+	build: ['building', 'lastBuild'],
+	songs: ['song'],
+	film: ['theme', 'wall', 'lights', 'camera', 'decor', 'titles', 'quality']
+};
+
 const SRunCommand = z.object({ id: z.string().min(1), args: z.record(z.string(), z.unknown()).optional() });
 
 export async function runTool(cx: StudioCx, tool: string, args: unknown): Promise<TToolReply> {
@@ -94,13 +118,14 @@ export async function runTool(cx: StudioCx, tool: string, args: unknown): Promis
 }
 
 const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>> = {
-	get_state: async (cx) => {
+	get_state: async (cx, args) => {
+		const { only, ...range } = SGetState.parse(args ?? {});
 		const project = cx.project;
 		if (project == null) return text(cx, { project: null, note: NO_PROJECT });
+		if (range.marbleId != null && !project.marbles.some((marble) => marble.id === range.marbleId)) return fail(cx, `There is no marble ${range.marbleId}. Marbles: ${project.marbles.map((marble) => `${marble.name} (${marble.id})`).join(', ')}.`);
 		const references = cx.$references.get();
-		return text(
-			cx,
-			projectState(project, cx.simulation.$result.get(), {
+		const result = cx.simulation.$result.get();
+		const state = projectState(project, result, {
 				path: cx.$path.get(),
 				workspace: cx.$workspace.get(),
 				selection: resolveSelection(project, cx.simulation.$result.get(), cx.$selection.get()),
@@ -113,8 +138,15 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				packs: packsState(),
 				packThemes: addedPacks.get().flatMap((pack) => pack.themes.map((theme) => ({ id: theme.id, name: theme.name, pack: pack.name }))),
 				references: { images: references.images.length, text: references.text }
-			})
-		);
+			}, range);
+		if (only == null) return text(cx, state);
+		const unknown = only.filter((name) => !STATE_SECTIONS.includes(name) && STATE_GROUPS[name] == null);
+		if (unknown.length > 0) return fail(cx, `get_state has no ${unknown.join(', ')}. only takes ${[...Object.keys(STATE_GROUPS), ...STATE_SECTIONS.filter((name) => STATE_GROUPS[name] == null)].join(', ')}.`);
+		// Sections only `only` gives, worked out only when asked
+		const extra: Record<string, () => unknown> = { pieces: () => piecesState(project, result, range), decorItems: () => decorItemsState(project.film), titles: () => project.film.titles };
+		const keys = [...new Set(only.flatMap((name) => STATE_GROUPS[name] ?? [name]))];
+		// A section with nothing to say, such as lastBuild before any build, answers null
+		return text(cx, Object.fromEntries(keys.map((key) => [key, extra[key]?.() ?? state[key] ?? null])));
 	},
 
 	list_commands: async (cx, args) => {
@@ -147,6 +179,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					agentCommand(PROJECT_EXECUTE, 'Project commands with parameters: see the building-a-track guide', withoutProject),
 					agentCommand(BUILD_PROPOSE, "What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind. Without a kind it's Next, Build Entire Track's step there", withoutProject ?? withoutNotes),
 					agentCommand(BUILD_ACCEPT, 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId', withoutProject ?? withoutNotes),
+					agentCommand(BUILD_STATUS, 'How Build Entire Track is going, small and at once, even while build.track waits: running, done of total notes and at, the time of the note it works on; once it ends, lastBuild and the hit summary', withoutProject),
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
 					agentCommand(REMOVE_PACK, 'Remove an added Pack: args.name. Projects keep what they use from it', withoutPack),
 					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
@@ -166,10 +199,11 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === PLAY_RANGE) return runPlayRange(cx, commandArgs);
 		if (id === SET_REFERENCES) return runSetReferences(cx, commandArgs);
 		if (id === EXPORT_FILM) return runExport(cx, commandArgs);
+		if (id === BUILD_STATUS) return cx.project == null ? noProject(cx) : text(cx, buildStatus(cx));
 		const busy = WHILE_BUSY.has(id) ? null : await waitUntilFree(cx);
 		if (busy != null) return fail(cx, busy);
 		// An agent stops its own build; one a person started is theirs, as Stop on the pill leaves it
-		if (id === 'build.stop' && cx.assist.isBuilding && !cx.isInAgentStep) return fail(cx, "The person's own Build Entire Track is running, and it's theirs to stop. get_state shows how far it is.");
+		if (id === 'build.stop' && cx.assist.isBuilding && !cx.isInAgentStep) return fail(cx, "The person's own Build Entire Track is running, and it's theirs to stop. build.status shows how far it is.");
 		if (id === PROJECT_EXECUTE) return runProjectCommands(cx, commandArgs);
 		if (id === BUILD_PROPOSE) return runPropose(cx, commandArgs);
 		if (id === BUILD_ACCEPT) return runAccept(cx, commandArgs);
@@ -183,29 +217,32 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === REMOVE_PACK) return removePack(cx, commandArgs);
 		if (id === IMPORT_SONG) return runImportSong(cx, commandArgs);
 		const command = cx.commands.all.find((item) => item.id === id);
-		if (command == null) return fail(cx, `There is no command called ${id}. Use list_commands to find one.`);
+		if (command == null) {
+			// "undo" for edit.undo: the last part of an id, or a title, said alone
+			const meant = cx.commands.all.filter((item) => item.id.split('.').pop()?.toLowerCase() === id.toLowerCase() || item.title.toLowerCase() === id.toLowerCase()).map((item) => item.id);
+			return fail(cx, `There is no command called ${id}.${meant.length > 0 ? ` Did you mean ${meant.join(' or ')}?` : ''} Use list_commands to find one.`);
+		}
 		const forPerson = PERSON_COMMANDS[command.id];
 		if (forPerson != null) return fail(cx, `${command.title} ${forPerson}`);
 		const special = ARGUMENT_COMMANDS[command.id];
 		if (special == null && PANEL_COMMANDS[command.id] != null) return fail(cx, `${command.title} asks a person through a panel. Use ${PANEL_COMMANDS[command.id] ?? ''}.`);
-		// Build Track with wait: false answers at once; get_state shows how far it is
 		const from = command.id === 'build.track' ? buildFrom(cx, commandArgs) : null;
 		if (typeof from === 'string') return fail(cx, from);
 		if (command.id === 'build.track' && commandArgs['gapPiece'] != null && gapPreference(commandArgs) == null) return fail(cx, `gapPiece is rail, switchback or chain, not ${String(commandArgs['gapPiece'])}.`);
-		if (command.id === 'build.track' && commandArgs['wait'] === false) {
-			if (from == null && !canRun(cx, command)) return fail(cx, buildRefusal(cx));
-			// The call answers at once, but the agent is still at work until the build ends
-			const end = cx.mcp.presence.begin('Building Track');
-			void editStep(cx, command.title, () => startBuild(cx, command, from ?? undefined, gapPreference(commandArgs))).finally(end);
-			await waitFor(() => cx.assist.isBuilding, 1500);
-			return text(cx, { started: true, note: 'Building. get_state shows building and, when done, lastBuild; build.stop stops it.' });
+		// Filled while the step runs; editStep reads its notices once the work is done
+		const said: string[] = [];
+		if (command.id === 'build.track' || command.id === 'build.rebuildFrom') {
+			if (command.id === 'build.track' && from == null && !canRun(cx, command)) return fail(cx, buildRefusal(cx));
+			return runBuild(cx, command.title, commandArgs['wait'] !== false, said, async () => {
+				applySelection(cx, commandArgs);
+				if (special != null) said.push(...(await runWithArgs(command, special, cx, commandArgs)));
+				else await startBuild(cx, command, from ?? undefined, gapPreference(commandArgs));
+			});
 		}
 		// What Undo and Redo take back, named beforehand since the step is gone afterward
 		const undoName = command.id === 'edit.undo' ? (cx.undoLabel ?? 'a step of your own') : command.id === 'edit.redo' ? (cx.redoLabel ?? 'a step of your own') : null;
 		const history = cx.$history.get();
 		const canStep = command.id === 'edit.undo' ? (history?.past.length ?? 0) > 0 : command.id === 'edit.redo' ? (history?.future.length ?? 0) > 0 : false;
-		// Filled while the step runs; editStep reads its notices once the work is done
-		const said: string[] = [];
 		return editStep(
 			cx,
 			command.title,
@@ -214,10 +251,6 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				if (special != null) {
 					said.push(...(await runWithArgs(command, special, cx, commandArgs)));
 					return;
-				}
-				if (command.id === 'build.track') {
-					if (from == null && !canRun(cx, command)) throw new Error(buildRefusal(cx));
-					return startBuild(cx, command, from ?? undefined, gapPreference(commandArgs));
 				}
 				return invoke(cx, command);
 			},
@@ -271,14 +304,20 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
  */
 async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
 	if (args['split'] != null) return fail(cx, `file.importMidi has no args.split: import the recording, then run ${SPLIT_PARTS}.`);
-	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional() }).safeParse(args);
+	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional(), newProject: z.boolean().optional() }).safeParse(args);
 	if (!parsed.success) return fail(cx, `Import Song needs ${PANEL_COMMANDS[IMPORT_SONG] ?? 'args.path'}.`);
-	const { path, parts } = parsed.data;
+	const { path, parts, newProject } = parsed.data;
 	const name = path.split('/').pop() ?? path;
 	const kind = songFileKind(name);
 	if (kind == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
 	if (parts != null && kind !== 'midi') return fail(cx, `${name} is a recording, which comes in whole: args.parts is for a MIDI file. Import it, then run ${SPLIT_PARTS} to find its parts.`);
-	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	const open = cx.project;
+	// An unsaved project would ask the person whether to keep it, and an agent's call can't wait on them
+	if (newProject === true && open != null && cx.hasUnsavedChanges()) return fail(cx, `${open.title} has unsaved changes, so a new project can't open over it. file.save with args.path keeps them, or file.close with args.discard: true drops them; then import again.`);
+	const isNew = open == null || newProject === true;
+	if (isNew && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	// Beside other songs, the reply says so, since a project of its own may have been meant
+	const beside = !isNew && shownSongs(open).length > 0 ? `${name} is a song of ${open.title} beside its other songs. For a project of its own, import with args.newProject: true.` : null;
 	// The import stops without a word at either of these, so the reply says it
 	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
 	if (host.pickedFileUrl({ name, path }) == null) return fail(cx, `${name} wasn't imported: MidiMarble can't read ${path}. Outside the desktop app it reads only a file the person picked.`);
@@ -310,8 +349,8 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 			imported = { tracks: chosen.midi.tracks, trackIds: chosen.trackIds };
 			await cx.sources.confirmMidiImport();
 		},
-		{},
-		() => (imported != null ? partsReply(imported.tracks, imported.trackIds) : kind === 'audio' ? { note: `The recording plays as the song. ${SPLIT_PARTS} finds its parts and the notes each plays.` } : {})
+		{ notices: beside != null ? [beside] : [] },
+		() => ({ ...(isNew ? { newProject: cx.project?.title ?? null } : {}), ...(imported != null ? partsReply(imported.tracks, imported.trackIds) : kind === 'audio' ? { note: `The recording plays as the song. ${SPLIT_PARTS} finds its parts and the notes each plays.` } : {}) })
 	);
 	if (reply.isError || cx.project?.revision !== revision) return reply;
 	return fail(cx, `${name} wasn't imported and the project is as it was: it brought in no song. Check that ${path} is a MIDI file with notes or a recording.`);
@@ -485,7 +524,14 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		await cx.openProject(z.object({ path: SPath }).parse(args).path);
 	},
 	'file.save': async (cx, args) => {
-		await cx.save(z.object({ path: SPath.optional() }).parse(args).path);
+		const { path } = z.object({ path: SPath.optional() }).parse(args);
+		// Without a path a never-saved project would ask the person in a save panel
+		if (path == null && cx.$isTemporary.get()) throw new Error(`${cx.project?.title ?? 'This project'} has never been saved, so file.save needs args.path: an absolute path ending in .marble, such as /Users/name/Movies/${cx.project?.title ?? 'Song'}.marble.`);
+		await cx.save(path);
+	},
+	'file.close': async (cx, args) => {
+		const { discard } = z.object({ discard: z.boolean().optional() }).parse(args);
+		await cx.closeProject({ discard: discard === true });
 	},
 	'file.saveAs': async (cx, args) => {
 		await cx.saveAs(z.object({ path: SPath }).parse(args).path);
@@ -720,7 +766,9 @@ async function runApplyPattern(cx: StudioCx, command: unknown, label: string | u
 		// What a later Group fitted again says while its notes still play is a note, as the person reads it under Details
 		const notes = [...answer.notes, ...answer.later.flatMap((item) => item.problems.filter((problem) => !item.blocking.some((block) => block.hitId === problem.hitId && block.words === problem.words)).map((problem) => `${item.name}: ${problem.words}`))];
 		// A refusal always answers what fits instead, an empty list when nothing near does, as the guide says
-		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal, offers: answer.offers } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
+		// The pieces it placed, once they are in the project, for applySkin's ids
+		const placed = answer.groupId != null ? cx.project?.track.groups.find((group) => group.id === answer.groupId)?.pieceIds : undefined;
+		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name, ...(placed != null ? { pieceIds: placed } : {}) } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal, offers: answer.offers } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
 	};
 	if (dryRun === true) {
 		// A step that edits nothing, so Stop reaches it and no Undo step comes of it
@@ -753,7 +801,7 @@ async function missingSongFile(cx: StudioCx, commands: readonly { type: string }
 async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
 	const { commands, label } = z.object({ commands: z.array(z.looseObject({ type: z.string() })).min(1), label: z.string().optional() }).parse(args);
 	if (commands.some((command) => command.type === 'applyPattern')) {
-		if (commands.length > 1) return fail(cx, 'applyPattern takes its own project.execute call, since it fits against the real run.');
+		if (commands.length > 1) return fail(cx, "applyPattern takes its own project.execute call: it fits against the run as it stands and lands only when every note fits, so in a batch a refusal would leave the commands before it half done. Nothing changed. Send the other commands first, then applyPattern alone; its reply's group.id, in applySkin's ids, dresses what it placed.");
 		return runApplyPattern(cx, commands[0], label);
 	}
 	if (cx.project == null) return noProject(cx);
@@ -810,6 +858,34 @@ async function editStep(cx: StudioCx, title: string, work: () => Promise<void> |
 	return { ...text(cx, reply), isError: errors.length > 0 };
 }
 
+/**
+ * Build Entire Track or Rebuild From Here as one Undo step: with `wait`, the reply once it's done, or before the MCP
+ * call's 5 minutes run out, a reply saying it's still building; without, a reply at once. Either way the build goes on
+ * after the reply, the agent still at work in the window, and `build.status` says how it goes
+ */
+async function runBuild(cx: StudioCx, title: string, wait: boolean, said: string[], work: () => Promise<void>): Promise<TToolReply> {
+	const end = cx.mcp.presence.begin('Building Track');
+	const done = editStep(cx, title, work, { notices: said }).finally(end);
+	if (!wait) {
+		await waitFor(() => cx.assist.isBuilding, 1500);
+		return text(cx, { started: true, note: `Building. ${BUILD_STATUS} says how far it is and, once done, lastBuild; build.stop stops it.` });
+	}
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const deadline = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), BUILD_WAIT_MS)));
+	const reply = await Promise.race([done, deadline]);
+	clearTimeout(timer);
+	return reply ?? text(cx, { ...buildStatus(cx), note: `Still building after ${BUILD_WAIT_MS / 60_000} minutes, so this call answers before the MCP call's own limit. The build goes on: poll ${BUILD_STATUS} until running is false; build.stop stops it and keeps what it built.` });
+}
+
+/** How Build Entire Track is going: the notes done of all and the one it works on, or once it ends its report and the hit summary */
+function buildStatus(cx: StudioCx): Record<string, unknown> {
+	const building = cx.assist.$building.get();
+	if (building != null) {
+		return { running: true, done: building.done, total: building.total, at: Math.round(building.at * 1000) / 1000, fraction: Math.round(building.fraction * 100) / 100, ...(building.restarts > 0 ? { restarts: building.restarts } : {}) };
+	}
+	return { running: false, lastBuild: cx.assist.$lastBuild.get(), ...hitReport(cx.simulation.$problems.get()) };
+}
+
 /** Build Track, which answers when it is done: opens Track first, as `invoke` does */
 async function startBuild(cx: StudioCx, command: TCommand, from?: { marbleId: string; hitId: string }, gapPiece?: 'rail' | 'switchback' | 'chain'): Promise<void> {
 	const stopEpoch = cx.mcp.presence.stopEpoch;
@@ -839,7 +915,7 @@ function buildFrom(cx: StudioCx, args: Record<string, unknown>): { marbleId: str
 }
 
 function buildRefusal(cx: StudioCx): string {
-	if (cx.assist.isBuilding) return 'Build Entire Track is already running. get_state shows how far it is; build.stop stops it.';
+	if (cx.assist.isBuilding) return 'Build Entire Track is already running. build.status shows how far it is; build.stop stops it.';
 	if (cx.project?.marbles.some((marble) => marble.hits.length > 0) !== true) return 'Build Entire Track needs notes. Run file.importMidi with args.path first.';
 	return 'Every hit already has a platform.';
 }
@@ -853,7 +929,8 @@ async function invoke(cx: StudioCx, command: TCommand): Promise<void> {
 		await sleep(50);
 	}
 	if (!cx.commands.isEnabled(command)) throw new Error(`${command.title} can't run right now. ${command.whyDisabled ?? 'get_state shows the project and selection it would act on.'}`);
-	command.run(cx);
+	// One whose work goes on, such as Fit to Song or Add Bowl, ends inside this call's step, so its notice reaches the reply
+	await command.run(cx);
 }
 
 function canRun(cx: StudioCx, command: TCommand): boolean {
@@ -922,7 +999,7 @@ async function waitUntilFree(cx: StudioCx): Promise<string | null> {
 }
 
 export function busyReason(cx: StudioCx): string | null {
-	if (cx.assist.isBuilding) return 'Build Entire Track is running. get_state shows how far it is; build.stop stops it.';
+	if (cx.assist.isBuilding) return 'Build Entire Track is running. build.status shows how far it is; build.stop stops it.';
 	if (cx.mcp.isPointerDown) return 'The person is in the middle of a drag in MidiMarble. Try again in a moment.';
 	if (cx.$confirmPrompt.get() != null || cx.$closePrompt.get() != null) return 'MidiMarble is waiting for the person to answer a question. Try again in a moment.';
 	if (cx.sources.$midiImport.get() != null) return 'The person has the Import Song sheet open. Try again in a moment.';

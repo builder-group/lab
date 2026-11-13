@@ -197,8 +197,15 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "get_state",
-            "The open project in short: layers with each piece's angle and params, marbles with every hit and its dot, physics, wall, lights, hit summary, problems, selection, playhead, theme, parts, decor counts, song, Build Entire Track's progress and result, and the agent folder's path.",
-            json!({}),
+            "The open project in short: layers with each piece's angle and params, marbles with every hit and its dot, physics, wall, lights, hit summary, problems, selection, playhead, theme, parts, decor counts, song, Build Entire Track's progress and result, and the agent folder's path. With many notes it is large: `only` answers with just the parts named, and marbleId, from, to, offset and limit page the hits.",
+            json!({
+                "only": { "type": "array", "items": { "type": "string" }, "description": "The parts of the state to answer with, such as ['lastBuild'], ['problems'] (the hit summary, problems and tips), ['build'] (building and lastBuild), ['marbles'], ['pieces'] (every track piece's id, type, place, x, y, angle, length, note and time, without the notes), ['decorItems'] (every Decor item with its id), ['titles'], ['film'], ['songs'] or ['selection']. Left out, everything but pieces and decorItems" },
+                "marbleId": { "type": "string", "description": "Only this marble's notes in marbles, and its pieces in pieces" },
+                "from": { "type": "number", "description": "Seconds: only notes, and pieces playing them, from this time" },
+                "to": { "type": "number", "description": "Seconds: only notes, and pieces playing them, before this time" },
+                "offset": { "type": "integer", "description": "Of each marble's hitList, the rows from this one; hitListPage says which are shown" },
+                "limit": { "type": "integer", "description": "Of each marble's hitList, at most this many rows" }
+            }),
             &[],
         ),
         tool(

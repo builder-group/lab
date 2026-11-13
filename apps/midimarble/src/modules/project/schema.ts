@@ -5,7 +5,8 @@ import catalog from '../../../blender/mm_worker/skin_catalog.json';
 // Wall-plane coordinates in meters: x points right, y points up, the wall surface is z = 0
 const SVec2 = z.strictObject({ x: z.number(), y: z.number() });
 
-const SId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+// Letters, digits, - and _ only, since an ID is part of keys such as `decor:<id>` and of Blender's object names
+const SId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'An ID is 1 to 64 letters, digits, - or _, with no dots or spaces');
 
 // A note of the song. `duration` is the length of an imported MIDI note; Backing plays it, a marble strikes it. `songId` ties
 // a hit imported from a song to it. A hit's time is absolute, so physics and audio never need to know about songs to place it.

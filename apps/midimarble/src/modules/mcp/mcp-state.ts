@@ -54,8 +54,55 @@ function songTrim(project: TProject, song: TSong): Record<string, unknown> {
 	};
 }
 
+/**
+ * Which notes and pieces `get_state` shows: one marble's, those from `from` seconds (on it included) to before `to`, and
+ * of each marble's `hitList` the rows from `offset`, at most `limit`. Empty shows them all
+ */
+export interface TStateRange {
+	marbleId?: string;
+	from?: number;
+	to?: number;
+	offset?: number;
+	limit?: number;
+}
+
+function isInRange(range: TStateRange, time: number): boolean {
+	return time >= (range.from ?? Number.NEGATIVE_INFINITY) && time < (range.to ?? Number.POSITIVE_INFINITY);
+}
+
+function isPaged(range: TStateRange): boolean {
+	return range.from != null || range.to != null || range.offset != null || range.limit != null;
+}
+
+/**
+ * Every track piece in short, for placing things beside them without the notes: its place on the wall from the run,
+ * its angle, a platform's length, the note it plays or follows with its time, and its Group. With a range, the pieces of
+ * that marble's notes in it, and free pieces only without a time range
+ */
+export function piecesState(project: TProject, result: TSimulationResult | null, range: TStateRange = {}): Record<string, unknown>[] {
+	const resolved = new Map(result?.pieces.map((piece) => [piece.pieceId, piece]) ?? []);
+	const groupOf = new Map(project.track.groups.flatMap((group) => group.pieceIds.map((pieceId) => [pieceId, group.id] as const)));
+	const timeOf = (marbleId: string, hitId: string): number | undefined => project.marbles.find((marble) => marble.id === marbleId)?.hits.find((hit) => hit.id === hitId)?.time;
+	const isTimed = range.from != null || range.to != null;
+	return project.track.pieces.flatMap((piece) => {
+		const tie = tieOf(piece);
+		const time = tie != null ? timeOf(tie.marbleId, tie.hitId) : undefined;
+		if (range.marbleId != null && tie?.marbleId !== range.marbleId) return [];
+		if (isTimed && (time == null || !isInRange(range, time))) return [];
+		const pose = resolved.get(piece.id)?.position ?? (piece.place.kind === 'free' ? piece.place.position : null);
+		const length = piece.params['length'];
+		const groupId = groupOf.get(piece.id);
+		return [{ id: piece.id, name: piece.name ?? null, type: piece.type, place: piece.place.kind, ...(pose != null ? { x: round(pose.x), y: round(pose.y) } : {}), angle: round(piece.angle), ...(length != null ? { length: round(length) } : {}), ...(tie != null ? { marbleId: tie.marbleId, hitId: tie.hitId } : {}), ...(time != null ? { time: round(time) } : {}), ...(groupId != null ? { groupId } : {}) }];
+	});
+}
+
+/** Every Decor item with its ID, for `addDecor`, `updateDecor` and `removeDecor` */
+export function decorItemsState(film: TProject['film']): Record<string, unknown>[] {
+	return film.decor.map((item) => ({ id: item.id, name: item.name, source: item.source, x: round(item.position.x), y: round(item.position.y), scale: item.scale, rotation: item.rotation, ...(item.text != null ? { text: item.text.body } : {}), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}), ...(item.hidden === true ? { hidden: true } : {}) }));
+}
+
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
-export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; packs?: { added: string[]; available: string[] }; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
+export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; packs?: { added: string[]; available: string[] }; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }, range: TStateRange = {}): Record<string, unknown> {
 	const film = project.film;
 	const theme = resolveTheme(film);
 	const wall = wallLayer(film);
@@ -83,8 +130,12 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		isPlaying: view.isPlaying,
 		selection: view.selection,
 		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, ...songTrim(project, song), backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songParts(project, song), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
-		marbles: project.marbles.map((marble) => {
+		marbles: project.marbles.flatMap((marble) => {
+			if (range.marbleId != null && marble.id !== range.marbleId) return [];
 			const own = hits.filter((hit) => hit.marbleId === marble.id);
+			const inTime = marble.hits.filter((hit) => isInRange(range, hit.time));
+			const offset = range.offset ?? 0;
+			const shown = inTime.slice(offset, range.limit != null ? offset + range.limit : undefined);
 			return {
 				marbleId: marble.id,
 				name: marble.name,
@@ -98,10 +149,12 @@ export function projectState(project: TProject, result: TSimulationResult | null
 				onTime: own.filter((hit) => hit.status === 'onTime').length,
 				nextOpen: own.filter((hit) => hit.status === 'open').slice(0, 3).map((hit) => ({ hitId: hit.hitId, time: round(hit.targetTime), hasDot: hit.dot != null })),
 				hitColumns: HIT_COLUMNS,
-				hitList: marble.hits.map((hit) => {
+				hitList: shown.map((hit) => {
 					const run = own.find((item) => item.hitId === hit.id);
 					return [hit.id, round(hit.time), hit.pitch != null ? noteName(hit.pitch) : null, run?.status ?? 'open', run?.dot != null ? round(run.dot.x) : null, run?.dot != null ? round(run.dot.y) : null, hit.songId ?? null];
-				})
+				}),
+				// Which rows a paged hitList holds: from `offset`, `shown` of the `of` rows the time range leaves
+				...(isPaged(range) ? { hitListPage: { offset, shown: shown.length, of: inTime.length } } : {})
 			};
 		}),
 		...hitReport(view.problems),

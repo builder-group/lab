@@ -65,7 +65,7 @@ export function mountNativeMenu(cx: StudioCx): () => void {
 			return;
 		}
 		const command = getCommand(item.commandId);
-		if (isCommandEnabled(cx, command) && cx.mcp.isPersonCommandAllowed(command.id)) command.run(cx);
+		if (isCommandEnabled(cx, command) && cx.mcp.isPersonCommandAllowed(command.id)) void command.run(cx);
 		// A check item toggles itself when chosen; the next update sets it from the command again
 		shown.delete(id);
 		schedule();
