@@ -17,8 +17,8 @@ function patchOf<GShape extends z.ZodRawShape>(record: z.ZodObject<GShape>) {
 
 const SUpdateProject = z.strictObject({ type: z.literal('updateProject'), patch: SProject.pick({ title: true, length: true, format: true, gravity: true }).partial().strict() });
 const SAddSong = z.strictObject({ type: z.literal('addSong'), song: SSong });
-// A song's start changes only by `moveSong`, which takes what is tied to it along, and its trim only by `trimSong`, which
-// `trimSongCommands` pairs with the move a start trim makes
+// A song's start changes only by `moveSong`, which takes what is tied to it along (`addSong` of a song already there keeps
+// it), and its trim only by `trimSong`, which `trimSongCommands` pairs with the move a start trim makes
 const SUpdateSong = z.strictObject({ type: z.literal('updateSong'), songId: z.string(), patch: patchOf(SSong.omit({ start: true, trimStart: true, trimEnd: true })) });
 const SMoveSong = z.strictObject({ type: z.literal('moveSong'), songId: z.string(), start: z.number() });
 // In seconds of the song's file; null is the file's own start or end
@@ -104,8 +104,12 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 	switch (command.type) {
 		case 'updateProject':
 			return Ok({ ...project, ...definedOf(command.patch) });
-		case 'addSong':
+		case 'addSong': {
+			// Added again under its ID a song is replaced, but where it starts is `moveSong`'s, which takes its notes along
+			const existing = project.songs.find((song) => song.id === command.song.id);
+			if (existing != null && Math.abs(existing.start - command.song.start) > TIME_EPSILON) return Err(new Error(`Song ${existing.id} starts at ${existing.start}; adding it again keeps that start. moveSong moves it with the notes tied to it.`));
 			return Ok({ ...project, songs: upsertById(project.songs, { ...command.song, backing: sortHits(command.song.backing) }) });
+		}
 		case 'updateSong':
 			return updateList(project, 'songs', command.songId, command.patch, 'Song');
 		case 'moveSong':

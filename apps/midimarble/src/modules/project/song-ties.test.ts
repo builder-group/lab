@@ -106,6 +106,19 @@ describe('moveSong command', () => {
 		expect(earliestSongStart(withHit, 'a')).toBeCloseTo(-1.25, 6);
 	});
 
+	// What could move a song's start without its notes: a song added again under its ID with another start
+	it('should not change a start through addSong of a song already there, which would leave the hits behind', () => {
+		const from = project([song('a', { kind: 'audio', start: 0.425 })], [tied('x', 1.425)]);
+
+		const [isOk, error] = applyProjectCommands(from, [{ type: 'addSong', song: song('a', { kind: 'audio', start: 0, name: 'clean.mp3' }) }]);
+		const [isSameOk, sameError, renamed] = applyProjectCommands(from, [{ type: 'addSong', song: song('a', { kind: 'audio', start: 0.425, name: 'clean.mp3' }) }]);
+		if (!isSameOk) throw sameError;
+
+		expect(isOk).toBe(false);
+		expect(error?.message).toBe("Song a starts at 0.425; adding it again keeps that start. moveSong moves it with the notes tied to it.");
+		expect(renamed.songs[0]).toMatchObject({ name: 'clean.mp3', start: 0.425 });
+	});
+
 	it('should not change a start through updateSong, which would leave the hits behind', () => {
 		const from = project([song('a')], []);
 
