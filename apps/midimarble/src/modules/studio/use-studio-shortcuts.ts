@@ -95,6 +95,15 @@ export function useStudioShortcuts(cx: StudioCx): void {
 				}
 				return;
 			}
+			// M adds a Marker at the playhead; Track's bar takes it first while it offers Flip
+			if (key === 'm') {
+				const target = getCommand('marker.add');
+				if (isCommandEnabled(cx, target)) {
+					event.preventDefault();
+					target.run(cx);
+				}
+				return;
+			}
 			if (event.key === ' ') {
 				event.preventDefault();
 				cx.$playing.set(!cx.$playing.get());

@@ -2852,6 +2852,52 @@ button.mm-layer-disclosure:hover {
 	box-shadow: inset 0 -1px 0 var(--accent-strong);
 }
 
+/* A Marker on the ruler, Logic's named flag: a line down the ruler at its time and its name beside it at the top. Only the
+   name takes a press, so the ruler under the line still scrubs */
+.mm-marker {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 12;
+	display: flex;
+	align-items: flex-start;
+	border-left: 1px solid var(--text-secondary);
+	pointer-events: none;
+}
+
+.mm-marker-name,
+.mm-marker-input {
+	height: 13px;
+	max-width: 140px;
+	padding: 0 4px;
+	overflow: hidden;
+	border: none;
+	border-radius: 0 3px 3px 0;
+	background: color-mix(in srgb, var(--text) 16%, var(--band));
+	color: var(--text);
+	font: inherit;
+	font-size: 10px;
+	line-height: 13px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	pointer-events: auto;
+	cursor: ew-resize;
+}
+
+.mm-marker[data-selected='true'] {
+	border-left-color: var(--accent-strong);
+}
+
+.mm-marker[data-selected='true'] .mm-marker-name {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.mm-marker-input {
+	outline: 1px solid var(--accent);
+	cursor: text;
+}
+
 /* LCD time readout: a recessed display with the playhead time large and the length secondary */
 .mm-lcd {
 	display: inline-flex;

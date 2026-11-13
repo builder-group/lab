@@ -4,17 +4,18 @@ import { openContextMenu } from '@/components';
 import { renderedSpans } from '@/modules/film';
 import { commandItem } from '../commands';
 import { draggedRepeatSpan, shownRepeatRange, type TRepeatRangeDrag } from '../repeat-range';
-import { askedFilmLength, formatTime } from '@/modules/project';
+import { askedFilmLength, formatTime, type TProject } from '@/modules/project';
 import type { StudioCx } from '../StudioCx';
+import { MarkerFlags } from './MarkerFlags';
 import { formatRulerTime, RULER_HEIGHT, rulerSteps, TIME_INSET, TIME_ORIGIN } from './timeline-layout';
 
 /**
- * Time ruler with minor and major ticks, the playhead head and the project end with its small drag handle. Like Logic's ruler it runs
+ * Time ruler with minor and major ticks, the Markers, the playhead head and the project end with its small drag handle. Like Logic's ruler it runs
  * on past the end, so the end can be dragged out, but the time past the end is shaded and its ticks dimmed, so the
  * film visibly stops at the end bracket.
  */
 export const Ruler: React.FC<TRulerProps> = (props) => {
-	const { cx, end, zoom, width, timeAt } = props;
+	const { cx, project, end, zoom, width, timeAt } = props;
 	const [endDrag, setEndDrag] = React.useState<number | null>(null);
 	const endGrabRef = React.useRef<number | null>(null);
 	const { step, minor } = rulerSteps(zoom);
@@ -86,6 +87,7 @@ export const Ruler: React.FC<TRulerProps> = (props) => {
 				}}
 			/>
 			<RepeatStrip cx={cx} end={end} zoom={zoom} timeAt={timeAt} />
+			<MarkerFlags cx={cx} project={project} zoom={zoom} timeAt={timeAt} />
 			<RenderBar cx={cx} zoom={zoom} />
 			<PlayheadHead cx={cx} zoom={zoom} />
 		</div>
@@ -94,6 +96,7 @@ export const Ruler: React.FC<TRulerProps> = (props) => {
 
 interface TRulerProps {
 	cx: StudioCx;
+	project: TProject;
 	end: number;
 	zoom: number;
 	width: number;

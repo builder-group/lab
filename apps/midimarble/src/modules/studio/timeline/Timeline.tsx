@@ -305,7 +305,7 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 							<AddLayerButton cx={cx} workspace={workspace} place="timeline" />
 						</div>
 						<TimeGutter isRuler />
-						<Ruler cx={cx} end={project.length} zoom={zoom} width={trackWidth} timeAt={timeAt} />
+						<Ruler cx={cx} project={project} end={project.length} zoom={zoom} width={trackWidth} timeAt={timeAt} />
 					</div>
 					{/* The same layers as Layers, in the same order: the Camera, the songs, marbles, then in Film Titles */}
 					<CameraRow cx={cx} project={project} zoom={zoom} width={trackWidth} selection={selection} timeAt={timeAt} />

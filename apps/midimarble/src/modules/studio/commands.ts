@@ -6,7 +6,7 @@ import { $rollHasFocus } from './timeline/timeline-state';
 import type { TMenuItem } from '@/components';
 import { newProjectTitle } from '@/environment';
 import type { TrackCx } from '@/modules/track';
-import { BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
+import { addMarkerCommands, parseMarkerKey, toMarkerKey, BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
 import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands } from '@/modules/scene';
 import { addDecorLine, canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
@@ -270,6 +270,10 @@ function selectedShotIds(cx: StudioCx): string[] {
 	return cx.$selection.get().flatMap((key) => parseShotKey(key) ?? []);
 }
 
+function selectedMarkerIds(cx: StudioCx): string[] {
+	return cx.$selection.get().flatMap((key) => parseMarkerKey(key) ?? []);
+}
+
 /**
  * The marble Add Bowl works on: the selected marble's (or the selected piece's), else the first marble that plays
  * last and has no Bowl yet; null when there is none
@@ -397,7 +401,7 @@ export const commands: readonly TCommand[] = [
 		section: 'Edit',
 		shortcut: '⌫',
 		keywords: 'remove',
-		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0)) || isSongSelected(cx),
+		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || selectedMarkerIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0)) || isSongSelected(cx),
 		run: (cx) => {
 			// A Song layer alone deletes its file and Backing; the marbles keep their hits
 			const songId = cx.$selection.get().length === 1 ? parseSongKey(cx.$selection.get()[0] ?? '') : null;
@@ -710,6 +714,22 @@ export const commands: readonly TCommand[] = [
 			if (cx.execute(shotCommands)) cx.$selection.set([toShotKey(shotId)]);
 		}
 	},
+	// Final Cut's and Blender's M; in Track the bar's Flip has M while it offers one, as Return goes to the bar while it shows
+	{
+		id: 'marker.add',
+		workspace: null,
+		title: 'Add Marker',
+		section: 'Playback',
+		shortcut: 'M',
+		keywords: 'marker flag name moment section drop chorus intro',
+		isEnabled: hasProject,
+		run: (cx) => {
+			const project = cx.project;
+			if (project == null) return;
+			const { commands: markerCommands, markerId } = addMarkerCommands(project, cx.$playhead.get());
+			if (cx.execute(markerCommands)) cx.$selection.set([toMarkerKey(markerId)]);
+		}
+	},
 	// Add › Decor Pattern ›: Row, Zigzag and Scatter, each a new Pattern, selected so its inspector shows its settings
 	{
 		id: 'decor.row',
@@ -916,6 +936,7 @@ export type TCommandId =
 	| 'film.addTitle'
 	| 'film.resetToTrack'
 	| 'camera.addShot'
+	| 'marker.add'
 	| 'light.add'
 	| 'decor.row'
 	| 'decor.zigzag'
@@ -1093,6 +1114,12 @@ export function deleteSelectedHits(cx: StudioCx): boolean {
 	const lightIds = selectedLightIds(cx);
 	if (inFilm(cx) && lightIds.length > 0) {
 		const applied = cx.execute(deleteLightsCommands(project, lightIds));
+		if (applied) cx.$selection.set([]);
+		return applied;
+	}
+	const markerIds = selectedMarkerIds(cx);
+	if (markerIds.length > 0) {
+		const applied = cx.execute(markerIds.map((markerId) => ({ type: 'removeMarker', markerId })));
 		if (applied) cx.$selection.set([]);
 		return applied;
 	}

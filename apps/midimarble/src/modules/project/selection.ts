@@ -57,6 +57,14 @@ export function parseMadeInBlenderKey(key: string): string | null {
 	return key.startsWith('blender:') ? key.slice('blender:'.length) : null;
 }
 
+export function toMarkerKey(markerId: string): string {
+	return `marker:${markerId}`;
+}
+
+export function parseMarkerKey(key: string): string | null {
+	return key.startsWith('marker:') ? key.slice('marker:'.length) : null;
+}
+
 export function toShotKey(shotId: string): string {
 	return `shot:${shotId}`;
 }
