@@ -16,7 +16,7 @@ Names and strings are in [words.md](words.md), how the window looks and the keys
 1. **Start:** Import Song… on the start window, or drop a MIDI file on it. A MIDI file's import sheet gives the melody a marble and makes the other notes Backing; a recording comes in as it is, and **Split into Parts** on its right-click menu finds what each instrument plays so a part can get a marble (Songs and notes). The project opens unsaved on its first note, with the bar under it.
 2. **Track:** Return accepts the bar's Next, what Build Entire Track would place there, and moves on. Tab opens the dropdown for the other kinds (The bar, Patterns). Build Entire Track (⇧N) builds every open note at once, each marble from a short start Rail into a Bowl.
 3. **Check:** Space plays. The note summary in the timeline header reads "115 built · all on time" when every note plays; otherwise it, the bar's mark or the inspector's mark leads to what's wrong and its Fix (Recovery).
-4. **Film:** pick a Theme in the Scene's inspector and skins under Appearance, then add Decor, titles and shots (Film, Camera). Blender renders its look in the background; until a frame is there, Film shows the app's look.
+4. **Film:** pick a Theme in the Scene's inspector and skins under Appearance, then add Decor, Text and shots (Film, Camera). Blender renders its look in the background; until a frame is there, Film shows the app's look.
 5. **Export:** Export Film… (⌘E). Draft checks motion and timing in about a minute, Final is the film. The sheet's preflight lists problems and tips, and the finished film plays in the sheet with Show in Finder.
 6. **Keep it:** ⌘S asks where to save the project; after that it autosaves.
 
@@ -37,9 +37,9 @@ The playgrounds wear Pegboard, as a new project does; Two Marbles and Christmas 
 
 Every command is in the macOS menu bar and ⌘K (design-language.md, Commands). Pieces are named per type in time order, marble after marble, and a new piece continues after the highest number in use. The frame is 9:16 by default and can be changed; Track's framing checks use the chosen frame.
 
-**Ways back.** Undo and Redo name the step ("Undo Move Platform"). Revert to Opened… is one more Undo step. The first save after opening keeps the overwritten file as `project.json1`, like Blender's `.blend1`. ⌘C and ⌘V copy pieces, titles and Decor, also into another project; a tied piece pastes free, clear of the run like Duplicate.
+**Ways back.** Undo and Redo name the step ("Undo Move Platform"). Revert to Opened… is one more Undo step. The first save after opening keeps the overwritten file as `project.json1`, like Blender's `.blend1`. ⌘C and ⌘V copy pieces and Decor, also into another project; a tied piece pastes free, clear of the run like Duplicate.
 
-**Hiding.** Marbles, the Wall and titles have an eye in Layers. A hidden layer leaves the views for this session only, never the film; a marble's eye hides its pieces too. While one is hidden Film's preview is the app's look. Only Decor's eye is saved and leaves the film.
+**Hiding.** Marbles and the Wall have an eye in Layers. A hidden layer leaves the views for this session only, never the film; a marble's eye hides its pieces too. While one is hidden Film's preview is the app's look. Only Decor's eye is saved and leaves the film.
 
 ## Onboarding
 
@@ -120,11 +120,11 @@ The person decides where the film ends, like a video timeline's end. The length 
 
 ### Layers
 
-The sidebar's Layers holds everything in the scene, like Blender's Outliner; settings that aren't things, such as Gravity and Format, stay in the Scene. The timeline holds only what changes over time, like a dope sheet: shots, songs, marbles with their notes, and in Film titles. Pieces, the Wall, lights and Decor have no timeline row.
+The sidebar's Layers holds everything in the scene, like Blender's Outliner; settings that aren't things, such as Gravity and Format, stay in the Scene. The timeline holds only what changes over time, like a dope sheet: shots, songs, marbles with their notes, and in Film Text on the screen. Pieces, the Wall, lights and Decor have no timeline row.
 
-Both tabs list in one order (words.md, Layers): Scene, Camera, Wall, songs, each marble with the pieces it plays or follows in note order, **Track Pieces** (those no marble plays or follows, which marbles can still hit), then in Film Lights, Titles and Decor. Selecting a layer anywhere selects it everywhere, and an empty selection is the Scene: a click on empty space or Esc selects it. Each layer owns its settings in the inspector (design-language.md, Inspector).
+Both tabs list in one order (words.md, Layers): Scene, Camera, Wall, songs, each marble with the pieces it plays or follows in note order, **Track Pieces** (those no marble plays or follows, which marbles can still hit), then in Film Lights and Decor. Selecting a layer anywhere selects it everywhere, and an empty selection is the Scene: a click on empty space or Esc selects it. Each layer owns its settings in the inspector (design-language.md, Inspector).
 
-**Insert** (+ in the tool rail, ⇧I) holds what you place on the wall: the track in Track, Decor and titles in Film. The + beside each Layers heading and the timeline's + open one Add menu, like Blender's ⇧A, with what that place holds: the timeline's lists only what has a row there (Song…, Marble, Title, Shot). In Film it holds **Decor Pattern ▸ Row, Zigzag, Scatter**, where every new Decor Pattern is made.
+**Insert** (+ in the tool rail, ⇧I) holds what you place on the wall: the track in Track, Decor and Text in Film. The + beside each Layers heading and the timeline's + open one Add menu, like Blender's ⇧A, with what that place holds: the timeline's lists only what has a row there (Song…, Marble, Shot). In Film it holds **Decor Pattern ▸ Row, Zigzag, Scatter**, where every new Decor Pattern is made.
 
 ### Wall
 
@@ -250,7 +250,7 @@ The app owns physics. Rapier and Blender's Bullet don't give identical results, 
 
 ## Film
 
-Film is art direction: the person chooses, describes and toggles, and Blender is the editor for fine work. Film owns lighting, the wall, titles, effects, Decor and the camera. It has no transform handles, since each change needs a Blender render and dragging would feel slow and duplicate Blender.
+Film is art direction: the person chooses, describes and toggles, and Blender is the editor for fine work. Film owns lighting, the wall, Text, effects, Decor and the camera. It has no transform handles, since each change needs a Blender render and dragging would feel slow and duplicate Blender.
 
 Clicking the preview selects through an object ID pass, or in the app's look as in Track. A piece selected outside the frame moves the playhead to when it plays. **Open in Blender** (the Blender button, ⌘K) opens the scene in a Blender window. Entering Film selects the Scene when Track left a piece or note selected, so the theme is in view.
 
@@ -287,15 +287,18 @@ Skins and Decor are Blender assets: a `.blend` with packed textures and a manife
 - **A project copies what it uses,** so it stays portable: **Export This Look…** writes the current look as a Pack, always with the look as a theme, and Import from File… adds it on another Mac. A project wearing a Pack this Mac doesn't have keeps rendering from what it copied, and its items sit under "Studio Pack · Not Added" with **Add**: at once for a Pack that ships with the app, else its card. Built-in themes and skins are drawn by the app, so they always render; only a theme the app can't draw at all, such as one a newer version made, shows Pegboard, with a notice naming its Pack.
 - Applying a skin to a piece type also applies it to pieces placed later. What an agent adds with `add_asset` reads Made by Agent.
 
-### Titles
+### Text
 
-"On the wall or on the screen?" decides it. Words on the wall are a **Text**, a kind of Decor (Decor below). Words on the screen are a **title**, like a video editor's caption: **Add Title** (Insert's Titles, the + beside Layers and the timeline) makes a Caption from the playhead, selected with its text ready to type over. **Style**:
+One **Text**, a kind of Decor, like Blender's one Text object. **Add Text** (T, or Insert's Text tile) waits for a click on the wall, like Figma's text tool, and is selected with its text ready to type over. Its **Place** says where it is, as Unity's canvas does with World Space and Screen Space - Overlay:
 
-- **Caption:** a section title near the top of the frame, for 3 s from the playhead
-- **Song Name:** upper third of the frame over the first 3 s, reading the song's name while the text is still "Title"
-- **End Card:** centered over the last 3 s
+- **On the Wall:** among the pieces, lit like them, a native Blender text. **Size** is the letter height in centimeters; Position and Rotation are Decor's.
+- **On the Screen:** flat over the film, like a video editor's title. It stays in place and sharp while the camera moves, and depth of field, Bloom and the lights never touch it. **Style** says where it sits and, while its times are still the style's own, when it shows: **Caption** near the top for 3 s from the playhead, **Song Name** in the upper third over the first 3 s, reading the song's name while the text is still "Text", **End Card** centered over the last 3 s. **Size** is a share of the frame height. It is bold with a thin dark outline and a soft shadow, or on a soft dark **Plate**. White and soft colors come out exactly; a strong bright color, such as a pure yellow, reads paler in Blender's picture than in the app's look, since the film's view transform has no such color.
 
-Titles are like the reference's overlays: the export burns them onto the frames, bold white with a thin dark outline or on a soft dark **Plate**, so depth of field never blurs them. Without FFmpeg, 3D copies parented to the camera stand in. Their Size is a share of the frame height. Choosing a style sets its times while the title still has the previous style's own; times set by hand stay. In and Out sit in the title's Timing and as clips on the Titles row; Blender fades a title over 0.25 s at each end.
+**Color** without its own reads navy on a light wall and white on a dark one. Changing Place keeps the words and color: onto the screen a Text becomes a Caption, onto the wall it lands in the middle of the frame. Text on the screen also has clips on the timeline's **Text** row, to drag and trim. Blender fades a timed Text over 0.25 s at each end, and draws Text on the screen in every frame it renders: preview, Draft and Final.
+
+### Timing
+
+Everything timed in the film is timed the same way, as in Blender's one timeline: Decor's **In** and **Out** (a Text's too), an object made in Blender's, and a Shot's **Time**. Type a time, or open the field's anchor menu, like connecting a clip in Final Cut, and choose **Note at Playhead** or a **Marker**. A time at a note or a Marker moves with it, so with its song when the song moves or its start is trimmed; the line under the field says "At Drop + 0.20 s", and typing a time then changes how far after. **Time** in the menu makes it plain seconds again. Deleting the note or the Marker never deletes what was timed to it: the time stays where it stood, in seconds, and a notice says so.
 
 ### Decor
 
@@ -303,7 +306,7 @@ Decor dresses the film and never collides: the simulation doesn't read it, so it
 
 - **Moves With** a piece, a marble or the Camera, like a child in Blender's Outliner or Unity's Hierarchy: its row sits under that piece or marble in Layers, or under the Camera, one level, and its subtitle reads "Moves with Platform 3". Its Position is then from the piece's center in the piece's frame, so it turns with it; from a marble's center, never rolling with it; or from the frame's center. It keeps its own size, never fitted, and is deleted with its piece or marble. A selected piece or marble lists the Decor that moves with it in its own **Decor** panel, each row opening that item's inspector, and **+** adds one from what Insert's Decor offers, centered on it. The Decor inspector's **Moves With** row (None, Camera, the marbles, the piece it moves with) changes it, keeping where it shows at the playhead. Insert's Decor section heads its items by Pack: Sphere, Ring, Cube, Particles and Text under Starter, then what added Packs bring under their names.
 
-- **Text** (T, or Insert's Text tile) waits for a click on the wall, like Figma's text tool, and is selected with its text ready to type over. It is a native Blender text on the wall, lit like the pieces, shown the whole film unless it has In and Out. Its inspector has **Text** and **Size** (the letter height, in place of Scale) and **Color**, which without its own reads navy on a light wall and white on a dark one; Position, Rotation and Timing are Decor's.
+- **Text** is Decor too, on the wall or on the screen: see Text above.
 - **Particles** move with the Camera, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density and Color, and Size and Speed in the Motion sub-panel. They fall the same in every render.
 - **Path awareness.** Decor a marble's path crosses carries the tip "Overlaps Melody's path" with **Move Clear**, the shortest move clear of every run and piece. Tips count with the export sheet's tips, never with the note summary's problems.
 - **Patterns** arrange Decor as one thing, as Track's Patterns arrange pieces, like Blender's Array modifier: a row in Layers with its shape's icon and its items under it, closed until opened. A click on one of its items, in Layers or the preview, selects the Pattern; its inspector has **Layout** (**Row**, **Zigzag** or **Scatter**), the items it repeats in turn as toggles, then a Row's and Zigzag's **Count**, **Width**, **Height** (Zigzag), **Scale** and its start's Position and Rotation, or a Scatter's **Density** and **Scatter Again**. Each change makes its items again in place, one Undo step. A Row or Zigzag drags whole on the preview. **Add › Decor Pattern ▸ Row, Zigzag or Scatter** (also on the Decor row's and the empty preview's right-click, and in ⌘K) makes one: of the selected Decor, else of the items last scattered, else of the Starter Pack's, and selects it; a Row or Zigzag of selected Decor takes their place from the first one's spot, a new one starts left of the frame's middle at the playhead. **Make Pattern** (selected Decor's right-click, ⌘K) turns the selected Decor into a Row. **Flatten** (⌥⌘B), like Blender's Apply, keeps its items in a plain Group with its name, which ⇧⌘G takes apart; ⌘G groups loose Decor by hand.
@@ -328,7 +331,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 **Background render.** Film shows Blender's look by default: while the person isn't working, Blender renders small Eevee frames with the film's lights, from where the playhead rests, ahead first and then outward, like Final Cut's background render. It runs on low priority and, like Final Cut's, only while the person is idle: any press, drag, key, scrub, edit or playback pauses it, and it goes on 1.5 s after from where the playhead rests. It never chases playback, which it can't keep up with, so what's rendered is one stretch around the latest pause and playing through it changes look only where the stretch begins and ends. Playback shows these frames where they exist; the render bar under the ruler is green over them. Any change starts again from the playhead; undo brings back frames already rendered. **View › Rendered Preview**, on by default like Blender's Rendered shading, shows these frames; off, Film shows only the app's look and nothing renders in the background.
 
-**The app's look,** like Final Cut's proxy playback, stands in wherever Blender's frames aren't there: Track's Camera view in the app's look, whatever the theme, through the same follow camera in the film's frame, without Track's editing helpers. Film's own layers lie over it plainly: titles as the film draws them, wall Text as text, Decor as simple shapes in one neutral color, snow as flakes, Made in Blender objects as dashed outlines; lights show only in Blender's frames. Picking, selection, drops, scrubbing and playback work the same.
+**The app's look,** like Final Cut's proxy playback, stands in wherever Blender's frames aren't there: Track's Camera view in the app's look, whatever the theme, through the same follow camera in the film's frame, without Track's editing helpers. Film's own layers lie over it plainly: Text on the screen as the film draws it, wall Text as text, Decor as simple shapes in one neutral color, snow as flakes, Made in Blender objects as dashed outlines; lights show only in Blender's frames. Picking, selection, drops, scrubbing and playback work the same.
 
 **Export.** The timeline is the film: 0 is its first frame. To start later, move the song. Two qualities:
 
@@ -337,7 +340,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 Export Film… (⌘E) opens a sheet with the quality (remembered per project, Draft until chosen), the file name and an estimated time. While **Repeat Range** is on, a **Range** row offers **Entire Film** or **Repeat Range · 0:12.00–0:16.00** and opens on the Repeat Range, like Logic's bounce of the cycle range: a moment at full quality before a long Final. A stretch's film is named for it, "Song 12-16s.mp4", so it never replaces the whole film. The estimate comes from the last film of that quality on this Mac, scaled by how long this scene's background frames take against the last one's, so fog or many Decor items count; it says what it comes from. While the film renders the time left counts the estimate down, then follows the render's own pace once its first frames are done. **The preflight** checks the current run, like Final Cut's share warnings with Xcode's issue list, behind a summary ("115 of 115 notes on time" or "3 issues · 1 tip"):
 
-- **Problems** are physics, a marble out of frame for 1.5 s or more while it plays and a screen title wider than the frame. A marble plays up to 0.3 s past its last built note, so while a track is built note by note its fall past the end isn't out of frame
+- **Problems** are physics, a marble out of frame for 1.5 s or more while it plays and a Text on the screen wider than the frame. A marble plays up to 0.3 s past its last built note, so while a track is built note by note its fall past the end isn't out of frame
 - **Tips** are shorter stays out of frame, Decor over a path, a long fall, and the first frame's facts: the melody under 5 % of the frame width or out of it, fewer than 6 pieces in frame, or a marble, the first piece or a Text in the bottom fifth, where YouTube's buttons sit
 
 One count everywhere, like Xcode's issue navigator whichever file is open: the note summary in Track, the one in Film and the sheet count the same Problems and tips and lead with the same mark, red for a Problem, else the amber triangle for tips, else the green check. Open notes are listed in the sheet but not counted, as the summaries count what's built. Choosing a problem from either summary goes to its workspace.
