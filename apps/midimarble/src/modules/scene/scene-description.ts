@@ -1,4 +1,5 @@
 import type { TSceneDecorItem } from './decor';
+import type { TSceneTriggers } from './triggers';
 import type { TMadeInBlender, TSkin, TThemeParts } from '@/modules/project';
 
 // Contract between the app and the bundled Blender worker. The app sends a scene description with
@@ -52,6 +53,8 @@ export interface TSceneDescription {
 	decor?: TSceneDecorItem[];
 	/** In, Out and Hidden the project sets on objects added directly in Blender, by name. Additive like `wallTexts`. */
 	madeInBlender?: TMadeInBlender[];
+	/** The film's timing as keyed channels, timeline markers and the Events object's points (`triggers.ts`). Additive like `wallTexts`. */
+	triggers?: TSceneTriggers;
 }
 
 export interface TSceneCamera {

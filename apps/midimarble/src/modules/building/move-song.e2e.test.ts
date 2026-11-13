@@ -54,6 +54,11 @@ describe('moving a song on a built project', () => {
 		expect(answerEdit(simulator, { before: project, after: later }).absorbedBy).toEqual([]);
 		const before = new Map(allHits(project).map((hit) => [hit.id, hit.time]));
 		for (const hit of allHits(later)) expect(hit.time).toBeCloseTo((before.get(hit.id) ?? 0) + 0.75, 5);
+		// The Chorus Marker is tied to the song and moves with its notes; the Outro is the film's own and stays
+		expect(later.markers.map((marker) => [marker.name, marker.time])).toEqual([
+			['Chorus', 9.75],
+			['Outro', 25]
+		]);
 		expectAllOnTime(later);
 		expect(runProblems(later)).toEqual(runProblems(project));
 	}, 120_000);

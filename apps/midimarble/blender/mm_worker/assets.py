@@ -414,7 +414,7 @@ def _set_socket(socket, value):
 
 
 def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
-    """Drives an `MM_REACT_*` part from the holder's `mm_hit` through its delta transforms.
+    """Drives an `MM_REACT_*` part on each hit of its holder through its delta transforms.
 
     Design preset `none` turns every part off. A preset's params apply to parts of its kind; other parts use the
     default amounts.
@@ -428,7 +428,7 @@ def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
         direction = asset_axis_in_parent(original, Vector((0.0, 0.0, -1.0)))
         for index in range(3):
             if abs(direction[index]) > 1e-6:
-                skins.drive(part, 'delta_location', index, holder, '%.7f*h' % (amount * direction[index]))
+                skins.drive(part, 'delta_location', index, holder, skins.decay('%.7f' % (amount * direction[index])))
     elif kind == 'wobble':
         degrees = reaction['wobble'] if reaction['preset'] == 'wobble' else skins.DEFAULT_WOBBLE_DEGREES
         frequency = reaction['frequency'] if reaction['preset'] == 'wobble' else skins.DEFAULT_WOBBLE_HZ
@@ -440,7 +440,7 @@ def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
     elif kind == 'glow':
         strength = reaction['flash'] if reaction['preset'] == 'glow' else skins.DEFAULT_GLOW
         part['mm_flash'] = 0.0
-        skins.drive(part, '["mm_flash"]', -1, holder, '%.4f*h' % strength)
+        skins.drive(part, '["mm_flash"]', -1, holder, skins.decay('%.4f' % strength))
         for slot in part.material_slots:
             if slot.material is not None:
                 hook_flash(slot.material)

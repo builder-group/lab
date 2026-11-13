@@ -11,7 +11,7 @@ import time
 import bpy
 import numpy as np
 
-from . import anim, assets, camera, contacts, decor, skins, studio, themes, walltext
+from . import anim, assets, camera, contacts, decor, skins, studio, themes, triggers, walltext
 from .util import (
     DEFAULT_MARBLE_RADIUS,
     DEFAULT_PIECE_DEPTH,
@@ -30,11 +30,9 @@ from .util import (
 )
 
 SCENE_DESCRIPTION_VERSION = 1
-# `mm_hit` rises to 1 at a hit and decays to 0 over HIT_DECAY seconds
-HIT_DECAY = skins.HIT_DECAY
-HIT_TAU = skins.HIT_TAU
 
-KEYED_PATHS = ('location', 'rotation_euler', '["mm_hit"]', '["mm_visible"]')
+# What the app writes of a holder's pose; its Triggers (`triggers.py`) are timing it rewrites, never a person's edit
+KEYED_PATHS = ('location', 'rotation_euler', '["mm_visible"]')
 # Transform channels as [location xyz, rotation xyz, scale xyz]; animated channels are excluded from link checks
 MARBLE_ANIMATED = {0, 2, 4}
 MOVING_PIECE_ANIMATED = {4}
@@ -80,6 +78,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     managed = ensure_collection(MANAGED_COLLECTION)
     holders = {obj['mm_id']: obj for obj in managed.objects if is_holder(obj)}
     report = {'created': [], 'updated': [], 'skipped': [], 'removed': [], 'keyframes': 0, 'skins': {}}
+    written = {}
     total = max(1, len(marbles) + len(pieces))
 
     for index, marble in enumerate(marbles):
@@ -91,6 +90,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
         report['keyframes'] += write_marble(holder, marble, marble_motion[marble['id']], fps, pieces)
         record_skins(report, marble['id'], ensure_skin(holder, 'marble', marble, managed, context))
         report['created' if created else 'updated'].append(marble['id'])
+        written[marble['id']] = holder
 
     for index, piece in enumerate(pieces):
         progress((len(marbles) + index) / total, 'Writing piece ' + piece.get('name', piece['id']))
@@ -101,6 +101,10 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
         report['keyframes'] += write_piece(holder, piece, piece_motion.get(piece['id']), fps)
         record_skins(report, piece['id'], ensure_skin(holder, 'piece', piece, managed, context))
         report['created' if created else 'updated'].append(piece['id'])
+        written[piece['id']] = holder
+
+    # Timing for reactions and anything a person hooks up, once the skins that copy it are built
+    report['triggers'] = triggers.apply_triggers(description.get('triggers'), written, scene, managed, marbles)
 
     # An older file may hold detached work that still draws
     if bpy.data.collections.get(DETACHED_COLLECTION) is not None:
@@ -371,28 +375,8 @@ def write_piece(holder, piece, motion, fps):
         anim.write_fcurve(channelbag, 'rotation_euler', 1, frames, -angle)
         count += len(frames)
         animated = MOVING_PIECE_ANIMATED
-    holder['mm_hit'] = 0.0
-    holder.id_properties_ui('mm_hit').update(min=0.0, max=1.0, soft_min=0.0, soft_max=1.0)
-    grid = contacts.snap_grid(fps)
-    times = reaction_times(piece)
-    hit_frames, hit_values = hit_keys([contacts.snap(value, grid) for value in times], fps)
-    anim.write_fcurve(channelbag, '["mm_hit"]', 0, hit_frames, hit_values)
-    count += len(hit_frames)
-    holder['mm_hit_times'] = times
     remember_written(holder, animated)
     return count
-
-
-def is_musical(piece):
-    """Music pieces sound their hits; scenery (rails, tunnels, windmills) never has hits"""
-    musical = piece.get('musical')
-    return musical if isinstance(musical, bool) else piece.get('type', 'platform') == 'platform'
-
-
-def reaction_times(piece):
-    """Times `mm_hit` fires: the hits of a music piece, the contact starts of scenery"""
-    values = piece.get('hitTimes') if is_musical(piece) else piece.get('contactTimes')
-    return sorted(float(value) for value in values or [] if isinstance(value, (int, float)) and math.isfinite(value))
 
 
 def frames_covering(times, fps):
@@ -403,26 +387,6 @@ def frames_covering(times, fps):
         last = first
     frames = np.arange(first, last + 1, dtype=np.float64)
     return frames, frames / fps
-
-
-def hit_keys(hit_times, fps):
-    """`mm_hit` keys: 0 on the frame before a hit, 1 at the exact hit time, exponential decay to 0 over HIT_DECAY"""
-    if not hit_times:
-        return [0.0], [0.0]
-    hits = np.asarray(sorted(float(value) for value in hit_times), dtype=np.float64)
-    frames = set()
-    for hit in hits:
-        hit_frame = hit * fps
-        frames.add(round(hit_frame, 4))
-        frames.add(float(math.floor(hit_frame - 1e-4)))
-        for frame in range(math.ceil(hit_frame + 1e-4), math.ceil((hit + HIT_DECAY) * fps) + 1):
-            frames.add(float(frame))
-    frames = np.asarray(sorted(frames), dtype=np.float64)
-    times = frames / fps
-    elapsed = times[:, None] - hits[None, :]
-    active = (elapsed >= -1e-6) & (elapsed < HIT_DECAY)
-    values = np.where(active, np.exp(-np.clip(elapsed, 0, None) / HIT_TAU), 0.0).max(axis=1)
-    return frames, values
 
 
 # Files and bounds

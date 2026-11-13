@@ -2,7 +2,7 @@
 and properties a piece wears, its own or its theme's, and the builders here draw it the same in every theme.
 
 A default skin is a mesh object parented to its holder, tagged `mm_skin = 'default'`. Moving parts, such as a
-platform's bar, are child objects tagged `mm_part`; reactions drive them from the holder's `mm_hit` so the holder
+platform's bar, are child objects tagged `mm_part`; reactions drive them from the holder's `Hit · since` so the holder
 and its keyframes are never changed. The skin root keeps any local offset the user gives it.
 
 Ownership: the app rebuilds a default skin only while it is unedited. `mm_skin_print` fingerprints the skin as
@@ -39,10 +39,11 @@ DEFAULT_WOBBLE_HZ = 10.0
 DEFAULT_GLOW = 6.0
 # A default windmill skin glows briefly when a marble strikes a blade, unless Design picks another reaction
 WINDMILL_FLASH = 1.2
-# `mm_hit` rises to 1 at a hit and decays as exp(-t / HIT_TAU) to 0 over HIT_DECAY seconds; a wobble recovers
-# the time since the hit from the hit value
+# Reactions read the holder's Trigger `Hit · since` (seconds since its last hit, `triggers.py`) as `s` and decay as
+# exp(-s / HIT_TAU), the shape of its `Hit · pulse`; before the first hit `s` is far past any decay
 HIT_DECAY = 0.25
 HIT_TAU = HIT_DECAY / 5
+REACTION_SOURCE = 'Hit · since'
 
 
 def skin_context(theme, marble_radius=DEFAULT_MARBLE_RADIUS, reactions=None, parts=None):
@@ -141,11 +142,11 @@ def release_reactions(obj):
 
 
 def add_root_flash(skin, holder, strength):
-    """Emission flash of a whole skin from `mm_hit`, for skins without moving parts such as a windmill"""
+    """Emission flash of a whole skin on each hit, for skins without moving parts such as a windmill"""
     if holder is None or not strength:
         return
     skin['mm_flash'] = 0.0
-    drive(skin, '["mm_flash"]', -1, holder, '%.4f*h' % strength)
+    drive(skin, '["mm_flash"]', -1, holder, decay('%.4f' % strength))
     skin['mm_root_flash'] = True
 
 
@@ -166,7 +167,8 @@ def piece_reaction(piece, context):
     theme = context['reactions']
     look = piece_look(piece, context)
     preset = look['onHit']
-    reaction = {'preset': 'theme', 'press': 0.0, 'dip': 0.0, 'flash': 0.0, 'wobble': 0.0, 'frequency': DEFAULT_WOBBLE_HZ}
+    # `reads` is the Trigger its drivers read, so a skin built on another rebuilds
+    reaction = {'preset': 'theme', 'press': 0.0, 'dip': 0.0, 'flash': 0.0, 'wobble': 0.0, 'frequency': DEFAULT_WOBBLE_HZ, 'reads': REACTION_SOURCE}
     if preset not in REACTION_PRESETS:
         if piece.get('type') == 'windmill':
             reaction.update(flash=WINDMILL_FLASH)
@@ -186,25 +188,29 @@ def piece_reaction(piece, context):
     return reaction
 
 
+def decay(amount):
+    """`amount` at the hit, decaying as exp(-s / HIT_TAU), where `s` is the seconds since it"""
+    return '%s*exp(-s/%.4f)' % (amount, HIT_TAU)
+
+
 def wobble_expression(degrees, frequency):
-    """Decaying oscillation in radians: zero at the hit, swinging at `frequency` while `mm_hit` decays"""
+    """Decaying oscillation in radians: zero at the hit, swinging at `frequency` as it decays"""
     if not degrees:
         return None
-    phase = 2 * math.pi * frequency * HIT_TAU
-    return '%.6f*h*sin(-%.6f*log(max(h, 0.0001)))' % (math.radians(degrees), phase)
+    return '%s*sin(%.6f*s)' % (decay('%.6f' % math.radians(degrees)), 2 * math.pi * frequency)
 
 
 def drive(obj, path, index, holder, expression):
-    """Adds a simple-expression driver reading the holder's `mm_hit` as `h`"""
+    """Adds a simple-expression driver reading the holder's `Hit · since` as `s`"""
     fcurve = obj.driver_add(path, index) if index >= 0 else obj.driver_add(path)
     driver = fcurve.driver
     driver.type = 'SCRIPTED'
     variable = driver.variables[0] if len(driver.variables) else driver.variables.new()
-    variable.name = 'h'
+    variable.name = 's'
     variable.type = 'SINGLE_PROP'
     variable.targets[0].id_type = 'OBJECT'
     variable.targets[0].id = holder
-    variable.targets[0].data_path = '["mm_hit"]'
+    variable.targets[0].data_path = '["%s"]' % REACTION_SOURCE
     driver.expression = expression
     return fcurve
 
@@ -322,16 +328,16 @@ def _add_part(skin, holder, spec, collection, entity, context):
 
 
 def add_reaction(part, holder, angle, reaction):
-    """Bar reaction from `mm_hit`: a press along -z with a tilt around the bracket, a decaying wobble in the wall
-    plane, or an emission flash. Every motion springs back as `mm_hit` decays; preset `none` adds no drivers."""
+    """Bar reaction on each hit: a press along -z with a tilt around the bracket, a decaying wobble in the wall
+    plane, or an emission flash. Every motion springs back as it decays; preset `none` adds no drivers."""
     if reaction.get('preset') == 'none':
         return
     tilt = math.radians(reaction.get('dip', 0.0)) * (-1.0 if angle >= 0 else 1.0)
-    rotation = ['%.6f*h' % tilt]
+    rotation = [decay('%.6f' % tilt)]
     wobble = wobble_expression(reaction.get('wobble', 0.0), reaction.get('frequency', DEFAULT_WOBBLE_HZ))
     if wobble:
         rotation.append(wobble)
-    expressions = ('-%.6f*h' % reaction.get('press', 0.0), ' + '.join(rotation), '%.4f*h' % reaction.get('flash', 0.0))
+    expressions = (decay('-%.6f' % reaction.get('press', 0.0)), ' + '.join(rotation), decay('%.4f' % reaction.get('flash', 0.0)))
     for (path, index), expression in zip(REACTION_PATHS, expressions):
         drive(part, path, index, holder, expression)
 

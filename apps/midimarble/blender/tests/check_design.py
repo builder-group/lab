@@ -23,6 +23,9 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import hand_triggers  # noqa: E402
 
 from mm_worker import assets, render, themes, walltext  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
@@ -101,6 +104,7 @@ def write_package(root, records, hit, theme='studio', asset=False, on_hit=None, 
         description['themeOverrides'] = overrides
     if layers:
         description.update(layers)
+    description['triggers'] = hand_triggers.triggers_for(description['pieces'], description['fps'], description['duration'])
     (root / '.cache' / 'scene.json').write_text(json.dumps(description))
 
 
@@ -246,7 +250,7 @@ def main():
     check(abs(plain_deep[1][1] - 2.0) < 1e-6 and abs(plain_deep[1][3]) < 1e-9, 'an asset measured at 4.5 cm doubles on a 9 cm plate, centered mid depth')
     skin.location = offset
 
-    # The press part follows mm_hit; the holder and marble keys are untouched
+    # The press part follows the holder's Triggers; the holder and marble keys are untouched
     key = asset_part(skin, 'MM_REACT_Key')
     keys_before = list(platform['mm_keys'])
     scene.frame_set(0)
@@ -278,7 +282,7 @@ def main():
     apply(worker)
     key = asset_part(holder('platform-1').children[0], 'MM_REACT_Key')
     scene.frame_set(hit_frame)
-    hit_value = holder('platform-1')['mm_hit']
+    hit_value = holder('platform-1')['Hit · pulse']
     travel = (key.matrix_world.translation - rest).dot(contact_normal())
     scene.frame_set(0)
     check(hit_value > 0 and travel < -1e-4, 'On Hit Press moves the key (%.2f mm)' % (travel * 1000))

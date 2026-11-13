@@ -7,6 +7,7 @@ import { skinElement } from './skin-catalog';
 import { sceneDecor } from './decor';
 import { sceneLayers } from './scene-layers';
 import { shotHold } from './shot-timing';
+import { sceneTriggers } from './triggers';
 import { getPieceDefinition, pathDepth, bowlCatch, BOWL_TYPE } from '@/modules/simulation';
 import { lastPlayingMarbles } from '@/modules/music';
 import type { TMarbleSample, TMarbleTrack, TSimulationResult } from '@/modules/simulation';
@@ -170,7 +171,8 @@ export function buildSceneDescription(
 				holdAfter: lastStruckTime(result),
 				holdBowl: heldBowls(project, result)
 			},
-			wallTexts: sceneWallTexts(project.film)
+			wallTexts: sceneWallTexts(project.film),
+			triggers: sceneTriggers(project, result, { fps: options.fps, duration: result.duration })
 		},
 		motionFiles
 	};

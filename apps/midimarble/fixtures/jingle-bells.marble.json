@@ -23,7 +23,19 @@
 			"backing": []
 		}
 	],
-	"markers": [],
+	"markers": [
+		{
+			"id": "marker-chorus",
+			"name": "Chorus",
+			"time": 9,
+			"songId": "source-1"
+		},
+		{
+			"id": "marker-outro",
+			"name": "Outro",
+			"time": 25
+		}
+	],
 	"marbles": [
 		{
 			"id": "marble-1",
