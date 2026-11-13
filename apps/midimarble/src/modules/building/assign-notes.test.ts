@@ -59,6 +59,20 @@ describe('assignNotesCommands function', () => {
 		expect(after?.entryTime).toBeCloseTo(before?.entryTime ?? NaN, 6);
 	}, 20_000);
 
+	it("should take a marble's Bowl away with its last note, and keep it while a note is left", () => {
+		const fixture = loadFixture('two-marbles');
+		const bowl = { id: 'bowl', type: 'bowl', params: { entryDelay: 0.6 }, angle: 0, place: { kind: 'follows' as const, marbleId: 'marble-1', hitId: 'hit-1-3' } };
+		const project = apply(fixture, [{ type: 'addPiece', piece: bowl }]);
+		const result = simulator.simulate(project);
+
+		const some = apply(project, assignNotesCommands(project, result, ['hit-1-3'], BACKING_ID));
+		const all = apply(project, assignNotesCommands(project, result, ['hit-1-1', 'hit-1-2', 'hit-1-3'], BACKING_ID));
+
+		expect(tieOf(some.track.pieces.find((piece) => piece.id === 'bowl'))).toMatchObject({ marbleId: 'marble-1', hitId: 'hit-1-2' });
+		expect(all.track.pieces.some((piece) => piece.id === 'bowl')).toBe(false);
+		expect(all.track.pieces.some((piece) => piece.place.kind === 'free' && piece.type === 'bowl')).toBe(false);
+	});
+
 	it('should do nothing for notes already in place', () => {
 		const project = loadFixture('two-marbles');
 		expect(assignNotesCommands(project, null, ['hit-1-1'], 'marble-1')).toEqual([]);

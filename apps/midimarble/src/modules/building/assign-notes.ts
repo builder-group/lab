@@ -1,6 +1,6 @@
 import { BACKING_ID, createMarble, MARBLE_SPACING, type TPiece, type TProject, type TProjectCommand, type TVec2, backingOf, tieOf } from '@/modules/project';
 // Deep imports keep the simulation client and its worker out of the music module
-import { soundsHit, type TSimulationResult } from '@/modules/simulation';
+import { BOWL_TYPE, soundsHit, type TSimulationResult } from '@/modules/simulation';
 import { anchorHit, freePose } from './attach';
 import { IMPORT_RELEASE_LEAD } from '@/modules/music';
 
@@ -9,7 +9,8 @@ import { IMPORT_RELEASE_LEAD } from '@/modules/music';
  * to play its note, so it goes with the note: handed to another marble it plays the note in that marble's run,
  * handed to Backing it is removed (Backing needs no piece). Leaving a platform on the wall instead would put an
  * obstacle in every marble's path. A piece that follows the marble at a moment keeps that moment, tied to
- * another hit of the marble, and stands Free only when no hit is near enough.
+ * another hit of the marble, and stands Free only when no hit is near enough. A Bowl catches its marble after its last
+ * note, so when the marble keeps no note it goes, as a platform goes with its note.
  */
 export function assignNotesCommands(
 	project: TProject,
@@ -28,9 +29,15 @@ export function assignNotesCommands(
 	if (!leaving.size && !fromBacking) return [];
 
 	const removed: string[] = [];
+	const emptied = new Set(project.marbles.filter((marble) => marble.hits.length > 0 && marble.hits.every((hit) => leaving.get(marble.id)?.has(hit.id) === true)).map((marble) => marble.id));
 	const ties = project.track.pieces.flatMap((piece): TProjectCommand[] => {
 		const link = tieOf(piece);
-		if (link == null || leaving.get(link.marbleId)?.has(link.hitId) !== true) return [];
+		if (link == null) return [];
+		if (piece.type === BOWL_TYPE && emptied.has(link.marbleId)) {
+			removed.push(piece.id);
+			return [];
+		}
+		if (leaving.get(link.marbleId)?.has(link.hitId) !== true) return [];
 		if (soundsHit(piece.type, link)) {
 			if (marbleId === BACKING_ID) {
 				removed.push(piece.id);
