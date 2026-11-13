@@ -1,16 +1,16 @@
 # Making assets
 
-A skin or decor item is a `.blend` plus `manifest.json`, built with headless Blender and brought in with `add_asset`. It shows in Insert or the skin picker with the origin line **Made by Agent**, so the person can use it by hand too. Work in the project's `agent/scratch/`. Blender is usually at `/Applications/Blender.app/Contents/MacOS/Blender`.
+A skin or Decor item is a `.blend` plus `manifest.json`, built with headless Blender and brought in with `add_asset`; the person then finds it under **Made by Agent**. Work in the project's `agent/scratch/`. Blender is usually at `/Applications/Blender.app/Contents/MacOS/Blender`.
 
 ## asset.blend
 
 Exactly one collection named `MM_ASSET` holds the model. Model in meters. Pack every texture (`bpy.ops.file.pack_all()`).
 
-- **Skin**: origin at the center of the contact surface, +Z away from it. The face the marble touches lies at z = 0 and the body extends toward -Z. The app orients it on the piece. Fit the piece's params; `get_state` lists pieces and a platform's `length` is in its params.
-- **Marble skin** (`pieceType: 'marble'`): a sphere with its origin at the marble's center. It scales evenly from `fittedParams.radius`, the radius you built it at, to the marble's (`get_state.marbles[].radius`), and rolls with the marble. Physics never reads it. Often `marble:glass` with the marble's color is all you need.
-- **Decor**: origin at the center of the back face, flat on the wall, +Z toward the camera. No hitbox: marbles never touch it. Keep the geometry cheap, since it repeats.
-- **Mist, fog cards, halos and glows**: turn their Shadow off (`obj.visible_shadow = False` on each), since a see-through card's shadow shows as no more than a tint yet can take half of a Final frame's time; glass, like a glass marble, keeps its shadow.
-- Optional reaction parts: child objects named `MM_REACT_<Name>` with a custom property `mm_reaction` set to `press`, `wobble` or `glow`. They animate on hits. Visual only; keep presses small.
+- **Skin**: origin at the center of the contact surface; the face the marble touches lies at z = 0 and the body extends toward -Z. The app orients it on the piece. Fit the piece's `params`, such as a platform's `length` (`get_state({ only: ['pieces'] })`).
+- **Marble skin** (`pieceType: 'marble'`): a sphere with its origin at the marble's center, scaled from `fittedParams.radius`, the radius you built it at, to the marble's (`get_state.marbles[].radius`). Often `marble:glass` in the marble's color is all you need.
+- **Decor**: origin at the center of the back face, flat on the wall, +Z toward the camera. Keep the geometry cheap, since it repeats.
+- **Mist, fog cards, halos and glows**: turn their Shadow off (`obj.visible_shadow = False` on each): a see-through card's shadow is barely seen yet can take half of a Final frame's time. Glass keeps its shadow.
+- **Reaction parts**, optional: child objects named `MM_REACT_<Name>` with a custom property `mm_reaction` set to `press`, `wobble` or `glow`, animated on hits. Keep presses small.
 
 Build it from a script, starting from an empty file:
 
@@ -44,11 +44,14 @@ bpy.ops.wm.save_as_mainfile(filepath='asset.blend')
 }
 ```
 
-
-`role` is `skin` or `decoration`; `add_asset` also takes `decor`. `id` uses lowercase letters, digits and `-`; a taken id gets a free suffix. For decor, `fittedParams` takes `width` and `height` in meters, which keep it clear of the run. `properties` are optional rows in the inspector, written to the material inputs and nodes of that name. Also put a `preview.png` beside it, a small square render, so the tile shows a picture.
+- `role` is `skin` or `decoration`; `add_asset` also takes `decor`.
+- `id`: lowercase letters, digits and `-`; a taken id gets a free suffix.
+- For Decor, `fittedParams` takes `width` and `height` in meters, which keep it clear of the run.
+- `properties`, optional, are inspector rows written to the material inputs and nodes of that name.
+- Put a `preview.png` beside it, a small square render, for its tile.
 
 ## add_asset
 
-`add_asset({ path, role: 'skin', name: 'Gold bar', pieceType: 'platform' })` with `path` a folder holding those files, or the `.blend` with `manifest.json` beside it. `name`, `role` and `pieceType` override the manifest and can be left out when it says them (`label`, `role`, `pieceType`). It checks the manifest first and answers with the item's id and how to use it, and nothing changes on screen until you use it.
+`add_asset({ path, role: 'skin', name: 'Gold bar', pieceType: 'platform' })`, `path` being a folder with those files or the `.blend` with `manifest.json` beside it. `name`, `role` and `pieceType` override the manifest and can be left out when it has them. It checks the manifest and answers with the item's id and how to use it; nothing changes on screen until you use it.
 
-Add `pack: 'Christmas'` to group items in a Pack of this project, which also becomes their origin line. Then `run_command('film.exportPack', { path, name: 'Christmas', theme: true, items: [ids] })` writes a `.marblepack` others can add. Packs hold themes, skins and decor only.
+`pack: 'Christmas'` groups items in a Pack of this project. Then `run_command('film.exportPack', { path, name: 'Christmas', theme: true, items: [ids] })` writes a `.marblepack` others can add. Packs hold themes, skins and decor only.

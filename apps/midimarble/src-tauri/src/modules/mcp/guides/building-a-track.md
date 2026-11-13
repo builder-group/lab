@@ -1,109 +1,179 @@
 # Building a track
 
-Each marble falls and bounces. A **note** is a moment in the song a marble must strike; your calls name it a hit (`hitId`, `hitList`), and the person reads Note. A **platform** tied to a note plays it. A long pause between two notes is a **rest**. Units are meters and seconds; y points up.
+Each marble falls and bounces. A **note** is a moment in the song a marble must strike; your keys name it a hit (`hitId`, `hitList`), the person reads Note. A **platform** tied to a note plays it. A long pause between two notes is a **rest**; replies call it a long gap (`gapPiece`). Units are meters and seconds, y points up, angles are radians (positive tilts to the left).
 
-## Fastest way
+## Songs
 
-`run_command('build.track')`, "Build Entire Track", builds every marble's open hits in time order, with platforms and rails across long gaps, starts each bare marble on a short Rail and ends each marble in a Bowl; both are ordinary pieces you can delete. Where a stretch of notes starts (a marble's first note, the note after a rest or after a Pattern) it places a Zigzag over up to 8 notes, or else a Staircase, when one fits, keeps the marble within 10 cm of its line on average and leaves the next 2 notes buildable; a Curved Rail or Switchback across a rest is a live Pattern too, as the bar makes them. A marble's `build` steers this, and is rarely needed: `{ type: 'updateMarble', marbleId, patch: { build: { tolerance: 0.05, lookAhead: 4, variety: 3 } } }`, `tolerance` in meters, `lookAhead` in notes (0 to 8), `variety` 0 for a Zigzag before a Staircase everywhere or another number as a seed that picks between them per stretch; a field left out is the default. Track pieces already there stay; it turns one only when nothing else works and says so. It is one Undo step and shows on the wall as it goes, and leaves the window at a zoom that reads with Keep in View on, the playhead at the top, so the person can press Space and watch it. It answers when done, usually within a minute or two, and after 4 minutes at the latest, before the MCP call's own 5-minute limit: then the reply has `running: true` and the build goes on. `args: { wait: false }` answers at once. Either way, `run_command('build.status')` answers at once, even while `build.track` waits, in a few lines: `running`, `done` of `total` notes on time and `at`, the time of the note it works on; once it ends, `running: false` with `lastBuild` and the hit summary. Poll it every 15 to 30 s rather than `get_state`. `build.stop` stops the build and keeps what it built. `build.rebuildFrom` waits and answers the same way.
+A project has any number of songs, and a marble needs none.
 
-**Patterns: make a stretch of the track a shape, on a song with or without pieces.** `project.execute` with one command `{ type: 'applyPattern', marbleId, from, to, kind, width, bounce, maxTilt, dryRun }` fits a Pattern over the notes between `from` and `to` (seconds), or over the rest there, as a Group: ordinary pieces in one Undo step, named after the Pattern. `get_state.patterns` lists the kinds, each with what it takes: `zigzag` and `staircase` play notes, `longRail` and `switchback` fill rests. `width` is in meters, `bounce`, the person's **Hop Height**, asks for less fall per hit when higher (0.3 to 0.7), and `maxTilt` is in degrees. Leave `width` out and the app picks one that fits: a Zigzag starts from the widest its fastest hop allows within `maxTilt`, 8 cm on 0.21 s hops at Gravity 0.3 and 10 cm on 0.235 s hops and slower. A `width` you give is kept or refused, never changed.
+- **MIDI**: `run_command('file.importMidi', { path, parts? })`. Without `parts` one marble plays the melody, the melodic instrument whose notes sit highest, and every other note is Backing. `parts`, such as `['Melody', 'Bass']`, gives each named part a marble of its own. The reply's `parts` lists each part with what it became: `marble`, `backing` or, for drums, `left out`.
+- **Where it lands**: the first song starts at 0.5 s, each marble released 0.5 s before its own first note; a song added beside others starts at the playhead. A hit's time is the MIDI note's time plus the song's `start` (`get_state.song.songs`), its **Starts At**.
+- **Recording** (a video's sound counts): comes in as the song alone. `run_command('song.splitParts', { songId })` splits it into Vocals, Drums, Bass, Guitar, Piano and Other, each with its notes, about 15 s a minute of song; the first split on a Mac also downloads the splitter, 60 MB. It answers when done.
+- **Part notes** are read-only suggestions that stay on the part, never Backing, each played by one marble at most. `run_command('song.giveMarble', { songId, part: 'Bass' })` hands them to a new marble named after the part, at least 180 ms apart, tied to the recording. `from` and `to` (seconds) hand over a stretch; `marbleId` (an id or a name) hands them to that marble, moving a note from another marble with its platform and leaving one too close to its notes; `marbleId: null` frees them. Given again, the new marble takes them over.
+- `song.removeParts { songId }` takes the parts away; marbles keep their notes. `get_state.song.songs[].parts` has each part's `notes`, `taken` and `takenBy` per marble.
+- A sung melody comes out about 70 to 80 % right, an instrument about 90 to 95 %: check the notes on the marble's row before building.
+- `songId` may be left out for the selected or only song.
 
-Asking changes nothing: `dryRun: true` answers exactly what applying would. `fits` says whether it lands, `verdicts` has one `{ hitId, fits, words }` per hit, `refusal` names the hit and why, ending "Nothing changed.", `ending` is the later hit it would break, and with every `refusal` comes `offers`, what fits instead: a `width` 2 cm either side of one you gave, or a shorter `from` and `to`, the notes before the one in the way or half of them, each with its `label` and `words`. An empty `offers` means none of those fits: ask another range, Width or kind, or build the notes before it first. It applies nothing unless every hit fits and no hit that was on time goes off time, with no new Problems. `measures` gives `onTime`, `columnStraightness`, `dropPerHit`, `largestDrop`, `medianTilt`. It never falls back silently.
+## Build the whole track
 
-On a song already built, a Pattern follows the way the track goes, so what comes after can stay where it stands; `movedAfter` counts the pieces that had to move with the marble. Inside the Pattern a pause of 0.55 s or more, shorter than a rest elsewhere, or a hop too long for a bounce, gets a Curved Rail, fitted with the platforms after it: to bridge a section change with one curved wire, ask one Zigzag across it rather than a `longRail` and then a Zigzag, which can leave the marble where the Zigzag can't start. A rail already holding a rest stays and joins the Group. A marble with nothing before the range starts just above it, and the notes before it wait; a Pattern on them later moves the release back and fits what follows again. With pieces before the range and open notes between, the first hit is out of order, and the refusal says which hits to build first. Changing an earlier Pattern fits the later ones again. Tilt follows Gravity, not Hop Height.
+`run_command('build.track')`, Build Entire Track, builds every marble's open hits in time order. It starts each bare marble on a short Rail, ends each in a Bowl, bridges rests, and where a stretch of notes starts places a Zigzag over up to 8 notes, else a Staircase, when one fits. Pieces already there stay; it turns one only when nothing else works and says so. One Undo step.
 
-Build Entire Track first checks that the frame holds every release, as the frame holds every marble for the whole film, whenever each plays. When it refuses (`lastBuild.refusal`), it places nothing: move a release nearer the others with `updateMarble`'s `start.position` (the distance the refusal names) and build again. A hit it can't solve is named in the reply (`lastBuild.attention`) and it builds the rest. A build that places no new note for 30 s stops, keeps what it built and names the note and why (`lastBuild.stall`); Rebuild From Here (`args: { from: hitId }`) or Fix goes on from there. `build.fix` (Fix) fixes broken hits; for an open hit, change the ones before it or place it by hit. Then adjust by hand.
+- **Waiting**: it answers when done, usually in a minute or two, and after 4 minutes at the latest with `running: true` while the build goes on. `args: { wait: false }` answers at once.
+- **Progress**: `run_command('build.status')` answers at once, even while `build.track` waits: `running`, `done` of `total` notes on time, `at` (the note's time it works on); once it ends, `running: false` with `lastBuild` and the hit summary. Poll it every 15 to 30 s rather than `get_state`. `build.stop` stops and keeps what it built.
+- **Refusal** (`lastBuild.refusal`): the frame can't hold every release, and nothing is placed. Move a release nearer the others with `updateMarble`'s `start.position`, by the distance named, and build again.
+- **Attention** (`lastBuild.attention`): a hit it couldn't solve; it builds the rest.
+- **Stall** (`lastBuild.stall`): no new note for 30 s; it stops, keeps what it built and names the note and why. Go on with Rebuild From Here or `build.fix`.
+- **Rebuild From Here**: `args: { from: hitId }` keeps everything before that hit, on every marble, and builds the rest again as one Undo step: turn a platform by hand, rebuild from its hit, and the track follows your edit. `run_command('build.rebuildFrom', { select: [key] })` does the same from a hit's or piece's key or the person's selection, and waits the same way.
+- **Rest pieces**: `args: { gapPiece: 'rail' }`, `'switchback'` or `'chain'` tries that Rail layout first across every rest (see Rests).
+- **A marble's `build`** steers its Patterns, rarely needed: `{ type: 'updateMarble', marbleId, patch: { build: { tolerance: 0.05, lookAhead: 4, variety: 3 } } }`. `tolerance` is meters (10 cm by default, how close a Pattern keeps the marble to its line), `lookAhead` notes built on trial past a Pattern (0 to 8, default 2), `variety` 0 for a Zigzag before a Staircase everywhere or another number as a seed that picks per stretch.
 
-Two arguments steer it, and neither is needed by default:
+The same project and calls always give the same track. Build marbles together in time order, since they can hit each other's pieces.
 
-- `args: { from: hitId }` is **Rebuild From Here**: everything up to that hit stays exactly as it is, on every marble, and the rest is built again as one Undo step. Turn a platform by hand, then rebuild from its hit, and the track follows your edit. The hit IDs are in `get_state.marbles[].hits`. `run_command('build.rebuildFrom', { select: [key] })` does the same from a hit's or piece's key, or from what the person selected, and also answers when the build is done.
-- `args: { gapPiece: 'rail' }`, `'switchback'` or `'chain'` tries that Rail layout first across every long gap. Without it, a single Curved Rail where one holds the marble through a rest of up to 1.55 s, then a straight Rail where one reads well and the Switchback layout where nothing else bridges the gap. `'chain'` is curved turns, always simulated, and falls back to the Switchback layout when its turns would hold the marble. `get_state.lastBuild` and `hits` say what happened.
+## Patterns
 
-## A line to follow
+A Pattern makes a stretch of the track one shape, a live Group, on a song with or without pieces. `get_state.patterns` lists the kinds and what each takes: `zigzag` and `staircase` play notes, `longRail` (Curved Rail) and `switchback` fill rests.
 
-Each marble's band of the wall runs straight down from where it starts. To send it another way, store a line: `project.execute` with `{ type: 'updateMarble', marbleId, patch: { guide: { points: [{ x, y }, ...] } } }`, points from highest to lowest. Auto place, gap pieces and Build Entire Track then keep the marble near the line at each height, and refuse a dot that leaves its band. A run never reads the line, so setting it moves nothing already placed. Keep it straight down to the first note, since nothing steers the marble before its first piece. Up to about 2 m sideways per meter of drop every note still plays on the songs measured; at 3 notes are lost.
+```
+{ type: 'applyPattern', marbleId, from, to, kind: 'zigzag', width, bounce, maxTilt, dryRun: true }
+```
 
-## How a track should look
+- `from` and `to` are seconds. `width` is meters; `bounce` is the person's **Hop Height**, 0.3 to 0.7, higher for less fall per hit; `maxTilt` is degrees, 40 unless asked.
+- Leave `width` out and the app picks one that fits: a Zigzag starts from the widest its fastest hop allows, 8 cm on 0.21 s hops at Gravity 0.3, 10 cm on 0.235 s hops and slower. A `width` you give is kept or refused, never changed.
+- **`applyPattern` takes its own `project.execute` call**, nothing else in it: send other commands first. Its reply's `group` has the `id` and `pieceIds` it placed; `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call.
 
-Next (`build.propose` without a kind), Build Entire Track, `build.propose` and `build.fix` share these rules. A hit's timing comes first; a person's hand edit is never undone to meet them.
+### Ask first with `dryRun`
 
-- **Track pieces don't touch.** Two pieces stand at least 1.2 cm apart on the wall, skins included. A pair that comes closer is the problem "Platform 12 touches Platform 13".
-- **A marble strikes a platform once.** "Melody strikes Platform 12 twice" is a problem to fix, not a quiet note. Rests and rolls after a marble's last note and rides on a rail or in a Bowl don't count. Neither does a rail once the marble has left it: "Melody bounces back onto Rail 4" means the next note's platform sends it back, and that platform is what to change. Build Entire Track doesn't avoid it yet.
-- **Marbles may cross.** A marble's run may leave its band of the wall and cross another's path, as long as it touches neither that marble nor its pieces. It stays in its band where it can, since its pieces would otherwise stand in the other marble's way, and always stays in frame.
+`dryRun: true` answers exactly what applying would and changes nothing. A Pattern lands only when every hit fits and no hit that was on time goes off, with no new Problems; it never falls back silently.
 
-To fix a touching pair or a second strike, try these in order of how little they change. Each moves the run a little from there on, since every bounce follows the one before, so read `hits` in the reply and Undo a try that breaks one.
+- `fits`; `verdicts`, one `{ hitId, fits, words }` per hit; `refusal`, the hit and why; `ending`, the later hit it would break.
+- `offers` comes with every refusal: what fits instead, a `width` 2 cm either side of yours or a shorter `from` and `to`, each with `label` and `words`. Empty means none fits: try another range, width or kind, or build the notes before it first.
+- `measures`: `onTime`, `columnStraightness`, `dropPerHit`, `largestDrop`, `medianTilt`. The reference short's columns are 9 to 11 cm apart and fall 3.6 to 5.4 cm per note, platforms at about 10°.
 
-1. **Shorten** (touching only): `updatePiece` the platform with a smaller `length` in its `params`, down to about two thirds of its own, as long as the marble still strikes it. Build Entire Track does this itself when things are tight.
-2. **Move** (touching only): `updatePiece` its `place` with another `contactAt`, from 0.15 to 0.85, which slides the platform along its own surface under the same strike.
-3. **Tilt**: `updatePiece` with a new `angle`, or on the platform before it, which sets where the marble arrives. `build.fix` tries all of these for every such piece when nothing else is wrong.
-4. **Rebuild From Here** from the hit before them, if none of that holds.
+### How a Pattern fits
+
+- On a built song it follows the way the track goes, so what comes after can stay; `movedAfter` counts pieces that had to move.
+- Inside a Pattern a pause of 0.55 s or more, or a hop too long for a bounce, gets a Curved Rail. To bridge a section change, ask one Zigzag across it rather than a `longRail` then a Zigzag, which can leave the marble where the Zigzag can't start. A rail already holding a rest joins the Group.
+- A marble with nothing before the range starts just above it; a Pattern on the notes before it later moves the release back and fits what follows again. With pieces before the range and open notes between, the first hit is out of order and the refusal names which hits to build first.
+- Changing an earlier Pattern fits later ones again.
+- `{ type: 'flattenPattern', groupId }` keeps its pieces as they are, to edit one by one, and removes the Pattern.
 
 ## One step at a time
 
-1. `build.propose` without a `kind` for the next open hit (`get_state.marbles[].nextOpen`), then `build.accept` with its `proposalId`. This is Next, what the person's bar places when they press Return: Build Entire Track's step there, through the same code and the marble's `build` settings, so you, the person and `build.track` get the same pieces. `chose` says what it is: `platform`, `zigzag` or `staircase` (over several hits), or for the rest before the hit `longRail`, `rail`, `switchback` or `chain`. It never changes a piece before the hit: where only that would reach it, the reply is `refused` with "Nothing reaches this note without changing the pieces before it.", and `build.fix` on the piece before or `build.rebuildFrom` from an earlier hit is your call. One with `problems` lands with them. The accept reply's `selection` is what landed, ready for one `updatePiece` before the next call.
-2. `build.fix` with a platform selected through `args.select` solves that platform's tilt and bounce so it lands on time.
-3. A Pattern through `build.propose` makes a stretch of platforms: `staircase` keeps one tilt, `zigzag` alternates.
-4. `build.fix` with nothing selected fixes the whole run. `edit.firstProblem` jumps to the first problem for the person.
-5. `build.addBowl` ends a marble's run in a catch once all its hits are on time.
+`run_command('build.propose', { marbleId, hitIds: [hitId], kind? })` says what would be placed and changes nothing. `run_command('build.accept', { proposalId })` lands exactly that as one Undo step, and refuses a proposal made before the track last changed. Its reply's `selection` is what landed, ready for an `updatePiece`.
 
-Build marbles together in time order, since they can collide with each other's pieces. The same project and the same calls always give the same track.
+**Without `kind`** it is Next, Build Entire Track's step at the next open hit (`get_state.marbles[].nextOpen`), with the marble's `build`: you, the person and `build.track` get the same pieces. `chose` says what: `platform`, `zigzag` or `staircase`, or for the rest before the hit `longRail`, `rail`, `switchback` or `chain`. It never changes a piece before the hit; where only that would reach it the reply is `refused`, and `build.fix` on the piece before or `build.rebuildFrom` an earlier hit is your call.
 
-## Ask before placing
+**With `kind`**, placed as asked:
 
-`run_command('build.propose', { marbleId, hitIds: [hitId], kind })` says what would be placed and changes nothing, so you can ask as often as you like and compare. Without `kind` it's Next, above. Otherwise `kind` is a piece type for the note itself (`platform`, or `windmill`), `rail`, `chain` or `tunnel` for a plain gap piece across the rest before the note, `flip` for a note's platform, `remove` for its piece, `fix` for what Fix would change on the first of their pieces with a Problem, or a Pattern: `zigzag` or `staircase` over the notes in `hitIds` (with `width`, `bounce`, `maxTilt` if wanted) and `longRail` or `switchback` for the rest before its note, or `movePattern` with `groupId` to move a live Pattern whole: `dot` puts its first note's dot there (the piece before sends the marble to it), `shift` moves it that many notes along the row, and the notes it leaves keep their pieces. A kind you name is placed as asked: a `platform` after a rest is a platform where the marble falls through the rest.
+- `platform` or `windmill` for the note itself; `flip` for a note's platform; `remove` for its piece; `fix` for what Fix would change on the first of their pieces with a Problem.
+- `rail`, `chain` or `tunnel`: a plain piece across the rest before the note.
+- `zigzag` or `staircase` over the notes in `hitIds` (with `width`, `bounce`, `maxTilt` if wanted); `longRail` or `switchback` for the rest before the note.
+- `movePattern` with `groupId` moves a live Pattern whole: `dot` puts its first note's dot there, `shift` moves it that many notes along; notes it leaves keep their pieces.
 
-The reply has `status`: `fits`, every fact holds; `problems`, it would land with the `reasons` listed, and accepting it is your call; `refused`, with nothing to place and `words` saying why; or `buildUpTo`, the note lies past notes with no piece, and `words` names the first. `notes` has one `{ hitId, number, time, state, words }` per note: `onTime`, `reached` (a piece can still play it) or `off`. `changes` lists the pieces it would change, remove or move, before or after those notes. `facts` has `onTime`, `total`, `lost`, `strikes`, `rolls`, `passThroughs`, `touching`, `crossings`, `isNearPace` and `hasRoomAtNext`, each counting only what the track didn't already have. A Pattern's proposal also has `measures`, from the run it would make: `columnSpacing` (platform centers apart across the columns), `dropPerHit` and `largestDrop` in meters, `medianTilt` and `steepestTilt` in degrees, `columnStraightness`, and its `onTime`, `extraStrikes`, `rolls` and `touching`. The reference short's columns are 9 to 11 cm apart, fall 3.6 to 5.4 cm per note, with platforms at about 10°: compare there instead of asking `dryRun` twice.
+**The reply**:
 
-`run_command('build.accept', { proposalId })` lands exactly that proposal as one Undo step. It refuses one made before the track last changed: propose again.
+- `status`: `fits`; `problems` (it would land with the `reasons` listed; accepting is your call); `refused` (`words` says why); `buildUpTo` (earlier notes have no piece; `words` names the first).
+- `notes`: `{ hitId, number, time, state, words }` per note, `state` being `onTime`, `reached` (a piece can still play it) or `off`. `changes`: the pieces it would change, remove or move.
+- `facts`: `onTime`, `total`, `lost`, `strikes`, `rolls`, `passThroughs`, `touching`, `crossings`, `isNearPace`, `hasRoomAtNext`, each counting only what is new.
+- A Pattern's `measures`: `columnSpacing`, `dropPerHit` and `largestDrop` in meters, `medianTilt` and `steepestTilt` in degrees, `columnStraightness`, `onTime`, `extraStrikes`, `rolls`, `touching`; compare with the reference (Patterns, Ask first).
+
+Other steps: `build.fix` with a platform in `args.select` solves its tilt and bounce; with nothing selected it fixes the whole run. `edit.firstProblem` shows the person the first problem. `build.addBowl` ends a marble in a catch once all its hits are on time.
 
 ## Reading hits
 
-`get_state.marbles[].hitList` lists every hit as `hitColumns` says: id, time, note, status, its dot, where the marble is at that time, and the song it is tied to. A hit's time is the MIDI note's time plus the Song's `start` (`get_state.song.songs`), its **Starts At**: 0.5 s for the first song imported, the playhead for a song added beside others. `nextOpen` gives the next open hits; `hasDot` means a platform can go there now. Each piece in `layers.pieces` has its `angle` in radians (positive tilts to the left) and `params`, such as a platform's `length` and `bounce`. Statuses in `problems`: **Early/Late** by some ms (tilt or move the platform), **Missed** (the marble passes it), **Rolls** (it rests or rolls on it: tilt it), **Blocked** (a piece is in the way before this note), **Can't Reach** (no platform can play this hit from where the marble is, too soon after its start or after it fell or lay still: change the earlier ones, or make the note Backing with `edit.makeBacking`).
+`get_state.marbles[].hitList` lists every hit as `hitColumns` says: id, time, note, status, its dot (where the marble is then) and the song it is tied to. `hasDot` means a platform can go there now. Each piece in `layers.pieces` has its `angle` and `params`.
 
-## A shorter film
+| Status | Meaning | Fix |
+| --- | --- | --- |
+| Early / Late, by ms | off by 5 to 20 ms | tilt or move the platform |
+| Missed | the marble passes the platform | `build.fix` |
+| Rolls | it rests or rolls on it | tilt it |
+| Blocked | the marble's own run already passes through the platform's spot earlier | `build.fix` |
+| Can't Reach | no platform can play it: too soon after the release, or after the marble fell or lay still | change the hits before, move the release, or make it Backing with `edit.makeBacking` |
 
-A song plays whole unless you trim it, as the person drags its clip's ends. `{ type: 'trimSong', songId, start, end }` sets the part of the file it plays, in seconds of the file (a timeline time less the song's `start`), null for the file's own start or end; the trim stays inside the file and at least 0.5 s long, and dragging back out, or null, brings back what it hid. A start trim moves the song, its Backing, its tied hits and a marble that plays only it earlier by what it cut, on a 25 ms grid, so the film still opens on the music and the run stays on time; an end trim moves nothing. A start trim moves the song earlier by what it cuts; Decor, titles and shots stay at their times, so trim before timing them. `get_state.song.songs[]` then has `trim`, `plays` (where it plays on the timeline) and `notesOutside`. Backing outside the trim is silent and hidden; a marble's hits outside stay on it and in its run, silent, with the tip "3 of Melody's notes are outside the song": remove them with `removeHits`, which takes their platforms, ideally before building.
+`build.fix` fixes broken hits; for an Open hit, change the hits before it or place it by hit.
 
-`get_state.song.songs[].phrases` lists a MIDI song's phrases, 4 bars each by its tempo (`barSeconds`), as `{ from, to, notes }` in timeline seconds. For a film of about N seconds, end the song at the `to` of the phrase that ends nearest before N, so the music stops at the end of a line rather than in the middle of one: one `project.execute` with `{ type: 'trimSong', songId, start: null, end }`, `end` being that `to` less the song's `start`, `{ type: 'removeHits', marbleId, from }` with that `to` as `from`, for the marble's notes from there on, and `{ type: 'updateProject', patch: { length } }` about 1.5 s past `to`, so the last note rings and the marble lands; or run `film.fitToSong`, which fits the length to the trimmed song. A recording has no tempo and so no phrases: trim at a rest instead.
+Problems about the frame (a marble out of frame) are the camera's, not the hits': see film-look, The camera.
+
+## How a track should look
+
+Next, Build Entire Track, `build.propose` and `build.fix` share these rules. Timing comes first; a person's hand edit is never undone to meet them.
+
+- **Pieces don't touch**: at least 1.2 cm apart on the wall, skins included, else "Platform 12 touches Platform 13".
+- **A marble strikes a platform once**: "Melody strikes Platform 12 twice" is a problem. Rides on a rail or in a Bowl and what follows a marble's last note don't count. "Melody bounces back onto Rail 4" means the next note's platform sends it back: change that platform.
+- **Marbles may cross** another's path as long as they touch neither that marble nor its pieces. A marble stays in its band where it can, and always in frame.
+
+To fix a touching pair or a second strike, try in this order, reading `hits` after each and Undoing a try that breaks one, since every bounce follows the one before:
+
+1. **Shorten** (touching only): `updatePiece` with a smaller `params.length`, down to about two thirds, while the marble still strikes it.
+2. **Move** (touching only): `updatePiece` with `place: { contactAt }`, 0.15 to 0.85, sliding it along its surface under the same strike.
+3. **Tilt**: a new `angle` on it or the platform before. `build.fix` tries 1 to 3 itself.
+4. **Rebuild From Here** from the hit before them.
+
+### A line to follow
+
+Each marble's band runs straight down from its release. To send it another way: `{ type: 'updateMarble', marbleId, patch: { guide: { points: [{ x, y }, ...] } } }`, highest to lowest. Building then keeps the marble near the line and refuses a dot outside its band; nothing already placed moves. Keep it straight down to the first note. Up to about 2 m sideways per meter of drop every note still plays; at 3 m notes are lost.
 
 ## Rests
 
-Two notes further apart than one bounce can hold are a rest: about 0.7 s at the default Gravity, between 0.6 and 2 s by the rhythm and Gravity. The calls name it a long gap (`gapPiece`): a marble in free fall drops about 5 m in a 2 s gap at the default speed and leaves the track. Build Entire Track, and Next with it, first tries a single Curved Rail that holds the marble through the rest, then a straight rail where one reads well, then a Rail with the Switchback layout, which holds the marble while it descends, where nothing else does. `build.propose` with `longRail` or `switchback` asks for one by name. A rail or tunnel never plays a note.
+Two notes further apart than one bounce holds are a rest: about 0.7 s at the default Gravity, 0.6 to 2 s by rhythm and Gravity. A free-falling marble drops about 5 m in 2 s and leaves the track. Building tries a single Curved Rail (through a rest of up to 1.55 s), then a straight Rail where one reads well, then a Rail with the Switchback layout. `'chain'` is curved turns and falls back to the Switchback layout when its turns would hold the marble. A rail, tunnel or windmill never plays a note, and a marble riding one can't strike until it leaves.
 
-**A rail every few notes.** A long note counts as a rest when the time to the next note is more than one bounce holds, which the song's rhythm sets: on Jingle Bells about 0.72 s at Gravity 0.25 and 0.76 s at 0.15. A song of held notes, such as Jingle Bells' half notes a second apart, then gets a rail after nearly every third note and Patterns of 3 notes: 8 rails for its first 32 notes, and the track reads choppy. Two ways to longer Patterns: lower Gravity before building, `run_command('marble.speed', { value: 0.15 })` on a track with no pieces yet, which turns the notes just over the line back into bounces (6 rails and an 8-note Zigzag on the same notes); or fit one Zigzag over the whole phrase with `applyPattern`, which holds its long notes on Curved Rails inside the Pattern and keeps its two columns. A note a full second long stays a rest at any Gravity.
+- **To place your own**: `{ type: 'placePiece', pieceType: 'rail', hit: { marbleId, hitId }, params: { entryDelay: 0.3 } }` on the hit before the rest, `entryDelay` being seconds after that hit the marble meets it. `path` sets its shape, or `layout: 'switchback'`, `'chain'`, `'c'` or `'curve'` with `params` such as `turns`, `width` and `drop`. Building keeps a rail or tunnel that bridges a rest.
+- **Too many rails**: a song of held notes, such as Jingle Bells' half notes, gets a rail every third note (8 rails in its first 32 notes) and reads choppy. Lower Gravity before building, `run_command('marble.speed', { value: 0.15 })` on a track with no pieces, which turns notes just over the line back into bounces (6 rails and an 8-note Zigzag there); or fit one Zigzag over the phrase with `applyPattern`, which holds long notes on Curved Rails inside it. A note a full second long stays a rest at any Gravity.
 
-To choose the piece yourself, place it on the hit before the gap with `project.execute`: `{ type: 'placePiece', pieceType: 'rail', hit: { marbleId, hitId }, params: { entryDelay: 0.3 } }`, where `entryDelay` is how many seconds after that hit the marble meets it, and `path` sets its shape, or `layout: 'switchback'`, `'chain'`, `'c'` or `'curve'` with `params` such as `turns`, `width` and `drop` generates its paths. A `rail` or `tunnel` counts as bridging the gap, and Build Entire Track then keeps it and builds around it.
+## Gravity
 
-## project.execute
+`get_state.gravity`, 0.05 to 2, 0.25 by default, a share of Earth's. Change it with `run_command('marble.speed', { value })`: live Patterns fit again in the same Undo step, and a change that stops a note playing or adds a Problem is refused with the reason. Lower gives smaller hops and denser columns. A Zigzag's tilt comes from Width against the drop per hop: only more Gravity or longer notes flatten it. At Gravity 0.25 and 0.4 s notes a 10 cm Zigzag tilts about 26° at 7 cm per note; at 0.5 about 12° at 15 cm. Build again after changing it.
 
-`run_command('project.execute', { label: 'Place Platform', commands: [...] })` applies all commands as one Undo step. An invalid batch changes nothing and says why: a command with a field it doesn't know is refused, and commands that leave the project as it was answer `changed: false` with no Undo step. These read best:
+## A shorter film
 
-- `{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle?, params? }`: tied to a hit, like clicking its dot. `angle` is in radians; without one the app picks.
-- `{ type: 'placePiece', pieceType: 'rail', position: { x, y }, path: [{ x, y }, ...] }`: a piece tied to nothing; `paths` adds further paths to the same Rail. Types: `platform`, `rail`, `tunnel`, `windmill`, `bowl`.
-- `{ type: 'applySkin', assetId, pieceType }` or `{ type: 'applySkin', assetId, ids }`
-- `{ type: 'flattenPattern', groupId }`: a live Pattern's pieces stay as they are, to edit one by one, and the Pattern is gone
-- `{ type: 'placeDecor', source, at: { x, y } }` and `{ type: 'decorPattern', groupId?, layout?, sources?, at?, count?, width?, height?, density?, seed? }`, a Decor Pattern made or changed (film-look)
-
-The project's own commands work too. `add` replaces what has the same ID. `update` changes the fields in `patch` and leaves the rest, and `null` deletes a field. A skin, a piece's `params` and `place`, a marble's `start` and `build` and a song's `tempo` take only what changes, and `null` there deletes that field: `params: { length: 0.08 }` leaves a Bowl's `size`, `radius` and `mirror` as they are, `skin: { glowColor: null }` goes back to the theme's, `start: { velocity: null }` to a plain drop, `place: { contactAt: 0.4 }` slides a platform along its surface; a `place` of another `kind` replaces the whole place. A command that names a marble, hit, piece, song, file or piece type that isn't there is refused, and the message names it and shows the shape of the field that went wrong. IDs you make are 1 to 64 letters, digits, `-` or `_`, with no dots.
-
-- `{ type: 'updateProject', patch: { title, length, format: { width, height }, gravity } }`: `length` is seconds, up to an hour, or the song's length when that's longer. `gravity` is 0.05 to 2, 0.25 by default (`get_state.gravity`); it sets the value alone. Change it with `run_command('marble.speed', { value })` instead, as the Scene inspector does: live Patterns fit again in the same Undo step, and a change that stops a note playing or adds a Problem stays out, with the reason as the error.
-- `{ type: 'updateFilm', film: { ... } }`: see `film-look`
-- `{ type: 'updateMarble', marbleId, patch: { ... } }`, `{ type: 'addMarble', marble }`, whose release stays at the `start.time` you give even with hits in the same call: set it about 0.5 s before the first hit, or let `song.giveMarble` make the marble, `{ type: 'removeMarble', marbleId }`, which takes the marble's tied pieces with it, and its hits, except a MIDI song's: those go back to that song's Backing with their ids, as Delete Marble does for the person. A recording's hits and untied ones go with the marble. A marble is `{ id, name, labelColor, sound, radius, start: { position: { x, y }, time }, skin?, hits }`. Its `start.time` is the person's **Release** and `start.position` its **Position**; moving where it is released: `patch: { start: { position: { x, y } } }`. Its `radius`, in meters and 0.012 as usual, changes the run, so hits can move; change it only on purpose and read `hits` in the reply.
-- `{ type: 'updatePiece', pieceId, patch: { ... } }`, `{ type: 'addPiece', piece }`, `{ type: 'removePieces', pieceIds }`. A piece is `{ id, name?, labelColor?, type, layout?, params, angle, place, path?, skin? }`, and its `place` is one of `{ kind: 'free', position: { x, y } }`, `{ kind: 'plays', marbleId, hitId, contactAt }`, for a platform, or `{ kind: 'follows', marbleId, hitId, contactAt?, offset? }`. Turning a platform: `patch: { angle }`.
-- `{ type: 'upsertHits', marbleId, hits: [{ id, time, pitch?, velocity?, duration?, songId? }] }`, `{ type: 'removeHits', marbleId, hitIds }` or `{ type: 'removeHits', marbleId, from, to }`, every note from `from` seconds (a note on it included) to just before `to`, an end left out being the last note, so `{ from: 20 }` keeps the first 20 s; the reply says how many it removed. `{ type: 'assignHits', hitIds, marbleId }`. A hit's platform goes with it: `assignHits` hands it to the other marble or, for Backing, removes it, and `removeHits` removes it. A piece following the marble there moves to its nearest hit left. `marbleId: 'backing'` means Backing: a note stays in the song that holds it, or goes to the song its `songId` names. A hit's `songId` ties it to a song, so it moves with that song. Without one it's the marble's own.
-- `{ type: 'addGroup', group: { id, name, marbleId?, pieceIds } }`, `{ type: 'updateGroup', groupId, patch: { ... } }`, `{ type: 'removeGroups', groupIds }`
-- `{ type: 'addSong', song: { id, name, kind, path, start, backing: [] } }`, `{ type: 'updateSong', songId, patch: { tempo: { bpm, beatsPerBar }, backingSound } }`, `{ type: 'moveSong', songId, start }`, `{ type: 'trimSong', songId, start, end }`, `{ type: 'removeSong', songId }`. `moveSong` is the one way to change a start: the song's Backing and the hits with its `songId` shift with it, and a marble that plays only this song starts that much later too, so its run stays on time. Other hits stay. A marble that plays only this song goes along, released before 0 if need be; only a note before 0 stops a move. `trimSong` is the one way to change a trim (A shorter film). Removing a song takes its Backing, and hits a marble plays stay and lose their `songId`
-
-Platform params: `length`, `thickness`, `depth`, `bounce`.
-
-`applyPattern` takes its own `project.execute` call, with nothing else in it: it fits against the run the project already has, settled, and lands only when every note fits, so in a batch a refusal would leave the commands before it half done, and commands after it can't name pieces it hasn't placed yet. Send the other commands first, then `applyPattern` alone. Its reply's `group` has the `id` and `pieceIds` of what it placed, and `applySkin` takes a Group's ID among its `ids`: `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call.
+- `{ type: 'trimSong', songId, start, end }` sets the part of the file a song plays, in seconds of the file (a timeline time less the song's `start`), `null` for the file's own start or end; at least 0.5 s long. Widening the trim, or `null`, brings back what it hid.
+- **A start trim moves the song** earlier by what it cuts, with its Backing, its tied hits and a marble that plays only it, on a 25 ms grid, so the film still opens on the music. Decor, titles and shots stay at their times: trim before timing them. An end trim moves nothing.
+- `get_state.song.songs[]` then has `trim`, `plays` (where it plays on the timeline) and `notesOutside`. A marble's hits outside the trim stay on it, silent; remove them with `removeHits`, which takes their platforms, ideally before building.
+- **End on a phrase**: `get_state.song.songs[].phrases` lists a MIDI song's 4-bar phrases (`barSeconds`) as `{ from, to, notes }` in timeline seconds. For a film of about N seconds take the phrase `to` nearest before N, then in one `project.execute`: `{ type: 'trimSong', songId, start: null, end }` with `end` that `to` less the song's `start`; `{ type: 'removeHits', marbleId, from }` with that `to`; `{ type: 'updateProject', patch: { length } }` about 1.5 s past it so the last note rings. Or `film.fitToSong` fits the length to the trimmed song. A recording has no phrases: trim at a rest.
+- `{ type: 'moveSong', songId, start }` is the one way to change a song's start: its Backing, its tied hits and a marble that plays only it move along, released before 0 if need be; other hits stay, and only a note before 0 stops a move. A recording can start before 0, which cuts what falls there.
 
 ## Sound and Level
 
-A marble plays its notes with its `sound`, a General MIDI program from 0 to 127, and Backing with its song's `backingSound`. How loud each plays is its **Level** in dB: `{ type: 'updateMarble', marbleId, patch: { level: -6 } }` and `{ type: 'updateSong', songId, patch: { backingLevel: -10 } }`. Left out, or `null`, is automatic: the marble whose notes sit highest as it is, the rest 10 dB under it with nothing under 150 Hz. There is no mute in the project, and JSON has no −∞: a Level of `-120` is silent, far under the quietest the soundtrack holds. Mute and Solo on a row are the person's, for listening.
+- A marble plays with its `sound`, a General MIDI program 0 to 127; Backing with its song's `backingSound`.
+- **Level** in dB: `{ type: 'updateMarble', marbleId, patch: { level: -6 } }`, `{ type: 'updateSong', songId, patch: { backingLevel: -10 } }`. Left out or `null` is automatic: the highest marble as it is, the rest 10 dB under with nothing under 150 Hz. `-120` is silent; there is no mute in the project (Mute and Solo are the person's, for listening).
+- **A recording plays itself**: a hit tied to an `audio` song, a recording's Backing, a part's note and a hit without `pitch` make no sound. To hear a recording instead of a MIDI file's instruments, import it beside the MIDI song and set each marble's `level` and the MIDI song's `backingLevel` to `-120`.
+- The film's sound is exported at −14 LUFS.
 
-A recording plays itself. A hit tied to a recording (its `songId` is an `audio` song's) makes no sound, nor does a recording's Backing, a part's note or a hit without a `pitch`: the recording already holds them. To hear a recording instead of a MIDI file's instruments, import the recording beside the MIDI song and set each marble's `level` and the MIDI song's `backingLevel` to `-120`; the notes keep their ties and timing. The film's sound is exported at −14 LUFS.
+## project.execute
 
-## Tips
+`run_command('project.execute', { label: 'Place Platform', commands: [...] })` applies all commands as one Undo step. An invalid batch changes nothing and names the field that went wrong; a batch that changes nothing answers `changed: false`.
 
-Gravity changes every marble: it is a share of Earth's gravity, so at the same tilt and bounce slower gives smaller hops and denser columns. A Zigzag's platforms tilt by how far the marble crosses against how far it would fall in a hop: Width sets the crossing and Hop Height the drop, but only more Gravity or longer notes flatten the platforms, and denser columns then cost tilt. At the default Gravity 0.25 and 0.4 s notes a Zigzag of Width 10 cm tilts about 26° at 7 cm per note; at Gravity 0.5 about 12° at 15 cm. Tilt and bounce shape a hop as much, so build again after changing it. Marbles leaving the frame are reported until the camera can follow them: problems about the frame are about Film, not the hits. A rail, tunnel or windmill never plays a note; a marble riding one can't strike a hit until it leaves. Check the length with `get_state.project.length`; `updateProject` changes it.
+**Rules for every command**
+
+- `add…` replaces what has the same id. `update…` changes the fields in `patch`; `null` deletes a field.
+- A skin, a piece's `params` and `place`, a marble's `start` and `build` and a song's `tempo` take only what changes: `params: { length: 0.08 }` leaves the rest, `skin: { glowColor: null }` goes back to the theme's, `start: { velocity: null }` to a plain drop, `place: { contactAt: 0.4 }` slides a platform. A `place` of another `kind` replaces the whole place.
+- An unknown field, or a marble, hit, piece, song, file or type that isn't there, is refused.
+- Ids you make are 1 to 64 letters, digits, `-` or `_`, **no dots**.
+
+**Pieces**
+
+- `{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle?, params? }`: tied to a hit, like clicking its dot; without `angle` the app picks.
+- `{ type: 'placePiece', pieceType: 'rail', position: { x, y }, path: [{ x, y }, ...] }`: tied to nothing; `paths` adds more paths to the Rail. Types: `platform`, `rail`, `tunnel`, `windmill`, `bowl`.
+- `{ type: 'addPiece', piece }`, `{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }`, `{ type: 'removePieces', pieceIds }`. A piece is `{ id, name?, labelColor?, type, layout?, params, angle, place, path?, skin? }`; `place` is `{ kind: 'free', position: { x, y } }`, `{ kind: 'plays', marbleId, hitId, contactAt }` (a platform) or `{ kind: 'follows', marbleId, hitId, contactAt?, offset? }`.
+- Platform params: `length`, `thickness`, `depth`, `bounce`.
+- `{ type: 'applySkin', assetId, pieceType }` or `{ type: 'applySkin', assetId, ids }`: see film-look, Skins.
+- `{ type: 'addGroup', group: { id, name, marbleId?, pieceIds } }`, `{ type: 'updateGroup', groupId, patch }`, `{ type: 'removeGroups', groupIds }`.
+
+**Marbles**
+
+- `{ type: 'addMarble', marble }`, a marble being `{ id, name, labelColor, sound, radius, start: { position: { x, y }, time }, skin?, hits }`. **Its release stays at the `start.time` you give, such as 0, even with hits in the same call**: set it about 0.5 s before the first hit, or let `song.giveMarble` make the marble.
+- `{ type: 'updateMarble', marbleId, patch }`. `start.time` is the **Release**, `start.position` its **Position**. `radius` is meters, 0.012 as usual; changing it moves hits, so read `hits`.
+- `{ type: 'removeMarble', marbleId }` takes its tied pieces and hits; a MIDI song's hits go back to its Backing with their ids.
+
+**Hits**
+
+- `{ type: 'upsertHits', marbleId, hits: [{ id, time, pitch?, velocity?, duration?, songId? }] }`. A hit's `songId` ties it to a song so it moves with it; without one it is the marble's own.
+- `{ type: 'removeHits', marbleId, hitIds }`, or `{ type: 'removeHits', marbleId, from, to }` for every note from `from` (included) to before `to`, either end left out meaning the first or last note: `{ from: 20 }` keeps the first 20 s. Their platforms go too; the reply says how many.
+- `{ type: 'assignHits', hitIds, marbleId }` hands hits and their platforms to another marble; `marbleId: 'backing'` makes them Backing and removes their platforms. A piece that followed a hit moves to the nearest hit left.
+
+**Songs and project**
+
+- `{ type: 'addSong', song: { id, name, kind, path, start, backing: [] } }`, `{ type: 'updateSong', songId, patch: { tempo: { bpm, beatsPerBar }, backingSound } }`, `{ type: 'moveSong', songId, start }`, `{ type: 'trimSong', songId, start, end }`, `{ type: 'removeSong', songId }`. Removing a song takes its Backing; hits a marble plays stay and lose their `songId`.
+- `{ type: 'updateProject', patch: { title, length, format: { width, height }, gravity } }`: `length` in seconds, up to an hour, or the song's length when longer (`get_state.project.length`). Set Gravity with `marble.speed` instead.
+- `{ type: 'updateFilm', film: { ... } }`: see film-look.
