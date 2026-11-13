@@ -24,7 +24,9 @@ import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from color_difference import delta_e  # noqa: E402
 from mm_worker import render, screen  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MANAGED_COLLECTION  # noqa: E402
@@ -320,6 +322,72 @@ def check_screen_text(worker, root, scene, seconds):
     return description
 
 
+# Colors a person might pick, the last on a plate: bright strong ones are those a view transform would bleach
+SCREEN_COLORS = (('white', '#ffffff', False), ('yellow', '#ffd24a', False), ('red', '#e8322f', False),
+                 ('cyan', '#2fd0e8', False), ('navy on a plate', '#14213d', True))
+COLOR_TOLERANCE = 2.0
+
+
+def fill_color(pixels, plain):
+    """The color most of a Text's pixels have: its letters' flat fill. Their edges, outline, shadow and plate blend with
+    the film behind them, so no one color of theirs comes close in count."""
+    changed = pixels[(pixels != plain).any(axis=2)]
+    colors, counts = np.unique(changed, axis=0, return_counts=True)
+    return colors[counts.argmax()] / 255.0, int(counts.max())
+
+
+def check_screen_text_color(worker, root, scene, seconds, description):
+    """A Text on the screen has the color a person picked, in a preview frame, a Draft and a Final still, and laying
+    the screen over a frame leaves the film around the Text as it was, pixel for pixel"""
+    path = root / '.cache' / 'scene.json'
+    final = render.PRESETS['final']['eevee']
+    draft = render.PRESETS['draft']['eevee']
+    path.write_text(json.dumps(description))
+    worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    plain, plain_path = {}, {}
+    for name, samples in (('draft', draft), ('final', final)):
+        plain_path[name] = OUT / ('screen-color-none-%s.png' % name)
+        render.render_still(scene, plain_path[name], seconds, 1080, 'eevee', samples)
+        plain[name] = film_frame(plain_path[name], 1080, 1920, 0.0)
+    frame = worker.handle('preview_frame', {'time': seconds, 'width': 540})
+    plain_path['preview'] = Path(frame['path'])
+    plain['preview'] = film_frame(frame['path'], frame['width'], frame['height'], 0.0)
+    laid = OUT / 'screen-color-laid-over.png'
+    worst = 0.0
+    for name, color, plate in SCREEN_COLORS:
+        text = dict(SCREEN_TEXT, text='MIDI MMM', size=0.07, color=color, style='endCard', plate=plate)
+        path.write_text(json.dumps(dict(description, wallTexts=[text])))
+        worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+        wanted = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+        differences = []
+        for kind, samples in (('draft', draft), ('final', final), ('preview', None)):
+            if kind == 'preview':
+                frame = worker.handle('preview_frame', {'time': seconds, 'width': 540})
+                pixels = film_frame(frame['path'], frame['width'], frame['height'], 0.0)
+            else:
+                still = OUT / ('screen-color-%s-%s.png' % (color[1:], kind))
+                render.render_still(scene, still, seconds, 1080, 'eevee', samples)
+                pixels = film_frame(still, 1080, 1920, 0.0)
+            got, count = fill_color(pixels, plain[kind])
+            difference = delta_e(wanted, got)
+            differences.append('%s %.2f' % (kind, difference))
+            worst = max(worst, difference)
+            check(count > 500 and difference <= COLOR_TOLERANCE, 'a %s Text reads %s in a %s frame (%s, ΔE %.2f, %d px)' % (
+                name, color, kind, '#%02x%02x%02x' % tuple(int(round(channel * 255)) for channel in got), difference, count))
+            # The same film frame with and without the screen: two renders of a frame can differ by a step in a few pixels
+            shutil.copy(plain_path[kind], laid)
+            render.set_time(scene, seconds)
+            check(screen.lay_over(scene, laid), 'the screen is laid over a %s frame' % kind)
+            pixels = film_frame(laid, pixels.shape[1], pixels.shape[0], 0.0)
+            height = pixels.shape[0]
+            # The end card sits in the middle; well above and below it is only film
+            away = np.r_[0:int(height * 0.3), int(height * 0.7):height]
+            check(np.array_equal(pixels[away], plain[kind][away]) and not np.array_equal(pixels, plain[kind]),
+                  'the film around a %s Text is unchanged in a %s frame' % (name, kind))
+        summary.append('screen Text %s %s: ΔE2000 %s' % (name, color, ', '.join(differences)))
+    summary.append('screen Text colors: worst ΔE2000 %.2f' % worst)
+
+
 def check_screen_text_film(worker, root, film_width, film_height):
     """The Draft film's frames carry the Text while it shows and not after its Out, with nothing burned in by the encoder"""
     path = root / '.cache' / 'scene.json'
@@ -407,6 +475,7 @@ def main():
         result['frames'], result['renderSeconds'], result['msPerFrame'], time.perf_counter() - began))
     check_draft_film(worker, root, scene, started)
     description = check_screen_text(worker, root, scene, stills[0])
+    check_screen_text_color(worker, root, scene, stills[0], description)
     check_screen_text_film(worker, root, started['width'], started['height'])
     (root / '.cache' / 'scene.json').write_text(json.dumps(description))
     worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})

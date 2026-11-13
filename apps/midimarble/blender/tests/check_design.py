@@ -437,8 +437,13 @@ def main():
           'plain letters get an outline and a shadow, a plate a box and a shadow')
     check(all(child.data == caption_obj.data for child in caption_obj.children), "a Text's parts share its letters")
     group = scene.compositing_node_group
-    check(scene.render.use_compositing and group is not None and group.nodes.get(screen.OVER_NODE) is not None
-          and group.nodes[screen.LAYER_NODE].scene == overlay, "the film's compositor lays the screen over the picture")
+    check(group is None or group.nodes.get(screen.OVER_NODE) is None, "the film's compositor has no screen in it")
+    still = Path(tempfile.gettempdir()) / 'mm-design-screen.png'
+    render.render_still(scene, still, 0.0, 270, 'eevee', 4)
+    group = overlay.compositing_node_group
+    check(overlay.view_settings.view_transform == 'Standard' and group is not None and group.nodes[screen.LAYER_NODE].scene == overlay
+          and group.nodes.get(screen.PICTURE_NODE) is not None, 'the screen scene lays its Texts over a film frame, colors shown as they are')
+    still.unlink(missing_ok=True)
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['texts']}
     check(states == {'text-caption': 'linked', 'text-end': 'linked', 'text-song': 'linked'}, 'placing and painting a Text on the screen does not detach it')
     write_package(root, records, hit, asset=True, texts=[dict(caption, style='wall')])
@@ -446,8 +451,7 @@ def main():
     onto_wall = text_object('text-caption')
     check(onto_wall.name in bpy.data.collections[MANAGED_COLLECTION].objects and not onto_wall.children and report['texts']['screen'] == 0,
           'a caption switched to the wall joins the film and loses its parts')
-    group = scene.compositing_node_group
-    check(group is None or group.nodes.get(screen.OVER_NODE) is None, 'with no Text on the screen the compositor has no screen nodes')
+    check(not screen.lay_over(scene, still), 'with no Text on the screen no frame gets the screen laid over')
     scene.frame_set(0)
 
     # Project themes: a base theme with a few colors on top. The wall, the key light and Neon's glowing edges follow

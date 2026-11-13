@@ -1,23 +1,27 @@
 """The screen: Text that lies flat over the film, like Unity's Screen Space - Overlay canvas.
 
 Text on the screen lives in its own scene, `MidiMarble · screen`, under an orthographic camera with no depth of field, no
-light and no world: ordinary Blender Text objects a person can edit and a Trigger can drive. The film scene's compositor
-lays that scene over the finished picture with an Alpha Over, after bloom, so depth of field, bloom and the scene's light
-never touch it, and a preview frame, a Draft and a Final all show it the same. The screen renders with Eevee at a few
-samples whatever engine the film uses, so it costs about a tenth of a second a frame; with no Text on the screen the
-compositor has no screen nodes and the film costs what it did.
+light and no world: ordinary Blender Text objects a person can edit and a Trigger can drive. The film renders without it.
+Whenever a film frame is written and a Text shows at that time, `lay_over` renders the screen scene on top of it: the
+scene's compositor reads the finished frame, lays the Texts over it with an Alpha Over and writes it back. So depth of
+field, bloom and the scene's light never touch a Text, and a preview frame, a Draft and a Final all show it the same.
+
+A Text reads in exactly its color whatever the theme, because the screen scene has the Standard view transform, which
+shows a color as it is, and the film's frame is already a finished picture when the screen meets it. Inside the film's
+compositor a Text would pass through the film's view transform, and AgX has no light that comes out as a strong bright
+color: `#ffd24a` cannot come nearer than a pale wheat. The film's own pixels come back unchanged, as the screen scene
+neither transforms nor dithers them.
+
+The screen renders with Eevee at a few samples whatever engine the film uses. A frame with a Text on it costs about a
+fifth of a second more at 1080 by 1920, to read, render and write it again; a frame where no Text shows costs nothing.
 
 A Text's `style` says where it sits: `caption` near the top, `songName` in the upper third, `endCard` centered. Its `size`
 is its letter height as a share of the frame height; the letters draw at `FONT_SCALE` times that. Behind plain letters sit
 a thin dark outline and a soft shadow, behind a Text with a plate a soft dark box and a shadow. Those parts are children
 that share the Text's own letters (linked data, a Geometry Nodes outline and box), so editing the Text in Blender keeps
 them right.
-
-A Text reads in exactly its color whatever the theme: the film's view transform, look and exposure change every color
-the compositor hands them, so `picture_light` finds the light that comes out of them as the Text's color.
 """
-import tempfile
-from pathlib import Path
+import math
 
 import bpy
 
@@ -54,14 +58,12 @@ PICTURE_GAMMA = 2.2
 # the app's look frame
 GLYPH_SCALE = 1.125
 COLOR_PROPERTY = 'mm_screen_color'
-# The most light a Text gives off: pure white only comes out of the view transform at its far end
-BRIGHTEST = 48.0
-# How many tries `picture_light` takes, and how near the picture's color counts as there (squared distance in Oklab)
-PROBES = 24
-CLOSE_ENOUGH = 0.0001
 OVER_NODE = 'Screen Over'
 LAYER_NODE = 'Screen'
-GROUP = 'MM · screen'
+PICTURE_NODE = 'Film Frame'
+GROUP = 'MM · screen over film'
+# What a film frame's file is, taken over for the frame with the screen on it
+FILE_SETTINGS = ('file_format', 'color_mode', 'color_depth', 'quality', 'compression')
 OUTLINE_GROUP = 'MM · screen outline'
 PLATE_GROUP = 'MM · screen plate'
 
@@ -130,66 +132,8 @@ def material(name, color, alpha):
     return themes._shared(name, build)
 
 
-def oklab(linear):
-    """A linear sRGB color in Oklab, where equal distances look equally different"""
-    red, green, blue = linear
-    long = (0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue) ** (1 / 3)
-    medium = (0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue) ** (1 / 3)
-    short = (0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue) ** (1 / 3)
-    return (0.2104542553 * long + 0.7936177850 * medium - 0.0040720468 * short,
-            1.9779984951 * long - 2.4285922050 * medium + 0.4505937099 * short,
-            0.0259040371 * long + 0.7827717662 * medium - 0.8086757660 * short)
-
-
-def picture_light(scene, color):
-    """
-    The scene-linear light that the film's view transform, look and exposure turn into `color` (`#rrggbb` as the picture
-    shows it). Found by sending a pixel through them and correcting it until it comes out right. A color the view
-    transform has no light for, such as a bright pure yellow under AgX, gets the one that looks nearest: its own hue,
-    brighter or dimmer and a little paler, whichever comes out closest to the eye.
-    """
-    wanted = parse_color(color)[:3]
-    aim = oklab(wanted)
-    settings = scene.render.image_settings
-    before = (settings.file_format, settings.color_mode, settings.color_depth)
-    probe = bpy.data.images.new('MM · screen probe', 1, 1, alpha=False, float_buffer=True)
-    path = Path(tempfile.gettempdir()) / ('mm-screen-probe-%d.png' % id(scene))
-
-    def shown(light):
-        probe.pixels = (*light, 1.0)
-        probe.save_render(str(path), scene=scene)
-        image = bpy.data.images.load(str(path))
-        got = image.pixels[:3]
-        bpy.data.images.remove(image)
-        return got
-
-    def miss(light):
-        return sum((have - want) ** 2 for have, want in zip(oklab(shown(light)), aim))
-
-    try:
-        settings.file_format, settings.color_mode, settings.color_depth = 'PNG', 'RGB', '16'
-        light = list(wanted)
-        for _ in range(PROBES):
-            got = shown(light)
-            light = [min(BRIGHTEST, max(0.0, value * ((want + 1e-4) / (have + 1e-4)) ** 0.8)) for value, want, have in zip(light, wanted, got)]
-        if miss(light) > CLOSE_ENOUGH:
-            peak = max(wanted)
-            gains = [0.25 * (BRIGHTEST / 0.25) ** (step / (PROBES - 1)) for step in range(PROBES)]
-            # Its hue at every brightness, and paler toward white in a few steps
-            lights = [[gain * (channel + (peak - channel) * pale / 8) for channel in wanted] for gain in gains for pale in range(5)]
-            light = min(lights, key=miss)
-    finally:
-        settings.file_format, settings.color_mode, settings.color_depth = before
-        bpy.data.images.remove(probe)
-        path.unlink(missing_ok=True)
-    return (*light, 1.0)
-
-
-def text_material(scene, color):
-    view = scene.view_settings
-    name = 'MM · screen text %s %s %s %.3f' % (color, view.view_transform, view.look, view.exposure)
-    existing = bpy.data.materials.get(name)
-    return existing if existing is not None else material(name, picture_light(scene, color), 1.0)
+def text_material(color):
+    return material('MM · screen text %s' % color, parse_color(color), 1.0)
 
 
 def dark_material(kind, alpha):
@@ -334,9 +278,8 @@ def place(obj, width, height):
 
 def attach(scene, placed):
     """
-    Lays the screen over the film: the screen scene takes the film's size, frames and speed, every Text in `placed` goes
-    where its style puts it in its color, and the film's compositor gets the Alpha Over, or loses it when no Text is on the screen.
-    Returns how many Texts the screen shows.
+    Readies the screen for the film: the screen scene takes the film's size, frames and speed, and every Text in `placed`
+    goes where its style puts it in its color. Returns how many Texts the screen shows.
     """
     overlay = screen_scene()
     shown = texts()
@@ -348,63 +291,81 @@ def attach(scene, placed):
         overlay.frame_start, overlay.frame_end = scene.frame_start, scene.frame_end
         for obj in placed:
             place(obj, render.resolution_x, render.resolution_y)
-            paint = text_material(scene, obj.get(COLOR_PROPERTY) or '#ffffff')
+            paint = text_material(obj.get(COLOR_PROPERTY) or '#ffffff')
             if len(obj.data.materials):
                 obj.data.materials[0] = paint
             else:
                 obj.data.materials.append(paint)
-    composite(scene, overlay if shown else None)
     return len(shown)
 
 
-def composite(scene, overlay):
-    """The film's compositor with the screen over its picture, or without it. A compositor a person made stays theirs."""
-    group = scene.compositing_node_group
-    if group is not None and group.get('mm_owner') != OWNER:
-        return
-    if overlay is None:
-        if group is None:
-            return
-        if group.name == GROUP:
-            scene.compositing_node_group = None
-            scene.render.use_compositing = False
-        else:
-            remove_over(group)
-        return
+def over_film(overlay):
+    """The screen scene's compositor: its Texts over a film frame read from a file, shown as they are"""
+    group = bpy.data.node_groups.get(GROUP)
     if group is None:
-        group = bpy.data.node_groups.get(GROUP)
-        if group is None:
-            group = bpy.data.node_groups.new(GROUP, 'CompositorNodeTree')
-            group['mm_owner'] = OWNER
-            group.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
-            layers = group.nodes.new('CompositorNodeRLayers')
-            output = group.nodes.new('NodeGroupOutput')
-            group.links.new(layers.outputs['Image'], output.inputs[0])
-        scene.compositing_node_group = group
-        scene.render.use_compositing = True
-    over = group.nodes.get(OVER_NODE)
-    if over is None:
-        output = next(node for node in group.nodes if node.type == 'GROUP_OUTPUT')
-        picture = output.inputs[0].links[0].from_socket
+        group = bpy.data.node_groups.new(GROUP, 'CompositorNodeTree')
+        group['mm_owner'] = OWNER
+        group.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+        picture = group.nodes.new('CompositorNodeImage')
+        picture.name = PICTURE_NODE
         layer = group.nodes.new('CompositorNodeRLayers')
         layer.name = LAYER_NODE
         over = group.nodes.new('CompositorNodeAlphaOver')
         over.name = OVER_NODE
-        group.links.new(picture, over.inputs['Background'])
+        output = group.nodes.new('NodeGroupOutput')
+        group.links.new(picture.outputs['Image'], over.inputs['Background'])
         group.links.new(layer.outputs['Image'], over.inputs['Foreground'])
         group.links.new(over.outputs['Image'], output.inputs[0])
     group.nodes[LAYER_NODE].scene = overlay
+    overlay.compositing_node_group = group
+    overlay.render.use_compositing = True
+    # A color comes out as it went in, and the film frame's pixels as they were
+    overlay.view_settings.view_transform = 'Standard'
+    overlay.view_settings.look = 'None'
+    overlay.view_settings.exposure = 0.0
+    overlay.view_settings.gamma = 1.0
+    overlay.render.dither_intensity = 0.0
+    return group
 
 
-def remove_over(group):
-    over = group.nodes.get(OVER_NODE)
-    if over is None:
-        return
-    output = next(node for node in group.nodes if node.type == 'GROUP_OUTPUT')
-    links = over.inputs['Background'].links
-    if links:
-        group.links.new(links[0].from_socket, output.inputs[0])
-    group.nodes.remove(over)
-    layer = group.nodes.get(LAYER_NODE)
-    if layer is not None:
-        group.nodes.remove(layer)
+def shows(overlay):
+    """Whether any Text is on the screen at the screen scene's current time"""
+    depsgraph = overlay.view_layers[0].depsgraph
+    return any(not obj.evaluated_get(depsgraph).hide_render for obj in texts())
+
+
+def lay_over(scene, path, frame=None):
+    """
+    Lays the screen over the film frame written to `path`, in place, as the same kind of file. `frame` is the film
+    scene's frame that picture shows, the current one if not given. Returns whether a Text was on the screen then; if
+    none was, the file is left as it is.
+    """
+    overlay = screen_scene()
+    if overlay is None or not texts():
+        return False
+    if frame is None:
+        frame = scene.frame_current_final
+    whole = math.floor(frame + 1e-6)
+    part = max(0.0, frame - whole)
+    overlay.frame_set(whole, subframe=part)
+    if not shows(overlay):
+        return False
+    group = over_film(overlay)
+    picture = bpy.data.images.load(str(path), check_existing=False)
+    # Blender renders another scene at the time of the scene in the window, the film: it takes the frame's time for the
+    # render, without being evaluated there
+    time = (scene.frame_current, scene.frame_subframe)
+    scene.frame_current, scene.frame_subframe = whole, part
+    try:
+        group.nodes[PICTURE_NODE].image = picture
+        overlay.render.resolution_x, overlay.render.resolution_y = picture.size
+        overlay.render.resolution_percentage = 100
+        for name in FILE_SETTINGS:
+            setattr(overlay.render.image_settings, name, getattr(scene.render.image_settings, name))
+        overlay.render.filepath = str(path)
+        bpy.ops.render.render(write_still=True, scene=overlay.name)
+    finally:
+        scene.frame_current, scene.frame_subframe = time
+        group.nodes[PICTURE_NODE].image = None
+        bpy.data.images.remove(picture)
+    return True

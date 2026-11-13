@@ -26,6 +26,7 @@ from pathlib import Path
 
 import bpy
 
+from . import screen
 from .preview import temporary
 from .render import JOB_ID, engine_settings, stop_process
 from .util import WorkerError, write_json_atomic
@@ -264,6 +265,7 @@ def render_preview_frames(job, folder, status):
             for other in range(first, last + 1):
                 partial = folder / ('.partial-%05d.jpg' % (frame_start + other * step))
                 if partial.is_file():
+                    screen.lay_over(scene, partial, frame_start + other * step)
                     final = frame_path(folder, other)
                     os.replace(partial, final)
                     existing.add(final.name)
