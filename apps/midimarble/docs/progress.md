@@ -16,7 +16,8 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Trimming a song:** dragging a song clip's ends trims it, like Final Cut's clips, non-destructively; a start trim ripples the song and everything tied to it earlier, so the film still opens on the music. Parts trim with their song. Backing outside is hidden and silent; a marble's notes outside stay in its run, silent, with the Outside the Song tip and Remove Notes Outside the Song. Trim Start and Trim End in the Song's inspector, `trimSong` for agents; playback, the soundtrack and Fit to Song play the trim.
 - **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Pegboard for a new project and the playground examples (Studio, with a Deep Glass marble, for Two Marbles and Christmas), column-paired skins, bold outlined captions. Why: references.md.
 - **Data:** `marble-project@6`, no migrations, since the app hasn't shipped. A marble has one color.
-- **Timeline:** 0 is the film's first frame. An import releases the marble at 0 and starts the song at 0.5 s; the Christmas example opens with its first sound at 0.5 s.
+- **Timeline:** 0 is the film's first frame. An import starts the song's first note at 0.5 s and releases each marble 0.5 s before its own first note; the Christmas example opens with its first sound at 0.5 s. Moving a song takes along a marble that plays only it, released before 0 if need be. A song's start moves only with what is tied to it.
+- **Film length:** changes only when typed, dragged, fitted by Fit to Song (to the notes the marbles play), or set by the first song into a project without notes; a Bowl's catch and taps past the end stretch it and say so. Beside notes an import says which notes fall past the end.
 
 ## Verified
 
