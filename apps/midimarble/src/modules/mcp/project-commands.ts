@@ -135,6 +135,7 @@ function issueWords(message: string): string {
 /** Why a command's fields don't fit, in words that show the shape it takes; null when they fit */
 export function commandProblem(command: { type: string }): string | null {
 	const shape = SAgentCommand.options.find((option) => option.shape.type.value === command.type);
+	if (command.type === 'undo' || command.type === 'redo') return `Undo and Redo aren't project commands: run_command('edit.${command.type}') takes back the last Undo step, or redoes it, and an agent's call is one step.`;
 	if (shape == null) return `There is no project command called ${command.type}. They are: ${Object.keys(AGENT_COMMAND_EXAMPLES).join(', ')}.`;
 	const checked = shape.safeParse(command);
 	if (checked.success) return null;

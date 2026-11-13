@@ -372,6 +372,26 @@ describe('MCP tools', () => {
 		expect(reply.changed).toBe(true);
 	});
 
+	it("should take back an agent's whole batch with edit.undo, bring it back with edit.redo, and point a guess at them", async () => {
+		// Prepare: one project.execute of two edits
+		const { cx } = studio();
+		const before = cx.project;
+		await runTool(cx, 'run_command', { id: 'project.execute', args: { label: 'Rename and Lengthen', commands: [{ type: 'updateProject', patch: { title: 'New' } }, { type: 'updateProject', patch: { length: 9 } }] } });
+
+		// Act
+		const undid = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'edit.undo' }))) as Record<string, unknown>;
+		const undone = cx.project;
+		const redid = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'edit.redo' }))) as Record<string, unknown>;
+
+		// Assert
+		expect(undid['undid']).toBe('Agent: Rename and Lengthen');
+		expect(undone).toMatchObject({ title: before?.title, length: before?.length });
+		expect(redid['redid']).toBe('Agent: Rename and Lengthen');
+		expect(cx.project).toMatchObject({ title: 'New', length: 9 });
+		expect(textOf(await runTool(cx, 'run_command', { id: 'undo' }))).toContain('Did you mean edit.undo?');
+		expect(textOf(await runTool(cx, 'run_command', { id: 'project.execute', args: { commands: [{ type: 'undo' }] } }))).toContain("run_command('edit.undo')");
+	});
+
 	function execute(cx: StudioCx, ...commands: unknown[]): ReturnType<typeof runTool> {
 		return runTool(cx, 'run_command', { id: 'project.execute', args: { commands } });
 	}
@@ -1168,6 +1188,15 @@ describe('MCP tools', () => {
 			expect(pieces?.find((piece) => piece.id === 'bowl')?.params).toEqual({ size: 0.3, radius: 0.05 });
 			expect(pieces?.find((piece) => piece.id === 'tied')?.place).toEqual({ kind: 'plays', marbleId, hitId, contactAt: 0.3 });
 			expect(marbleOf(cx).build).toEqual({ lookAhead: 4, variety: 2 });
+		});
+
+		it("should dress a Group's pieces when applySkin names the Group", async () => {
+			const { cx, marbleId, hitId } = studio();
+			const platform = { id: 'tied', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } } as TPiece;
+			await execute(cx, { type: 'addPiece', piece: platform }, { type: 'addGroup', group: { id: 'zigzag-1', name: 'Zigzag', pieceIds: ['tied'] } });
+			const reply = await execute(cx, { type: 'applySkin', assetId: 'platform:copper', ids: ['zigzag-1'] });
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.track.pieces[0]?.skin?.assetId).toBe('platform:copper');
 		});
 
 		it('should say where a field goes and show its own shape, not the command\'s first example', async () => {

@@ -96,6 +96,14 @@ The project's own commands work too. `add` replaces what has the same ID. `updat
 
 Platform params: `length`, `thickness`, `depth`, `bounce`.
 
+`applyPattern` takes its own `project.execute` call, with nothing else in it: it fits against the run the project already has, settled, and lands only when every note fits, so in a batch a refusal would leave the commands before it half done, and commands after it can't name pieces it hasn't placed yet. Send the other commands first, then `applyPattern` alone. Its reply's `group` has the `id` and `pieceIds` of what it placed, and `applySkin` takes a Group's ID among its `ids`: `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call.
+
+## Sound and Level
+
+A marble plays its notes with its `sound`, a General MIDI program from 0 to 127, and Backing with its song's `backingSound`. How loud each plays is its **Level** in dB: `{ type: 'updateMarble', marbleId, patch: { level: -6 } }` and `{ type: 'updateSong', songId, patch: { backingLevel: -10 } }`. Left out, or `null`, is automatic: the marble whose notes sit highest as it is, the rest 10 dB under it with nothing under 150 Hz. There is no mute in the project, and JSON has no −∞: a Level of `-120` is silent, far under the quietest the soundtrack holds. Mute and Solo on a row are the person's, for listening.
+
+A recording plays itself. A hit tied to a recording (its `songId` is an `audio` song's) makes no sound, nor does a recording's Backing, a part's note or a hit without a `pitch`: the recording already holds them. To hear a recording instead of a MIDI file's instruments, import the recording beside the MIDI song and set each marble's `level` and the MIDI song's `backingLevel` to `-120`; the notes keep their ties and timing. The film's sound is exported at −14 LUFS.
+
 ## Tips
 
 Gravity changes every marble: it is a share of Earth's gravity, so at the same tilt and bounce slower gives smaller hops and denser columns. A Zigzag's platforms tilt by how far the marble crosses against how far it would fall in a hop: Width sets the crossing and Hop Height the drop, but only more Gravity or longer notes flatten the platforms, and denser columns then cost tilt. At the default Gravity 0.25 and 0.4 s notes a Zigzag of Width 10 cm tilts about 26° at 7 cm per note; at Gravity 0.5 about 12° at 15 cm. Tilt and bounce shape a hop as much, so build again after changing it. Marbles leaving the frame are reported until the camera can follow them: problems about the frame are about Film, not the hits. A rail, tunnel or windmill never plays a note; a marble riding one can't strike a hit until it leaves. Check the length with `get_state.project.length`; `updateProject` changes it.

@@ -217,7 +217,11 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === REMOVE_PACK) return removePack(cx, commandArgs);
 		if (id === IMPORT_SONG) return runImportSong(cx, commandArgs);
 		const command = cx.commands.all.find((item) => item.id === id);
-		if (command == null) return fail(cx, `There is no command called ${id}. Use list_commands to find one.`);
+		if (command == null) {
+			// "undo" for edit.undo: the last part of an id, or a title, said alone
+			const meant = cx.commands.all.filter((item) => item.id.split('.').pop()?.toLowerCase() === id.toLowerCase() || item.title.toLowerCase() === id.toLowerCase()).map((item) => item.id);
+			return fail(cx, `There is no command called ${id}.${meant.length > 0 ? ` Did you mean ${meant.join(' or ')}?` : ''} Use list_commands to find one.`);
+		}
 		const forPerson = PERSON_COMMANDS[command.id];
 		if (forPerson != null) return fail(cx, `${command.title} ${forPerson}`);
 		const special = ARGUMENT_COMMANDS[command.id];
@@ -762,7 +766,9 @@ async function runApplyPattern(cx: StudioCx, command: unknown, label: string | u
 		// What a later Group fitted again says while its notes still play is a note, as the person reads it under Details
 		const notes = [...answer.notes, ...answer.later.flatMap((item) => item.problems.filter((problem) => !item.blocking.some((block) => block.hitId === problem.hitId && block.words === problem.words)).map((problem) => `${item.name}: ${problem.words}`))];
 		// A refusal always answers what fits instead, an empty list when nothing near does, as the guide says
-		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal, offers: answer.offers } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
+		// The pieces it placed, once they are in the project, for applySkin's ids
+		const placed = answer.groupId != null ? cx.project?.track.groups.find((group) => group.id === answer.groupId)?.pieceIds : undefined;
+		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name, ...(placed != null ? { pieceIds: placed } : {}) } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal, offers: answer.offers } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
 	};
 	if (dryRun === true) {
 		// A step that edits nothing, so Stop reaches it and no Undo step comes of it
@@ -795,7 +801,7 @@ async function missingSongFile(cx: StudioCx, commands: readonly { type: string }
 async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
 	const { commands, label } = z.object({ commands: z.array(z.looseObject({ type: z.string() })).min(1), label: z.string().optional() }).parse(args);
 	if (commands.some((command) => command.type === 'applyPattern')) {
-		if (commands.length > 1) return fail(cx, 'applyPattern takes its own project.execute call, since it fits against the real run.');
+		if (commands.length > 1) return fail(cx, "applyPattern takes its own project.execute call: it fits against the run as it stands and lands only when every note fits, so in a batch a refusal would leave the commands before it half done. Nothing changed. Send the other commands first, then applyPattern alone; its reply's group.id, in applySkin's ids, dresses what it placed.");
 		return runApplyPattern(cx, commands[0], label);
 	}
 	if (cx.project == null) return noProject(cx);

@@ -37,7 +37,7 @@ They chat with you in their own app and watch the same window. You are a collabo
 ## Working well
 
 - Files you own go in the project's `agent/` folder: `notes/`, `references/`, `scratch/`. The film itself changes only through these tools, never by editing `project.json`: the app holds it in memory and saves over your edit.
-- One step at a time. A reply gives `changed`, `hits`, `problems` and `errors`; an edit that broke a hit shows there. `changed: false` means the project stayed as it was, and `edit.undo` names what it took back in `undid`.
+- One step at a time. A reply gives `changed`, `hits`, `problems` and `errors`; an edit that broke a hit shows there. `changed: false` means the project stayed as it was. `run_command('edit.undo')` takes back the last Undo step, your whole last call when it was yours, and names it in `undid`; `run_command('edit.redo')` brings it back and names it in `redid`. Undo the person's own steps only when they ask.
 - If you are told the person is busy, wait a moment and try again. Don't undo their edits.
 - Track (`view.track`) builds the track. Film (`view.film`) dresses it. The camera can be set in either. Commands open their workspace themselves.
 - Only the track affects hits. A skin, a theme, decor, light or a shot never changes the physics.
