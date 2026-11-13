@@ -72,8 +72,8 @@ fn says_clearly_when_the_app_is_not_open() {
     assert!(instructions.contains("never by editing project.json"));
 
     let tools = server.request("tools/list", json!({}));
-    // Six tools: songs, playback, references and export are run_command ids
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 6);
+    // Seven tools: songs, playback, references and export are run_command ids; the two that answer with an image are tools
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 7);
 
     // Guides ship in the binary
     let guide = server.call("get_guide", json!({}));
