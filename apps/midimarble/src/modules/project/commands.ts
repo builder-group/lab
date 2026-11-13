@@ -1,6 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
 import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SPiece, SProject, SSong, tieOf, type TGroup, type THit, type TMarble, type TProject, type TSong } from './schema';
+import { roundStored } from './format';
 import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
 
 // Every edit of a project, an agent's too. One definition per command: its fields here, with an example beside them, and the
@@ -317,7 +318,7 @@ function moveSong(project: TProject, songId: string, start: number): TResult<TPr
 	const song = project.songs.find((item) => item.id === songId);
 	if (song == null) return Err(new Error(`Song ${songId} does not exist`));
 	const earliest = earliestSongStart(project, songId);
-	if (start < earliest - TIME_EPSILON) return Err(new Error(`Song ${songId} can't start before ${earliest}: a note it plays would come before 0. Start it at ${earliest} or later, or trim its start to leave those notes out.`));
+	if (start < earliest - TIME_EPSILON) return Err(new Error(`Song ${songId} can't start before ${roundStored(earliest)}: a note it plays would come before 0. Start it at ${roundStored(earliest)} or later, or trim its start to leave those notes out.`));
 	const delta = start - song.start;
 	// What the song plays stays at 0 or later; what a trim cut off its start may go before 0 (`earliestSongStart`)
 	const shifted = (hit: THit): THit => ({ ...hit, time: shiftedTime(hit.time, delta, !isOutsideSong(song, hit.time)) });

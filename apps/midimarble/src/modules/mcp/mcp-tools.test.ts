@@ -1290,7 +1290,7 @@ describe('MCP tools', () => {
 
 		// Assert
 		expect(refusal.isError).toBe(true);
-		expect(textOf(refusal)).toContain("trim its start: { type: 'trimSong', songId: 'song-1', start: 1, end: null }");
+		expect(textOf(refusal)).toContain("trim its start: { type: 'trimSong', songId: 'song-1', start: 1.1, end: null }");
 	});
 
 	describe('get_state in parts', () => {
