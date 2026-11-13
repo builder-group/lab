@@ -103,6 +103,12 @@ function commandLabel(before: TProject, command: TProjectCommand): string | null
 			const song = before.songs.find((item) => item.id === command.songId);
 			return song == null || song.path != null ? 'Delete Song' : `Delete ${counted(song.backing.length, 'Note')}`;
 		}
+		case 'addMarker':
+			return 'Add Marker';
+		case 'updateMarker':
+			return command.patch.name != null ? 'Rename Marker' : 'Move Marker';
+		case 'removeMarker':
+			return 'Delete Marker';
 		case 'removeMarble':
 			return 'Delete Marble';
 		case 'addMarble':

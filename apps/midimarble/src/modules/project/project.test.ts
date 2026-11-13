@@ -345,6 +345,7 @@ describe('applyProjectCommands function', () => {
 		return apply(createProject({ id: 'p', title: 'T' }), [
 			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, marbleId), hits: [{ id: 'a', time: 1, songId: 's' }, { id: 'b', time: 2 }] } },
 			{ type: 'addSong', song: { ...song('s'), kind: 'midi', backing: [{ id: 'c', time: 3 }] } },
+			{ type: 'addMarker', marker: { id: 'drop', name: 'Drop', time: 2, songId: 's' } },
 			{ type: 'addPiece', piece: { ...piece('p1'), skin: { assetId: 'platform:copper' } } },
 			{ type: 'addPiece', piece: piece('p2') },
 			{ type: 'addGroup', group: group('g', ['p1']) },
@@ -360,6 +361,9 @@ describe('applyProjectCommands function', () => {
 		moveSong: { type: 'moveSong', songId: 's', start: 2 },
 		trimSong: { type: 'trimSong', songId: 's', start: 0.5, end: null },
 		removeSong: { type: 'removeSong', songId: 's' },
+		addMarker: { type: 'addMarker', marker: { id: 'chorus', name: 'Chorus', time: 1 } },
+		updateMarker: { type: 'updateMarker', markerId: 'drop', patch: { name: 'Bridge', songId: null } },
+		removeMarker: { type: 'removeMarker', markerId: 'drop' },
 		addMarble: { type: 'addMarble', marble: { ...createMarble(2, { x: 1, y: 0 }, 'marble-2'), hits: [{ id: 'z', time: 2 }, { id: 'w', time: 1 }] } },
 		updateMarble: { type: 'updateMarble', marbleId: 'marble-1', patch: { name: 'Bass', hits: [{ id: 'd', time: 2 }, { id: 'e', time: 1 }] } },
 		removeMarble: { type: 'removeMarble', marbleId: 'marble-1' },

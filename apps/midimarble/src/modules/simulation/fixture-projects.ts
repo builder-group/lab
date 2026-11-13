@@ -109,13 +109,14 @@ export function createBareRunProject(options: {
 		hits: item.hitTimes.map((time, hitIndex) => ({ id: `hit-${index + 1}-${hitIndex + 1}`, time }))
 	}));
 	return {
-		$schema: 'marble-project@6',
+		$schema: 'marble-project@7',
 		id: options.id,
 		title: options.title,
 		revision: 0,
 		format: { width: 9, height: 16 },
 		length: options.end,
 		songs: [],
+		markers: [],
 		marbles,
 		track: { pieces: [], groups: [] },
 		gravity: options.gravity ?? DEFAULT_GRAVITY,

@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "tap-along",
 	"title": "Tap Along",
 	"revision": 1,
@@ -23,6 +23,7 @@
 			"backing": []
 		}
 	],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-1",

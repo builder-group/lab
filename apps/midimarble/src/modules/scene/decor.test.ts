@@ -82,7 +82,7 @@ describe('Decor', () => {
 			if (!isOk) throw err;
 			expect(parsed.film.decor).toEqual(withDecor.film.decor);
 			expect(parsed.film.madeInBlender).toEqual([{ name: 'Tree', in: 1, out: 2, hidden: true }]);
-			expect(parsed.$schema).toBe('marble-project@6');
+			expect(parsed.$schema).toBe('marble-project@7');
 			expect(project.film.decor).toEqual([]);
 		});
 

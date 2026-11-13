@@ -40,7 +40,7 @@ export function createId(prefix: string): string {
 export function createProject(options: TCreateProjectOptions = {}): TProject {
 	const { title = 'Untitled', id = createId('project') } = options;
 	return {
-		$schema: 'marble-project@6',
+		$schema: 'marble-project@7',
 		id,
 		title,
 		revision: 0,
@@ -48,6 +48,7 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 		length: 12,
 		gravity: DEFAULT_GRAVITY,
 		songs: [],
+		markers: [],
 		marbles: [createMarble(0, { x: 0, y: 0.6 })],
 		track: { pieces: [], groups: [] },
 		film: {

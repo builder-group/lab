@@ -92,4 +92,51 @@ describe('trimSongCommands function', () => {
 		expect(lastHitTime(song())).toBe(4);
 		expect(lastHitTime(trimmed(song(), { start: null, end: 2.5 }))).toBe(3);
 	});
+
+	it('should ripple a Marker tied to the song with its notes, and bring it back when the edge goes out again', () => {
+		const before = withMarkers(song());
+		const cut = trimmed(before, { start: 2, end: null });
+		expect(markerTimes(cut)).toEqual({ drop: 2, intro: 0.5, own: 1.5 });
+		const back = trimmed(cut, { start: null, end: null });
+		expect({ ...back, revision: 0 }).toEqual({ ...before, revision: 0 });
+	});
+});
+
+/** Drop tied at 3 s with the note there, Intro tied before 0 of the trim at 1.5 s, and an untied Marker at 1.5 s */
+function withMarkers(from: TProject): TProject {
+	const [isOk, error, next] = applyProjectCommands(from, [
+		{ type: 'addMarker', marker: { id: 'drop', name: 'Drop', time: 3, songId: 'song' } },
+		{ type: 'addMarker', marker: { id: 'intro', name: 'Intro', time: 1.5, songId: 'song' } },
+		{ type: 'addMarker', marker: { id: 'own', name: 'Own', time: 1.5 } }
+	]);
+	if (!isOk) throw error;
+	return next;
+}
+
+function markerTimes(from: TProject): Record<string, number> {
+	return Object.fromEntries(from.markers.map((marker) => [marker.id, marker.time]));
+}
+
+describe('Markers', () => {
+	it('should move a Marker tied to a song exactly as its tied notes, and leave an untied one at its time', () => {
+		const next = moved(withMarkers(project([tied('a', 3)], 12)), 3);
+		expect(next.marbles[0]?.hits[0]?.time).toBe(5);
+		expect(markerTimes(next)).toEqual({ drop: 5, intro: 3.5, own: 1.5 });
+		// In time order
+		expect(next.markers.map((marker) => marker.id)).toEqual(['own', 'intro', 'drop']);
+	});
+
+	it('should keep Markers when their song goes, untied, at their time', () => {
+		const [isOk, error, next] = applyProjectCommands(withMarkers(project([], 12)), [{ type: 'removeSong', songId: 'song' }]);
+		if (!isOk) throw error;
+		expect(next.markers.every((marker) => marker.songId == null)).toBe(true);
+		expect(markerTimes(next)).toEqual({ drop: 3, intro: 1.5, own: 1.5 });
+	});
+
+	it('should refuse a Marker before 0:00 or tied to a song that does not exist', () => {
+		const from = project([], 12);
+		expect(applyProjectCommands(from, [{ type: 'addMarker', marker: { id: 'm', name: 'Early', time: -1 } }])[0]).toBe(false);
+		expect(applyProjectCommands(from, [{ type: 'addMarker', marker: { id: 'm', name: 'Lost', time: 1, songId: 'gone' } }])[0]).toBe(false);
+		expect(applyProjectCommands(from, [{ type: 'removeMarker', markerId: 'm' }])[0]).toBe(false);
+	});
 });

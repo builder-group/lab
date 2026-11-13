@@ -1361,6 +1361,28 @@ describe('MCP tools', () => {
 		expect(textOf(refusal)).toContain("trim its start: { type: 'trimSong', songId: 'song-1', start: 1.1, end: null }");
 	});
 
+	it('should add, rename, move and remove a Marker, each one Undo step, and list Markers in get_state', async () => {
+		// Prepare
+		const { cx } = studio();
+		const markers = async (): Promise<unknown> => (JSON.parse(textOf(await runTool(cx, 'get_state', { only: ['markers'] }))) as Record<string, unknown>)['markers'];
+
+		// Act
+		await execute(cx, { type: 'addMarker', marker: { id: 'drop', name: 'Drop', time: 2 } }, { type: 'addMarker', marker: { id: 'intro', name: 'Intro', time: 0.5 } });
+		await execute(cx, { type: 'updateMarker', markerId: 'drop', patch: { name: 'Chorus', time: 3 } });
+		const listed = await markers();
+		await execute(cx, { type: 'removeMarker', markerId: 'intro' });
+
+		// Assert
+		expect(listed).toEqual([
+			{ id: 'intro', name: 'Intro', time: 0.5 },
+			{ id: 'drop', name: 'Chorus', time: 3 }
+		]);
+		expect(await markers()).toEqual([{ id: 'drop', name: 'Chorus', time: 3 }]);
+		expect((await execute(cx, { type: 'removeMarker', markerId: 'intro' })).isError).toBe(true);
+		cx.undo();
+		expect(cx.project?.markers.map((marker) => marker.id)).toEqual(['intro', 'drop']);
+	});
+
 	describe('get_state in parts', () => {
 		it('should answer with only the sections named, and page the notes by time and row', async () => {
 			// Prepare: notes at 1 to 4 s, a platform on the one at 2 s and a Decor item

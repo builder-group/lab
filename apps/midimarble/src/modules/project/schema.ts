@@ -74,6 +74,15 @@ export const SSong = z.strictObject({
 	parts: z.array(SSongPart).optional()
 });
 
+// A named moment of the film, such as "Drop": Blender's, Final Cut's and Logic's marker. Tied to a song by `songId`, it moves
+// with the song as its tied notes do; untied it stays at its time. The simulation never reads it.
+export const SMarker = z.strictObject({
+	id: SId,
+	name: z.string().min(1),
+	time: z.number(),
+	songId: SId.optional()
+});
+
 // Where and when a marble is released. `spin` is radians per second around the wall normal: Fix's release carries on a run
 // that was already rolling
 const SMarbleStart = z.strictObject({
@@ -502,7 +511,7 @@ export const SGroup = z.strictObject({
 });
 
 export const SProject = z.strictObject({
-	$schema: z.literal('marble-project@6'),
+	$schema: z.literal('marble-project@7'),
 	id: SId,
 	title: z.string(),
 	revision: z.number().int().nonnegative(),
@@ -513,6 +522,8 @@ export const SProject = z.strictObject({
 	// time because pieces are placed where the marble is
 	gravity: z.number().min(0.05).max(2),
 	songs: z.array(SSong),
+	// In time order
+	markers: z.array(SMarker),
 	marbles: z.array(SMarble),
 	track: z.strictObject({ pieces: z.array(SPiece), groups: z.array(SGroup) }),
 	// Nothing in here can change how a marble runs
@@ -521,7 +532,7 @@ export const SProject = z.strictObject({
 
 export const projectDefinition = defineSchema({
 	family: 'marble-project',
-	version: 6,
+	version: 7,
 	schema: SProject
 });
 
@@ -529,6 +540,7 @@ export type TProject = TSchemaValue<typeof projectDefinition>;
 export type TVec2 = z.infer<typeof SVec2>;
 export type THit = z.infer<typeof SHit>;
 export type TSong = z.infer<typeof SSong>;
+export type TMarker = z.infer<typeof SMarker>;
 export type TSongPart = z.infer<typeof SSongPart>;
 export type TPartNote = z.infer<typeof SPartNote>;
 export type TMarble = z.infer<typeof SMarble>;

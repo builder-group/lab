@@ -130,6 +130,8 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		isPlaying: view.isPlaying,
 		selection: view.selection,
 		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, ...songTrim(project, song), backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songParts(project, song), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
+		// Named moments in time order; one with a songId moves with that song
+		markers: project.markers.map((marker) => ({ id: marker.id, name: marker.name, time: round(marker.time), ...(marker.songId != null ? { songId: marker.songId } : {}) })),
 		marbles: project.marbles.flatMap((marble) => {
 			if (range.marbleId != null && marble.id !== range.marbleId) return [];
 			const own = hits.filter((hit) => hit.marbleId === marble.id);

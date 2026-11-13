@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "christmas",
 	"title": "Christmas",
 	"revision": 0,
@@ -24,6 +24,7 @@
 			"backingSound": 9
 		}
 	],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-mw8dltenuz83s68w",

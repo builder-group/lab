@@ -96,7 +96,7 @@ const SGetState = z.strictObject({
 });
 
 /** Every section `get_state({ only })` answers with; `pieces`, `decorItems` and `titles` come only when named */
-const STATE_SECTIONS = ['project', 'song', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'packThemes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
+const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'packThemes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
 
 /** Names `only` takes for several sections at once */
 const STATE_GROUPS: Record<string, string[]> = {

@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "first-notes",
 	"title": "First Notes",
 	"revision": 1,
@@ -129,6 +129,7 @@
 			]
 		}
 	],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-mw8vi58q6d575lzr",

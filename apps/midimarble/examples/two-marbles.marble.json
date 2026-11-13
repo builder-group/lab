@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "two-marbles",
 	"title": "Two Marbles",
 	"revision": 0,
@@ -23,6 +23,7 @@
 			}
 		}
 	],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-mw8vodqdqki0r0w8",

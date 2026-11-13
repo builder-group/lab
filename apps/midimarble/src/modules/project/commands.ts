@@ -1,6 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SPiece, SProject, SSong, tieOf, type TGroup, type THit, type TMarble, type TProject, type TSong } from './schema';
+import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SMarker, SPiece, SProject, SSong, tieOf, type TGroup, type THit, type TMarble, type TMarker, type TProject, type TSong } from './schema';
 import { roundStored } from './format';
 import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
 
@@ -25,6 +25,10 @@ const SMoveSong = z.strictObject({ type: z.literal('moveSong'), songId: z.string
 // In seconds of the song's file; null is the file's own start or end
 const STrimSong = z.strictObject({ type: z.literal('trimSong'), songId: z.string(), start: z.number().nonnegative().nullable(), end: z.number().positive().nullable() });
 const SRemoveSong = z.strictObject({ type: z.literal('removeSong'), songId: z.string() });
+// A Marker's time is the film's, 0 or later; tied to a song by `songId` it moves with the song
+const SAddMarker = z.strictObject({ type: z.literal('addMarker'), marker: SMarker });
+const SUpdateMarker = z.strictObject({ type: z.literal('updateMarker'), markerId: z.string(), patch: patchOf(SMarker) });
+const SRemoveMarker = z.strictObject({ type: z.literal('removeMarker'), markerId: z.string() });
 const SAddMarble = z.strictObject({ type: z.literal('addMarble'), marble: SMarble });
 const SUpdateMarble = z.strictObject({ type: z.literal('updateMarble'), marbleId: z.string(), patch: patchOf(SMarble) });
 const SRemoveMarble = z.strictObject({ type: z.literal('removeMarble'), marbleId: z.string() });
@@ -40,7 +44,7 @@ const SUpdateGroup = z.strictObject({ type: z.literal('updateGroup'), groupId: z
 const SRemoveGroups = z.strictObject({ type: z.literal('removeGroups'), groupIds: z.array(z.string()) });
 const SUpdateFilm = z.strictObject({ type: z.literal('updateFilm'), film: SFilm.partial() });
 
-export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm]);
+export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarker, SUpdateMarker, SRemoveMarker, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm]);
 
 export type TProjectCommand = z.infer<typeof SProjectCommand>;
 
@@ -52,6 +56,9 @@ export const PROJECT_COMMAND_EXAMPLES: Record<TProjectCommand['type'], string> =
 	moveSong: "{ type: 'moveSong', songId, start: 2 }",
 	trimSong: "{ type: 'trimSong', songId, start: 12, end: 42 }",
 	removeSong: "{ type: 'removeSong', songId }",
+	addMarker: "{ type: 'addMarker', marker: { id, name: 'Drop', time: 12.5, songId } }",
+	updateMarker: "{ type: 'updateMarker', markerId, patch: { name: 'Chorus', time: 14, songId: null } }",
+	removeMarker: "{ type: 'removeMarker', markerId }",
 	addMarble: "{ type: 'addMarble', marble: { id, name, labelColor: '#3478f6', sound: 9, radius: 0.012, start: { position: { x, y }, time: 0 }, hits: [] } }",
 	updateMarble: "{ type: 'updateMarble', marbleId, patch: { name: 'Melody', start: { position: { x, y }, time: 0 } } }",
 	removeMarble: "{ type: 'removeMarble', marbleId }",
@@ -119,8 +126,24 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 		case 'trimSong':
 			return trimSong(project, command.songId, command.start, command.end);
 		case 'removeSong':
-			// The hits stay; only their tie to the song goes
-			return Ok({ ...project, songs: project.songs.filter((song) => song.id !== command.songId), marbles: project.marbles.map((marble) => untied(marble, command.songId)) });
+			// The hits and Markers stay; only their tie to the song goes
+			return Ok({
+				...project,
+				songs: project.songs.filter((song) => song.id !== command.songId),
+				marbles: project.marbles.map((marble) => untied(marble, command.songId)),
+				markers: project.markers.some((marker) => marker.songId === command.songId) ? project.markers.map((marker) => untiedMarker(marker, command.songId)) : project.markers
+			});
+		case 'addMarker':
+			return withMarker(project, command.marker, true);
+		case 'updateMarker': {
+			const existing = project.markers.find((marker) => marker.id === command.markerId);
+			if (existing == null) return Err(new Error(`Marker ${command.markerId} does not exist`));
+			// A tied Marker a trim cut off may lie before 0, as its notes do; only a new time must be 0 or later
+			return withMarker(project, patched(existing, command.patch), command.patch.time != null);
+		}
+		case 'removeMarker':
+			if (!project.markers.some((marker) => marker.id === command.markerId)) return Err(new Error(`Marker ${command.markerId} does not exist`));
+			return Ok({ ...project, markers: project.markers.filter((marker) => marker.id !== command.markerId) });
 		case 'addMarble':
 			return Ok({ ...project, marbles: upsertById(project.marbles, { ...command.marble, hits: sortHits(command.marble.hits) }) });
 		case 'updateMarble': {
@@ -325,6 +348,8 @@ function moveSong(project: TProject, songId: string, start: number): TResult<TPr
 	return Ok({
 		...project,
 		songs: project.songs.map((item) => (item.id === songId ? { ...item, start, backing: item.backing.map(shifted) } : item)),
+		// Markers tied to the song move exactly as its tied notes do
+		markers: project.markers.some((marker) => marker.songId === songId) ? sortByTime(project.markers.map((marker) => (marker.songId === songId ? { ...marker, time: shiftedTime(marker.time, delta, !isOutsideSong(song, marker.time)) } : marker))) : project.markers,
 		marbles: project.marbles.map((marble) => {
 			if (!marble.hits.some((hit) => hit.songId === songId)) return marble;
 			const hits = sortHits(marble.hits.map((hit) => (hit.songId === songId ? shifted(hit) : hit)));
@@ -349,6 +374,19 @@ function trimSong(project: TProject, songId: string, start: number | null, end: 
 	if (end != null) trimmed.trimEnd = end;
 	else delete trimmed.trimEnd;
 	return Ok({ ...project, songs: project.songs.map((item) => (item.id === songId ? trimmed : item)) });
+}
+
+/** The project with a Marker added or replaced by its ID, in time order, tied to a song that exists; a time it is given is 0 or later */
+function withMarker(project: TProject, marker: TMarker, isNewTime: boolean): TResult<TProject, Error> {
+	if (isNewTime && marker.time < -TIME_EPSILON) return Err(new Error(`Marker ${marker.id} would be before 0:00; a Marker's time is 0 or later`));
+	if (marker.songId != null && !project.songs.some((song) => song.id === marker.songId)) return Err(new Error(`Song ${marker.songId} does not exist`));
+	return Ok({ ...project, markers: sortByTime(upsertById(project.markers, isNewTime ? { ...marker, time: Math.max(0, marker.time) } : marker)) });
+}
+
+function untiedMarker(marker: TMarker, songId: string): TMarker {
+	if (marker.songId !== songId) return marker;
+	const { songId: _songId, ...free } = marker;
+	return free;
 }
 
 /** Moves hits from wherever they are to a marble or to Backing (`BACKING_ID`), keeping their IDs */
@@ -478,5 +516,9 @@ function upsertById<GItem extends { id: string }>(items: GItem[], item: GItem): 
 }
 
 function sortHits(hits: THit[]): THit[] {
-	return [...hits].sort((a, b) => a.time - b.time);
+	return sortByTime(hits);
+}
+
+function sortByTime<GItem extends { time: number }>(items: GItem[]): GItem[] {
+	return [...items].sort((a, b) => a.time - b.time);
 }

@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "two-marbles",
 	"title": "Two marbles",
 	"revision": 6,
@@ -10,6 +10,7 @@
 	"length": 2.75,
 	"gravity": 0.5,
 	"songs": [],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-1",
