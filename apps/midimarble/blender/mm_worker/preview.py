@@ -54,7 +54,7 @@ def preview_frame(project_dir, args):
             (scene.render.image_settings, 'file_format', 'PNG'),
             (scene.render.image_settings, 'color_mode', 'RGBA'),
             (scene.eevee, 'taa_render_samples', min(scene.eevee.taa_render_samples, 16)),
-            # The film's shadows, which also keeps mist and fog from slowing the still
+            # The film's shadows (`render.shadowless`)
             *render.no_unseen_shadows(scene),
         ]):
             bpy.ops.render.render(write_still=True)

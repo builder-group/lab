@@ -8,8 +8,10 @@ FFmpeg, and finishes with the usual response envelope
 in `.bridge/outbox/<jobId>.json`. Without an FFmpeg binary it encodes with Blender's own FFmpeg through the
 sequencer instead.
 
-`cancel` writes a cancel flag the job checks between frames and stops the process if it does not end in time.
-The live worker notices jobs that exit without an answer and reports them as failed.
+`cancel` writes a cancel flag and interrupts the render in progress with SIGINT, which background Blender takes as
+a break: Eevee and Cycles stop at the next sample, an animation render before its next frame. The job then sees the
+flag, drops its work and answers CANCELED, in well under a second; a job still running after
+`CANCEL_GRACE_SECONDS` is stopped. The live worker notices jobs that exit without an answer and reports them as failed.
 
 Frames are rendered by time, not by frame number: output frame i shows time i / preset fps, so 30 and 60 fps
 presets work regardless of the frame rate the keyframes were written at. `from` and `to` render a stretch of the film,
@@ -45,12 +47,15 @@ PRESETS = {
     'draft': {'short': 720, 'fps': 30, 'engine': 'eevee', 'eevee': 8, 'frames': 'jpg', 'x264': 'veryfast', 'crf': 23},
     'final': {'short': 1080, 'fps': 30, 'eevee': 32, 'cycles': 64, 'x264': 'medium', 'crf': 18},
 }
-# Output frames per animation render, which keeps Blender's render scene between them. The cancel flag is read between
-# runs; `cancel` stops the process when a run outlasts its grace.
+# Output frames per animation render, which keeps Blender's render scene between them. `cancel` interrupts a run, so
+# its length doesn't hold a cancel up.
 CHUNK_FRAMES = 8
 JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,100}')
 JOB_FOLDER = 'renders/.jobs'
-CANCEL_GRACE_SECONDS = 5.0
+CANCELED = {'code': 'CANCELED', 'message': 'The render was canceled'}
+# Seconds a canceled job has to stop on its own once its render is interrupted, and a stopped one to exit after SIGTERM
+CANCEL_GRACE_SECONDS = 2.0
+STOP_SECONDS = 2.0
 # At 192k FFmpeg's AAC overshoots a loud soundtrack's true peak by about 0.8 dB; from 256k by about 0.1 dB
 AUDIO_BITRATE = '256k'
 FFMPEG_CANDIDATES = ('/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg')
@@ -213,6 +218,7 @@ def cancel(worker, args):
     (job_dir / 'cancel').write_text('cancel')
     process = worker.jobs.get(job_id)
     if process is not None and process.poll() is None:
+        interrupt(process)
         try:
             process.wait(CANCEL_GRACE_SECONDS)
         except subprocess.TimeoutExpired:
@@ -222,10 +228,19 @@ def cancel(worker, args):
     return {'jobId': job_id, 'canceled': True}
 
 
+def interrupt(process):
+    """One SIGINT: background Blender sets its break flag, which the render loop reads between samples. A second one
+    would exit Blender before the job answers."""
+    try:
+        os.kill(process.pid, signal.SIGINT)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def stop_process(process):
     try:
         os.killpg(process.pid, signal.SIGTERM)
-        process.wait(5)
+        process.wait(STOP_SECONDS)
     except (ProcessLookupError, subprocess.TimeoutExpired, PermissionError):
         try:
             os.killpg(process.pid, signal.SIGKILL)
@@ -256,7 +271,7 @@ def finish_orphan(project_dir, job_id):
     if (job_dir / 'result.json').is_file():
         return
     canceled = (job_dir / 'cancel').is_file()
-    error = {'code': 'CANCELED', 'message': 'The render was canceled'} if canceled else {
+    error = CANCELED if canceled else {
         'code': 'FAILED', 'message': 'The render process ended unexpectedly. See ' + str(job_dir / 'render.log')}
     try:
         job = json.loads((job_dir / 'job.json').read_text())
@@ -334,20 +349,14 @@ def engine_settings(scene, engine, samples, width, height):
 
 
 def shadowless(scene):
-    """What casts no shadow in a film or still:
-
-    - the wall, which only receives them, and anything the camera doesn't see or that casts none, such as a title's
-      stand-in parented to the camera, so no shadow shows without its caster
-    - anything drawn only with Blended surfaces: mist, fog cards, halos and glows. A see-through surface's shadow
-      shows as nothing more than a faint tint, yet Eevee re-renders the shadow maps it covers every sample; on
-      the test week's films it was half to two thirds of a Final frame (references.md)"""
+    """What casts no shadow in a film or still: the wall, which only receives them, anything the camera doesn't see,
+    and anything whose Shadow visibility is off. That is decided by what an object is, where it is built: the app turns
+    it off for Particles and the titles parented to the camera, and an asset's author for mist, fog cards, halos and
+    glows (the assets guide), whose see-through shadow shows as no more than a faint tint while Eevee re-renders the
+    shadow maps it covers every sample, half to two thirds of a Final frame on the test week's films (references.md).
+    A glass marble or a glass Decor item is see-through too and casts its shadow."""
     return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera
-            or not obj.visible_shadow or blended_only(obj)]
-
-
-def blended_only(obj):
-    materials = [slot.material for slot in obj.material_slots if slot.material is not None]
-    return bool(materials) and all(getattr(material, 'surface_render_method', None) == 'BLENDED' for material in materials)
+            or not obj.visible_shadow]
 
 
 def no_unseen_shadows(scene):
@@ -405,14 +414,19 @@ def run_job(job_path):
     try:
         result = render_job(job, job_dir, outbox)
         finish(outbox, job_dir, job_id, result=result)
-    except Canceled:
+    # `cancel`'s SIGINT reaches Python as KeyboardInterrupt when it lands outside a render
+    except (Canceled, KeyboardInterrupt):
         discard_work(job, job_dir)
-        finish(outbox, job_dir, job_id, error={'code': 'CANCELED', 'message': 'The render was canceled'})
+        finish(outbox, job_dir, job_id, error=CANCELED)
     except Exception as error:  # noqa: BLE001 - every failure must reach the host as an answer
-        import traceback
-        traceback.print_exc()
+        # A render interrupted by `cancel` can fail on what it left unwritten: that is a cancel, not a failure
+        canceled = (job_dir / 'cancel').is_file()
+        if not canceled:
+            import traceback
+            traceback.print_exc()
         discard_work(job, job_dir)
-        finish(outbox, job_dir, job_id, error={'code': 'FAILED', 'message': type(error).__name__ + ': ' + str(error)})
+        finish(outbox, job_dir, job_id, error=CANCELED if canceled else {
+            'code': 'FAILED', 'message': type(error).__name__ + ': ' + str(error)})
 
 
 def discard_work(job, job_dir):
@@ -463,7 +477,8 @@ def render_job(job, job_dir, outbox):
                 bpy.ops.render.render(write_still=True)
                 index += 1
             else:
-                index = render_chunk(scene, frames_dir, extension, steps, index, min(count, index + CHUNK_FRAMES))
+                index = render_chunk(scene, frames_dir, extension, steps, index, min(count, index + CHUNK_FRAMES),
+                                     lambda: check_cancel(job, job_dir))
             elapsed = time.perf_counter() - began
             now = time.monotonic()
             if now - last_progress > 0.25 or index == count:
@@ -511,14 +526,16 @@ def whole_scene_frames(scene, start_time, fps):
     return int(round(first)), int(round(step))
 
 
-def render_chunk(scene, frames_dir, extension, steps, index, end):
-    """Renders output frames `index` to `end - 1` as one animation render and names them by output frame; returns `end`"""
+def render_chunk(scene, frames_dir, extension, steps, index, end, check=lambda: None):
+    """Renders output frames `index` to `end - 1` as one animation render and names them by output frame; returns `end`.
+    `check` runs after the render, before the frames are named, as an interrupted render leaves some unwritten."""
     first, step = steps
     with temporary([(scene, 'frame_start', first + index * step), (scene, 'frame_end', first + (end - 1) * step),
                     (scene, 'frame_step', step), (scene.render, 'filepath', str(frames_dir / '.chunk-#####')),
                     (scene.render, 'use_file_extension', True), (scene.render, 'use_overwrite', True),
                     (scene.render, 'use_placeholder', False)]):
         bpy.ops.render.render(animation=True)
+    check()
     for other in range(index, end):
         os.replace(frames_dir / ('.chunk-%05d.%s' % (first + other * step, extension)),
                    frames_dir / ('%05d.%s' % (other, extension)))

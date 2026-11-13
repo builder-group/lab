@@ -215,6 +215,30 @@ def check_draft_film(worker, root, scene, final_started):
         result['frames'], result['renderSeconds'], result['msPerFrame'], time.perf_counter() - began))
 
 
+def check_cancel(worker, root):
+    """Cancel stops a Final in the middle of a run of frames within a couple of seconds, and the job answers CANCELED
+    with its frames gone"""
+    worker.handle('render_film', {'preset': 'final', 'outputPath': 'renders/film-cancel.mp4', 'jobId': 'film-cancel-check'})
+    progress = root / '.bridge' / 'outbox' / 'film-cancel-check.progress.json'
+    began = time.monotonic()
+    while time.monotonic() - began < 300:
+        try:
+            if (json.loads(progress.read_text()).get('frame') or 0) >= 1:
+                break
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.1)
+    # Into the next run of frames
+    time.sleep(0.5)
+    began = time.monotonic()
+    answer = worker.handle('cancel', {'jobId': 'film-cancel-check'})
+    envelope = render.wait_for_job(root, 'film-cancel-check', timeout=30)
+    seconds = time.monotonic() - began
+    check(answer['canceled'] and envelope.get('error', {}).get('code') == 'CANCELED', 'a canceled Final answers CANCELED: %s' % envelope)
+    check(seconds < 3.0, 'cancel stops a Final in %.1f s' % seconds)
+    check(not (root / render.JOB_FOLDER / 'film-cancel-check' / 'frames').exists(), 'a canceled Final leaves no frames')
+
+
 def check_neon_still(worker, root, scene, seconds):
     """The same run in Neon: a dark wall that reads as navy, pieces whose edges glow in the marble's blue, and a
     marble that stays readable against the wall"""
@@ -306,6 +330,7 @@ def main():
     summary.append('film: %d frames in %.1f s (%.0f ms/frame render), total %.1f s' % (
         result['frames'], result['renderSeconds'], result['msPerFrame'], time.perf_counter() - began))
     check_draft_film(worker, root, scene, started)
+    check_cancel(worker, root)
     check_neon_still(worker, root, scene, stills[0])
     for name, values in timings.items():
         summary.append('%s: %s' % (name, ', '.join('%.1f s' % value for value in values)))

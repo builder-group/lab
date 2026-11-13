@@ -1,7 +1,7 @@
 """Draft shows Final's look: in every built-in theme and with a changed Wall color, a Draft frame's median color, which
 is the wall's, stays close to the Final frame's at the same size, as only the samples differ. Nothing casts a shadow in
-either without being seen: not the wall, not anything hidden from the camera, and not a surface drawn only Blended,
-such as mist.
+either without being seen: not the wall, not anything hidden from the camera. A glass marble, drawn Blended, casts its
+shadow on the wall; a mist card made as the assets guide says, with its Shadow off, casts none.
 
 Part of `blender:check`. Expects the package `blender:check` and `blender:preview` write (`tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30`).
 
@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.preview import temporary  # noqa: E402
+from mm_worker import render  # noqa: E402
 from mm_worker.render import PRESETS, engine_settings  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / '.local' / 'preview'
@@ -25,6 +26,9 @@ PACKAGE = OUT / 'package'
 VARIANT = '.cache/draft-check.json'
 # Channels of 8-bit display color; fewer samples move the median of a mottled wall a little
 TOLERANCE = 6
+# A glass marble's shadow: pixels darker by more than this many 8-bit levels, and at least this many of them
+SHADOW_STEP = 4
+MIN_SHADOW_PIXELS = 20
 FRAME = 300
 WIDTH, HEIGHT = 360, 640
 CASES = (
@@ -38,13 +42,7 @@ LOOK_FIELDS = ('themeOverrides', 'themeParts', 'wallKind', 'keyLight', 'lights')
 
 
 def median_color(scene, settings, path):
-    scene.render.filepath = str(path)
-    with temporary(settings + [(scene.render.image_settings, 'file_format', 'PNG')]):
-        bpy.ops.render.render(write_still=True)
-    image = bpy.data.images.load(str(path))
-    pixels = np.array(image.pixels[:]).reshape(-1, 4)[:, :3] * 255
-    bpy.data.images.remove(image)
-    return np.median(pixels, axis=0)
+    return np.median(render_pixels(scene, settings, path), axis=0)
 
 
 def main():
@@ -75,11 +73,20 @@ def main():
         lines.append('%s  %-26s casts no shadow without a visible caster%s' % ('ok ' if not unseen else 'BAD', label, ': ' + ', '.join(unseen) if unseen else ''))
         if unseen:
             failures.append(label + ' (shadows without a caster: ' + ', '.join(unseen) + ')')
+    (PACKAGE / VARIANT).write_text(json.dumps({**base, 'theme': 'studio', 'marbles': [
+        {**marble, 'skin': {'assetId': 'marble:glass'}} for marble in base['marbles']]}))
+    worker.handle('apply_scene', {'descriptionPath': VARIANT})
     (PACKAGE / VARIANT).unlink()
-    mist = blended_casts(bpy.context.scene)
-    lines.append('%s  %-26s a Blended-only surface casts no shadow' % ('ok ' if not mist else 'BAD', 'Mist'))
+    scene = bpy.context.scene
+    scene.frame_set(FRAME)
+    shaded = glass_shadow_pixels(scene)
+    lines.append('%s  %-26s a glass marble casts its shadow on the wall (%d px darker)' % ('ok ' if shaded >= MIN_SHADOW_PIXELS else 'BAD', 'Glass marble', shaded))
+    if shaded < MIN_SHADOW_PIXELS:
+        failures.append('a glass marble casts no shadow')
+    mist = mist_casts(scene)
+    lines.append('%s  %-26s a mist card with its Shadow off casts none' % ('ok ' if not mist else 'BAD', 'Mist'))
     if mist:
-        failures.append('a Blended-only surface casts a shadow')
+        failures.append('a mist card with its Shadow off casts a shadow')
     print('\n'.join(lines))
     if failures:
         raise AssertionError('Draft look check failed in: %s' % ', '.join(failures))
@@ -93,19 +100,45 @@ def unseen_casters(scene):
                       and obj.visible_shadow and (obj.get('mm_role') == 'studio.wall' or not obj.visible_camera))
 
 
-def blended_casts(scene):
-    """Adds a mist plane drawn Blended and reports whether it would cast a shadow in a film"""
+def glass_shadow_pixels(scene):
+    """Pixels the glass marbles darken in a Final frame through their shadows alone: the frame with the marbles casting
+    against the same frame with their shadows off. Eevee's samples are the same in both, so nothing else differs."""
+    marbles = [obj for obj in scene.objects if obj.type == 'MESH' and any(slot.material is not None and slot.material.name.startswith('MM · glass')
+                                                                       for slot in obj.material_slots)]
+    if not marbles:
+        raise AssertionError('the scene has no glass marble')
+    settings = engine_settings(scene, 'eevee', PRESETS['draft']['eevee'], WIDTH, HEIGHT)
+    if not all(obj.visible_shadow for obj in marbles) or any(obj in render.shadowless(scene) for obj in marbles):
+        return 0
+    casting = render_pixels(scene, settings, OUT / 'draft-check-glass.png')
+    hidden = render_pixels(scene, settings + [(obj, 'visible_shadow', False) for obj in marbles], OUT / 'draft-check-glass-off.png')
+    return int(((hidden - casting).max(axis=1) > SHADOW_STEP).sum())
+
+
+def render_pixels(scene, settings, path):
+    scene.render.filepath = str(path)
+    with temporary(settings + [(scene.render.image_settings, 'file_format', 'PNG')]):
+        bpy.ops.render.render(write_still=True)
+    image = bpy.data.images.load(str(path))
+    pixels = np.array(image.pixels[:]).reshape(-1, 4)[:, :3] * 255
+    bpy.data.images.remove(image)
+    return pixels
+
+
+def mist_casts(scene):
+    """Adds a mist card as an asset's author makes one, drawn Blended with its Shadow off, and reports whether it would
+    cast a shadow in a film"""
     material = bpy.data.materials.new('Draft check mist')
     material.surface_render_method = 'BLENDED'
     mesh = bpy.data.meshes.new('Draft check mist')
     mesh.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
     mesh.materials.append(material)
     mist = bpy.data.objects.new('Draft check mist', mesh)
+    mist.visible_shadow = False
     scene.collection.objects.link(mist)
     with temporary(engine_settings(scene, 'eevee', PRESETS['final']['eevee'], WIDTH, HEIGHT)):
         casts = mist.visible_shadow
     bpy.data.objects.remove(mist, do_unlink=True)
     return casts
-
 
 main()
