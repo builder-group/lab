@@ -91,11 +91,12 @@ export function runIssues(project: TProject, result: TSimulationResult): TPrefli
 
 /**
  * True when `runIssues` of the same run reads the same for both projects: the run's input, which carries the names
- * of marbles and pieces, what frames the camera, and the Decor and titles the opening frame looks at. Commands copy only
+ * of marbles and pieces, what frames the camera, the Decor the opening frame looks at, and the Markers and Backing notes a
+ * Shot or a Decor may be timed to. Commands copy only
  * what they change, so an unchanged section keeps its identity, and a film edit elsewhere asks the worker nothing.
  */
 export function isSameProblemInput(a: TProject, b: TProject): boolean {
-	return a.marbles === b.marbles && a.track.pieces === b.track.pieces && a.gravity === b.gravity && a.length === b.length && a.film.camera === b.film.camera && a.film.quality === b.film.quality && a.film.decor === b.film.decor && a.markers === b.markers && a.format === b.format;
+	return a.marbles === b.marbles && a.track.pieces === b.track.pieces && a.gravity === b.gravity && a.length === b.length && a.film.camera === b.film.camera && a.film.quality === b.film.quality && a.film.decor === b.film.decor && a.markers === b.markers && a.songs === b.songs && a.format === b.format;
 }
 
 const NO_MISSING_RECORDINGS: readonly string[] = [];
