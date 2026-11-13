@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -130,6 +131,48 @@ def check_effects(worker, root, samples):
 
     apply(worker, root, description(samples, []))
     check(bpy.data.objects.get('Snowfall') is None and not [obj for obj in managed.objects if decor_effects.is_effect(obj)], 'deleted effects leave the file')
+
+
+def check_following(worker, root, samples):
+    """Decor that moves with a piece turns and moves with its holder; with a marble it moves and doesn't roll; with
+    the camera it stays in frame; back on the wall it is let go; and it goes when its body goes"""
+    piece = {'id': 'bar', 'name': 'Platform 1', 'type': 'platform', 'color': '#3478f6', 'position': {'x': 0.1, 'y': 0.2}, 'angle': 0.5,
+             'params': {'length': 0.06, 'thickness': 0.008, 'depth': 0.03}, 'hitTimes': [], 'motionPath': None, 'sampleCount': 0, 'wallOffset': 0.0}
+    layers = [
+        {'id': 'decor:on-bar', 'name': 'Ring', 'item': 'ring', 'follows': {'kind': 'piece', 'id': 'bar'}, 'position': {'x': 0.02, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0},
+        {'id': 'decor:on-marble', 'name': 'Star', 'item': 'star', 'follows': {'kind': 'marble', 'id': 'marble'}, 'position': {'x': 0.0, 'y': 0.03}, 'scale': 1.0, 'rotation': 0.0},
+        {'id': 'decor:on-camera', 'name': 'Cube', 'item': 'cube', 'follows': {'kind': 'camera'}, 'position': {'x': 0.0, 'y': 0.05}, 'scale': 1.0, 'rotation': 0.0},
+    ]
+    value = {**description(samples, layers), 'pieces': [piece]}
+    report = apply(worker, root, value)
+    check(report['decor']['following'] == 3, 'three decorations move with something')
+    managed = bpy.data.collections[MANAGED_COLLECTION]
+    objects = {obj['mm_id']: obj for obj in managed.objects if decor.is_decor(obj)}
+    holders = {obj['mm_id']: obj for obj in managed.objects if obj.get('mm_role') in ('piece', 'marble') and obj.type == 'EMPTY'}
+    ring, star, cube = objects['decor:on-bar'], objects['decor:on-marble'], objects['decor:on-camera']
+    check(ring.parent is holders['bar'], 'a Decor moving with a piece is a child of its holder, as in the Outliner')
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+    expected = holders['bar'].matrix_world @ Vector((0.02, 0.0, 0.0))
+    check(np.allclose(ring.matrix_world.translation, expected, atol=1e-6), 'it stands at its offset in the piece frame, turned with the piece')
+    check(star.parent is None and star.constraints.get(decor.FOLLOW_CONSTRAINT) is not None, 'a Decor moving with a marble copies its location only')
+    for frame in (1, 60):
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        marble = holders['marble'].matrix_world.translation
+        check(np.allclose(star.matrix_world.translation, (marble.x, marble.y, marble.z + 0.03), atol=1e-5), 'at frame %d it moves with the marble' % frame)
+    check(abs(star.matrix_world.to_euler().y - star.matrix_basis.to_euler().y) < 1e-6, 'it does not roll with the marble')
+    camera = scene.camera
+    check(cube.parent is camera, 'a Decor moving with the camera is a child of the camera')
+    check(np.allclose(cube.matrix_local.translation, (0.0, 0.05, -decor.CAMERA_DECOR_DISTANCE), atol=1e-6), 'it stands in front of the lens')
+    # Back on the wall: let go, at its own spot
+    layers[0] = {key: value for key, value in layers[0].items() if key != 'follows'}
+    apply(worker, root, {**description(samples, layers), 'pieces': [piece]})
+    check(ring.parent is None, 'back on the wall it is nobody\'s child')
+    # The marble gone, the app sends no Decor that followed it, so it goes too
+    apply(worker, root, {**description(samples, [layers[0]]), 'pieces': [piece]})
+    check(not any(obj.get('mm_id') == 'decor:on-marble' for obj in managed.objects), 'a Decor goes when it is no longer sent')
 
 
 def main():
@@ -253,6 +296,7 @@ def main():
     check(selected['selected'] == ['User Tree'] and tree.select_get(), 'Open in Blender selects it')
 
     check_effects(worker, root, samples)
+    check_following(worker, root, samples)
 
     print('\n'.join(summary))
     print('DECOR OK', len(summary), 'checks,', 'vertices', total_vertices)

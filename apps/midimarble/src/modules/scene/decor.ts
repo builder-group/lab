@@ -1,4 +1,4 @@
-import { roundStored, createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { roundStored, createId, type TDecor, type TDecorFollows, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { decorExtent, decorItem, isOnWall, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
@@ -322,6 +322,8 @@ export interface TSceneDecorItem {
 	name: string;
 	item?: string;
 	assetPath?: string;
+	/** What it moves with; its position is then from that body's center, or the frame's */
+	follows?: TDecorFollows;
 	position: TVec2;
 	scale: number;
 	rotation: number;

@@ -83,7 +83,7 @@ def refresh_default_skin(skin, kind, entity, context, collection=None):
     key = skin_key(kind, entity, context)
     if skin.get('mm_skin_key') == key:
         return 'kept'
-    spec = build_spec(kind, entity, context)
+    spec = shared_spec(kind, entity, context, key)
     previous = skin.data
     skin.data = spec['root']
     if previous.users == 0:
@@ -290,7 +290,7 @@ def remove_object(obj):
 
 
 def _create(holder, kind, entity, collection, context):
-    spec = build_spec(kind, entity, context)
+    spec = shared_spec(kind, entity, context, skin_key(kind, entity, context))
     skin = bpy.data.objects.new(holder.name + ' skin', spec['root'])
     collection.objects.link(skin)
     skin.parent = holder
@@ -334,6 +334,24 @@ def add_reaction(part, holder, angle, reaction):
     expressions = ('-%.6f*h' % reaction.get('press', 0.0), ' + '.join(rotation), '%.4f*h' % reaction.get('flash', 0.0))
     for (path, index), expression in zip(REACTION_PATHS, expressions):
         drive(part, path, index, holder, expression)
+
+
+def shared_spec(kind, entity, context, key):
+    """The meshes of a skin, built once per apply for every body whose skin builds the same: bodies wearing the same
+    unedited skin with the same settings and size share mesh data, as Blender's linked duplicates do. Reactions stay
+    per object: drivers on each object read its own holder's `mm_hit`, and materials read the object's `mm_flash`."""
+    share = key
+    if kind == 'piece':
+        frame = PieceFrame(entity, context)
+        # A gift's paper is picked per piece, so it joins what has to match
+        if frame.style == 'gift':
+            share = key + ':' + str(GIFT_PAPERS.index(frame.pick(GIFT_PAPERS)))
+    cache = context.setdefault('sharedSpecs', {})
+    spec = cache.get(share)
+    if spec is None:
+        spec = build_spec(kind, entity, context)
+        cache[share] = spec
+    return spec
 
 
 def build_spec(kind, entity, context):
