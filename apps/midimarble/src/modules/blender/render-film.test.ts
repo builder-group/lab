@@ -2,7 +2,7 @@ import { Err, Ok } from 'tuple-result';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '@/modules/project';
 import { blender, BlenderError, type TJobPoll, type TRenderFilmResult } from './blender-client';
-import { renderFilm, SOUNDTRACK_PATH } from './render-film';
+import { renderFilm, SOUNDTRACK_PATH, soundtrackRange } from './render-film';
 
 vi.mock('@/modules/music', () => ({
 	renderFilmSoundtrack: vi.fn(async () => ({
@@ -78,7 +78,8 @@ describe('renderFilm function', () => {
 			preset: 'draft',
 			outputPath: 'renders/film-draft.mp4',
 			audioPath: SOUNDTRACK_PATH,
-			samples: undefined
+			samples: undefined,
+			range: null
 		});
 		expect(seen).toEqual([0.5, 1]);
 	});
@@ -146,5 +147,15 @@ describe('renderFilm function', () => {
 		expect(isOk).toBe(false);
 		expect(error?.code).toBe('CANCELED');
 		expect(cancel).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('soundtrackRange function', () => {
+	it("should keep the soundtrack's samples of the stretch the film's frames show", () => {
+		const audio = { sampleRate: 10, left: Float32Array.from({ length: 100 }, (_, index) => index), right: new Float32Array(100) };
+		const range = soundtrackRange(audio, { from: 2, to: 4.5 });
+		expect(Array.from(range.left)).toEqual(Array.from({ length: 25 }, (_, index) => 20 + index));
+		expect(range.right).toHaveLength(25);
+		expect(soundtrackRange(audio, { from: 9, to: 20 }).left).toHaveLength(10);
 	});
 });

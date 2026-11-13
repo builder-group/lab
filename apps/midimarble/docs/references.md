@@ -153,7 +153,23 @@ At Gravity 0.25 no Width plays the reference's 0.21 to 0.25 s notes within 40°;
 
 **Film endings.** The tail after the last note is 0.4 s (`SONG_TAIL`), the longest that keeps the last marble in the final frame on the song fixtures; with Bowls catching it, 0.6 to 1.5 s.
 
-**Flat Light against Fast.** The wall's median color stays within 12 per 8-bit channel per theme, at most 5 on the built-in walls and 7 on a changed one (`check_flat_colors.py` in `blender:check`), at about 16 ms per 360 × 640 frame. A changed light or background isn't modeled in Flat Light, only the wall. Bloom is cheap at quality Low, runs only while `bloom > 0`, and Flat Light skips it.
+**Render time.** Measured on this 18 GB Mac on copies of the test week's films: Final from 10 frames spread over each, extrapolated; Draft as whole films through `render_film`. Alone is 696 frames with mist, Friday the 13th 756 frames with fog cards, 4,600 objects and 4.7 million faces of Decor.
+
+| | Alone | Friday the 13th |
+| --- | --- | --- |
+| Final, 1080p, 32 samples, before | 3.1 s a frame, 37 min | 5.7 s a frame, 73 min |
+| Final, mist and fog with their Shadow off, glass marble casting (5 frames) | 1.86 s, 22 min | 1.89 s, 24 min |
+| Final, their assets as built, Shadow on | 3.2 s, 37 min | 5.5 s, 70 min |
+| Draft, Workbench before | 0.09 s, 1 min | 0.4 s, 5 min |
+| Draft, Eevee 720p at 8 samples in runs of 8 | 0.29 s, 3.4 min | 0.33 s, 4.2 min |
+| `preview_frame` at 540 px, before and after | | 4.1 to 5.9 s, 0.85 to 1.2 s |
+
+- **Shadows are most of a Final frame,** and the sun's jittered soft shadow re-renders its shadow maps every sample, so the cost is samples times shadow work. Turning shadows off took Friday from 5.6 to 1.2 s, and lost the look.
+- **Mist, fog cards and halos casting shadows were the rest:** they cover much of the sun's shadow maps. With them casting none, Alone took 1.8 s and Friday 1.9 s, at SSIM 0.999 against the frames before; the tint their shadow added can't be seen. They are all the agents' own assets (Alone's 60 mist and veil cards, Friday's 24 fog cards, lake mist, halo and glints), so the assets guide asks for their Shadow off; a glass marble keeps its shadow, which costs Alone nothing measurable.
+- **Kept for the look:** 16 samples halves the time but leaves the long shadows lighter (SSIM 0.994 on Friday), as soft shadows converge over samples; half shadow resolution softens them on Friday; drawing Blended surfaces Dithered drops their shadow tint and changes the fog. Raytracing, Fast GI, Bloom, depth of field and a larger shadow pool each cost under 5 %.
+- **Per frame:** a `render()` builds the render scene anew, about 0.4 s at 1080p on Friday and less on Alone. An animation render keeps it between frames: a third off a Draft frame on Friday, a seventh on Alone, 0 to 7 % of a Final frame. Writing a PNG takes 80 ms at 1080p, a JPEG 5 ms at 720p; encoding is seconds.
+- **Cancel** interrupts the render inside a frame: a Final stopped and answered in 0.5 s on `blender:film`'s film, and Eevee broke off a Friday the 13th frame 1.1 s after the signal.
+- **`preview_frame`** spent 2.5 s in Eevee, mostly the shadows of the mist and fog cards, and 1.5 s finding each holder's objects for the ID image, as `children` scans every object; a re-apply spent 1.5 s the same way.
 
 ### One marble, placed in Next's order
 

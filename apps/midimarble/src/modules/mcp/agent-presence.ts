@@ -86,7 +86,7 @@ export function presenceLabel(tool: string, args: unknown, titleOf: (id: string)
 		case 'run_command': {
 			const id = given['id'];
 			const commandArgs = (given['args'] ?? {}) as Record<string, unknown>;
-			// Without a quality an export only asks how a running one is doing
+			// Without a quality the export doesn't start
 			if (id === 'file.export') return commandArgs['quality'] != null ? 'Exporting Film' : null;
 			if (id === 'agent.setReferences') return 'Setting References';
 			// Looking changes nothing, so it's no work to report or stop
@@ -103,6 +103,8 @@ export function presenceLabel(tool: string, args: unknown, titleOf: (id: string)
 		}
 		case 'preview_frame':
 			return typeof given['time'] === 'number' ? `Looking at ${formatTime(given['time'])}` : 'Looking at a frame';
+		case 'preview_clip':
+			return typeof given['from'] === 'number' && typeof given['to'] === 'number' ? `Looking at ${formatTime(given['from'])}–${formatTime(given['to'])}` : 'Looking at a clip';
 		case 'add_asset':
 			return typeof given['name'] === 'string' ? `Adding ${given['name']}` : 'Adding a Skin or Decor';
 		default:

@@ -8,16 +8,22 @@ FFmpeg, and finishes with the usual response envelope
 in `.bridge/outbox/<jobId>.json`. Without an FFmpeg binary it encodes with Blender's own FFmpeg through the
 sequencer instead.
 
-`cancel` writes a cancel flag the job checks between frames and stops the process if it does not end in time.
-The live worker notices jobs that exit without an answer and reports them as failed.
+`cancel` writes a cancel flag and interrupts the render in progress with SIGINT, which background Blender takes as
+a break: Eevee and Cycles stop at the next sample, an animation render before its next frame. The job then sees the
+flag, drops its work and answers CANCELED, in well under a second; a job still running after
+`CANCEL_GRACE_SECONDS` is stopped. The live worker notices jobs that exit without an answer and reports them as failed.
 
 Frames are rendered by time, not by frame number: output frame i shows time i / preset fps, so 30 and 60 fps
-presets work regardless of the frame rate the keyframes were written at.
+presets work regardless of the frame rate the keyframes were written at. `from` and `to` render a stretch of the film,
+the frames the whole film shows there, with screen titles timed from its first frame; the app cuts the soundtrack to it.
 
-The draft preset renders the same scene with Workbench instead of the requested engine: solid colors from each
-material's viewport color under flat lighting, through the scene's view transform and look so it matches what Fast
-shows; shadows, cavity and outlines, and no depth of field or motion blur. Like every
-engine setting, it is applied only inside the job process, so the saved scene keeps its own engine.
+Both presets render the film's look with Eevee: lights, shadows, glow, Bloom, transparency, mist and reactions. Draft
+differs only in size and samples, 720p at 8 samples like the background preview frames, so it shows what Final will at
+a quarter of its time or less; Final may ask for Cycles. Like every engine setting, they are applied only inside the
+job process, so the saved scene keeps its own engine.
+
+When every output frame falls on a whole scene frame, the job renders runs of `CHUNK_FRAMES` as one animation render,
+which keeps Blender's render scene between frames: about a third off a Draft frame of a scene with many objects.
 """
 import json
 import math
@@ -26,25 +32,30 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
 import bpy
 
-from . import decor_effects, themes
 from .preview import temporary
-from .util import MANAGED_COLLECTION, WorkerError, resolve_package_path, write_json_atomic
+from .util import WorkerError, resolve_package_path, write_json_atomic
 
 PRESETS = {
-    # Draft always renders with Workbench: solid theme colors, no lighting or materials, for judging motion fast
-    # Its frames go through JPEG: writing PNG took as long as rendering the frame
-    'draft': {'short': 720, 'fps': 30, 'engine': 'workbench', 'workbench': 8, 'frames': 'jpg', 'x264': 'veryfast',
-              'crf': 23},
+    # Draft always renders with Eevee at the background preview frames' samples. Its frames go through JPEG, which
+    # writes in a twentieth of PNG's time.
+    'draft': {'short': 720, 'fps': 30, 'engine': 'eevee', 'eevee': 8, 'frames': 'jpg', 'x264': 'veryfast', 'crf': 23},
     'final': {'short': 1080, 'fps': 30, 'eevee': 32, 'cycles': 64, 'x264': 'medium', 'crf': 18},
 }
+# Output frames per animation render, which keeps Blender's render scene between them. `cancel` interrupts a run, so
+# its length doesn't hold a cancel up.
+CHUNK_FRAMES = 8
 JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,100}')
 JOB_FOLDER = 'renders/.jobs'
-CANCEL_GRACE_SECONDS = 5.0
+CANCELED = {'code': 'CANCELED', 'message': 'The render was canceled'}
+# Seconds a canceled job has to stop on its own once its render is interrupted, and a stopped one to exit after SIGTERM
+CANCEL_GRACE_SECONDS = 2.0
+STOP_SECONDS = 2.0
 # At 192k FFmpeg's AAC overshoots a loud soundtrack's true peak by about 0.8 dB; from 256k by about 0.1 dB
 AUDIO_BITRATE = '256k'
 FFMPEG_CANDIDATES = ('/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg')
@@ -106,9 +117,10 @@ def start_render_film(worker, args):
     job_dir.mkdir(parents=True)
     width, height = preset_size(scene, preset['short'])
     scene_fps = scene.render.fps / scene.render.fps_base
-    start_time = scene.frame_start / scene_fps
+    film_start = scene.frame_start / scene_fps
     duration = (scene.frame_end - scene.frame_start) / scene_fps
-    frame_count = max(1, int(round(duration * preset['fps'])))
+    first, frame_count = film_range(args, film_start, duration, preset['fps'])
+    start_time = film_start + first / preset['fps']
     samples = args.get('samples')
     screen_titles = burned_screen_titles(worker.project_dir, start_time) if find_ffmpeg() is not None else []
     job = {
@@ -149,6 +161,53 @@ def start_render_film(worker, args):
             'height': height, 'engine': engine, 'jobDir': str(job_dir)}
 
 
+def film_range(args, film_start, duration, fps):
+    """(first frame, frame count) of the film to render: all of it, or the stretch from `from` to `to`, in the
+    scene's seconds, kept inside the film. A range renders the same frames the whole film shows there."""
+    total = max(1, int(round(duration * fps)))
+    start, end = args.get('from'), args.get('to')
+    if start is None and end is None:
+        return 0, total
+    if not all(value is None or isinstance(value, (int, float)) for value in (start, end)):
+        raise WorkerError('INVALID_ARGS', 'from and to are seconds')
+    first = 0 if start is None else min(total, max(0, int(round((start - film_start) * fps))))
+    last = total if end is None else min(total, max(0, int(round((end - film_start) * fps))))
+    if last <= first:
+        raise WorkerError('INVALID_ARGS', 'to must come after from, inside the film')
+    return first, last - first
+
+
+def encode_clip(worker, args):
+    """`encode_clip {frames, fps, outputPath}`: preview frames of an agent's clip as a silent MP4 the person can watch,
+    with FFmpeg. Without FFmpeg `path` is None: the clip's contact sheet stands alone, as setting up Blender's own
+    encoder isn't worth it for a few small frames."""
+    frames = [resolve_package_path(worker.project_dir, frame) for frame in args.get('frames') or []]
+    fps = args.get('fps')
+    if not frames or not all(frame.is_file() for frame in frames):
+        raise WorkerError('INVALID_ARGS', 'encode_clip needs frames that exist in the package')
+    if not isinstance(fps, (int, float)) or not 0 < fps <= 60:
+        raise WorkerError('INVALID_ARGS', 'encode_clip needs fps from 0 to 60')
+    output = resolve_package_path(worker.project_dir, args.get('outputPath'))
+    if output.suffix.lower() != '.mp4':
+        raise WorkerError('INVALID_ARGS', 'outputPath must end in .mp4')
+    ffmpeg = find_ffmpeg()
+    if ffmpeg is None:
+        return {'path': None}
+    extension = frames[0].suffix.lower()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='mm-clip-') as folder:
+        for index, frame in enumerate(frames):
+            os.symlink(frame, Path(folder) / ('%05d%s' % (index, extension)))
+        command = [ffmpeg, '-y', '-loglevel', 'error', '-framerate', '%g' % fps,
+                   '-i', str(Path(folder) / ('%05d' + extension)), '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+                   '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+                   '-movflags', '+faststart', str(output)]
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+    if completed.returncode != 0:
+        raise WorkerError('FAILED', 'FFmpeg failed: ' + completed.stderr[-500:])
+    return {'path': str(output)}
+
+
 def cancel(worker, args):
     job_id = args.get('jobId')
     if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
@@ -159,6 +218,7 @@ def cancel(worker, args):
     (job_dir / 'cancel').write_text('cancel')
     process = worker.jobs.get(job_id)
     if process is not None and process.poll() is None:
+        interrupt(process)
         try:
             process.wait(CANCEL_GRACE_SECONDS)
         except subprocess.TimeoutExpired:
@@ -168,10 +228,19 @@ def cancel(worker, args):
     return {'jobId': job_id, 'canceled': True}
 
 
+def interrupt(process):
+    """One SIGINT: background Blender sets its break flag, which the render loop reads between samples. A second one
+    would exit Blender before the job answers."""
+    try:
+        os.kill(process.pid, signal.SIGINT)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def stop_process(process):
     try:
         os.killpg(process.pid, signal.SIGTERM)
-        process.wait(5)
+        process.wait(STOP_SECONDS)
     except (ProcessLookupError, subprocess.TimeoutExpired, PermissionError):
         try:
             os.killpg(process.pid, signal.SIGKILL)
@@ -202,7 +271,7 @@ def finish_orphan(project_dir, job_id):
     if (job_dir / 'result.json').is_file():
         return
     canceled = (job_dir / 'cancel').is_file()
-    error = {'code': 'CANCELED', 'message': 'The render was canceled'} if canceled else {
+    error = CANCELED if canceled else {
         'code': 'FAILED', 'message': 'The render process ended unexpectedly. See ' + str(job_dir / 'render.log')}
     try:
         job = json.loads((job_dir / 'job.json').read_text())
@@ -271,112 +340,27 @@ def engine_settings(scene, engine, samples, width, height):
         settings += [(scene.render, 'engine', 'CYCLES')]
         if samples:
             settings += [(scene.cycles, 'samples', samples), (scene.cycles, 'use_denoising', True)]
-    elif engine == 'workbench':
-        settings += workbench_settings(scene, samples)
     else:
         settings += [(scene.render, 'engine', 'BLENDER_EEVEE')]
         if samples:
             settings += [(scene.eevee, 'taa_render_samples', samples)]
-    settings += no_unseen_shadows(scene, engine)
+    settings += no_unseen_shadows(scene)
     return settings
 
 
 def shadowless(scene):
-    """What must cast no shadow in a film: the wall, which only receives them, and anything the camera doesn't see or
-    that casts none in Eevee, such as a title's stand-in parented to the camera, so no shadow shows without its caster"""
-    return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera or not obj.visible_shadow]
+    """What casts no shadow in a film or still: the wall, which only receives them, anything the camera doesn't see,
+    and anything whose Shadow visibility is off. That is decided by what an object is, where it is built: the app turns
+    it off for Particles and the titles parented to the camera, and an asset's author for mist, fog cards, halos and
+    glows (the assets guide), whose see-through shadow shows as no more than a faint tint while Eevee re-renders the
+    shadow maps it covers every sample, half to two thirds of a Final frame on the test week's films (references.md).
+    A glass marble or a glass Decor item is see-through too and casts its shadow."""
+    return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera
+            or not obj.visible_shadow]
 
 
-def no_unseen_shadows(scene, engine):
-    """Workbench ignores an object's Ray Visibility and casts shadows by its viewport Shadow flag; Eevee and Cycles go
-    by Ray Visibility"""
-    if engine == 'workbench':
-        return [(obj.display, 'show_shadows', False) for obj in shadowless(scene)]
+def no_unseen_shadows(scene):
     return [(obj, 'visible_shadow', False) for obj in shadowless(scene)]
-
-
-WORKBENCH_AA = ((0, 'OFF'), (1, 'FXAA'), (5, '5'), (8, '8'), (11, '11'), (16, '16'), (32, '32'))
-DEFAULT_DIFFUSE = (0.8, 0.8, 0.8)
-DRAFT_LIGHT = (-0.25, 0.55, 0.8)
-# Flat Light has no reflections: metal, which only mirrors the darker room in Eevee, comes back as a darker color, and
-# the satin sheen on painted surfaces as a small lift (`themes.flat_look`). Measured against Fast frames (references.md).
-FLAT_METAL = 0.4
-# Neon's glowing bodies and trim have no emission in Workbench; a brighter color stands in for it
-FLAT_NEON = 2.2
-
-
-def workbench_settings(scene, samples):
-    """Flat Light: Workbench solid colors with shadows and outlines so pieces and marbles read against the wall, no
-    depth of field or motion blur. Flat lighting keeps a surface's color at any camera angle, and the scene's own
-    view transform and look with the theme's exposure offset (`themes.flat_look`) bring it to what Fast shows."""
-    shading = scene.display.shading
-    exposure, sheen, wall_sheen = themes.flat_look(scene.get('mm_theme'))
-    aa = min(WORKBENCH_AA, key=lambda item: abs(item[0] - (samples or 8)))[1]
-    settings = [
-        (scene.render, 'engine', 'BLENDER_WORKBENCH'),
-        (scene.render, 'use_motion_blur', False),
-        # Bloom is for Fast and up; Flat Light has no light to bloom
-        (scene.render, 'use_compositing', False),
-        (scene.display, 'render_aa', aa),
-        (shading, 'light', 'FLAT'),
-        (shading, 'color_type', 'MATERIAL'),
-        (shading, 'show_specular_highlight', False),
-        (shading, 'show_shadows', True),
-        (shading, 'shadow_intensity', 0.4),
-        # Each piece drops a short shadow onto the wall behind it, to the side the theme's sun throws it
-        (scene.display, 'light_direction', themes.flat_light(scene.get('mm_theme'), DRAFT_LIGHT)),
-        (shading, 'show_cavity', True),
-        (shading, 'cavity_type', 'SCREEN'),
-        (shading, 'curvature_ridge_factor', 1.0),
-        (shading, 'curvature_valley_factor', 1.0),
-        (shading, 'show_object_outline', True),
-        (shading, 'object_outline_color', (0.06, 0.06, 0.07)),
-        (scene.view_settings, 'exposure', scene.view_settings.exposure + exposure),
-        (scene.view_settings, 'gamma', 1.0),
-    ]
-    if scene.camera is not None and scene.camera.type == 'CAMERA':
-        settings.append((scene.camera.data.dof, 'use_dof', False))
-    settings += [(material, 'diffuse_color', flat_color(material, sheen + (wall_sheen if material.name.startswith(('MM · wall', 'MM · pegboard')) else 0.0))) for material in bpy.data.materials]
-    settings += decor_effects.flat_settings(bpy.data.collections.get(MANAGED_COLLECTION))
-    return settings
-
-
-def flat_color(material, sheen):
-    """The color Workbench shows for `material`: its viewport color, or its base color if that kept the default
-    gray, with the reflections it loses made up for"""
-    color = tuple(material.diffuse_color)
-    base = base_color(material)
-    if base is not None and all(abs(a - b) < 1e-3 for a, b in zip(color[:3], DEFAULT_DIFFUSE)):
-        color = (*base[:3], color[3])
-    if material.name.startswith('MM · neon'):
-        color = (*(min(1.0, channel * FLAT_NEON) for channel in color[:3]), color[3])
-    if metallic(material) >= 0.5:
-        return (*(channel * FLAT_METAL for channel in color[:3]), color[3])
-    return (*(channel + sheen for channel in color[:3]), color[3])
-
-
-def metallic(material):
-    """Metallic of the material's Principled BSDF, 0 without one"""
-    if not material.use_nodes or material.node_tree is None:
-        return 0.0
-    for node in material.node_tree.nodes:
-        if node.type == 'BSDF_PRINCIPLED':
-            socket = node.inputs.get('Metallic')
-            if socket is not None and not socket.is_linked:
-                return socket.default_value
-    return 0.0
-
-
-def base_color(material):
-    """Unlinked Base Color of the material's Principled BSDF, if it has one"""
-    if not material.use_nodes or material.node_tree is None:
-        return None
-    for node in material.node_tree.nodes:
-        if node.type == 'BSDF_PRINCIPLED':
-            socket = node.inputs.get('Base Color')
-            if socket is not None and not socket.is_linked:
-                return tuple(socket.default_value)
-    return None
 
 
 def use_gpu_for_cycles(scene):
@@ -430,14 +414,19 @@ def run_job(job_path):
     try:
         result = render_job(job, job_dir, outbox)
         finish(outbox, job_dir, job_id, result=result)
-    except Canceled:
+    # `cancel`'s SIGINT reaches Python as KeyboardInterrupt when it lands outside a render
+    except (Canceled, KeyboardInterrupt):
         discard_work(job, job_dir)
-        finish(outbox, job_dir, job_id, error={'code': 'CANCELED', 'message': 'The render was canceled'})
+        finish(outbox, job_dir, job_id, error=CANCELED)
     except Exception as error:  # noqa: BLE001 - every failure must reach the host as an answer
-        import traceback
-        traceback.print_exc()
+        # A render interrupted by `cancel` can fail on what it left unwritten: that is a cancel, not a failure
+        canceled = (job_dir / 'cancel').is_file()
+        if not canceled:
+            import traceback
+            traceback.print_exc()
         discard_work(job, job_dir)
-        finish(outbox, job_dir, job_id, error={'code': 'FAILED', 'message': type(error).__name__ + ': ' + str(error)})
+        finish(outbox, job_dir, job_id, error=CANCELED if canceled else {
+            'code': 'FAILED', 'message': type(error).__name__ + ': ' + str(error)})
 
 
 def discard_work(job, job_dir):
@@ -477,18 +466,25 @@ def render_job(job, job_dir, outbox):
     extension = frame_extension(job)
     if extension == 'jpg':
         settings += [(scene.render.image_settings, 'file_format', 'JPEG'), (scene.render.image_settings, 'quality', 92)]
+    steps = whole_scene_frames(scene, job['startTime'], fps)
     with temporary(settings):
-        for index in range(count):
+        index = 0
+        while index < count:
             check_cancel(job, job_dir)
-            set_time(scene, job['startTime'] + index / fps)
-            scene.render.filepath = str(frames_dir / ('%05d.%s' % (index, extension)))
-            bpy.ops.render.render(write_still=True)
+            if steps is None:
+                set_time(scene, job['startTime'] + index / fps)
+                scene.render.filepath = str(frames_dir / ('%05d.%s' % (index, extension)))
+                bpy.ops.render.render(write_still=True)
+                index += 1
+            else:
+                index = render_chunk(scene, frames_dir, extension, steps, index, min(count, index + CHUNK_FRAMES),
+                                     lambda: check_cancel(job, job_dir))
             elapsed = time.perf_counter() - began
             now = time.monotonic()
-            if now - last_progress > 0.25 or index == count - 1:
+            if now - last_progress > 0.25 or index == count:
                 last_progress = now
-                report(0.95 * (index + 1) / count, 'Rendering frame %d of %d' % (index + 1, count), index + 1,
-                       round(elapsed * 1000 / (index + 1), 1))
+                report(0.95 * index / count, 'Rendering frame %d of %d' % (index, count), index,
+                       round(elapsed * 1000 / index, 1))
     render_seconds = time.perf_counter() - began
     check_cancel(job, job_dir)
     report(0.96, 'Encoding')
@@ -518,6 +514,32 @@ def render_job(job, job_dir, outbox):
 
 def frame_extension(job):
     return 'jpg' if job.get('frameFormat') == 'jpg' else 'png'
+
+
+def whole_scene_frames(scene, start_time, fps):
+    """(first scene frame, scene frames per output frame) when every output frame falls on a whole scene frame, as at
+    30 fps from a 30 or 60 fps scene; None when they need subframes"""
+    scene_fps = scene.render.fps / scene.render.fps_base
+    first, step = start_time * scene_fps, scene_fps / fps
+    if abs(first - round(first)) > 1e-4 or abs(step - round(step)) > 1e-4 or round(step) < 1:
+        return None
+    return int(round(first)), int(round(step))
+
+
+def render_chunk(scene, frames_dir, extension, steps, index, end, check=lambda: None):
+    """Renders output frames `index` to `end - 1` as one animation render and names them by output frame; returns `end`.
+    `check` runs after the render, before the frames are named, as an interrupted render leaves some unwritten."""
+    first, step = steps
+    with temporary([(scene, 'frame_start', first + index * step), (scene, 'frame_end', first + (end - 1) * step),
+                    (scene, 'frame_step', step), (scene.render, 'filepath', str(frames_dir / '.chunk-#####')),
+                    (scene.render, 'use_file_extension', True), (scene.render, 'use_overwrite', True),
+                    (scene.render, 'use_placeholder', False)]):
+        bpy.ops.render.render(animation=True)
+    check()
+    for other in range(index, end):
+        os.replace(frames_dir / ('.chunk-%05d.%s' % (first + other * step, extension)),
+                   frames_dir / ('%05d.%s' % (other, extension)))
+    return end
 
 
 def check_cancel(job, job_dir):

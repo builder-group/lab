@@ -1,5 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
-import { encodeWav, renderFilmSoundtrack, type TLoudness, type TResolveSourceUrl } from '@/modules/music';
+import { encodeWav, renderFilmSoundtrack, type TLoudness, type TResolveSourceUrl, type TStereoAudio } from '@/modules/music';
+import type { TFilmRange } from '@/modules/scene';
 import type { TProject } from '@/modules/project';
 import { blender, BlenderError, type TJobProgress, type TRenderFilmOptions, type TRenderFilmResult, type TRenderFilmStarted } from './blender-client';
 
@@ -20,7 +21,9 @@ export async function renderFilm(
 	project: TProject,
 	options: TRenderFilmHelperOptions
 ): Promise<TResult<TExportedFilm, BlenderError>> {
-	const { audio, loudness } = await renderFilmSoundtrack(project, options.resolveSourceUrl, { heard: options.soundtrack, sampleRate: SOUNDTRACK_SAMPLE_RATE });
+	const { audio: whole, loudness } = await renderFilmSoundtrack(project, options.resolveSourceUrl, { heard: options.soundtrack, sampleRate: SOUNDTRACK_SAMPLE_RATE });
+	// A stretch keeps the whole film's loudness, so it sounds as it does there
+	const audio = options.range != null ? soundtrackRange(whole, options.range) : whole;
 	const wav = encodeWav(audio.left, audio.right, audio.sampleRate);
 	const [isWrittenOk, writtenErr] = await blender.writePackageFile(packagePath, SOUNDTRACK_PATH, wav);
 	if (!isWrittenOk) return Err(writtenErr);
@@ -31,7 +34,8 @@ export async function renderFilm(
 		preset,
 		outputPath,
 		audioPath: SOUNDTRACK_PATH,
-		samples: options.samples
+		samples: options.samples,
+		range: options.range ?? null
 	});
 	if (!isStartedOk) return Err(startedErr);
 	options.onStarted?.(started);
@@ -42,6 +46,13 @@ export async function renderFilm(
 	const [isCopiedOk, copiedErr, copiedPath] = await blender.copyFileOut(packagePath, outputPath, options.destinationPath);
 	if (!isCopiedOk) return Err(new BlenderError(copiedErr.code, `The film was rendered to ${film.path} but could not be saved to ${options.destinationPath}: ${copiedErr.message}`));
 	return Ok({ ...film, path: copiedPath, loudness });
+}
+
+/** The soundtrack's samples from `range.from` to `range.to`, as the film's frames there hear them */
+export function soundtrackRange(audio: TStereoAudio, range: TFilmRange): TStereoAudio {
+	const first = Math.max(0, Math.round(range.from * audio.sampleRate));
+	const last = Math.max(first, Math.min(audio.left.length, Math.round(range.to * audio.sampleRate)));
+	return { ...audio, left: audio.left.subarray(first, last), right: audio.right.subarray(first, last) };
 }
 
 /** A finished film and the loudness its soundtrack was brought to */
@@ -85,7 +96,7 @@ function pollWait(ms: number): Promise<void> {
 	});
 }
 
-export interface TRenderFilmHelperOptions extends Partial<Pick<TRenderFilmOptions, 'preset' | 'samples'>> {
+export interface TRenderFilmHelperOptions extends Partial<Pick<TRenderFilmOptions, 'preset' | 'samples' | 'range'>> {
 	resolveSourceUrl: TResolveSourceUrl;
 	/** The project as the soundtrack hears it, with what is muted left out (`soundtrackProject`); defaults to `project` */
 	soundtrack?: TProject;

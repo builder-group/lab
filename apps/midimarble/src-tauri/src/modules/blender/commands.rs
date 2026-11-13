@@ -173,7 +173,7 @@ pub fn blender_job_poll(package_path: String, job_id: String) -> Result<BlenderJ
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct BlenderPreviewFramesDto {
-    /// Absolute folder of the signature's frames: `<frame>.jpg` at Flat Light, `<frame>.fast.jpg` at Fast
+    /// Absolute folder of the signature's frames, `<frame>.jpg`
     pub folder: String,
     /// Frame numbers rendered, ascending
     pub frames: Vec<u32>,

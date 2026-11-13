@@ -41,6 +41,8 @@ class Worker:
             return live_preview.start_preview_render(self, args)
         if op == 'preview_render_cancel':
             return live_preview.cancel_preview_render(self, args)
+        if op == 'encode_clip':
+            return render.encode_clip(self, args)
         if op == 'cancel':
             return render.cancel(self, args)
         if op == 'inspect':

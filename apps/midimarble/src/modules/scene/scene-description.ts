@@ -254,9 +254,9 @@ export interface TSceneKeyLight {
 	softness?: number;
 	/** Stops on top of the base theme's exposure */
 	exposure?: number;
-	/** Glare over the render, 0 none; Flat Light skips it */
+	/** Glare over the render, 0 none */
 	bloom?: number;
-	/** Share of the light in a pool that travels with the camera, 0 none; Flat Light has no lights, so it skips it */
+	/** Share of the light in a pool that travels with the camera, 0 none */
 	pool?: number;
 }
 

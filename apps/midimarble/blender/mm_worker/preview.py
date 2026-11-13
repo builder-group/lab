@@ -13,12 +13,14 @@ from pathlib import Path
 import bpy
 
 from . import decor_effects
-from .util import MANAGED_COLLECTION, WorkerError, descendants, srgb_to_linear
+from .util import MANAGED_COLLECTION, WorkerError, srgb_to_linear
 
 KEEP_PREVIEWS = 8
 
 
 def preview_frame(project_dir, args):
+    from . import render  # render imports `temporary` from here
+
     scene = bpy.context.scene
     if scene.camera is None:
         raise WorkerError('NO_CAMERA', 'The scene has no active camera')
@@ -52,6 +54,8 @@ def preview_frame(project_dir, args):
             (scene.render.image_settings, 'file_format', 'PNG'),
             (scene.render.image_settings, 'color_mode', 'RGBA'),
             (scene.eevee, 'taa_render_samples', min(scene.eevee.taa_render_samples, 16)),
+            # The film's shadows (`render.shadowless`)
+            *render.no_unseen_shadows(scene),
         ]):
             bpy.ops.render.render(write_still=True)
         render_ms = (time.perf_counter() - began) * 1000
@@ -77,15 +81,21 @@ def preview_frame(project_dir, args):
 def render_ids(scene, id_path, width, height):
     managed = bpy.data.collections.get(MANAGED_COLLECTION)
     holders = [obj for obj in (managed.objects if managed else []) if obj.get('mm_id') is not None and obj.parent is None]
-    ids, overrides = {}, []
+    ids, colors = {}, {}
     for index, holder in enumerate(sorted(holders, key=lambda obj: obj['mm_id'])):
         srgb = id_color(index)
         key = '#%02x%02x%02x' % srgb
         ids[key] = holder['mm_id']
-        linear = (*[srgb_to_linear(channel / 255) for channel in srgb], 1.0)
-        # Wall text has no holder: the object itself carries the ID
-        for obj in [holder, *descendants(holder)]:
-            overrides.append((obj, 'color', linear))
+        colors[holder] = (*[srgb_to_linear(channel / 255) for channel in srgb], 1.0)
+    # Each object takes its top parent's color; wall text has no holder, so the object itself carries the ID. One walk
+    # up per object: `children` scans every object in the file, which took 1.5 s in a scene of 4,600
+    overrides = []
+    for obj in scene.objects:
+        top = obj
+        while top.parent is not None:
+            top = top.parent
+        if top in colors:
+            overrides.append((obj, 'color', colors[top]))
     shading = scene.display.shading
     settings = [
         (scene.render, 'resolution_x', width),

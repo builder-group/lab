@@ -272,10 +272,12 @@ fn image_block(path: &Path) -> Result<Value, String> {
         return Err(format!("The image at {} is too large to send", path.display()));
     }
     let bytes = fs::read(path).map_err(unreadable)?;
+    // A clip's contact sheet is a JPEG, so a sheet of many frames stays a few hundred KB; a still is a PNG
+    let is_jpeg = path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("jpg") || extension.eq_ignore_ascii_case("jpeg"));
     return Ok(json!({
         "type": "image",
         "data": base64::engine::general_purpose::STANDARD.encode(bytes),
-        "mimeType": "image/png",
+        "mimeType": if is_jpeg { "image/jpeg" } else { "image/png" },
     }));
 }
 
@@ -404,6 +406,11 @@ mod tests {
         assert_eq!(content[1]["type"], "image");
         assert_eq!(content[1]["data"], "UE5H");
         assert_eq!(content[1]["mimeType"], "image/png");
+
+        let sheet = package.join("sheet.jpg");
+        fs::write(&sheet, b"JPG").unwrap();
+        let (content, _) = with_images(vec![json!({ "type": "imagePath", "path": sheet.display().to_string() })]);
+        assert_eq!(content[0]["mimeType"], "image/jpeg");
 
         let (missing, had_failure) = with_images(vec![json!({ "type": "imagePath", "path": "/no/such.png" })]);
         assert!(had_failure);

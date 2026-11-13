@@ -264,14 +264,14 @@ function callName(tool: string, args: unknown): string {
 	return typeof id === 'string' ? `${tool}:${id}` : tool;
 }
 
-/** Reading the state or the build's progress, and an agent stopping its build, answer while a long call runs; anything else waits its turn */
+/** Reading the state, the build's or the export's progress, and an agent stopping its build, answer while a long call runs; anything else waits its turn */
 function answersAtOnce(request: specta.McpRequestEvent): boolean {
 	if (request.tool === 'get_state') return true;
 	if (request.tool !== 'run_command') return false;
 	try {
 		const args: unknown = JSON.parse(request.argumentsJson);
 		const id = args != null && typeof args === 'object' ? (args as { id?: unknown }).id : null;
-		return id === 'build.stop' || id === 'build.status';
+		return id === 'build.stop' || id === 'build.status' || id === 'export.status';
 	} catch {
 		return false;
 	}

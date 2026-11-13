@@ -11,7 +11,7 @@ import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
 import { AGENT_COMMAND_EXAMPLES, expandCommands, packsToAdd, SAgentCommand, type TAgentCommand } from './project-commands';
-import { busyReason, runTool } from './mcp-tools';
+import { busyReason, exportStatus, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
 	const project = createProject({ title: 'Song' });
@@ -986,8 +986,76 @@ describe('MCP tools', () => {
 		expect(textOf(noPath)).toContain('args.path');
 		expect((await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: 'relative.mid' } })).isError).toBe(true);
 		expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/notes.txt' } }))).toContain("isn't a song");
-		expect(JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'file.export' })))).toMatchObject({ phase: 'idle' });
+		const noQuality = await runTool(cx, 'run_command', { id: 'file.export' });
+		expect(noQuality.isError).toBe(true);
+		expect(textOf(noQuality)).toContain('export.status');
+		expect(JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'export.status' })))).toMatchObject({ running: false, phase: 'idle' });
 		expect((await runTool(cx, 'add_song', { path: '/x/song.mid' })).isError).toBe(true);
+	});
+
+	describe('exporting a stretch and following it', () => {
+		it('should refuse a stretch outside the film before anything starts', async () => {
+			const { cx } = studio();
+			const start = vi.spyOn(cx.filmExport, 'start').mockResolvedValue();
+			const length = cx.project?.length ?? 0;
+			const past = await runTool(cx, 'run_command', { id: 'file.export', args: { quality: 'final', from: 1, to: length + 5 } });
+			expect(past.isError).toBe(true);
+			expect(textOf(past)).toContain("past the film's end");
+			const backward = await runTool(cx, 'run_command', { id: 'file.export', args: { quality: 'final', from: 2, to: 1 } });
+			expect(textOf(backward)).toContain('must come after');
+			expect(start).not.toHaveBeenCalled();
+		});
+
+		it('should start a stretch named for it, and answer with the estimate it starts with', async () => {
+			const { cx } = studio();
+			vi.spyOn(cx.filmExport, 'filmDuration').mockReturnValue(30);
+			vi.spyOn(cx.filmExport, 'start').mockImplementation(async () => {
+				cx.filmExport.$job.set({ ...cx.filmExport.$job.get(), phase: 'rendering', startedAt: Date.now(), frame: 0, frames: 120, preset: 'final', range: cx.filmExport.$settings.get().range, estimateSeconds: 1500, estimateBasis: 'scene' });
+			});
+			const reply = runTool(cx, 'run_command', { id: 'file.export', args: { quality: 'final', from: 12, to: 16 } });
+			await vi.advanceTimersByTimeAsync(16_000);
+			const answer = JSON.parse(textOf(await reply)) as Record<string, unknown>;
+			expect(cx.filmExport.$settings.get()).toMatchObject({ preset: 'final', range: { from: 12, to: 16 }, fileName: 'Song 12-16s.mp4', chosenPath: null });
+			expect(answer).toMatchObject({ running: true, quality: 'final', from: 12, to: 16, frame: 0, frames: 120, estimate: { seconds: 1500, words: 'About 25 minutes' } });
+			expect(answer['note']).toContain('export.status');
+			const again = await runTool(cx, 'run_command', { id: 'file.export', args: { quality: 'draft' } });
+			expect(textOf(again)).toContain('exporting already');
+		});
+
+		it('should tell the time left from the render pace once its first frames are done', () => {
+			const { cx } = studio();
+			const startedAt = Date.now() - 100_000;
+			cx.filmExport.$job.set({ ...cx.filmExport.$job.get(), phase: 'rendering', startedAt, frame: 1, frames: 101, msPerFrame: 50_000, preset: 'final', estimateSeconds: 600, estimateBasis: 'measured' });
+			expect(exportStatus(cx)).toMatchObject({ running: true, frame: 1, frames: 101, elapsedSeconds: 100, leftSeconds: 500, leftFrom: 'the estimate' });
+			cx.filmExport.$job.set({ ...cx.filmExport.$job.get(), frame: 51, msPerFrame: 2000 });
+			expect(exportStatus(cx)).toMatchObject({ leftSeconds: 105, left: 'About 2 minutes', leftFrom: "this render's pace" });
+		});
+	});
+
+	describe('preview_clip', () => {
+		it('should check its arguments and the stretch before Blender renders anything', async () => {
+			const { cx } = studio();
+			const render = vi.spyOn(cx.film, 'renderClip');
+			vi.spyOn(cx.filmExport, 'filmDuration').mockReturnValue(10);
+			expect(textOf(await runTool(cx, 'preview_clip', { from: 1 }))).toContain("don't fit");
+			expect((await runTool(cx, 'preview_clip', { from: 1, to: 2, fps: 60 })).isError).toBe(true);
+			expect(textOf(await runTool(cx, 'preview_clip', { from: 1, to: 12 }))).toContain("past the film's end");
+			expect(textOf(await runTool(cx, 'preview_clip', { from: 3, to: 3.05 }))).toContain('shorter than');
+			expect(render).not.toHaveBeenCalled();
+		});
+
+		it('should answer with the contact sheet as an image, the movie and what was lowered', async () => {
+			const { cx } = studio();
+			vi.spyOn(cx.filmExport, 'filmDuration').mockReturnValue(10);
+			const render = vi.spyOn(cx.film, 'renderClip').mockResolvedValue(Ok({ sheetPath: '/tmp/Song.marble/agent/clips/Clip 1-2s.jpg', moviePath: null, times: [1, 1.5, 2], missing: 0, fps: 2, isLowered: true }));
+			const reply = await runTool(cx, 'preview_clip', { from: 1, to: 2, fps: 30 });
+			expect(render).toHaveBeenCalledWith({ from: 1, to: 2 }, 30);
+			expect(reply.content[0]).toEqual({ type: 'imagePath', path: '/tmp/Song.marble/agent/clips/Clip 1-2s.jpg' });
+			const words = JSON.parse((reply.content[1] as { text: string }).text) as { frames: number; movie: null; notes: string[] };
+			expect(words).toMatchObject({ frames: 3, fps: 2, movie: null });
+			expect(words.notes.join(' ')).toContain('fps lowered to 2');
+			expect(words.notes.join(' ')).toContain('FFmpeg');
+		});
 	});
 
 	it('should list track Patterns with their kind, marble, notes and pieces in get_state', async () => {
