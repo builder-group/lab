@@ -867,7 +867,9 @@ async function runBuild(cx: StudioCx, title: string, wait: boolean, said: string
 	const end = cx.mcp.presence.begin('Building Track');
 	const done = editStep(cx, title, work, { notices: said }).finally(end);
 	if (!wait) {
-		await waitFor(() => cx.assist.isBuilding, 1500);
+		// Work that fails before a build starts, such as Rebuild From Here without a note, answers with its error
+		const ended = await Promise.race([done.then((reply) => ({ reply })), waitFor(() => cx.assist.isBuilding, 1500).then(() => null)]);
+		if (ended != null) return ended.reply;
 		return text(cx, { started: true, note: `Building. ${BUILD_STATUS} says how far it is and, once done, lastBuild; build.stop stops it.` });
 	}
 	let timer: ReturnType<typeof setTimeout> | undefined;

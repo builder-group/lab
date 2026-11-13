@@ -382,9 +382,10 @@ export class SourcesCx {
 		const project = this.stillOpen(before.id, packagePath, file.name);
 		if (project == null) return;
 		const source = replaced != null ? opened : { ...opened, start: this.nextStart(analysis.onsets[0]) };
-		// A recording sets the length only in a project without notes, where it's the first song: the film runs to its end.
-		// Beside notes the length stays the person's, and Fit to Song ends it after the notes the marbles play
-		const end = lastHitTime(project) == null ? Math.round((source.start + analysis.duration) * 100) / 100 : null;
+		// A recording sets the length only as the first song, in a project without notes: the film runs to its end. Beside
+		// another song or notes the length stays the person's, and Fit to Song ends it after the notes the marbles play
+		const isFirstSong = shownSongs(project).every((item) => item.id === replaced?.id) && lastHitTime(project) == null;
+		const end = isFirstSong ? Math.round((source.start + analysis.duration) * 100) / 100 : null;
 		const isLengthened = end != null && Math.abs(end - project.length) > 1e-6;
 		this.studio.execute([
 			// The song is replaced whole, so the old recording's parts, which don't fit the new one, go

@@ -410,8 +410,8 @@ export const commands: readonly TCommand[] = [
 		}
 	},
 	{ id: 'edit.copy', title: 'Copy', section: 'Edit', shortcut: '⌘C', keywords: 'clipboard', isEnabled: canCopy, run: (cx) => copySelection(cx) },
-	{ id: 'edit.paste', title: 'Paste', section: 'Edit', shortcut: '⌘V', keywords: 'clipboard', isEnabled: canPaste, run: (cx) => void pasteClipboard(cx) },
-	{ id: 'edit.duplicate', title: 'Duplicate', section: 'Edit', shortcut: '⌘D', keywords: 'copy clone', isEnabled: (cx) => hasPieces(cx) || (inFilm(cx) && selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0), run: (cx) => void duplicateSelection(cx) },
+	{ id: 'edit.paste', title: 'Paste', section: 'Edit', shortcut: '⌘V', keywords: 'clipboard', isEnabled: canPaste, run: (cx) => pasteClipboard(cx) },
+	{ id: 'edit.duplicate', title: 'Duplicate', section: 'Edit', shortcut: '⌘D', keywords: 'copy clone', isEnabled: (cx) => hasPieces(cx) || (inFilm(cx) && selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0), run: (cx) => duplicateSelection(cx) },
 	// In Film the same keys group Decor, as Track's group pieces
 	{
 		id: 'edit.group',

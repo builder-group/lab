@@ -28,7 +28,7 @@ const SAddMarble = z.strictObject({ type: z.literal('addMarble'), marble: SMarbl
 const SUpdateMarble = z.strictObject({ type: z.literal('updateMarble'), marbleId: z.string(), patch: patchOf(SMarble) });
 const SRemoveMarble = z.strictObject({ type: z.literal('removeMarble'), marbleId: z.string() });
 const SUpsertHits = z.strictObject({ type: z.literal('upsertHits'), marbleId: z.string(), hits: z.array(SHit) });
-// By ID, or every note from `from` (seconds, a note on it included) to `to` (before it); an end left out is the film's own
+// By ID, or every note from `from` (seconds, a note on it included) to `to` (before it); an end left out is the last note
 const SRemoveHits = z.strictObject({ type: z.literal('removeHits'), marbleId: z.string(), hitIds: z.array(z.string()).optional(), from: z.number().optional(), to: z.number().optional() });
 const SAssignHits = z.strictObject({ type: z.literal('assignHits'), hitIds: z.array(z.string()), marbleId: z.string() });
 const SAddPiece = z.strictObject({ type: z.literal('addPiece'), piece: SPiece });

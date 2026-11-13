@@ -9,7 +9,7 @@ import { skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
 import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -557,7 +557,7 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		if (!isExpandedOk) return Err(expandedErr);
 		const [isAppliedOk, appliedErr, applied] = applyProjectCommands(running, expanded.commands);
 		const fix = command.type === 'moveSong' && !isAppliedOk ? moveSongFix(running, command.songId, command.start) : null;
-		if (!isAppliedOk) return Err(fix != null ? new Error(`${appliedErr.message}. ${fix}`) : appliedErr);
+		if (!isAppliedOk) return Err(fix != null ? new Error(`${appliedErr.message.replace(/\.$/, '')}. ${fix}`) : appliedErr);
 		if (expanded.notice != null) notices.push(expanded.notice);
 		if (changesRadius(running, command)) notices.push('A marble\'s radius changes the run, so notes can move. Read notes in this reply; 0.012 is the usual radius, and Undo takes it back.');
 		if (command.type === 'updateFilm' && command.film.titles != null) notices.push(...titleOverlapNotes(running.film.titles, applied.film.titles, applied.length));
@@ -576,7 +576,9 @@ function moveSongFix(project: TProject, songId: string, start: number): string |
 	const song = project.songs.find((item) => item.id === songId);
 	const earlier = song == null ? 0 : song.start - start;
 	if (song == null || earlier <= 0) return null;
-	return `To open later in the song instead, trim its start: { type: 'trimSong', songId: '${songId}', start: ${seconds((song.trimStart ?? 0) + earlier)}, end: ${song.trimEnd ?? null} } moves it ${seconds(earlier)} s earlier with what is tied to it, and cuts what would fall before 0:00.`;
+	// A start trim moves the song by how far it lies past where the song plays from now, a MIDI song's first note in its file
+	const playsFrom = songPlayedPart(project, song)?.from ?? song.trimStart ?? 0;
+	return `To open later in the song instead, trim its start: { type: 'trimSong', songId: '${songId}', start: ${seconds(playsFrom + earlier)}, end: ${song.trimEnd ?? null} } moves it ${seconds(earlier)} s earlier with what is tied to it, and cuts what would fall before 0:00.`;
 }
 
 /**
