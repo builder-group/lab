@@ -1,70 +1,45 @@
-import { parseProject } from './project';
-import type { TProject } from './types';
+import { prepareSchemaValue } from 'versjon';
+import { Err, Ok, type TResult } from 'tuple-result';
+import { projectDefinition, type TProject } from './schema';
 
-export function serializeProjectFile(project: TProject): string {
-	const document = parseProject(JSON.stringify(project));
-	return `${JSON.stringify({ format: 'midimarble', ...document }, null, 2)}\n`;
+export function serializeProject(project: TProject): string {
+	return `${JSON.stringify(project, null, '\t')}\n`;
 }
 
-export function parseProjectFile(text: string): TProject {
-	if (text.length > 20 * 1024 * 1024 || new TextEncoder().encode(text).length > 20 * 1024 * 1024) {
-		throw new Error('Choose a MidiMarble project smaller than 20 MB.');
-	}
-	let document: unknown;
+/** What anyone opening a file from another version is told: the app hasn't shipped, so files aren't converted */
+const OTHER_VERSION_WORDS = "This project was made with a different version of MidiMarble and can't be opened.";
+
+/** Parses stored project JSON. A file of another version says so, and one of this version says what about it is wrong. */
+export function parseProject(json: string): TResult<TProject, Error> {
+	let value: unknown;
 	try {
-		document = JSON.parse(text);
-	} catch {
-		throw new Error('This file is not valid JSON. Choose a saved MidiMarble .marble project.');
-	}
-	if (
-		typeof document === 'object' &&
-		document != null &&
-		'format' in document &&
-		document.format !== 'midimarble'
-	) {
-		throw new Error(
-			'This file uses a different project format. Choose a MidiMarble .marble project.'
-		);
-	}
-	return parseProject(text);
-}
-
-export function getProjectFileName(project: Pick<TProject, 'name'>): string {
-	let name = project.name
-		.trim()
-		.replace(/\.marble$/i, '')
-		.replace(/[\p{Cc}<>:"/\\|?*]/gu, '-')
-		.replace(/^\.+/, '')
-		.replace(/[. ]+$/, '')
-		.trim();
-	const characters: string[] = [];
-	const encoder = new TextEncoder();
-	let bytes = 0;
-	for (const character of name) {
-		bytes += encoder.encode(character).length;
-		if (bytes > 200) break;
-		characters.push(character);
-	}
-	name = characters.join('').replace(/[. ]+$/, '');
-	if (!name) name = 'Untitled scene';
-	if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)) name = `_${name}`;
-	return `${name}.marble`;
-}
-
-export function readWorkingProject(saved: string | null): TWorkingProject {
-	if (saved == null) return { project: null, error: null };
-	try {
-		return { project: parseProjectFile(saved), error: null };
+		value = JSON.parse(json);
 	} catch (error) {
-		return {
-			project: null,
-			error:
-				error instanceof Error ? error.message : 'The browser working copy could not be opened.'
-		};
+		return Err(new Error("This project's file is damaged and can't be opened. A copy from before its last opening may be in the package as project.json1.", { cause: error }));
 	}
+	const version = typeof value === 'object' && value != null ? (value as Record<string, unknown>)['$schema'] : null;
+	if (version !== 'marble-project@6') return Err(new Error(OTHER_VERSION_WORDS));
+	const [isProjectOk, projectErr, project] = prepareSchemaValue(projectDefinition, value);
+	if (!isProjectOk) return Err(new Error(shapeWords(value), { cause: projectErr }));
+	return Ok(project);
 }
 
-interface TWorkingProject {
-	project: TProject | null;
-	error: string | null;
+/** What's wrong with a file of this version, naming its first fields: "film.theme should be an object" */
+function shapeWords(value: unknown): string {
+	const parsed = projectDefinition.schema.safeParse(value);
+	const wrong = parsed.success ? [] : parsed.error.issues.flatMap(issueWords);
+	const named = wrong.slice(0, NAMED_FIELDS);
+	const more = wrong.length - named.length;
+	const list = [named.join(', '), more > 0 ? `${more} more` : ''].filter(Boolean).join(' and ');
+	return `This project can't be opened: ${list || 'its file has the wrong shape'}. The file doesn't match this version of MidiMarble.`;
+}
+
+const NAMED_FIELDS = 2;
+
+function issueWords(issue: { code: string; path: readonly PropertyKey[]; message: string; keys?: readonly string[]; expected?: string }): string[] {
+	const path = issue.path.map(String).join('.');
+	if (issue.code === 'unrecognized_keys') return (issue.keys ?? []).map((key) => `${path === '' ? key : `${path}.${key}`} is unknown`);
+	if (issue.code === 'invalid_type' && issue.message.endsWith('undefined')) return [`${path} is missing`];
+	if (issue.code === 'invalid_type' && issue.expected != null) return [`${path} should be ${/^[aeiou]/.test(issue.expected) ? 'an' : 'a'} ${issue.expected}`];
+	return [`${path} isn't valid`];
 }

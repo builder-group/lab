@@ -1,586 +1,481 @@
 import { describe, expect, it } from 'vitest';
-import { getMotionSignature } from '../motion/motion-signature';
-import { getAudioSignature } from '../music/audio-signature';
-import { createAuthoredTestProject } from './fixtures/authored-project';
-import { createDemoProject, createWorldObject } from './fixtures/sample-project';
-import { createEmptyProject, parseProject } from './project';
-import type { TMarbleDefinition, TProject } from './types';
+import { applyProjectCommands, askedFilmLength, backingOf, type TProjectCommand } from './commands';
+import { createMarble, createProject } from './create-project';
+import { createHistory, pushHistory, redoHistory, undoHistory } from './history';
+import { parseProject, serializeProject } from './project-file';
+import { BACKING_ID, type TGroup, type TPiece, type TProject, type TSong, freePosition } from './schema';
 
-describe('createEmptyProject function', () => {
-	it('should start with eight bars at 120 BPM and an acoustic piano track', () => {
-		const project = createEmptyProject();
-		expect(project.bpm).toBe(120);
-		expect(project.duration).toBe(16);
-		expect(project.tracks).toEqual([
-			{ id: 'piano', name: 'Piano', color: '#9675dc', instrument: 0, muted: false }
-		]);
-	});
-
-	it('should omit example music and geometry while keeping a close-wall studio setup', () => {
-		const project = createEmptyProject();
-		expect(project.notes).toEqual([]);
-		expect(project.objects).toEqual([]);
-		expect(project.titles).toBeUndefined();
-		expect(project.marbles).toBeUndefined();
-		expect(project.tempos).toBeUndefined();
-		expect(project.camera?.keyframes).toEqual([]);
-		expect(project.scene?.wallPosition).toBe(0);
-	});
-
-	it('should save and reopen a valid empty studio document', () => {
-		const project = createEmptyProject();
-		expect(project).toMatchObject({
-			name: 'Untitled project',
-			launch: { position: [0, 4, 0.8], velocity: [1.1, -0.4, 0], radius: 0.24 },
-			gravity: 9.81,
-			restitution: 0.35,
-			aspectRatio: '9:16',
-			marbleColor: '#34896c',
-			marbleStyle: 'ribbon'
-		});
-		expect(parseProject(JSON.stringify(project))).toEqual(project);
-	});
-});
-
-describe('parseProject function', () => {
-	it('should preserve a fixed wall position and reject invalid wall coordinates', () => {
-		const project = createEmptyProject();
-		expect(parseProject(JSON.stringify(project)).scene?.wallPosition).toBe(0);
-		for (const wallPosition of [Infinity, -1001, 'near']) {
-			const invalid = { ...project, scene: { ...project.scene, wallPosition } };
-			expect(() => parseProject(JSON.stringify(invalid))).toThrow('Wall position');
-		}
-	});
-
-	it('should preserve optional surface friction when saving and reopening a project', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (object == null) throw new Error('Expected a demonstration object.');
-		expect(parseProject(JSON.stringify(project)).objects[0]?.friction).toBeUndefined();
-		for (const friction of [0, 0.3, 2]) {
-			object.friction = friction;
-			expect(parseProject(JSON.stringify(project))).toEqual(project);
-		}
-	});
-
-	it.each([-0.1, 2.1, null, '0.3', Number.NaN, Infinity])(
-		'should reject invalid surface friction %s in saved projects',
-		(friction) => {
-			const project = createDemoProject();
-			const saved = JSON.stringify({
-				...project,
-				objects: project.objects.map((object) => ({ ...object, friction }))
-			});
-			expect(() => parseProject(saved)).toThrow('Surface friction');
-		}
-	);
-
-	it('should preserve optional track Solo state without changing physics inputs', () => {
-		const project = createDemoProject();
-		const track = project.tracks[0];
-		if (track == null) throw new Error('Expected a demonstration track.');
-		expect(parseProject(JSON.stringify(project)).tracks[0]?.solo).toBeUndefined();
-		const motion = getMotionSignature(project);
-		for (const solo of [true, false]) {
-			track.solo = solo;
-			expect(parseProject(JSON.stringify(project)).tracks[0]?.solo).toBe(solo);
-			expect(getMotionSignature(project)).toBe(motion);
-		}
-	});
-	it('should reject nonboolean track Solo flags in saved projects', () => {
-		const project = createDemoProject();
-		for (const solo of ['true', 1, null])
-			expect(() =>
-				parseProject(
-					JSON.stringify({
-						...project,
-						tracks: project.tracks.map((track) => ({ ...track, solo }))
-					})
-				)
-			).toThrow('Track solo state');
-	});
-	it.each(['none', 'pins', 'folded', 'folded-front', 'rack'] as const)(
-		'should roundtrip %s mounting and invalidate motion only for a physical front lip',
-		(mountStyle) => {
-			const project = createDemoProject();
-			const object = project.objects[0];
-			if (object == null) throw new Error('Expected demonstration object.');
-			const motion = getMotionSignature(project);
-			const audio = getAudioSignature(project);
-			object.mountStyle = mountStyle;
-			expect(parseProject(JSON.stringify(project)).objects[0]?.mountStyle).toBe(mountStyle);
-			if (mountStyle === 'folded-front') expect(getMotionSignature(project)).not.toBe(motion);
-			else expect(getMotionSignature(project)).toBe(motion);
-			expect(getAudioSignature(project)).toBe(audio);
-		}
-	);
-
-	it('should roundtrip metal finishes without changing motion or sound inputs', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (object == null) throw new Error('Expected demonstration object.');
-		const motion = getMotionSignature(project);
-		const audio = getAudioSignature(project);
-		expect(parseProject(JSON.stringify(project)).objects[0]?.materialFinish).toBeUndefined();
-		for (const finish of ['bare', 'painted'] as const) {
-			object.materialFinish = finish;
-			expect(parseProject(JSON.stringify(project)).objects[0]?.materialFinish).toBe(finish);
-			expect(getMotionSignature(project)).toBe(motion);
-			expect(getAudioSignature(project)).toBe(audio);
-		}
-		expect(() =>
-			parseProject(
-				JSON.stringify({ ...project, objects: [{ ...object, materialFinish: 'unknown' }] })
-			)
-		).toThrow('Material finish');
-	});
-
-	it('should reopen the complete demonstration without changing its links or settings', () => {
-		const project = createDemoProject();
-		expect(parseProject(JSON.stringify(project))).toEqual(project);
-	});
-
-	it('should preserve musical expression and free world objects on save and reopen', () => {
-		const project = createDemoProject();
-		project.tempos = [
-			{ time: 0, bpm: 83.333333 },
-			{ time: 8, bpm: 92 }
-		];
-		const track = project.tracks[0];
-		if (track == null) throw new Error('Expected a demonstration track.');
-		track.percussion = false;
-		track.controls = [
-			{ number: 64, time: 1, value: 1 },
-			{ number: 64, time: 2, value: 0 }
-		];
-		track.pitchBends = [
-			{ time: 3.2, value: -0.5 },
-			{ time: 3.7, value: 0.75 }
-		];
-		project.objects.push(createWorldObject('rail', [2, -15, -0.4]));
-		expect(parseProject(JSON.stringify(project))).toEqual(project);
-	});
-
-	it('should preserve authored materials, curved rails, camera animation and titles', () => {
-		const project = createAuthoredTestProject();
-		if (!project.camera) throw new Error('Expected an authored camera.');
-		project.camera.keyframes = [
-			{ id: 'camera-0', time: 0, position: [3, 5, 8], target: [0, 3, 0], fov: 38 },
-			{ id: 'camera-1', time: 10, position: [4, -5, 7], target: [0, -7, 0], fov: 42 }
-		];
-		project.titles = [{ id: 'intro', time: 1, duration: 3, text: 'A synthetic scene' }];
-		const object = project.objects[0];
-		if (!object) throw new Error('Expected an authored key.');
-		object.glowColor = '#77e5ec';
-		object.glowEndColor = '#7c2ac7';
-		object.locked = true;
-		object.disabled = false;
-		expect(parseProject(JSON.stringify(project))).toEqual(project);
-	});
-
-	it('should roundtrip optional afterglow without invalidating physics or audio', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (object == null) throw new Error('Expected demonstration key.');
-		expect(parseProject(JSON.stringify(project)).objects[0]?.glowFade).toBeUndefined();
-		const motion = getMotionSignature(project);
-		const audio = getAudioSignature(project);
-		for (const duration of [0.05, 0.35, 3]) {
-			object.glowFade = duration;
-			expect(parseProject(JSON.stringify(project))).toEqual(project);
-			expect(getMotionSignature(project)).toBe(motion);
-			expect(getAudioSignature(project)).toBe(audio);
-		}
-	});
-
-	it.each([0, 0.049, 3.001, -1, '0.35', null, Infinity, NaN])(
-		'should reject invalid afterglow duration %s',
-		(glowFade) => {
-			const project = createDemoProject();
-			const object = project.objects[0];
-			const invalid = { ...project, objects: [{ ...object, glowFade }] };
-			expect(() => parseProject(JSON.stringify(invalid))).toThrow('Afterglow duration');
-		}
-	);
-
-	it('should roundtrip optional glow balance without invalidating physics or audio', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (object == null) throw new Error('Expected demonstration key.');
-		expect(parseProject(JSON.stringify(project)).objects[0]?.glowBalance).toBeUndefined();
-		const motion = getMotionSignature(project);
-		const audio = getAudioSignature(project);
-		for (const balance of [0.05, 0.5, 0.95]) {
-			object.glowBalance = balance;
-			expect(parseProject(JSON.stringify(project))).toEqual(project);
-			expect(getMotionSignature(project)).toBe(motion);
-			expect(getAudioSignature(project)).toBe(audio);
-		}
-	});
-
-	it.each([0, 0.049, 0.951, 1, '0.5', null, Infinity, NaN])(
-		'should reject invalid glow balance %s',
-		(glowBalance) => {
-			const project = createDemoProject();
-			const object = project.objects[0];
-			const invalid = { ...project, objects: [{ ...object, glowBalance }] };
-			expect(() => parseProject(JSON.stringify(invalid))).toThrow('Glow color balance');
-		}
-	);
-
-	it('should reject malformed glow gradient colors and retain legacy single-color keys', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (object == null) throw new Error('Expected demonstration key.');
-		expect(parseProject(JSON.stringify(project)).objects[0]?.glowEndColor).toBeUndefined();
-		object.glowEndColor = 'not-a-color';
-		expect(() => parseProject(JSON.stringify(project))).toThrow('Glow end color');
-	});
-
-	it('should reopen the sound mix, animated marble materials and timed trajectory anchors', () => {
-		const project = createDemoProject();
-		project.audio = { musicVolume: 0.7, surfaceVolume: 0.28, surfacesEnabled: true };
-		project.marbleStyle = 'chrome';
-		project.marbleEffect = 'iridescent';
-		project.marbleEffectSpeed = 1.25;
-		project.marbles = [
-			{
-				...createExtraMarble(project),
-				name: 'Countermelody',
-				startTime: 3.75,
-				style: 'glass',
-				effect: 'flow',
-				effectSpeed: 0.6
-			}
-		];
-		project.objects.push({
-			...createWorldObject('rail', [1, -4, 0]),
-			modelId: 'rail-curve',
-			marbleId: 'harmony',
-			trajectoryAnchor: { time: 5.125, offset: [0.2, -0.3, 0] }
-		});
-		expect(parseProject(JSON.stringify(project))).toEqual(project);
-	});
-
-	it.each([0, 'end'] as const)('should preserve an additional marble released at %s', (start) => {
-		const project = createDemoProject();
-		project.marbles = [
-			{ ...createExtraMarble(project), startTime: start === 'end' ? project.duration : start }
-		];
-		expect(parseProject(JSON.stringify(project)).marbles).toEqual(project.marbles);
-	});
-
-	it.each(['main', 'duplicate'] as const)(
-		'should reject an additional marble with a %s identity collision',
-		(collision) => {
-			const project = createDemoProject();
-			project.marbles =
-				collision === 'main'
-					? [createExtraMarble(project, 'main')]
-					: [createExtraMarble(project), createExtraMarble(project)];
-			expect(() => parseProject(JSON.stringify(project))).toThrow('identifiers must be unique');
-		}
-	);
-
-	it.each([-0.01, 'past-end'] as const)(
-		'should reject an additional marble released at %s',
-		(start) => {
-			const project = createDemoProject();
-			project.marbles = [
-				{
-					...createExtraMarble(project),
-					startTime: start === 'past-end' ? project.duration + 0.01 : start
-				}
-			];
-			expect(() => parseProject(JSON.stringify(project))).toThrow('Marble start time');
-		}
-	);
-
-	it('should reject an object assigned to a missing marble', () => {
-		const project = createDemoProject();
-		project.objects.push({ ...createWorldObject('rail', [0, -4, 0]), marbleId: 'missing' });
-		expect(() => parseProject(JSON.stringify(project))).toThrow('references a missing marble');
-	});
-
-	it('should reject additional marbles beyond the supported simulation budget', () => {
-		const project = createDemoProject();
-		project.marbles = Array.from({ length: 9 }, (_, index) =>
-			createExtraMarble(project, `marble-${index}`)
-		);
-		expect(() => parseProject(JSON.stringify(project))).toThrow('8 item limit');
-	});
-
-	it('should keep the main marble addressable without an additional marble list', () => {
-		const project = createDemoProject();
-		project.objects.push({
-			...createWorldObject('rail', [0, -4, 0]),
-			marbleId: 'main',
-			trajectoryAnchor: { time: 1, offset: [0, 0, 0] }
-		});
-		expect(parseProject(JSON.stringify(project))).toEqual(project);
-	});
-
-	it('should reject an object anchored to both a MIDI note and a trajectory time', () => {
-		const project = createDemoProject();
-		const object = project.objects.find((entry) => entry.binding != null);
-		if (object == null) throw new Error('Expected a linked demonstration instrument.');
-		object.trajectoryAnchor = { time: 2, offset: [0, 0, 0] };
-		expect(() => parseProject(JSON.stringify(project))).toThrow(
-			'follow a note or a trajectory time, not both'
-		);
-	});
-
-	it.each(['time', 'offset'] as const)('should validate a trajectory anchor %s', (field) => {
-		const project = createDemoProject();
-		project.objects.push({
-			...createWorldObject('rail', [0, -4, 0]),
-			trajectoryAnchor: {
-				time: field === 'time' ? project.duration + 0.01 : 1,
-				offset: field === 'offset' ? [1e9, 0, 0] : [0, 0, 0]
-			}
-		});
-		expect(() => parseProject(JSON.stringify(project))).toThrow(`Trajectory anchor ${field}`);
-	});
-
-	it('should roundtrip an optional rounded nose without changing physics or audio', () => {
-		const project = createDemoProject();
-		const edited = structuredClone(project);
-		const object = edited.objects[0];
-		if (object == null) throw new Error('Expected an example object.');
-		object.roundedNose = true;
-		expect(parseProject(JSON.stringify(edited))).toEqual(edited);
-		expect(getMotionSignature(edited)).toBe(getMotionSignature(project));
-		expect(getAudioSignature(edited)).toBe(getAudioSignature(project));
-	});
-
-	it('should reject a malformed rounded nose flag', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (object == null) throw new Error('Expected an example object.');
-		Object.assign(object, { roundedNose: 'yes' });
-		expect(() => parseProject(JSON.stringify(project))).toThrow('Rounded nose');
-	});
-
-	it('should roundtrip camera follow-key space without rebuilding motion or audio', () => {
-		const project = createAuthoredTestProject();
-		const edited = structuredClone(project);
-		if (edited.camera == null) throw new Error('Expected an authored camera.');
-		edited.camera.keyframeSpace = 'follow';
-		expect(parseProject(JSON.stringify(edited))).toEqual(edited);
-		expect(getMotionSignature(edited)).toBe(getMotionSignature(project));
-		expect(getAudioSignature(edited)).toBe(getAudioSignature(project));
-	});
-
-	it('should reject an unsupported camera keyframe space', () => {
-		const project = createAuthoredTestProject();
-		if (project.camera == null) throw new Error('Expected an authored camera.');
-		Object.assign(project.camera, { keyframeSpace: 'screen' });
-		expect(() => parseProject(JSON.stringify(project))).toThrow('Camera keyframe space');
-	});
-
-	it('should reject a visual model that disagrees with its collision geometry', () => {
-		const project = createDemoProject();
-		project.objects.push({ ...createWorldObject('rail', [0, -4, 0]), modelId: 'key-panel' });
-		expect(() => parseProject(JSON.stringify(project))).toThrow(
-			'Object model and collision kind do not match'
-		);
-	});
-
-	it.each([
-		['musicVolume', -0.01, 'Music volume'],
-		['surfaceVolume', 1.01, 'Surface volume'],
-		['surfacesEnabled', 'yes', 'Surface sound']
-	] as const)('should reject an invalid sound mix %s', (field, value, message) => {
-		const project = createDemoProject();
-		const document = {
-			...project,
-			audio: { musicVolume: 0.7, surfaceVolume: 0.3, surfacesEnabled: true, [field]: value }
-		};
-		expect(() => parseProject(JSON.stringify(document))).toThrow(message);
-	});
-
-	it('should reject unsupported marble effects and out-of-range animation speeds', () => {
-		const project = createDemoProject();
-		expect(() => parseProject(JSON.stringify({ ...project, marbleEffect: 'unknown' }))).toThrow(
-			'Marble effect'
-		);
-		project.marbles = [{ ...createExtraMarble(project), effectSpeed: 4.01 }];
-		expect(() => parseProject(JSON.stringify(project))).toThrow('Marble effect speed');
-	});
-	it('should reject camera keys outside the duration and malformed rail geometry', () => {
-		const project = createAuthoredTestProject();
-		const invalidCamera = {
-			...project,
-			camera: {
-				...project.camera,
-				keyframes: [
-					{
-						id: 'late',
-						time: project.duration + 1,
-						position: [0, 0, 0],
-						target: [0, 0, 0],
-						fov: 38
-					}
-				]
-			}
-		};
-		expect(() => parseProject(JSON.stringify(invalidCamera))).toThrow('Camera keyframe time');
-		const invalidPath = {
-			...project,
-			objects: project.objects.map((object) => ({ ...object, path: [[0, 0, 0]] }))
-		};
-		expect(() => parseProject(JSON.stringify(invalidPath))).toThrow('at least two');
-	});
-
-	it.each([
-		[
-			'fractional pitches',
-			(project: TProject) => {
-				project.notes = project.notes.map((note) => ({ ...note, midi: 60.5 }));
-			},
-			'MIDI pitch must be a whole number'
-		],
-		[
-			'fractional instruments',
-			(project: TProject) => {
-				project.tracks = project.tracks.map((track) => ({ ...track, instrument: 12.5 }));
-			},
-			'MIDI instrument must be a whole number'
-		],
-		[
-			'notes beyond the project end',
-			(project: TProject) => {
-				project.notes = project.notes.map((note) => ({
-					...note,
-					time: project.duration - 0.1,
-					duration: 1
-				}));
-			},
-			'ends after the project'
-		],
-		[
-			'missing note tracks',
-			(project: TProject) => {
-				project.notes = project.notes.map((note) => ({ ...note, trackId: 'missing' }));
-			},
-			'missing music track'
-		],
-		[
-			'missing instrument notes',
-			(project: TProject) => {
-				project.objects = project.objects.map((object) => ({
-					...object,
-					binding: { noteId: 'missing', offset: [0, 0, 0] }
-				}));
-			},
-			'missing MIDI note'
-		],
-		[
-			'oversized projects',
-			(project: TProject) => {
-				project.duration = 121;
-			},
-			'Project duration'
-		],
-		[
-			'unsafe coordinates',
-			(project: TProject) => {
-				project.launch.position = [1e9, 0, 0];
-			},
-			'Launch position'
-		],
-		[
-			'invalid physical dimensions',
-			(project: TProject) => {
-				project.objects = project.objects.map((object) => ({ ...object, size: [0, 0.1, 1] }));
-			},
-			'Object size'
-		]
-	] as const)('should reject %s with a useful error', (_, mutate, message) => {
-		const project = createDemoProject();
-		mutate(project);
-		expect(() => parseProject(JSON.stringify(project))).toThrow(message);
-	});
-
-	it.each(['tracks', 'notes', 'objects'] as const)(
-		'should reject duplicate %s identifiers',
-		(key) => {
-			const project = createDemoProject();
-			const first = project[key][0];
-			if (first == null) throw new Error('Expected demonstration data.');
-			const document = { ...project, [key]: [...project[key], first] };
-			expect(() => parseProject(JSON.stringify(document))).toThrow('identifiers must be unique');
-		}
-	);
-
-	it('should reject duplicate assignments of the same note to different instruments', () => {
-		const project = createDemoProject();
-		const first = project.objects[0];
-		if (first == null) throw new Error('Expected a demonstration instrument.');
-		project.objects.push({ ...first, id: 'duplicate-binding' });
-		expect(() => parseProject(JSON.stringify(project))).toThrow('more than one instrument');
-	});
-
-	it.each([
-		['tempos', { time: 3, bpm: 'fast' }, 'Tempo change BPM'],
-		['controls', { number: 64.5, time: 1, value: 1 }, 'MIDI controller number'],
-		['pitchBends', { time: 1, value: 2 }, 'Pitch bend value'],
-		['pitchBends', { time: 50, value: 0 }, 'Pitch bend time']
-	] as const)('should validate optional %s events', (key, event, message) => {
-		const project = createDemoProject();
-		const document =
-			key === 'tempos'
-				? { ...project, tempos: [event] }
-				: { ...project, tracks: project.tracks.map((track) => ({ ...track, [key]: [event] })) };
-		expect(() => parseProject(JSON.stringify(document))).toThrow(message);
-	});
-
-	it('should preserve explicit key mounting hardware and reject unknown styles', () => {
-		const project = createDemoProject();
-		const object = project.objects[0];
-		if (!object) throw new Error('Expected instrument');
-		object.mountStyle = 'folded';
-		object.glowMode = 'contact';
-		expect(parseProject(JSON.stringify(project)).objects[0]?.mountStyle).toBe('folded');
-		expect(parseProject(JSON.stringify(project)).objects[0]?.glowMode).toBe('contact');
-		const invalid = { ...project, objects: [{ ...object, mountStyle: 'glue' }] };
-		expect(() => parseProject(JSON.stringify(invalid))).toThrow('Mount style');
-	});
-	it('should preserve the automatic multi-marble camera option and reject invalid values', () => {
-		const project = createAuthoredTestProject();
-		if (!project.camera) throw new Error('Expected an authored camera.');
-		project.camera.followMarbles = true;
-		expect(parseProject(JSON.stringify(project)).camera?.followMarbles).toBe(true);
-		const invalid = { ...project, camera: { ...project.camera, followMarbles: 'yes' } };
-		expect(() => parseProject(JSON.stringify(invalid))).toThrow('Camera follow marbles');
-	});
-	it('should normalize an older wall theme and discard retired camera metadata', () => {
-		const project = createAuthoredTestProject();
-		const older = {
-			...project,
-			scene: { ...project.scene, theme: 'reference' },
-			camera: { ...project.camera, referenceOrbit: true }
-		};
-		expect(parseProject(JSON.stringify(older))).toEqual(project);
-	});
-	it('should reject malformed JSON and unsupported project versions', () => {
-		expect(() => parseProject('{')).toThrow('not valid JSON');
-		expect(() => parseProject(JSON.stringify({ ...createDemoProject(), version: 2 }))).toThrow(
-			'version is not supported'
-		);
-	});
-
-	it('should reject too many notes before reading their fields', () => {
-		const project = createDemoProject();
-		const document = { ...project, notes: new Array(2001).fill(null) };
-		expect(() => parseProject(JSON.stringify(document))).toThrow('2,000 item limit');
-	});
-});
-
-function createExtraMarble(project: TProject, id = 'harmony'): TMarbleDefinition {
-	return {
-		id,
-		launch: structuredClone(project.launch),
-		color: '#89d8b3'
-	};
+function apply(project: TProject, commands: TProjectCommand[]): TProject {
+	const [isOk, err, next] = applyProjectCommands(project, commands);
+	if (!isOk) throw err;
+	return next;
 }
+
+function piece(id: string): TPiece {
+	return { id, name: id, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } };
+}
+
+function group(id: string, pieceIds: string[]): TGroup {
+	return { id, name: id, pieceIds };
+}
+
+function song(id: string): TSong {
+	return { id, name: id, kind: 'audio', path: `audio/${id}.wav`, start: 0, backing: [] };
+}
+
+function deepFreeze<GValue>(value: GValue): GValue {
+	if (value != null && typeof value === 'object') {
+		for (const item of Object.values(value)) deepFreeze(item);
+		Object.freeze(value);
+	}
+	return value;
+}
+
+function firstMarbleId(project: TProject): string {
+	const marble = project.marbles[0];
+	if (marble == null) throw new Error('Missing marble');
+	return marble.id;
+}
+
+describe('project document', () => {
+	it('round-trips through JSON', () => {
+		const project = createProject({ title: 'Song' });
+		const [isParsedOk, parsedErr, parsed] = parseProject(serializeProject(project));
+		expect(parsedErr).toBeUndefined();
+		expect(isParsedOk).toBe(true);
+		expect(parsed).toEqual(project);
+	});
+
+	it('accepts the draft render preset alongside the earlier presets', () => {
+		const project = createProject();
+		for (const renderPreset of ['draft', 'final'] as const) {
+			const [isParsedOk, , parsed] = parseProject(serializeProject({ ...project, film: { ...project.film, quality: renderPreset } }));
+			expect(isParsedOk).toBe(true);
+			expect(parsed?.film.quality).toBe(renderPreset);
+		}
+	});
+
+	it('should reject a removed film field', () => {
+		const project = createProject();
+		expect(parseProject(JSON.stringify({ ...project, film: { ...project.film, themeOptions: { glow: 1 } } }))[0]).toBe(false);
+	});
+
+	it('should round-trip the theme and reject a malformed one', () => {
+		const project = createProject();
+		const theme = { base: 'neon', glowColor: '#00ff88', parts: { rail: { skin: 'rail:candy' } }, pack: { packId: 'christmas', packName: 'Christmas', version: '1.0', themeId: 'theme-1', themeName: 'Night' } };
+		const [isParsedOk, parsedErr, parsed] = parseProject(serializeProject({ ...project, film: { ...project.film, theme } }));
+		expect(isParsedOk, parsedErr?.message).toBe(true);
+		expect(parsed?.film.theme).toEqual(theme);
+		expect(parseProject(JSON.stringify({ ...project, film: { ...project.film, theme: { ...theme, glowColor: 'blue' } } }))[0]).toBe(false);
+		expect(parseProject(JSON.stringify({ ...project, film: { ...project.film, theme: { ...theme, overrides: {} } } }))[0]).toBe(false);
+		expect(parseProject(JSON.stringify({ ...project, film: { ...project.film, theme: 'neon' } }))[0]).toBe(false);
+	});
+
+	it('rejects unknown versions and malformed files', () => {
+		const project = createProject();
+		expect(parseProject(JSON.stringify({ ...project, $schema: 'marble-project@99' }))[0]).toBe(false);
+		expect(parseProject('{nope')[0]).toBe(false);
+		expect(parseProject(JSON.stringify({ ...project, extra: true }))[0]).toBe(false);
+	});
+});
+
+describe('commands', () => {
+	it('should hand hits to Backing and back, keeping their IDs and order', () => {
+		const project = createProject();
+		const marbleId = firstMarbleId(project);
+		const [isEditOk, editErr, edited] = applyProjectCommands(project, [
+			{ type: 'upsertHits', marbleId, hits: [{ id: 'a', time: 1 }, { id: 'b', time: 2, duration: 0.25 }] },
+			{ type: 'upsertHits', marbleId: BACKING_ID, hits: [{ id: 'c', time: 1.5 }] },
+			{ type: 'assignHits', hitIds: ['b'], marbleId: BACKING_ID }
+		]);
+		if (!isEditOk) throw editErr;
+		expect(edited.marbles[0]?.hits.map((hit) => hit.id)).toEqual(['a']);
+		expect(backingOf(edited)).toEqual([{ id: 'c', time: 1.5 }, { id: 'b', time: 2, duration: 0.25 }]);
+
+		const [isBackOk, backErr, back] = applyProjectCommands(edited, [{ type: 'assignHits', hitIds: ['c', 'b', 'a'], marbleId }]);
+		if (!isBackOk) throw backErr;
+		expect(back.marbles[0]?.hits.map((hit) => hit.id)).toEqual(['a', 'c', 'b']);
+		expect(backingOf(back)).toEqual([]);
+	});
+
+	it('should refuse to assign a hit that does not exist', () => {
+		const project = createProject();
+		const [isEditOk] = applyProjectCommands(project, [{ type: 'assignHits', hitIds: ['missing'], marbleId: BACKING_ID }]);
+		expect(isEditOk).toBe(false);
+	});
+
+	it('applies a batch as one revision and keeps hits sorted', () => {
+		const project = createProject();
+		const marbleId = firstMarbleId(project);
+		const [isEditOk, editErr, edited] = applyProjectCommands(project, [
+			{ type: 'upsertHits', marbleId, hits: [{ id: 'b', time: 2 }] },
+			{ type: 'upsertHits', marbleId, hits: [{ id: 'a', time: 1 }] },
+			{ type: 'updateProject', patch: { title: 'Renamed' } }
+		]);
+		expect(editErr).toBeUndefined();
+		expect(isEditOk).toBe(true);
+		expect(edited?.revision).toBe(project.revision + 1);
+		expect(edited?.marbles[0]?.hits.map((hit) => hit.id)).toEqual(['a', 'b']);
+		expect(project.marbles[0]?.hits).toEqual([]);
+	});
+
+	it('leaves the source untouched when a batch is invalid', () => {
+		const project = createProject();
+		const [isEditOk] = applyProjectCommands(project, [
+			{ type: 'updateProject', patch: { title: 'Changed' } },
+			{ type: 'upsertHits', marbleId: 'missing', hits: [] }
+		]);
+		expect(isEditOk).toBe(false);
+		expect(project.title).toBe('Untitled');
+
+		const [isNegativeOk] = applyProjectCommands(project, [
+			{ type: 'upsertHits', marbleId: firstMarbleId(project), hits: [{ id: 'x', time: -1 }] }
+		]);
+		expect(isNegativeOk).toBe(false);
+	});
+
+	it('sets and removes the fields of a piece', () => {
+		const project = apply(createProject(), [{ type: 'addPiece', piece: piece('a') }]);
+		const [, , withPiece] = applyProjectCommands(project, [{ type: 'updatePiece', pieceId: 'a', patch: { angle: 0.1, place: { kind: 'free', position: { x: 1, y: 2 } } } }]);
+		expect(freePosition(withPiece?.track.pieces[0])?.x).toBe(1);
+		const [, , skinned] = applyProjectCommands(withPiece as TProject, [{ type: 'updatePiece', pieceId: 'a', patch: { skin: { assetId: 'platform:copper' } } }]);
+		expect(skinned?.track.pieces[0]?.skin).toEqual({ assetId: 'platform:copper' });
+		const [, , without] = applyProjectCommands(skinned as TProject, [{ type: 'updatePiece', pieceId: 'a', patch: { skin: null } }]);
+		expect(without?.track.pieces[0]?.skin).toBeUndefined();
+	});
+
+	it('removes a marble', () => {
+		const project = createProject();
+		const [, , edited] = applyProjectCommands(project, [
+			{ type: 'removeMarble', marbleId: firstMarbleId(project) }
+		]);
+		expect(edited?.marbles).toEqual([]);
+		expect(edited?.track.pieces).toEqual([]);
+	});
+
+	it('should take a marble\'s tied pieces with it and drop them from Groups', () => {
+		// Prepare
+		const plays = (id: string, marbleId: string): TPiece => ({ ...piece(id), place: { kind: 'plays', marbleId, hitId: 'h1', contactAt: 0.5 } });
+		const follows = (id: string, marbleId: string): TPiece => ({ ...piece(id), type: 'bowl', place: { kind: 'follows', marbleId, hitId: 'h1' } });
+		const hits = [{ id: 'h1', time: 1 }];
+		const project = apply(createProject({ id: 'p', title: 'T' }), [
+			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, 'gone'), hits } },
+			{ type: 'addMarble', marble: { ...createMarble(2, { x: 0, y: 0 }, 'kept'), hits: [{ id: 'h2', time: 1 }] } },
+			{ type: 'addPiece', piece: plays('a', 'gone') },
+			{ type: 'addPiece', piece: follows('b', 'gone') },
+			{ type: 'addPiece', piece: plays('c', 'kept') },
+			{ type: 'addPiece', piece: piece('d') },
+			{ type: 'addGroup', group: group('mixed', ['a', 'd']) },
+			{ type: 'addGroup', group: group('only', ['b']) }
+		]);
+
+		// Act
+		const edited = apply(project, [{ type: 'removeMarble', marbleId: 'gone' }]);
+
+		// Assert
+		expect(edited.track.pieces.map((item) => item.id)).toEqual(['c', 'd']);
+		expect(edited.track.groups).toEqual([group('mixed', ['d'])]);
+	});
+
+	it("should give a MIDI song's notes of a deleted marble back to its Backing, keeping their IDs, and take the rest with it", () => {
+		// Prepare: a MIDI song and a recording, and a marble with notes of both and one of its own
+		const midi: TSong = { id: 'midi', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0.5, backing: [{ id: 'b1', time: 0.7, pitch: 48 }] };
+		const recording: TSong = { id: 'take', name: 'take.wav', kind: 'audio', path: 'audio/take.wav', start: 0, backing: [] };
+		const hits = [
+			{ id: 'm1', time: 0.5, pitch: 60, duration: 0.4, songId: 'midi' },
+			{ id: 'm2', time: 1, pitch: 62, songId: 'midi' },
+			{ id: 'r1', time: 1.2, pitch: 64, songId: 'take' },
+			{ id: 'r2', time: 1.4, songId: 'take' },
+			{ id: 'own', time: 1.6, pitch: 65 }
+		];
+		const project = apply({ ...createProject({ id: 'p', title: 'T' }), songs: [midi, recording] }, [
+			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, 'gone'), hits } },
+			{ type: 'addPiece', piece: { ...piece('a'), place: { kind: 'plays', marbleId: 'gone', hitId: 'm1', contactAt: 0.5 } } }
+		]);
+
+		// Act
+		const edited = apply(project, [{ type: 'removeMarble', marbleId: 'gone' }]);
+
+		// Assert
+		expect(edited.marbles.some((marble) => marble.id === 'gone')).toBe(false);
+		expect(edited.songs[0]?.backing).toEqual([{ id: 'b1', time: 0.7, pitch: 48 }, { id: 'm1', time: 0.5, pitch: 60, duration: 0.4 }, { id: 'm2', time: 1, pitch: 62 }].sort((a, b) => a.time - b.time));
+		expect(edited.songs[1]?.backing).toEqual([]);
+		expect(backingOf(edited).map((hit) => hit.id)).not.toContain('r1');
+		expect(edited.track.pieces).toEqual([]);
+	});
+});
+
+describe('askedFilmLength function', () => {
+	it('should keep a length between half a second and an hour', () => {
+		expect(askedFilmLength(120, 32)).toBe(120);
+		expect(askedFilmLength(1e9, 32)).toBe(3600);
+		expect(askedFilmLength(0.1, 32)).toBe(0.5);
+	});
+
+	it('should keep what a long song set, and let it shorten', () => {
+		expect(askedFilmLength(1e9, 7200)).toBe(7200);
+		expect(askedFilmLength(7000, 7200)).toBe(7000);
+	});
+});
+
+describe('update commands', () => {
+	it('should merge the named fields and delete one with null', () => {
+		const marbleId = 'marble-1';
+		const project = apply(createProject({ id: 'p', title: 'T' }), [
+			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, marbleId), skin: { variant: 'a' } } },
+			{ type: 'addSong', song: { ...song('s'), tempo: { bpm: 120, beatsPerBar: 4 } } },
+			{ type: 'addPiece', piece: { ...piece('a'), labelColor: '#445566' } },
+			{ type: 'addGroup', group: { ...group('g', ['a']), marbleId } }
+		]);
+
+		const next = apply(project, [
+			{ type: 'updateMarble', marbleId, patch: { name: 'Bass', skin: null } },
+			{ type: 'updateSong', songId: 's', patch: { name: 'Mine', tempo: null } },
+			{ type: 'updatePiece', pieceId: 'a', patch: { angle: 0.5, labelColor: null } },
+			{ type: 'updateGroup', groupId: 'g', patch: { name: 'Bridge', marbleId: null } }
+		]);
+
+		const marble = next.marbles.find((item) => item.id === marbleId);
+		expect(marble).toMatchObject({ name: 'Bass', radius: 0.012, sound: 9 });
+		expect(marble).not.toHaveProperty('skin');
+		expect(next.songs[0]).toMatchObject({ name: 'Mine', path: 'audio/s.wav' });
+		expect(next.songs[0]).not.toHaveProperty('tempo');
+		expect(next.track.pieces[0]).toMatchObject({ name: 'a', angle: 0.5 });
+		expect(next.track.pieces[0]).not.toHaveProperty('labelColor');
+		expect(next.track.groups[0]).toEqual({ id: 'g', name: 'Bridge', pieceIds: ['a'] });
+	});
+
+	it('should leave a field given as undefined as it was', () => {
+		const project = apply(createProject(), [{ type: 'addPiece', piece: piece('a') }]);
+		const next = apply(project, [{ type: 'updatePiece', pieceId: 'a', patch: { name: undefined } }]);
+		expect(next.track.pieces[0]?.name).toBe('a');
+	});
+
+	it('should refuse an ID that is not there', () => {
+		const project = createProject();
+		for (const command of [
+			{ type: 'updateMarble', marbleId: 'nope', patch: { name: 'x' } },
+			{ type: 'updateSong', songId: 'nope', patch: { name: 'x' } },
+			{ type: 'updatePiece', pieceId: 'nope', patch: { angle: 1 } },
+			{ type: 'updateGroup', groupId: 'nope', patch: { name: 'x' } }
+		] satisfies TProjectCommand[]) {
+			expect(applyProjectCommands(project, [command])[0]).toBe(false);
+		}
+	});
+});
+
+describe('add commands', () => {
+	it('should replace what has the same ID and keep the order', () => {
+		const first = createMarble(1, { x: 0, y: 0 }, 'marble-a');
+		const second = createMarble(2, { x: 0, y: 0 }, 'marble-b');
+		const project = apply({ ...createProject(), marbles: [] }, [
+			{ type: 'addMarble', marble: first },
+			{ type: 'addMarble', marble: second },
+			{ type: 'addSong', song: song('s1') },
+			{ type: 'addSong', song: song('s2') },
+			{ type: 'addPiece', piece: piece('a') },
+			{ type: 'addPiece', piece: piece('b') },
+			{ type: 'addGroup', group: group('g1', []) },
+			{ type: 'addGroup', group: group('g2', []) }
+		]);
+
+		const next = apply(project, [
+			{ type: 'addMarble', marble: { ...first, name: 'Again' } },
+			{ type: 'addSong', song: { ...song('s1'), name: 'Again' } },
+			{ type: 'addPiece', piece: { ...piece('a'), name: 'Again' } },
+			{ type: 'addGroup', group: { ...group('g1', []), name: 'Again' } }
+		]);
+
+		expect(next.marbles.map((item) => [item.id, item.name])).toEqual([['marble-a', 'Again'], ['marble-b', second.name]]);
+		expect(next.songs.map((item) => [item.id, item.name])).toEqual([['s1', 'Again'], ['s2', 's2']]);
+		expect(next.track.pieces.map((item) => [item.id, item.name])).toEqual([['a', 'Again'], ['b', 'b']]);
+		expect(next.track.groups.map((item) => [item.id, item.name])).toEqual([['g1', 'Again'], ['g2', 'g2']]);
+	});
+});
+
+describe('remove commands', () => {
+	it('should clear songId on the hits of a removed song and keep them', () => {
+		const project = createProject();
+		const marbleId = firstMarbleId(project);
+		const edited = apply(project, [
+			{ type: 'addSong', song: song('s1') },
+			{ type: 'addSong', song: song('s2') },
+			{ type: 'upsertHits', marbleId, hits: [{ id: 'a', time: 1, pitch: 60, songId: 's1' }, { id: 'b', time: 2, songId: 's2' }, { id: 'c', time: 3 }] }
+		]);
+
+		const next = apply(edited, [{ type: 'removeSong', songId: 's1' }]);
+
+		expect(next.songs.map((item) => item.id)).toEqual(['s2']);
+		expect(next.marbles[0]?.hits).toEqual([{ id: 'a', time: 1, pitch: 60 }, { id: 'b', time: 2, songId: 's2' }, { id: 'c', time: 3 }]);
+	});
+
+	it('should make a song without a path for Backing notes on a project with no song', () => {
+		const project = createProject();
+		expect(project.songs).toEqual([]);
+
+		const next = apply(project, [{ type: 'upsertHits', marbleId: BACKING_ID, hits: [{ id: 'b', time: 2 }, { id: 'a', time: 1 }] }]);
+
+		expect(next.songs).toHaveLength(1);
+		expect(next.songs[0]).not.toHaveProperty('path');
+		expect(backingOf(next).map((hit) => hit.id)).toEqual(['a', 'b']);
+	});
+
+	it('should drop a Group left with no pieces and keep one that has some', () => {
+		const project = apply(createProject(), [
+			{ type: 'addPiece', piece: piece('a') },
+			{ type: 'addPiece', piece: piece('b') },
+			{ type: 'addPiece', piece: piece('c') },
+			{ type: 'addGroup', group: group('gone', ['a', 'b']) },
+			{ type: 'addGroup', group: group('kept', ['b', 'c']) },
+			{ type: 'addGroup', group: group('other', ['c']) }
+		]);
+
+		const next = apply(project, [{ type: 'removePieces', pieceIds: ['a', 'b'] }]);
+
+		expect(next.track.pieces.map((item) => item.id)).toEqual(['c']);
+		expect(next.track.groups).toEqual([group('kept', ['c']), group('other', ['c'])]);
+		// One whose pieces stay is the same object
+		expect(next.track.groups[1]).toBe(project.track.groups[2]);
+	});
+});
+
+describe('applyProjectCommands function', () => {
+	function fullProject(): TProject {
+		const marbleId = 'marble-1';
+		return apply(createProject({ id: 'p', title: 'T' }), [
+			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, marbleId), hits: [{ id: 'a', time: 1, songId: 's' }, { id: 'b', time: 2 }] } },
+			{ type: 'addSong', song: { ...song('s'), kind: 'midi', backing: [{ id: 'c', time: 3 }] } },
+			{ type: 'addPiece', piece: { ...piece('p1'), skin: { assetId: 'platform:copper' } } },
+			{ type: 'addPiece', piece: piece('p2') },
+			{ type: 'addGroup', group: group('g', ['p1']) },
+			{ type: 'updateFilm', film: { camera: { auto: true, distance: 1, tilt: 1, sway: 1, shots: [{ id: 'shot-2', time: 2, distance: 1 }, { id: 'shot-1', time: 1, distance: 1 }] } } }
+		]);
+	}
+
+	// One command of every type: a type left out here doesn't compile
+	const commands: { [GType in TProjectCommand['type']]: Extract<TProjectCommand, { type: GType }> } = {
+		updateProject: { type: 'updateProject', patch: { title: 'New', length: 20 } },
+		addSong: { type: 'addSong', song: { ...song('s2'), backing: [{ id: 'y', time: 2 }, { id: 'x', time: 1 }] } },
+		updateSong: { type: 'updateSong', songId: 's', patch: { name: 'Mine', path: null } },
+		moveSong: { type: 'moveSong', songId: 's', start: 2 },
+		trimSong: { type: 'trimSong', songId: 's', start: 0.5, end: null },
+		removeSong: { type: 'removeSong', songId: 's' },
+		addMarble: { type: 'addMarble', marble: { ...createMarble(2, { x: 1, y: 0 }, 'marble-2'), hits: [{ id: 'z', time: 2 }, { id: 'w', time: 1 }] } },
+		updateMarble: { type: 'updateMarble', marbleId: 'marble-1', patch: { name: 'Bass', hits: [{ id: 'd', time: 2 }, { id: 'e', time: 1 }] } },
+		removeMarble: { type: 'removeMarble', marbleId: 'marble-1' },
+		upsertHits: { type: 'upsertHits', marbleId: 'marble-1', hits: [{ id: 'f', time: 0.5 }] },
+		removeHits: { type: 'removeHits', marbleId: 'marble-1', hitIds: ['a'] },
+		assignHits: { type: 'assignHits', hitIds: ['a', 'c'], marbleId: 'marble-1' },
+		addPiece: { type: 'addPiece', piece: { ...piece('p1'), angle: 1 } },
+		updatePiece: { type: 'updatePiece', pieceId: 'p1', patch: { angle: 1, skin: null } },
+		removePieces: { type: 'removePieces', pieceIds: ['p1'] },
+		addGroup: { type: 'addGroup', group: group('g2', ['p2']) },
+		updateGroup: { type: 'updateGroup', groupId: 'g', patch: { name: 'Bridge' } },
+		removeGroups: { type: 'removeGroups', groupIds: ['g'] },
+		updateFilm: { type: 'updateFilm', film: { theme: { base: 'studio' }, titles: [], camera: { auto: false, distance: 2, tilt: 1, sway: 0, shots: [{ id: 'shot-4', time: 4, distance: 1 }, { id: 'shot-3', time: 3, distance: 1 }] } } }
+	};
+
+	it.each(Object.values(commands))('should never mutate its input: $type', (command) => {
+		// Prepare
+		const project = deepFreeze(fullProject());
+		const before = structuredClone(project);
+		deepFreeze(command);
+
+		// Act
+		const [isOk, err] = applyProjectCommands(project, [command]);
+
+		// Assert
+		expect(err).toBeUndefined();
+		expect(isOk).toBe(true);
+		expect(project).toEqual(before);
+	});
+
+	it('should never mutate its input on the way to Backing', () => {
+		const project = deepFreeze(fullProject());
+		const before = structuredClone(project);
+		const backing: TProjectCommand[] = [
+			{ type: 'upsertHits', marbleId: BACKING_ID, hits: [{ id: 'g', time: 0.1 }] },
+			{ type: 'assignHits', hitIds: ['b'], marbleId: BACKING_ID },
+			{ type: 'removeHits', marbleId: BACKING_ID, hitIds: ['g'] }
+		];
+
+		const [isOk, err] = applyProjectCommands(project, backing);
+
+		expect(err).toBeUndefined();
+		expect(isOk).toBe(true);
+		expect(project).toEqual(before);
+	});
+
+	it('should keep the identity of the sections that did not change', () => {
+		const project = fullProject();
+
+		const pieceEdit = apply(project, [{ type: 'updatePiece', pieceId: 'p1', patch: { angle: 1 } }]);
+		expect(pieceEdit.film).toBe(project.film);
+		expect(pieceEdit.marbles).toBe(project.marbles);
+		expect(pieceEdit.songs).toBe(project.songs);
+		expect(pieceEdit.track).not.toBe(project.track);
+		expect(pieceEdit.track.groups).toBe(project.track.groups);
+		expect(pieceEdit.track.pieces[1]).toBe(project.track.pieces[1]);
+
+		const filmEdit = apply(project, [{ type: 'updateFilm', film: { theme: { base: 'studio' } } }]);
+		expect(filmEdit.track).toBe(project.track);
+		expect(filmEdit.marbles).toBe(project.marbles);
+		expect(filmEdit.songs).toBe(project.songs);
+		expect(filmEdit.film.camera).toBe(project.film.camera);
+
+		const marbleEdit = apply(project, [{ type: 'updateMarble', marbleId: 'marble-1', patch: { name: 'Bass' } }]);
+		expect(marbleEdit.track).toBe(project.track);
+		expect(marbleEdit.film).toBe(project.film);
+		expect(marbleEdit.songs).toBe(project.songs);
+	});
+});
+
+describe('history', () => {
+	it('undoes and redoes with increasing revisions', () => {
+		const project = createProject();
+		const [, , renamed] = applyProjectCommands(project, [{ type: 'updateProject', patch: { title: 'A' } }]);
+		let history = pushHistory(createHistory(project), renamed as TProject);
+		history = undoHistory(history);
+		expect(history.present.title).toBe('Untitled');
+		expect(history.present.revision).toBe(2);
+		history = redoHistory(history);
+		expect(history.present.title).toBe('A');
+		expect(history.present.revision).toBe(3);
+	});
+});
+
+describe('older files', () => {
+	it('should refuse them in plain words', () => {
+		const project = createProject();
+		const [isParsedOk, parsedErr] = parseProject(JSON.stringify({ ...project, $schema: 'marble-project@4' }));
+		expect(isParsedOk).toBe(false);
+		expect(parsedErr?.message).toBe("This project was made with a different version of MidiMarble and can't be opened.");
+	});
+
+	it('should name what is wrong with a file of this version', () => {
+		const stored = JSON.parse(serializeProject(createProject())) as { marbles: { color?: string }[]; film: { theme: unknown; themes?: unknown[] } };
+		const marble = stored.marbles[0];
+		if (marble != null) marble.color = '#778899';
+		stored.film.theme = 'studio';
+		stored.film.themes = [];
+		const [isParsedOk, parsedErr] = parseProject(JSON.stringify(stored));
+		expect(isParsedOk).toBe(false);
+		expect(parsedErr?.message).toMatch(/^This project can't be opened: /);
+		expect(parsedErr?.message).toMatch(/film\.theme should be an object/);
+		expect(parsedErr?.message).toMatch(/doesn't match this version/);
+	});
+
+	it('should say a file that is not JSON is damaged, without the parser\'s words', () => {
+		const [isParsedOk, parsedErr] = parseProject('{ "title": ');
+		expect(isParsedOk).toBe(false);
+		expect(parsedErr?.message).toMatch(/damaged/);
+		expect(parsedErr?.message).not.toMatch(/JSON/);
+	});
+
+	it('should say the same of a file with no version', () => {
+		const [isParsedOk, parsedErr] = parseProject('{ "title": "Mine" }');
+		expect(isParsedOk).toBe(false);
+		expect(parsedErr?.message).toBe("This project was made with a different version of MidiMarble and can't be opened.");
+	});
+});
+

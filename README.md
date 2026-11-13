@@ -6,7 +6,8 @@ Experimental applications and product prototypes maintained by builder.group.
 | --------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [Kairos](apps/kairos/README.md)                     | Expo and React Native interval timer for iPhone                              |
 | [LearnLinesFaster](apps/learnlinesfaster/README.md) | React Router web app with Vercel deployment                                  |
-| [MidiMarble](apps/midimarble/README.md)             | React, Three.js, and Rapier browser studio                                   |
+| [MidiMarble](apps/midimarble/README.md)             | Tauri, React, Rust and Blender desktop app for marble-run music shorts       |
+| [Wireframed](apps/wireframed/README.md)             | Local-first web app for wiring diagrams of vans, boats and off-grid systems  |
 | [Yadori](apps/yadori/README.md)                     | Tauri, React, and Rust desktop app for designing a van's wiring and plumbing |
 
 ## Development

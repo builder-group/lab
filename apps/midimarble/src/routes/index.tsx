@@ -1,18 +1,16 @@
-import { ClientOnly, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { BootScreen } from './components/BootScreen';
+import { StartCx, StartScreen } from '@/modules/start';
 
-export const Route = createFileRoute('/')({ ssr: false, component: RouteComponent });
+export const Route = createFileRoute('/')({ component: RouteComponent });
 
 function RouteComponent() {
-	// Match the prerendered SPA fallback before reading browser-only editor state.
-	// The router owns this route's Suspense boundary.
-	return (
-		<ClientOnly fallback={<BootScreen />}>
-			<Editor />
-		</ClientOnly>
-	);
+	const [cx] = React.useState(() => new StartCx());
+	const studio = useFeatureState(cx.$openStudio);
+
+	React.useEffect(() => cx.mount(), [cx]);
+
+	if (studio == null) return <StartScreen cx={cx} />;
+	return <studio.StudioWindow cx={studio.cx} />;
 }
-const Editor = React.lazy(() =>
-	import('../modules/editor/Editor').then((module) => ({ default: module.Editor }))
-);

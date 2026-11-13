@@ -1,33 +1,58 @@
-import { tanstackStart } from '@tanstack/react-start/plugin/vite';
-import viteReact from '@vitejs/plugin-react';
-import { nitro } from 'nitro/vite';
+import tailwindcss from '@tailwindcss/vite';
+import tanstackRouter from '@tanstack/router-plugin/vite';
+import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
+import packageJson from './package.json';
 
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const host = process.env['TAURI_DEV_HOST'];
+
+/** The commit this build came from, read once, for the start window and Layers' foot; a build outside git says so */
+function buildCommit(): string {
+	try {
+		return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+	} catch {
+		return 'unknown';
+	}
+}
+
+// https://vite.dev/config/
 export default defineConfig({
-	build: {
-		license: { fileName: 'third-party-licenses.md' }
-	},
 	resolve: {
 		tsconfigPaths: true
 	},
-	server: {
-		port: 3003
+	define: {
+		__APP_VERSION__: JSON.stringify(packageJson.version),
+		__APP_COMMIT__: JSON.stringify(buildCommit())
 	},
 	plugins: [
-		tanstackStart({
-			srcDirectory: 'src',
-			spa: { enabled: true, prerender: { outputPath: '/index.html' } },
-			router: {
-				routeFileIgnorePattern: '^(components|hooks|lib)$'
-			}
+		tanstackRouter({
+			routesDirectory: './src/routes',
+			generatedRouteTree: './src/routeTree.gen.ts',
+			routeFileIgnorePrefix: '-',
+			routeFileIgnorePattern: '.*(components|hooks|lib).*',
+			quoteStyle: 'single'
 		}),
-		nitro({
-			routeRules: {
-				'/audio/**': {
-					headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' }
+		react(),
+		tailwindcss()
+	],
+
+	// Vite options tailored for Tauri development
+	clearScreen: false,
+	server: {
+		port: 1436,
+		strictPort: true,
+		host: host || false,
+		hmr: host
+			? {
+					protocol: 'ws',
+					host,
+					port: 1437
 				}
-			}
-		}),
-		viteReact()
-	]
+			: undefined,
+		watch: {
+			ignored: ['**/src-tauri/**']
+		}
+	}
 });

@@ -7,7 +7,9 @@
 - `apps/kairos` is an Expo and React Native interval timer with local native Expo modules under `modules/`
 - Kairos's `ios/` and `android/` directories are generated and gitignored
 - `apps/learnlinesfaster` is a React Router web app deployed with the Vercel React Router adapter
-- `apps/midimarble` is a browser studio using React, TanStack Start, Three.js, and Rapier
+- `apps/midimarble` is a Tauri macOS app (React, Rust, Rapier) that films marble-run music shorts through Blender; its own AGENTS.md and docs/ govern it
+- `apps/wireframed` is a local-first web app for wiring diagrams
+- `apps/yadori` is a Tauri desktop app for designing a van's wiring and plumbing
 - Standalone Swift projects, including `apps/derive`, are outside the pnpm workspace
 - `apps/_deprecated` is historical. Do not update or validate it unless explicitly requested.
 - Applications are private experiments. Preserve their behavior and local conventions without assuming published-package API requirements.
