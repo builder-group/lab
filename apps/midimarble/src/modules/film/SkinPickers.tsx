@@ -1,13 +1,14 @@
 import { useFeatureState } from 'feature-react/state';
-import { RotateCcw } from 'lucide-react';
+import { Ellipsis, RotateCcw } from 'lucide-react';
 import React from 'react';
-import type { TMenuEntry } from '@/components';
+import { MenuButton, type TMenuEntry } from '@/components';
 import { packsOnThisMac } from '@/modules/library';
 import { type TLibraryItem, isThemeColorByNote, noneWallColor, ownSkin, resolveElementLook, resolveTheme, skinOf, targetOf, themeOriginLabel, PLAIN_PIECE_COLOR, pieceMarbleColor, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
 import type { TGroup, TProject, TSkin, TSkinTarget, TWallSkin } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { builtInSkinCommands, itemFitsPieceType, resetToThemeCommands, skinAppliedMessage, skinScopeTargets, type TSkinScope } from './film-commands';
+import { copyLabel, wornSkin } from './blender-round-trip';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { LIBRARY_DRAG_TYPE } from './FilmInsert';
 import { skinTiles, THEME_DEFAULT_TILE, usedSkinIds, wallTiles } from './skin-tiles';
@@ -105,7 +106,37 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
 			tiles={tiles}
 			onImportPack={() => void cx.library.importPack()}
-			accessory={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
+			accessory={
+				<>
+					{isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
+					{group == null ? <SkinMore cx={cx} project={project} bodies={pieces} /> : null}
+				</>
+			}
+		/>
+	);
+};
+
+/**
+ * The Skin row's ⋯, as Figma's More actions beside a component's name: Open in Blender, and Make a Copy for a Pack's
+ * skin, which stays as it is
+ */
+const SkinMore: React.FC<{ cx: StudioCx; project: TProject; bodies: TSkinned[] }> = (props) => {
+	const { cx, project, bodies } = props;
+	const projectItems = useFeatureState(cx.library.$projectItems);
+	const source = wornSkin(project, projectItems, bodies);
+	if (source == null) return null;
+	const isPacks = source.kind !== 'project';
+	return (
+		<MenuButton
+			className="mm-icon-button shrink-0"
+			title="Skin actions"
+			tooltip={`${source.label} · ${isPacks ? source.packName : 'This Project'}`}
+			label={<Ellipsis size={12} strokeWidth={1.9} />}
+			align="right"
+			items={[
+				{ label: 'Open in Blender', title: isPacks ? 'Makes a copy first, as Pack skins stay as they are' : 'Opens its own file; saving there changes every body wearing it. Shape and timing stay MidiMarble\'s', onSelect: () => void cx.library.openSkinInBlender(bodies) },
+				...(isPacks ? [{ label: 'Make a Copy', title: `This project's own ${copyLabel(source.label)}, with the same settings; ${source.packName} updates no longer reach it`, onSelect: () => void cx.library.makeSkinCopy(bodies) }] : [])
+			]}
 		/>
 	);
 };

@@ -77,7 +77,7 @@ export function moveDecorClearAction(cx: StudioCx, decorId: string): void {
 /** Selects an object in the Blender window, opening it first */
 export function revealMadeInBlender(cx: StudioCx, name: string): void {
 	cx.$selection.set([toMadeInBlenderKey(name)]);
-	void cx.film.openInBlender([name]);
+	void cx.film.openInBlender({ names: [name] });
 }
 
 // MARK: - Patterns

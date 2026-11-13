@@ -5,6 +5,9 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { packsOnThisMac, library } from '@/modules/library';
 import { packOriginOf, isBundledPack, withBuiltInPacks, type TLibraryItem, type TPack, packImportedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, lookNotes } from '@/modules/scene';
 import { type TPackTheme } from '@/modules/project';
+import { blender } from '@/modules/blender';
+import { catalogSkin, resolveElementLook, serializeAssetManifest, skinElementOf, skinOf, targetOf, type TAssetManifest, type TSkinned } from '@/modules/scene';
+import { copiedNotice, copyLayout, copyManifest, copyStagingPath, wornSkin } from './blender-round-trip';
 import { skinCommands, type TSkinScope } from './film-commands';
 import { packGroup, type TTileGroup } from './skin-tiles';
 
@@ -90,6 +93,102 @@ export class FilmLibraryCx {
 		}
 		void this.refresh();
 		return imported.id;
+	}
+
+	// MARK: - Make a Copy and Open in Blender
+
+	/**
+	 * Make a Copy: the skin `bodies` wear becomes the project's own, "<Skin> Copy" with the same settings, and they wear
+	 * it. A Pack's skin stays as it is and its updates no longer reach the copy. Its library ID, or null with a notice.
+	 */
+	async makeSkinCopy(bodies: readonly TSkinned[]): Promise<string | null> {
+		const project = this.studio.project;
+		const packagePath = this.studio.$path.get();
+		const first = bodies[0];
+		if (project == null || first == null) return null;
+		if (packagePath == null) {
+			this.studio.notify('Save the project first: a copy lives in its package.');
+			return null;
+		}
+		const source = wornSkin(project, this.$projectItems.get(), bodies);
+		if (source == null) {
+			this.studio.notify('These wear different skins. Select bodies that wear one skin, then Make a Copy.');
+			return null;
+		}
+		if (source.kind === 'project') return source.item.id;
+		const taken = this.$projectItems.get().map((item) => item.id);
+		let path: string;
+		let manifest: TAssetManifest;
+		if (source.kind === 'packItem') {
+			path = source.item.path;
+			manifest = copyManifest(source, first, taken);
+		} else {
+			const layout = copyLayout(first);
+			if (layout == null) {
+				this.studio.notify(`${source.label} bends along its piece, so it can't be copied. Make a skin with an agent instead.`);
+				return null;
+			}
+			const look = resolveElementLook(project.film, skinElementOf(first), skinOf(project, first));
+			const reaction = look.onHit ?? catalogSkin(source.skinId)?.reacts ?? 'none';
+			const staged = copyStagingPath(copyManifest(source, first, taken).id);
+			const [isCopiedOk, copiedErr, copied] = await this.studio.film.copySkin({ id: first.id, path: staged, ...layout, reaction });
+			if (!isCopiedOk) {
+				this.studio.notify(`${source.label} couldn't be copied: ${copiedErr.message}`, 'error');
+				return null;
+			}
+			await this.stagePreview(packagePath, staged, catalogSkin(source.skinId)?.previewUrl ?? null);
+			path = copied.path;
+			manifest = copyManifest(source, first, taken, copied.reactions);
+		}
+		const [isAddedOk, addedErr, added] = await library.addAsset(packagePath, path, serializeAssetManifest(manifest), undefined, 'copy');
+		if (!isAddedOk) {
+			this.studio.notify(`${source.label} couldn't be copied: ${addedErr.message}`, 'error');
+			return null;
+		}
+		await this.refresh();
+		const current = this.studio.project ?? project;
+		if (!this.studio.execute(skinCommands(current, { kind: 'targets', targets: bodies.map(targetOf) }, added.id), { label: `Make a Copy of ${source.label}` })) return null;
+		this.studio.notify(copiedNotice(source));
+		return added.id;
+	}
+
+	/**
+	 * Open in Blender on a skin: the project's own opens as its own file in a Blender window, and saving there reaches
+	 * every body wearing it; a Pack's skin first offers Make a Copy, as Final Cut's "Open a copy in Motion"
+	 */
+	async openSkinInBlender(bodies: readonly TSkinned[]): Promise<void> {
+		const project = this.studio.project;
+		if (project == null || bodies.length === 0) return;
+		const source = wornSkin(project, this.$projectItems.get(), bodies);
+		if (source == null) {
+			this.studio.notify('These wear different skins. Select bodies that wear one skin, then Open in Blender.');
+			return;
+		}
+		let itemId: string | null;
+		if (source.kind === 'project') itemId = source.item.id;
+		else {
+			const isCopying = await this.studio.confirm({
+				question: `Make a copy of ${source.label} to open in Blender?`,
+				detail: `${source.packName} skins stay as they are. The copy is this project's own skin, and ${source.packName} updates no longer reach it.`,
+				action: 'Make a Copy'
+			});
+			if (!isCopying) return;
+			itemId = await this.makeSkinCopy(bodies);
+		}
+		if (itemId != null) await this.studio.film.openFile(`assets/${itemId}/asset.blend`);
+	}
+
+	/** A built-in skin's picture beside its copy's file, which the copy takes as its preview */
+	private async stagePreview(packagePath: string, staged: string, url: string | null): Promise<void> {
+		if (url == null) return;
+		try {
+			const response = await fetch(url);
+			if (!response.ok) return;
+			const bytes = new Uint8Array(await response.arrayBuffer());
+			await blender.writePackageFile(packagePath, staged.replace(/asset\.blend$/, 'preview.png'), bytes);
+		} catch (error) {
+			if (import.meta.env.DEV) console.warn('[library] copy preview', error);
+		}
 	}
 
 	// MARK: - Packs
@@ -208,9 +307,10 @@ export function libraryItemKey(item: TLibraryItem): string {
 	return `${item.scope}:${item.packId ?? ''}:${item.id}`;
 }
 
-/** The heading an item sits under in Insert and the pickers: its Pack, else Made by Agent or Imported */
+/** The heading an item sits under in Insert and the pickers: its Pack, else This Project (Make a Copy's), Made by Agent or Imported */
 export function libraryItemGroup(item: TLibraryItem): TTileGroup {
-	return packGroup(item.manifest?.pack, item.manifest?.origin === 'agent' ? 'Made by Agent' : 'Imported');
+	const origin = item.manifest?.origin;
+	return packGroup(item.manifest?.pack, origin === 'copy' ? 'This Project' : origin === 'agent' ? 'Made by Agent' : 'Imported');
 }
 
 

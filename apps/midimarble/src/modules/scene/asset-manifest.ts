@@ -41,8 +41,8 @@ const SAssetManifest = z.strictObject({
 	notes: z.string().optional(),
 	// Read and ignored: a skin no longer sets a marble's label color
 	color: SHexColor.optional(),
-	// Where the item comes from: `agent` is set when a Result is accepted; absent means it was brought in another way
-	origin: z.enum(['agent', 'imported']).optional(),
+	// Where the item comes from: `agent` is set when a Result is accepted, `copy` by Make a Copy; absent means it was brought in another way
+	origin: z.enum(['agent', 'imported', 'copy']).optional(),
 	// The Pack it came from: its origin line reads "Christmas Pack", and still names it where the Pack isn't added
 	pack: SPackOrigin.optional(),
 });
