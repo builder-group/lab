@@ -12,8 +12,6 @@ Experimental applications and product prototypes maintained by builder.group.
 | [Wireframed](apps/wireframed/README.md)             | Local-first web app for wiring diagrams of vans, boats and off-grid systems  |
 | [Yadori](apps/yadori/README.md)                     | Tauri, React, and Rust desktop app for designing a van's wiring and plumbing |
 
-Dérive and SelfieMirror are Xcode projects outside the pnpm workspace.
-
 ### Archived
 
 Retired apps live in git tags, not in the tree. Browse one on GitHub through its link, or open it locally with `git worktree add <folder> archive/<name>`.
