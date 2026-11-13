@@ -3,14 +3,14 @@ import { createState } from 'feature-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
 import { host } from '@/environment';
-import { addedPacks, library } from '@/modules/library';
-import { BUNDLED_PACKS, DEFAULT_ADDED_PACKS, ownSkin, skinOf, type TLibraryItem, type TPack } from '@/modules/scene';
+import { packsOnThisMac, library } from '@/modules/library';
+import { withBuiltInPacks, ownSkin, skinOf, type TLibraryItem, type TPack } from '@/modules/scene';
 import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject, type TTitle } from '@/modules/project';
 import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
-import { AGENT_COMMAND_EXAMPLES, expandCommands, packsToAdd, SAgentCommand, type TAgentCommand } from './project-commands';
+import { AGENT_COMMAND_EXAMPLES, expandCommands, SAgentCommand, type TAgentCommand } from './project-commands';
 import { busyReason, exportStatus, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
@@ -245,12 +245,11 @@ describe('MCP tools', () => {
 		expect(textOf(selected)).toContain('Nothing can be selected as a');
 	});
 
-	it('should say what Add Pack needs rather than open Packs…, which film.packs does', async () => {
+	it('should say what Import Pack needs rather than open a file panel', async () => {
 		const { cx } = studio();
-		const reply = await runTool(cx, 'run_command', { id: 'film.addPack' });
+		const reply = await runTool(cx, 'run_command', { id: 'film.importPack' });
 		expect(reply.isError).toBe(true);
-		expect(textOf(reply)).toContain('args.name');
-		expect(cx.library.$isPacksOpen.get()).toBe(false);
+		expect(textOf(reply)).toContain('args.path');
 	});
 
 	it('should answer build.rebuildFrom only when its build is done, and say what it needs without a target', async () => {
@@ -477,13 +476,13 @@ describe('MCP tools', () => {
 	});
 
 	describe('null in a nested field', () => {
-		it('should clear a camera, wall, Key Light and theme field, back to the theme\'s', async () => {
+		it('should clear a camera, wall, Key Light, Image and theme field, back to the theme\'s', async () => {
 			// Prepare
 			const { cx, marbleId } = studio();
-			await execute(cx, { type: 'updateFilm', film: { camera: { turn: 1.2, focusMarbleId: marbleId }, wall: { color: '#112233' }, lights: { key: { exposure: 1, bloom: 0.2 } }, theme: { glowColor: '#00ff88' } } });
+			await execute(cx, { type: 'updateFilm', film: { camera: { turn: 1.2, focusMarbleId: marbleId }, wall: { color: '#112233' }, lights: { key: { softness: 0.4, pool: 0.5 } }, image: { exposure: 1, bloom: 0.2 }, theme: { glowColor: '#00ff88' } } });
 
 			// Act
-			const reply = await execute(cx, { type: 'updateFilm', film: { camera: { turn: null, focusMarbleId: null }, wall: { color: null }, lights: { key: { exposure: null } }, theme: { glowColor: null } } });
+			const reply = await execute(cx, { type: 'updateFilm', film: { camera: { turn: null, focusMarbleId: null }, wall: { color: null }, lights: { key: { softness: null } }, image: { exposure: null }, theme: { glowColor: null } } });
 
 			// Assert
 			expect(reply.isError).toBe(false);
@@ -491,8 +490,8 @@ describe('MCP tools', () => {
 			expect(film?.camera).not.toHaveProperty('turn');
 			expect(film?.camera).not.toHaveProperty('focusMarbleId');
 			expect(film?.wall).not.toHaveProperty('color');
-			expect(film?.lights.key).not.toHaveProperty('exposure');
-			expect(film?.lights.key).toMatchObject({ bloom: 0.2 });
+			expect(film?.lights.key).toEqual({ pool: 0.5 });
+			expect(film?.image).toEqual({ bloom: 0.2 });
 			expect(film?.theme).not.toHaveProperty('glowColor');
 		});
 
@@ -587,18 +586,24 @@ describe('MCP tools', () => {
 			expect(unknown).not.toContain("theme: 'studio' } }.");
 		});
 
-		it("should apply an added Pack's theme by its id", async () => {
+		it("should list every theme with its Pack and wear an imported Pack's theme by its id", async () => {
 			const { cx } = studio();
 			const theme = { id: 'theme-pack', name: 'Golden', base: 'studio', wall: { color: '#ffefc8' } };
-			addedPacks.set([{ id: 'xmas', name: 'Christmas', version: '1.0', themes: [theme], items: [], builtInDecor: [] } as unknown as TPack]);
-			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { packThemes: { id: string; pack: string }[] };
-			expect(state.packThemes).toEqual([{ id: 'theme-pack', name: 'Golden', pack: 'Christmas' }]);
+			packsOnThisMac.set(withBuiltInPacks([{ id: 'golden', name: 'Golden Hour', version: '1.0', description: 'Warm gold', themes: [theme], items: [], builtInDecor: [], agentNotes: 'Keep the wall warm.', referenceUrls: [] } as unknown as TPack]));
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { themes: { id: string; pack: string }[]; packs: string[] };
+			expect(state.themes.map((item) => [item.id, item.pack])).toEqual([['pegboard', 'Starter'], ['theme-pack', 'Golden Hour'], ['neon', 'Neon'], ['studio', 'Studio']]);
+			expect(state.packs).toEqual(['Starter', 'Christmas', 'Golden Hour', 'Neon', 'Studio']);
+			// Each Pack's AGENTS.md comes with its themes, the ones the app comes with too
+			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { themes: { pack: string; notes: string | null; themes: { id: string }[] }[] };
+			expect(listed.themes.find((item) => item.pack === 'Golden Hour')).toMatchObject({ notes: 'Keep the wall warm.', themes: [{ id: 'theme-pack', name: 'Golden', description: 'Warm gold' }] });
+			expect(listed.themes.find((item) => item.pack === 'Studio')?.notes).toContain('# Studio Pack');
+			expect(listed.themes.find((item) => item.pack === 'Christmas')).toMatchObject({ themes: [], notes: expect.stringContaining('Gift') });
 			expect((await execute(cx, { type: 'applyTheme', theme: 'theme-pack' })).isError).toBe(false);
-			expect(cx.project?.film.theme).toMatchObject({ base: 'studio', pack: { packName: 'Christmas', themeId: 'theme-pack', themeName: 'Golden' } });
+			expect(cx.project?.film.theme).toMatchObject({ base: 'studio', pack: { packName: 'Golden Hour', themeId: 'theme-pack', themeName: 'Golden' } });
 			// The Pack theme's wall is its own look, under any change the project makes on the Wall
 			expect(cx.project?.film.theme.wall?.color).toBe('#ffefc8');
 			expect(cx.project?.film.wall.color).toBeUndefined();
-			addedPacks.set([...DEFAULT_ADDED_PACKS]);
+			packsOnThisMac.set(withBuiltInPacks([]));
 		});
 	});
 
@@ -889,79 +894,27 @@ describe('MCP tools', () => {
 			expect((await runTool(cx, 'run_command', { id: 'file.export', args: { quality: 'ultra' } })).isError).toBe(true);
 		});
 
-		it('should remove an added Pack by name, and say so when it is not added', async () => {
+		it('should remove an imported Pack by name, never one the app comes with, and say so when it is not here', async () => {
 			const { cx } = studio();
 			const removed = vi.spyOn(cx.library, 'removePack').mockResolvedValue();
-			addedPacks.set([{ id: 'christmas', name: 'Christmas', version: '1.0', themes: [], items: [], builtInDecor: [] } as unknown as TPack, { id: 'starter', name: 'Starter', version: '1.0', themes: [], items: [], builtInDecor: [] } as unknown as TPack]);
-			expect((await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'christmas' } })).isError).toBe(false);
+			packsOnThisMac.set(withBuiltInPacks([{ id: 'autumn', name: 'Autumn', version: '1.0', path: '/p', themes: [], items: [], builtInDecor: [], agentNotes: null, referenceUrls: [] } as unknown as TPack]));
+			expect((await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'autumn' } })).isError).toBe(false);
 			expect(removed).toHaveBeenCalledTimes(1);
-			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'starter' } }))).toContain("can't be removed");
+			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'christmas' } }))).toContain('always there');
 			expect(removed).toHaveBeenCalledTimes(1);
 			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'Nope' } }))).toContain('No Pack called Nope');
-			addedPacks.set([...DEFAULT_ADDED_PACKS]);
+			packsOnThisMac.set(withBuiltInPacks([]));
 			vi.restoreAllMocks();
 		});
 
-		it('should list the Packs, and add the bundled Pack of a theme an agent wears and say so', async () => {
+		it('should wear a theme and place Decor of any Pack the app comes with, with nothing to add', async () => {
 			const { cx } = studio();
-			const neon = BUNDLED_PACKS.find((pack) => pack.id === 'neon') as TPack;
-			cx.library.$bundledPacks.set([...BUNDLED_PACKS]);
-			const added = vi.spyOn(cx.library, 'addPack').mockImplementation(async () => {
-				addedPacks.set([...DEFAULT_ADDED_PACKS, neon]);
-				return Ok(neon);
-			});
-			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { packs: { added: string[]; available: string[] } };
-			expect(state.packs).toEqual({ added: ['Starter', 'Studio'], available: ['Neon', 'Christmas'] });
-			const reply = await execute(cx, { type: 'applyTheme', theme: 'neon' });
-			expect(reply.isError).toBe(false);
-			expect(textOf(reply)).toContain('Neon Pack added on this Mac, since the Neon theme comes from it.');
+			expect((await execute(cx, { type: 'applyTheme', theme: 'neon' })).isError).toBe(false);
 			expect(cx.project?.film.theme.base).toBe('neon');
-			expect(added).toHaveBeenCalledTimes(1);
-			addedPacks.set([...DEFAULT_ADDED_PACKS]);
-			vi.restoreAllMocks();
-		});
-
-		it('should add the Christmas Pack when an agent places its Decor, and say so', async () => {
-			const { cx } = studio();
-			const christmas = BUNDLED_PACKS.find((pack) => pack.id === 'christmas') as TPack;
-			cx.library.$bundledPacks.set([...BUNDLED_PACKS]);
-			const added = vi.spyOn(cx.library, 'addPack').mockImplementation(async () => {
-				addedPacks.set([...DEFAULT_ADDED_PACKS, christmas]);
-				return Ok(christmas);
-			});
-			const reply = await execute(cx, { type: 'placeDecor', source: 'decor:star', at: { x: 0.05, y: 0.3 } });
-			expect(reply.isError).toBe(false);
-			expect(textOf(reply)).toContain('Christmas Pack added on this Mac, since the Star comes from it.');
+			const placed = await execute(cx, { type: 'placeDecor', source: 'decor:star', at: { x: 0.05, y: 0.3 } });
+			expect(placed.isError).toBe(false);
+			expect(textOf(placed)).not.toContain('added on this Mac');
 			expect(cx.project?.film.decor.map((decor) => decor.source)).toContain('decor:star');
-			expect(added).toHaveBeenCalledTimes(1);
-			addedPacks.set([...DEFAULT_ADDED_PACKS]);
-			vi.restoreAllMocks();
-		});
-
-		it('should find the bundled Packs a theme or skin needs, each once, and none this Mac has', () => {
-			const isAdded = (packId: string): boolean => packId === 'studio';
-			const needed = packsToAdd(
-				[
-					{ type: 'applySkin', assetId: 'rail:glow', pieceType: 'rail' },
-					{ type: 'updateFilm', film: { theme: { base: 'neon', parts: { platform: { skin: 'platform:gold' } } } } },
-					{ type: 'updatePiece', pieceId: 'p', patch: { skin: { assetId: 'platform:pegboard' } } }
-				] as unknown as { type: string }[],
-				isAdded
-			);
-			expect(needed.map(({ origin, label }) => [origin.packId, label])).toEqual([['neon', 'the Glow Rail skin']]);
-			expect(packsToAdd([{ type: 'applyTheme', theme: 'studio' } as { type: string }], () => false).map(({ origin }) => origin.packId)).toEqual(['studio']);
-		});
-
-		it("should add the Christmas Pack for its own skins and for Decor placed from it, and none for Starter's Decor", () => {
-			const isAdded = (packId: string): boolean => packId === 'studio';
-			const needs = (commands: unknown[]): string[][] => packsToAdd(commands as { type: string }[], isAdded).map(({ origin, label }) => [origin.packId, label]);
-			expect(needs([{ type: 'applySkin', assetId: 'platform:gift', pieceType: 'platform' }])).toEqual([['christmas', 'the Gift skin']]);
-			expect(needs([{ type: 'updateMarble', marbleId: 'm', patch: { skin: { assetId: 'marble:glass-green' } } }])).toEqual([['christmas', 'the Green Glass skin']]);
-			expect(needs([{ type: 'placeDecor', source: 'decor:star', at: { x: 0, y: 0 } }])).toEqual([['christmas', 'the Star']]);
-			expect(needs([{ type: 'decorPattern', layout: 'scatter', sources: ['decor:sphere', 'decor:bauble-red'] }])).toEqual([['christmas', 'the Red Bauble']]);
-			expect(needs([{ type: 'updateFilm', film: { decor: [{ source: 'decor:gift-box' }] } }])).toEqual([['christmas', 'the Gift Box']]);
-			expect(needs([{ type: 'placeDecor', source: 'decor:sphere', at: { x: 0, y: 0 } }])).toEqual([]);
-			expect(packsToAdd([{ type: 'placeDecor', source: 'decor:star', at: { x: 0, y: 0 } } as { type: string }], () => true)).toEqual([]);
 		});
 	});
 
@@ -1196,13 +1149,9 @@ describe('MCP tools', () => {
 		expect(commands.find((command) => command.id === 'file.importMidi')).toMatchObject({ canRun: true, needs: expect.stringContaining('args.path') });
 		expect(commands.find((command) => command.id === 'file.export')?.needs).toContain('args.quality');
 		expect(commands.find((command) => command.id === 'project.execute')?.canRun).toBe(true);
-		// A fresh Mac has the Studio Pack to remove; with the Starter Pack alone there is nothing
-		expect(commands.find((command) => command.id === 'film.removePack')?.canRun).toBe(true);
+		// Only an imported Pack can be removed, and a Mac has none until one is imported
+		expect(commands.find((command) => command.id === 'film.removePack')).toMatchObject({ canRun: false, why: expect.stringContaining('No Pack is imported') });
 		expect(commands.filter((command) => command.canRun == null)).toEqual([]);
-		addedPacks.set(DEFAULT_ADDED_PACKS.filter((pack) => pack.id === 'starter'));
-		const alone = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; canRun?: boolean }[] };
-		expect(alone.commands.find((command) => command.id === 'film.removePack')).toMatchObject({ canRun: false, why: expect.stringContaining('Starter Pack') });
-		addedPacks.set([...DEFAULT_ADDED_PACKS]);
 	});
 
 	it("should have every marble field the guides name in get_state's marbles", async () => {

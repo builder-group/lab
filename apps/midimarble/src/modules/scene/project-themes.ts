@@ -223,15 +223,16 @@ export function themeCommands(project: TProject, base: string): TProjectCommand[
 	return lookCommands(project, { base });
 }
 
-/** Wears a Pack's theme: its base, parts and its own Wall and Lights, under the project's changes */
+/** Wears a Pack's theme: its base, parts and its own Wall, Lights and Image, under the project's changes */
 export function packThemeCommands(project: TProject, theme: TPackTheme, origin: TPackOrigin): TProjectCommand[] {
-	const { base, parts, glowColor, wall, lights } = theme;
+	const { base, parts, glowColor, wall, lights, image } = theme;
 	return lookCommands(project, {
 		base,
 		...(parts != null ? { parts } : {}),
 		...(glowColor != null ? { glowColor } : {}),
 		...(wall != null && Object.keys(wall).length > 0 ? { wall } : {}),
 		...(lights != null && (lights.key != null || lights.added.length > 0) ? { lights } : {}),
+		...(image != null && Object.keys(image).length > 0 ? { image } : {}),
 		pack: { ...origin, themeId: theme.id, themeName: theme.name }
 	});
 }
@@ -246,6 +247,7 @@ export function currentLookTheme(project: TProject, name: string): TPackTheme {
 	const kind = wall.kind === 'none' ? 'pegboard' : (wall.kind ?? theme.wall?.kind);
 	const key = theme.lights?.key != null || project.film.lights.key != null ? { ...theme.lights?.key, ...project.film.lights.key } : undefined;
 	const lights = { ...(key != null ? { key } : {}), added: [...(theme.lights?.added ?? []), ...project.film.lights.added] };
+	const image = { ...theme.image, ...project.film.image };
 	const parts = { ...theme.parts, ...currentThemeParts(project) };
 	const wallLook = { ...(wallColor != null ? { color: wallColor } : {}), ...(backgroundColor != null ? { backgroundColor } : {}), ...(kind != null ? { kind } : {}) };
 	return {
@@ -255,7 +257,8 @@ export function currentLookTheme(project: TProject, name: string): TPackTheme {
 		...(Object.keys(parts).length > 0 ? { parts } : {}),
 		...(theme.glowColor != null ? { glowColor: theme.glowColor } : {}),
 		...(Object.keys(wallLook).length > 0 ? { wall: wallLook } : {}),
-		...(lights.key != null || lights.added.length > 0 ? { lights } : {})
+		...(lights.key != null || lights.added.length > 0 ? { lights } : {}),
+		...(Object.keys(image).length > 0 ? { image } : {})
 	};
 }
 
@@ -302,7 +305,7 @@ export function themePackOf(theme: Pick<TResolvedTheme, 'base' | 'pack'>): TPack
 }
 
 /** Where a theme comes from, as its tile's quiet line: Starter or its Pack, "· Not Added" where this Mac doesn't have it */
-export function themeOrigin(theme: Pick<TResolvedTheme, 'base' | 'pack'>, isPackAdded: (packId: string) => boolean): string {
+export function themeOrigin(theme: Pick<TResolvedTheme, 'base' | 'pack'>, hasPack: (packId: string) => boolean): string {
 	const pack = themePackOf(theme);
-	return pack != null ? packOriginLine(pack, isPackAdded) : STARTER_ORIGIN;
+	return pack != null ? packOriginLine(pack, hasPack) : STARTER_ORIGIN;
 }

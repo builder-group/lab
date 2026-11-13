@@ -4,15 +4,15 @@ import { z } from 'zod';
 import { host, songFileKind, specta } from '@/environment';
 import { addTextDecorCommands, CLIP_MAX_FRAMES, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
 import type { TReadyPackTheme } from './project-commands';
-import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, checkFilmRange, exportTimeLeft, formatEstimate, rangeFileName, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName, type TExportEstimate } from '@/modules/scene';
+import { BUILT_IN_THEMES, bundledPackOf, isBundledPack, packOrigin, packOriginOf, filmFileName, addShotCommands, checkFilmRange, exportTimeLeft, formatEstimate, rangeFileName, toItemId, songDisplayName, type TExportEstimate } from '@/modules/scene';
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
-import { addedPacks, isPackAdded, library } from '@/modules/library';
+import { packNotes, packsOnThisMac, library } from '@/modules/library';
 import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
 import { createProject, formatTime, isPatternGroup, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { decorItemsState, hitReport, piecesState, projectState, resolveSelection } from './mcp-state';
-import { builtInSkins, expandCommands, packsToAdd, titleOverlapNotes, type TAgentCommand } from './project-commands';
+import { builtInSkins, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -57,7 +57,7 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'song.giveMarble': "args.part, such as 'Bass', and args.songId, or the selected or only song; args.from and args.to in seconds for a stretch of it. A new marble plays the part's notes, or args.marbleId's marble does; a part's note belongs to one marble at most, so it moves off the marble that played it, and a note too close to the marble's notes stays. args.marbleId null frees the notes. The part keeps its notes",
 	'file.export': 'args.quality, draft or final; args.from and args.to in seconds for a stretch of the film; args.path, an absolute .mp4 path, if wanted. It answers within seconds with the estimate; export.status then says how far it is',
 	'film.exportPack': 'args.path, plus name and either theme or items',
-	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
+	'film.importPack': 'args.path, a .marblepack folder',
 	'film.addText': 'args.text, a Text Decor on the wall, and at, size, color, in and out if wanted',
 	'film.addTitle': 'args.text, a title on the screen, and style, color, plate, in and out if wanted',
 	'camera.addShot': 'args.time, distance and hold if wanted',
@@ -96,14 +96,14 @@ const SGetState = z.strictObject({
 });
 
 /** Every section `get_state({ only })` answers with; `pieces`, `decorItems` and `titles` come only when named */
-const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'skins', 'packThemes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
+const STATE_SECTIONS = ['project', 'song', 'markers', 'marbles', 'hits', 'isCurrent', 'problems', 'tips', 'building', 'lastBuild', 'selection', 'playhead', 'isPlaying', 'workspace', 'gravity', 'patterns', 'layers', 'pieces', 'decorItems', 'titles', 'camera', 'wall', 'lights', 'theme', 'skins', 'image', 'themes', 'packs', 'decor', 'quality', 'agentFolder', 'agentFolderNote', 'references'];
 
 /** Names `only` takes for several sections at once */
 const STATE_GROUPS: Record<string, string[]> = {
 	problems: ['hits', 'isCurrent', 'problems', 'tips'],
 	build: ['building', 'lastBuild'],
 	songs: ['song'],
-	film: ['theme', 'skins', 'wall', 'lights', 'camera', 'decor', 'titles', 'quality']
+	film: ['theme', 'skins', 'wall', 'lights', 'image', 'camera', 'decor', 'titles', 'quality']
 };
 
 /** What `preview_clip` takes: a stretch of the film in seconds and, if wanted, frames per second */
@@ -139,8 +139,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				playhead: cx.$playhead.get(),
 				isPlaying: cx.$playing.get(),
 				...(await agentFolder(cx)),
-				packs: packsState(),
-				packThemes: addedPacks.get().flatMap((pack) => pack.themes.map((theme) => ({ id: theme.id, name: theme.name, pack: pack.name }))),
+				themes: themesState().flatMap((pack) => pack.themes.map((theme) => ({ ...theme, pack: pack.pack }))),
+				packs: packsOnThisMac.get().map((pack) => pack.name),
 				references: { images: references.images.length, text: references.text }
 			}, range);
 		if (only == null) return text(cx, state);
@@ -174,7 +174,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const project = cx.project;
 		const withoutProject = project == null ? NO_PROJECT : null;
 		const withoutNotes = project?.marbles.some((marble) => marble.hits.length > 0) === true ? null : 'There are no notes yet. Run file.importMidi with args.path.';
-		const withoutPack = addedPacks.get().some((pack) => pack.id !== STARTER_PACK_ID) ? null : 'No Pack is added but the Starter Pack, which stays.';
+		const withoutPack = packsOnThisMac.get().some((pack) => !isBundledPack(pack.id)) ? null : 'No Pack is imported; the ones MidiMarble comes with are always there.';
 		const withoutPackage = cx.$path.get() == null ? 'The project has no package yet. Run file.save with args.path.' : null;
 		const agentCommand = (id: string, title: string, why: string | null): { id: string; title: string; canRun: boolean; why?: string } => ({ id, title, canRun: why == null, ...(why != null ? { why } : {}) });
 		return text(cx, {
@@ -186,7 +186,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					agentCommand(BUILD_STATUS, 'How Build Entire Track is going, small and at once, even while build.track waits: running, done of total notes and at, the time of the note it works on; once it ends, lastBuild and the hit summary', withoutProject),
 					agentCommand(EXPORT_STATUS, "How the film export is going, small and at once, the person's or an agent's: running, phase, frame of frames, elapsedSeconds, leftSeconds and the estimate it started with; once it ends, the film's path or the error", withoutProject),
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
-					agentCommand(REMOVE_PACK, 'Remove an added Pack: args.name. Projects keep what they use from it', withoutPack),
+					agentCommand(REMOVE_PACK, 'Remove an imported Pack from this Mac: args.name. Projects keep what they use from it', withoutPack),
 					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
 					agentCommand(SET_REFERENCES, "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references", withoutProject ?? withoutPackage)
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
@@ -194,7 +194,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 			],
 			// What applySkin and a theme's parts take: built-in skins by part with the Pack each comes from, and the project's own
 			skins: { builtIn: builtInSkins(), library: libraryItems },
-			packs: packsState()
+			// Every Pack on this Mac with its themes for applyTheme and its AGENTS.md: the look's mood, palette, which skin on what and what to avoid
+			themes: themesState()
 		});
 	},
 
@@ -600,20 +601,11 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 	'file.saveAs': async (cx, args) => {
 		await cx.saveAs(z.object({ path: SPath }).parse(args).path);
 	},
-	'film.addPack': async (cx, args) => {
-		const { path, name } = z.object({ path: SPath.optional(), name: z.string().optional() }).parse(args);
-		if (name?.toLowerCase() === STARTER_PACK.name.toLowerCase()) {
-			cx.notify('The Starter Pack is always there; nothing to add.');
-			return;
-		}
-		const named = name != null ? cx.library.$bundledPacks.get().find((pack) => pack.name.toLowerCase() === name.toLowerCase()) : null;
-		if (name != null && named == null) throw new Error(`There is no Pack called ${name} in the app`);
-		const from = named?.path ?? path;
-		// Without either it would only open Packs…, which film.packs already does for the person
-		if (from == null) throw new Error(`Add Pack needs ${PANEL_COMMANDS['film.addPack'] ?? 'args.name or args.path'}.`);
-		const [isAddedOk, addedErr, pack] = await cx.library.addPack(from);
+	'film.importPack': async (cx, args) => {
+		const { path } = z.object({ path: SPath }).parse(args);
+		const [isAddedOk, addedErr, pack] = await cx.library.importPack(path);
 		if (!isAddedOk) throw addedErr;
-		if (pack != null && pack.themes.length > 0) cx.notify(`Its themes are ${pack.themes.map((theme) => `${theme.name} (${theme.id})`).join(', ')}. Apply one with { type: 'applyTheme', theme: id }.`);
+		if (pack != null && pack.themes.length > 0) cx.notify(`Its themes are ${pack.themes.map((theme) => `${theme.name} (${theme.id})`).join(', ')}. Wear one with { type: 'applyTheme', theme: id }; list_commands.themes has its notes.`);
 	},
 	'film.restartBlender': async (cx) => {
 		await cx.film.restart();
@@ -693,41 +685,35 @@ function addText(cx: StudioCx, args: Record<string, unknown>): void {
 }
 
 /**
- * The Packs added on this Mac, Starter first, and the ones that come with the app and aren't added, by name. Wearing a
- * theme or skin of an available one, or placing its Decor, adds it
+ * Every Pack on this Mac, the ones the app comes with first, each with its themes, which applyTheme wears by id, and its
+ * AGENTS.md, the look notes its author wrote for agents
  */
-function packsState(): { added: string[]; available: string[] } {
-	const added = addedPacks.get();
-	return { added: added.map((pack) => pack.name), available: BUNDLED_PACKS.flatMap((pack) => (added.some((item) => item.id === pack.id) ? [] : [pack.name])) };
+function themesState(): { pack: string; notes: string | null; themes: { id: string; name: string; description: string | null }[] }[] {
+	return packsOnThisMac.get().map((pack) => ({
+		pack: pack.name,
+		notes: packNotes(pack),
+		themes: [
+			...BUILT_IN_THEMES.filter((theme) => bundledPackOf(`theme:${theme.id}`)?.packId === pack.id).map((theme) => ({ id: theme.id, name: theme.label, description: theme.description })),
+			...pack.themes.map((theme) => ({ id: theme.id, name: theme.name, description: pack.description }))
+		]
+	}));
 }
 
-/** Adds the bundled Packs whose themes or skins the commands wear, or whose Decor they place, and this Mac doesn't have, with a notice for each */
-async function addPacksFor(cx: StudioCx, commands: readonly { type: string }[]): Promise<string[]> {
-	const notices: string[] = [];
-	for (const { origin, label } of packsToAdd(commands, isPackAdded)) {
-		const pack = await cx.library.bundledPack(origin.packId);
-		if (pack == null) continue;
-		const [isAddedOk] = await cx.library.addPack(pack.path);
-		if (isAddedOk) notices.push(`${packOrigin(pack.name)} added on this Mac, since ${label} comes from it.`);
-	}
-	return notices;
-}
-
-/** Remove Pack by name, which the Packs… sheet does for a person */
+/** Remove Pack by name, which an imported Pack's heading in Themes does for a person */
 async function removePack(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
 	const { name } = z.object({ name: z.string() }).parse(args);
-	const pack = addedPacks.get().find((item) => item.name.toLowerCase() === name.toLowerCase());
-	if (pack?.id === STARTER_PACK_ID) return fail(cx, "The Starter Pack can't be removed.");
-	if (pack == null) return fail(cx, `No Pack called ${name} is added. Added: ${addedPacks.get().map((item) => item.name).join(', ') || 'none'}.`);
+	const pack = packsOnThisMac.get().find((item) => item.name.toLowerCase() === name.toLowerCase());
+	if (pack != null && isBundledPack(pack.id)) return fail(cx, `The ${packOrigin(pack.name)} comes with MidiMarble and is always there.`);
+	if (pack == null) return fail(cx, `No Pack called ${name} is on this Mac. Imported: ${packsOnThisMac.get().flatMap((item) => (isBundledPack(item.id) ? [] : [item.name])).join(', ') || 'none'}.`);
 	await cx.library.removePack(pack);
 	return text(cx, { removed: pack.name, changed: false });
 }
 
-/** The themes of added Packs that `commands` apply, with their items copied in */
+/** The themes of the Packs on this Mac that `commands` apply, with their items copied in */
 async function packThemesToApply(cx: StudioCx, commands: readonly { type: string }[]): Promise<TReadyPackTheme[]> {
 	const wanted = commands.flatMap((command) => (command.type === 'applyTheme' ? [(command as { theme?: unknown }).theme] : []));
 	const themes: TReadyPackTheme[] = [];
-	for (const pack of addedPacks.get()) {
+	for (const pack of packsOnThisMac.get()) {
 		for (const theme of pack.themes) {
 			if (!wanted.includes(theme.id)) continue;
 			const ready = await cx.library.packThemeInProject(pack, theme);
@@ -872,7 +858,6 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 	const stopEpoch = cx.mcp.presence.stopEpoch;
 	await settled(cx);
 	const items = cx.library.$projectItems.get();
-	const addedNotices = await addPacksFor(cx, commands);
 	const packThemes = await packThemesToApply(cx, commands);
 	const noFile = await missingSongFile(cx, commands);
 	if (noFile != null) return fail(cx, noFile);
@@ -886,7 +871,7 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 	if (!isExpandedOk) return fail(cx, expandedErr.message);
 	if (!expanded.isChange) {
 		applySelection(cx, args);
-		return text(cx, { changed: false, selection: cx.$selection.get(), ...hitReport(cx.simulation.$problems.get()), notices: [...addedNotices, 'Those commands leave the project as it was, so there is no Undo step.'] });
+		return text(cx, { changed: false, selection: cx.$selection.get(), ...hitReport(cx.simulation.$problems.get()), notices: ['Those commands leave the project as it was, so there is no Undo step.'] });
 	}
 	const created = expanded.createdIds.length === 1 ? expanded.commands.find((command) => command.type === 'addPiece' && command.piece.id === expanded.createdIds[0]) : undefined;
 	cx.mcp.presence.relabel(editPresenceLabel(label, expanded.summary, created?.type === 'addPiece' ? (created.piece.name ?? null) : null));
@@ -894,7 +879,7 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 		if (!cx.execute(expanded.commands)) return;
 		if (expanded.createdIds.length > 0) cx.$selection.set(expanded.createdIds);
 		applySelection(cx, args);
-	}, { notices: [...addedNotices, ...expanded.notices] });
+	}, { notices: expanded.notices });
 }
 
 /** Runs `work` as one Undo step named "Agent: …", waits for the run to catch up and answers with the hit summary */

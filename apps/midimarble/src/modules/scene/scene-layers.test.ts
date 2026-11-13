@@ -3,8 +3,9 @@ import { createHistory, parseProject, pushHistory, serializeProject, undoHistory
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { themeWall } from './display-colors';
 import { appliedColors, sceneThemeOverrides, themeCommands } from './project-themes';
-import { addLightCommands, deleteLightsCommands, keyLightCommands, keyLightLayer, lightPlacement, resetKeyLightCommands, sceneLayers, updateLightCommands, wallCommands, wallKindOverride, wallLayer } from './scene-layers';
+import { addLightCommands, deleteLightsCommands, imageCommands, imageLayer, keyLightCommands, keyLightLayer, lightPlacement, resetKeyLightCommands, sceneLayers, updateLightCommands, wallCommands, wallKindOverride, wallLayer } from './scene-layers';
 import { apply } from '@/modules/project/test-helpers';
+import { handChangeCount, resetHandChangesCommands } from '@/modules/film/film-commands';
 
 function withTheme(base: string): TProject {
 	const project = createStaircaseProject();
@@ -71,12 +72,11 @@ describe('key light layer', () => {
 		expect(keyLightLayer(lit.film)).toMatchObject({ color: '#ff8800', strength: 9, side: 0.25, height: themed.height });
 		expect(sceneThemeOverrides(lit.film)).toEqual({ lightColor: '#ff8800' });
 		expect(sceneLayers(lit.film)).toEqual({ keyLight: { strength: 9, side: 0.25 } });
-		// Softness, Exposure and Bloom: read from the theme until set, stored with the pose, cleared by Reset
+		// Softness: read from the theme until set, stored with the pose, cleared by Reset
 		expect(themed.softness).toBeCloseTo(30 / 60);
-		expect(themed).toMatchObject({ exposure: 0, bloom: 0 });
-		const soft = apply(lit, keyLightCommands(lit, { softness: 0.5, exposure: 0.4, bloom: 0.3 }));
-		expect(keyLightLayer(soft.film)).toMatchObject({ softness: 0.5, exposure: 0.4, bloom: 0.3 });
-		expect(sceneLayers(soft.film).keyLight).toEqual({ strength: 9, side: 0.25, softness: 0.5, exposure: 0.4, bloom: 0.3 });
+		const soft = apply(lit, keyLightCommands(lit, { softness: 0.5 }));
+		expect(keyLightLayer(soft.film)).toMatchObject({ softness: 0.5 });
+		expect(sceneLayers(soft.film).keyLight).toEqual({ strength: 9, side: 0.25, softness: 0.5 });
 
 		const reset = apply(lit, resetKeyLightCommands(lit));
 		expect(reset.film.lights).toEqual({ added: [] });
@@ -88,6 +88,27 @@ describe('key light layer', () => {
 		expect(lightPlacement([1, 0, 0]).side).toBe(-1);
 		expect(lightPlacement([0, 0, -1]).height).toBe(1);
 		expect(lightPlacement([0.62, 0.62, -0.48]).side).toBeCloseTo(-0.5, 3);
+	});
+});
+
+describe('image', () => {
+	it("should read the theme's Exposure and Bloom until set, send them to Blender, count them as changes and reset them", () => {
+		const project = withTheme('studio');
+		expect(imageLayer(project.film)).toEqual({ exposure: 0, bloom: 0, own: {} });
+		expect(sceneLayers(project.film).image).toBeUndefined();
+
+		const bright = apply(project, imageCommands(project, { exposure: 1.25, bloom: 0.2 }));
+		expect(imageLayer(bright.film)).toMatchObject({ exposure: 1.25, bloom: 0.2 });
+		// The scene description carries them apart from the Key Light, where the worker's Color Management and Bloom read them
+		expect(sceneLayers(bright.film)).toEqual({ image: { exposure: 1.25, bloom: 0.2 } });
+		expect(handChangeCount(bright)).toBe(2);
+		// A Pack theme's Image is the default under the project's own
+		const packed = { ...bright, film: { ...bright.film, theme: { base: 'studio', image: { exposure: -0.5, bloom: 0.6 } }, image: { exposure: 1.25 } } };
+		expect(imageLayer(packed.film)).toMatchObject({ exposure: 1.25, bloom: 0.6 });
+
+		const reset = apply(bright, resetHandChangesCommands(bright));
+		expect(imageLayer(reset.film)).toEqual({ exposure: 0, bloom: 0, own: {} });
+		expect(imageCommands(reset, { exposure: null })).toEqual([]);
 	});
 });
 

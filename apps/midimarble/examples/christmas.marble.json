@@ -6250,11 +6250,13 @@
 			"key": {
 				"strength": 3,
 				"softness": 0.55,
-				"exposure": 1.25,
 				"pool": 1,
 				"color": "#fff8f0"
 			},
 			"added": []
+		},
+		"image": {
+			"exposure": 1.25
 		},
 		"skins": [],
 		"decor": [

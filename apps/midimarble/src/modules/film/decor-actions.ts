@@ -1,4 +1,4 @@
-import { addedBuiltInDecor, addedPacks } from '@/modules/library';
+import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, isOnWall, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { TEXT_DECOR_SOURCE, type TDecor, type TDecorGroup, type TDecorPattern, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
@@ -30,7 +30,7 @@ export function placeDecor(cx: StudioCx, source: TDecorSource, u = 0.5, v = 0.5)
 /** What a body can carry: the listed items that stand somewhere, then Decor from the Library that is in this project */
 export function followingItems(cx: StudioCx): TDecorSource[] {
 	const assets = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'decoration' ? [assetDecorSource(item.id, item.manifest.label, item.manifest.fittedParams)] : []));
-	const builtIn = listedDecorItems(addedBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => !isFrameEffect({ source: item.id }) && !isTextSource(item.id));
+	const builtIn = listedDecorItems(packsBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => !isFrameEffect({ source: item.id }) && !isTextSource(item.id));
 	return [...builtIn.map((item) => builtInSource(item.id)), ...assets];
 }
 
@@ -46,7 +46,7 @@ export function addFollowingDecor(cx: StudioCx, source: TDecorSource, body: { ki
 
 /** A library item as a decoration: a built-in one by its id, a project's item by its asset path; null for anything else */
 export function libraryDecorSource(cx: StudioCx, asset: { id: string; scope: string; packId?: string | null }): TDecorSource | null {
-	const items = [...cx.library.$projectItems.get(), ...addedPacks.get().flatMap((pack) => pack.items)];
+	const items = [...cx.library.$projectItems.get(), ...packsOnThisMac.get().flatMap((pack) => pack.items)];
 	const item = items.find((candidate) => candidate.id === asset.id && candidate.scope === asset.scope && candidate.packId === (asset.packId ?? null));
 	if (item?.manifest?.role !== 'decoration') return null;
 	// A drop places at once, so a Pack's item's file arrives in the project right after
@@ -105,7 +105,7 @@ function rememberScatterChoice(sources: readonly string[]): void {
 /** What a Pattern's items can be: the listed items that scatter, then Decor from the Library that is in this project */
 export function scatterItems(cx: StudioCx): { id: string; label: string }[] {
 	const assets = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'decoration' ? [{ id: assetDecorSource(item.id, item.manifest.label, item.manifest.fittedParams).source, label: item.manifest.label }] : []));
-	return [...listedDecorItems(addedBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => item.scatter), ...assets];
+	return [...listedDecorItems(packsBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => item.scatter), ...assets];
 }
 
 /** The run, camera and items a Pattern places with */
@@ -146,14 +146,14 @@ function selectedPatternItems(cx: StudioCx): TDecor[] {
 	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && isOnWall(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
 }
 
-/** A new Pattern's items: the selected ones, else the items last scattered, else the Starter Pack's; none opens Packs… */
+/** A new Pattern's items: the selected ones, else the items last scattered, else the Starter Pack's; none opens Insert */
 function newPatternSources(cx: StudioCx): string[] | null {
 	const offered = scatterItems(cx).map((item) => item.id);
 	const selected = [...new Set(selectedPatternItems(cx).map((item) => item.source))];
 	const remembered = readScatterChoice().filter((source) => offered.includes(source));
 	const sources = selected.length > 0 ? selected : remembered.length > 0 ? remembered : offered;
 	if (sources.length > 0) return sources;
-	cx.library.$isPacksOpen.set(true);
+	cx.library.$insertOpen.set(true);
 	return null;
 }
 

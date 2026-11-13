@@ -499,7 +499,7 @@ def main():
     default_wall = studio('studio.wall').data.materials[0].name
     fill = {'id': 'light-1', 'name': 'Fill', 'color': '#00ff88', 'strength': 4.0, 'side': 0.5, 'height': 0.0}
     write_package(root, records, hit, asset=True, overrides={'wallColor': '#336699', 'backgroundColor': '#102030', 'lightColor': '#ff8800'},
-                  layers={'wallKind': 'grid', 'keyLight': {'strength': 9.0, 'side': 0.5, 'height': 0.0, 'softness': 0.5, 'exposure': 0.5, 'bloom': 0.4}, 'lights': [fill]})
+                  layers={'wallKind': 'grid', 'keyLight': {'strength': 9.0, 'side': 0.5, 'height': 0.0, 'softness': 0.5}, 'image': {'exposure': 0.5, 'bloom': 0.4}, 'lights': [fill]})
     report = apply(worker)
     check(abs(math.degrees(sun.data.angle) - 30.0) < 1e-3, "the Key Light's Softness sets the sun's angle (%.1f degrees)" % math.degrees(sun.data.angle))
     scene = bpy.context.scene

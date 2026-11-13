@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.preview import temporary  # noqa: E402
 from mm_worker import render  # noqa: E402
+from mm_worker import themes  # noqa: E402
 from mm_worker.render import PRESETS, engine_settings  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / '.local' / 'preview'
@@ -38,7 +39,7 @@ CASES = (
     ('Studio with an orange wall', 'studio', {'wallColor': '#c4623a'}),
 )
 # A project's changes on top of its theme in the scene description
-LOOK_FIELDS = ('themeOverrides', 'themeParts', 'wallKind', 'keyLight', 'lights')
+LOOK_FIELDS = ('themeOverrides', 'themeParts', 'wallKind', 'keyLight', 'image', 'lights')
 
 
 def median_color(scene, settings, path):
@@ -56,6 +57,17 @@ def main():
     bpy.ops.wm.read_homefile(use_empty=True)
     worker = Worker(PACKAGE)
     failures, lines = [], []
+    # The fixture's own Image, the Scene's Exposure and Bloom in Film, lands on Color Management and the Bloom glare
+    image = json.loads(description.read_text()).get('image') or {}
+    worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    scene = bpy.context.scene
+    exposure = themes.THEMES['studio']['exposure'] + image.get('exposure', 0.0)
+    glare = scene.compositing_node_group.nodes.get('Bloom') if scene.compositing_node_group is not None else None
+    bloom = glare.inputs['Strength'].default_value / themes.BLOOM_STRENGTH if glare is not None else 0.0
+    is_applied = 'exposure' in image and abs(scene.view_settings.exposure - exposure) < 1e-4 and abs(bloom - image.get('bloom', 0.0)) < 1e-4
+    lines.append('%s  %-26s Exposure %+.2f and Bloom %.2f from the Image' % ('ok ' if is_applied else 'BAD', 'Image', scene.view_settings.exposure, bloom))
+    if not is_applied:
+        failures.append('the Image (Exposure %s, Bloom %s) is not applied' % (image.get('exposure'), image.get('bloom')))
     for label, theme, overrides in CASES:
         (PACKAGE / VARIANT).write_text(json.dumps({**base, 'theme': theme, **({'themeOverrides': overrides} if overrides else {})}))
         worker.handle('apply_scene', {'descriptionPath': VARIANT})

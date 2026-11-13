@@ -40,6 +40,7 @@ export class LivePreviewCx {
 	private isRunning = false;
 	private isStarting = false;
 	private isWorking = false;
+	private isHeld = false;
 	private lastStartAt = -Infinity;
 	private failedSignature: string | null = null;
 	private pid: number | null = null;
@@ -85,6 +86,15 @@ export class LivePreviewCx {
 		this.isWorking = true;
 		this.updateIsRendering();
 		if (this.isRunning) this.sendTarget(this.target());
+	}
+
+	/**
+	 * The worker shows another scene for a while, such as a theme's still for the Themes browser: no job starts, so none
+	 * copies that scene under this one's signature. A running job keeps its own copy and goes on
+	 */
+	hold(isHeld: boolean): void {
+		this.isHeld = isHeld;
+		if (!isHeld) this.ensureJob(true);
 	}
 
 	/** Frames per second, the time of frame 0 and the frame count of the scene's frames, once a scene is applied */
@@ -178,7 +188,7 @@ export class LivePreviewCx {
 	private ensureJob(force: boolean): void {
 		const timeline = this.timeline;
 		const frames = this.$frames.get();
-		if (!this.canRender() || timeline == null || frames == null || this.isRunning || this.isStarting || this.isWorking) return;
+		if (!this.canRender() || timeline == null || frames == null || this.isRunning || this.isStarting || this.isWorking || this.isHeld) return;
 		if (!force && Date.now() - this.lastStartAt < RESTART_MS) return;
 		if (frames.rendered.size >= timeline.total && frames.folder !== '') return;
 		void this.start();

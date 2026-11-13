@@ -35,6 +35,8 @@ export interface TSceneDescription {
 	wallKind?: TSceneWallKind;
 	/** What the Key Light layer changes on the theme's sun besides its color (`themeOverrides.lightColor`). Optional and additive. */
 	keyLight?: TSceneKeyLight;
+	/** What the Image changes on the theme's: Exposure and Bloom. Optional and additive. */
+	image?: TSceneImage;
 	/** Lights added in Film, created as app-owned suns. Optional and additive; absent has none. */
 	lights?: TSceneLight[];
 	marbles: TSceneMarble[];
@@ -255,12 +257,16 @@ export interface TSceneKeyLight {
 	height?: number;
 	/** Sun angle as a share of `MAX_SUN_ANGLE` in themes.py */
 	softness?: number;
-	/** Stops on top of the base theme's exposure */
-	exposure?: number;
-	/** Glare over the render, 0 none */
-	bloom?: number;
 	/** Share of the light in a pool that travels with the camera, 0 none */
 	pool?: number;
+}
+
+/** The whole frame after the render */
+export interface TSceneImage {
+	/** Stops on top of the base theme's exposure, Color Management's Exposure in Blender */
+	exposure?: number;
+	/** The compositor's Bloom glare over the render, 0 none */
+	bloom?: number;
 }
 
 export interface TSceneLight {

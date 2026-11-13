@@ -1,6 +1,6 @@
-import { isPackAdded as isAddedOnThisMac } from '@/modules/library';
+import { hasPack as hasPackOnThisMac } from '@/modules/library';
 import { marbleColors, type TPackOrigin, type TProject, type TSkin, type TWallKind, type TWallSkin } from '@/modules/project';
-import { appliedColors, themeMarble, resolveTheme, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, BUNDLED_PACKS } from '@/modules/scene';
+import { appliedColors, themeMarble, resolveTheme, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, isBundledPack, NOT_ON_THIS_MAC } from '@/modules/scene';
 
 // What a selection's picker offers, as tiles: the theme's choice first, then the skins of the added Packs under a quiet
 // heading per Pack, Starter first, like Figma's pickers grouped by library, and which one the selection wears. A mixed
@@ -9,24 +9,22 @@ import { appliedColors, themeMarble, resolveTheme, type TResolvedTheme, type TSk
 /** A heading of a picker or of Insert: the Pack its tiles come from, or where they come from otherwise */
 export interface TTileGroup {
 	key: string;
-	/** "Starter", "Studio Pack", "Neon Pack · Not Added", "Made by Agent" */
+	/** "Starter", "Studio Pack", "Autumn Pack · Not on This Mac", "Made by Agent" */
 	title: string;
-	/** Starter, then added Packs by name, then Packs this Mac doesn't have, then the rest */
+	/** Starter, then the Packs on this Mac, then Packs it doesn't have, then the rest */
 	rank: number;
-	/** A Pack this Mac doesn't have, which the heading offers to add */
+	/** An imported Pack this Mac doesn't have, which the heading offers to import */
 	missing?: TPackOrigin;
-	/** That Pack ships with the app, so one click adds it */
-	isBundled?: boolean;
 }
 
-export type TIsPackAdded = (packId: string) => boolean;
+export type THasPack = (packId: string) => boolean;
 
 /** The heading of what comes from `pack`, or of what has no Pack, by its origin line */
-export function packGroup(pack: TPackOrigin | null | undefined, origin: string, isPackAdded: TIsPackAdded = isAddedOnThisMac): TTileGroup {
+export function packGroup(pack: TPackOrigin | null | undefined, origin: string, hasPack: THasPack = hasPackOnThisMac): TTileGroup {
 	if (pack == null) return { key: `origin:${origin}`, title: origin, rank: 3 };
 	if (pack.packId === STARTER_PACK_ID) return { key: `pack:${STARTER_PACK_ID}`, title: packOrigin(STARTER_PACK.name), rank: 0 };
-	if (isPackAdded(pack.packId)) return { key: `pack:${pack.packId}`, title: packOrigin(pack.packName), rank: 1 };
-	return { key: `pack:${pack.packId}`, title: `${packOrigin(pack.packName)} · Not Added`, rank: 2, missing: pack, isBundled: BUNDLED_PACKS.some((item) => item.id === pack.packId) };
+	if (isBundledPack(pack.packId) || hasPack(pack.packId)) return { key: `pack:${pack.packId}`, title: packOrigin(pack.packName), rank: 1 };
+	return { key: `pack:${pack.packId}`, title: `${packOrigin(pack.packName)} · ${NOT_ON_THIS_MAC}`, rank: 2, missing: pack };
 }
 
 /** Items in their groups' order, each group once in the order it ranks, items as they came within it */
@@ -63,7 +61,7 @@ export interface TLookTile {
  * the theme (`builtInSkinCommands`), so it has no second tile. The first tile gives the selection back to its theme,
  * properties too.
  */
-export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TSkinElement, worn: readonly (TSkin | undefined)[], first: TSkinned | undefined, usedSkins: ReadonlySet<string> = new Set(), isPackAdded: TIsPackAdded = isAddedOnThisMac): TLookTile[] {
+export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TSkinElement, worn: readonly (TSkin | undefined)[], first: TSkinned | undefined, usedSkins: ReadonlySet<string> = new Set(), hasPack: THasPack = hasPackOnThisMac): TLookTile[] {
 	const theme = resolveTheme(film);
 	const part = theme.parts[element].skin;
 	const owns = worn.map((skin) => skin?.assetId ?? null);
@@ -72,8 +70,8 @@ export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TS
 	return [
 		{ id: THEME_DEFAULT_TILE, label: themeTileLabel(shown?.label), ...(shown != null ? { skinLabel: shown.label } : {}), detail: '', group: null, previewUrl: shown?.previewUrl ?? null, isCurrent: hasPieces && owns.every((own) => own == null || own === part) },
 		...grouped(
-			catalogSkins(element, usedSkins).filter((skin) => skin.id !== part && (skin.pack == null || skin.pack.packId === STARTER_PACK_ID || isPackAdded(skin.pack.packId) || usedSkins.has(skin.id))),
-			(skin) => packGroup(skin.pack, skin.origin, isPackAdded)
+			catalogSkins(element, usedSkins).filter((skin) => skin.id !== part && (skin.pack == null || isBundledPack(skin.pack.packId) || hasPack(skin.pack.packId) || usedSkins.has(skin.id))),
+			(skin) => packGroup(skin.pack, skin.origin, hasPack)
 		).flatMap(({ group, items }) => items.map((skin) => ({ id: skin.id, label: skin.label, detail: '', group, previewUrl: skin.previewUrl, isCurrent: hasPieces && owns.every((own) => own === skin.id) })))
 	];
 }

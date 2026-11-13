@@ -23,7 +23,9 @@ describe('resolveTheme function', () => {
 		const worn = apply(project, packThemeCommands(project, GOLDEN, ORIGIN));
 		expect(resolveTheme(worn.film)).toMatchObject({ id: 'theme-golden', name: 'Golden', base: 'neon', glowColor: '#00ff88' });
 		expect(themeOrigin(resolveTheme(worn.film), () => true)).toBe('Christmas Pack');
-		expect(themeOrigin(resolveTheme(worn.film), () => false)).toBe('Christmas Pack · Not Added');
+		// The Packs the app comes with are on every Mac; an imported one may not be
+		expect(themeOrigin(resolveTheme(worn.film), () => false)).toBe('Christmas Pack');
+		expect(themeOrigin({ base: 'neon', pack: { packId: 'autumn', packName: 'Autumn', version: '1.0', themeId: 'x', themeName: 'X' } }, () => false)).toBe('Autumn Pack · Not on This Mac');
 		expect(themeOrigin(resolveTheme(project.film), () => true)).toBe('Neon Pack');
 		expect(themeOrigin(resolveTheme(withTheme('pegboard').film), () => false)).toBe('Starter');
 	});
@@ -153,10 +155,11 @@ describe('Theme parts', () => {
 	it("should keep the project's Wall and Lights in that theme, the Wall's None as plain Pegboard in its color, and leave the label color out", () => {
 		const project = withTheme('studio');
 		const light = { id: 'light-1', name: 'Fill', color: '#ffffff', strength: 2, side: 0.5, height: 0.3 };
-		const look = apply(project, [{ type: 'updateFilm', film: { wall: { kind: 'none', labelColor: '#2f6f8f', backgroundColor: '#112233' }, lights: { key: { color: '#ff8800', exposure: 0.25 }, added: [light] } } }]);
+		const look = apply(project, [{ type: 'updateFilm', film: { wall: { kind: 'none', labelColor: '#2f6f8f', backgroundColor: '#112233' }, lights: { key: { color: '#ff8800' }, added: [light] }, image: { exposure: 0.25 } } }]);
 		const theme = currentLookTheme(look, 'Mine');
 		expect(theme.wall).toEqual({ color: '#2f6f8f', backgroundColor: '#112233', kind: 'pegboard' });
-		expect(theme.lights).toEqual({ key: { color: '#ff8800', exposure: 0.25 }, added: [light] });
+		expect(theme.lights).toEqual({ key: { color: '#ff8800' }, added: [light] });
+		expect(theme.image).toEqual({ exposure: 0.25 });
 		// Worn again it looks the same
 		const before = { colors: sceneThemeOverrides(look.film), layers: sceneLayers(look.film) };
 		const worn = apply(project, packThemeCommands(project, theme, ORIGIN));

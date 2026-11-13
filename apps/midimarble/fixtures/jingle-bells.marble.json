@@ -3699,12 +3699,14 @@
 				"side": -0.26,
 				"height": 0.35,
 				"softness": 0.55,
-				"exposure": 1.25,
-				"bloom": 0.2,
 				"pool": 1,
 				"color": "#fff8f0"
 			},
 			"added": []
+		},
+		"image": {
+			"exposure": 1.25,
+			"bloom": 0.2
 		},
 		"skins": [],
 		"decor": [

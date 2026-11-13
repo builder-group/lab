@@ -9,7 +9,7 @@ import { wallSkinLabel } from './skin-tiles';
 
 /** What Track draws as the wall, and what the Skin None shows in Film */
 const PLAIN_PEGBOARD = 'Plain Pegboard';
-import { noneWallColor, resolveTheme, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, resetKeyLightCommands, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
+import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, resetKeyLightCommands, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
 
 // Inspectors of the Wall and Lights layers of Film. Values the theme sets read "From Studio"; a value the project sets
 // keeps its reset, like a piece's skin.
@@ -133,6 +133,37 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 				<LightStrength idPrefix="key-light" strength={key.strength} onChange={(patch) => cx.execute(keyLightCommands(requireProject(cx), patch))} />
 			</Panel>
 		</>
+	);
+};
+
+/**
+ * The Scene's Image in Film: the whole frame after the render, like Blender's Color Management Exposure and its
+ * compositor's Bloom glare, Photoshop's Image › Adjustments › Exposure. Both follow the theme until set here.
+ */
+export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
+	const { cx, project } = props;
+	const image = imageLayer(project.film);
+	const themeName = resolveTheme(project.film).name;
+	const isOwn = Object.keys(image.own).length > 0;
+	const signed = (value: number): string => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}`;
+	return (
+		<Panel
+			id="scene.image"
+			title="Image"
+			accessory={
+				<>
+					<HelpTip text="Exposure brightens or darkens the whole frame, in stops on top of the theme's. Bloom lets what glows spill soft light around it. Both show in the Blender preview." />
+					{isOwn ? (
+						<button className="mm-icon-button" onClick={() => cx.execute(imageCommands(requireProject(cx), { exposure: null, bloom: null }))} title={`Use ${themeName}'s Exposure and Bloom again`} aria-label="Use the theme's Exposure and Bloom" type="button">
+							<RotateCcw size={12} strokeWidth={1.9} />
+						</button>
+					) : null}
+				</>
+			}
+		>
+			<SliderField id="image-exposure" label="Exposure" value={image.exposure} min={-3} max={3} step={0.05} format={signed} unit="" onCommit={(value) => cx.execute(imageCommands(requireProject(cx), { exposure: value }))} />
+			<SliderField id="image-bloom" label="Bloom" value={image.bloom * 100} min={0} max={100} step={1} format={(value) => String(Math.round(value))} unit="%" onCommit={(value) => cx.execute(imageCommands(requireProject(cx), { bloom: Math.round(value) / 100 }))} />
+		</Panel>
 	);
 };
 

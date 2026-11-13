@@ -8,7 +8,7 @@ export * from './FilmInsert';
 export * from './FilmInspector';
 export * from './FilmLibraryCx';
 export * from './FilmView';
-export * from './PacksSheet';
+export * from './ThemesSheet';
 export * from './SceneLayerInspector';
 export * from './SkinProperties';
 export * from './ThemePanel';

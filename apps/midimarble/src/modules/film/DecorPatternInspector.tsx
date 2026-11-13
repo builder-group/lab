@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, SliderField, SubPanel } from '@/components';
 import { isDecorPatternGroup, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject } from '@/modules/project';
-import { addedPacks } from '@/modules/library';
+import { packsOnThisMac } from '@/modules/library';
 import { decorItem } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import { GroupIcon } from '@/modules/canvas';
@@ -82,7 +82,7 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; project: TProject; group: T
 /** The items a Pattern repeats in turn, as toggles; one always stays */
 const PatternItems: React.FC<{ cx: StudioCx; pattern: TDecorPattern; onChange: (sources: string[]) => void }> = (props) => {
 	const { cx, pattern, onChange } = props;
-	useFeatureState(addedPacks);
+	useFeatureState(packsOnThisMac);
 	useFeatureState(cx.library.$projectItems);
 	const offered = scatterItems(cx);
 	// What it holds stays listed even when its Pack is gone

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packAddedNotice } from './concept-words';
+import { packImportedNotice } from './concept-words';
 import { DECOR_ITEMS, listedDecorItems } from './decor-catalog';
 
 describe('Decor catalog', () => {
@@ -16,9 +16,9 @@ describe('Decor catalog', () => {
 	});
 });
 
-describe('packAddedNotice function', () => {
+describe('packImportedNotice function', () => {
 	it('should say what came and that nothing changed', () => {
-		expect(packAddedNotice('Christmas', { themes: 1, skins: 4, decor: 8 })).toBe('Christmas Pack added: 1 theme, 4 skins, 8 decor items. Nothing in your project changed.');
-		expect(packAddedNotice('Starter Pack', { themes: 0, skins: 0, decor: 1 })).toBe('Starter Pack added: 1 decor item. Nothing in your project changed.');
+		expect(packImportedNotice('Autumn', { themes: 1, skins: 4, decor: 8 })).toBe('Autumn Pack imported: 1 theme, 4 skins, 8 decor items. Nothing in your project changed.');
+		expect(packImportedNotice('Autumn Pack', { themes: 0, skins: 0, decor: 1 })).toBe('Autumn Pack imported: 1 decor item. Nothing in your project changed.');
 	});
 });

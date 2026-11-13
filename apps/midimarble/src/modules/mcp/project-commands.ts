@@ -1,7 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit, trimSongCommands } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
-import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bundledPackOf, deleteDecorCommands, newDecor, setDecorList, STARTER_PACK_ID, type TBlenderObject, type TDecorSource, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
+import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, deleteDecorCommands, newDecor, setDecorList, type TBlenderObject, type TDecorSource, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
 import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
@@ -157,8 +157,8 @@ export function commandProblem(command: { type: string }): string | null {
 }
 
 /**
- * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall, lights and
- * theme, down to one part of a theme and one field of that part, and an update only those of a skin, a piece's `params`
+ * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall, lights, image
+ * and theme, down to one part of a theme and one field of that part, and an update only those of a skin, a piece's `params`
  * and `place`, a marble's `start` and `build`, a song's `tempo` and a Decor item's `position`, `text` and `snowfall`, so
  * nothing has to be read back first or guessed. `null` clears a field. A command without the object it changes is left
  * for `commandProblem` to name.
@@ -178,6 +178,7 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 		if (Array.isArray(patch['decor'])) merged['decor'] = patch['decor'].map((item: unknown) => (isObject(item) && item['name'] == null ? { ...item, name: film.decor.find((was) => was.id === item['id'])?.name ?? decorLabel(item) } : item));
 		if (isObject(patch['camera'])) merged['camera'] = withoutNulls({ ...film.camera, ...patch['camera'] });
 		if (isObject(patch['wall'])) merged['wall'] = withoutNulls({ ...film.wall, ...patch['wall'] });
+		if (isObject(patch['image'])) merged['image'] = withoutNulls({ ...film.image, ...patch['image'] });
 		if (isObject(patch['lights'])) {
 			const key = patch['lights']['key'];
 			merged['lights'] = withoutNulls({ ...film.lights, ...patch['lights'], ...(isObject(key) ? { key: { ...film.lights.key, ...key } } : {}) });
@@ -291,51 +292,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function builtInSkins(): Record<TSkinElement, { id: string; label: string; from: string }[]> {
 	return Object.fromEntries(SKIN_ELEMENTS.map((element) => [element, namedSkins(element).map((skin) => ({ id: skin.id, label: skin.label, from: skin.origin }))])) as Record<TSkinElement, { id: string; label: string; from: string }[]>;
-}
-
-/**
- * The bundled Packs the commands wear a theme or skin of, or place Decor from, while this Mac doesn't have them, each
- * once, with the first item that needs it, such as `{ origin: Neon, label: 'the Neon theme' }`. Using one adds its Pack,
- * as Blender appends an asset dragged in from a library.
- */
-export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (packId: string) => boolean): { origin: TPackOrigin; label: string }[] {
-	const sources: { source: string; label: string }[] = [];
-	const theme = (base: unknown): void => {
-		if (typeof base === 'string' && isBuiltInTheme(base)) sources.push({ source: `theme:${base}`, label: `the ${BUILT_IN_THEMES.find((item) => item.id === base)?.label ?? base} theme` });
-	};
-	const skin = (id: unknown): void => {
-		const found = typeof id === 'string' ? catalogSkin(id) : null;
-		if (found != null) sources.push({ source: found.id, label: `the ${found.label} skin` });
-	};
-	const decor = (source: unknown): void => {
-		const found = typeof source === 'string' ? decorItem(source) : null;
-		if (found != null) sources.push({ source: found.id, label: `the ${found.label}` });
-	};
-	for (const command of commands as readonly Record<string, unknown>[]) {
-		if (command['type'] === 'applyTheme') theme(command['theme']);
-		if (command['type'] === 'applySkin') skin(command['assetId']);
-		const film = command['type'] === 'updateFilm' ? command['film'] : null;
-		const filmTheme = isObject(film) ? film['theme'] : null;
-		if (isObject(filmTheme)) {
-			theme(filmTheme['base']);
-			const parts = filmTheme['parts'];
-			if (isObject(parts)) for (const part of Object.values(parts)) if (isObject(part)) skin(part['skin']);
-		}
-		const patch = command['type'] === 'updatePiece' || command['type'] === 'updateMarble' ? command['patch'] : null;
-		if (isObject(patch) && isObject(patch['skin'])) skin(patch['skin']['assetId']);
-		if (command['type'] === 'placeDecor') decor(command['source']);
-		const decorFields = command['type'] === 'addDecor' ? command['decor'] : command['type'] === 'updateDecor' ? command['patch'] : null;
-		if (isObject(decorFields)) decor(decorFields['source']);
-		if (command['type'] === 'decorPattern' && Array.isArray(command['sources'])) for (const source of command['sources']) decor(source);
-		const decorList = isObject(film) ? film['decor'] : null;
-		if (Array.isArray(decorList)) for (const item of decorList) if (isObject(item)) decor(item['source']);
-	}
-	const packs = new Map<string, { origin: TPackOrigin; label: string }>();
-	for (const { source, label } of sources) {
-		const origin = bundledPackOf(source);
-		if (origin != null && origin.packId !== STARTER_PACK_ID && !isPackAdded(origin.packId) && !packs.has(origin.packId)) packs.set(origin.packId, { origin, label });
-	}
-	return [...packs.values()];
 }
 
 /** Why a skin can't dress an element, or null: an unknown built-in id, another element's, or something not in the library */

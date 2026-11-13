@@ -81,8 +81,8 @@ def grid_color(wall):
     return tuple(min(1.0, channel * 2.4 + 0.004) for channel in wall[:3])
 
 
-# The Wall layer's Skin and the Key Light layer's pose on top of the theme: `wallKind` and `keyLight` of the scene
-# description, set for one apply by `set_scene_look`. Grid is the Neon wall's lit grid.
+# The Wall layer's Skin, the Key Light layer's pose and the Scene's Image on top of the theme: `wallKind`, `keyLight` and
+# `image` of the scene description, set for one apply by `set_scene_look`. Grid is the Neon wall's lit grid.
 WALL_KINDS = {'plain': 'plain', 'plaster': 'plaster', 'pegboard': 'pegboard', 'grid': 'neon'}
 # The Key Light's Softness runs from a point sun to this angle in degrees; `softnessOf` in scene-layers.ts reads a theme's
 MAX_SUN_ANGLE = 60.0
@@ -95,16 +95,18 @@ POOL_SUN_SHARE = 0.7
 POOL_WORLD_SHARE = 0.55
 
 
-def set_scene_look(wall_kind, key_light):
-    """The valid `wallKind` and `keyLight` fields of a scene description for the apply that follows"""
+def set_scene_look(wall_kind, key_light, image=None):
+    """The valid `wallKind`, `keyLight` and `image` (Exposure and Bloom) fields of a scene description for the apply
+    that follows"""
     global _scene_look
     look = {}
     if wall_kind in WALL_KINDS:
         look['wallKind'] = wall_kind
-    for field in ('strength', 'side', 'height', 'softness', 'exposure', 'bloom', 'pool'):
-        value = key_light.get(field) if isinstance(key_light, dict) else None
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
-            look[field] = float(value)
+    for source, fields in ((key_light, ('strength', 'side', 'height', 'softness', 'pool')), (image, ('exposure', 'bloom'))):
+        for field in fields:
+            value = source.get(field) if isinstance(source, dict) else None
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                look[field] = float(value)
     _scene_look = look
 
 

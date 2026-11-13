@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { RotateCcw } from 'lucide-react';
 import React from 'react';
 import type { TMenuEntry } from '@/components';
-import { addedPacks } from '@/modules/library';
+import { packsOnThisMac } from '@/modules/library';
 import { type TLibraryItem, isThemeColorByNote, noneWallColor, ownSkin, resolveElementLook, resolveTheme, skinOf, targetOf, themeOriginLabel, PLAIN_PIECE_COLOR, pieceMarbleColor, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
 import type { TGroup, TProject, TSkin, TSkinTarget, TWallSkin } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
@@ -41,7 +41,7 @@ const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ theme
 export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TSkinElement; pieceType: string; pieces: TSkinned[]; selected?: TSkinned[]; group?: TGroup }> = (props) => {
 	const { cx, project, element, pieceType, pieces, selected = pieces, group } = props;
 	const projectItems = useFeatureState(cx.library.$projectItems);
-	const packs = useFeatureState(addedPacks);
+	const packs = useFeatureState(packsOnThisMac);
 	const typeLabel = pieceType === 'marble' ? elementLabel('marble') : (getPieceDefinition(pieceType)?.label ?? pieceType);
 	const plural = elementPlural(element);
 	const ids = pieces.map((piece) => piece.id);
@@ -104,7 +104,7 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			current={currentOf(tiles, fallback, { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
 			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
 			tiles={tiles}
-			onAddPack={(group) => (group.missing != null ? void cx.library.addPackOf(group.missing) : undefined)}
+			onImportPack={() => void cx.library.importPack()}
 			accessory={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
 		/>
 	);
@@ -112,7 +112,7 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 
 /** A skin from a Pack, made by an agent or imported, with where it comes from and its star */
 function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, worn: readonly (TSkin | undefined)[], title: string, onApply: (toAll: boolean) => void, menu: () => TMenuEntry[]): TPickerTile {
-	const pack = addedPacks.get().find((candidate) => candidate.id === item.packId);
+	const pack = packsOnThisMac.get().find((candidate) => candidate.id === item.packId);
 	// Removing an item the film still shows would leave its pieces without a skin
 	const isInUse = project.film.skins.some((entry) => entry.skin.assetId === item.id);
 	return {

@@ -70,38 +70,21 @@ pub fn library_add_asset(
     return Ok(store::item(&target, &item_id, LibraryScope::Project));
 }
 
-/// The added Packs, kept in the app's support folder; a fresh Mac adds the default bundled ones first
+/// The imported Packs, kept in the app's support folder. The ones the app comes with are the app's own (pack-data.ts).
 #[tauri::command(async)]
 #[specta::specta]
 pub fn library_list_packs(app: AppHandle) -> Result<Vec<PackDto>, String> {
-    let root = packs_root(&app)?;
-    pack::add_default_packs(&bundled_root(&app)?, &root)?;
-    return Ok(pack::list_packs(&root));
+    return Ok(pack::list_packs(&packs_root(&app)?));
 }
 
-/// The Packs that ship in the app bundle, for the Add Pack sheet
-///
-/// Off the main thread, and always from the app's own resources: a read under a protected folder such as Documents
-/// waits for a macOS permission prompt, which would freeze the window behind it.
-#[tauri::command(async)]
-#[specta::specta]
-pub fn library_list_bundled_packs(app: AppHandle) -> Result<Vec<PackDto>, String> {
-    return Ok(pack::list_bundled(&bundled_root(&app)?));
-}
-
-/// The Packs in the app bundle, read from its own resources only
-fn bundled_root(app: &AppHandle) -> Result<PathBuf, String> {
-    return app.path().resource_dir().map(|dir| dir.join("packs")).map_err(|error| error.to_string());
-}
-
-/// Adds a bundled Pack or a Pack from a file: it stays on this Mac for every project. Nothing changes in the open project.
+/// Import Pack…: a Pack from a file stays on this Mac for every project. Nothing changes in the open project.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn library_import_pack(app: AppHandle, path: String) -> Result<PackDto, String> {
     return pack::import_pack(&PathBuf::from(path), &packs_root(&app)?);
 }
 
-/// Export This Look…: writes the Pack folder and returns its path
+/// Export This Look…: writes the Pack folder, with `agents_md` as its look notes for agents, and returns its path
 #[tauri::command(async)]
 #[specta::specta]
 pub fn library_export_pack(
@@ -110,9 +93,10 @@ pub fn library_export_pack(
     manifest_json: String,
     themes: Vec<PackThemeDto>,
     asset_ids: Vec<String>,
+    agents_md: Option<String>,
 ) -> Result<String, String> {
     let package = package(&package_path)?;
-    let target = pack::export_pack(&package, Path::new(&destination_path), &manifest_json, &themes, &asset_ids)?;
+    let target = pack::export_pack(&package, Path::new(&destination_path), &manifest_json, &themes, &asset_ids, agents_md.as_deref())?;
     return Ok(target.display().to_string());
 }
 

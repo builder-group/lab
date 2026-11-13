@@ -4,6 +4,7 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { blender, type TPreviewFrameResult } from '@/modules/blender';
 import { buildSceneDescription, rangeFileName, renderFps, type TFilmRange } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
+import type { TProject } from '@/modules/project';
 import type { TCameraAngles } from '@/modules/camera';
 import type { TBlenderObject, TDecorSource } from '@/modules/scene';
 import { clipPlan, renderContactSheet } from './clip-sheet';
@@ -19,6 +20,8 @@ const CLIP_WAIT_MS = 120_000;
 const CLIP_FOLDER = 'agent/clips';
 /** How often an unchanged scene asks Blender what the user added there */
 const INSPECT_EVERY_MS = 2000;
+/** Width of a theme's still in the Themes browser: its large preview on a Retina screen */
+const THEME_STILL_WIDTH = 432;
 
 /**
  * Keeps the package's Blender scene in step with Track and renders the current playhead.
@@ -43,6 +46,8 @@ export class FilmCx {
 	readonly $blenderObjects = createState<TBlenderObject[]>([]);
 	/** Background Blender frames for playback, renewed after every scene sync */
 	readonly live: LivePreviewCx;
+	/** The Themes browser's Blender stills of this film at a time, by theme key, for the project they were rendered from */
+	readonly $themeStills = createState<TThemeStills | null>(null);
 
 	private syncedKey: string | null = null;
 	private idPixels: TIdPixels | null = null;
@@ -57,6 +62,8 @@ export class FilmCx {
 	private inspectedAt = 0;
 	/** The render generation when a camera drag ended; the first still rendered after it ends the drag's app look */
 	private orbitEndedAt: number | null = null;
+	/** Counts the Themes browser's requests, so a closed or newer one stops an older one between stills */
+	private themeStillsTurn = 0;
 
 	constructor(private readonly studio: StudioCx) {
 		this.live = new LivePreviewCx({ getPlayhead: () => studio.$playhead.get(), isPlaying: () => studio.$playing.get() });
@@ -234,6 +241,47 @@ export class FilmCx {
 		});
 	}
 
+	/**
+	 * Blender stills of this film at `time` in other themes, for the Themes browser, like Final Cut's skimming of an effect
+	 * on your own clip: one at a time in the render queue, small and with the preview's lighting, each kept by theme until
+	 * the film or the time changes. The worker shows each theme's scene only while it renders its still, then the film's
+	 * own again; the background job doesn't start meanwhile.
+	 */
+	async renderThemeStills(project: TProject, variants: readonly { key: string; project: TProject }[], time: number): Promise<void> {
+		const turn = ++this.themeStillsTurn;
+		const kept = this.$themeStills.get();
+		if (kept == null || kept.project !== project || kept.time !== time) this.$themeStills.set({ project, time, urls: {} });
+		if (!(await this.detect())) return;
+		await this.enqueue(async () => {
+			const result = this.studio.simulation.$result.get();
+			const packagePath = this.studio.$path.get();
+			if (turn !== this.themeStillsTurn || result == null || packagePath == null || this.studio.project !== project || !(await this.sync())) return;
+			this.live.hold(true);
+			try {
+				for (const variant of variants) {
+					const stills = this.$themeStills.get();
+					if (turn !== this.themeStillsTurn || stills?.project !== project) break;
+					if (stills.urls[variant.key] != null) continue;
+					const [isAppliedOk] = await blender.applyScene(packagePath, buildSceneDescription(variant.project, result, { fps: renderFps(variant.project) }));
+					// The worker shows another scene now; the next sync puts the film's own back
+					this.syncedKey = null;
+					if (!isAppliedOk) break;
+					const [isFrameOk, , frame] = await blender.previewFrame(packagePath, { time, width: THEME_STILL_WIDTH });
+					const current = this.$themeStills.get();
+					if (isFrameOk && current?.project === project) this.$themeStills.set({ ...current, urls: { ...current.urls, [variant.key]: convertFileSrc(frame.path) } });
+				}
+			} finally {
+				if (this.syncedKey == null) await this.sync();
+				this.live.hold(false);
+			}
+		});
+	}
+
+	/** The Themes browser closed: the stills not rendered yet aren't */
+	stopThemeStills(): void {
+		this.themeStillsTurn++;
+	}
+
 	/** Reads link states of app-owned objects from Blender */
 	async refreshLinks(): Promise<void> {
 		const packagePath = this.startedFor;
@@ -409,6 +457,13 @@ export interface TFilmClip {
 	fps: number;
 	/** The fps asked was lowered so the frames fit one sheet */
 	isLowered: boolean;
+}
+
+export interface TThemeStills {
+	project: TProject;
+	time: number;
+	/** Asset URLs by theme key */
+	urls: Record<string, string>;
 }
 
 export interface TOpeningFrameStill {

@@ -1,5 +1,5 @@
 import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
-import { bodyLook, ownSkin, resolveTheme, keyLightLayer, wallLayer, wornSkinId, type TSkinned } from '@/modules/scene';
+import { bodyLook, ownSkin, resolveTheme, imageLayer, keyLightLayer, wallLayer, wornSkinId, type TSkinned } from '@/modules/scene';
 import type { TPiece, TProject, TSong } from '@/modules/project';
 import { DEFAULT_GRAVITY, isPatternGroup, isTrimmed, notesOutsideSong, shownSongs, songPlayedPart, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
@@ -109,11 +109,12 @@ export function decorItemsState(film: TProject['film']): Record<string, unknown>
 }
 
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
-export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; packs?: { added: string[]; available: string[] }; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }, range: TStateRange = {}): Record<string, unknown> {
+export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; themes?: { id: string; name: string; description: string | null; pack: string }[]; packs?: string[]; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }, range: TStateRange = {}): Record<string, unknown> {
 	const film = project.film;
 	const theme = resolveTheme(film);
 	const wall = wallLayer(film);
 	const light = keyLightLayer(film);
+	const image = imageLayer(film);
 	const resolved = new Map(result?.pieces.map((piece) => [piece.pieceId, piece]) ?? []);
 	const pieces = project.track.pieces;
 	const countBy = (values: string[]): Record<string, number> => {
@@ -206,12 +207,15 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		camera: film.camera,
 		// What the film uses, and in `own` what this project changed on top of its theme
 		wall: { color: wall.color, backgroundColor: wall.backgroundColor, kind: wall.kind, own: wall.own },
-		lights: { key: { color: light.color, strength: light.strength, side: light.side, height: light.height, softness: light.softness, exposure: light.exposure, bloom: light.bloom }, own: film.lights ?? {} },
+		lights: { key: { color: light.color, strength: light.strength, side: light.side, height: light.height, softness: light.softness }, own: film.lights ?? {} },
+		// The whole frame after the render, and in `own` what this project set on top of its theme
+		image: { exposure: image.exposure, bloom: image.bloom, own: image.own },
 		// What bodies and Groups wear over the theme: a body's own entry over its Group's over the theme's part
 		skins: film.skins,
 		theme: { id: theme.id, name: theme.name, base: theme.base, ...(theme.glowColor != null ? { glowColor: theme.glowColor } : {}), ...(theme.pack != null ? { pack: theme.pack.packName } : {}), parts: Object.fromEntries(Object.entries(theme.parts).map(([element, part]) => [element, part.skin])) },
-		...(view.packThemes != null && view.packThemes.length > 0 ? { packThemes: view.packThemes } : {}),
-		// The Packs on this Mac, whose themes and skins wear as they are, and the ones that come with the app, which wearing one of theirs adds
+		// Every theme of every Pack on this Mac, which applyTheme wears by id; list_commands.themes adds each Pack's look notes
+		...(view.themes != null ? { themes: view.themes } : {}),
+		// The Packs on this Mac: the ones the app comes with, always, and the imported ones
 		...(view.packs != null ? { packs: view.packs } : {}),
 		decor: {
 			count: film.decor.length,

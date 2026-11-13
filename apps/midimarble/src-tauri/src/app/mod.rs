@@ -51,7 +51,6 @@ fn specta_builder() -> SpectaBuilder<tauri::Wry> {
             library::commands::library_remove,
             library::commands::library_add_asset,
             library::commands::library_list_packs,
-            library::commands::library_list_bundled_packs,
             library::commands::library_import_pack,
             library::commands::library_export_pack,
             library::commands::library_remove_pack,

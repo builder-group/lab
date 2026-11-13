@@ -2,25 +2,21 @@ import { createState } from 'feature-state';
 import type { StudioCx } from '@/modules/studio';
 import { host } from '@/environment';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { addedPacks, library } from '@/modules/library';
-import { packOriginOf, STARTER_PACK_ID, withStarterPack, type TLibraryItem, type TPack, packAddedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, resolveTheme } from '@/modules/scene';
-import { type TPackOrigin, type TPackTheme } from '@/modules/project';
+import { packsOnThisMac, library } from '@/modules/library';
+import { packOriginOf, isBundledPack, withBuiltInPacks, type TLibraryItem, type TPack, packImportedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, lookNotes } from '@/modules/scene';
+import { type TPackTheme } from '@/modules/project';
 import { skinCommands, type TSkinScope } from './film-commands';
 import { packGroup, type TTileGroup } from './skin-tiles';
 
 /**
- * The library behind Film's Library tab and the inspector's skin pickers. An item lives in the project's library or in an
- * added Pack; the UI shows one list. Applying a Pack's item copies it into the project first so the package stays
+ * The library behind Film's Insert, the inspector's skin pickers and the Themes browser. An item lives in the project's
+ * library or in a Pack; the UI shows one list. Applying a Pack's item copies it into the project first so the package stays
  * portable.
  */
 export class FilmLibraryCx {
 	readonly $projectItems = createState<TLibraryItem[]>([]);
-	/** The Packs that ship inside the app */
-	readonly $bundledPacks = createState<TPack[]>([]);
-	/** The Packs… sheet is open */
-	readonly $isPacksOpen = createState(false);
-	/** The Pack whose card the sheet shows; a Pack that is on no list here has only its origin to show */
-	readonly $packCard = createState<TPackOrigin | null>(null);
+	/** The Themes browser is open */
+	readonly $isThemesOpen = createState(false);
 	/** Export This Look…'s sheet while it is open */
 	readonly $exportPack = createState<TPackExportOptions | null>(null);
 	readonly $status = createState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>('idle');
@@ -37,11 +33,8 @@ export class FilmLibraryCx {
 	/** Loads the project's library and the Packs; `force` reloads even when the package did not change */
 	async refresh(force = true): Promise<void> {
 		if (!library.isAvailable()) {
-			// The browser surface still lists the Packs a fresh Mac has, so Insert, the pickers and Packs… read as on one
-			const [, , packs] = await library.listPacks();
-			const [, , bundled] = await library.listBundledPacks();
-			addedPacks.set(withStarterPack(packs ?? []));
-			this.$bundledPacks.set(bundled ?? []);
+			// The browser surface has the Packs the app comes with, so Insert, the pickers and Themes read as on a Mac
+			packsOnThisMac.set(withBuiltInPacks([]));
 			this.$status.set('unavailable');
 			return;
 		}
@@ -51,11 +44,9 @@ export class FilmLibraryCx {
 		const turn = ++this.refreshes;
 		const [isProjectOk, projectErr, projectItems] = packagePath == null ? [true, null, []] as const : await library.list(packagePath);
 		const [isPacksOk, , packs] = await library.listPacks();
-		const [isBundledOk, , bundled] = await library.listBundledPacks();
 		// A listing that a newer one started after, such as the next project's, never lands
 		if (turn !== this.refreshes) return;
-		if (isPacksOk) addedPacks.set(withStarterPack(packs));
-		if (isBundledOk) this.$bundledPacks.set(bundled);
+		if (isPacksOk) packsOnThisMac.set(withBuiltInPacks(packs));
 		if (!isProjectOk) {
 			const message = projectErr.message;
 			if (import.meta.env.DEV) console.warn('[library]', message);
@@ -103,46 +94,21 @@ export class FilmLibraryCx {
 
 	// MARK: - Packs
 
-	/** Clicking an origin line that reads "Not Added": that Pack's card in the sheet */
-	openPackCard(origin: TPackOrigin): void {
-		this.$packCard.set(origin);
-		this.$isPacksOpen.set(true);
-	}
-
 	/**
-	 * Add for a Pack in the sheet, or Import from File… without a path. It stays on this Mac for every project: its items
-	 * show in Insert and the tiles and its themes in the picker, and the look stays as it is. Ok(null) when canceled.
+	 * Import Pack…, or with `path` the Pack there: it stays on this Mac for every project, its themes in Themes and its skins
+	 * and Decor in the pickers and Insert, and the look stays as it is. Ok(null) when canceled.
 	 */
-	async addPack(path?: string): Promise<TResult<TPack | null, Error>> {
+	async importPack(path?: string): Promise<TResult<TPack | null, Error>> {
 		const chosen = path ?? (await host.choosePackToImport());
 		if (chosen == null) return Ok(null);
 		const [isAddedOk, addedErr, pack] = await library.importPack(chosen);
 		if (!isAddedOk) {
-			this.studio.notify(`That Pack couldn't be added: ${addedErr.message}`, 'error');
+			this.studio.notify(`That Pack couldn't be imported: ${addedErr.message}`, 'error');
 			return Err(addedErr);
 		}
 		await this.refresh();
-		this.studio.notify(packAddedNotice(pack.name, packCounts(pack)));
+		this.studio.notify(packImportedNotice(pack.name, packCounts(pack)));
 		return Ok(pack);
-	}
-
-	/**
-	 * Add beside "Studio Pack · Not Added": a Pack that ships with the app is added at once; any other has only its card,
-	 * which says where it comes from
-	 */
-	async addPackOf(origin: TPackOrigin): Promise<void> {
-		const bundled = await this.bundledPack(origin.packId);
-		if (bundled == null) {
-			this.openPackCard(origin);
-			return;
-		}
-		await this.addPack(bundled.path);
-	}
-
-	/** The Pack of this ID that ships with the app, listing them first if nothing has yet */
-	async bundledPack(packId: string): Promise<TPack | null> {
-		if (this.$bundledPacks.get().length === 0) await this.refresh();
-		return this.$bundledPacks.get().find((pack) => pack.id === packId) ?? null;
 	}
 
 	/** Export This Look…'s sheet for the current look, with the library skins the project wears already ticked */
@@ -151,7 +117,8 @@ export class FilmLibraryCx {
 		if (project == null) return;
 		const worn = new Set(project.film.skins.flatMap((entry) => entry.skin.assetId ?? []));
 		const assetIds = this.$projectItems.get().flatMap((item) => (worn.has(item.id) ? [item.id] : []));
-		this.$exportPack.set({ name: resolveTheme(project.film).name, includesTheme: true, assetIds });
+		// Named after the project, as the theme it keeps is this film's: a built-in theme's name is its own Pack's
+		this.$exportPack.set({ name: project.title, includesTheme: true, assetIds, agentNotes: lookNotes(project) });
 	}
 
 	/** Export This Look…: writes the Pack; `destination` skips the save panel. Ok(null) when canceled. */
@@ -172,7 +139,7 @@ export class FilmLibraryCx {
 		}
 		const path = destination ?? (await host.choosePackPath(exported.manifest.name));
 		if (path == null) return Ok(null);
-		const [isWrittenOk, writtenErr, written] = await library.exportPack(packagePath, path, JSON.stringify(exported.manifest, null, '\t'), exported.themes, exported.assetIds);
+		const [isWrittenOk, writtenErr, written] = await library.exportPack(packagePath, path, JSON.stringify(exported.manifest, null, '\t'), exported.themes, exported.assetIds, options.agentNotes?.trim() || null);
 		if (!isWrittenOk) {
 			this.studio.notify(`The Pack couldn't be exported: ${writtenErr.message}`, 'error');
 			return Err(writtenErr);
@@ -181,8 +148,9 @@ export class FilmLibraryCx {
 		return Ok(written);
 	}
 
+	/** Remove in an imported Pack's heading; the Packs the app comes with are always there */
 	async removePack(pack: TPack): Promise<void> {
-		if (pack.id === STARTER_PACK_ID) return;
+		if (isBundledPack(pack.id)) return;
 		const [isRemovedOk, removedErr] = await library.removePack(pack.id);
 		if (!isRemovedOk) {
 			this.studio.notify(removedErr.message, 'error');

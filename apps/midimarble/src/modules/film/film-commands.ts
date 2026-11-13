@@ -3,7 +3,7 @@ import { createId, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TProjec
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
-import { BUILT_IN_THEMES, isColumnLook, newDecor, ownSkin, resolveTheme, resetKeyLightCommands, setDecorList, setSkinCommand, targetOf, wallCommands, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
+import { BUILT_IN_THEMES, isColumnLook, newDecor, ownSkin, resolveTheme, resetKeyLightCommands, imageCommands, setDecorList, setSkinCommand, targetOf, wallCommands, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
 
 
 // Project edits made from the Film workspace. Each function returns the commands of one undoable edit.
@@ -83,18 +83,18 @@ function handSkinnedTargets(project: TProject): TSkinTarget[] {
 		.map((entry) => entry.target);
 }
 
-/** How many changes the project makes over its theme: bodies and Groups with a skin of their own, and each Wall and Key Light value set on the layer */
+/** How many changes the project makes over its theme: bodies and Groups with a skin of their own, and each Wall, Key Light and Image value set on the layer */
 export function handChangeCount(project: TProject): number {
-	const { wall, lights } = project.film;
+	const { wall, lights, image } = project.film;
 	// The Wall's label color is Track's, like a piece's, so it isn't a change over the theme
 	const skins = handSkinnedTargets(project).length;
-	return skins + Object.keys(wall).filter((name) => name !== 'labelColor').length + Object.keys(lights.key ?? {}).length;
+	return skins + Object.keys(wall).filter((name) => name !== 'labelColor').length + Object.keys(lights.key ?? {}).length + Object.keys(image ?? {}).length;
 }
 
 /** Clears those changes so the theme shows as it is, as one edit. Added lights and Decor are things added, so they stay. */
 export function resetHandChangesCommands(project: TProject): TProjectCommand[] {
 	const skins = resetToThemeCommands(project, handSkinnedTargets(project));
-	return [...skins, ...wallCommands(project, { kind: null, color: null, backgroundColor: null }), ...resetKeyLightCommands(project)];
+	return [...skins, ...wallCommands(project, { kind: null, color: null, backgroundColor: null }), ...resetKeyLightCommands(project), ...imageCommands(project, { exposure: null, bloom: null })];
 }
 
 function publicUrl(path: string): string {

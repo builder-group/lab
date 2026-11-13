@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { House, PanelBottom, PanelLeft, PanelRight, Sparkles } from 'lucide-react';
+import { House, Palette, PanelBottom, PanelLeft, PanelRight, Sparkles } from 'lucide-react';
 import React from 'react';
 import { MenuButton, RenameField, WindowControlsInset, type TMenuEntry } from '@/components';
 import { host } from '@/environment';
@@ -36,6 +36,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 			</div>
 			<DocumentTitle cx={cx} />
 			<div data-tauri-drag-region className="flex h-full items-center justify-end gap-0.5">
+				<ThemesButton cx={cx} />
 				<span className="inline-flex" data-quick-help="blender">
 					<BlenderChip cx={cx} />
 				</span>
@@ -152,6 +153,19 @@ const DocumentTitle: React.FC<{ cx: StudioCx }> = (props) => {
 				)}
 			</div>
 		</div>
+	);
+};
+
+/** Themes, in Film only, beside Blender: an icon in the same neutral style, pressed while the browser is open */
+const ThemesButton: React.FC<{ cx: StudioCx }> = (props) => {
+	const { cx } = props;
+	const workspace = useFeatureState(cx.$workspace);
+	const isOpen = useFeatureState(cx.library.$isThemesOpen);
+	if (workspace !== 'film') return null;
+	return (
+		<button className="mm-titlebar-chip" data-icon data-active={isOpen} aria-pressed={isOpen} aria-label="Themes" title="Themes" onClick={() => cx.library.$isThemesOpen.set(!isOpen)} type="button">
+			<Palette size={15} strokeWidth={1.7} />
+		</button>
 	);
 };
 

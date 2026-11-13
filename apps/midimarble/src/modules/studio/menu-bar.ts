@@ -69,7 +69,7 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'song.splitParts' },
 			{ command: 'song.removeParts' },
 			'separator',
-			{ command: 'film.packs' },
+			{ command: 'film.importPack' },
 			'separator',
 			{ command: 'file.export' }
 		]

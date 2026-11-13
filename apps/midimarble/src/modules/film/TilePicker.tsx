@@ -23,17 +23,18 @@ export const TileDetail: React.FC<{ text: string; onClick?: (() => void) | undef
 );
 
 /**
- * The quiet heading over a Pack's tiles, as Figma heads a picker's components by library. A Pack this Mac doesn't have
- * offers Add: at once for one that ships with the app, else its card with Import from File…
+ * The quiet heading over a Pack's tiles, as Figma heads a picker's components by library. An imported Pack this Mac
+ * doesn't have offers Import…, as the project keeps working from its copies
  */
-export const TileGroupHeading: React.FC<{ group: TTileGroup; onAddPack?: ((group: TTileGroup) => void) | undefined }> = ({ group, onAddPack }) => (
+export const TileGroupHeading: React.FC<{ group: TTileGroup; onImportPack?: (() => void) | undefined; accessory?: React.ReactNode }> = ({ group, onImportPack, accessory }) => (
 	<div className="mm-library-group-title">
 		<span className="min-w-0 truncate">{group.title}</span>
-		{group.missing != null && onAddPack != null ? (
-			<button className="mm-link shrink-0" onClick={() => onAddPack(group)} title={group.isBundled === true ? `Add the ${group.title.replace(/ · Not Added$/, '')} to this Mac` : 'This Pack isn’t on this Mac: see where it comes from'} type="button">
-				{group.isBundled === true ? 'Add' : 'Add…'}
+		{group.missing != null && onImportPack != null ? (
+			<button className="mm-link shrink-0" onClick={onImportPack} title={`This project keeps working from its copies. To use more of ${group.missing.packName}, import its file.${group.missing.link != null ? ` It comes from ${group.missing.link}` : ''}`} type="button">
+				Import…
 			</button>
 		) : null}
+		{accessory}
 	</div>
 );
 
@@ -75,10 +76,10 @@ export const TilePicker: React.FC<{
 	tiles: readonly TPickerTile[];
 	/** Beside the row, such as Reset */
 	accessory?: React.ReactNode;
-	/** Add on the heading of a Pack this Mac doesn't have */
-	onAddPack?: (group: TTileGroup) => void;
+	/** Import… on the heading of an imported Pack this Mac doesn't have */
+	onImportPack?: () => void;
 }> = (props) => {
-	const { id, heading, label, current, title, tiles, accessory, onAddPack } = props;
+	const { id, heading, label, current, title, tiles, accessory, onImportPack } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const rowRef = React.useRef<HTMLButtonElement>(null);
 	const close = React.useCallback(() => setIsOpen(false), []);
@@ -93,13 +94,13 @@ export const TilePicker: React.FC<{
 				<ChevronDown size={12} strokeWidth={2} className="shrink-0 text-[var(--text-tertiary)]" />
 			</button>
 			{accessory}
-			{isOpen ? createPortal(<PickerPanel heading={heading} label={label} anchor={rowRef} tiles={tiles} onClose={close} onAddPack={onAddPack} />, document.body) : null}
+			{isOpen ? createPortal(<PickerPanel heading={heading} label={label} anchor={rowRef} tiles={tiles} onClose={close} onImportPack={onImportPack} />, document.body) : null}
 		</div>
 	);
 };
 
-const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefObject<HTMLButtonElement | null>; tiles: readonly TPickerTile[]; onClose: () => void; onAddPack?: ((group: TTileGroup) => void) | undefined }> = (props) => {
-	const { heading, label, anchor, tiles, onClose, onAddPack } = props;
+const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefObject<HTMLButtonElement | null>; tiles: readonly TPickerTile[]; onClose: () => void; onImportPack?: (() => void) | undefined }> = (props) => {
+	const { heading, label, anchor, tiles, onClose, onImportPack } = props;
 	const [query, setQuery] = React.useState('');
 	const [isDragging, setIsDragging] = React.useState(false);
 	const shown = filterTiles(tiles, query);
@@ -154,7 +155,7 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 				{first.length > 0 ? <div className="mm-library-grid">{first.map(renderTile)}</div> : null}
 				{groups.map(({ group, items }) => (
 					<div key={group.key} role="group" aria-label={group.title} className="mm-library-group">
-						<TileGroupHeading group={group} onAddPack={onAddPack} />
+						<TileGroupHeading group={group} onImportPack={onImportPack} />
 						<div className="mm-library-grid">{items.map(renderTile)}</div>
 					</div>
 				))}

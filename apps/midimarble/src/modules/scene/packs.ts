@@ -1,8 +1,10 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { toItemId } from './asset-manifest';
-import { type TLibraryItem } from './pack-data';
+import { isBundledPack, type TLibraryItem } from './pack-data';
 import { type TPackTheme, type TProject } from '@/modules/project';
-import { currentLookTheme } from './project-themes';
+import { currentLookTheme, resolveTheme } from './project-themes';
+import { catalogSkin } from './skin-catalog';
+import { decorItem } from './decor-catalog';
 
 // Packs: a `.marblepack` folder with themes, skins and decor. These are the parts that need no host: what a theme needs
 // from the library, and what an export writes.
@@ -29,6 +31,37 @@ export interface TPackExportOptions {
 	includesTheme: boolean;
 	/** Project library items to include, skins and Decor */
 	assetIds: string[];
+	/** The Pack's `AGENTS.md`: how the look works, for an agent that wears it or makes a similar one */
+	agentNotes?: string;
+}
+
+/**
+ * A first `AGENTS.md` for Export This Look…, from what the film wears: its render, wall, skins by part, Decor and Image.
+ * The person adds the mood and what to avoid, which only they know.
+ */
+export function lookNotes(project: TProject): string {
+	const theme = currentLookTheme(project, project.title);
+	const skins = Object.entries(theme.parts ?? {}).flatMap(([element, part]) => {
+		if (part.skin == null) return [];
+		const label = catalogSkin(part.skin)?.label ?? part.skin;
+		return [`${label} on ${element === 'marble' ? 'marbles' : `${element}s`} (\`${part.skin}\`)`];
+	});
+	const decor = [...new Set(project.film.decor.flatMap((item) => decorItem(item.source)?.label ?? []))];
+	const image = project.film.image ?? {};
+	const imageWords = [image.exposure != null ? `Exposure ${image.exposure > 0 ? '+' : ''}${image.exposure}` : null, image.bloom != null ? `Bloom ${image.bloom}` : null].filter((part) => part != null);
+	const lines = [
+		`# ${project.title}`,
+		'',
+		`A look made in MidiMarble on ${resolveTheme(project.film).name}'s render.`,
+		'',
+		'- **Mood:** ',
+		...(theme.wall?.color != null ? [`- **Wall:** ${theme.wall.color}${theme.wall.kind != null ? `, ${theme.wall.kind}` : ''}`] : []),
+		...(skins.length > 0 ? [`- **Skins:** ${skins.join(', ')}`] : []),
+		...(decor.length > 0 ? [`- **Decor:** ${decor.join(', ')}`] : []),
+		...(imageWords.length > 0 ? [`- **Image:** ${imageWords.join(', ')}`] : []),
+		'- **Avoid:** '
+	];
+	return `${lines.join('\n')}\n`;
 }
 
 export interface TPackExport {
@@ -41,6 +74,7 @@ export interface TPackExport {
 export function packExport(project: TProject, items: readonly TLibraryItem[], options: TPackExportOptions): TResult<TPackExport, Error> {
 	const name = options.name.trim();
 	if (name === '') return Err(new Error('A Pack needs a name'));
+	if (isBundledPack(toItemId(name))) return Err(new Error(`${name} is one of the Packs MidiMarble comes with. Give yours another name.`));
 	const themes = options.includesTheme ? [currentLookTheme(project, name)] : [];
 	const ids = [...new Set([...options.assetIds, ...themes.flatMap(themeAssetIds)])];
 	const assets: TPackExport['manifest']['items'] = [];

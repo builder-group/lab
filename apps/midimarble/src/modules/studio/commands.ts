@@ -677,6 +677,17 @@ export const commands: readonly TCommand[] = [
 	{ id: 'piece.detach', title: 'Detach', section: 'Track', keywords: 'unlink unanchor untie free none', isEnabled: (cx) => hasPieces(cx) && hasTiedSelection(cx), run: (cx) => detachSelection(cx) },
 
 	// MARK: - Film
+	{
+		id: 'film.themes',
+		title: 'Themes…',
+		section: 'Film',
+		keywords: 'theme look style browse pack starter studio neon christmas change preview',
+		isEnabled: hasProject,
+		run: (cx) => {
+			cx.$workspace.set('film');
+			cx.library.$isThemesOpen.set(true);
+		}
+	},
 	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene', isEnabled: canRunBlender, run: (cx) => void cx.film.openInBlender() },
 	{ id: 'film.restartBlender', title: 'Restart Blender', section: 'Film', keywords: 'blender reconnect stuck error', isEnabled: canRunBlender, run: (cx) => void cx.film.restart() },
 	{ id: 'film.renderPreview', title: 'Refresh Preview', section: 'Film', keywords: 'render update eevee playhead', isEnabled: hasBlender, run: (cx) => cx.film.requestPreview(0) },
@@ -920,9 +931,8 @@ export const commands: readonly TCommand[] = [
 	},
 	{ id: 'help.copyMcpCommand', title: 'Copy Command for Other Apps', section: 'Agent', keywords: 'ai agent connect mcp stdio server clipboard', run: (cx) => void cx.mcp.copyServerCommand() },
 	{ id: 'agent.showFolder', title: 'Show Agent Folder', section: 'Agent', keywords: 'ai references notes runs scratch finder', isEnabled: hasProject, run: (cx) => void cx.showAgentFolder() },
-	{ id: 'film.packs', title: 'Packs…', section: 'File', keywords: 'themes skins decor library browse import export add remove starter community share file look', run: (cx) => cx.library.$isPacksOpen.set(true) },
-	// An agent's ways to the same, with their arguments; a person has Packs…
-	{ id: 'film.addPack', title: 'Add Pack', section: 'File', isForAgents: true, run: (cx) => cx.library.$isPacksOpen.set(true) },
+	{ id: 'film.importPack', title: 'Import Pack…', section: 'File', keywords: 'themes skins decor marblepack add file look library', run: (cx) => void cx.library.importPack() },
+	// A person exports from Themes' foot; an agent with its arguments
 	{ id: 'film.exportPack', title: 'Export This Look…', section: 'File', isForAgents: true, isEnabled: hasProject, run: (cx) => cx.library.openExportPack() }
 ];
 
@@ -1026,8 +1036,8 @@ export type TCommandId =
 	| 'help.connectCodex'
 	| 'help.copyMcpCommand'
 	| 'agent.showFolder'
-	| 'film.packs'
-	| 'film.addPack'
+	| 'film.importPack'
+	| 'film.themes'
 	| 'film.exportPack';
 
 export function getCommand(id: TCommandId): TCommand {

@@ -311,12 +311,18 @@ const SKeyLightPose = z.strictObject({
 	height: lightPoseShape.height.optional(),
 	// How soft its shadows are: a share of the widest sun, 0 hard and 1 very soft
 	softness: z.number().min(0).max(1).optional(),
-	// The whole film's brightness in stops on top of the base theme, and how much what glows spills light. Here because a
-	// film has one Key Light
-	exposure: z.number().min(-3).max(3).optional(),
-	bloom: z.number().min(0).max(1).optional(),
 	// How much of the light falls in a pool that travels with the camera, instead of evenly on the whole wall; absent is none
 	pool: z.number().min(0).max(1).optional()
+});
+
+/**
+ * The whole frame after the render, like Blender's Color Management Exposure and its compositor's Bloom glare: the
+ * brightness in stops on top of the base theme's, and how much what glows spills light, 0 to 1. Absent fields keep the
+ * theme's.
+ */
+const SImage = z.strictObject({
+	exposure: z.number().min(-3).max(3).optional(),
+	bloom: z.number().min(0).max(1).optional()
 });
 
 /** A light added with Add Light, a layer in Film; a sun like the Key Light */
@@ -364,6 +370,8 @@ const SFilmTheme = z.strictObject({
 	wall: SThemeWall.optional(),
 	// A Pack theme's Key Light and its own lights, which belong to it like a built-in theme's and leave with it
 	lights: SLights.optional(),
+	// A Pack theme's Image, which leaves with it too
+	image: SImage.optional(),
 	pack: SThemePack.optional()
 });
 
@@ -375,7 +383,8 @@ export const SPackTheme = z.strictObject({
 	parts: SThemeParts.optional(),
 	glowColor: SHexColor.optional(),
 	wall: SThemeWall.optional(),
-	lights: SLights.optional()
+	lights: SLights.optional(),
+	image: SImage.optional()
 });
 
 /** How far in front of the lens a Decor following the camera stands, in meters */
@@ -474,6 +483,8 @@ export const SFilm = z.strictObject({
 	}),
 	// The Key Light's values on top of the base theme, and the added lights
 	lights: SLights,
+	// The Image's values on top of the theme's; absent keeps the theme's
+	image: SImage.optional(),
 	// What bodies and Groups wear over the theme, at most one entry per target; nothing here changes a run
 	skins: z.array(SFilmSkin).refine((skins) => new Set(skins.map((entry) => `${entry.target.kind}:${entry.target.id}`)).size === skins.length, 'A body or Group has one skin entry.'),
 	// The Decor layers, and the Groups and Patterns that hold some of them

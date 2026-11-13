@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
-import { Box, Package, Type } from 'lucide-react';
+import { Box, Type } from 'lucide-react';
 import React from 'react';
-import { addedBuiltInDecor, addedPacks } from '@/modules/library';
+import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { HelpTip, openContextMenu, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
@@ -44,7 +44,7 @@ function dropTitle(event: React.DragEvent, cx: StudioCx): boolean {
 
 /**
  * Film's Insert popover, only what Film is for: Decor under a heading per Pack, Starter first, then what an agent made or
- * you imported, and titles, with Packs… at its foot. Marbles and pieces are Track's. A click adds the item, a drag onto
+ * you imported, and titles. Marbles and pieces are Track's. A click adds the item, a drag onto
  * the viewer places it. How the selection looks, its skins and the theme, is in the inspector.
  */
 /**
@@ -92,7 +92,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 	const status = useFeatureState(cx.library.$status);
 	const error = useFeatureState(cx.library.$error);
 	const projectItems = useFeatureState(cx.library.$projectItems);
-	const packs = useFeatureState(addedPacks);
+	const packs = useFeatureState(packsOnThisMac);
 	const history = useFeatureState(cx.$history);
 	const [isDragging, setIsDragging] = React.useState(false);
 	const close = React.useCallback(() => cx.library.$insertOpen.set(false), [cx]);
@@ -131,7 +131,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 	// Every Decor item under its Pack's heading: the built-in ones, then the library's, and Text last in the Starter Pack's
 	const starter = packGroup(bundledPackOf('decor:sphere'), STARTER_ORIGIN);
 	const decorTiles: { key: string; group: TTileGroup; node: React.ReactNode }[] = [
-		...listedDecorItems(addedBuiltInDecor(), usedDecorSources(history?.present.film)).map((item) => ({
+		...listedDecorItems(packsBuiltInDecor(), usedDecorSources(history?.present.film)).map((item) => ({
 			key: item.id,
 			group: packGroup(bundledPackOf(item.id), item.origin ?? STARTER_ORIGIN),
 			node: (
@@ -156,12 +156,6 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			shortcut="⇧I"
 			isHidden={isDragging}
 			isDense
-			footer={
-				<button className="mm-button w-full" onClick={() => add(() => cx.library.$isPacksOpen.set(true))} title="The Packs of more themes, skins and decor: add, remove or export one" type="button">
-					<Package size={12} strokeWidth={1.8} />
-					Packs…
-				</button>
-			}
 		>
 			<section className="mm-library-section" aria-label="Decor">
 				<div className="mm-library-section-title">
@@ -170,7 +164,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 				</div>
 				{grouped(decorTiles, (tile) => tile.group).map(({ group, items: tiles }) => (
 					<div key={group.key} role="group" aria-label={group.title} className="mm-library-group">
-						<TileGroupHeading group={group} onAddPack={(heading) => (heading.missing != null ? void cx.library.addPackOf(heading.missing) : undefined)} />
+						<TileGroupHeading group={group} onImportPack={() => void cx.library.importPack()} />
 						<div className="mm-library-grid">
 							{tiles.map((tile) => (
 								<React.Fragment key={tile.key}>{tile.node}</React.Fragment>
@@ -251,7 +245,7 @@ interface TInsertTileProps {
 const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
 	const { cx, item, onAdd, drag } = props;
 	const label = libraryItemLabel(item);
-	const pack = addedPacks.get().find((candidate) => candidate.id === item.packId);
+	const pack = packsOnThisMac.get().find((candidate) => candidate.id === item.packId);
 	const menu = (): TMenuEntry[] =>
 		pack != null
 			? [{ label: 'Remove Pack', onSelect: () => void cx.library.removePack(pack) }]

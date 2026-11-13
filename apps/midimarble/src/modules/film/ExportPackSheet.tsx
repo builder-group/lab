@@ -3,7 +3,10 @@ import React from 'react';
 import type { StudioCx } from '@/modules/studio';
 import { libraryItemLabel } from './FilmLibraryCx';
 
-/** Export This Look…, from Packs…: a name, then the current look always goes in as a theme under that name, with any skins and decor ticked */
+/**
+ * Export This Look…, from Themes: a name, then the current look always goes in as a theme under that name, with any
+ * skins and decor ticked, and Notes for Agents, the Pack's `AGENTS.md`, started from what the film wears
+ */
 export const ExportPackSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 	const options = useFeatureState(cx.library.$exportPack);
 	const items = useFeatureState(cx.library.$projectItems);
@@ -38,7 +41,7 @@ export const ExportPackSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 
 	return (
 		<div className="absolute inset-0 z-50 flex justify-center bg-black/10" onPointerDown={(event) => event.stopPropagation()}>
-			<div role="dialog" aria-modal aria-label="Export This Look" className="mm-sheet flex w-[420px] flex-col">
+			<div role="dialog" aria-modal aria-label="Export This Look" className="mm-sheet flex w-[480px] flex-col">
 				<div className="font-semibold">Export This Look</div>
 				<label className="flex items-center gap-3">
 					<span className="w-[64px] text-right text-[var(--text-secondary)]">Name</span>
@@ -51,6 +54,18 @@ export const ExportPackSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 				<label className="flex items-center gap-3">
 					<span className="w-[64px] text-right text-[var(--text-secondary)]">Link</span>
 					<input className="mm-input flex-1" placeholder="Optional: where to get this Pack" value={options.link ?? ''} onChange={(event) => cx.library.$exportPack.set({ ...options, link: event.target.value })} />
+				</label>
+				<label className="flex items-start gap-3">
+					<span className="w-[64px] pt-1 text-right leading-tight text-[var(--text-secondary)]">Notes for Agents</span>
+					<textarea
+						className="mm-input flex-1 resize-none py-1 font-mono text-[11px] leading-[1.45]"
+						style={{ height: 132 }}
+						aria-label="Notes for Agents"
+						title="Saved as the Pack's AGENTS.md: the mood, which skin goes on what and what to avoid, so an agent can wear this look or make one like it"
+						value={options.agentNotes ?? ''}
+						onChange={(event) => cx.library.$exportPack.set({ ...options, agentNotes: event.target.value })}
+						onKeyDown={(event) => event.stopPropagation()}
+					/>
 				</label>
 				<div className="flex max-h-[220px] flex-col overflow-y-auto rounded-[8px] border border-[var(--separator)] bg-[var(--content)]">
 					<label className="flex h-7 items-center gap-2 border-b border-[var(--separator)] px-3 last:border-b-0">
