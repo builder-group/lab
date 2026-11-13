@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFilmRange, rangeFileName, rangeFrameCount } from './film-range';
+import { checkFilmRange, rangeFileName, rangeFrameCount, snapFilmRange } from './film-range';
 
 describe('checkFilmRange function', () => {
 	it('should take a stretch inside the film, and the whole film as no stretch', () => {
@@ -36,5 +36,13 @@ describe('rangeFileName function', () => {
 		expect(rangeFileName('Song.mp4', { from: 12, to: 16.5 })).toBe('Song 12-16.5s.mp4');
 		expect(rangeFileName('Song 12-16.5s.mp4', { from: 2, to: 4 })).toBe('Song 2-4s.mp4');
 		expect(rangeFileName('Song 12-16.5s.mp4', null)).toBe('Song.mp4');
+	});
+});
+
+describe('snapFilmRange function', () => {
+	it('should put a stretch on the frames the render takes, so its sound starts with its first frame', () => {
+		expect(snapFilmRange({ from: 12.01, to: 16.01 }, 30)).toEqual({ from: 12, to: 16 });
+		expect(snapFilmRange({ from: 12.02, to: 16 }, 30)?.from).toBeCloseTo(361 / 30);
+		expect(snapFilmRange(null, 30)).toBeNull();
 	});
 });

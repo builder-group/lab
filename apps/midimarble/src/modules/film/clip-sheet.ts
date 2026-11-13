@@ -26,7 +26,7 @@ export interface TClipPlan {
 }
 
 /**
- * Frames of Film's background render from `from` to `to`, both ends shown: every frame the asked rate takes, or with
+ * Frames of Film's background render from `from` up to `to`, the last at most one step before it: every frame the asked rate takes, or with
  * no rate asked, as many as the sheet holds, up to every frame there is. A rate that would take more than
  * `CLIP_MAX_FRAMES` is lowered until they fit
  */

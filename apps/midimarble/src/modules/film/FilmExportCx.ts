@@ -3,7 +3,7 @@ import type { StudioCx } from '@/modules/studio';
 import { host } from '@/environment';
 import { blender, renderFilm, type TExportedFilm } from '@/modules/blender';
 import { soundtrackProject } from '@/modules/music';
-import { estimateExport, filmFileName, rangeFileName, type TExportEstimate, type TFilmRange, type TMeasuredRender, type TRenderPreset } from '@/modules/scene';
+import { estimateExport, filmFileName, getRenderPreset, rangeFileName, snapFilmRange, type TExportEstimate, type TFilmRange, type TMeasuredRender, type TRenderPreset } from '@/modules/scene';
 
 const MEASURED_KEY = 'midimarble-v4:measured-export';
 const RENDERS_FOLDER = 'renders';
@@ -43,16 +43,15 @@ export class FilmExportCx {
 			this.$settings.set((settings) => ({
 				...settings,
 				preset: chosenQuality(project.id) ?? 'draft',
-				range,
-				fileName: settings.chosenPath == null ? rangeFileName(filmFileName(project.title), range) : settings.fileName
+				...withRange(settings.chosenPath == null ? { ...settings, fileName: filmFileName(project.title) } : settings, range)
 			}));
 		}
 		this.$isSheetOpen.set(true);
 	}
 
-	/** The whole film or a stretch of it; a name the person didn't choose follows, so a stretch never replaces the film */
+	/** The whole film or a stretch of it; the name follows, in a location the person chose too, so a stretch never replaces the film */
 	chooseRange(range: TFilmRange | null): void {
-		this.$settings.set((settings) => ({ ...settings, range, fileName: settings.chosenPath == null ? rangeFileName(settings.fileName, range) : settings.fileName }));
+		this.$settings.set((settings) => ({ ...settings, ...withRange(settings, range) }));
 	}
 
 	/** The Repeat Range while it's on, inside the film: the stretch the sheet can export */
@@ -123,7 +122,9 @@ export class FilmExportCx {
 		const project = this.studio.project;
 		const packagePath = this.studio.$path.get();
 		if (project == null || packagePath == null || this.isRunning) return;
-		const settings = this.$settings.get();
+		// A stretch starts and ends on the frames it renders, so its sound and titles line up with them to the sample
+		const asked = this.$settings.get();
+		const settings = { ...asked, range: snapFilmRange(asked.range, getRenderPreset(asked.preset).fps) };
 		const output = resolveFilmOutput(packagePath, settings);
 		const abort = new AbortController();
 		this.abort = abort;
@@ -281,4 +282,11 @@ function readMeasured(): Partial<Record<TRenderPreset, TMeasuredRender>> {
 	} catch {
 		return {};
 	}
+}
+
+/** The range with the file name it gets: a stretch's own name, kept in the folder a chosen location names */
+function withRange(settings: Pick<TExportSettings, 'fileName' | 'chosenPath'>, range: TFilmRange | null): Pick<TExportSettings, 'fileName' | 'chosenPath' | 'range'> {
+	const fileName = rangeFileName(settings.fileName, range);
+	const folder = settings.chosenPath?.slice(0, settings.chosenPath.lastIndexOf('/') + 1);
+	return { range, fileName, chosenPath: folder == null ? null : `${folder}${fileName}` };
 }

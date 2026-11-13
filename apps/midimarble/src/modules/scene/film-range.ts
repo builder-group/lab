@@ -29,6 +29,12 @@ export function checkFilmRange(asked: { from?: number | undefined; to?: number |
 	return Ok(range.from <= 0 && range.to >= end ? null : range);
 }
 
+/** A stretch on whole frames at `fps`, as the render takes it; null stays the whole film */
+export function snapFilmRange(range: TFilmRange | null, fps: number): TFilmRange | null {
+	if (range == null) return null;
+	return { from: Math.round(range.from * fps) / fps, to: Math.round(range.to * fps) / fps };
+}
+
 /** Frames of a stretch at `fps`, as the render counts them: from the frame showing `from` up to the one showing `to` */
 export function rangeFrameCount(range: TFilmRange, fps: number): number {
 	return Math.max(1, Math.round(range.to * fps) - Math.round(range.from * fps));

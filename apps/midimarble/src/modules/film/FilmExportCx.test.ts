@@ -50,4 +50,17 @@ describe('FilmExportCx class', () => {
 		exporter.openSheet();
 		expect(exporter.$settings.get().range).toBeNull();
 	});
+
+	it('should give a stretch its own name in a location the person chose, so it never replaces their film', () => {
+		const project = createProject({ title: 'Song' });
+		const repeat = createState({ projectId: project.id, isOn: false, start: 4, end: 8 });
+		const studio = { project, $path: createState<string | null>('/tmp/Song.marble'), $repeatRange: repeat, simulation: { $result: createState({ duration: 20 }) } } as unknown as StudioCx;
+		const exporter = new FilmExportCx(studio);
+		exporter.updateSettings({ fileName: 'Mine.mp4', chosenPath: '/Users/me/Desktop/Mine.mp4' });
+		repeat.set({ projectId: project.id, isOn: true, start: 4, end: 8 });
+		exporter.openSheet();
+		expect(exporter.$settings.get()).toMatchObject({ range: { from: 4, to: 8 }, fileName: 'Mine 4-8s.mp4', chosenPath: '/Users/me/Desktop/Mine 4-8s.mp4' });
+		exporter.chooseRange(null);
+		expect(exporter.$settings.get()).toMatchObject({ range: null, fileName: 'Mine.mp4', chosenPath: '/Users/me/Desktop/Mine.mp4' });
+	});
 });

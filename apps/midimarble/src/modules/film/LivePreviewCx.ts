@@ -141,6 +141,8 @@ export class LivePreviewCx {
 		this.timeline = null;
 		this.failedSignature = null;
 		this.$frames.set(null);
+		// The next project's estimate reads its own scene's pace, never this one's
+		this.$pace.set(null);
 	}
 
 	// MARK: - Internals
