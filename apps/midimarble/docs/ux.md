@@ -107,6 +107,10 @@ A note belongs to exactly one place: a marble, which strikes it, or **Backing**,
 - **A missing recording is a Problem** ("take.wav is missing"); it plays again once the file is back, with no restart.
 - A project without a Song works fully; Export Film… warns without blocking.
 
+### Markers
+
+A Marker names a moment of the film, such as the Drop or the Chorus, as in Blender, Final Cut and Logic. **M** adds one at the playhead (in Track the bar's Flip keeps M while it offers one), and so do **Add Marker** in the timeline's ⋯ menu and ⌘K. It shows on the ruler as a flag with its name, "Marker 3" until renamed: a drag moves it, a double-click renames it in place, Delete removes it, each one Undo step. Added where a song is heard, it moves with that song, through a drag of the clip or a start trim, as the song's notes do; elsewhere it stays at its time, and a removed song leaves it where it is. Markers never change a run. In Blender each is a timeline marker of the same name, and its Triggers light what hooks up to it from that Marker to the next.
+
 ### Length and ending
 
 The person decides where the film ends, like a video timeline's end. The length is the transport's second time and the ruler's end marker.
@@ -356,7 +360,7 @@ There is no chat in the window. The person chats in their own Claude Code, Codex
 | --- | --- |
 | Piece holders, transforms and motion | Skins, materials and textures |
 | Marble and windmill keyframes | Lights, world, particles and effects |
-| `mm_hit` values, timing, frame rate and audio | Decorations and compositing |
+| Triggers, timing, frame rate and audio | Decorations and compositing |
 | The generated camera rig until the user takes over | The camera after the user takes over |
 
 App-owned objects live in a managed collection with locked transforms, each **Linked** (the app drives it) or **Changed in Blender** (Blender owns it and the app stops changing it). Discard Blender Changes gives it back. Blender changes never sync back automatically, since physics changes timing, which only Track can show.

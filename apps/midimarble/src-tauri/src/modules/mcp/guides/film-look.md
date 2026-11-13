@@ -60,6 +60,16 @@ Ask "on the wall or on the screen?".
 
 The film opens at 0 on the timeline, always. To open later in the song, trim its start and remember Decor, titles and shots stay at their times: see building-a-track, A shorter film.
 
+## Triggers
+
+The app writes the film's timing into Blender on every sync as keyed custom properties, so anything there can react without Python:
+
+- On each piece's and marble's holder, and copied onto its skin's objects: `Hit · pulse` (1 on the hit's frame, gone 0.25 s later), `Hit · since` (seconds since its last hit, 1000 before the first), `Hit · until` (seconds to the next, 1000 after the last), `Hit · count` (hits so far), and `Hit · velocity` and `Hit · pitch` of the last hit. A piece's hits are the notes it sounds, a rail's or windmill's its contacts, a marble's the notes it strikes.
+- On the Scene, per Marker (building-a-track, Songs and project): `Marker · Drop · pulse`, `since`, `until`, `on` (1 from the Marker to the next one) and `progress` (0 to 1 over that span); while a song has a tempo, `Bar · pulse`, `since`, `until`, `count` and `progress` (0 to 1 over each bar). Each Marker is also a timeline marker.
+- `MidiMarble · Events`: a point per struck note, with `time`, `pitch`, `velocity`, `marble` and `piece`, for Blender node trees that draw sparks or rings from each point's age.
+- To hook one up: right-click it in Custom Properties › `Copy As New Driver`, then `Paste Driver` on the target and type its shape in the expression, such as `exp(-var/0.1)` (a flash), `fmod(var, 2)` (alternate) or `var*radians(30)` (a wheel stepping per hit). In a material an Attribute node reads `Hit · since` with type Object and `Marker · Drop · on` with type View Layer. Keep to Blender's simple expressions: the film render runs no Python.
+- On Hit's Press, Wobble and Glow read `Hit · since`. Never key a Trigger by hand: the next sync rewrites it.
+
 ## The camera
 
 `get_state.camera` shows it; set it with `film: { camera: { ... } }`. Lengths are meters, angles radians.

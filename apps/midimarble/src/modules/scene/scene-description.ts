@@ -160,17 +160,17 @@ export interface TScenePiece {
 	angle: number;
 	/** Distance of the piece from the wall surface */
 	wallOffset: number;
-	/** Hit times on this piece. The worker animates the custom property `mm_hit` of music pieces from them. */
+	/** Times the marble touched this piece for each note it sounds, sorted */
 	hitTimes: number[];
 	/**
 	 * Times a marble starts touching this piece, sorted, starts closer than `CONTACT_MERGE` seconds to the previous
-	 * one merged. Scenery never has hits, so the worker animates `mm_hit` of scenery pieces from these. Optional and
+	 * one merged. Scenery never has hits; its Triggers (`triggers.ts`) follow these. Optional and
 	 * additive.
 	 */
 	contactTimes?: number[];
 	/**
 	 * True for pieces that sound their hits (platforms); their reactions follow `hitTimes`. False for scenery
-	 * (rails, tunnels, windmills), whose reactions follow `contactTimes`. Absent treats platforms as
+	 * (rails, tunnels, windmills), whose Triggers follow `contactTimes`. Absent treats platforms as
 	 * music pieces and every other type as scenery. Optional and additive.
 	 */
 	musical?: boolean;
