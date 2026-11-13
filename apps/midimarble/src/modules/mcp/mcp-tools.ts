@@ -929,7 +929,8 @@ async function invoke(cx: StudioCx, command: TCommand): Promise<void> {
 		await sleep(50);
 	}
 	if (!cx.commands.isEnabled(command)) throw new Error(`${command.title} can't run right now. ${command.whyDisabled ?? 'get_state shows the project and selection it would act on.'}`);
-	command.run(cx);
+	// One whose work goes on, such as Fit to Song or Add Bowl, ends inside this call's step, so its notice reaches the reply
+	await command.run(cx);
 }
 
 function canRun(cx: StudioCx, command: TCommand): boolean {

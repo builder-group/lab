@@ -42,7 +42,8 @@ export interface TCommand {
 	/** Why it can't run right now, in a sentence, for what isn't plain from the project and selection */
 	whyDisabled?: string;
 	isChecked?: (cx: StudioCx) => boolean;
-	run: (cx: StudioCx) => void;
+	/** A command whose work goes on after it returns gives back its promise, which an agent's call waits for */
+	run: (cx: StudioCx) => void | Promise<void>;
 }
 
 export type TCommandSection = 'File' | 'Edit' | 'View' | 'Playback' | 'Tools' | 'Track' | 'Marble' | 'Film' | 'Agent' | 'Help';
@@ -578,8 +579,8 @@ export const commands: readonly TCommand[] = [
 	// MARK: - Playback
 	{ id: 'play.toggle', title: 'Play', section: 'Playback', shortcut: 'Space', keywords: 'pause stop', isEnabled: hasProject, run: (cx) => cx.$playing.set(!cx.$playing.get()) },
 	{ id: 'play.start', title: 'Go to Beginning', section: 'Playback', shortcut: '↩', keywords: 'rewind start', isEnabled: hasProject, run: (cx) => cx.seek(0) },
-	{ id: 'play.previousHit', title: 'Previous Note', section: 'Playback', shortcut: '←', keywords: 'jump keyframe', isEnabled: hasProject, run: (cx) => cx.stepHit(-1) },
-	{ id: 'play.nextHit', title: 'Next Note', section: 'Playback', shortcut: '→', keywords: 'jump keyframe', isEnabled: hasProject, run: (cx) => cx.stepHit(1) },
+	{ id: 'play.previousHit', title: 'Previous Note', section: 'Playback', shortcut: '←', keywords: 'jump keyframe', isEnabled: hasProject, run: (cx) => void cx.stepHit(-1) },
+	{ id: 'play.nextHit', title: 'Next Note', section: 'Playback', shortcut: '→', keywords: 'jump keyframe', isEnabled: hasProject, run: (cx) => void cx.stepHit(1) },
 	{ id: 'play.repeat', title: 'Repeat Range', section: 'Playback', shortcut: 'C', keywords: 'cycle loop repeat rehearse section range', isEnabled: hasProject, isChecked: (cx) => shownRepeatRange(cx.$repeatRange.get(), cx.project?.id, cx.project?.length ?? 0)?.isOn === true, run: (cx) => cx.toggleRepeatRange() },
 	{ id: 'play.tap', title: 'Tap Note at Playhead', section: 'Playback', shortcut: 'T', keywords: 'record tap along', isEnabled: hasProject, run: (cx) => cx.tapHit() },
 
@@ -643,7 +644,7 @@ export const commands: readonly TCommand[] = [
 		isEnabled: (cx) => trackCx(cx) != null && bowlMarble(cx) != null,
 		run: (cx) => {
 			const marbleId = bowlMarble(cx);
-			if (marbleId != null) void cx.assist.addBowl(marbleId);
+			return marbleId != null ? cx.assist.addBowl(marbleId) : undefined;
 		}
 	},
 	{
@@ -851,7 +852,7 @@ export const commands: readonly TCommand[] = [
 		keywords: 'length end duration film trim',
 		isEnabled: (cx) => cx.project != null && lastHitTime(cx.project) != null && !fitsSong(cx.project),
 		whyDisabled: 'The length already fits the song',
-		run: (cx) => void cx.fitToSong()
+		run: (cx) => cx.fitToSong()
 	},
 	{ id: 'marble.speed', workspace: 'track', title: 'Gravity', section: 'Marble', keywords: 'marble speed fall fast slow physics', isEnabled: hasProject, run: (cx) => focusMarbleSpeed(cx) },
 
@@ -1017,12 +1018,12 @@ export function commandWorkspace(command: TCommand): TWorkspace | null {
 export function runInWorkspace(cx: StudioCx, command: TCommand): void {
 	const target = commandWorkspace(command);
 	if (target == null || cx.$workspace.get() === target) {
-		if (isCommandEnabled(cx, command)) command.run(cx);
+		if (isCommandEnabled(cx, command)) void command.run(cx);
 		return;
 	}
 	cx.$workspace.set(target);
 	const runWhenReady = (): void => {
-		if (isCommandEnabled(cx, command)) command.run(cx);
+		if (isCommandEnabled(cx, command)) void command.run(cx);
 	};
 	if (target === 'film' || cx.$trackCx.get() != null) {
 		onNextFrame(runWhenReady);
@@ -1060,7 +1061,7 @@ export function commandItem(cx: StudioCx, id: TCommandId): TMenuItem {
 		shortcut: command.shortcut,
 		disabled: !isCommandEnabled(cx, command),
 		checked: command.isChecked?.(cx),
-		onSelect: () => command.run(cx)
+		onSelect: () => void command.run(cx)
 	};
 }
 

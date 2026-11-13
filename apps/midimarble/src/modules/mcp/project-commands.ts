@@ -9,7 +9,7 @@ import { skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, playsOnlySong, PROJECT_COMMAND_EXAMPLES, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
 import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -569,17 +569,14 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 }
 
 /**
- * What to do when a song can't move as early as asked: release the marbles that go with it later first, in the same
- * call, or trim its start, which may cut what falls before 0:00. Null when it isn't moving earlier
+ * What to do when a song can't move as early as asked: trim its start by as much, which moves it as far earlier and
+ * cuts what would fall before 0:00. Null when it isn't moving earlier
  */
 function moveSongFix(project: TProject, songId: string, start: number): string | null {
 	const song = project.songs.find((item) => item.id === songId);
 	const earlier = song == null ? 0 : song.start - start;
 	if (song == null || earlier <= 0) return null;
-	const early = project.marbles.filter((marble) => playsOnlySong(marble, songId) && marble.start.time - earlier < 0);
-	const [first] = early;
-	const release = first != null ? `${early.map((marble) => marble.name).join(' and ')} would be released before 0:00. Release ${early.length === 1 ? 'it' : 'them'} at least ${seconds(earlier)} s first, before moveSong in the same call: { type: 'updateMarble', marbleId: '${first.id}', patch: { start: { time: ${seconds(earlier)} } } }. ` : '';
-	return `${release}Or open later in the song with { type: 'trimSong', songId: '${songId}', start: ${seconds((song.trimStart ?? 0) + earlier)}, end: ${song.trimEnd ?? null} }, which moves it ${seconds(earlier)} s earlier and may cut what falls before 0:00.`;
+	return `To open later in the song instead, trim its start: { type: 'trimSong', songId: '${songId}', start: ${seconds((song.trimStart ?? 0) + earlier)}, end: ${song.trimEnd ?? null} } moves it ${seconds(earlier)} s earlier with what is tied to it, and cuts what would fall before 0:00.`;
 }
 
 /**

@@ -372,6 +372,25 @@ describe('MCP tools', () => {
 		expect(reply.changed).toBe(true);
 	});
 
+	it('should answer a command whose work goes on, such as Fit to Song, only once that work is done', async () => {
+		// Prepare: a Fit to Song that lands its edit a second later
+		const { cx } = studio();
+		vi.spyOn(cx.commands, 'isEnabled').mockReturnValue(true);
+		vi.spyOn(cx, 'fitToSong').mockImplementation(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 1000));
+			cx.execute([{ type: 'updateProject', patch: { length: 7 } }]);
+		});
+
+		// Act
+		const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.fitToSong' }))) as Record<string, unknown>;
+
+		// Assert: the edit is this call's Undo step, not the next one's
+		expect(reply['changed']).toBe(true);
+		expect(reply['undoStep']).toBe('Agent: Fit to Song');
+		expect(cx.project?.length).toBe(7);
+		vi.restoreAllMocks();
+	});
+
 	it("should take back an agent's whole batch with edit.undo, bring it back with edit.redo, and point a guess at them", async () => {
 		// Prepare: one project.execute of two edits
 		const { cx } = studio();
@@ -1261,21 +1280,17 @@ describe('MCP tools', () => {
 		});
 	});
 
-	it('should say how to move a song earlier when a marble that goes with it would be released before 0', async () => {
-		// Prepare: a song at 0.5 s, its marble released at 0 and playing only it
-		const { cx, marbleId, hitId } = studio();
-		cx.execute([
-			{ type: 'addSong', song: { id: 'song-1', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0.5, backing: [] } },
-			{ type: 'upsertHits', marbleId, hits: [{ id: hitId, time: 1, pitch: 60, songId: 'song-1' }] }
-		]);
+	it('should say how to open a song later in it when it can not move as early as asked', async () => {
+		// Prepare: a song at 0.5 s whose Backing note at 0.6 s would come before 0 a second earlier
+		const { cx } = studio();
+		cx.execute([{ type: 'addSong', song: { id: 'song-1', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0.5, backing: [{ id: 'b1', time: 0.6, pitch: 40 }] } }]);
 
 		// Act
-		const refusal = textOf(await execute(cx, { type: 'moveSong', songId: 'song-1', start: 0 }));
+		const refusal = await execute(cx, { type: 'moveSong', songId: 'song-1', start: -0.5 });
 
 		// Assert
-		expect(refusal).toContain('would be released before 0:00');
-		expect(refusal).toContain(`{ type: 'updateMarble', marbleId: '${marbleId}', patch: { start: { time: 0.5 } } }`);
-		expect(refusal).toContain("{ type: 'trimSong', songId: 'song-1', start: 0.5, end: null }");
+		expect(refusal.isError).toBe(true);
+		expect(textOf(refusal)).toContain("trim its start: { type: 'trimSong', songId: 'song-1', start: 1, end: null }");
 	});
 
 	describe('get_state in parts', () => {
