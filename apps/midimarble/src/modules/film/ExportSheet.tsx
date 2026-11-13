@@ -309,7 +309,6 @@ export function exportStatusLabel(job: TExportJob): string {
 function basisLabel(basis: TExportEstimate['basis'], preset: TRenderPreset): string {
 	if (basis === 'scene') return `From your last ${getRenderPreset(preset).label} and this scene's background render`;
 	if (basis === 'measured') return `From your last ${getRenderPreset(preset).label} export`;
-	if (basis === 'typical') return 'Typical Draft speed';
 	return 'From the playhead preview';
 }
 

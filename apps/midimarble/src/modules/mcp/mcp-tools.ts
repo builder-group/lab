@@ -505,8 +505,6 @@ function estimateWords(basis: TExportEstimate['basis']): string {
 			return 'the last film of this quality on this Mac';
 		case 'preview':
 			return "the playhead's Blender frame scaled to the film, rough";
-		case 'typical':
-			return 'typical Draft speed';
 		case 'none':
 			return 'nothing yet: no film of this quality has rendered on this Mac';
 	}

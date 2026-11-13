@@ -346,7 +346,7 @@ export interface TInspectResult {
 }
 
 export interface TRenderFilmOptions {
-	/** Draft 720p 30 fps in Workbench, Final 1080p 30 fps in Eevee; short side for portrait frames */
+	/** Draft 720p 30 fps at 8 samples, Final 1080p 30 fps at 32, both in Eevee; short side for portrait frames */
 	preset: TRenderPreset;
 	/** Package-relative `.mp4` path */
 	outputPath: string;

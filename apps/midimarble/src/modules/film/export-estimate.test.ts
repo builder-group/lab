@@ -44,7 +44,7 @@ describe('estimateExport function', () => {
 	});
 
 	it('should report no estimate without a measurement or a preview', () => {
-		const estimate = estimateExport({ duration: 2, frame: portrait, preset: 'final', measured: { preset: 'final', engine: 'workbench', msPerFrame: 100, pixels: 1 } });
+		const estimate = estimateExport({ duration: 2, frame: portrait, preset: 'final', measured: { preset: 'final', engine: 'cycles', msPerFrame: 100, pixels: 1 } });
 		expect(estimate).toMatchObject({ basis: 'none', seconds: null });
 	});
 
@@ -60,27 +60,27 @@ describe('estimateExport function', () => {
 		expect(estimateExport({ duration: 10, frame: portrait, preset: 'final', measured })).toMatchObject({ basis: 'measured', msPerFrame: 3000 });
 	});
 
-	it('should estimate the draft preset from Workbench times, not the Eevee preview', () => {
+	it('should estimate a draft from the Eevee preview until a draft has rendered, then from that draft', () => {
 		const preview = { renderMs: 450, width: 540, height: 960 };
-		const typical = estimateExport({ duration: 10, frame: portrait, preset: 'draft', preview });
-		expect(typical.basis).toBe('typical');
-		expect(typical.frames).toBe(301);
-		expect(typical.msPerFrame).toBeLessThan(200);
+		const first = estimateExport({ duration: 10, frame: portrait, preset: 'draft', preview });
+		expect(first.basis).toBe('preview');
+		expect(first.frames).toBe(301);
+		expect(first.msPerFrame).toBeCloseTo(450 * ((720 * 1280) / (540 * 960)));
 		const measured = estimateExport({
 			duration: 10,
 			frame: portrait,
 			preset: 'draft',
-			measured: { preset: 'draft', engine: 'workbench', msPerFrame: 40, pixels: 720 * 1280 },
+			measured: { preset: 'draft', engine: 'eevee', msPerFrame: 300, pixels: 720 * 1280 },
 			preview
 		});
-		expect(measured).toMatchObject({ basis: 'measured', msPerFrame: 40 });
+		expect(measured).toMatchObject({ basis: 'measured', msPerFrame: 300 });
 	});
 });
 
 describe('draft preset', () => {
-	it('should always render with Workbench and set Draft apart from Final in the picker', () => {
-		expect(getRenderPreset('draft').engine).toBe('workbench');
-		expect(renderPresetOption(getRenderPreset('draft'))).toBe('Draft · 720p · Flat Light');
+	it('should render in Eevee, as Final does, and set Draft apart by its size in the picker', () => {
+		expect(getRenderPreset('draft').engine).toBe('eevee');
+		expect(renderPresetOption(getRenderPreset('draft'))).toBe('Draft · 720p');
 		expect(renderPresetOption(getRenderPreset('final'))).toBe('Final · 1080p');
 	});
 });

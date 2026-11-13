@@ -138,7 +138,7 @@ export type BlenderJobPollDto = {
 };
 
 export type BlenderPreviewFramesDto = {
-	/**  Absolute folder of the signature's frames: `<frame>.jpg` at Flat Light, `<frame>.fast.jpg` at Fast */
+	/**  Absolute folder of the signature's frames, `<frame>.jpg` */
 	folder: string,
 	/**  Frame numbers rendered, ascending */
 	frames: number[],

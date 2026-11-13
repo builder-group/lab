@@ -146,7 +146,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The camera's angles and following | **Follow Marbles**, **Distance**, **Turn**, **Tilt** (never Pitch, which is a note), **Sway** (0 % keeps the wall upright) | Pitch, Lead, Automatic, Manual, wobble | |
 | The shape of the film | **Format**: 9:16 Portrait, 1:1 Square, 4:5 Portrait, 16:9 Landscape | Frame, Aspect, Resolution | Blender's Output › Format |
 | The output | **Film**; **Export Film…** | render, video, encode | "render" only in progress text |
-| Render quality | **Draft** and **Final**, with "Draft · 720p · Flat Light", "Final · 1080p" | Eevee, Workbench, samples | Blender names only in tooltips |
+| Render quality | **Draft** and **Final**, with "Draft · 720p", "Final · 1080p" | Eevee, Workbench, samples | Blender names only in tooltips |
 | The preview | Blender's look, rendered in the background; **View › Rendered Preview**, on by default, shows it, and off Film shows only the app's look, like Blender's Rendered and Solid shading; the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
 | The in-app stand-in | **the app's look** (Track's) through the film's camera until Blender's frames are there, and all of Film with Rendered Preview off | Draft Preview (Draft is only an export quality), proxy, fallback, mock, Solid | the app's look and Blender's look, never a third |
 | Where the film opens | **0:00** on the timeline, always | Starts, Trim, Lead-In, Offset | a film is its timeline |
