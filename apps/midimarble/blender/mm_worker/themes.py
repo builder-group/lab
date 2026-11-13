@@ -5,7 +5,6 @@ an app material in Blender survives every apply. Studio objects (wall, sun, worl
 still hold what the app last wrote.
 """
 import math
-import re
 
 import bpy
 
@@ -26,9 +25,6 @@ THEMES = {
         'view': 'Standard',
         'look': 'None',
         'exposure': 0.0,
-        # Flat Light's shadows fall down and a little to the left, as the sun's do. The pale world the wall reflects lifts a
-        # dark project wall's channels in Fast, which the wall sheen makes up for
-        'flat': {'exposure': 0.0, 'sheen': 0.0, 'wallSheen': 0.012, 'light': (0.3, 0.45, 0.84)},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
@@ -40,8 +36,6 @@ THEMES = {
         'world': {'color': (0.53, 0.50, 0.62), 'strength': 1.0, 'studio': True},
         'look': 'AgX - Medium High Contrast',
         'exposure': -1.25,
-        # Flat Light's shadows fall short and to the lower left, as the sun's do
-        'flat': {'exposure': 0.62, 'sheen': 0.025, 'wallSheen': 0.0, 'light': (0.3, 0.3, 0.905)},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
@@ -56,7 +50,6 @@ THEMES = {
         'rim': {'energy': 4.0, 'angle': 8.0, 'color': (0.7, 0.85, 1.0), 'direction': (-0.35, -0.75, -0.55)},
         'look': 'AgX - Punchy',
         'exposure': 0.0,
-        'flat': {'exposure': 0.4, 'sheen': 0.012, 'wallSheen': 0.008},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 9.0},
     },
@@ -100,8 +93,6 @@ _scene_look = {}
 POOL = {'energy': 16.0, 'angle': 75.0, 'radius': 0.15, 'offset': (0.12, 0.18, 0.0), 'reach': 0.55}
 POOL_SUN_SHARE = 0.7
 POOL_WORLD_SHARE = 0.55
-# What a full pool's film comes down in Flat Light, measured against its Fast frames
-POOL_FLAT_STOPS = 1.0
 
 
 def set_scene_look(wall_kind, key_light):
@@ -199,24 +190,6 @@ def theme_key(name):
     if not parts:
         return name
     return name + ' ' + ' '.join('%s=%s' % (field, parts[field]) for field in sorted(parts))
-
-
-def flat_look(key):
-    """(stops, sheen, wall sheen) Flat Light adds in the theme of `theme_key`: to the scene's exposure, for the light Eevee's
-    sun and world put on a wall facing the camera, and to the color of a painted surface, for its satin reflections. A wall
-    reflects the room whatever its color, which only shows on a dark wall or a dark channel, so it gets more. Measured per
-    theme against Fast frames; a project theme keeps its base's values. Flat Light has no pool of light, so a film with one
-    comes down to about the middle of the wall it lights."""
-    flat = THEMES.get(str(key).split(' ')[0], {}).get('flat', {})
-    pool = re.search(r'\bpool=([0-9.]+)', str(key))
-    stops = flat.get('exposure', 0.0) - (POOL_FLAT_STOPS * float(pool.group(1)) if pool else 0.0)
-    return stops, flat.get('sheen', 0.0), flat.get('wallSheen', 0.0)
-
-
-def flat_light(key, default):
-    """Flat Light's light direction in the theme of `theme_key`, in view space: where its sun throws a piece's shadow, so
-    Draft and Final agree on which side the shadows fall. `default` serves a theme without its own."""
-    return THEMES.get(str(key).split(' ')[0], {}).get('flat', {}).get('light', default)
 
 
 # Materials
@@ -471,7 +444,7 @@ SATIN_SILVER = '#a9aeb6'
 
 def satin_silver_material():
     """Silver Rail's wires and ties: a soft satin silver like a toy's painted metal, matte enough for Pegboard's look and
-    not a mirror. Under half metallic, so Flat Light shows its own color rather than a dark mirror"""
+    not a mirror. Under half metallic, so it shows its own color rather than mirroring the dark room"""
     def build(material):
         principled = _principled(material)
         base = parse_color(SATIN_SILVER)
@@ -1103,7 +1076,7 @@ def apply_render_look(scene, theme):
 
 
 # Bloom: the Glare node's Bloom type over the render. It reads scene-linear light before the view transform, so the threshold
-# sits above any lit wall and only what glows goes over it. Cost measured in `references.md`; Flat Light skips it.
+# sits above any lit wall and only what glows goes over it. Cost measured in `references.md`.
 BLOOM_GROUP = 'MM · bloom'
 BLOOM_THRESHOLD = 2.2
 BLOOM_STRENGTH = 1.6

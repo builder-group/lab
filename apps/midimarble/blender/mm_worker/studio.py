@@ -102,9 +102,8 @@ def create_wall(collection):
 
 
 def receive_only(wall):
-    """The wall takes the pieces' shadows and casts none: nothing stands behind it. In Flat Light a casting wall's
-    shadow volume ends in a small gray copy of the wall where the light's direction meets the frame, the same spot in
-    every film."""
+    """The wall takes the pieces' shadows and casts none: nothing stands behind it. In Workbench, Blender's Solid view,
+    a casting wall's shadow volume ends in a small gray copy of the wall where the light's direction meets the frame."""
     wall.visible_shadow = False
     wall.display.show_shadows = False
 
