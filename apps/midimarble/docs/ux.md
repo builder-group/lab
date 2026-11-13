@@ -324,7 +324,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 **Export.** The timeline is the film: 0 is its first frame. To start later, move the song. Two qualities:
 
-- **Draft** (720p, 30 fps): the same scene, camera, frames and soundtrack with Workbench's Flat Light, close to the preview's colors, to judge placement, motion, timing and camera in under a minute
+- **Draft** (720p, 30 fps): the same scene, camera, frames and soundtrack in the film's own look, with glow, Bloom, mist and reactions, at fewer samples, so a 20 s film takes a few minutes and shows what Final will apart from size and a little grain
 - **Final** (1080p, 30 fps, Eevee): the film. Other renderers and sizes are Blender's, through Open in Blender
 
 Export Film… (⌘E) opens a sheet with the quality (remembered per project, Draft until chosen), the file name and an estimated time. **The preflight** checks the current run, like Final Cut's share warnings with Xcode's issue list, behind a summary ("115 of 115 notes on time" or "3 issues · 1 tip"):
