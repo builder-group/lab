@@ -40,7 +40,7 @@ A Pattern makes a stretch of the track one shape, a live Group, on a song with o
 
 - `from` and `to` are seconds. `width` is meters; `bounce` is the person's **Hop Height**, 0.3 to 0.7, higher for less fall per hit; `maxTilt` is degrees, 40 unless asked.
 - Leave `width` out and the app picks one that fits: a Zigzag starts from the widest its fastest hop allows, 8 cm on 0.21 s hops at Gravity 0.3, 10 cm on 0.235 s hops and slower. A `width` you give is kept or refused, never changed.
-- **`applyPattern` takes its own `project.execute` call**, nothing else in it: send other commands first. Its reply's `group` has the `id` and `pieceIds` it placed; `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call.
+- **`applyPattern` takes its own `project.execute` call**, nothing else in it: send other commands first. Its reply's `group` has the `id` and `pieceIds` it placed; `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call, and a refit keeps it.
 
 ### Ask first with `dryRun`
 
@@ -148,7 +148,7 @@ Two notes further apart than one bounce holds are a rest: about 0.7 s at the def
 **Rules for every command**
 
 - `add…` replaces what has the same id. `update…` changes the fields in `patch`; `null` deletes a field.
-- A skin, a piece's `params` and `place`, a marble's `start` and `build` and a song's `tempo` take only what changes: `params: { length: 0.08 }` leaves the rest, `skin: { glowColor: null }` goes back to the theme's, `start: { velocity: null }` to a plain drop, `place: { contactAt: 0.4 }` slides a platform. A `place` of another `kind` replaces the whole place.
+- A piece's `params` and `place`, a marble's `start` and `build` and a song's `tempo` take only what changes: `params: { length: 0.08 }` leaves the rest, `start: { velocity: null }` to a plain drop, `place: { contactAt: 0.4 }` slides a platform. A `place` of another `kind` replaces the whole place.
 - An unknown field, or a marble, hit, piece, song, file or type that isn't there, is refused.
 - Ids you make are 1 to 64 letters, digits, `-` or `_`, **no dots**.
 
@@ -156,14 +156,14 @@ Two notes further apart than one bounce holds are a rest: about 0.7 s at the def
 
 - `{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle?, params? }`: tied to a hit, like clicking its dot; without `angle` the app picks.
 - `{ type: 'placePiece', pieceType: 'rail', position: { x, y }, path: [{ x, y }, ...] }`: tied to nothing; `paths` adds more paths to the Rail. Types: `platform`, `rail`, `tunnel`, `windmill`, `bowl`.
-- `{ type: 'addPiece', piece }`, `{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }`, `{ type: 'removePieces', pieceIds }`. A piece is `{ id, name?, labelColor?, type, layout?, params, angle, place, path?, skin? }`; `place` is `{ kind: 'free', position: { x, y } }`, `{ kind: 'plays', marbleId, hitId, contactAt }` (a platform) or `{ kind: 'follows', marbleId, hitId, contactAt?, offset? }`.
+- `{ type: 'addPiece', piece }`, `{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }`, `{ type: 'removePieces', pieceIds }`. A piece is `{ id, name?, labelColor?, type, layout?, params, angle, place, path? }`, its skin the film's (film-look, Skins); `place` is `{ kind: 'free', position: { x, y } }`, `{ kind: 'plays', marbleId, hitId, contactAt }` (a platform) or `{ kind: 'follows', marbleId, hitId, contactAt?, offset? }`.
 - Platform params: `length`, `thickness`, `depth`, `bounce`.
-- `{ type: 'applySkin', assetId, pieceType }` or `{ type: 'applySkin', assetId, ids }`: see film-look, Skins.
+- `{ type: 'applySkin', assetId, pieceType }`, `{ type: 'applySkin', assetId, ids }` and `{ type: 'setSkin', target, skin }`: see film-look, Skins.
 - `{ type: 'addGroup', group: { id, name, marbleId?, pieceIds } }`, `{ type: 'updateGroup', groupId, patch }`, `{ type: 'removeGroups', groupIds }`.
 
 **Marbles**
 
-- `{ type: 'addMarble', marble }`, a marble being `{ id, name, labelColor, sound, radius, start: { position: { x, y }, time }, skin?, hits }`. **Its release stays at the `start.time` you give, such as 0, even with hits in the same call**: set it about 0.5 s before the first hit, or let `song.giveMarble` make the marble.
+- `{ type: 'addMarble', marble }`, a marble being `{ id, name, labelColor, sound, radius, start: { position: { x, y }, time }, hits }`. **Its release stays at the `start.time` you give, such as 0, even with hits in the same call**: set it about 0.5 s before the first hit, or let `song.giveMarble` make the marble.
 - `{ type: 'updateMarble', marbleId, patch }`. `start.time` is the **Release**, `start.position` its **Position**. `radius` is meters, 0.012 as usual; changing it moves hits, so read `hits`.
 - `{ type: 'removeMarble', marbleId }` takes its tied pieces and hits; a MIDI song's hits go back to its Backing with their ids.
 
