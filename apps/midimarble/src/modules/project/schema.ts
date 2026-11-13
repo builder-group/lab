@@ -137,15 +137,24 @@ const SPath = z.strictObject({
 /**
  * A skin's properties, the same names on every skin. Absent fields come from the theme (while the piece shows the
  * theme's skin), else from the skin. `colorSource`: `skin` its own, `marble` its marble's color, `note` the note it plays. `onHit`
- * is the reaction, `glowColor` what a glow shines in, `variant` an id from the skin's variants.
+ * is the reaction: `glow` is the Flash, `lightUp` stays lit, `squash` is a marble's. `glowColor` is what a glow shines in,
+ * `glowFrom: 'marble'` its marble's color instead; without either a Flash and a Light Up shine in the skin's own. The
+ * reaction's settings: `hitStrength` (a Flash's share of the usual, a Light Up's Glow, how far a marble flattens),
+ * `hitDecay` and `hitFadeIn` in seconds, and `litUntil: 'marker'`, which puts a Light Up out at the next Marker. `variant`
+ * is an id from the skin's variants.
  */
 const skinPropertyShape = {
 	colorSource: z.enum(['skin', 'marble', 'note']).optional(),
-	onHit: z.enum(['none', 'press', 'wobble', 'glow']).optional(),
+	onHit: z.enum(['none', 'press', 'wobble', 'glow', 'lightUp', 'squash']).optional(),
 	glowColor: z
 		.string()
 		.regex(/^#[0-9a-fA-F]{6}$/)
 		.optional(),
+	glowFrom: z.enum(['marble']).optional(),
+	hitStrength: z.number().min(0).max(3).optional(),
+	hitDecay: z.number().min(0.05).max(0.6).optional(),
+	hitFadeIn: z.number().min(0).max(1).optional(),
+	litUntil: z.enum(['marker']).optional(),
 	variant: z.string().optional()
 };
 
@@ -405,6 +414,12 @@ export const TEXT_DECOR_SOURCE = 'text';
  */
 const SDecorFollows = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('piece'), id: SId }), z.strictObject({ kind: z.literal('marble'), id: SId }), z.strictObject({ kind: z.literal('camera') })]);
 
+/**
+ * What a reacting Decor reacts to: `body`, the piece or marble it moves with, a marble's notes, or a Marker. Absent, an
+ * ordinary item doesn't react and a Burst follows every marble.
+ */
+const SDecorReactsTo = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('body') }), z.strictObject({ kind: z.literal('marble'), id: SId }), z.strictObject({ kind: z.literal('marker'), id: SId })]);
+
 const SDecor = z.strictObject({
 	id: SId,
 	name: z.string(),
@@ -422,6 +437,14 @@ const SDecor = z.strictObject({
 	rotation: z.number(),
 	// A Snowfall's settings: how many flakes (0..1), their size and fall speed as shares of the usual, and their color
 	snowfall: z.strictObject({ density: z.number().min(0).max(1), size: z.number().positive(), speed: z.number().nonnegative(), color: SHexColor }).optional(),
+	// What it reacts to. An ordinary item then pulses: it swells by `amount`, a share of its size, and settles within `decay` seconds
+	reactsTo: SDecorReactsTo.optional(),
+	pulse: z.strictObject({ amount: z.number().min(0).max(1), decay: z.number().min(0.05).max(1) }).optional(),
+	// A Burst's settings: sparks on every `every`th hit of its marbles, `count` of them, their size as a share of the usual,
+	// the seconds they last, and one color for all instead of each marble's
+	burst: z.strictObject({ every: z.number().int().min(1).max(32), count: z.number().int().min(1).max(30), size: z.number().positive().max(5), decay: z.number().min(0.1).max(1), color: SHexColor.optional() }).optional(),
+	// A Color Wash's settings: its color, how strong it is, and the seconds it takes to come and go at its In and Out, 0 a cut
+	wash: z.strictObject({ color: SHexColor, intensity: z.number().min(0).max(5), fade: z.number().min(0).max(5) }).optional(),
 	// A Text's letters, on the wall or on the screen; its letter height on the wall is `text.size` times `scale`
 	text: SDecorText.optional(),
 	// Half width and half height of an asset at scale 1, from its manifest; built-in items know their own
@@ -599,6 +622,10 @@ export type TWallSkin = TWallKind | 'none';
 export type TLight = z.infer<typeof SLight>;
 export type TDecor = z.infer<typeof SDecor>;
 export type TSnowfall = NonNullable<TDecor['snowfall']>;
+export type TDecorReactsTo = z.infer<typeof SDecorReactsTo>;
+export type TDecorPulse = NonNullable<TDecor['pulse']>;
+export type TDecorBurst = NonNullable<TDecor['burst']>;
+export type TDecorWash = NonNullable<TDecor['wash']>;
 export type TDecorText = z.infer<typeof SDecorText>;
 export type TDecorPattern = z.infer<typeof SDecorPattern>;
 export type TDecorGroup = z.infer<typeof SDecorGroup>;

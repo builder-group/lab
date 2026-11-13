@@ -123,6 +123,21 @@ export function themeDefaultSkin(base: string, element: TSkinElement): string {
 	return (themes[base] ?? themes['pegboard'])?.[element] ?? `${element}:`;
 }
 
+/** An On Hit's settings: a Flash's share of the usual glow, a Light Up's Glow or how far a marble flattens, and seconds */
+export interface THitSettings {
+	strength: number | null;
+	decay: number | null;
+	fadeIn: number | null;
+}
+
+/** The On Hits with settings, and what each starts with: the same numbers the worker reads */
+export type TSettledOnHit = keyof typeof catalog.onHit;
+export const ON_HIT_DEFAULTS = catalog.onHit;
+
+export function hasHitSettings(onHit: TSkinOnHit | null | undefined): onHit is TSettledOnHit {
+	return onHit != null && onHit in ON_HIT_DEFAULTS;
+}
+
 /** What a piece of an element wears: everything `resolve_look` in skin_catalog.py says */
 export interface TSkinLook {
 	skin: string;
@@ -132,6 +147,12 @@ export interface TSkinLook {
 	/** Null keeps the theme's reaction */
 	onHit: TSkinOnHit | null;
 	glowColor: string | null;
+	/** `marble`: a Flash or a Light Up shines in its marble's color */
+	glowFrom: 'marble' | null;
+	/** The On Hit's settings set here; null takes the reaction's usual (`ON_HIT_DEFAULTS`) */
+	hit: THitSettings;
+	/** `marker`: a Light Up goes out at the next Marker */
+	litUntil: 'marker' | null;
 	variant: string | null;
 	properties: Record<string, number | string>;
 }
@@ -151,12 +172,16 @@ export function resolveSkinLook(base: string, parts: TThemeParts | null | undefi
 	const colorSource = component?.colorSource ?? (isThemeSkin ? part.colorSource : undefined);
 	const onHit = component?.onHit ?? (isThemeSkin ? part.onHit : undefined);
 	const variant = component?.variant ?? (isThemeSkin ? part.variant : undefined);
+	const choose = <K extends 'glowFrom' | 'hitStrength' | 'hitDecay' | 'hitFadeIn' | 'litUntil'>(field: K): NonNullable<TSkin[K]> | null => component?.[field] ?? (isThemeSkin ? part[field] : undefined) ?? null;
 	return {
 		skin,
 		isThemeSkin,
 		colorSource: colorSource != null && entry.colorSources.includes(colorSource) ? colorSource : entry.colorSource,
 		onHit: onHit != null && elementOnHit(element).includes(onHit) ? onHit : null,
 		glowColor: component?.glowColor ?? (isThemeSkin ? part.glowColor : undefined) ?? null,
+		glowFrom: choose('glowFrom'),
+		hit: { strength: choose('hitStrength'), decay: choose('hitDecay'), fadeIn: choose('hitFadeIn') },
+		litUntil: choose('litUntil'),
 		variant: variant != null && entry.variants.some((item) => item.id === variant) ? variant : entry.variant,
 		properties: { ...component?.properties }
 	};
@@ -172,6 +197,8 @@ export interface TSharedSkinProperties {
 	colorSources: readonly TSkinColorSource[];
 	onHit: readonly TSkinOnHit[];
 	glowColor: boolean;
+	/** The On Hit every selected body has, when it has settings: a Flash, a Light Up or a Squash */
+	settled: TSettledOnHit | null;
 	variants: readonly { id: string; label: string }[];
 }
 
@@ -181,10 +208,12 @@ export function sharedSkinProperties(looks: readonly { element: TSkinElement; lo
 	const onHit = intersect(looks.map(({ element }) => elementOnHit(element)));
 	const firstVariants = skins[0]?.variants ?? [];
 	const isSameVariants = skins.every((skin) => skin.variants.length === firstVariants.length && skin.variants.every((item, index) => item.id === firstVariants[index]?.id));
-	// Glow Color shows with Glow: on a hit, or for a skin that always glows
-	const glowColor = looks.length > 0 && looks.every(({ look }, index) => (look.onHit ?? skins[index]?.reacts) === 'glow' || skins[index]?.glows === true);
-	return { colorSources: intersect(skins.map((skin) => skin.colorSources)), onHit, glowColor, variants: isSameVariants ? firstVariants : [] };
+	const reactions = looks.map(({ look }, index) => look.onHit ?? skins[index]?.reacts ?? 'none');
+	const settled = reactions.length > 0 && reactions.every((reaction) => reaction === reactions[0]) && hasHitSettings(reactions[0]) ? reactions[0] : null;
+	// Glow Color shows with what glows: a Flash or a Light Up on a hit, or a skin that always glows
+	const glowColor = looks.length > 0 && reactions.every((reaction, index) => reaction === 'glow' || reaction === 'lightUp' || skins[index]?.glows === true);
+	return { colorSources: intersect(skins.map((skin) => skin.colorSources)), onHit, glowColor, settled, variants: isSameVariants ? firstVariants : [] };
 }
 
 export const COLOR_SOURCE_LABELS: Record<TSkinColorSource, string> = { skin: 'Skin', marble: 'Marble', note: 'By Note' };
-export const ON_HIT_LABELS: Record<TSkinOnHit, string> = { none: 'None', press: 'Press', wobble: 'Wobble', glow: 'Glow' };
+export const ON_HIT_LABELS: Record<TSkinOnHit, string> = { none: 'None', press: 'Press', wobble: 'Wobble', glow: 'Flash', lightUp: 'Light Up', squash: 'Squash' };

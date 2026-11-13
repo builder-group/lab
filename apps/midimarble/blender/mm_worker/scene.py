@@ -70,7 +70,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     themes.set_overrides(description.get('themeOverrides'))
     themes.set_scene_look(description.get('wallKind'), description.get('keyLight'), description.get('image'))
     marble_radius = max([float(marble['radius']) for marble in marbles] or [DEFAULT_MARBLE_RADIUS])
-    context = skins.skin_context(theme, marble_radius, description.get('reactions'), description.get('themeParts'))
+    context = skins.skin_context(theme, marble_radius, description.get('reactions'), description.get('themeParts'), description.get('triggers'))
     if marbles:
         context['pathDepth'] = max(path_depth(marble) for marble in marbles)
     context['projectDir'] = project_dir
@@ -136,7 +136,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     # Text on the screen is laid over the film once the studio has set the frame and the film's compositor
     report['texts']['screen'] = walltext.attach_screen_texts(scene)
     # Snowfall also hangs from it, and fits its lens
-    report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme)
+    report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme, marbles)
     # Decor that moves with a piece, a marble or the camera hangs on it, once they are all written
     report['decor']['following'] = decor.attach_followers(description.get('decor') or [], managed, studio.studio_object('studio.camera'))
     # What the user added in Blender stays theirs; only its visibility follows the project's In, Out and Hidden

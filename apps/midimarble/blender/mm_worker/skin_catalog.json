@@ -1,4 +1,9 @@
 {
+	"onHit": {
+		"glow": { "strength": 1, "decay": 0.25 },
+		"lightUp": { "strength": 0.6, "fadeIn": 0.1 },
+		"squash": { "strength": 0.3, "decay": 0.3 }
+	},
 	"elements": {
 		"platform": {
 			"label": "Platform",
@@ -7,7 +12,8 @@
 				"none",
 				"press",
 				"wobble",
-				"glow"
+				"glow",
+				"lightUp"
 			],
 			"skins": [
 				{
@@ -303,7 +309,8 @@
 			"plural": "Rails",
 			"onHit": [
 				"none",
-				"glow"
+				"glow",
+				"lightUp"
 			],
 			"skins": [
 				{
@@ -379,7 +386,8 @@
 			"plural": "Tunnels",
 			"onHit": [
 				"none",
-				"glow"
+				"glow",
+				"lightUp"
 			],
 			"skins": [
 				{
@@ -433,7 +441,8 @@
 			"plural": "Windmills",
 			"onHit": [
 				"none",
-				"glow"
+				"glow",
+				"lightUp"
 			],
 			"skins": [
 				{
@@ -487,7 +496,8 @@
 			"plural": "Bowls",
 			"onHit": [
 				"none",
-				"glow"
+				"glow",
+				"lightUp"
 			],
 			"skins": [
 				{
@@ -539,7 +549,7 @@
 		"marble": {
 			"label": "Marble",
 			"plural": "Marbles",
-			"onHit": [],
+			"onHit": ["none", "squash"],
 			"skins": [
 				{
 					"id": "marble:none",

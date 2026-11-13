@@ -40,7 +40,7 @@ function followThemeSkinCommands(project: TProject, targets: readonly TSkinTarge
 }
 
 /** The skin properties the inspector edits, with null removing an override so the theme's value shows again */
-export type TSkinPropertyPatch = { [K in 'colorSource' | 'onHit' | 'glowColor' | 'variant' | 'fit']?: TSkin[K] | null } & { property?: { name: string; value: number | string | null } };
+export type TSkinPropertyPatch = { [K in 'colorSource' | 'onHit' | 'glowColor' | 'glowFrom' | 'hitStrength' | 'hitDecay' | 'hitFadeIn' | 'litUntil' | 'variant' | 'fit']?: TSkin[K] | null } & { property?: { name: string; value: number | string | null } };
 
 /** Changes skin properties of bodies or Groups, as one edit */
 export function skinPropertyCommands(project: TProject, targets: readonly TSkinTarget[], patch: TSkinPropertyPatch): TProjectCommand[] {

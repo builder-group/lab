@@ -206,6 +206,56 @@ def flash_ready(material):
     return copy
 
 
+def lit_ready(material):
+    """The shared material, or a copy that lights up by the object's `mm_lit`, for On Hit: Light Up. It gives off its
+    own Base Color, or the object's `mm_lit_color` where `mm_lit_tint` is 1, on top of what it already gives off; every
+    body keeps the one copy, as the values are the object's."""
+    if material is None or material.node_tree is None:
+        return material
+    principled = themes._principled(material)
+    if principled is None or principled.inputs.get('Emission Strength') is None:
+        return material
+    name = material.name + ' lit'
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+    copy = material.copy()
+    copy.name = name
+    tree = copy.node_tree
+    principled = themes._principled(copy)
+
+    def source(name):
+        """What feeds a socket: its link, or a node holding its value"""
+        socket = principled.inputs[name]
+        if socket.is_linked:
+            return socket.links[0].from_socket
+        node = tree.nodes.new('ShaderNodeRGB' if socket.type == 'RGBA' else 'ShaderNodeValue')
+        node.outputs[0].default_value = socket.default_value
+        return node.outputs[0]
+
+    def attribute(name):
+        node = tree.nodes.new('ShaderNodeAttribute')
+        node.attribute_type = 'OBJECT'
+        node.attribute_name = name
+        return node
+
+    strength = principled.inputs['Emission Strength']
+    glows = strength.is_linked or strength.default_value > 0
+    own = _scale(tree, source('Emission Color'), source('Emission Strength')) if glows else None
+    mix = tree.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    tree.links.new(attribute('mm_lit_tint').outputs['Fac'], mix.inputs['Factor'])
+    tree.links.new(source('Base Color'), mix.inputs['A'])
+    tree.links.new(attribute('mm_lit_color').outputs['Color'], mix.inputs['B'])
+    lit = _scale(tree, mix.outputs['Result'], attribute('mm_lit').outputs['Fac'])
+    for socket in (strength, principled.inputs['Emission Color']):
+        for link in list(socket.links):
+            tree.links.remove(link)
+    tree.links.new(_add_vectors(tree, own, lit) if own is not None else lit, principled.inputs['Emission Color'])
+    strength.default_value = 1.0
+    return copy
+
+
 def glow_tinted(material, color):
     """A copy of a shared material that glows in the `#rrggbb` Glow Color; one that never glows stays as it is"""
     if material is None or material.node_tree is None:
