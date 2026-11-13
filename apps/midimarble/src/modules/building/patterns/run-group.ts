@@ -411,8 +411,10 @@ function withReleaseAt(project: TProject, marbleId: string, time: number): TProj
 }
 
 /**
- * A fit makes its pieces new, so each takes the look and name of the piece it replaces: the one on its hit, else any of
- * the Group's of its type, so a piece a resize adds matches. A Skin's Depth comes along through `barSizeOf`.
+ * A fit makes its pieces new, so each takes the look and name of the piece it replaces: the one on its hit, keeping its
+ * skin, or none. A piece on a hit that had none, as when the range takes in new notes, wears the skin most of the replaced
+ * pieces of its type wear, so a Pattern dressed in one skin stays so. A Skin's Depth comes along
+ * through `barSizeOf`.
  */
 function keepingSkins(project: TProject, pieceIds: readonly string[], fit: TFitPatternResult): TFitPatternResult {
 	const replaced = new Set([...pieceIds, ...fit.removedIds]);
@@ -423,10 +425,22 @@ function keepingSkins(project: TProject, pieceIds: readonly string[], fit: TFitP
 		const type = piece.type;
 		const sameType = old.filter((item) => item.type === type);
 		const own = sameType.find((item) => tieOf(item) != null && tieOf(item)?.hitId === tieOf(piece)?.hitId) ?? sameType.find((item) => item.id === piece.id);
-		const skin = (own ?? sameType.find((item) => item.skin != null))?.skin;
+		const skin = own != null ? own.skin : mostWorn(sameType);
 		dressed.set(piece.id, { ...piece, ...(own?.name != null ? { name: own.name } : {}), ...(skin != null ? { skin } : {}) });
 	}
 	return { ...fit, pieces: fit.pieces.map((piece) => dressed.get(piece.id) ?? piece), project: { ...fit.project, track: { ...fit.project.track, pieces: fit.project.track.pieces.map((piece) => dressed.get(piece.id) ?? piece) } } };
+}
+
+/** The skin most of these pieces wear, of a tie the first one's; undefined when none wears one */
+function mostWorn(pieces: readonly TPiece[]): TPiece['skin'] {
+	const counts = new Map<string, { skin: NonNullable<TPiece['skin']>; count: number }>();
+	for (const piece of pieces) {
+		if (piece.skin == null || Object.keys(piece.skin).length === 0) continue;
+		const key = JSON.stringify(piece.skin);
+		const counted = counts.get(key) ?? { skin: piece.skin, count: 0 };
+		counts.set(key, { ...counted, count: counted.count + 1 });
+	}
+	return [...counts.values()].reduce<{ skin: NonNullable<TPiece['skin']>; count: number } | null>((best, item) => (best == null || item.count > best.count ? item : best), null)?.skin;
 }
 
 /** The size a Group's bars have now, so running it again keeps a Length or Depth changed by hand */

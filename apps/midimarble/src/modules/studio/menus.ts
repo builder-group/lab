@@ -124,7 +124,7 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 function pieceLinkItems(cx: StudioCx): TMenuEntry[] {
 	const follow = followItems(cx);
 	return [
-		{ label: 'Play a Note…', disabled: !canPlayNote(cx), onSelect: () => getCommand('piece.playNote').run(cx) },
+		{ label: 'Play a Note…', disabled: !canPlayNote(cx), onSelect: () => void getCommand('piece.playNote').run(cx) },
 		{ label: 'Move with a Marble…', disabled: !canFollow(cx), submenu: follow, onSelect: () => undefined },
 		{ label: 'Detach', disabled: !hasTiedSelection(cx), onSelect: () => detachSelection(cx) }
 	];

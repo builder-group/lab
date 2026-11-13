@@ -5,7 +5,7 @@ import { applyProjectCommands, createProject, type TPiece, type TProject, type T
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, hitPlace, type TSimulator } from '@/modules/simulation';
 import { type TAutoPlaceAnswer } from './worker-protocol';
-import { buildTrack, localBuildDeps, withoutPiecesAfter } from './build-track';
+import { buildTrack, localBuildDeps, stallWhy, withoutPiecesAfter } from './build-track';
 import { findLongGaps } from './long-gap';
 
 const MINUTES = 60_000;
@@ -263,4 +263,22 @@ describe('a chosen gap piece', () => {
 		const outcome = await buildTrack(chosen, localBuildDeps(simulator));
 		expect(outcome.project.track.pieces.find((piece) => piece.name === 'My Rail')?.type).toBe('rail');
 	}, MINUTES);
+});
+
+describe('stallWhy function', () => {
+	function released(time: number): TProject {
+		const project = createProject({ title: 'Stall' });
+		const [marble] = project.marbles;
+		if (marble == null) throw new Error('No marble');
+		return { ...project, marbles: [{ ...marble, id: 'melody', name: 'Melody', start: { ...marble.start, time }, hits: [{ id: 'h1', time: 1.3 }, { id: 'h2', time: 1.8 }] }] };
+	}
+
+	// A stall once answered "why": "", with the release at 0 s and the first note at 1.3 s
+	it('should name a cause even when the searches gave none', () => {
+		const target = { marbleId: 'melody', hitId: 'h1' };
+
+		expect(stallWhy(released(0), target, [])).toBe('Melody is released 1.3 s before its first note, a fall too long to aim at it. Release it about 0.5 s before the note.');
+		expect(stallWhy(released(0.8), target, ['', ' '])).toBe('No piece tried here played this note of Melody on time.');
+		expect(stallWhy(released(0), target, ['gapPiece: no rail holds the marble that long', ''])).toBe('No rail holds the marble that long');
+	});
 });

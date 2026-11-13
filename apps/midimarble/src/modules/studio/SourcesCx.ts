@@ -7,6 +7,8 @@ import {
 	createImportCommands,
 	IMPORT_RELEASE_LEAD,
 	decodeAudioFile,
+	lastHitTime,
+	notesPastEnd,
 	detectOnsets,
 	hasParts,
 	instruments,
@@ -163,7 +165,8 @@ export class SourcesCx {
 		this.$midiImport.set(null);
 		this.studio.$fitFirstHits.set(true);
 		// The sheet said what it imports and the wall shows it, so no notice repeats it; only a song added beside another
-		// starts where it can't be seen, at the playhead
+		// starts where it can't be seen, at the playhead, and notes past the film's end, which stays the person's, are said
+		if (this.sayHitsPastEnd()) return;
 		if (shownSongs(project).length > 0 && pending.replaces == null && this.studio.$playhead.get() > 0) this.studio.notify(`The song starts at the playhead, ${formatTime(this.studio.$playhead.get())}.`);
 	}
 
@@ -379,13 +382,19 @@ export class SourcesCx {
 		const project = this.stillOpen(before.id, packagePath, file.name);
 		if (project == null) return;
 		const source = replaced != null ? opened : { ...opened, start: this.nextStart(analysis.onsets[0]) };
+		// A recording sets the length only as the first song, in a project without notes: the film runs to its end. Beside
+		// another song or notes the length stays the person's, and Fit to Song ends it after the notes the marbles play
+		const isFirstSong = shownSongs(project).every((item) => item.id === replaced?.id) && lastHitTime(project) == null;
+		const end = isFirstSong ? Math.round((source.start + analysis.duration) * 100) / 100 : null;
+		const isLengthened = end != null && Math.abs(end - project.length) > 1e-6;
 		this.studio.execute([
 			// The song is replaced whole, so the old recording's parts, which don't fit the new one, go
 			{ type: 'addSong', song: source },
-			{ type: 'updateProject', patch: { length: Math.max(project.length, Math.ceil(source.start + analysis.duration)) } }
+			...(isLengthened ? [{ type: 'updateProject' as const, patch: { length: end } }] : [])
 		]);
 		const lands = shownSongs(project).length > 0 && replaced == null && this.studio.$playhead.get() > 0 ? ` It starts at the playhead, ${formatTime(source.start)}.` : '';
-		this.studio.notify(`${analysis.onsets.length} possible notes found. Add them from a marble's row menu or tap along.${lands}`);
+		const runs = isLengthened ? ` The film runs to ${formatTime(end)}, the recording's end.` : '';
+		this.studio.notify(`${analysis.onsets.length} possible notes found. Add them from a marble's row menu or tap along.${lands}${runs}`);
 	}
 
 	/** The open project while it's still the one at `packagePath` a file was copied into; null, and said, once it isn't */
@@ -424,14 +433,17 @@ export class SourcesCx {
 		return true;
 	}
 
-	/** The length stays with a move, so hits it took past the film's end say so, with what brings them back */
-	private sayHitsPastEnd(): void {
+	/**
+	 * The length stays with a move or an import beside notes, so notes past the film's end say so, with what brings them
+	 * back. Whether it said so
+	 */
+	private sayHitsPastEnd(): boolean {
 		const project = this.studio.project;
-		if (project == null) return;
-		const past = project.marbles.flatMap((marble) => marble.hits).filter((hit) => hit.time > project.length).length;
-		if (past === 0) return;
+		const past = project == null ? 0 : notesPastEnd(project);
+		if (project == null || past === 0) return false;
 		const words = past === 1 ? '1 note now falls' : `${past} notes now fall`;
 		this.studio.notifyEdit(`${words} after the film's end at ${formatTime(project.length)}.`, [{ label: 'Fit to Song', title: 'End the film just after the song', run: () => void this.studio.fitToSong() }], { isUndoFirst: true });
+		return true;
 	}
 
 	/**

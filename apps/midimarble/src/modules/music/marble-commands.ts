@@ -53,11 +53,11 @@ export function createImportCommands(
 			if (backingInstrument != null) commands.push({ type: 'updateSong', songId: holder.id, patch: { backingSound: backingInstrument } });
 		}
 	}
-	// A fresh import fits the film to the song; an import next to existing hits only lengthens it
+	// The first song fits the film to it; beside notes the length is the person's, and notes past it are said (`notesPastEnd`)
 	const played = marbles.flat().length > 0 ? marbles.flat() : backing;
-	if (played.length > 0) {
+	if (played.length > 0 && !hasHits) {
 		const end = songEnd(played.reduce((max, note) => Math.max(max, note.time), 0));
-		if (!hasHits ? Math.abs(end - project.length) > 1e-6 : end > project.length) commands.push({ type: 'updateProject', patch: { length: end } });
+		if (Math.abs(end - project.length) > 1e-6) commands.push({ type: 'updateProject', patch: { length: end } });
 	}
 	return commands;
 }
@@ -171,6 +171,11 @@ export function lastHitTime(project: TProject): number | null {
 	const played = project.marbles.flatMap((marble) => playedHits(project.songs, marble.hits).map((hit) => hit.time));
 	const times = played.length ? played : project.songs.flatMap((song) => playedBacking(song).map((hit) => hit.time));
 	return times.length ? Math.max(...times) : null;
+}
+
+/** How many of the marbles' notes fall after the film's end, which the length never follows on its own */
+export function notesPastEnd(project: Pick<TProject, 'marbles' | 'length'>): number {
+	return project.marbles.reduce((count, marble) => count + marble.hits.filter((hit) => hit.time > project.length + 1e-6).length, 0);
 }
 
 /**

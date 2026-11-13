@@ -28,6 +28,18 @@ describe('adding a second song', () => {
 		expect(previewMidiImport(midiImport(8)).marbles[0]?.map((item) => item.time)).toEqual([8, 9]);
 	});
 
+	it("should release the marble 0.5 s before its own first note, as a part given a marble is, when another part starts first", () => {
+		const midi = { tracks: [{ id: 'pad', name: 'Pad', program: 0, isDrums: false, notes: [note(0)] }, { id: 'melody', name: 'Melody', program: 9, isDrums: false, notes: [note(0.8), note(1.3)] }] } as unknown as TMidiFile;
+		const preview = previewMidiImport({ file: { name: 'c.mid', path: 'c.mid' }, midi, trackIds: ['melody'], options: { strategy: 'split', maxMarbles: 1 } });
+		const empty = createProject({ title: 'Empty' });
+
+		const [isOk, error, next] = applyProjectCommands(empty, createImportCommands(empty, { marbles: preview.marbles, backing: preview.backing }));
+		if (!isOk) throw error;
+
+		expect(next.marbles[0]?.hits[0]?.time).toBe(1.3);
+		expect(next.marbles[0]?.start.time).toBe(0.8);
+	});
+
 	it('should leave the first song, its Backing and the marbles alone, and tie the new hits to the new song', () => {
 		const from = project([FIRST], [{ id: 'old', time: 1, pitch: 60, songId: 'first' }]);
 		const second: TSong = { id: 'second', kind: 'midi', path: 'b.mid', name: 'b.mid', start: 8, backing: [] };

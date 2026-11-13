@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyProjectCommands, createProject, type TPiece, type TProject, backingOf, backingSong } from '@/modules/project';
-import { createImportCommands, DEFAULT_PROJECT_END, filmTail, BOWL_TAIL, BOWL_TAIL_MAX, BOWL_TAIL_MIN, bowlTail, IMPORT_RELEASE_LEAD, isAutoEnd, lastPlayingMarbles, SONG_TAIL } from './marble-commands';
+import { createImportCommands, DEFAULT_PROJECT_END, filmTail, BOWL_TAIL, BOWL_TAIL_MAX, BOWL_TAIL_MIN, bowlTail, IMPORT_RELEASE_LEAD, isAutoEnd, lastPlayingMarbles, notesPastEnd, SONG_TAIL } from './marble-commands';
 import type { TMidiNote } from './midi';
 
 function note(time: number, pitch: number): TMidiNote {
@@ -14,6 +14,18 @@ describe('createImportCommands', () => {
 		const [isOk, , imported] = applyProjectCommands(project, commands);
 		expect(isOk).toBe(true);
 		expect(imported?.length).toBeGreaterThan(2 * 3600);
+	});
+
+	it('should leave the length of a project with notes, so notes past it are said instead', () => {
+		const project = createProject({ id: 'beside', title: 'Beside' });
+		const [isFirstOk, firstErr, first] = applyProjectCommands(project, createImportCommands(project, { marbles: [[note(0.5, 60), note(3, 62)]] }));
+		if (!isFirstOk) throw firstErr;
+		const [isOk, err, beside] = applyProjectCommands(first, createImportCommands(first, { marbles: [[note(8, 60)]] }));
+		if (!isOk) throw err;
+
+		expect(first.length).toBe(3.4);
+		expect(beside.length).toBe(3.4);
+		expect(notesPastEnd(beside)).toBe(1);
 	});
 
 	it('releases each marble a short lead before its first note', () => {

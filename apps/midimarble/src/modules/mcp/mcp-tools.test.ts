@@ -10,7 +10,7 @@ import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
-import { expandCommands, packsToAdd, type TAgentCommand } from './project-commands';
+import { AGENT_COMMAND_EXAMPLES, expandCommands, packsToAdd, SAgentCommand, type TAgentCommand } from './project-commands';
 import { busyReason, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
@@ -370,6 +370,45 @@ describe('MCP tools', () => {
 		const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'edit.undo' })));
 		expect(reply.undid).toBe('Agent: Gravity');
 		expect(reply.changed).toBe(true);
+	});
+
+	it('should answer a command whose work goes on, such as Fit to Song, only once that work is done', async () => {
+		// Prepare: a Fit to Song that lands its edit a second later
+		const { cx } = studio();
+		vi.spyOn(cx.commands, 'isEnabled').mockReturnValue(true);
+		vi.spyOn(cx, 'fitToSong').mockImplementation(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 1000));
+			cx.execute([{ type: 'updateProject', patch: { length: 7 } }]);
+		});
+
+		// Act
+		const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.fitToSong' }))) as Record<string, unknown>;
+
+		// Assert: the edit is this call's Undo step, not the next one's
+		expect(reply['changed']).toBe(true);
+		expect(reply['undoStep']).toBe('Agent: Fit to Song');
+		expect(cx.project?.length).toBe(7);
+		vi.restoreAllMocks();
+	});
+
+	it("should take back an agent's whole batch with edit.undo, bring it back with edit.redo, and point a guess at them", async () => {
+		// Prepare: one project.execute of two edits
+		const { cx } = studio();
+		const before = cx.project;
+		await runTool(cx, 'run_command', { id: 'project.execute', args: { label: 'Rename and Lengthen', commands: [{ type: 'updateProject', patch: { title: 'New' } }, { type: 'updateProject', patch: { length: 9 } }] } });
+
+		// Act
+		const undid = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'edit.undo' }))) as Record<string, unknown>;
+		const undone = cx.project;
+		const redid = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'edit.redo' }))) as Record<string, unknown>;
+
+		// Assert
+		expect(undid['undid']).toBe('Agent: Rename and Lengthen');
+		expect(undone).toMatchObject({ title: before?.title, length: before?.length });
+		expect(redid['redid']).toBe('Agent: Rename and Lengthen');
+		expect(cx.project).toMatchObject({ title: 'New', length: 9 });
+		expect(textOf(await runTool(cx, 'run_command', { id: 'undo' }))).toContain('Did you mean edit.undo?');
+		expect(textOf(await runTool(cx, 'run_command', { id: 'project.execute', args: { commands: [{ type: 'undo' }] } }))).toContain("run_command('edit.undo')");
 	});
 
 	function execute(cx: StudioCx, ...commands: unknown[]): ReturnType<typeof runTool> {
@@ -1020,6 +1059,60 @@ describe('MCP tools', () => {
 			// A recording comes in whole; its parts come from Split into Parts on the song
 			expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/take.wav', parts: ['Melody'] } }))).toContain('args.parts is for a MIDI file');
 		});
+
+		it('should import into a project of its own with newProject, and say when a song joins others', async () => {
+			// Prepare: a project with a song already
+			const cx = importing();
+			await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid' } });
+			const first = cx.project;
+			const temporary = vi.spyOn(host, 'createTemporaryProject').mockResolvedValue(Ok({ path: '/tmp/Unsaved/jingle-bells.marble' }) as never);
+
+			// Act
+			const beside = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid' } }))) as { notices: string[] };
+			const own = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid', newProject: true } });
+
+			// Assert
+			expect(beside.notices[0]).toContain('beside its other songs. For a project of its own, import with args.newProject: true');
+			expect(own.isError).toBe(false);
+			expect(temporary).toHaveBeenCalled();
+			expect(cx.project?.id).not.toBe(first?.id);
+			expect(cx.project?.songs).toHaveLength(1);
+			expect(JSON.parse(textOf(own))).toMatchObject({ newProject: 'jingle-bells' });
+		});
+	});
+
+	describe('files', () => {
+		it('should refuse file.save without a path on a project never saved, rather than ask the person', async () => {
+			const { cx } = studio();
+			cx.$isTemporary.set(true);
+			const save = vi.spyOn(cx, 'save');
+			const reply = await runTool(cx, 'run_command', { id: 'file.save' });
+			expect(reply.isError).toBe(true);
+			expect(textOf(reply)).toContain('has never been saved, so file.save needs args.path');
+			expect(save).not.toHaveBeenCalled();
+		});
+
+		it('should close a project with unsaved changes only with discard', async () => {
+			// Prepare: an unsaved project with a change
+			const { cx } = studio();
+			cx.$isTemporary.set(true);
+			cx.execute([{ type: 'updateProject', patch: { title: 'Changed' } }]);
+			vi.spyOn(cx.film, 'close').mockResolvedValue(undefined);
+			vi.spyOn(host, 'discardTemporaryProject').mockImplementation(() => undefined);
+
+			// Act
+			const kept = await runTool(cx, 'run_command', { id: 'file.close' });
+			const keptOpen = cx.project != null;
+			const dropped = await runTool(cx, 'run_command', { id: 'file.close', args: { discard: true } });
+
+			// Assert
+			expect(kept.isError).toBe(true);
+			expect(textOf(kept)).toContain('discard: true');
+			expect(keptOpen).toBe(true);
+			expect(dropped.isError).toBe(false);
+			expect(cx.project).toBeNull();
+			vi.restoreAllMocks();
+		});
 	});
 
 	it('should list the agents\' own commands with what they take', async () => {
@@ -1096,7 +1189,221 @@ describe('MCP tools', () => {
 		expect(body.errors).toBeUndefined();
 		expect(body.notes).toEqual([`Zigzag 5: ${offColumn.words}`]);
 	});
+
+	describe('updates that name part of a value', () => {
+		it("should change only the params, place and build fields an update names, and delete one with null", async () => {
+			// Prepare: a Bowl-like piece with several params, and a platform tied to the hit
+			const { cx, marbleId, hitId } = studio();
+			const bowl = { id: 'bowl', name: 'Bowl', type: 'bowl', params: { size: 0.2, radius: 0.05, mirror: 1 }, angle: 0, place: { kind: 'free', position: { x: 0, y: -2 } } } as TPiece;
+			const platform = { id: 'tied', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } } as TPiece;
+			await execute(cx, { type: 'addPiece', piece: bowl }, { type: 'addPiece', piece: platform });
+
+			// Act
+			await execute(cx, { type: 'updatePiece', pieceId: 'bowl', patch: { params: { size: 0.3, mirror: null } } }, { type: 'updatePiece', pieceId: 'tied', patch: { place: { contactAt: 0.3 } } }, { type: 'updateMarble', marbleId, patch: { build: { lookAhead: 4 } } });
+			await execute(cx, { type: 'updateMarble', marbleId, patch: { build: { variety: 2 } } });
+
+			// Assert
+			const pieces = cx.project?.track.pieces;
+			expect(pieces?.find((piece) => piece.id === 'bowl')?.params).toEqual({ size: 0.3, radius: 0.05 });
+			expect(pieces?.find((piece) => piece.id === 'tied')?.place).toEqual({ kind: 'plays', marbleId, hitId, contactAt: 0.3 });
+			expect(marbleOf(cx).build).toEqual({ lookAhead: 4, variety: 2 });
+		});
+
+		it("should dress a Group's pieces when applySkin names the Group", async () => {
+			const { cx, marbleId, hitId } = studio();
+			const platform = { id: 'tied', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } } as TPiece;
+			await execute(cx, { type: 'addPiece', piece: platform }, { type: 'addGroup', group: { id: 'zigzag-1', name: 'Zigzag', pieceIds: ['tied'] } });
+			const reply = await execute(cx, { type: 'applySkin', assetId: 'platform:copper', ids: ['zigzag-1'] });
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.track.pieces[0]?.skin?.assetId).toBe('platform:copper');
+		});
+
+		it('should say where a field goes and show its own shape, not the command\'s first example', async () => {
+			const { cx, marbleId } = studio();
+			const wall = textOf(await execute(cx, { type: 'updateFilm', wall: { color: '#ffffff' } }));
+			expect(wall).toContain('wall goes inside film');
+			expect(wall).toContain("film: { wall: { color: '#f6e3b8'");
+			expect(wall).not.toContain('undefined is not');
+			const skin = textOf(await execute(cx, { type: 'updateMarble', marbleId, patch: { skin: 'marble:glass' } }));
+			expect(skin).toContain('patch.skin');
+			expect(skin).toContain("patch: { skin: { assetId: 'marble:glass'");
+			expect(skin).not.toContain("name: 'Melody'");
+			expect(textOf(await execute(cx, { type: 'updateMarble', marbleId, level: -6 }))).toContain('level goes inside patch');
+		});
+	});
+
+	describe('removeHits over a range', () => {
+		it('should remove the notes from one time to another with their platforms, and say how many', async () => {
+			// Prepare: notes at 1, 2, 3 and 4 s, the one at 2 s with a platform
+			const { cx, marbleId, hitId } = studio();
+			await execute(cx, { type: 'upsertHits', marbleId, hits: [{ id: 'h2', time: 2 }, { id: 'h3', time: 3 }, { id: 'h4', time: 4 }] }, { type: 'addPiece', piece: { id: 'p2', name: 'Platform', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId: 'h2', contactAt: 0.5 } } });
+
+			// Act: from 2 s up to 4 s, which keeps the note on 4 s
+			const reply = JSON.parse(textOf(await execute(cx, { type: 'removeHits', marbleId, from: 2, to: 4 }))) as { notices: string[] };
+
+			// Assert
+			expect(marbleOf(cx).hits.map((hit) => hit.id)).toEqual([hitId, 'h4']);
+			expect(cx.project?.track.pieces).toEqual([]);
+			expect(reply.notices[0]).toMatch(/^Removed 2 of .+'s notes from 0:02.* to 0:04/);
+			expect(textOf(await execute(cx, { type: 'removeHits', marbleId, hitIds: [hitId], from: 1 }))).toContain('not both');
+			await execute(cx, { type: 'removeHits', marbleId, from: 3 });
+			expect(marbleOf(cx).hits.map((hit) => hit.id)).toEqual([hitId]);
+		});
+	});
+
+	describe('Decor by ID', () => {
+		it('should add an item without a name, change one field of it and remove it, each by its ID', async () => {
+			const { cx } = studio();
+			const added = await execute(cx, { type: 'addDecor', decor: { id: 'vine-lit', source: 'decor:star', position: { x: 0.1, y: 0.2 }, in: 4 } });
+			expect(added.isError).toBe(false);
+			expect(cx.project?.film.decor[0]).toMatchObject({ id: 'vine-lit', name: 'Star', position: { x: 0.1, y: 0.2 }, scale: 1, rotation: 0, in: 4 });
+
+			await execute(cx, { type: 'updateDecor', decorId: 'vine-lit', patch: { position: { y: 0.5 }, in: null, scale: 2 } });
+			expect(cx.project?.film.decor[0]).toMatchObject({ position: { x: 0.1, y: 0.5 }, scale: 2 });
+			expect(cx.project?.film.decor[0]?.in).toBeUndefined();
+
+			// add with the same ID replaces it in place, keeping its name
+			await execute(cx, { type: 'addDecor', decor: { id: 'vine-lit', source: 'decor:star', position: { x: 0, y: 0 } } });
+			expect(cx.project?.film.decor).toHaveLength(1);
+			expect(cx.project?.film.decor[0]).toMatchObject({ name: 'Star', scale: 1 });
+
+			expect(textOf(await execute(cx, { type: 'updateDecor', decorId: 'nope', patch: { scale: 2 } }))).toContain('There is no Decor item nope');
+			expect(textOf(await execute(cx, { type: 'addDecor', decor: { id: 'vine.lit', source: 'decor:star', position: { x: 0, y: 0 } } }))).toContain('no dots');
+			await execute(cx, { type: 'removeDecor', decorIds: ['vine-lit'] });
+			expect(cx.project?.film.decor).toEqual([]);
+		});
+
+		it('should name a Decor item updateFilm writes without one', async () => {
+			const { cx } = studio();
+			await execute(cx, { type: 'updateFilm', film: { decor: [{ id: 'd1', source: 'decor:star', position: { x: 0, y: 0 }, scale: 1, rotation: 0 }] } });
+			expect(cx.project?.film.decor[0]?.name).toBe('Star');
+		});
+	});
+
+	it('should say how to open a song later in it when it can not move as early as asked', async () => {
+		// Prepare: a song at 0.5 s whose Backing note at 0.6 s would come before 0 a second earlier
+		const { cx } = studio();
+		cx.execute([{ type: 'addSong', song: { id: 'song-1', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0.5, backing: [{ id: 'b1', time: 0.6, pitch: 40 }] } }]);
+
+		// Act
+		const refusal = await execute(cx, { type: 'moveSong', songId: 'song-1', start: -0.5 });
+
+		// Assert
+		expect(refusal.isError).toBe(true);
+		expect(textOf(refusal)).toContain("trim its start: { type: 'trimSong', songId: 'song-1', start: 1.1, end: null }");
+	});
+
+	describe('get_state in parts', () => {
+		it('should answer with only the sections named, and page the notes by time and row', async () => {
+			// Prepare: notes at 1 to 4 s, a platform on the one at 2 s and a Decor item
+			const { cx, marbleId, hitId } = studio();
+			await execute(cx, { type: 'upsertHits', marbleId, hits: [{ id: 'h2', time: 2 }, { id: 'h3', time: 3 }, { id: 'h4', time: 4 }] }, { type: 'addPiece', piece: { id: 'p2', name: 'Platform', type: 'platform', params: { length: 0.09 }, angle: 0.1, place: { kind: 'plays', marbleId, hitId: 'h2', contactAt: 0.5 } } }, { type: 'addDecor', decor: { id: 'star-1', source: 'decor:star', position: { x: 0.2, y: 0.3 } } });
+
+			// Act
+			const state = async (args: Record<string, unknown>): Promise<Record<string, unknown>> => JSON.parse(textOf(await runTool(cx, 'get_state', args))) as Record<string, unknown>;
+			const build = await state({ only: ['lastBuild', 'problems'] });
+			const paged = await state({ only: ['marbles'], from: 2, offset: 1, limit: 1 });
+			const pieces = await state({ only: ['pieces', 'decorItems'], from: 1.5, to: 2.5 });
+
+			// Assert
+			expect(Object.keys(build).sort()).toEqual(['hits', 'isCurrent', 'lastBuild', 'problems', 'tips']);
+			expect(build['lastBuild']).toBeNull();
+			const [marble] = paged['marbles'] as { hitList: unknown[][]; hitListPage: unknown; hits: number }[];
+			expect(marble?.hitList.map((row) => row[0])).toEqual(['h3']);
+			expect(marble?.hitListPage).toEqual({ offset: 1, shown: 1, of: 3 });
+			expect(marble?.hits).toBe(4);
+			expect(pieces['pieces']).toEqual([{ id: 'p2', name: 'Platform', type: 'platform', place: 'plays', angle: 0.1, length: 0.09, marbleId, hitId: 'h2', time: 2 }]);
+			expect(pieces['decorItems']).toEqual([{ id: 'star-1', name: 'Star', source: 'decor:star', x: 0.2, y: 0.3, scale: 1, rotation: 0 }]);
+			expect(hitId).toBe('hit1');
+			const unknown = await runTool(cx, 'get_state', { only: ['everything'] });
+			expect(unknown.isError).toBe(true);
+			expect(textOf(unknown)).toContain('only takes problems, build, songs, film');
+			// Without only, as ever, and without pieces or decorItems
+			const whole = await state({});
+			expect(whole['layers']).toBeDefined();
+			expect(whole['pieces']).toBeUndefined();
+		});
+	});
+
+	describe('build.status', () => {
+		function building(): ReturnType<typeof studio> & { finish: () => void; buildTrack: ReturnType<typeof vi.fn> } {
+			const made = studio();
+			let finish: () => void = () => undefined;
+			const $building = createState<unknown>(null);
+			const buildTrack = vi.fn(() => {
+				$building.set({ done: 3, total: 40, at: 2.5, fraction: 0.08, restarts: 0 });
+				return new Promise<null>((resolve) => (finish = () => {
+					$building.set(null);
+					resolve(null);
+				}));
+			});
+			const assist = { $building, $lastBuild: createState({ message: 'Built the track' }), buildTrack, hasOpenHits: true, get isBuilding() { return $building.get() != null; }, isAnswering: false };
+			Object.assign(made.cx, { assist });
+			made.cx.$trackCx.set({} as never);
+			made.cx.$workspace.set('track');
+			return { ...made, finish: () => finish(), buildTrack };
+		}
+
+		it('should say how a build goes, and answer build.track before the MCP call runs out while it keeps building', async () => {
+			// Prepare
+			const { cx, finish } = building();
+
+			// Act: a build that takes longer than 4 minutes
+			const call = runTool(cx, 'run_command', { id: 'build.track' });
+			await vi.advanceTimersByTimeAsync(1000);
+			const running = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'build.status' }))) as Record<string, unknown>;
+			await vi.advanceTimersByTimeAsync(240_000);
+			const early = JSON.parse(textOf(await call)) as Record<string, unknown>;
+			finish();
+			await vi.advanceTimersByTimeAsync(1000);
+			const ended = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'build.status' }))) as Record<string, unknown>;
+
+			// Assert
+			expect(running).toEqual({ running: true, done: 3, total: 40, at: 2.5, fraction: 0.08 });
+			expect(early).toMatchObject({ running: true, done: 3, total: 40 });
+			expect(early['note']).toContain('poll build.status');
+			expect(ended).toMatchObject({ running: false, lastBuild: { message: 'Built the track' } });
+			expect(ended['hits']).toBeTypeOf('string');
+		});
+
+		it('should answer build.track when the build ends in time, as before', async () => {
+			const { cx, finish, buildTrack } = building();
+			const call = runTool(cx, 'run_command', { id: 'build.track', args: { gapPiece: 'rail' } });
+			await vi.advanceTimersByTimeAsync(1000);
+			finish();
+			const reply = JSON.parse(textOf(await call)) as Record<string, unknown>;
+			expect(buildTrack).toHaveBeenCalledWith(undefined, 'rail');
+			expect(reply['running']).toBeUndefined();
+			expect(reply['changed']).toBe(false);
+		});
+	});
+
+	it('should give every command an example whose fields the command takes', () => {
+		for (const [type, example] of Object.entries(AGENT_COMMAND_EXAMPLES)) {
+			const shape = commandShape(type);
+			const named = [...example.replace(/'[^']*'/g, "''").matchAll(/(\w+):/g)].map((match) => match[1] ?? '');
+			expect(named.filter((field) => !shape.has(field)), `${type}: ${example}`).toEqual([]);
+		}
+	});
 });
+
+/** Every field name a command's shape takes, at any depth */
+function commandShape(type: string): Set<string> {
+	const names = new Set<string>();
+	const walk = (schema: unknown): void => {
+		const def = (schema as { def?: Record<string, unknown> }).def;
+		if (def == null) return;
+		const shape = def['shape'] as Record<string, unknown> | undefined;
+		if (shape != null) for (const [name, field] of Object.entries(shape)) {
+			names.add(name);
+			walk(field);
+		}
+		for (const key of ['innerType', 'element', 'valueType', 'in', 'out']) if (def[key] != null) walk(def[key]);
+		for (const option of (def['options'] as unknown[] | undefined) ?? []) walk(option);
+	};
+	walk(SAgentCommand.options.find((option) => (option.shape.type as { value: string }).value === type));
+	return names;
+}
 
 describe('expandCommands function', () => {
 	it('should place a free piece with its parameters, and pass project commands through', () => {
