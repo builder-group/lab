@@ -324,7 +324,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 **Export.** The timeline is the film: 0 is its first frame. To start later, move the song. Two qualities:
 
-- **Draft** (720p, 30 fps): the same scene, camera, frames and soundtrack with Workbench's Flat Light, close to the preview's colors, to judge placement, motion, timing and camera in under a minute
+- **Draft** (720p, 30 fps): the same scene, camera, frames and soundtrack in the film's own look, with glow, Bloom, mist and reactions, at fewer samples, so a 20 s film takes a few minutes and shows what Final will apart from size and a little grain
 - **Final** (1080p, 30 fps, Eevee): the film. Other renderers and sizes are Blender's, through Open in Blender
 
 Export Film… (⌘E) opens a sheet with the quality (remembered per project, Draft until chosen), the file name and an estimated time. While **Repeat Range** is on, a **Range** row offers **Entire Film** or **Repeat Range · 0:12.00–0:16.00** and opens on the Repeat Range, like Logic's bounce of the cycle range: a moment at full quality before a long Final. A stretch's film is named for it, "Song 12-16s.mp4", so it never replaces the whole film. The estimate comes from the last film of that quality on this Mac, scaled by how long this scene's background frames take against the last one's, so fog or many Decor items count; it says what it comes from. While the film renders the time left counts the estimate down, then follows the render's own pace once its first frames are done. **The preflight** checks the current run, like Final Cut's share warnings with Xcode's issue list, behind a summary ("115 of 115 notes on time" or "3 issues · 1 tip"):

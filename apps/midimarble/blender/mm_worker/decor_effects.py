@@ -9,9 +9,7 @@ Snowfall moves in Geometry Nodes from the scene's frame alone: same frame, same 
 a resumed render matches. It is seeded by the layer's ID.
 
 `mm_rgba` carries color and alpha per vertex. Workbench can't read it, so each slot's `diffuse_color` stands in for
-Flat Light. Workbench also outlines every silhouette, which turns soft things into rings, so Flat Light leaves out the snow
-(`flat_settings`). The preview's ID pass hides it too
-(`id_pass_settings`), so they never catch a click.
+Blender's Solid view. The preview's ID pass hides effects (`id_pass_settings`), so they never catch a click.
 """
 import hashlib
 import json
@@ -323,9 +321,4 @@ def _hiding(objects):
 
 def id_pass_settings(managed):
     """Keeps every effect out of the preview's ID image"""
-    return _hiding(effect_objects(managed))
-
-
-def flat_settings(managed):
-    """Flat Light leaves out what has no outline to speak of: the snow"""
     return _hiding(effect_objects(managed))

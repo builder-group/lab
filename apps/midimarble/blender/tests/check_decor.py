@@ -16,7 +16,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mm_worker import decor, decor_effects, preview, render  # noqa: E402
+from mm_worker import decor, decor_effects, preview  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MANAGED_COLLECTION  # noqa: E402
 
@@ -123,15 +123,10 @@ def check_effects(worker, root, samples):
     check(len(snow.data.vertices) > len(first), 'Density adds flakes')
     apply(worker, root, description(samples, [snow_layer]))
 
-    # The preview's ID pass and Flat Light
+    # The preview's ID pass
     with preview.temporary(decor_effects.id_pass_settings(managed)):
         check(snow.hide_render, 'the ID pass leaves effects out')
     check(not snow.hide_render, 'and gives them back')
-    scene.frame_set(45)
-    with preview.temporary(decor_effects.flat_settings(managed)):
-        check(snow.hide_render, 'Flat Light leaves out the snow')
-    flat = render.workbench_settings(scene, 5)
-    check(any(name == 'use_compositing' and value is False for _target, name, value in flat), 'Flat Light skips Bloom')
 
     apply(worker, root, description(samples, []))
     check(bpy.data.objects.get('Snowfall') is None and not [obj for obj in managed.objects if decor_effects.is_effect(obj)], 'deleted effects leave the file')

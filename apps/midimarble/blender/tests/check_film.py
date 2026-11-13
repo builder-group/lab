@@ -2,8 +2,8 @@
 
 Builds a synthetic but representative run (a zigzag of platform hits on brackets, a rail at the end and a spinning
 windmill), renders stills at hit times with Eevee and Cycles, then renders a film through `render_film` with a test
-soundtrack and checks the MP4 with ffprobe. Then renders the same film with the draft preset (Workbench) and checks its
-size, soundtrack and colors. Outputs are copied to `.local/look/` for review.
+soundtrack and checks the MP4 with ffprobe. Then renders the same film with the draft preset (Eevee at Draft's samples) and
+checks its size, soundtrack and colors. Outputs are copied to `.local/look/` for review.
 
 Run: Blender --background --factory-startup --python-exit-code 1 --python blender/tests/check_film.py [-- --quick]
 """
@@ -186,12 +186,12 @@ def ffprobe(path):
 
 
 def check_draft_film(worker, root, scene, final_started):
-    """The draft preset renders the same range with Workbench, whatever engine is asked for, and leaves the scene be"""
+    """The draft preset renders the same range with Eevee, whatever engine is asked for, and leaves the scene be"""
     engine_before = scene.render.engine
     began = time.perf_counter()
     started = worker.handle('render_film', {'preset': 'draft', 'engine': 'cycles', 'outputPath': 'renders/film-draft.mp4',
                                             'audioPath': 'renders/soundtrack.wav', 'jobId': 'film-draft-check'})
-    check(started['engine'] == 'workbench', 'draft preset renders with Workbench even when Cycles is asked for')
+    check(started['engine'] == 'eevee', 'draft preset renders with Eevee even when Cycles is asked for')
     check(scene.render.engine == engine_before, 'draft render leaves the live scene engine at %s' % engine_before)
     envelope = render.wait_for_job(root, 'film-draft-check', timeout=1800)
     check(envelope['ok'], 'draft render_film finishes: %s' % envelope.get('error'))
@@ -200,8 +200,8 @@ def check_draft_film(worker, root, scene, final_started):
     shutil.copy(result['path'], film)
     probe = ffprobe(film)
     streams = {stream['codec_type']: stream for stream in probe['streams']}
-    check(result['engine'] == 'workbench' and (streams['video']['width'], streams['video']['height']) == (720, 1280),
-          'draft film is Workbench at 720x1280')
+    check(result['engine'] == 'eevee' and result['samples'] == render.PRESETS['draft']['eevee']
+          and (streams['video']['width'], streams['video']['height']) == (720, 1280), 'draft film is Eevee at 720x1280')
     check(streams['audio']['codec_name'] == 'aac', 'draft film carries the AAC soundtrack')
     check(started['frames'] == final_started['frames'] and started['fps'] == 30, 'draft film covers the same frames as final')
     # A frame at the fourth hit: the blue marble, deep navy against Studio's light wall and gold bars, and the gold

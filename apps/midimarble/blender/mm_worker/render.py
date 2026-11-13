@@ -15,10 +15,13 @@ Frames are rendered by time, not by frame number: output frame i shows time i / 
 presets work regardless of the frame rate the keyframes were written at. `from` and `to` render a stretch of the film,
 the frames the whole film shows there, with screen titles timed from its first frame; the app cuts the soundtrack to it.
 
-The draft preset renders the same scene with Workbench instead of the requested engine: solid colors from each
-material's viewport color under flat lighting, through the scene's view transform and look so it matches what Fast
-shows; shadows, cavity and outlines, and no depth of field or motion blur. Like every
-engine setting, it is applied only inside the job process, so the saved scene keeps its own engine.
+Both presets render the film's look with Eevee: lights, shadows, glow, Bloom, transparency, mist and reactions. Draft
+differs only in size and samples, 720p at 8 samples like the background preview frames, so it shows what Final will at
+a quarter of its time or less; Final may ask for Cycles. Like every engine setting, they are applied only inside the
+job process, so the saved scene keeps its own engine.
+
+When every output frame falls on a whole scene frame, the job renders runs of `CHUNK_FRAMES` as one animation render,
+which keeps Blender's render scene between frames: about a third off a Draft frame of a scene with many objects.
 """
 import json
 import math
@@ -33,17 +36,18 @@ from pathlib import Path
 
 import bpy
 
-from . import decor_effects, themes
 from .preview import temporary
-from .util import MANAGED_COLLECTION, WorkerError, resolve_package_path, write_json_atomic
+from .util import WorkerError, resolve_package_path, write_json_atomic
 
 PRESETS = {
-    # Draft always renders with Workbench: solid theme colors, no lighting or materials, for judging motion fast
-    # Its frames go through JPEG: writing PNG took as long as rendering the frame
-    'draft': {'short': 720, 'fps': 30, 'engine': 'workbench', 'workbench': 8, 'frames': 'jpg', 'x264': 'veryfast',
-              'crf': 23},
+    # Draft always renders with Eevee at the background preview frames' samples. Its frames go through JPEG, which
+    # writes in a twentieth of PNG's time.
+    'draft': {'short': 720, 'fps': 30, 'engine': 'eevee', 'eevee': 8, 'frames': 'jpg', 'x264': 'veryfast', 'crf': 23},
     'final': {'short': 1080, 'fps': 30, 'eevee': 32, 'cycles': 64, 'x264': 'medium', 'crf': 18},
 }
+# Output frames per animation render, which keeps Blender's render scene between them. The cancel flag is read between
+# runs; `cancel` stops the process when a run outlasts its grace.
+CHUNK_FRAMES = 8
 JOB_ID = re.compile(r'[A-Za-z0-9_-]{1,100}')
 JOB_FOLDER = 'renders/.jobs'
 CANCEL_GRACE_SECONDS = 5.0
@@ -321,112 +325,33 @@ def engine_settings(scene, engine, samples, width, height):
         settings += [(scene.render, 'engine', 'CYCLES')]
         if samples:
             settings += [(scene.cycles, 'samples', samples), (scene.cycles, 'use_denoising', True)]
-    elif engine == 'workbench':
-        settings += workbench_settings(scene, samples)
     else:
         settings += [(scene.render, 'engine', 'BLENDER_EEVEE')]
         if samples:
             settings += [(scene.eevee, 'taa_render_samples', samples)]
-    settings += no_unseen_shadows(scene, engine)
+    settings += no_unseen_shadows(scene)
     return settings
 
 
 def shadowless(scene):
-    """What must cast no shadow in a film: the wall, which only receives them, and anything the camera doesn't see or
-    that casts none in Eevee, such as a title's stand-in parented to the camera, so no shadow shows without its caster"""
-    return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera or not obj.visible_shadow]
+    """What casts no shadow in a film or still:
+
+    - the wall, which only receives them, and anything the camera doesn't see or that casts none, such as a title's
+      stand-in parented to the camera, so no shadow shows without its caster
+    - anything drawn only with Blended surfaces: mist, fog cards, halos and glows. A see-through surface's shadow
+      shows as nothing more than a faint tint, yet Eevee re-renders the shadow maps it covers every sample; on
+      the test week's films it was half to two thirds of a Final frame (references.md)"""
+    return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera
+            or not obj.visible_shadow or blended_only(obj)]
 
 
-def no_unseen_shadows(scene, engine):
-    """Workbench ignores an object's Ray Visibility and casts shadows by its viewport Shadow flag; Eevee and Cycles go
-    by Ray Visibility"""
-    if engine == 'workbench':
-        return [(obj.display, 'show_shadows', False) for obj in shadowless(scene)]
+def blended_only(obj):
+    materials = [slot.material for slot in obj.material_slots if slot.material is not None]
+    return bool(materials) and all(getattr(material, 'surface_render_method', None) == 'BLENDED' for material in materials)
+
+
+def no_unseen_shadows(scene):
     return [(obj, 'visible_shadow', False) for obj in shadowless(scene)]
-
-
-WORKBENCH_AA = ((0, 'OFF'), (1, 'FXAA'), (5, '5'), (8, '8'), (11, '11'), (16, '16'), (32, '32'))
-DEFAULT_DIFFUSE = (0.8, 0.8, 0.8)
-DRAFT_LIGHT = (-0.25, 0.55, 0.8)
-# Flat Light has no reflections: metal, which only mirrors the darker room in Eevee, comes back as a darker color, and
-# the satin sheen on painted surfaces as a small lift (`themes.flat_look`). Measured against Fast frames (references.md).
-FLAT_METAL = 0.4
-# Neon's glowing bodies and trim have no emission in Workbench; a brighter color stands in for it
-FLAT_NEON = 2.2
-
-
-def workbench_settings(scene, samples):
-    """Flat Light: Workbench solid colors with shadows and outlines so pieces and marbles read against the wall, no
-    depth of field or motion blur. Flat lighting keeps a surface's color at any camera angle, and the scene's own
-    view transform and look with the theme's exposure offset (`themes.flat_look`) bring it to what Fast shows."""
-    shading = scene.display.shading
-    exposure, sheen, wall_sheen = themes.flat_look(scene.get('mm_theme'))
-    aa = min(WORKBENCH_AA, key=lambda item: abs(item[0] - (samples or 8)))[1]
-    settings = [
-        (scene.render, 'engine', 'BLENDER_WORKBENCH'),
-        (scene.render, 'use_motion_blur', False),
-        # Bloom is for Fast and up; Flat Light has no light to bloom
-        (scene.render, 'use_compositing', False),
-        (scene.display, 'render_aa', aa),
-        (shading, 'light', 'FLAT'),
-        (shading, 'color_type', 'MATERIAL'),
-        (shading, 'show_specular_highlight', False),
-        (shading, 'show_shadows', True),
-        (shading, 'shadow_intensity', 0.4),
-        # Each piece drops a short shadow onto the wall behind it, to the side the theme's sun throws it
-        (scene.display, 'light_direction', themes.flat_light(scene.get('mm_theme'), DRAFT_LIGHT)),
-        (shading, 'show_cavity', True),
-        (shading, 'cavity_type', 'SCREEN'),
-        (shading, 'curvature_ridge_factor', 1.0),
-        (shading, 'curvature_valley_factor', 1.0),
-        (shading, 'show_object_outline', True),
-        (shading, 'object_outline_color', (0.06, 0.06, 0.07)),
-        (scene.view_settings, 'exposure', scene.view_settings.exposure + exposure),
-        (scene.view_settings, 'gamma', 1.0),
-    ]
-    if scene.camera is not None and scene.camera.type == 'CAMERA':
-        settings.append((scene.camera.data.dof, 'use_dof', False))
-    settings += [(material, 'diffuse_color', flat_color(material, sheen + (wall_sheen if material.name.startswith(('MM · wall', 'MM · pegboard')) else 0.0))) for material in bpy.data.materials]
-    settings += decor_effects.flat_settings(bpy.data.collections.get(MANAGED_COLLECTION))
-    return settings
-
-
-def flat_color(material, sheen):
-    """The color Workbench shows for `material`: its viewport color, or its base color if that kept the default
-    gray, with the reflections it loses made up for"""
-    color = tuple(material.diffuse_color)
-    base = base_color(material)
-    if base is not None and all(abs(a - b) < 1e-3 for a, b in zip(color[:3], DEFAULT_DIFFUSE)):
-        color = (*base[:3], color[3])
-    if material.name.startswith('MM · neon'):
-        color = (*(min(1.0, channel * FLAT_NEON) for channel in color[:3]), color[3])
-    if metallic(material) >= 0.5:
-        return (*(channel * FLAT_METAL for channel in color[:3]), color[3])
-    return (*(channel + sheen for channel in color[:3]), color[3])
-
-
-def metallic(material):
-    """Metallic of the material's Principled BSDF, 0 without one"""
-    if not material.use_nodes or material.node_tree is None:
-        return 0.0
-    for node in material.node_tree.nodes:
-        if node.type == 'BSDF_PRINCIPLED':
-            socket = node.inputs.get('Metallic')
-            if socket is not None and not socket.is_linked:
-                return socket.default_value
-    return 0.0
-
-
-def base_color(material):
-    """Unlinked Base Color of the material's Principled BSDF, if it has one"""
-    if not material.use_nodes or material.node_tree is None:
-        return None
-    for node in material.node_tree.nodes:
-        if node.type == 'BSDF_PRINCIPLED':
-            socket = node.inputs.get('Base Color')
-            if socket is not None and not socket.is_linked:
-                return tuple(socket.default_value)
-    return None
 
 
 def use_gpu_for_cycles(scene):
@@ -527,18 +452,24 @@ def render_job(job, job_dir, outbox):
     extension = frame_extension(job)
     if extension == 'jpg':
         settings += [(scene.render.image_settings, 'file_format', 'JPEG'), (scene.render.image_settings, 'quality', 92)]
+    steps = whole_scene_frames(scene, job['startTime'], fps)
     with temporary(settings):
-        for index in range(count):
+        index = 0
+        while index < count:
             check_cancel(job, job_dir)
-            set_time(scene, job['startTime'] + index / fps)
-            scene.render.filepath = str(frames_dir / ('%05d.%s' % (index, extension)))
-            bpy.ops.render.render(write_still=True)
+            if steps is None:
+                set_time(scene, job['startTime'] + index / fps)
+                scene.render.filepath = str(frames_dir / ('%05d.%s' % (index, extension)))
+                bpy.ops.render.render(write_still=True)
+                index += 1
+            else:
+                index = render_chunk(scene, frames_dir, extension, steps, index, min(count, index + CHUNK_FRAMES))
             elapsed = time.perf_counter() - began
             now = time.monotonic()
-            if now - last_progress > 0.25 or index == count - 1:
+            if now - last_progress > 0.25 or index == count:
                 last_progress = now
-                report(0.95 * (index + 1) / count, 'Rendering frame %d of %d' % (index + 1, count), index + 1,
-                       round(elapsed * 1000 / (index + 1), 1))
+                report(0.95 * index / count, 'Rendering frame %d of %d' % (index, count), index,
+                       round(elapsed * 1000 / index, 1))
     render_seconds = time.perf_counter() - began
     check_cancel(job, job_dir)
     report(0.96, 'Encoding')
@@ -568,6 +499,30 @@ def render_job(job, job_dir, outbox):
 
 def frame_extension(job):
     return 'jpg' if job.get('frameFormat') == 'jpg' else 'png'
+
+
+def whole_scene_frames(scene, start_time, fps):
+    """(first scene frame, scene frames per output frame) when every output frame falls on a whole scene frame, as at
+    30 fps from a 30 or 60 fps scene; None when they need subframes"""
+    scene_fps = scene.render.fps / scene.render.fps_base
+    first, step = start_time * scene_fps, scene_fps / fps
+    if abs(first - round(first)) > 1e-4 or abs(step - round(step)) > 1e-4 or round(step) < 1:
+        return None
+    return int(round(first)), int(round(step))
+
+
+def render_chunk(scene, frames_dir, extension, steps, index, end):
+    """Renders output frames `index` to `end - 1` as one animation render and names them by output frame; returns `end`"""
+    first, step = steps
+    with temporary([(scene, 'frame_start', first + index * step), (scene, 'frame_end', first + (end - 1) * step),
+                    (scene, 'frame_step', step), (scene.render, 'filepath', str(frames_dir / '.chunk-#####')),
+                    (scene.render, 'use_file_extension', True), (scene.render, 'use_overwrite', True),
+                    (scene.render, 'use_placeholder', False)]):
+        bpy.ops.render.render(animation=True)
+    for other in range(index, end):
+        os.replace(frames_dir / ('.chunk-%05d.%s' % (first + other * step, extension)),
+                   frames_dir / ('%05d.%s' % (other, extension)))
+    return end
 
 
 def check_cancel(job, job_dir):
