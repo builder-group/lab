@@ -1047,10 +1047,10 @@ describe('MCP tools', () => {
 		it('should answer with the contact sheet as an image, the movie and what was lowered', async () => {
 			const { cx } = studio();
 			vi.spyOn(cx.filmExport, 'filmDuration').mockReturnValue(10);
-			const render = vi.spyOn(cx.film, 'renderClip').mockResolvedValue(Ok({ sheetPath: '/tmp/Song.marble/agent/clips/Clip 1-2s.png', moviePath: null, times: [1, 1.5, 2], missing: 0, fps: 2, isLowered: true }));
+			const render = vi.spyOn(cx.film, 'renderClip').mockResolvedValue(Ok({ sheetPath: '/tmp/Song.marble/agent/clips/Clip 1-2s.jpg', moviePath: null, times: [1, 1.5, 2], missing: 0, fps: 2, isLowered: true }));
 			const reply = await runTool(cx, 'preview_clip', { from: 1, to: 2, fps: 30 });
 			expect(render).toHaveBeenCalledWith({ from: 1, to: 2 }, 30);
-			expect(reply.content[0]).toEqual({ type: 'imagePath', path: '/tmp/Song.marble/agent/clips/Clip 1-2s.png' });
+			expect(reply.content[0]).toEqual({ type: 'imagePath', path: '/tmp/Song.marble/agent/clips/Clip 1-2s.jpg' });
 			const words = JSON.parse((reply.content[1] as { text: string }).text) as { frames: number; movie: null; notes: string[] };
 			expect(words).toMatchObject({ frames: 3, fps: 2, movie: null });
 			expect(words.notes.join(' ')).toContain('fps lowered to 2');

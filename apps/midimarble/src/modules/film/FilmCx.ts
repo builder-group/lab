@@ -218,9 +218,9 @@ export class FilmCx {
 		const shown = plan.indices.flatMap((index, order) => (frames.rendered.has(index) ? [{ path: framePath(frames.folder, index), time: plan.times[order] ?? 0 }] : []));
 		if (shown.length === 0) return Err(new Error(`No frame rendered within ${CLIP_WAIT_MS / 1000} s. Each frame takes long in this scene; try a shorter range or a lower fps.`));
 		const name = `${CLIP_FOLDER}/${rangeFileName('Clip', range).replace(/\.mp4$/, '')}`;
-		const [isSheetOk, sheetErr, png] = await renderContactSheet(shown);
+		const [isSheetOk, sheetErr, sheet] = await renderContactSheet(shown);
 		if (!isSheetOk) return Err(sheetErr);
-		const [isWrittenOk, writtenErr, sheetPath] = await blender.writePackageFile(packagePath, `${name}.png`, png);
+		const [isWrittenOk, writtenErr, sheetPath] = await blender.writePackageFile(packagePath, `${name}.jpg`, sheet);
 		if (!isWrittenOk) return Err(new Error(writtenErr.message));
 		const [isMovieOk, movieErr, movie] = await blender.encodeClip(packagePath, { frames: shown.map((frame) => frame.path), fps: plan.fps, outputPath: `${name}.mp4` });
 		return Ok({
@@ -397,7 +397,7 @@ export interface TFilmPreview {
 }
 
 export interface TFilmClip {
-	/** Absolute path of the contact sheet PNG */
+	/** Absolute path of the contact sheet, a JPEG */
 	sheetPath: string;
 	/** Absolute path of the silent MP4, null on a Mac without FFmpeg */
 	moviePath: string | null;

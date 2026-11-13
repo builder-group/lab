@@ -12,6 +12,7 @@ const SHEET_LONG_SIDE = 1600;
 const LABEL_HEIGHT = 22;
 const GAP = 4;
 const SHEET_BACKGROUND = '#1d1d1f';
+const SHEET_QUALITY = 0.88;
 const LABEL_COLOR = '#f5f5f7';
 
 /** The background frames a clip shows, at what rate, and whether the rate asked for was lowered to fit the sheet */
@@ -61,7 +62,7 @@ export function sheetLayout(count: number, frame: { width: number; height: numbe
 	return { columns, rows, cellWidth, cellHeight, width: columns * cellWidth + (columns + 1) * GAP, height: rows * (cellHeight + LABEL_HEIGHT) + (rows + 1) * GAP };
 }
 
-/** A contact sheet of frames in time order, each with its time under it, as PNG bytes */
+/** A contact sheet of frames in time order, each with its time under it, as JPEG bytes: a PNG of 30 rendered frames runs to megabytes */
 export async function renderContactSheet(frames: readonly { path: string; time: number }[]): Promise<TResult<Uint8Array, Error>> {
 	try {
 		// Drawing an asset-protocol image would taint the canvas, so each frame comes in as a fetched blob
@@ -87,7 +88,7 @@ export async function renderContactSheet(frames: readonly { path: string; time: 
 			context.fillText(formatTime(frames[index]?.time ?? 0), x + layout.cellWidth / 2, y + layout.cellHeight + LABEL_HEIGHT / 2);
 			bitmap.close();
 		});
-		const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+		const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', SHEET_QUALITY));
 		if (blob == null) return Err(new Error("The contact sheet couldn't be saved"));
 		return Ok(new Uint8Array(await blob.arrayBuffer()));
 	} catch (error) {
