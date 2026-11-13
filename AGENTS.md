@@ -11,7 +11,7 @@
 - `apps/wireframed` is a local-first web app for wiring diagrams
 - `apps/yadori` is a Tauri desktop app for designing a van's wiring and plumbing
 - Standalone Swift projects, including `apps/derive`, are outside the pnpm workspace
-- `apps/_deprecated` is historical. Do not update or validate it unless explicitly requested.
+- Retired apps are kept as `archive/<name>` git tags, not in the tree. To use one as a reference, open it in a temporary worktree (`git worktree add <tmp dir> archive/<name>`) and remove it afterwards; never restore or update it unless explicitly requested.
 - Applications are private experiments. Preserve their behavior and local conventions without assuming published-package API requirements.
 
 ## Working Model

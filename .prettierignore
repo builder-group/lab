@@ -2,9 +2,6 @@
 **/*.xcassets/**
 **/*.icon/**
 
-# Deprecated apps
-apps/_deprecated/
-
 # Generated files
 **/*.gen.ts
 generated/

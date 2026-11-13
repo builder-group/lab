@@ -15,7 +15,6 @@
 		"**/.turbo": true,
 		"**/.output": true,
 		"**/.tanstack": true,
-		"**/_deprecated": true,
 		"**/*.gen.ts": true
 	},
 
