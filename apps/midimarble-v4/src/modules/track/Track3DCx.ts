@@ -1,0 +1,180 @@
+import { createState } from 'feature-state';
+import { AppLookScene, pickPiece, pieceScreenOutline, TrackRenderer, MARBLE_Z } from '@/modules/canvas';
+import type { TVec2 } from '@/modules/project';
+import type { TResolvedPiece, TSimulationResult } from '@/modules/simulation';
+import { pathDepth } from '@/modules/simulation';
+import { createCameraPose, sampleCameraTrack, FilmCameraCache } from '@/modules/camera';
+import type { TrackCx } from './TrackCx';
+
+/** The field of view of the free look, wide enough for depth to read */
+const ORBIT_FOV = 30;
+/** The field of view the 2D view eases to: near enough to flat that the change doesn't show */
+const FLAT_FOV = 1.5;
+const EASE_SECONDS = 0.38;
+/** How far the view turns; past this the wall would hide everything */
+const MAX_ORBIT = (75 / 180) * Math.PI;
+
+/** Pixels around the film frame in the Camera view */
+const FRAME_INSET = 40;
+
+/**
+ * Track's 3D and Camera views, like Blender's viewport and its Camera view: their own canvas over the flat one. 3D stands
+ * on the same center and scale of `trackCx.$camera`, so wheel, pinch and the zoom commands move both; Camera looks through
+ * the film's camera, with the frame's edge marked. The Pegboard look whatever the project's theme, pieces and marbles in
+ * their label colors. They look and select; nothing drags here.
+ */
+export class Track3DCx {
+	/** Bumps after every draw, so the overlay's outlines reproject */
+	readonly $frame = createState(0);
+	/** 0 flat to 1 fully in 3D */
+	readonly $amount = createState(0);
+	private renderer: TrackRenderer | null = null;
+	private look: AppLookScene | null = null;
+	private animation: number | null = null;
+	private pathZ = MARBLE_Z;
+	private size = { width: 1, height: 1 };
+	private view: 'orbit' | 'camera' = 'orbit';
+	private readonly cameras = new FilmCameraCache();
+	private readonly scratchPose = createCameraPose();
+	private shown: { result: TSimulationResult | null; hidden: string[]; pieces: readonly TResolvedPiece[] } | null = null;
+	/** The film frame in the Camera view, in CSS pixels; null in 3D */
+	filmFrame: { x: number; y: number; width: number; height: number } | null = null;
+
+	constructor(readonly trackCx: TrackCx) {}
+
+	mount(container: HTMLElement, canvas: HTMLCanvasElement): () => void {
+		const renderer = new TrackRenderer(canvas);
+		this.renderer = renderer;
+		this.look = new AppLookScene(renderer, container);
+		const observer = new ResizeObserver(() => {
+			const rect = container.getBoundingClientRect();
+			this.size = { width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
+			renderer.setViewport(this.size, Math.min(window.devicePixelRatio || 1, 3));
+			this.draw();
+		});
+		observer.observe(container);
+		const studio = this.trackCx.studio;
+		const cleanups = [
+			studio.$history.listen(() => this.draw()),
+			studio.simulation.$result.listen(() => this.draw()),
+			studio.$playhead.listen(() => this.draw()),
+			studio.$hidden.listen(() => this.draw()),
+			studio.$trackAngles.listen(() => this.draw()),
+			studio.film.$orbit.listen(() => this.draw()),
+			this.trackCx.$camera.listen(() => this.draw()),
+			this.$amount.listen(() => this.draw())
+		];
+		this.draw();
+		return () => {
+			observer.disconnect();
+			for (const cleanup of cleanups) cleanup();
+			if (this.animation != null) cancelAnimationFrame(this.animation);
+			this.animation = null;
+			renderer.dispose();
+			this.renderer = null;
+			this.look = null;
+		};
+	}
+
+	/** Eases the view toward 3D or flat, and calls `onDone` when it arrives */
+	easeTo(target: 0 | 1, onDone?: () => void): void {
+		if (this.animation != null) cancelAnimationFrame(this.animation);
+		const start = this.$amount.get();
+		const startedAt = performance.now();
+		const step = (now: number): void => {
+			const share = Math.min(1, (now - startedAt) / 1000 / EASE_SECONDS);
+			this.$amount.set(start + (target - start) * easeInOut(share));
+			if (share < 1) {
+				this.animation = requestAnimationFrame(step);
+				return;
+			}
+			this.animation = null;
+			onDone?.();
+		};
+		this.animation = requestAnimationFrame(step);
+	}
+
+	/** Which view it draws; when going back to 2D it keeps the last so the ease has something to leave */
+	setView(view: 'orbit' | 'camera'): void {
+		this.view = view;
+		this.draw();
+	}
+
+	turn(dx: number, dy: number): void {
+		const angles = this.trackCx.studio.$trackAngles.get();
+		this.trackCx.studio.$trackAngles.set({
+			yaw: clamp(angles.yaw - dx * TURN_PER_PIXEL, MAX_ORBIT),
+			pitch: clamp(angles.pitch + dy * TURN_PER_PIXEL, MAX_ORBIT)
+		});
+	}
+
+	/** Pans so the wall follows the pointer, which takes a longer way on a wall seen at an angle */
+	pan(dx: number, dy: number): void {
+		const { yaw, pitch } = this.trackCx.studio.$trackAngles.get();
+		this.trackCx.panView(dx / Math.max(0.3, Math.cos(yaw)), dy / Math.max(0.3, Math.cos(pitch)));
+	}
+
+	toScreen(point: TVec2, z: number): TVec2 {
+		return this.renderer?.project(point, z) ?? { x: Number.NaN, y: Number.NaN };
+	}
+
+	/** The run's pieces less the hidden ones, the same array until the run or the eyes change */
+	pieces(): readonly TResolvedPiece[] {
+		const result = this.trackCx.studio.simulation.$result.get();
+		const hidden = this.trackCx.studio.$hidden.get();
+		if (this.shown?.result !== result || this.shown?.hidden !== hidden) {
+			this.shown = { result, hidden, pieces: (result?.pieces ?? []).filter((piece) => !hidden.includes(piece.pieceId)) };
+		}
+		return this.shown.pieces;
+	}
+
+	outline(piece: TResolvedPiece): TVec2[] {
+		return pieceScreenOutline(piece, (point, z) => this.toScreen(point, z), this.pathZ);
+	}
+
+	pick(point: TVec2): string | null {
+		return pickPiece(this.pieces(), point, (at, z) => this.toScreen(at, z), this.pathZ);
+	}
+
+	private draw(): void {
+		const renderer = this.renderer;
+		const studio = this.trackCx.studio;
+		const project = studio.project;
+		if (renderer == null || this.look == null || project == null) return;
+		const pieces = this.pieces();
+		const playhead = studio.$playhead.get();
+		const radius = project.marbles[0]?.radius ?? 0.012;
+		this.pathZ = pathDepth(pieces, radius);
+		const result = studio.simulation.$result.get();
+		const view = this.trackCx.$camera.get().view;
+		const filmTrack = this.view === 'camera' && result != null ? this.cameras.at(project, result, studio.film.$orbit.get()).track : null;
+		const pose = filmTrack != null ? sampleCameraTrack(filmTrack, playhead, this.scratchPose) : null;
+		if (pose != null) {
+			const aspect = project.format.width / project.format.height;
+			const height = Math.max(1, Math.min(this.size.height - FRAME_INSET * 2, (this.size.width - FRAME_INSET * 2) / aspect));
+			const width = height * aspect;
+			this.filmFrame = { x: (this.size.width - width) / 2, y: (this.size.height - height) / 2, width, height };
+			renderer.setCamera({ mode: 'camera', view });
+			renderer.setFilm({ pose, aspect, frame: this.filmFrame });
+		} else {
+			const amount = this.$amount.get();
+			const { yaw, pitch } = studio.$trackAngles.get();
+			this.filmFrame = null;
+			renderer.setOrbit({ yaw: yaw * amount, pitch: pitch * amount, fov: FLAT_FOV + (ORBIT_FOV - FLAT_FOV) * amount, z: this.pathZ });
+			renderer.setCamera({ mode: 'orbit', view });
+		}
+		this.look.update({ project, result, pieces, hidden: studio.$hidden.get(), playhead, pathZ: this.pathZ });
+		renderer.render();
+		this.$frame.set((value) => value + 1);
+	}
+}
+
+const TURN_PER_PIXEL = 0.005;
+
+function clamp(value: number, limit: number): number {
+	return Math.max(-limit, Math.min(limit, value));
+}
+
+function easeInOut(share: number): number {
+	return share < 0.5 ? 4 * share ** 3 : 1 - (-2 * share + 2) ** 3 / 2;
+}

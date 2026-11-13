@@ -1,0 +1,148 @@
+{
+	"$schema": "marble-pack@1",
+	"id": "starter",
+	"name": "Starter",
+	"version": "1.0",
+	"description": "The Pegboard theme, the plain and wooden skins, the walls, and plain decor and particles.",
+	"author": "MidiMarble",
+	"items": [
+		{
+			"kind": "theme",
+			"id": "theme-pegboard",
+			"label": "Pegboard",
+			"source": "theme:pegboard"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-none",
+			"label": "None",
+			"source": "platform:none"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-pegboard",
+			"label": "Pegboard",
+			"source": "platform:pegboard"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-plate-wood",
+			"label": "Wood Plate",
+			"source": "platform:plate-wood"
+		},
+		{
+			"kind": "skin",
+			"id": "rail-none",
+			"label": "None",
+			"source": "rail:none"
+		},
+		{
+			"kind": "skin",
+			"id": "rail-silver",
+			"label": "Silver Rail",
+			"source": "rail:silver"
+		},
+		{
+			"kind": "skin",
+			"id": "rail-wood",
+			"label": "Wood Rail",
+			"source": "rail:wood"
+		},
+		{
+			"kind": "skin",
+			"id": "tunnel-none",
+			"label": "None",
+			"source": "tunnel:none"
+		},
+		{
+			"kind": "skin",
+			"id": "tunnel-wood",
+			"label": "Wood Tunnel",
+			"source": "tunnel:wood"
+		},
+		{
+			"kind": "skin",
+			"id": "windmill-none",
+			"label": "None",
+			"source": "windmill:none"
+		},
+		{
+			"kind": "skin",
+			"id": "windmill-wood",
+			"label": "Wood Windmill",
+			"source": "windmill:wood"
+		},
+		{
+			"kind": "skin",
+			"id": "bowl-none",
+			"label": "None",
+			"source": "bowl:none"
+		},
+		{
+			"kind": "skin",
+			"id": "bowl-wood",
+			"label": "Wood Bowl",
+			"source": "bowl:wood"
+		},
+		{
+			"kind": "skin",
+			"id": "marble-none",
+			"label": "None",
+			"source": "marble:none"
+		},
+		{
+			"kind": "skin",
+			"id": "marble-glass",
+			"label": "Glass",
+			"source": "marble:glass"
+		},
+		{
+			"kind": "skin",
+			"id": "wall-plain",
+			"label": "Plain Wall",
+			"source": "wall:plain"
+		},
+		{
+			"kind": "skin",
+			"id": "wall-plaster",
+			"label": "Plaster Wall",
+			"source": "wall:plaster"
+		},
+		{
+			"kind": "skin",
+			"id": "wall-pegboard",
+			"label": "Pegboard Wall",
+			"source": "wall:pegboard"
+		},
+		{
+			"kind": "skin",
+			"id": "wall-grid",
+			"label": "Grid Wall",
+			"source": "wall:grid"
+		},
+		{
+			"kind": "decor",
+			"id": "sphere",
+			"label": "Sphere",
+			"source": "decor:sphere"
+		},
+		{
+			"kind": "decor",
+			"id": "ring",
+			"label": "Ring",
+			"source": "decor:ring"
+		},
+		{
+			"kind": "decor",
+			"id": "cube",
+			"label": "Cube",
+			"source": "decor:cube"
+		},
+		{
+			"kind": "decor",
+			"id": "snowfall",
+			"label": "Particles",
+			"source": "decor:snowfall"
+		}
+	]
+}

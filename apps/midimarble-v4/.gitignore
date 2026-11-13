@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+.tanstack/
+.turbo/
+.local/
+__pycache__/
+*.pyc
+*.blend1
+src-tauri/resources/onnxruntime/libonnxruntime.dylib
+src-tauri/resources/onnxruntime/VERSION_NUMBER

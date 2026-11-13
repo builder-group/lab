@@ -12,6 +12,7 @@
 # Tooling
 **/.turbo/
 **/.vercel/
+.claude/worktrees/
 
 # Test artifacts
 **/coverage/

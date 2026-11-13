@@ -1,0 +1,627 @@
+[
+	{
+		"song": "jingle-bells",
+		"marbles": 1,
+		"gravity": 0.25,
+		"notes": "51/51",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 19.6,
+		"longestWait": 4,
+		"attempts": 1,
+		"rests": {
+			"stroke": 10,
+			"hooks": 2,
+			"legs": 4,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 8,
+			"longRail": 9,
+			"staircase": 2,
+			"switchback": 2
+		},
+		"lineCm": 6.8,
+		"repeats": {
+			"pairs": 2,
+			"alike": "38%",
+			"mirrored": 1,
+			"apartCm": 15.9
+		},
+		"counts": {
+			"next": 38,
+			"zigzag": 8,
+			"staircase": 2,
+			"curve": 9,
+			"switchback": 2,
+			"rail": 1,
+			"mirror": 1,
+			"autoPlace": 12,
+			"launch": 3
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 1,
+		"gravity": 0.3,
+		"notes": "51/51",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 17.7,
+		"longestWait": 3.9,
+		"attempts": 1,
+		"rests": {
+			"stroke": 10,
+			"hooks": 2,
+			"legs": 4,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 9,
+			"longRail": 9,
+			"switchback": 2,
+			"staircase": 1
+		},
+		"lineCm": 5.2,
+		"repeats": {
+			"pairs": 2,
+			"alike": "50%",
+			"mirrored": 1,
+			"apartCm": 7.5
+		},
+		"counts": {
+			"next": 38,
+			"zigzag": 9,
+			"staircase": 1,
+			"curve": 9,
+			"switchback": 2,
+			"rail": 1,
+			"continue": 1,
+			"continued": 1,
+			"mirror": 1,
+			"autoPlace": 11,
+			"launch": 3
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 1,
+		"gravity": 0.35,
+		"notes": "51/51",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 35.9,
+		"longestWait": 20.9,
+		"attempts": 1,
+		"rests": {
+			"stroke": 11,
+			"hooks": 1,
+			"legs": 3,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 8,
+			"longRail": 10,
+			"staircase": 2,
+			"switchback": 1
+		},
+		"lineCm": 5,
+		"repeats": {
+			"pairs": 2,
+			"alike": "31%",
+			"mirrored": 1,
+			"apartCm": 20.4
+		},
+		"counts": {
+			"next": 42,
+			"zigzag": 8,
+			"staircase": 2,
+			"curve": 11,
+			"switchback": 1,
+			"rail": 1,
+			"autoPlace": 12,
+			"launch": 5,
+			"frame": 2
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 1,
+		"gravity": 0.5,
+		"notes": "51/51",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 12.2,
+		"longestWait": 3.4,
+		"attempts": 1,
+		"rests": {
+			"stroke": 10,
+			"hooks": 2,
+			"legs": 10,
+			"tunnel": 0
+		},
+		"patterns": {
+			"staircase": 3,
+			"longRail": 10,
+			"zigzag": 9,
+			"switchback": 2
+		},
+		"lineCm": 5,
+		"repeats": {
+			"pairs": 2,
+			"alike": "50%",
+			"mirrored": 1,
+			"apartCm": 20.5
+		},
+		"counts": {
+			"next": 29,
+			"zigzag": 9,
+			"staircase": 3,
+			"curve": 10,
+			"switchback": 2,
+			"autoPlace": 2,
+			"launch": 3
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 2,
+		"gravity": 0.25,
+		"notes": "115/115",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.707,
+		"seconds": 45.1,
+		"longestWait": 8.9,
+		"attempts": 1,
+		"rests": {
+			"stroke": 7,
+			"hooks": 5,
+			"legs": 12,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 15,
+			"switchback": 5,
+			"longRail": 7,
+			"staircase": 1
+		},
+		"lineCm": 5.2,
+		"repeats": {
+			"pairs": 7,
+			"alike": "77%",
+			"mirrored": 0,
+			"apartCm": 0.1
+		},
+		"counts": {
+			"next": 55,
+			"zigzag": 15,
+			"staircase": 1,
+			"curve": 7,
+			"switchback": 5,
+			"continue": 1,
+			"continued": 1,
+			"mirror": 2,
+			"autoPlace": 22,
+			"launch": 4,
+			"rewind": 2
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 2,
+		"gravity": 0.3,
+		"notes": "115/115",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.69,
+		"seconds": 28.6,
+		"longestWait": 5.4,
+		"attempts": 1,
+		"rests": {
+			"stroke": 9,
+			"hooks": 3,
+			"legs": 10,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 13,
+			"longRail": 9,
+			"switchback": 3
+		},
+		"lineCm": 4.2,
+		"repeats": {
+			"pairs": 7,
+			"alike": "68%",
+			"mirrored": 3,
+			"apartCm": 8
+		},
+		"counts": {
+			"next": 56,
+			"zigzag": 13,
+			"curve": 9,
+			"switchback": 3,
+			"continue": 3,
+			"continued": 33,
+			"mirror": 8,
+			"autoPlace": 17,
+			"launch": 3,
+			"backtrack": 1
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 2,
+		"gravity": 0.35,
+		"notes": "115/115",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.63,
+		"seconds": 28.5,
+		"longestWait": 5.1,
+		"attempts": 1,
+		"rests": {
+			"stroke": 9,
+			"hooks": 3,
+			"legs": 10,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 10,
+			"longRail": 9,
+			"switchback": 3,
+			"staircase": 1
+		},
+		"lineCm": 4.1,
+		"repeats": {
+			"pairs": 7,
+			"alike": "63%",
+			"mirrored": 4,
+			"apartCm": 6
+		},
+		"counts": {
+			"next": 51,
+			"zigzag": 10,
+			"staircase": 1,
+			"curve": 9,
+			"switchback": 3,
+			"continue": 3,
+			"continued": 47,
+			"mirror": 5,
+			"autoPlace": 15,
+			"launch": 4,
+			"lean": 1
+		}
+	},
+	{
+		"song": "jingle-bells",
+		"marbles": 2,
+		"gravity": 0.5,
+		"notes": "115/115",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.696,
+		"seconds": 27.1,
+		"longestWait": 4.1,
+		"attempts": 1,
+		"rests": {
+			"stroke": 6,
+			"hooks": 6,
+			"legs": 16,
+			"tunnel": 0
+		},
+		"patterns": {
+			"longRail": 5,
+			"zigzag": 11,
+			"switchback": 6
+		},
+		"lineCm": 3.7,
+		"repeats": {
+			"pairs": 7,
+			"alike": "82%",
+			"mirrored": 2,
+			"apartCm": 6.5
+		},
+		"counts": {
+			"next": 57,
+			"zigzag": 11,
+			"curve": 5,
+			"switchback": 6,
+			"rail": 1,
+			"continue": 3,
+			"continued": 41,
+			"mirror": 17,
+			"autoPlace": 10,
+			"launch": 4
+		}
+	},
+	{
+		"song": "reference-20",
+		"marbles": 1,
+		"gravity": 0.25,
+		"notes": "48/48",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 2.4,
+		"longestWait": 0.4,
+		"attempts": 1,
+		"rests": {
+			"stroke": 0,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 6
+		},
+		"lineCm": 3.7,
+		"repeats": {
+			"pairs": 5,
+			"alike": "90%",
+			"mirrored": 0,
+			"apartCm": 1.8
+		},
+		"counts": {
+			"next": 6,
+			"zigzag": 6
+		}
+	},
+	{
+		"song": "reference-20",
+		"marbles": 1,
+		"gravity": 0.3,
+		"notes": "48/48",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 2.2,
+		"longestWait": 0.4,
+		"attempts": 1,
+		"rests": {
+			"stroke": 0,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 6
+		},
+		"lineCm": 3.7,
+		"repeats": {
+			"pairs": 5,
+			"alike": "80%",
+			"mirrored": 0,
+			"apartCm": 2
+		},
+		"counts": {
+			"next": 6,
+			"zigzag": 6
+		}
+	},
+	{
+		"song": "reference-20",
+		"marbles": 1,
+		"gravity": 0.35,
+		"notes": "48/48",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 3.5,
+		"longestWait": 1.2,
+		"attempts": 1,
+		"rests": {
+			"stroke": 1,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 6,
+			"longRail": 1
+		},
+		"lineCm": 3.5,
+		"repeats": {
+			"pairs": 5,
+			"alike": "88%",
+			"mirrored": 0,
+			"apartCm": 0.4
+		},
+		"counts": {
+			"next": 7,
+			"zigzag": 6,
+			"curve": 1
+		}
+	},
+	{
+		"song": "reference-20",
+		"marbles": 1,
+		"gravity": 0.5,
+		"notes": "48/48",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.48,
+		"seconds": 3.5,
+		"longestWait": 1,
+		"attempts": 1,
+		"rests": {
+			"stroke": 1,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 6,
+			"longRail": 1
+		},
+		"lineCm": 3.5,
+		"repeats": {
+			"pairs": 5,
+			"alike": "98%",
+			"mirrored": 0,
+			"apartCm": 3.2
+		},
+		"counts": {
+			"next": 7,
+			"zigzag": 6,
+			"curve": 1
+		}
+	},
+	{
+		"song": "ode-to-joy",
+		"marbles": 1,
+		"gravity": 0.25,
+		"notes": "47/47",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.55,
+		"seconds": 9.1,
+		"longestWait": 3.6,
+		"attempts": 1,
+		"rests": {
+			"stroke": 2,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 2,
+			"longRail": 2
+		},
+		"lineCm": 6.1,
+		"repeats": {
+			"pairs": 2,
+			"alike": "19%",
+			"mirrored": 2,
+			"apartCm": 15.2
+		},
+		"counts": {
+			"next": 36,
+			"zigzag": 2,
+			"curve": 2,
+			"continue": 1,
+			"continued": 1,
+			"mirror": 9,
+			"autoPlace": 21,
+			"launch": 1,
+			"backtrack": 2
+		}
+	},
+	{
+		"song": "ode-to-joy",
+		"marbles": 1,
+		"gravity": 0.3,
+		"notes": "47/47",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.55,
+		"seconds": 7.3,
+		"longestWait": 3.2,
+		"attempts": 1,
+		"rests": {
+			"stroke": 2,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 2,
+			"longRail": 2
+		},
+		"lineCm": 7.5,
+		"repeats": {
+			"pairs": 2,
+			"alike": "6%",
+			"mirrored": 0,
+			"apartCm": 12.3
+		},
+		"counts": {
+			"next": 36,
+			"zigzag": 2,
+			"curve": 2,
+			"mirror": 8,
+			"autoPlace": 21,
+			"launch": 1,
+			"wide": 2,
+			"backtrack": 1
+		}
+	},
+	{
+		"song": "ode-to-joy",
+		"marbles": 1,
+		"gravity": 0.35,
+		"notes": "47/47",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.55,
+		"seconds": 6,
+		"longestWait": 2.5,
+		"attempts": 1,
+		"rests": {
+			"stroke": 2,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 2,
+			"longRail": 2
+		},
+		"lineCm": 6.1,
+		"repeats": {
+			"pairs": 2,
+			"alike": "25%",
+			"mirrored": 0,
+			"apartCm": 13.8
+		},
+		"counts": {
+			"next": 36,
+			"zigzag": 2,
+			"curve": 2,
+			"continue": 1,
+			"continued": 1,
+			"mirror": 9,
+			"autoPlace": 21,
+			"launch": 1
+		}
+	},
+	{
+		"song": "ode-to-joy",
+		"marbles": 1,
+		"gravity": 0.5,
+		"notes": "47/47",
+		"problems": 0,
+		"titles": [],
+		"camera": 0.55,
+		"seconds": 8.4,
+		"longestWait": 2.5,
+		"attempts": 1,
+		"rests": {
+			"stroke": 2,
+			"hooks": 0,
+			"legs": 0,
+			"tunnel": 0
+		},
+		"patterns": {
+			"zigzag": 6,
+			"longRail": 2
+		},
+		"lineCm": 3.6,
+		"repeats": {
+			"pairs": 2,
+			"alike": "81%",
+			"mirrored": 2,
+			"apartCm": 4
+		},
+		"counts": {
+			"next": 9,
+			"zigzag": 6,
+			"curve": 2,
+			"autoPlace": 1
+		}
+	}
+]

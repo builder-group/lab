@@ -1,0 +1,532 @@
+{
+	"$schema": "marble-project@6",
+	"id": "recording",
+	"title": "From a Recording",
+	"revision": 1,
+	"format": {
+		"width": 9,
+		"height": 16
+	},
+	"length": 9.2,
+	"gravity": 0.15,
+	"songs": [
+		{
+			"id": "source-1",
+			"name": "tap-along.wav",
+			"kind": "audio",
+			"path": "audio/tap-along.wav",
+			"start": 0,
+			"tempo": {
+				"bpm": 125,
+				"beatsPerBar": 4
+			},
+			"backing": []
+		}
+	],
+	"marbles": [
+		{
+			"id": "marble-1",
+			"name": "Marimba",
+			"labelColor": "#3478f6",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0,
+					"y": 0.6
+				},
+				"time": 0.0013
+			},
+			"hits": [
+				{
+					"id": "hit-1-1",
+					"time": 0.5013,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-2",
+					"time": 0.9813,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-3",
+					"time": 1.4613,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-4",
+					"time": 1.9413,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-5",
+					"time": 2.4213,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-6",
+					"time": 2.9013,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-7",
+					"time": 3.3813,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-8",
+					"time": 3.8613,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-9",
+					"time": 4.3413,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-10",
+					"time": 4.8213,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-11",
+					"time": 5.3013,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-12",
+					"time": 5.7813,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-13",
+					"time": 6.2613,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-14",
+					"time": 6.7413,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-15",
+					"time": 7.2213,
+					"songId": "source-1"
+				},
+				{
+					"id": "hit-1-16",
+					"time": 7.7013,
+					"songId": "source-1"
+				}
+			]
+		}
+	],
+	"track": {
+		"pieces": [
+			{
+				"id": "bar-hit-1-1",
+				"name": "Platform 1",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4008603758324287,
+					"entryDelay": 0
+				},
+				"angle": 0.21196762908519956,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-1",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-2",
+				"name": "Platform 2",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5553536361327568,
+					"entryDelay": 0
+				},
+				"angle": -0.5673209695411109,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-2",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-3",
+				"name": "Platform 3",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5845392025056609,
+					"entryDelay": 0
+				},
+				"angle": 0.4591013872390955,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-3",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-4",
+				"name": "Platform 4",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6603704157609323,
+					"entryDelay": 0
+				},
+				"angle": -0.4895946022817889,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-4",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-5",
+				"name": "Platform 5",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6499505171864012,
+					"entryDelay": 0
+				},
+				"angle": 0.4957593349057293,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-5",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-6",
+				"name": "Platform 6",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6543000261598361,
+					"entryDelay": 0
+				},
+				"angle": -0.49518628804613213,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-6",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-7",
+				"name": "Platform 7",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6560341370938713,
+					"entryDelay": 0
+				},
+				"angle": 0.48674374932574516,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-7",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-8",
+				"name": "Platform 8",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6580682934253012,
+					"entryDelay": 0
+				},
+				"angle": -0.4897014174754232,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-8",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-9",
+				"name": "Platform 9",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6595195487992606,
+					"entryDelay": 0
+				},
+				"angle": 0.4865872553381208,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-9",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-10",
+				"name": "Platform 10",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6503036259328414,
+					"entryDelay": 0
+				},
+				"angle": -0.49592006312976245,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-10",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-11",
+				"name": "Platform 11",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6543699918997882,
+					"entryDelay": 0
+				},
+				"angle": 0.49500089321982776,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-11",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-12",
+				"name": "Platform 12",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6560867418781666,
+					"entryDelay": 0
+				},
+				"angle": -0.4868286760224458,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-12",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-13",
+				"name": "Platform 13",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6581041268749054,
+					"entryDelay": 0
+				},
+				"angle": 0.4896634630037997,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-13",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-14",
+				"name": "Platform 14",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6601077230396439,
+					"entryDelay": 0
+				},
+				"angle": -0.4873419133399518,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-14",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-1-15",
+				"name": "Platform 15",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6502019804632884,
+					"entryDelay": 0
+				},
+				"angle": 0.4964358370382992,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-15",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-1-16",
+				"name": "Platform 16",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4590540515941902,
+					"entryDelay": 0
+				},
+				"angle": -0.5239430139823424,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-16",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bowl-marble-1",
+				"name": "Bowl 1",
+				"type": "bowl",
+				"params": {
+					"mirror": 0,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.4445
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-16"
+				}
+			}
+		],
+		"groups": [
+			{
+				"id": "group-hit-1-1",
+				"name": "Zigzag",
+				"marbleId": "marble-1",
+				"pieceIds": [
+					"bar-hit-1-1",
+					"bar-hit-1-2",
+					"bar-hit-1-3",
+					"bar-hit-1-4",
+					"bar-hit-1-5",
+					"bar-hit-1-6",
+					"bar-hit-1-7",
+					"bar-hit-1-8"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-1-1",
+						"hit-1-2",
+						"hit-1-3",
+						"hit-1-4",
+						"hit-1-5",
+						"hit-1-6",
+						"hit-1-7",
+						"hit-1-8"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-1-9",
+				"name": "Zigzag 2",
+				"marbleId": "marble-1",
+				"pieceIds": [
+					"bar-hit-1-9",
+					"bar-hit-1-10",
+					"bar-hit-1-11",
+					"bar-hit-1-12",
+					"bar-hit-1-13",
+					"bar-hit-1-14",
+					"bar-hit-1-15",
+					"bar-hit-1-16"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-1-9",
+						"hit-1-10",
+						"hit-1-11",
+						"hit-1-12",
+						"hit-1-13",
+						"hit-1-14",
+						"hit-1-15",
+						"hit-1-16"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			}
+		]
+	},
+	"film": {
+		"theme": {
+			"base": "pegboard"
+		},
+		"wall": {},
+		"lights": {
+			"added": []
+		},
+		"decor": [],
+		"decorGroups": [],
+		"madeInBlender": [],
+		"titles": [],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.48,
+			"tilt": 0.54,
+			"sway": 1,
+			"shots": []
+		}
+	}
+}

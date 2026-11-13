@@ -1,0 +1,64 @@
+{
+	"$schema": "marble-pack@1",
+	"id": "christmas",
+	"name": "Christmas",
+	"version": "1.0",
+	"description": "Gift platforms, Candy rails and Green Glass marbles, with baubles, a snowflake, a fairy light, a gift box and a star to hang on the wall.",
+	"author": "MidiMarble",
+	"items": [
+		{
+			"kind": "skin",
+			"id": "platform-gift",
+			"label": "Gift",
+			"source": "platform:gift"
+		},
+		{
+			"kind": "skin",
+			"id": "rail-candy",
+			"label": "Candy Rail",
+			"source": "rail:candy"
+		},
+		{
+			"kind": "skin",
+			"id": "marble-glass-green",
+			"label": "Green Glass",
+			"source": "marble:glass-green"
+		},
+		{
+			"kind": "decor",
+			"id": "bauble-red",
+			"label": "Red Bauble",
+			"source": "decor:bauble-red"
+		},
+		{
+			"kind": "decor",
+			"id": "bauble-gold",
+			"label": "Gold Bauble",
+			"source": "decor:bauble-gold"
+		},
+		{
+			"kind": "decor",
+			"id": "snowflake-gold",
+			"label": "Gold Snowflake",
+			"source": "decor:snowflake-gold"
+		},
+		{
+			"kind": "decor",
+			"id": "fairy-light",
+			"label": "Fairy Light",
+			"source": "decor:fairy-light"
+		},
+		{
+			"kind": "decor",
+			"id": "gift-box",
+			"label": "Gift Box",
+			"source": "decor:gift-box"
+		},
+		{
+			"kind": "decor",
+			"id": "star",
+			"label": "Star",
+			"source": "decor:star"
+		}
+	]
+}
