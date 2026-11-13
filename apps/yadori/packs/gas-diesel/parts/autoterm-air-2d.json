@@ -1,0 +1,368 @@
+{
+	"id": "gas-diesel/autoterm-air-2d",
+	"name": "Autoterm Air 2D diesel heater",
+	"brand": "Autoterm",
+	"model": "Air 2D",
+	"category": "heater",
+	"links": [
+		{
+			"title": "Installation manual",
+			"url": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 310,
+			"unit": "mm",
+			"source": "manual"
+		},
+		"height": {
+			"value": 145,
+			"unit": "mm",
+			"source": "manual"
+		},
+		"depth": {
+			"value": 119,
+			"unit": "mm",
+			"source": "manual"
+		}
+	},
+	"art": "art/diesel-air-heater-2kw.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "fuel",
+			"name": "Fuel",
+			"kind": "diesel",
+			"x": 192.2,
+			"y": 143,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "combustion-air",
+			"name": "Combustion air",
+			"kind": "air",
+			"x": 136.4,
+			"y": 143,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"sizeBasis": null,
+				"nominalSize": {
+					"value": 25,
+					"unit": "mm",
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"kind": "exhaust",
+			"x": 164.3,
+			"y": 143,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 24,
+					"unit": "mm",
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "warm-air-in",
+			"name": "Heating air in",
+			"kind": "air",
+			"x": 3,
+			"y": 60,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 68,
+					"unit": "mm",
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "warm-air-out",
+			"name": "Warm air out",
+			"kind": "air",
+			"x": 307,
+			"y": 60,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 68,
+					"unit": "mm",
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "Power +",
+			"kind": "dc-power",
+			"x": 248.0,
+			"y": 113.10000000000001,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"role": {
+					"value": "Red lead of the power harness, through a 25 A fuse to battery plus",
+					"unit": null,
+					"source": "AU-AIR-MAN"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "Power -",
+			"kind": "dc-power",
+			"x": 266.6,
+			"y": 113.10000000000001,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"requiredFuse": {
+					"value": 25,
+					"unit": "A",
+					"source": "AU-AIR-MAN"
+				},
+				"role": {
+					"value": "Black lead of the power harness, through a 25 A fuse to battery minus",
+					"unit": null,
+					"source": "AU-AIR-MAN"
+				}
+			}
+		},
+		{
+			"id": "control",
+			"name": "Control panel",
+			"kind": "signal-wire",
+			"x": 229.4,
+			"y": 113.10000000000001,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "fuel-pump",
+			"name": "Fuel pump drive",
+			"kind": "signal-wire",
+			"x": 217.0,
+			"y": 113.10000000000001,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"minimumDuct": {
+					"value": 60,
+					"unit": "mm",
+					"source": "manual"
+				},
+				"note": {
+					"value": "Do not install the fuel line inside the cabin of a vehicle",
+					"unit": null,
+					"source": "manual"
+				},
+				"ratedPower": {
+					"value": 29,
+					"unit": "W",
+					"source": "AU-P"
+				},
+				"recommendedFuse": {
+					"value": 25,
+					"unit": "A",
+					"source": "AU-F"
+				},
+				"requiredFuse": {
+					"value": 25,
+					"unit": "A",
+					"source": "AU-F-only"
+				},
+				"cutOutVoltage": {
+					"value": 10,
+					"unit": "V",
+					"source": "AU-AIR-MAN"
+				},
+				"maxVoltage": {
+					"value": 16,
+					"unit": "V",
+					"source": "AU-AIR-MAN"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"AU-F": {
+			"title": "Autoterm Air heaters installation manual, 2023: \"check if connectors are properly connected and if the 25A fuses are good\"",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"AU-P": {
+			"title": "Autoterm Air heaters installation manual, 2023, table AIR-2D-12 and AIR-2D-24: \"Power consumption, W: 29 10 29 10\", max and min",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"manual": {
+			"title": "Autoterm Air heaters installation manual, 2023",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"AU-F-only": {
+			"title": "Autoterm Air heaters installation manual, 2023, p.5: \"Do not use fuses rated differently from indicated on the electric circuit diagram.\" The diagram names 25 A.",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"AU-AIR-MAN": {
+			"title": "Autoterm AIR heater manual, including Annex 1 and the Annex 4 wiring diagram, hosted on a Shopify CDN, not autoterm.com",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

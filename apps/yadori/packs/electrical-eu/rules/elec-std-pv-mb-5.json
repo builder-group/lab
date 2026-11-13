@@ -1,0 +1,32 @@
+{
+	"id": "electrical-eu.elec-std-pv-mb-5",
+	"type": "required-in-path",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "TÜV Merkblatt 769 preview, section 3.1",
+		"link": "https://tuev-media.de/media/pdf/d8/68/36/Leseprobe_MB-FZMO-769_2025-08-11.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"from": "solar-panel",
+		"to": [
+			"mppt"
+		],
+		"through": [
+			"switch"
+		],
+		"aboveVolts": 100,
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "A high-voltage array has no disconnect",
+		"explanation": "{device} has no {required} between it and the controller, above 100 V.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a disconnect rated for this array's voltage, between the panels and the controller."
+	}
+}

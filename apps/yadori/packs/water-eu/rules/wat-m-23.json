@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-m-23",
+	"type": "safety-drain-route",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Truma Combi installation manual: the safety drain valve drains directly outside",
+		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-montage-Combi-Truma.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "drains"
+	},
+	"wording": {
+		"title": "A safety drain doesn't lead outside",
+		"explanation": "{device} drains into {end}, and its maker has it drain directly outside.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lead the safety drain straight outside, on its own."
+	}
+}

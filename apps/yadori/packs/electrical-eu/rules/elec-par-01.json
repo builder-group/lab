@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-par-01",
+	"type": "string-fuse",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, sections 4.5.1, 4.5.4, 4.5.5",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "A parallel string has no fuse of its own",
+		"explanation": "{device}'s string in the {bank} bank reaches another string with no fuse between them.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Give each parallel string its own fuse."
+	}
+}

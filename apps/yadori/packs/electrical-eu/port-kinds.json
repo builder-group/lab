@@ -1,0 +1,1167 @@
+{
+	"domains": [
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"analysis": "electrical",
+			"conditions": [
+				{
+					"id": "installation",
+					"name": "Laid",
+					"unit": null,
+					"assumed": "in insulation",
+					"input": "choice",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": "free-air",
+							"label": "In free air"
+						},
+						{
+							"value": "on-surface",
+							"label": "On a surface"
+						},
+						{
+							"value": "enclosed",
+							"label": "In a duct or conduit"
+						},
+						{
+							"value": "in-insulation",
+							"label": "In insulation"
+						}
+					]
+				},
+				{
+					"id": "ambient",
+					"name": "Temperature",
+					"unit": "degC",
+					"assumed": "50 °C",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 30,
+							"label": "30 °C"
+						},
+						{
+							"value": 40,
+							"label": "40 °C"
+						},
+						{
+							"value": 50,
+							"label": "50 °C"
+						},
+						{
+							"value": 60,
+							"label": "60 °C"
+						}
+					]
+				},
+				{
+					"id": "circuitsInRoute",
+					"name": "Bundled",
+					"unit": null,
+					"assumed": "6 circuits",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 1,
+							"label": "On its own"
+						},
+						{
+							"value": 2,
+							"label": "2 circuits"
+						},
+						{
+							"value": 3,
+							"label": "3 circuits"
+						},
+						{
+							"value": 6,
+							"label": "6 circuits"
+						},
+						{
+							"value": 9,
+							"label": "9 circuits"
+						}
+					]
+				},
+				{
+					"id": "circuitClass",
+					"name": "Circuit",
+					"unit": null,
+					"assumed": null,
+					"input": "choice",
+					"options": [
+						{
+							"value": "main",
+							"label": "Main battery cable"
+						},
+						{
+							"value": "charge",
+							"label": "Charging"
+						},
+						{
+							"value": "dcdc-input",
+							"label": "DC-DC input"
+						},
+						{
+							"value": "critical",
+							"label": "Critical load"
+						},
+						{
+							"value": "general",
+							"label": "General load"
+						},
+						{
+							"value": "pv",
+							"label": "Solar"
+						},
+						{
+							"value": "ac",
+							"label": "Mains"
+						}
+					]
+				},
+				{
+					"id": "fuseDistance",
+					"name": "Fuse distance from the battery",
+					"unit": "mm",
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "connections",
+					"name": "Connections along it",
+					"unit": null,
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "isSheathed",
+					"name": "Protected along its way",
+					"unit": null,
+					"assumed": null,
+					"input": "flag",
+					"isProjectWide": true
+				},
+				{
+					"id": "isExterior",
+					"name": "Outside the vehicle",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				},
+				{
+					"id": "isVehicleSide",
+					"name": "On the vehicle's own wiring",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				}
+			]
+		},
+		{
+			"id": "ac-power",
+			"name": "AC power",
+			"analysis": "electrical",
+			"conditions": [
+				{
+					"id": "installation",
+					"name": "Laid",
+					"unit": null,
+					"assumed": "in insulation",
+					"input": "choice",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": "free-air",
+							"label": "In free air"
+						},
+						{
+							"value": "on-surface",
+							"label": "On a surface"
+						},
+						{
+							"value": "enclosed",
+							"label": "In a duct or conduit"
+						},
+						{
+							"value": "in-insulation",
+							"label": "In insulation"
+						}
+					]
+				},
+				{
+					"id": "ambient",
+					"name": "Temperature",
+					"unit": "degC",
+					"assumed": "50 °C",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 30,
+							"label": "30 °C"
+						},
+						{
+							"value": 40,
+							"label": "40 °C"
+						},
+						{
+							"value": 50,
+							"label": "50 °C"
+						},
+						{
+							"value": 60,
+							"label": "60 °C"
+						}
+					]
+				},
+				{
+					"id": "circuitsInRoute",
+					"name": "Bundled",
+					"unit": null,
+					"assumed": "6 circuits",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 1,
+							"label": "On its own"
+						},
+						{
+							"value": 2,
+							"label": "2 circuits"
+						},
+						{
+							"value": 3,
+							"label": "3 circuits"
+						},
+						{
+							"value": 6,
+							"label": "6 circuits"
+						},
+						{
+							"value": 9,
+							"label": "9 circuits"
+						}
+					]
+				},
+				{
+					"id": "circuitClass",
+					"name": "Circuit",
+					"unit": null,
+					"assumed": null,
+					"input": "choice",
+					"options": [
+						{
+							"value": "main",
+							"label": "Main battery cable"
+						},
+						{
+							"value": "charge",
+							"label": "Charging"
+						},
+						{
+							"value": "dcdc-input",
+							"label": "DC-DC input"
+						},
+						{
+							"value": "critical",
+							"label": "Critical load"
+						},
+						{
+							"value": "general",
+							"label": "General load"
+						},
+						{
+							"value": "pv",
+							"label": "Solar"
+						},
+						{
+							"value": "ac",
+							"label": "Mains"
+						}
+					]
+				},
+				{
+					"id": "fuseDistance",
+					"name": "Fuse distance from the battery",
+					"unit": "mm",
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "connections",
+					"name": "Connections along it",
+					"unit": null,
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "isSheathed",
+					"name": "Protected along its way",
+					"unit": null,
+					"assumed": null,
+					"input": "flag",
+					"isProjectWide": true
+				},
+				{
+					"id": "isExterior",
+					"name": "Outside the vehicle",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				},
+				{
+					"id": "isVehicleSide",
+					"name": "On the vehicle's own wiring",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				}
+			]
+		},
+		{
+			"id": "communication",
+			"name": "Communication",
+			"analysis": null
+		}
+	],
+	"kinds": [
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-power",
+				"chassis-earth"
+			],
+			"neutral": "mid",
+			"pattern": "solid",
+			"icon": "bolt",
+			"looksByFact": {
+				"fact": "polarity",
+				"looks": {
+					"positive": {
+						"hue": 28
+					},
+					"negative": {
+						"neutral": "dark"
+					},
+					"earth": {
+						"hue": 125
+					}
+				}
+			}
+		},
+		{
+			"id": "ac-power",
+			"name": "AC power",
+			"domain": "ac-power",
+			"connectsTo": [
+				"ac-power",
+				"chassis-earth"
+			],
+			"hue": 55,
+			"pattern": "solid",
+			"icon": "wave",
+			"looksByFact": {
+				"fact": "polarity",
+				"looks": {
+					"line": {
+						"hue": 55
+					},
+					"neutral": {
+						"hue": 235
+					},
+					"earth": {
+						"hue": 125
+					}
+				}
+			}
+		},
+		{
+			"id": "chassis-earth",
+			"name": "Chassis and earth",
+			"domain": "dc-power",
+			"connectsTo": [
+				"chassis-earth"
+			],
+			"hue": 125,
+			"pattern": "solid",
+			"icon": "earth"
+		},
+		{
+			"id": "ve-direct",
+			"name": "VE.Direct",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-direct"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		},
+		{
+			"id": "ve-can",
+			"name": "VE.Can",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-can"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		},
+		{
+			"id": "ve-bus",
+			"name": "VE.Bus",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-bus"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		},
+		{
+			"id": "can-bus",
+			"name": "CAN bus",
+			"domain": "communication",
+			"connectsTo": [
+				"can-bus"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		},
+		{
+			"id": "signal-wire",
+			"name": "Signal wire",
+			"domain": "communication",
+			"connectsTo": [
+				"signal-wire"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		},
+		{
+			"id": "usb",
+			"name": "USB",
+			"domain": "communication",
+			"connectsTo": [
+				"usb"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		},
+		{
+			"id": "ethernet",
+			"name": "Ethernet",
+			"domain": "communication",
+			"connectsTo": [
+				"ethernet"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		}
+	],
+	"facts": {
+		"acVoltage": {
+			"name": "AC voltage"
+		},
+		"cableTable": {
+			"name": "Cable by length",
+			"isHidden": true
+		},
+		"cableType": {
+			"name": "Cable type",
+			"values": {
+				"h07v-k": "H07V-K"
+			}
+		},
+		"capacity": {
+			"name": "Capacity"
+		},
+		"carries": {
+			"isHidden": true
+		},
+		"catalogGroup": {
+			"isHidden": true
+		},
+		"chargeCurrent": {
+			"name": "Charge current"
+		},
+		"chargeVoltage": {
+			"name": "Charge voltage"
+		},
+		"chemistry": {
+			"name": "Chemistry",
+			"values": {
+				"lfp": "LiFePO₄",
+				"agm": "AGM",
+				"lead-acid": "Lead-acid",
+				"gel": "Gel"
+			}
+		},
+		"coldCranking": {
+			"name": "Cold cranking"
+		},
+		"connector": {
+			"name": "Connector"
+		},
+		"continuousApparentPower": {
+			"name": "Continuous power"
+		},
+		"continuousPower": {
+			"name": "Continuous power"
+		},
+		"continuousPower40C": {
+			"name": "Continuous power at 40 °C"
+		},
+		"continuousPower65C": {
+			"name": "Continuous power at 65 °C"
+		},
+		"copperWeight": {
+			"name": "Copper weight"
+		},
+		"cores": {
+			"name": "Cores"
+		},
+		"crossSection": {
+			"name": "Cross-section"
+		},
+		"current": {
+			"name": "Current"
+		},
+		"currentByVoltage": {
+			"name": "Current",
+			"item": "{current} A at {voltage} V"
+		},
+		"designation": {
+			"name": "Designation"
+		},
+		"efficiency": {
+			"name": "Efficiency"
+		},
+		"energy": {
+			"name": "Energy"
+		},
+		"family": {
+			"isHidden": true
+		},
+		"floatVoltage": {
+			"name": "Float voltage"
+		},
+		"forbidsClosedConduit": {
+			"name": "In closed conduit",
+			"asks": "whether it may run in closed conduit",
+			"values": {
+				"true": "Not allowed",
+				"false": "Allowed"
+			}
+		},
+		"forbidsMidpointTap": {
+			"name": "Tapping the middle of the bank",
+			"asks": "whether the middle of a bank may be tapped",
+			"values": {
+				"true": "Not allowed",
+				"false": "Allowed"
+			}
+		},
+		"fuseMax": {
+			"name": "Largest fuse"
+		},
+		"fuseMin": {
+			"name": "Smallest fuse"
+		},
+		"galvanicIsolation": {
+			"name": "Galvanic isolation",
+			"asks": "whether it isolates its two sides",
+			"values": {
+				"true": "Yes",
+				"false": "No"
+			}
+		},
+		"gauge": {
+			"name": "Gauge"
+		},
+		"hasContentsUnstated": {
+			"isHidden": true
+		},
+		"hasEmcApproval": {
+			"name": "Vehicle EMC mark",
+			"asks": "whether it carries a vehicle EMC mark"
+		},
+		"hasInternalFuse": {
+			"name": "Fuse built in",
+			"asks": "whether it has a fuse built in"
+		},
+		"hasNeutralEarthLink": {
+			"name": "Neutral-earth link",
+			"asks": "whether it links neutral and earth"
+		},
+		"i2t": {
+			"name": "Melting energy (I²t)"
+		},
+		"inputNominalVoltage": {
+			"name": "Input voltage"
+		},
+		"inputVoltageMax": {
+			"name": "Highest input voltage"
+		},
+		"inputVoltageMin": {
+			"name": "Lowest input voltage"
+		},
+		"internalFuseMaxCable": {
+			"name": "Longest cable on the built-in fuse"
+		},
+		"internalResistance": {
+			"name": "Internal resistance"
+		},
+		"interruptRating": {
+			"name": "Breaks up to"
+		},
+		"isShortCircuitOnly": {
+			"name": "Protects against",
+			"asks": "whether it protects only against short circuits",
+			"values": {
+				"true": "Short circuits only",
+				"false": "Overload and short circuits"
+			}
+		},
+		"k2": {
+			"name": "Overload point, times its rating"
+		},
+		"lowTemperatureChargeProtection": {
+			"name": "Low-temperature charge protection",
+			"asks": "whether it stops charging in the cold"
+		},
+		"lowVoltage": {
+			"name": "Cuts out below"
+		},
+		"m5": {
+			"name": "Trips at once from, times its rating"
+		},
+		"maxAcInputProtection": {
+			"name": "Largest fuse on its AC input"
+		},
+		"maxChargeCurrent": {
+			"name": "Highest charge current"
+		},
+		"maxDischargeCurrent": {
+			"name": "Highest discharge current"
+		},
+		"maxInputCurrent": {
+			"name": "Highest input current"
+		},
+		"maxPower": {
+			"name": "Highest power"
+		},
+		"maxPowerCurrent": {
+			"name": "Current at highest power"
+		},
+		"maxPowerVoltage": {
+			"name": "Voltage at highest power"
+		},
+		"maxPvCurrent": {
+			"name": "Highest solar current"
+		},
+		"maxPvPower": {
+			"name": "Highest solar power"
+		},
+		"maxPvVoltage": {
+			"name": "Highest solar voltage"
+		},
+		"maxSeries": {
+			"name": "Most in series"
+		},
+		"maxTemperature": {
+			"name": "Highest temperature"
+		},
+		"maxPvPowerByVoltage": {
+			"name": "Most panel power",
+			"item": "{power} W at {voltage} V"
+		},
+		"maxVoltage": {
+			"name": "Highest voltage"
+		},
+		"minBatteryCapacity": {
+			"name": "Smallest battery"
+		},
+		"minimumCable": {
+			"name": "Smallest cable"
+		},
+		"mounting": {
+			"name": "Mounting"
+		},
+		"nominalVoltage": {
+			"name": "Voltage"
+		},
+		"nominalVoltageNote": {
+			"isHidden": true
+		},
+		"note": {
+			"isHidden": true
+		},
+		"openCircuitVoltage": {
+			"name": "Open-circuit voltage"
+		},
+		"outerDiameter": {
+			"name": "Outer diameter"
+		},
+		"outputCurrent": {
+			"name": "Output current"
+		},
+		"outputNominalVoltage": {
+			"name": "Output voltage"
+		},
+		"outputVoltage": {
+			"name": "Output voltage"
+		},
+		"peakPower": {
+			"name": "Peak power"
+		},
+		"powerByVoltage": {
+			"name": "Power by voltage"
+		},
+		"protection": {
+			"name": "Protection"
+		},
+		"range": {
+			"name": "Range"
+		},
+		"ratedAcPower": {
+			"name": "Rated AC power"
+		},
+		"ratedCurrent": {
+			"name": "Rated current",
+			"statedIn": "A"
+		},
+		"ratedPower": {
+			"name": "Rated power"
+		},
+		"ratedVoltage": {
+			"name": "Rated voltage"
+		},
+		"rating": {
+			"name": "Rating"
+		},
+		"recommendedFuse": {
+			"name": "Maker’s fuse"
+		},
+		"requiredCableTemperature": {
+			"name": "Cable temperature class"
+		},
+		"requiresExternalBms": {
+			"name": "Outside battery management",
+			"asks": "whether it needs a battery management system outside it",
+			"values": {
+				"true": "Required",
+				"false": "Not required"
+			}
+		},
+		"residualCurrent": {
+			"name": "Trips at"
+		},
+		"resistance": {
+			"name": "Resistance"
+		},
+		"resistanceBasis": {
+			"isHidden": true
+		},
+		"rollLengthsBasis": {
+			"isHidden": true
+		},
+		"servesAsSwitch": {
+			"name": "Works as a switch",
+			"asks": "whether it works as a switch"
+		},
+		"shortCircuitCurrent": {
+			"name": "Short-circuit current"
+		},
+		"sizeDatasheet": {
+			"isHidden": true
+		},
+		"sizeFlyer": {
+			"isHidden": true
+		},
+		"sizeNote": {
+			"isHidden": true
+		},
+		"specs": {
+			"isHidden": true
+		},
+		"standard": {
+			"name": "Standard"
+		},
+		"stranding": {
+			"name": "Stranding"
+		},
+		"supplyVoltage": {
+			"name": "Supply voltage"
+		},
+		"terminalMaxArea": {
+			"name": "Largest cable on its terminals"
+		},
+		"transferSwitch": {
+			"name": "Transfer switch"
+		},
+		"use": {
+			"isHidden": true
+		},
+		"weight": {
+			"name": "Weight"
+		},
+		"wireless": {
+			"name": "Wireless"
+		}
+	},
+	"tests": {
+		"current": "Current it carries",
+		"voltage-drop-target": "Voltage drop target",
+		"voltage-drop-hard": "Voltage drop limit",
+		"voltage-drop-advisory": "Voltage drop advice",
+		"coordination": "Matching its fuse",
+		"short-circuit": "Surviving a short circuit",
+		"far-end-fault": "A fault at the far end",
+		"device-minimum": "The maker’s minimum",
+		"short": "A short circuit",
+		"margin": "The fuse’s margin"
+	},
+	"searchWords": {
+		"switch": [
+			"main switch",
+			"disconnect",
+			"isolator",
+			"master switch",
+			"battery switch",
+			"kill switch",
+			"cut-off",
+			"cutoff"
+		],
+		"breaker": [
+			"circuit breaker",
+			"disconnect",
+			"main switch",
+			"trip"
+		],
+		"MCB": [
+			"circuit breaker",
+			"mains breaker",
+			"consumer unit"
+		],
+		"RCD": [
+			"residual current",
+			"earth leakage",
+			"trip switch"
+		],
+		"fuse": [
+			"overcurrent",
+			"protection"
+		],
+		"fuse-holder": [
+			"fuse box",
+			"fuse block",
+			"fuse panel"
+		],
+		"distribution": [
+			"fuse box",
+			"consumer unit",
+			"panel",
+			"distribution board"
+		],
+		"busbar": [
+			"bus bar",
+			"junction",
+			"terminal block",
+			"distribution"
+		],
+		"liontron-lx-150": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"liontron-lx-200": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"victron-lifepo4-12-100-smart": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"victron-lifepo4-12-200-smart": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"battery": [
+			"house battery",
+			"leisure battery",
+			"accu",
+			"storage"
+		],
+		"inverter": [
+			"12v to 230v",
+			"mains from battery",
+			"power converter",
+			"ac"
+		],
+		"inverter-charger": [
+			"combi",
+			"multiplus",
+			"shore charger",
+			"ac"
+		],
+		"charger": [
+			"shore charger",
+			"mains charger",
+			"battery charger"
+		],
+		"DC-DC charger": [
+			"b2b",
+			"battery to battery",
+			"alternator charger",
+			"booster"
+		],
+		"DC-DC converter": [
+			"voltage converter",
+			"step down",
+			"step up"
+		],
+		"MPPT": [
+			"solar charger",
+			"charge controller",
+			"solar controller",
+			"solar regulator"
+		],
+		"solar": [
+			"pv",
+			"panel",
+			"photovoltaic"
+		],
+		"monitor": [
+			"shunt",
+			"battery monitor",
+			"gauge",
+			"display"
+		],
+		"cable": [
+			"wire",
+			"lead",
+			"wiring"
+		],
+		"fan": [
+			"ventilation",
+			"roof vent",
+			"vent",
+			"air"
+		],
+		"fridge": [
+			"cooler",
+			"refrigerator",
+			"freezer"
+		],
+		"inlet": [
+			"shore power",
+			"hook-up",
+			"ehu",
+			"mains inlet",
+			"cee"
+		],
+		"BMS": [
+			"battery management"
+		],
+		"ground": [
+			"earth",
+			"chassis",
+			"grounding"
+		],
+		"alternator": [
+			"engine",
+			"vehicle charging"
+		],
+		"light": [
+			"lamp",
+			"led",
+			"lighting",
+			"spotlight",
+			"downlight",
+			"puck",
+			"strip"
+		],
+		"socket": [
+			"outlet",
+			"plug",
+			"charging point"
+		],
+		"load": [
+			"device",
+			"appliance",
+			"consumer",
+			"12v",
+			"12 v",
+			"generic",
+			"tv",
+			"television",
+			"radio"
+		],
+		"laptop-charger-12v": [
+			"laptop",
+			"notebook",
+			"computer"
+		],
+		"usb-socket": [
+			"usb",
+			"phone",
+			"charger"
+		],
+		"socket-12v": [
+			"12v",
+			"12 v",
+			"cigarette lighter"
+		]
+	},
+	"catalogGroups": [
+		{
+			"name": "Power and storage",
+			"order": 10,
+			"categories": [
+				"battery",
+				"inverter",
+				"inverter-charger",
+				"monitor",
+				"DC-DC converter",
+				"BMS",
+				"balancer"
+			]
+		},
+		{
+			"name": "Charging",
+			"order": 20,
+			"categories": [
+				"solar",
+				"MPPT",
+				"DC-DC charger",
+				"charger",
+				"alternator",
+				"inlet"
+			]
+		},
+		{
+			"name": "Protection and switching",
+			"order": 30,
+			"categories": [
+				"fuse",
+				"fuse-holder",
+				"breaker",
+				"switch",
+				"busbar",
+				"distribution",
+				"MCB",
+				"RCD",
+				"ground"
+			]
+		},
+		{
+			"name": "Cables and hoses",
+			"order": 40,
+			"categories": [
+				"cable"
+			]
+		},
+		{
+			"name": "Loads",
+			"order": 50,
+			"categories": [
+				"light",
+				"socket",
+				"load",
+				"fridge",
+				"fan"
+			]
+		},
+		{
+			"name": "Insulation and structure",
+			"order": 80,
+			"categories": [
+				"insulation",
+				"structure",
+				"consumable"
+			]
+		}
+	],
+	"materialKinds": {
+		"cable": {
+			"one": "cable",
+			"many": "cables",
+			"conductorsFact": "cores"
+		},
+		"communication-cable": {
+			"one": "cable",
+			"many": "cables",
+			"conductorsFact": "cores"
+		}
+	},
+	"flowOrder": [
+		"solar",
+		"alternator",
+		"inlet",
+		"MPPT",
+		"DC-DC charger",
+		"charger",
+		"battery",
+		"BMS",
+		"balancer",
+		"monitor",
+		"fuse-holder",
+		"fuse",
+		"breaker",
+		"switch",
+		"busbar",
+		"distribution",
+		"inverter-charger",
+		"inverter",
+		"DC-DC converter",
+		"RCD",
+		"MCB",
+		"socket",
+		"light",
+		"load",
+		"fridge",
+		"fan"
+	],
+	"catalogNotes": {
+		"fuse": "Go by the cable it protects: no more than it carries, more than the device draws.",
+		"breaker": "Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MCB": "On the mains side. Go by the cable it protects: no more than it carries.",
+		"ATO blade fuse": "Everyday branches, up to 40 A. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Littelfuse ATO blade fuse": "Everyday branches, up to 40 A. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MIDI fuse 32 V": "Above 125 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Littelfuse MIDI 32 V": "Above 125 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MEGA fuse 32 V": "From 300 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Littelfuse MEGA 32 V": "From 300 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MRBF fuse": "Mounts on a battery terminal. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Blue Sea MRBF fuse": "Mounts on a battery terminal. Go by the cable it protects: no more than it carries, more than the device draws."
+	},
+	"ownPartStarts": [
+		{
+			"part": "electrical-eu/generic-dc-load",
+			"label": "DC load",
+			"connects": "+ and −"
+		},
+		{
+			"part": "electrical-eu/generic-ac-load",
+			"label": "Mains load",
+			"connects": "line, neutral and earth"
+		}
+	]
+}

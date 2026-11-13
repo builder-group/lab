@@ -1,0 +1,46 @@
+{
+	"id": "water-eu/filler-hose-40",
+	"name": "Filler and vent hose 40 mm",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"innerDiameter": null,
+			"outerDiameter": null,
+			"nominalSize": {
+				"value": 40,
+				"unit": "mm",
+				"source": "RM-61199"
+			},
+			"carries": {
+				"value": [
+					"water"
+				],
+				"unit": null,
+				"source": "RM-61199"
+			},
+			"ratings": null
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"RM-61199": {
+			"title": "Frischwassertank Van 80 l, art. 61199, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-m-01",
+	"type": "pressure-limit",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
+		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"scope": "boiler",
+		"guideId": "worst-pressure"
+	},
+	"wording": {
+		"title": "The pressure can exceed a boiler's limit",
+		"explanation": "{source} can reach {pressure} bar at {device}, above its {limit} bar limit.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a pressure reducer before the boiler, or use a pump with a lower shut-off pressure."
+	}
+}

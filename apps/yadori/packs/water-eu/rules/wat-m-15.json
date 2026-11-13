@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-m-15",
+	"type": "prime-height",
+	"severity": "warning",
+	"danger": "failure",
+	"source": {
+		"title": "SHURflo Trail King 7 and 4009 sheets: prime heights",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "A pump lifts more than its prime height",
+		"explanation": "{device} lifts {lift} m from its tank, above its {limit} m prime height.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Mount the pump lower, or use one with a higher prime height."
+	}
+}

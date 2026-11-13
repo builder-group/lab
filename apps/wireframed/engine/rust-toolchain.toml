@@ -1,0 +1,5 @@
+# Pinned, along with the crates in Cargo.toml, so the same source always builds the same wasm.
+[toolchain]
+channel = "1.94.1"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

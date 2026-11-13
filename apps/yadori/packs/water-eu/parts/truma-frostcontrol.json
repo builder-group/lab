@@ -1,0 +1,143 @@
+{
+	"id": "water-eu/truma-frostcontrol",
+	"name": "Truma FrostControl",
+	"brand": "Truma",
+	"model": "FrostControl",
+	"category": "valve",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/l-port-valve.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 10.799999999999997,
+			"y": 74.4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "pos"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "pos"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "drain",
+			"name": "Drain",
+			"kind": "water",
+			"x": 94.8,
+			"y": 74.4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "pos"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "pos"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "to-heater",
+			"name": "To heater",
+			"kind": "water",
+			"x": 52.8,
+			"y": 118,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "pos"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "pos"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "valve",
+			"facts": {
+				"valveType": {
+					"value": "safety-drain",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"note": {
+					"value": "Opens on frost or overpressure with no current. Comes with a Combi, and its maker asks for it on the boiler lines.",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"TR-CAT": {
+			"title": "Truma Dealer Catalog 2025: FrostControl, \"If there is a risk of frost or overpressure, the currentless drain valve opens automatically\"",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"pos": {
+			"title": "Sensible position on the drawing",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "private"
+		}
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-ser-02",
+	"type": "midpoint-tap",
+	"severity": "warning",
+	"danger": "wear",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.20",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "A device is tapped from inside a series string",
+		"explanation": "{device} connects between two batteries of the {bank} bank, which unbalances them.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Feed the device through a converter from the whole bank, so the batteries stay even."
+	}
+}

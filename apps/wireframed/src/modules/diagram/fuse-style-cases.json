@@ -1,0 +1,850 @@
+[
+	{
+		"board": "blue-sea-safetyhub-100",
+		"fuses": [
+			{
+				"label": "",
+				"amp": ""
+			}
+		],
+		"wired": [],
+		"ways": [
+			1
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "MIDI 1"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "ato",
+					"moveTo": 4,
+					"patch": {
+						"position": 4
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "blue-sea-safetyhub-100",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "30A",
+				"connectedNodeId": "load-a"
+			}
+		],
+		"wired": [
+			{
+				"way": 5,
+				"load": "load-a",
+				"amps": 8
+			}
+		],
+		"ways": [
+			5
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 5,
+				"label": "ATO B"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "ato",
+					"patch": {}
+				},
+				{
+					"id": "midi",
+					"unavailable": "Its wire is on a ATO way"
+				},
+				{
+					"id": "ami",
+					"unavailable": "Its wire is on a ATO way"
+				}
+			]
+		],
+		"connected": [
+			{
+				"nodeId": "load-a",
+				"label": "load-a"
+			}
+		],
+		"rating": [
+			{
+				"rating": "10A",
+				"calculationInfo": {
+					"ratedCurrent": 8,
+					"calculatedMin": 8.8,
+					"source": "Rated Current: 8A × 1.1",
+					"wasAutoSized": true,
+					"multiplier": 1.1,
+					"multiplierLabel": "10% non-continuous load buffer"
+				}
+			}
+		]
+	},
+	{
+		"board": "blue-sea-safetyhub-100",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "60A",
+				"position": 1
+			},
+			{
+				"label": "B",
+				"amp": "30A",
+				"position": 4
+			}
+		],
+		"wired": [],
+		"ways": [
+			1,
+			4
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "MIDI 1"
+			},
+			{
+				"index": 1,
+				"position": 4,
+				"label": "ATO A"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "ato",
+					"moveTo": 5,
+					"patch": {
+						"position": 5,
+						"amp": "40A"
+					}
+				}
+			],
+			[
+				{
+					"id": "ato",
+					"patch": {}
+				},
+				{
+					"id": "midi",
+					"moveTo": 2,
+					"patch": {
+						"position": 2,
+						"amp": "30A"
+					}
+				},
+				{
+					"id": "ami",
+					"moveTo": 2,
+					"patch": {
+						"style": "ami",
+						"position": 2,
+						"amp": "30A"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "blue-sea-safetyhub-100",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "60A",
+				"style": "ami",
+				"position": 2
+			}
+		],
+		"wired": [],
+		"ways": [
+			2
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 2,
+				"label": "MIDI 2"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "ato",
+					"moveTo": 4,
+					"patch": {
+						"position": 4,
+						"amp": "40A"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "blue-sea-safetyhub-150",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "100A"
+			},
+			{
+				"label": "B",
+				"amp": "20A",
+				"position": 6
+			}
+		],
+		"wired": [],
+		"ways": [
+			1,
+			6
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "MIDI 1"
+			},
+			{
+				"index": 1,
+				"position": 6,
+				"label": "ATO B"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "ato",
+					"moveTo": 5,
+					"patch": {
+						"position": 5,
+						"amp": "40A"
+					}
+				}
+			],
+			[
+				{
+					"id": "ato",
+					"patch": {}
+				},
+				{
+					"id": "midi",
+					"moveTo": 2,
+					"patch": {
+						"position": 2,
+						"amp": "23A"
+					}
+				},
+				{
+					"id": "ami",
+					"moveTo": 2,
+					"patch": {
+						"style": "ami",
+						"position": 2,
+						"amp": "23A"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "fedsig-pfpdm",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "10A"
+			}
+		],
+		"wired": [],
+		"ways": [
+			1
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "BAT 1"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "atm",
+					"patch": {}
+				},
+				{
+					"id": "maxi",
+					"moveTo": 7,
+					"patch": {
+						"position": 7,
+						"amp": "20A"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "fedsig-pfpdm",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "40A",
+				"position": 8
+			}
+		],
+		"wired": [
+			{
+				"way": 8,
+				"load": "load-a",
+				"amps": 25
+			}
+		],
+		"ways": [
+			8
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 8,
+				"label": "OUT 8 +"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "maxi",
+					"patch": {}
+				},
+				{
+					"id": "atm",
+					"moveTo": 1,
+					"patch": {
+						"position": 1,
+						"amp": "40A"
+					}
+				}
+			]
+		],
+		"connected": [
+			{
+				"nodeId": "load-a",
+				"label": "load-a"
+			}
+		],
+		"rating": [
+			{
+				"rating": "30A",
+				"calculationInfo": {
+					"ratedCurrent": 25,
+					"calculatedMin": 27.500000000000004,
+					"source": "Rated Current: 25A × 1.1",
+					"wasAutoSized": true,
+					"multiplier": 1.1,
+					"multiplierLabel": "10% non-continuous load buffer"
+				}
+			}
+		]
+	},
+	{
+		"board": "littelfuse-mdb5-pdm",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "100A"
+			},
+			{
+				"label": "B",
+				"amp": "50A",
+				"position": 3
+			},
+			{
+				"label": "C",
+				"amp": "50A",
+				"position": 4
+			},
+			{
+				"label": "D",
+				"amp": "50A",
+				"position": 5
+			}
+		],
+		"wired": [],
+		"ways": [
+			1,
+			3,
+			4,
+			5
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "MEGA 1"
+			},
+			{
+				"index": 1,
+				"position": 3,
+				"label": "MIDI 1"
+			},
+			{
+				"index": 2,
+				"position": 4,
+				"label": "MIDI 2"
+			},
+			{
+				"index": 3,
+				"position": 5,
+				"label": "MIDI 3"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "mega",
+					"patch": {}
+				},
+				{
+					"id": "amg",
+					"patch": {
+						"style": "amg"
+					}
+				},
+				{
+					"id": "midi",
+					"unavailable": "No free MIDI way"
+				},
+				{
+					"id": "ami",
+					"unavailable": "No free MIDI way"
+				}
+			],
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "mega",
+					"moveTo": 2,
+					"patch": {
+						"position": 2,
+						"amp": "40A"
+					}
+				},
+				{
+					"id": "amg",
+					"moveTo": 2,
+					"patch": {
+						"style": "amg",
+						"position": 2,
+						"amp": "40A"
+					}
+				}
+			],
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "mega",
+					"moveTo": 2,
+					"patch": {
+						"position": 2,
+						"amp": "40A"
+					}
+				},
+				{
+					"id": "amg",
+					"moveTo": 2,
+					"patch": {
+						"style": "amg",
+						"position": 2,
+						"amp": "40A"
+					}
+				}
+			],
+			[
+				{
+					"id": "midi",
+					"patch": {}
+				},
+				{
+					"id": "ami",
+					"patch": {
+						"style": "ami"
+					}
+				},
+				{
+					"id": "mega",
+					"moveTo": 2,
+					"patch": {
+						"position": 2,
+						"amp": "40A"
+					}
+				},
+				{
+					"id": "amg",
+					"moveTo": 2,
+					"patch": {
+						"style": "amg",
+						"position": 2,
+						"amp": "40A"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "egis-13-circuit-fuse-block",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "10A",
+				"connectedNodeId": "load-a"
+			}
+		],
+		"wired": [
+			{
+				"way": 2,
+				"load": "load-a",
+				"amps": 6
+			}
+		],
+		"ways": [
+			2
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 2,
+				"label": "OUT 2 +"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "atm",
+					"patch": {}
+				}
+			]
+		],
+		"connected": [
+			{
+				"nodeId": "load-a",
+				"label": "load-a"
+			}
+		],
+		"rating": [
+			{
+				"rating": "7.5A",
+				"calculationInfo": {
+					"ratedCurrent": 6,
+					"calculatedMin": 6.6000000000000005,
+					"source": "Rated Current: 6A × 1.1",
+					"wasAutoSized": true,
+					"multiplier": 1.1,
+					"multiplierLabel": "10% non-continuous load buffer"
+				}
+			}
+		]
+	},
+	{
+		"board": "dc-fuse-box",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "10A"
+			},
+			{
+				"label": "B",
+				"amp": "15A",
+				"style": "atm"
+			}
+		],
+		"wired": [],
+		"ways": [
+			1,
+			2
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "OUT 1 +"
+			},
+			{
+				"index": 1,
+				"position": 2,
+				"label": "OUT 2 +"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "ato",
+					"patch": {}
+				},
+				{
+					"id": "atm",
+					"patch": {
+						"style": "atm"
+					}
+				}
+			],
+			[
+				{
+					"id": "ato",
+					"patch": {}
+				},
+				{
+					"id": "atm",
+					"patch": {
+						"style": "atm"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "bep-pro-installer-anl-holder",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "100A"
+			}
+		],
+		"wired": [],
+		"ways": [
+			1
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "Position 1"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "anl",
+					"patch": {}
+				},
+				{
+					"id": "ann",
+					"patch": {
+						"style": "ann"
+					}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "soundoff-blueprint-controller",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "10A",
+				"position": 2
+			},
+			{
+				"label": "B",
+				"amp": "10A",
+				"position": 5
+			}
+		],
+		"wired": [],
+		"ways": [
+			2,
+			5
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 2,
+				"label": "OUT #4"
+			},
+			{
+				"index": 1,
+				"position": 5,
+				"label": "OUT #11 CONST"
+			}
+		],
+		"options": [
+			[],
+			[
+				{
+					"id": "atm",
+					"patch": {}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "standby-mcs",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "10A"
+			}
+		],
+		"wired": [],
+		"ways": [
+			1
+		],
+		"rows": null,
+		"options": [
+			[]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "blue-sea-mrbf-dual",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "100A"
+			},
+			{
+				"label": "B",
+				"amp": "100A"
+			}
+		],
+		"wired": [],
+		"ways": [
+			1,
+			2
+		],
+		"rows": null,
+		"options": [
+			[
+				{
+					"id": "mrbf",
+					"patch": {}
+				}
+			],
+			[
+				{
+					"id": "mrbf",
+					"patch": {}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	},
+	{
+		"board": "sargent-pms",
+		"fuses": [
+			{
+				"label": "A",
+				"amp": "10A"
+			}
+		],
+		"wired": [],
+		"ways": [
+			1
+		],
+		"rows": [
+			{
+				"index": 0,
+				"position": 1,
+				"label": "OUT 1 +"
+			}
+		],
+		"options": [
+			[
+				{
+					"id": "ato",
+					"patch": {}
+				}
+			]
+		],
+		"connected": [],
+		"rating": []
+	}
+]

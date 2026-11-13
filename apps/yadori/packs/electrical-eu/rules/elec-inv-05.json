@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-inv-05",
+	"type": "device-limit",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.4",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "ac-input-protection",
+		"guideId": "shore-power"
+	},
+	"wording": {
+		"title": "The inverter's AC input protection is too large",
+		"explanation": "{device} is {value} A, and the inverter's maker gives {limit} A.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a smaller fuse or breaker before the inverter's AC input."
+	}
+}

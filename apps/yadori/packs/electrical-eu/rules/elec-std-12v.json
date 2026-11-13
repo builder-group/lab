@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-std-12v",
+	"type": "device-limit",
+	"severity": "info",
+	"danger": "advice",
+	"source": {
+		"title": "EN 1648-2:2018 scope, from a public preview",
+		"link": "https://normy.normoff.gov.sk/norma/126666/nahlad",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"limit": "system-12v-note",
+		"guideId": "system-voltage"
+	},
+	"wording": {
+		"title": "EN 1648-2 covers 12 V only",
+		"explanation": "This is a {value} V system, so EN 1648-2 doesn't cover it and IEC 60364-7-721 is the nearest standard.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Read the nearest standard for this system's voltage instead."
+	}
+}

@@ -1,0 +1,70 @@
+{
+	"id": "electrical-eu/solar-cable-6",
+	"name": "Solar cable H1Z2Z2-K 6 mm²",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "cable",
+		"rollLengths": [
+			10,
+			25
+		],
+		"facts": {
+			"crossSection": {
+				"value": 6,
+				"unit": "mm2",
+				"source": "pv"
+			},
+			"designation": {
+				"value": "H1Z2Z2-K",
+				"unit": null,
+				"source": "pv"
+			},
+			"cableType": null,
+			"maxTemperature": null,
+			"standard": {
+				"value": "EN 50618",
+				"unit": null,
+				"source": "pv"
+			},
+			"outerDiameter": null,
+			"carries": {
+				"value": [
+					"dc-power"
+				],
+				"unit": null,
+				"source": "pv"
+			},
+			"rollLengthsBasis": {
+				"value": "Sold in 10, 25, 50 and 100 m lengths. The shorter two suit a van.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"pv": {
+			"title": "Hornbach Solarkabel listing, roll lengths (second-hand)",
+			"link": "https://www.hornbach.de/s/Solarkabel",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "H1Z2Z2-K 6 mm² in 10, 25, 50 and 100 m lengths, shop listing",
+			"link": "https://en.miniminipower.com/products/neut-solarkabel-h1z2z2-k-6mm2-schwarz-rot-10m-25m-50m-100m",
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

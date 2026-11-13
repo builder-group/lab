@@ -1,0 +1,353 @@
+{
+	"id": "electrical-eu/victron-cerbo-gx",
+	"name": "Victron Cerbo GX",
+	"brand": "Victron Energy",
+	"model": "Cerbo GX",
+	"category": "monitor",
+	"links": [
+		{
+			"title": "Manual",
+			"url": "https://www.victronenergy.com/media/pg/Cerbo_GX/en/technical-specifications.html"
+		},
+		{
+			"title": "Dimension drawing",
+			"url": "https://www.victronenergy.com/upload/documents/Cerbo-GX.PDF"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 154,
+			"unit": "mm",
+			"source": "V-CERBO"
+		},
+		"height": {
+			"value": 78,
+			"unit": "mm",
+			"source": "V-CERBO"
+		},
+		"depth": {
+			"value": 48,
+			"unit": "mm",
+			"source": "V-CERBO"
+		}
+	},
+	"art": "art/cerbo-gx.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "power-pos",
+			"name": "Power +",
+			"kind": "dc-power",
+			"x": 22,
+			"y": 72,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"minVoltage": {
+					"value": 8,
+					"unit": "V",
+					"source": "VIC-CERBO-SPEC"
+				},
+				"maxVoltage": {
+					"value": 70,
+					"unit": "V",
+					"source": "VIC-CERBO-SPEC"
+				}
+			}
+		},
+		{
+			"id": "power-neg",
+			"name": "Power -",
+			"kind": "dc-power",
+			"x": 29,
+			"y": 72,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "ve-direct-1",
+			"name": "VE.Direct 1",
+			"kind": "ve-direct",
+			"x": 20,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "ve-direct-2",
+			"name": "VE.Direct 2",
+			"kind": "ve-direct",
+			"x": 30.6,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "ve-direct-3",
+			"name": "VE.Direct 3",
+			"kind": "ve-direct",
+			"x": 41.2,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "ve-bus",
+			"name": "VE.Bus",
+			"kind": "ve-bus",
+			"x": 52.3,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "RJ45",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "ve-can",
+			"name": "VE.Can",
+			"kind": "ve-can",
+			"x": 63.9,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "RJ45",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "ethernet",
+			"name": "Ethernet",
+			"kind": "ethernet",
+			"x": 74.5,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "RJ45",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "usb",
+			"name": "USB",
+			"kind": "usb",
+			"x": 84,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "USB",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		},
+		{
+			"id": "touch",
+			"name": "GX Touch",
+			"kind": "signal-wire",
+			"x": 95,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"connection": {
+					"value": "GX Touch connector",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "monitor",
+			"facts": {
+				"supplyVoltage": {
+					"value": "8-70 V DC",
+					"unit": null,
+					"source": "V-CERBO-M"
+				},
+				"mounting": {
+					"value": "Wall or DIN rail (35 mm)",
+					"unit": null,
+					"source": "V-CERBO-M"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 250,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-CERBO": {
+			"title": "Cerbo GX dimension drawing, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Cerbo-GX.PDF",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-CERBO-M": {
+			"title": "Cerbo GX manual, technical specifications, Victron Energy",
+			"link": "https://www.victronenergy.com/media/pg/Cerbo_GX/en/technical-specifications.html",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"VIC-CERBO-SPEC": {
+			"title": "Cerbo GX manual, technical specifications chapter",
+			"link": "https://www.victronenergy.com/media/pg/Cerbo_GX/en/technical-specifications.html",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

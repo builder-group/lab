@@ -1,0 +1,91 @@
+[
+	{
+		"case": "*",
+		"rule": "electrical-eu.size-c2",
+		"why": "H07V-K on a surface, 82 keys: Lapp's sentence is real, but a warning on every run is wrong. Moved to class (a)."
+	},
+	{
+		"case": "ac-input-over-limit-without",
+		"rule": "electrical-eu.size-t5",
+		"unlessSays": " × ",
+		"why": "The figure contradicted its conclusion: 67.43 mm² against 50 mm² where the table asks 2 x 50. Stands until the finding says 2 x."
+	},
+	{
+		"case": "adv-charge-only-in-sum",
+		"rule": "electrical-eu.size-t5",
+		"unlessSays": " × ",
+		"why": "The figure contradicted its conclusion: 67.43 mm² against 50 mm² where the table asks 2 x 50. Stands until the finding says 2 x."
+	},
+	{
+		"case": "adv-multiplus-needs-no-link",
+		"rule": "electrical-eu.size-t5",
+		"unlessSays": " × ",
+		"why": "The figure contradicted its conclusion: 67.43 mm² against 50 mm² where the table asks 2 x 50. Stands until the finding says 2 x."
+	},
+	{
+		"case": "inverter-no-rcd-without",
+		"rule": "electrical-eu.size-t5",
+		"unlessSays": " × ",
+		"why": "The figure contradicted its conclusion: 67.43 mm² against 50 mm² where the table asks 2 x 50. Stands until the finding says 2 x."
+	},
+	{
+		"case": "missing-cable-temperature",
+		"rule": "electrical-eu.size-t5",
+		"unlessSays": " × ",
+		"why": "The figure contradicted its conclusion: 67.43 mm² against 50 mm² where the table asks 2 x 50. Stands until the finding says 2 x."
+	},
+	{
+		"case": "adv-two-cables-each-way",
+		"rule": "electrical-eu.size-t5",
+		"unlessSays": " × ",
+		"why": "The same figure, on a system that does meet the table."
+	},
+	{
+		"case": "inverter-cable-in-conduit-without",
+		"rule": "electrical-eu.elec-par-02",
+		"runs": [
+			"r-inv-pos",
+			"r-inv-neg"
+		],
+		"why": "An inverter lead behind its own 200 A fuse called the bank's main cable."
+	},
+	{
+		"case": "alternator-direct-lfp-with",
+		"rule": "electrical-eu.elec-par-02",
+		"runs": [
+			"r-alt",
+			"r-alt-neg"
+		],
+		"why": "An alternator lead isn't a bank's system cable."
+	},
+	{
+		"case": "adv-fuse-only-in-return",
+		"rule": "electrical-eu.size-t3-a",
+		"runs": [
+			"r-fr-neg"
+		],
+		"why": "A 10 A fuse sits in series with that cable, and the finding says 150 A protects it."
+	},
+	{
+		"case": "adv-two-cables-each-way",
+		"rule": "electrical-eu.size-t3-a",
+		"unlessSays": "maker gives",
+		"why": "Victron's table pairs 400 A with 2 x 50 mm², and the check gave an unqualified error.",
+		"runs": [
+			"r-inv-pos-1",
+			"r-inv-pos-2",
+			"r-inv-neg-1",
+			"r-inv-neg-2"
+		]
+	},
+	{
+		"case": "two-inverters-one-fuse-without",
+		"rule": "electrical-eu.elec-dis-01",
+		"why": "A cable's design current at shut-off voltage isn't a battery figure: 139 A at 12.8 V against 150 A."
+	},
+	{
+		"case": "missing-rcd-figures",
+		"rule": "electrical-eu.elec-inv-03",
+		"why": "A panel with no stated contents: a verdict on a fact the part doesn't state should be not verified."
+	}
+]

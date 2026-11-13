@@ -1,0 +1,1172 @@
+[
+	{
+		"id": "E-G01",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "12 V, 48 A, 16 mm2, 5 m loop",
+		"source": "Wiring Unlimited rev 04 p.23 table row at 0.259 V; sizing-method T2 for the hot estimate",
+		"access": "read",
+		"notes": "electrical.md says 0.258 V with rho 0.0172. sizing-method.md T2 uses class 5 maxima, hot, plus contacts, about 0.33 V. Both are under the 0.8 V general limit. The range holds both.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 48
+					}
+				},
+				"cable": "tri:16",
+				"m": 2.5,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "Under the general limit of 0.8 V (sizing-method 4.2)"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "voltageDrop",
+					"min": 0.25,
+					"max": 0.4,
+					"why": "48 A x 5 m loop on 16 mm2: 0.258 V cold, about 0.33 V hot"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G02",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "MP-II 12/3000 at 2400 W, 2 x 50 mm2, 2 m, 400 A fuse, 400 Ah: the maker's own table",
+		"source": "MP-II manual 4.3, re-read: 12/3000/120, 400-1200 Ah, 400 A, 2 x 50 mm2 to 5 m",
+		"access": "read",
+		"notes": "electrical.md calls this a pass on INV-01, INV-02 and VDROP-02. sizing-method E02 finds that 400 A exceeds any public rating for 2 x 50 mm2, and the orchestrator's default shows the pair flagged rather than silent. So the maker's-table check stays quiet and coordination fires.",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"why": "400 A above 2 x 50 mm2's roughly 300 A at 40 C. The maker's pair fails T3",
+					"source": "sizing-method E02",
+					"access": "derived"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "inverter-table",
+					"answered": true,
+					"why": "Fuse and cable equal the maker's table"
+				},
+				{
+					"topic": "battery-capacity-min",
+					"answered": true,
+					"why": "400 Ah is inside 400-1200 Ah"
+				},
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "0.15 V cold at 215 A, under 0.3 V",
+					"source": "electrical.md G02",
+					"access": "derived"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G03",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "MPPT 75/15, 3 x Voc 22 V, -0.30 %/K, Tmin -10 C",
+		"source": "Wiring Unlimited p.45 for the limit; cold form is standard practice, IEC 62548 not read",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"p1": "panel",
+				"p2": "panel",
+				"p3": "panel",
+				"mppt": {
+					"use": "mppt-75-15",
+					"facts": {
+						"designMinTemperature": -10,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"p2.negative",
+					"p3.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p3.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"p3",
+				"mppt"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "pv-voltage",
+					"answered": true,
+					"why": "66 V at STC, 72.9 V at -10 C, under 75 V"
+				},
+				{
+					"topic": "pv-current",
+					"answered": true,
+					"why": "5 A series string under 15 A",
+					"source": "SmartSolar 75/15 datasheet",
+					"access": "read"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "pv-above-60v",
+					"why": "66 V is above 60 V, which electrical.md STD-PV-MB-4 makes a warning"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G04",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "MPPT 100/30, 2s Voc 40 V, Isc 10 A, -0.30 %/K, Tmin -20 C",
+		"source": "SmartSolar 100/30 datasheet, re-read: 100 V, 35 A",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9,
+						"ratedPower": 300
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9,
+						"ratedPower": 300
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p2.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"mppt"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "pv-voltage",
+					"answered": true,
+					"why": "90.8 V at -20 C, under 100 V"
+				},
+				{
+					"topic": "pv-current",
+					"answered": true,
+					"why": "Series panels don't add current: 10 A under 35 A"
+				},
+				{
+					"topic": "fuse-device-range",
+					"answered": true,
+					"why": "40 A is inside 35-40 A",
+					"source": "SmartSolar 100/30 manual 4.2, re-read"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "pv-above-60v",
+					"why": "80 V is above 60 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G05",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "Orion 12/24, 60 A fuse, 10 mm2, 2 m on the input",
+		"source": "Orion-Tr Smart manual 4.2 as read in sizing-method DEV-ORI-01",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"dcdc": "orion-12-24",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:10",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "device-cable-minimum",
+					"on": "input",
+					"answered": true,
+					"why": "The table's 2 m row is 10 mm2"
+				},
+				{
+					"topic": "fuse-coordination",
+					"on": "input",
+					"why": "60 A on 10 mm2 surface at 30 C: Iz 60, k2 1.35 gives 81 under 87",
+					"source": "sizing-method YDT-1, T3",
+					"access": "derived"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-margin",
+					"why": "48.9 A x 1.25 is 61.1 A above the maker's 60 A. sizing-method 5.2 step 3 reports margin_not_met here"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G06",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "2 x 12.8 V 200 Ah in parallel, each with a 300 A fuse, then a main switch",
+		"source": "Lithium Smart manual 4.5.4; Victron van drawing, US voltage, DC side applies",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f1": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 300
+					}
+				},
+				"f2": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 300
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"sw": "switch",
+				"fb": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 100
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b2.positive",
+					"f2.a"
+				],
+				[
+					"bus.p3",
+					"sw.a"
+				],
+				[
+					"sw.b",
+					"fb.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b1.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:120",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b2.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:120",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "br",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "parallel-fuse",
+					"answered": true,
+					"why": "Each battery has its own positive fuse"
+				},
+				{
+					"topic": "fuse-missing",
+					"answered": true,
+					"why": "Every positive path is fused"
+				},
+				{
+					"topic": "short",
+					"answered": true,
+					"why": "Positive to positive and negative to negative is a parallel bank, not a short"
+				},
+				{
+					"topic": "polarity",
+					"answered": true,
+					"why": "All joins are like to like"
+				},
+				{
+					"topic": "battery-discharge",
+					"answered": true,
+					"why": "100 A shared by two 400 A batteries"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G07",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "Smart BMS CL 12/100, 80 A fuse on the alternator port, 150 A alternator",
+		"source": "Victron van drawing and Smart BMS manual",
+		"access": "read",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 80
+					}
+				},
+				"bms": {
+					"use": "bms",
+					"facts": {
+						"limitsAlternatorCurrent": true
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "f.b",
+					"b": "bms.a",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:25",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "bank",
+					"a": "bms.b",
+					"b": "bat.positive",
+					"cable": "tri:25",
+					"m": 0.3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "alternator-limit",
+					"why": "A current-limiting BMS sits between the alternator and the LFP battery"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "The fuse is the maker's, and an alternator's cable is sized on its 150 A, so this case doesn't judge it"
+				},
+				{
+					"topic": "cable-current",
+					"why": "The format has no way to say the BMS limits current to about 60 A, so the cable sees the alternator's rating"
+				},
+				{
+					"topic": "voltage-drop",
+					"why": "The format has no way to say the BMS limits current, so the run sees 150 A"
+				},
+				{
+					"topic": "fuse-margin",
+					"why": "Same cause"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G08",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "6 mm2 PVC on a surface, 30 C, one circuit, Ib 30 A, DC MCB 40 A",
+		"source": "ABB ElektroSpicker on DIN VDE 0298-4 and 0100-430; YDT-1 row 6 mm2 S 45 A in sizing-method 3.4",
+		"access": "second-hand",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse",
+					"facts": {
+						"rating": 40,
+						"family": "mcb-dc",
+						"maxVoltage": 48,
+						"interruptRating": 10000
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 30
+					}
+				},
+				"cable": "h07v-k:6",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "fuse-coordination",
+					"answered": true,
+					"why": "Iz 45 A at least In 40 A, and I2 58 A under 65 A"
+				},
+				{
+					"topic": "cable-current",
+					"answered": true,
+					"why": "Iz 45 A above Ib 30 A"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "cable-installation",
+					"why": "H07V-K on a surface does raise SIZE-C2, a true warning this case isn't about"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G09",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "Vehicle-side circuit, 20 A, 30 A fuse, 2.5 mm2, cable above 105 C, no base vehicle selected",
+		"source": "VW Crafter body builder guide p.118; sizing-method 6.4 Base vehicle row",
+		"access": "read",
+		"notes": "VW's table allows this on a Crafter, while a generic table doesn't. No base vehicle can be selected, so the right answer is that the app can't judge it, not an error from the generic table.",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				},
+				"cable": "flry:2.5",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general",
+					"isVehicleSide": true
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "fuse-coordination",
+					"why": "The vehicle's own table governs this cable, and it allows the pair"
+				}
+			],
+			"notVerified": [
+				{
+					"topic": "vehicle-side",
+					"why": "Vehicle-side wiring needs that vehicle's body builder guide"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "voltage-drop",
+					"why": "20 A on 2.5 mm2 hot is 0.84 V, true on the generic method"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G10",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "AGM 100 Ah with 2100 A Isc, ANL 6000 A at 80 V",
+		"source": "BG-121000NB sheet; Wiring Unlimited p.36",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 50
+					}
+				},
+				"cable": "tri:35",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "fuse-interrupt",
+					"answered": true,
+					"why": "6000 A above 2100 A"
+				},
+				{
+					"topic": "fuse-voltage",
+					"answered": true,
+					"why": "80 V above 14.4 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G11",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "Crafter with monitored 8FE, DC-DC, networked LFP under the driver's seat",
+		"source": "VW Crafter body builder guide p.108",
+		"access": "read",
+		"notes": "The format has no base vehicle and no mounting location, so all it can do is say so.",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "tri:10",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notCovered": [
+				{
+					"topic": "oem-crafter",
+					"why": "OEM rules can't be checked with no base vehicle, and the list of what's not covered must say so"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G12",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "MP-II 230 V, case bonded, 30 mA two-pole RCD after AC-out",
+		"source": "MP-II manual 4.4, re-read: earth leakage breaker and a fuse or breaker must be in series with the output",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2000,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "rcd-missing",
+					"answered": true,
+					"why": "RCD and breaker are in series with the output"
+				},
+				{
+					"topic": "bond-missing",
+					"answered": true,
+					"why": "The case is bonded to the chassis"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-G13",
+		"domain": "electrical",
+		"group": "known-good",
+		"title": "PV 2 x 46 V (92 V) with EN 50618 leads outside, fuse near storage, on a 150 V controller",
+		"source": "MB 769 3.1.1, 3.1.2, 3.1.3 (preview)",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9,
+						"ratedPower": 350
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9,
+						"ratedPower": 350
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"maxPvVoltage": 150,
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p2.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "solar:4",
+					"m": 5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv",
+						"isExterior": true,
+						"isSheathed": true
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge",
+						"fuseDistance": 100
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-above-60v",
+					"min": "info",
+					"orNotCovered": true,
+					"why": "Above 60 V, MB 769 points at the VDE rules and shock protection"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "pv-voltage",
+					"answered": true,
+					"why": "104.4 V cold is under 150 V"
+				},
+				{
+					"topic": "pv-cable-exterior",
+					"answered": true,
+					"why": "EN 50618 outside, as MB 769 asks"
+				}
+			]
+		}
+	}
+]

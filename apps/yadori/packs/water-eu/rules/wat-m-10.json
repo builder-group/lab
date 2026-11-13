@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-m-10",
+	"type": "switched-taps",
+	"severity": "warning",
+	"danger": "failure",
+	"source": {
+		"title": "Truma Therme installation instructions",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "check-valves"
+	},
+	"wording": {
+		"title": "A tap has no electrical switch",
+		"explanation": "{device} has no switch, and {boiler}'s maker asks for one on its taps.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a tap with a microswitch, or a pressure pump."
+	}
+}

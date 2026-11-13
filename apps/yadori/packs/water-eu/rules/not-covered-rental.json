@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-rental",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "TrinkwV § 11 and DIN 2001-2",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Duties for a rented or commercial van",
+		"standard": "TrinkwV § 11 and DIN 2001-2",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Duties for a rented or commercial van",
+		"explanation": "Duties for a rented or commercial van",
+		"notVerified": "Duties for a rented or commercial van"
+	}
+}

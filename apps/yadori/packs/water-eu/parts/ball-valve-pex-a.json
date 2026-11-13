@@ -1,0 +1,117 @@
+{
+	"id": "water-eu/ball-valve-pex-a",
+	"name": "Ball valve, PEX-A ends",
+	"brand": null,
+	"model": null,
+	"category": "valve",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/ball-valve-pex-a.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "water",
+			"x": 15.8,
+			"y": 1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "water",
+			"x": 15.8,
+			"y": 95,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "valve",
+			"facts": {
+				"valveType": {
+					"value": "shutoff",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 7,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

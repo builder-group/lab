@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.not-covered-en1646",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "EN 1646-1 section 7 (paid, not read)",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Tank material, marking, couplings and the waste tank",
+		"standard": "EN 1646-1 section 7 (paid, not read)",
+		"domain": "water",
+		"guideId": "tanks"
+	},
+	"wording": {
+		"title": "Tank material, marking, couplings and the waste tank",
+		"explanation": "Tank material, marking, couplings and the waste tank",
+		"notVerified": "Tank material, marking, couplings and the waste tank"
+	}
+}

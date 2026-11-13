@@ -1,0 +1,153 @@
+{
+	"id": "electrical-eu/littelfuse-ato-30a",
+	"name": "Littelfuse ATO 30 A",
+	"brand": "Littelfuse",
+	"model": "ATO blade, 257 series, 0257030",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 19.05,
+			"unit": "mm",
+			"source": "ATO-LF"
+		},
+		"height": {
+			"value": 18.54,
+			"unit": "mm",
+			"source": "ATO-LF"
+		},
+		"depth": {
+			"value": 5.08,
+			"unit": "mm",
+			"source": "ATO-LF"
+		}
+	},
+	"art": "art/ato-blade-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 4.8,
+			"y": 17.5,
+			"facts": {
+				"connection": {
+					"value": "blade",
+					"unit": null,
+					"source": "ATO-2H"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 14.25,
+			"y": 17.5,
+			"facts": {
+				"connection": {
+					"value": "blade",
+					"unit": null,
+					"source": "ATO-2H"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 30,
+					"unit": "A",
+					"source": "LF-ATO"
+				},
+				"family": {
+					"value": "blade",
+					"unit": null,
+					"source": "LF-ATO"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "LF-ATO"
+				},
+				"interruptRating": {
+					"value": 1000,
+					"unit": "A",
+					"source": "LF-ATO"
+				},
+				"i2t": {
+					"value": 1510,
+					"unit": "A2s",
+					"source": "LF-ATO"
+				},
+				"resistance": {
+					"value": 1.97,
+					"unit": "mohm",
+					"source": "LF-ATO"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Littelfuse ATO blade fuse",
+						"option": "30 A",
+						"order": 30
+					},
+					"unit": null,
+					"source": "LF-ATO"
+				},
+				"k2": {
+					"value": 1.35,
+					"unit": null,
+					"source": "LF-ATO-t"
+				},
+				"m5": {
+					"value": 2,
+					"unit": null,
+					"source": "LF-ATO-t"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"ATO-2H": {
+			"title": "257 series listing, seen only as a search-tool excerpt; littelfuse.com returned 403, distributor, about Littelfuse (second-hand)",
+			"link": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"ATO-LF": {
+			"title": "ATO Blade Fuse Rated 32V, outline drawing, catalogue pp. 42-43, Littelfuse, 2006",
+			"link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"LF-ATO": {
+			"title": "ATO Blade Fuse Rated 32V, Littelfuse catalogue 2006, pp. 42-43, third-party copy hosted by UBC: \"0257030_ 30 A 84 mV 1.97 mΩ 1510 A²s\"; \"Interrupting Ratings: 1000A @ 32 VDC\"",
+			"link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LF-ATO-t": {
+			"title": "ATO Blade Fuse Rated 32V, Littelfuse catalogue 2006, third-party copy hosted by UBC, opening time min / max: \"135 ... / 600 s\"; \"200 ... / 5.0 s\"",
+			"link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

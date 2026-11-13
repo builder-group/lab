@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.not-covered-derating",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 7",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"what": "A device's lower power at high temperature",
+		"standard": "Each device's data table",
+		"domain": "dc-power"
+	},
+	"wording": {
+		"title": "A device's lower power at high temperature",
+		"explanation": "A device's lower power at high temperature",
+		"notVerified": "A device's lower power at high temperature"
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-dis-01",
+	"type": "device-limit",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, p.16 and p.35",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "discharge",
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "The loads add up above the battery's limit",
+		"explanation": "{device} would give {value} A with everything on, and its maker gives {limit} A. Loads that never run together count here too.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Reduce what's switched on together, or add battery capacity, until the total is under the battery's limit."
+	}
+}

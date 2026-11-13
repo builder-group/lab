@@ -1,0 +1,345 @@
+{
+	"ac-din-main-switch": {
+		"ports": [
+			{
+				"id": "p0",
+				"type": "L",
+				"side": "top",
+				"offset": 0.25,
+				"role": "in"
+			},
+			{
+				"id": "p1",
+				"type": "N",
+				"side": "top",
+				"offset": 0.75,
+				"role": "in"
+			},
+			{
+				"id": "p2",
+				"type": "L",
+				"side": "bottom",
+				"offset": 0.25,
+				"role": "out"
+			},
+			{
+				"id": "p3",
+				"type": "N",
+				"side": "bottom",
+				"offset": 0.75,
+				"role": "out"
+			}
+		],
+		"properties": [
+			{
+				"name": "Poles",
+				"value": "Double",
+				"visible": true,
+				"id": "poles"
+			},
+			{
+				"name": "Max Rating",
+				"value": "100 A",
+				"visible": true,
+				"id": "max-rating"
+			}
+		],
+		"data": {
+			"poles": "Double",
+			"max-rating": 100
+		}
+	},
+	"spd": {
+		"ports": [
+			{
+				"id": "p0",
+				"type": "L",
+				"side": "top",
+				"offset": 0.1875
+			},
+			{
+				"id": "p1",
+				"type": "N",
+				"side": "top",
+				"offset": 0.5
+			},
+			{
+				"id": "p2",
+				"type": "PE",
+				"side": "top",
+				"offset": 0.8125
+			},
+			{
+				"id": "p3",
+				"type": "L",
+				"side": "bottom",
+				"offset": 0.1875
+			},
+			{
+				"id": "p4",
+				"type": "N",
+				"side": "bottom",
+				"offset": 0.5
+			},
+			{
+				"id": "p5",
+				"type": "PE",
+				"side": "bottom",
+				"offset": 0.8125
+			}
+		],
+		"properties": [
+			{
+				"name": "Type",
+				"value": "Type 2",
+				"visible": true,
+				"id": "type"
+			}
+		],
+		"data": {
+			"type": "Type 2"
+		}
+	},
+	"rcd": {
+		"ports": [
+			{
+				"id": "p0",
+				"type": "L",
+				"side": "top",
+				"offset": 0.25,
+				"role": "in"
+			},
+			{
+				"id": "p1",
+				"type": "N",
+				"side": "top",
+				"offset": 0.75,
+				"role": "in"
+			},
+			{
+				"id": "p2",
+				"type": "L",
+				"side": "bottom",
+				"offset": 0.25,
+				"role": "out"
+			},
+			{
+				"id": "p3",
+				"type": "N",
+				"side": "bottom",
+				"offset": 0.75,
+				"role": "out"
+			}
+		],
+		"properties": [
+			{
+				"name": "Poles",
+				"value": "Double",
+				"visible": true,
+				"id": "poles"
+			},
+			{
+				"name": "Rated Current",
+				"value": "40 A",
+				"visible": true,
+				"id": "rated-current"
+			},
+			{
+				"name": "Residual Current",
+				"value": "30 mA",
+				"visible": true,
+				"id": "residual-current"
+			},
+			{
+				"name": "Type",
+				"value": "A",
+				"visible": false,
+				"id": "type"
+			}
+		],
+		"data": {
+			"poles": "Double",
+			"rated-current": 40,
+			"residual-current": 30,
+			"type": "A"
+		}
+	},
+	"rcbo": {
+		"ports": [
+			{
+				"id": "p0",
+				"type": "L",
+				"side": "top",
+				"offset": 0.25,
+				"role": "in"
+			},
+			{
+				"id": "p1",
+				"type": "N",
+				"side": "top",
+				"offset": 0.75,
+				"role": "in"
+			},
+			{
+				"id": "p2",
+				"type": "L",
+				"side": "bottom",
+				"offset": 0.25,
+				"role": "out"
+			},
+			{
+				"id": "p3",
+				"type": "N",
+				"side": "bottom",
+				"offset": 0.75,
+				"role": "out"
+			}
+		],
+		"properties": [
+			{
+				"name": "Rated Current",
+				"value": "16 A",
+				"visible": true,
+				"id": "rated-current"
+			},
+			{
+				"name": "Residual Current",
+				"value": "30 mA",
+				"visible": true,
+				"id": "residual-current"
+			},
+			{
+				"name": "Trip Curve",
+				"value": "B",
+				"visible": true,
+				"id": "trip-curve"
+			},
+			{
+				"name": "Type",
+				"value": "A",
+				"visible": false,
+				"id": "type"
+			}
+		],
+		"data": {
+			"rated-current": 16,
+			"residual-current": 30,
+			"trip-curve": "B",
+			"type": "A"
+		}
+	},
+	"ac-mcb": {
+		"ports": [
+			{
+				"id": "p0",
+				"type": "L",
+				"side": "top",
+				"offset": 0.5,
+				"role": "in"
+			},
+			{
+				"id": "p1",
+				"type": "L",
+				"side": "bottom",
+				"offset": 0.5,
+				"role": "out"
+			}
+		],
+		"properties": [
+			{
+				"name": "Poles",
+				"value": "Single",
+				"visible": true,
+				"id": "poles"
+			},
+			{
+				"name": "Rated Current",
+				"value": "16 A",
+				"visible": true,
+				"id": "rated-current"
+			},
+			{
+				"name": "Trip Curve",
+				"value": "B",
+				"visible": true,
+				"id": "trip-curve"
+			},
+			{
+				"name": "Max Voltage",
+				"value": "230 V",
+				"visible": false,
+				"id": "max-voltage"
+			}
+		],
+		"data": {
+			"poles": "Single",
+			"rated-current": 16,
+			"trip-curve": "B",
+			"max-voltage": 230
+		}
+	},
+	"ac-mcb-double": {
+		"ports": [
+			{
+				"id": "p0",
+				"type": "L",
+				"side": "top",
+				"offset": 0.25,
+				"role": "in"
+			},
+			{
+				"id": "p1",
+				"type": "N",
+				"side": "top",
+				"offset": 0.75,
+				"role": "in"
+			},
+			{
+				"id": "p2",
+				"type": "L",
+				"side": "bottom",
+				"offset": 0.25,
+				"role": "out"
+			},
+			{
+				"id": "p3",
+				"type": "N",
+				"side": "bottom",
+				"offset": 0.75,
+				"role": "out"
+			}
+		],
+		"properties": [
+			{
+				"name": "Poles",
+				"value": "Double",
+				"visible": true,
+				"id": "poles"
+			},
+			{
+				"name": "Rated Current",
+				"value": "16 A",
+				"visible": true,
+				"id": "rated-current"
+			},
+			{
+				"name": "Trip Curve",
+				"value": "B",
+				"visible": true,
+				"id": "trip-curve"
+			},
+			{
+				"name": "Max Voltage",
+				"value": "230 V",
+				"visible": false,
+				"id": "max-voltage"
+			}
+		],
+		"data": {
+			"poles": "Double",
+			"rated-current": 16,
+			"trip-curve": "B",
+			"max-voltage": 230
+		}
+	}
+}

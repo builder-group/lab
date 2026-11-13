@@ -1,0 +1,360 @@
+{
+	"options": {
+		"dc-battery-selector-switch": [
+			"Selector 4 Position",
+			"Selector 3 Position"
+		],
+		"dc-dual-circuit-switch": [
+			"Dual Circuit",
+			"Dual Circuit Plus"
+		],
+		"dc-multi-position-switch": [
+			"2 Positions + OFF",
+			"3 Positions + OFF",
+			"4 Positions + OFF",
+			"5 Positions + OFF",
+			"6 Positions + OFF",
+			"7 Positions + OFF",
+			"8 Positions + OFF",
+			"9 Positions + OFF"
+		],
+		"ac-source-selector": [
+			"2 Sources + OFF",
+			"3 Sources + OFF"
+		],
+		"ac-multi-position-switch": [
+			"2 Positions + OFF",
+			"3 Positions + OFF",
+			"4 Positions + OFF",
+			"5 Positions + OFF",
+			"6 Positions + OFF",
+			"7 Positions + OFF",
+			"8 Positions + OFF",
+			"9 Positions + OFF"
+		],
+		"blue-sea-ac-rotary-switch": [
+			"2 Sources + OFF",
+			"3 Sources + OFF"
+		],
+		"dc-isolator": [],
+		"mega-fuse": []
+	},
+	"changes": [
+		{
+			"componentId": "dc-battery-selector-switch",
+			"value": "Selector 3 Position",
+			"topology": "selector-3-position",
+			"model": "generic-selector-3pos-300",
+			"ports": [
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "common"
+				}
+			]
+		},
+		{
+			"componentId": "dc-battery-selector-switch",
+			"value": "Selector 4 Position",
+			"topology": "selector-4-position",
+			"model": "generic-selector-4pos-300",
+			"ports": [
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "common"
+				}
+			]
+		},
+		{
+			"componentId": "dc-dual-circuit-switch",
+			"value": "Dual Circuit Plus",
+			"topology": "dual-circuit-plus",
+			"model": "generic-dual-circuit-plus-300",
+			"ports": [
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "common"
+				},
+				{
+					"type": "DC+",
+					"role": "common"
+				}
+			]
+		},
+		{
+			"componentId": "dc-multi-position-switch",
+			"value": "4 Positions + OFF",
+			"topology": "multi-step-dc1-4",
+			"model": "generic-multi-pos-dc1-4-100",
+			"ports": [
+				{
+					"type": "DC+",
+					"role": "common"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				}
+			]
+		},
+		{
+			"componentId": "dc-multi-position-switch",
+			"value": "2 Positions + OFF",
+			"topology": "multi-step-dc1-2",
+			"model": "generic-multi-pos-dc1-2-100",
+			"ports": [
+				{
+					"type": "DC+",
+					"role": "common"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				},
+				{
+					"type": "DC+",
+					"role": "position"
+				}
+			]
+		},
+		{
+			"componentId": "ac-multi-position-switch",
+			"value": "6 Positions + OFF",
+			"topology": "multi-step-ac3-6",
+			"model": "generic-multi-pos-ac3-6-63",
+			"ports": [
+				{
+					"type": "L1",
+					"role": "common"
+				},
+				{
+					"type": "L2",
+					"role": "common"
+				},
+				{
+					"type": "N",
+					"role": "common"
+				},
+				{
+					"type": "L1",
+					"role": "position"
+				},
+				{
+					"type": "L2",
+					"role": "position"
+				},
+				{
+					"type": "N",
+					"role": "position"
+				},
+				{
+					"type": "L1",
+					"role": "position"
+				},
+				{
+					"type": "L2",
+					"role": "position"
+				},
+				{
+					"type": "N",
+					"role": "position"
+				},
+				{
+					"type": "L1",
+					"role": "position"
+				},
+				{
+					"type": "L2",
+					"role": "position"
+				},
+				{
+					"type": "N",
+					"role": "position"
+				},
+				{
+					"type": "L1",
+					"role": "position"
+				},
+				{
+					"type": "L2",
+					"role": "position"
+				},
+				{
+					"type": "N",
+					"role": "position"
+				},
+				{
+					"type": "L1",
+					"role": "position"
+				},
+				{
+					"type": "L2",
+					"role": "position"
+				},
+				{
+					"type": "N",
+					"role": "position"
+				},
+				{
+					"type": "L1",
+					"role": "position"
+				},
+				{
+					"type": "L2",
+					"role": "position"
+				},
+				{
+					"type": "N",
+					"role": "position"
+				}
+			]
+		},
+		{
+			"componentId": "ac-source-selector",
+			"value": "3 Sources + OFF",
+			"topology": "ac-source-3",
+			"model": "generic-ac-sel-3src-2p-63",
+			"ports": [
+				{
+					"type": "L",
+					"role": "in"
+				},
+				{
+					"type": "N",
+					"role": "in"
+				},
+				{
+					"type": "PE",
+					"role": "in"
+				},
+				{
+					"type": "L",
+					"role": "in"
+				},
+				{
+					"type": "N",
+					"role": "in"
+				},
+				{
+					"type": "PE",
+					"role": "in"
+				},
+				{
+					"type": "L",
+					"role": "in"
+				},
+				{
+					"type": "N",
+					"role": "in"
+				},
+				{
+					"type": "PE",
+					"role": "in"
+				},
+				{
+					"type": "L",
+					"role": "out"
+				},
+				{
+					"type": "N",
+					"role": "out"
+				},
+				{
+					"type": "PE",
+					"role": "out"
+				}
+			]
+		},
+		{
+			"componentId": "blue-sea-ac-rotary-switch",
+			"value": "2 Sources + OFF",
+			"topology": "ac-source-2-split",
+			"model": "bluesea-9019",
+			"ports": [
+				{
+					"type": "L1",
+					"role": "in"
+				},
+				{
+					"type": "L2",
+					"role": "in"
+				},
+				{
+					"type": "N",
+					"role": "in"
+				},
+				{
+					"type": "PE",
+					"role": "in"
+				},
+				{
+					"type": "L1",
+					"role": "in"
+				},
+				{
+					"type": "L2",
+					"role": "in"
+				},
+				{
+					"type": "N",
+					"role": "in"
+				},
+				{
+					"type": "PE",
+					"role": "in"
+				},
+				{
+					"type": "L1",
+					"role": "out"
+				},
+				{
+					"type": "L2",
+					"role": "out"
+				},
+				{
+					"type": "N",
+					"role": "out"
+				},
+				{
+					"type": "PE",
+					"role": "out"
+				}
+			]
+		}
+	]
+}

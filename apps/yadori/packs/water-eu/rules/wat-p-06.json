@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-p-06",
+	"type": "low-point-drain",
+	"severity": "warning",
+	"danger": "wear",
+	"source": {
+		"title": "Truma Combi manual on frost, and the research on low points",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "frost",
+		"anyHeightExplanation": "The section with {device} has no drain valve anywhere, so wherever its lowest point is, water can stay in it and freeze."
+	},
+	"wording": {
+		"title": "A section has no drain at its lowest point",
+		"explanation": "The section with {device} is lowest at {lowest} mm, with no drain valve there, so water can stay in it and freeze.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a drain valve at the section's lowest point."
+	}
+}

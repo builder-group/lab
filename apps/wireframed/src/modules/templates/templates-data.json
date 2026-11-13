@@ -1,0 +1,1118 @@
+{
+	"templates": [
+		{
+			"id": "the-bare-minimum",
+			"name": "The Bare Minimum",
+			"shortDescription": "Weekend trips with light 12V needs",
+			"description": "This system takes the view that if the engine is running, everything else will sort itself out. A single AGM battery is charged directly from the alternator via a VSR, with no solar, shore power, or inverter to complicate things. It's ideal for short weekend trips with basic 12V needs like lights and phone charging. Simple, cheap, and very limited — which is exactly the point.",
+			"typicalUse": "Weekend trips with light 12V needs",
+			"complexity": "Ultra-Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah AGM",
+				"alternatorCharging": "VSR",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"alternator"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah AGM"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "VSR"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				}
+			]
+		},
+		{
+			"id": "the-modern-minimalist",
+			"name": "The Modern Minimalist",
+			"shortDescription": "Long weekends with regular driving",
+			"description": "This is minimalism done properly. A lithium battery paired with a DC-DC charger gives you the same single-source simplicity as older systems, but with far better efficiency and battery longevity. There's still no solar or shore power — just a cleaner, more reliable way to charge while driving. It suits people who value simplicity, but not at the expense of performance.",
+			"typicalUse": "Long weekends with regular driving",
+			"complexity": "Ultra-Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah Lithium",
+				"alternatorCharging": "DC-DC 40A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"alternator"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah Lithium"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 40A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"alternatorCharging": "DC-DC 50A"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-sunburnt-optimist",
+			"name": "The Sunburnt Optimist",
+			"shortDescription": "Sunny weekends spent mostly parked",
+			"description": "This system assumes the sun will cooperate — and sometimes it does. A small AGM battery is charged only by solar, with no alternator or shore backup. It works best for light power use in good weather and stationary setups. When conditions are right, it feels clever and elegant; when they aren't, it teaches restraint.",
+			"typicalUse": "Sunny weekends spent mostly parked",
+			"complexity": "Ultra-Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah AGM",
+				"solarSize": "200W (MPPT)",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah AGM"
+				},
+				{
+					"label": "Solar",
+					"value": "200W (MPPT)"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"batteryCapacity": "100Ah Lithium"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-caravanner",
+			"name": "The Caravanner",
+			"shortDescription": "Campsite-based travel with constant hookup",
+			"description": "This setup is built around the idea that plugging in is not a failure. Power comes entirely from shore: a mains charger keeps the battery topped up and an inverter runs AC appliances when you want them off hookup. There's no solar and no alternator charging because they simply aren't needed. Ideal for campsite stays and people who want their van to behave like a small apartment — kettles included.",
+			"typicalUse": "Campsite-based travel with constant hookup",
+			"complexity": "Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "960W",
+				"batteryCapacity": "200Ah AGM",
+				"shoreCharger": "AC-DC 30A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "200Ah AGM"
+				},
+				{
+					"label": "Inverter",
+					"value": "960W"
+				},
+				{
+					"label": "Shore Charging",
+					"value": "AC-DC 30A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy",
+					"specs": {
+						"inverterSize": "1000W"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-cheap-and-cheerful",
+			"name": "The Cheap & Cheerful",
+			"shortDescription": "Weekend trips with mixed driving and parking",
+			"description": "This system is built on the idea that reliability doesn't need to be clever. An AGM battery is charged by both the alternator and a small solar setup, covering the basics without adding unnecessary cost or complexity. There's no inverter and no shore power — just a straightforward DC system that does what it says on the tin. It's not exciting, but it's dependable, which is often better.",
+			"typicalUse": "Weekend trips with mixed driving and parking",
+			"complexity": "Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah AGM",
+				"solarSize": "200W (MPPT)",
+				"alternatorCharging": "VSR",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah AGM"
+				},
+				{
+					"label": "Solar",
+					"value": "200W (MPPT)"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "VSR"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron"
+				}
+			]
+		},
+		{
+			"id": "the-sensible-upgrade",
+			"name": "The Sensible Upgrade",
+			"shortDescription": "Long weekends with reliable off-grid power",
+			"description": "This is where most people quietly end up. A lithium battery charged by both the alternator (via DC-DC) and a modest solar array gives reliable power without unnecessary complexity. There's no inverter or shore power, just a solid DC system that works for long weekends and extended trips. Practical, efficient, and hard to regret.",
+			"typicalUse": "Long weekends with reliable off-grid power",
+			"complexity": "Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah Lithium",
+				"solarSize": "200W (MPPT)",
+				"alternatorCharging": "DC-DC 40A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah Lithium"
+				},
+				{
+					"label": "Solar",
+					"value": "200W (MPPT)"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 40A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"alternatorCharging": "DC-DC 50A"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-full-time-dirtbag",
+			"name": "The Full-time Dirtbag",
+			"shortDescription": "Budget-minded full-time van living",
+			"description": "This setup prioritises scrappy survival over comfort. AGM batteries are charged by solar and alternator, with a small inverter added for occasional AC needs. It works, but only if you pay attention and manage power carefully. A common choice for people living full-time in their van on a tight budget — imperfect, but proven.",
+			"typicalUse": "Budget-minded full-time van living",
+			"complexity": "Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "800W",
+				"batteryCapacity": "200Ah AGM",
+				"solarSize": "200W (MPPT)",
+				"alternatorCharging": "VSR",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "200Ah AGM"
+				},
+				{
+					"label": "Solar",
+					"value": "200W (MPPT)"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "VSR"
+				},
+				{
+					"label": "Inverter",
+					"value": "800W"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy",
+					"specs": {
+						"inverterSize": "1000W"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-campsite-commuter",
+			"name": "The Campsite Commuter",
+			"shortDescription": "Alternating between driving days and campsites",
+			"description": "This setup assumes your van life rhythm involves both movement and plug sockets. The battery charges while driving via a DC-DC charger and when parked via shore power, with a modest inverter handling AC needs. Solar is deliberately left out to keep things simple and predictable. It's a practical choice for people who split their time between campsites and the road without chasing full off-grid independence.",
+			"typicalUse": "Alternating between driving days and campsites",
+			"complexity": "Intermediate",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "960W",
+				"batteryCapacity": "100Ah Lithium",
+				"alternatorCharging": "DC-DC 40A",
+				"shoreCharger": "AC-DC 30A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah Lithium"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 40A"
+				},
+				{
+					"label": "Shore Charging",
+					"value": "AC-DC 30A"
+				},
+				{
+					"label": "Inverter",
+					"value": "960W"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy",
+					"specs": {
+						"batteryCapacity": "104Ah Lithium",
+						"inverterSize": "1000W"
+					}
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"inverterSize": "1000W",
+						"alternatorCharging": "DC-DC 50A"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-dc-fanatic",
+			"name": "The DC Fanatic",
+			"shortDescription": "Off-grid travel using DC power only",
+			"description": "This system is built on the belief that AC is mostly unnecessary. Solar and alternator charging keep a lithium battery healthy, while all loads remain DC for maximum efficiency and minimal complexity. Fewer conversions, fewer losses, and fewer things to break. It's quiet, efficient, and intentionally opinionated.",
+			"typicalUse": "Off-grid travel using DC power only",
+			"complexity": "Intermediate",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah Lithium",
+				"solarSize": "200W (MPPT)",
+				"alternatorCharging": "DC-DC 40A",
+				"shoreCharger": "AC-DC 30A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah Lithium"
+				},
+				{
+					"label": "Solar",
+					"value": "200W (MPPT)"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 40A"
+				},
+				{
+					"label": "Shore Charging",
+					"value": "AC-DC 30A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"alternatorCharging": "DC-DC 50A"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-mini-vagabond",
+			"name": "The Mini Vagabond",
+			"shortDescription": "Off-grid travel with occasional AC use",
+			"description": "This setup allows a small amount of AC freedom without pretending the van is a house. Solar and alternator charging support a lithium battery, while a modest inverter handles laptops or camera gear. There's no shore power and limited AC capacity, which keeps expectations realistic. Enough comfort to roam — not enough to settle.",
+			"typicalUse": "Off-grid travel with occasional AC use",
+			"complexity": "Intermediate",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "960W",
+				"batteryCapacity": "100Ah Lithium",
+				"solarSize": "200W (MPPT)",
+				"alternatorCharging": "DC-DC 40A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah Lithium"
+				},
+				{
+					"label": "Inverter",
+					"value": "960W"
+				},
+				{
+					"label": "Solar",
+					"value": "200W (MPPT)"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 40A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy",
+					"specs": {
+						"batteryCapacity": "104Ah Lithium",
+						"inverterSize": "1000W"
+					}
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"inverterSize": "1000W",
+						"alternatorCharging": "DC-DC 50A"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-comfortable-nomad",
+			"name": "The Comfortable Nomad",
+			"shortDescription": "Comfortable full-time van living",
+			"description": "This system is designed for people who want to live in their van without constantly thinking about power. Solar, alternator charging, and shore power all feed a lithium battery, while a dedicated inverter provides reliable AC when needed. Everything is sized to support full-time use with fewer compromises and fewer workarounds. It's not minimal, but it's comfortable — and intentionally so.",
+			"typicalUse": "Comfortable full-time van living",
+			"complexity": "Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "2000W",
+				"batteryCapacity": "200Ah Lithium",
+				"solarSize": "400W (MPPT)",
+				"alternatorCharging": "DC-DC 50A",
+				"shoreCharger": "AC-DC 30A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "200Ah Lithium"
+				},
+				{
+					"label": "Solar",
+					"value": "400W (MPPT)"
+				},
+				{
+					"label": "Inverter",
+					"value": "2000W"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 50A"
+				},
+				{
+					"label": "Shore Charging",
+					"value": "AC-DC 30A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy",
+					"specs": {
+						"batteryCapacity": "240Ah Lithium",
+						"alternatorCharging": "DC-DC 40A"
+					}
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"inverterSize": "2400W (3000VA)"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-civilised-van",
+			"name": "The Civilised Van",
+			"shortDescription": "Full-time living with proper AC power",
+			"description": "This system treats AC power as something to be done properly. An inverter-charger integrates shore power cleanly, while solar and alternator charging handle off-grid use. Everything is sized to work together without hacks or compromises. It's a mature, well-balanced setup for people who want their van to feel intentional rather than improvised.",
+			"typicalUse": "Full-time living with proper AC power",
+			"complexity": "Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "1600W",
+				"batteryCapacity": "200Ah Lithium",
+				"solarSize": "400W (MPPT)",
+				"alternatorCharging": "DC-DC 50A",
+				"shoreCharger": "Built-in",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "200Ah Lithium"
+				},
+				{
+					"label": "Solar",
+					"value": "400W (MPPT)"
+				},
+				{
+					"label": "Inverter/Charger",
+					"value": "1600W"
+				},
+				{
+					"label": "DC-DC Charger",
+					"value": "50A"
+				},
+				{
+					"label": "Shore Power",
+					"value": "Built-in"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy",
+					"specs": {
+						"inverterSize": "2000W",
+						"alternatorCharging": "DC-DC 40A"
+					}
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"inverterSize": "2400W (3000VA)"
+					}
+				}
+			]
+		},
+		{
+			"id": "the-easy-rider-victron",
+			"name": "The Easy Rider",
+			"shortDescription": "Full Victron system with internal BMS lithium",
+			"description": "All the capability of a full Victron ecosystem — solar, alternator, shore power, inverter-charger, Cerbo GX monitoring — but without the external BMS. A Fogstar lithium battery handles its own cell balancing and protection internally, which means one less box, fewer cables, and a cleaner install. You still get the full monitoring stack and Lynx distribution. Same confidence, less faff.",
+			"typicalUse": "Full-time or extended travel with streamlined battery management",
+			"complexity": "Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "2400W (3000VA)",
+				"batteryCapacity": "400Ah Lithium",
+				"solarSize": "350W (MPPT)",
+				"alternatorCharging": "Orion XS 50A",
+				"shoreCharger": "Built-in",
+				"systemVoltage": "12V",
+				"primaryBrand": "Victron"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Solar",
+					"value": "350W"
+				},
+				{
+					"label": "Battery",
+					"value": "400Ah SuperPack NG (2×200Ah)"
+				},
+				{
+					"label": "Inverter/Charger",
+					"value": "2400W (3000VA) MultiPlus"
+				},
+				{
+					"label": "DC-DC Charger",
+					"value": "Orion XS 50A"
+				},
+				{
+					"label": "Monitoring",
+					"value": "Cerbo GX + Touch"
+				},
+				{
+					"label": "Distribution",
+					"value": "Lynx Distributor"
+				}
+			],
+			"variants": [
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron"
+				}
+			]
+		},
+		{
+			"id": "the-control-freak-victron",
+			"name": "The Control Freak",
+			"shortDescription": "Full-time living with detailed system monitoring",
+			"description": "This system is for people who like to know what's happening. Solar, alternator, and shore charging are fully integrated and monitored via Victron's ecosystem, giving clear insight into power flows and battery health. It adds complexity, but also confidence. You may not need the data — but you'll probably enjoy having it.",
+			"typicalUse": "Full-time living with detailed system monitoring",
+			"complexity": "Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "2400W (3000VA)",
+				"batteryCapacity": "200Ah Lithium",
+				"solarSize": "400W (MPPT)",
+				"alternatorCharging": "Orion XS 50A",
+				"shoreCharger": "Built-in",
+				"systemVoltage": "12V",
+				"primaryBrand": "Victron"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Solar",
+					"value": "400W (2×200W)"
+				},
+				{
+					"label": "Battery",
+					"value": "200Ah Lithium"
+				},
+				{
+					"label": "Inverter/Charger",
+					"value": "2400W (3000VA) MultiPlus"
+				},
+				{
+					"label": "DC-DC Charger",
+					"value": "Orion XS 50A"
+				},
+				{
+					"label": "Monitoring",
+					"value": "Cerbo GX + Touch"
+				},
+				{
+					"label": "Distribution",
+					"value": "Lynx Smart BMS + Distributor"
+				}
+			],
+			"variants": [
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron"
+				}
+			]
+		},
+		{
+			"id": "the-high-voltage-control-freak-victron",
+			"name": "The High-Voltage Control Freak",
+			"shortDescription": "High-efficiency full-time electrical systems",
+			"description": "This system values efficiency over simplicity. A 24V lithium architecture reduces current, improves performance, and cleans up cabling — at the cost of increased design responsibility. DC-DC conversion is required for 12V loads, and mistakes are less forgiving. Best suited to experienced builders who like understanding their system as much as using it.",
+			"typicalUse": "High-efficiency full-time electrical systems",
+			"complexity": "Ultra-Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "2400W (3000VA)",
+				"batteryCapacity": "200Ah 24V Lithium",
+				"solarSize": "600W (MPPT)",
+				"alternatorCharging": "Orion XS 50A",
+				"shoreCharger": "Built-in",
+				"systemVoltage": "24V",
+				"primaryBrand": "Victron"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "System Voltage",
+					"value": "24V"
+				},
+				{
+					"label": "Battery",
+					"value": "200Ah 24V Lithium"
+				},
+				{
+					"label": "Inverter/Charger",
+					"value": "2400W (3000VA) MultiPlus"
+				},
+				{
+					"label": "Solar",
+					"value": "600W (3×200W)"
+				},
+				{
+					"label": "Monitoring",
+					"value": "Cerbo GX + Touch"
+				},
+				{
+					"label": "Distribution",
+					"value": "Lynx Smart BMS + Distributor"
+				}
+			],
+			"variants": [
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron"
+				}
+			]
+		},
+		{
+			"id": "the-one-box-wonder-victron",
+			"name": "The One-Box Wonder",
+			"shortDescription": "High-power systems with all-in-one integration",
+			"description": "This system prioritises order and integration. By combining inverter, charger, and MPPT into a single unit, it reduces wiring complexity while still delivering serious capability. Alternator charging fills in the gaps, and the overall result is clean, compact, and efficient. Same performance — fewer boxes.",
+			"typicalUse": "High-power systems with all-in-one integration",
+			"complexity": "Ultra-Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "2400W (3000VA)",
+				"batteryCapacity": "200Ah 24V Lithium",
+				"solarSize": "600W (MPPT)",
+				"alternatorCharging": "Orion XS 50A",
+				"shoreCharger": "Built-in",
+				"systemVoltage": "24V",
+				"primaryBrand": "Victron"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "System Voltage",
+					"value": "24V"
+				},
+				{
+					"label": "Battery",
+					"value": "200Ah 24V Lithium"
+				},
+				{
+					"label": "All-in-One",
+					"value": "EasySolar (Inverter/Charger/MPPT)"
+				},
+				{
+					"label": "Solar",
+					"value": "600W (3×200W)"
+				},
+				{
+					"label": "Monitoring",
+					"value": "Cerbo GX + Touch"
+				},
+				{
+					"label": "Distribution",
+					"value": "Lynx Smart BMS + Distributor"
+				}
+			],
+			"variants": [
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron"
+				}
+			]
+		},
+		{
+			"id": "the-ski-bum-in-the-driveway",
+			"name": "The Ski Bum In The Driveway",
+			"shortDescription": "Winter travel between driveways and mountains",
+			"description": "Built for living in someone's driveway by the ski slopes. Charging comes from driving and plugging in — solar is intentionally omitted because it's unreliable in snowy or shaded conditions. Simple, robust, and well suited to cold-weather van life where hookups are common. A life spent chasing snow rather than watts.",
+			"typicalUse": "Winter travel between driveways and mountains",
+			"complexity": "Basic",
+			"version": "1.0",
+			"specs": {
+				"architecture": "DC Only",
+				"batteryCapacity": "100Ah Lithium",
+				"alternatorCharging": "DC-DC 40A",
+				"shoreCharger": "AC-DC 30A",
+				"systemVoltage": "12V"
+			},
+			"chargingSources": [
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Battery",
+					"value": "100Ah Lithium"
+				},
+				{
+					"label": "Alternator Charging",
+					"value": "DC-DC 40A"
+				},
+				{
+					"label": "Shore Charging",
+					"value": "AC-DC 30A"
+				},
+				{
+					"label": "System Voltage",
+					"value": "12V"
+				}
+			],
+			"variants": [
+				{
+					"brand": "generic",
+					"brandDisplayName": "Generic"
+				},
+				{
+					"brand": "renogy",
+					"brandDisplayName": "Renogy"
+				},
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron",
+					"specs": {
+						"alternatorCharging": "DC-DC 50A"
+					}
+				}
+			]
+		},
+		{
+			"id": "elvis-doesnt-compromise",
+			"name": "Elvis Doesn't Compromise",
+			"shortDescription": "No-compromise full-time living with heavy AC loads",
+			"description": "This is what happens when every limitation is removed. Large lithium capacity, serious solar, a powerful inverter-charger, and full system monitoring combine to support heavy AC loads and true full-time living. It's more than most people need — which is exactly why some people choose it.",
+			"typicalUse": "Full-time living with heavy electrical loads",
+			"complexity": "Ultra-Advanced",
+			"version": "1.0",
+			"specs": {
+				"architecture": "AC + DC",
+				"inverterSize": "2400W (3000VA)",
+				"batteryCapacity": "660Ah Lithium",
+				"solarSize": "600W (MPPT)",
+				"alternatorCharging": "Orion XS 50A",
+				"shoreCharger": "Built-in",
+				"systemVoltage": "12V",
+				"primaryBrand": "Victron"
+			},
+			"chargingSources": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"highlights": [
+				{
+					"label": "Solar",
+					"value": "600W (3×200W)"
+				},
+				{
+					"label": "Battery",
+					"value": "660Ah Lithium (2×330Ah)"
+				},
+				{
+					"label": "Inverter/Charger",
+					"value": "2400W (3000VA) MultiPlus"
+				},
+				{
+					"label": "DC-DC Charger",
+					"value": "Orion XS 50A"
+				},
+				{
+					"label": "Monitoring",
+					"value": "Cerbo GX + Touch"
+				},
+				{
+					"label": "Distribution",
+					"value": "Lynx Smart BMS + Distributor"
+				}
+			],
+			"variants": [
+				{
+					"brand": "victron",
+					"brandDisplayName": "Victron"
+				}
+			]
+		}
+	],
+	"copy": {
+		"wizard.selected": "Selected",
+		"wizard.usage.title": "How will you use your van?",
+		"wizard.usage.subtitle": "This helps us recommend the right system complexity",
+		"wizard.usage.weekend.title": "Weekend trips only",
+		"wizard.usage.weekend.description": "Short getaways, usually near civilisation",
+		"wizard.usage.extended.title": "Longer trips (1-2 weeks)",
+		"wizard.usage.extended.description": "Extended adventures with occasional hookups",
+		"wizard.usage.fulltime.title": "Extended off-grid or full-time",
+		"wizard.usage.fulltime.description": "Living in the van or long off-grid expeditions",
+		"wizard.budget.title": "What's your budget priority?",
+		"wizard.budget.subtitle": "This affects component quality and system features",
+		"wizard.budget.cheap.title": "Keep it cheap",
+		"wizard.budget.cheap.description": "Prioritise low cost over features",
+		"wizard.budget.value.title": "Best value",
+		"wizard.budget.value.description": "Balance between cost and capability",
+		"wizard.budget.premium.title": "Premium / reliable",
+		"wizard.budget.premium.description": "Top-tier components and features",
+		"wizard.charging.title": "How do you plan to charge?",
+		"wizard.charging.subtitle": "Select all that apply — or skip if you're unsure",
+		"wizard.charging.solar.title": "Solar",
+		"wizard.charging.solar.description": "Roof-mounted panels for off-grid charging",
+		"wizard.charging.alternator.title": "Alternator (while driving)",
+		"wizard.charging.alternator.description": "Charge from your vehicle engine",
+		"wizard.charging.shore.title": "Shore power (plug-in)",
+		"wizard.charging.shore.description": "Hook up at campsites or home",
+		"wizard.charging.unsure": "Don't worry if you're not sure — we'll show flexible options",
+		"wizard.ac.title": "Do you want mains power?",
+		"wizard.ac.subtitle": "230V / 110V household plug sockets in the van",
+		"wizard.ac.yes.title": "Yes — plug sockets",
+		"wizard.ac.yes.description": "Run laptops, coffee machines, power tools, etc.",
+		"wizard.ac.no.title": "No — just 12V",
+		"wizard.ac.no.description": "Lights, USB charging, fridge, fans only",
+		"wizard.ac.unsure.title": "Not sure yet",
+		"wizard.ac.unsure.description": "We'll show you both options",
+		"wizard.facet.acDc": "AC / DC",
+		"wizard.facet.dcOnly": "DC Only",
+		"wizard.complexity.ultraBasic": "Ultra-Basic",
+		"wizard.complexity.basic": "Basic",
+		"wizard.complexity.intermediate": "Intermediate",
+		"wizard.complexity.advanced": "Advanced",
+		"wizard.complexity.ultraAdvanced": "Ultra-Advanced",
+		"wizard.results.title": "Your recommended templates",
+		"wizard.results.subtitle": "Based on your answers, here are the best matches",
+		"wizard.bestMatch": "Best match",
+		"wizard.versionOf": "Version of {name}",
+		"wizard.useTemplate": "Use template",
+		"wizard.startOver": "Start over",
+		"wizard.titleResults": "Your Results",
+		"wizard.title": "Help me choose",
+		"wizard.step": "Step {step} of {total}",
+		"wizard.showResults": "Show results",
+		"wizard.reason.weekend1": "Perfect for weekends",
+		"wizard.reason.weekend2": "Quick getaway ready",
+		"wizard.reason.weekend3": "Simple setup",
+		"wizard.reason.extended1": "Multi-week capable",
+		"wizard.reason.extended2": "Extended trip ready",
+		"wizard.reason.extended3": "Adventure-ready",
+		"wizard.reason.fulltime1": "Built for living",
+		"wizard.reason.fulltime2": "Home on wheels",
+		"wizard.reason.fulltime3": "Full-time ready",
+		"wizard.reason.cheap1": "Low cost",
+		"wizard.reason.cheap2": "Budget-friendly",
+		"wizard.reason.cheap3": "Wallet-friendly",
+		"wizard.reason.value1": "Great value",
+		"wizard.reason.value2": "Smart investment",
+		"wizard.reason.value3": "Best bang for buck",
+		"wizard.reason.premium1": "Premium build",
+		"wizard.reason.premium2": "Top-tier quality",
+		"wizard.reason.premium3": "Professional grade",
+		"wizard.reason.agm": "Reliable AGM",
+		"wizard.reason.lithium1": "Lithium power",
+		"wizard.reason.lithium2": "Long-lasting cells",
+		"wizard.reason.lithium3": "Modern battery tech",
+		"wizard.reason.solar1": "Solar powered",
+		"wizard.reason.solar2": "Sun harvesting",
+		"wizard.reason.solar3": "Free energy",
+		"wizard.reason.alternator1": "Charges while driving",
+		"wizard.reason.alternator2": "Drive & charge",
+		"wizard.reason.alternator3": "Road charging",
+		"wizard.reason.shore1": "Campsite hookup",
+		"wizard.reason.shore2": "Plug-in ready",
+		"wizard.reason.shore3": "Shore power",
+		"wizard.reason.ac1": "Mains power",
+		"wizard.reason.ac2": "Plug sockets",
+		"wizard.reason.ac3": "Run appliances",
+		"wizard.reason.dc1": "Simple 12V",
+		"wizard.reason.dc2": "DC only",
+		"wizard.reason.dc3": "No inverter needed",
+		"wizard.reason.popular": "Popular choice",
+		"wizard.reason.balanced": "Well balanced",
+		"wizard.reason.tested": "Tried & tested",
+		"wizard.reason.easy": "Easy to build",
+		"wizard.reason.expandable": "Expandable later"
+	}
+}

@@ -1,12 +1,12 @@
 {
-	"extends": "@blgc/config/typescript/react",
+	"extends": "@blgc/config/typescript/tanstack",
 	"compilerOptions": {
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
 		"paths": {
 			"@/*": ["./src/*"]
-		},
-		"types": ["vite/client", "node"],
-		"noEmit": true
+		}
 	},
-	"include": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "vite.config.ts"],
-	"exclude": ["node_modules", "src-tauri", "crates"]
+	"include": ["**/*.ts", "**/*.tsx"],
+	"exclude": ["node_modules"]
 }

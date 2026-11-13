@@ -1,0 +1,56 @@
+{
+	"id": "water-eu/drain-outlet",
+	"name": "Drain outlet",
+	"brand": null,
+	"model": null,
+	"category": "drain",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/drain-outlet.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "In",
+			"kind": "water",
+			"x": 45,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "drain-outlet",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Catalog example with no product or size confirmed",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

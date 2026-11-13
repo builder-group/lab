@@ -1,0 +1,27 @@
+{
+	"id": "electrical-eu.size-f4-value",
+	"type": "device-fuse-range",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "The device maker's manual, recommended fuse",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-coordination",
+		"test": "value",
+		"family": "device-fuse",
+		"rank": 1
+	},
+	"wording": {
+		"title": "The fuse is above the one the device's maker gives",
+		"explanation": "{device} has a {rating} A fuse where its maker gives {limit} A.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use the fuse the device's maker gives."
+	}
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+target/
+.tanstack/
+.turbo/
+.local/
+test-results/
+playwright-report/
+# Built by scripts/build-core-wasm.sh
+src/environment/core/wasm/

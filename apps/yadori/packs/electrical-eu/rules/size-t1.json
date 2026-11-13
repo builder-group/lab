@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.size-t1",
+	"type": "cable-current",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.1, for how much the cable must carry; the amps are the Yadori table",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "current-capacity"
+	},
+	"wording": {
+		"title": "The cable can't carry this current",
+		"explanation": "This connection carries {current} A, and a {area} mm² cable here carries {capacity} A.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable, or lay it where it stays cooler."
+	}
+}

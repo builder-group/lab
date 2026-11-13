@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.size-t5",
+	"type": "device-cable-minimum",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "The device maker's recommended cable table",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "device-minimum"
+	},
+	"wording": {
+		"title": "The cable is below the maker's table",
+		"explanation": "{run} is {area} mm², where {device}'s maker gives {needed} mm² for this length.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use the cable size from the maker's table for this length."
+	}
+}

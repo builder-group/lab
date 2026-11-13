@@ -1,0 +1,17 @@
+{
+	"mcb": {
+		"type": "mcb",
+		"label": "",
+		"ratedCurrent": "16 A",
+		"tripCurve": "B",
+		"poles": "Single"
+	},
+	"rcd": {
+		"type": "rcd",
+		"label": "",
+		"ratedCurrent": "63 A",
+		"residualCurrent": "30 mA",
+		"poles": "Double",
+		"rcdType": "A"
+	}
+}

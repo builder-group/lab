@@ -1,0 +1,489 @@
+{
+	"id": "gas-diesel/truma-boiler-gas-electric",
+	"name": "Truma Boiler Gas/Electric",
+	"brand": "Truma",
+	"model": "Boiler Gas/Electric, 73611-20",
+	"category": "boiler",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.truma.com/products/water-systems/boiler/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 360,
+			"unit": "mm",
+			"source": "TR-CAT"
+		},
+		"height": {
+			"value": 261,
+			"unit": "mm",
+			"source": "TR-CAT"
+		},
+		"depth": {
+			"value": 347,
+			"unit": "mm",
+			"source": "TR-CAT"
+		}
+	},
+	"art": "art/truma-boiler.svg",
+	"image": null,
+	"referenceImage": "https://www.truma.com/wp-content/uploads/truma-water-systems-boiler-gas-elektro-01-2400x2400-1.webp",
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 185.5,
+			"y": 256,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "water connection side",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"size": {
+					"value": 10,
+					"unit": "mm",
+					"source": "TR-CAT"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-BOILER-P"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "water",
+			"x": 221.5,
+			"y": 256,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "water connection side",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"size": {
+					"value": 10,
+					"unit": "mm",
+					"source": "TR-CAT"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-BOILER-P"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "gas",
+			"name": "Gas",
+			"kind": "gas",
+			"x": 111.6,
+			"y": 256,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "gas connection side, shown on the drawing",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "flue",
+			"name": "Flue",
+			"kind": "exhaust",
+			"x": 345.59999999999997,
+			"y": 130.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "cowl",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "12-v",
+			"name": "12 V +",
+			"kind": "dc-power",
+			"x": 28.8,
+			"y": 240.12,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-BOILER"
+				}
+			}
+		},
+		{
+			"id": "12-v-neg",
+			"name": "12 V -",
+			"kind": "dc-power",
+			"x": 34.8,
+			"y": 240.12,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BG10-12v"
+				},
+				"positionBasis": {
+					"value": "Beside the positive at the clamp; not dimensioned",
+					"unit": null,
+					"source": "TR-BG10-12v"
+				},
+				"connection": {
+					"value": "Clamp, blue wire",
+					"unit": null,
+					"source": "TR-BG10-12v"
+				},
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "TR-BG10-12v"
+				}
+			}
+		},
+		{
+			"id": "mains-l",
+			"name": "Mains L",
+			"kind": "ac-power",
+			"x": 61.8,
+			"y": 240.12,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"nominalVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "TR-BOILER"
+				},
+				"ratedPower": {
+					"value": 1300,
+					"unit": "W",
+					"source": "TR-BOILER"
+				}
+			}
+		},
+		{
+			"id": "mains-n",
+			"name": "Mains N",
+			"kind": "ac-power",
+			"x": 67.8,
+			"y": 240.12,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"nominalVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "TR-BOILER"
+				},
+				"ratedPower": {
+					"value": 1300,
+					"unit": "W",
+					"source": "TR-BOILER"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {
+				"specs": {
+					"value": "10 l. 850 or 1300 W at 230 V, 3.7 or 5.7 A. Gas 1500 W, 120 g/h. 12 V: ignition 0.16 A, heating 0.12 A, standby 0.05 A. Limit 70 C. Pump max 2.8 bar, system max 4.5 bar",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"mounting": {
+					"value": "Installed with wall flue; hole pattern unknown",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"weight": {
+					"value": "7.4 kg empty",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"note": {
+					"value": "Published size 360 x 347 x 261; the catalogue drawing also shows a 383 dimension. Gas rules are out of this scope, but the gas connection is still a port",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"capacity": {
+					"value": 10,
+					"unit": "L",
+					"source": "TR-BOILER"
+				},
+				"maxPressure": {
+					"value": 2.8,
+					"unit": "bar",
+					"source": "TR-BOILER-P"
+				},
+				"maxTemperature": {
+					"value": 70,
+					"unit": "degC",
+					"source": "TR-BOILER-P"
+				},
+				"reliefPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-BOILER-P"
+				},
+				"requiresCheckValveWithSubmersible": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BG10-sub"
+				},
+				"recommendsCheckValveWithPressurePump": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BG10-pp"
+				},
+				"requiresDrainValve": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BG10-dv"
+				},
+				"hasRelief": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER-rel"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "TR-BOILER"
+				},
+				"ratedCurrent": {
+					"value": 0.16,
+					"unit": "A",
+					"source": "TR-BOILER"
+				},
+				"fuseMin": {
+					"value": 5,
+					"unit": "A",
+					"source": "TR-BG10-12v"
+				},
+				"fuseMax": {
+					"value": 10,
+					"unit": "A",
+					"source": "TR-BG10-12v"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BG10-12v"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"TR-BG10-12v": {
+			"title": "Truma Boiler Gas BG 10 / Boiler Gas/Elektro BGE 10 installation instructions, maker document on a reseller's server, hosted by vancore.fr: \"orange = positive 12 V\", \"blue = negative\"; \"fuse-protected ... 5 – 10 A\"; \"2 x 1.5 mm² cable\"; boiler fuse \"1.6 A (slow-acting)\"",
+			"link": "https://vancore.fr/wp-content/uploads/Instruction-de-montage-Boiler-BG-10-BGE-10.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-BG10-dv": {
+			"title": "Truma Boiler Gas BG 10 / Boiler Gas/Elektro BGE 10 installation instructions, maker document on a reseller's server, hosted by vancore.fr: \"the water connections (12 + 13) and the drain valve (14) must always be used\"",
+			"link": "https://vancore.fr/wp-content/uploads/Instruction-de-montage-Boiler-BG-10-BGE-10.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-BG10-pp": {
+			"title": "Truma Boiler Gas BG 10 / Boiler Gas/Elektro BGE 10 installation instructions, maker document on a reseller's server, hosted by vancore.fr: with large-hysteresis pressure pumps \"We recommend installing a non-return valve\"",
+			"link": "https://vancore.fr/wp-content/uploads/Instruction-de-montage-Boiler-BG-10-BGE-10.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-BG10-sub": {
+			"title": "Truma Boiler Gas BG 10 / Boiler Gas/Elektro BGE 10 installation instructions, maker document on a reseller's server, hosted by vancore.fr: \"If using immersion pumps, a non-return valve ... must be installed between the pump and the first branch\"",
+			"link": "https://vancore.fr/wp-content/uploads/Instruction-de-montage-Boiler-BG-10-BGE-10.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-BOILER": {
+			"title": "Boiler Gas / Electric product page, Truma",
+			"link": "https://www.truma.com/products/water-systems/boiler/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"TR-BOILER-P": {
+			"title": "Truma Boiler Gas / Electric product page: \"Pump pressure max. 2.8 bar\"; \"System pressure max. 4.5 bar\"; \"Temperature limit 70 °C\"",
+			"link": "https://www.truma.com/products/water-systems/boiler/",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-BOILER-rel": {
+			"title": "Truma Boiler Gas / Electric product page: \"Safety ensured with electronic control components and overpressure valve\"",
+			"link": "https://www.truma.com/products/water-systems/boiler/",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-CAT": {
+			"title": "Truma Dealer Catalog 2025, 01/2025",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

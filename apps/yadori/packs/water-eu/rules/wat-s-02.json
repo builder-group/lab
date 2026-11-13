@@ -1,0 +1,33 @@
+{
+	"id": "water-eu.wat-s-02",
+	"type": "mains-needs",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Rhein-Sieg local leaflet on drinking water hygiene for mobile homes",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"valveTypes": [
+			"check",
+			"backflow-preventer",
+			"pipe-interrupter"
+		],
+		"guideId": "potable",
+		"targets": [
+			"boiler",
+			"outlet"
+		]
+	},
+	"wording": {
+		"title": "A mains inlet has no backflow device",
+		"explanation": "{device} reaches {target} with no backflow device on the way.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a backflow device between the inlet and what it feeds."
+	}
+}

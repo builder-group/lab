@@ -1,0 +1,95 @@
+{
+	"id": "water-eu/reich-uniquick-pipe-12",
+	"name": "Reich UniQuick pipe 12 mm",
+	"brand": "Reich",
+	"model": "UniQuick cold-water pipe 12 mm, Reimo art. 650509; maker's code unknown",
+	"category": "hose",
+	"links": [
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/24120/kaltwasserrohr-12mm-lfm"
+		}
+	],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/f4/60/650509.jpg",
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"innerDiameter": null,
+			"outerDiameter": null,
+			"nominalSize": {
+				"value": 12,
+				"unit": "mm",
+				"source": "RM-650509"
+			},
+			"system": {
+				"value": "UniQuick",
+				"unit": null,
+				"source": "RM-650509"
+			},
+			"isFlexible": {
+				"value": false,
+				"unit": null,
+				"source": "RM-650509"
+			},
+			"carries": {
+				"value": [
+					"water"
+				],
+				"unit": null,
+				"source": "RM-650509"
+			},
+			"ratings": {
+				"value": [
+					{
+						"pressureBar": 6,
+						"temperatureC": 80
+					}
+				],
+				"unit": null,
+				"source": "RM-650557"
+			},
+			"note": {
+				"value": "System-specific. 12 mm UniQuick and 12 mm John Guest must not be assumed compatible.",
+				"unit": null,
+				"source": "RM-650509"
+			}
+		}
+	},
+	"price": {
+		"amount": 3.26,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/24120/kaltwasserrohr-12mm-lfm"
+	},
+	"priceHistory": [
+		{
+			"amount": 3.26,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/24120/kaltwasserrohr-12mm-lfm",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-650509": {
+			"title": "Kaltwasserrohr 12 mm lfm, art. 650509, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/24120/kaltwasserrohr-12mm-lfm",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"RM-650557": {
+			"title": "Uni-Quick 12 mm Tankdurchfuehrung, art. 650557, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/14136/uni-quick-12mm-rohrsystem-tankdurchfuehrung",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

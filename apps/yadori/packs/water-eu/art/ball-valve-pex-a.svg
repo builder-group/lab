@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 96">
+	<defs>
+		<linearGradient id="ball-valve-pex-a-g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="ball-valve-pex-a-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4B4AE"/><stop offset="0.1" stop-color="#D6D6D2"/><stop offset="0.26" stop-color="#ECECE8"/><stop offset="0.34" stop-color="#ECECE8"/><stop offset="0.42" stop-color="#ECECE8"/><stop offset="0.56" stop-color="#D6D6D2"/><stop offset="0.82" stop-color="#B4B4AE"/><stop offset="1" stop-color="#8F8F89"/></linearGradient>
+	</defs>
+	<g id="barbs">
+		<path d="M9.84 0H21.84L22.84 1.2V30.72H8.84V1.2Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<path d="M8.84 6.14Q7.44 8.14 8.84 10.14H22.84Q24.24 8.14 22.84 6.14Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<rect x="8.84" y="9.99" width="14" height="0.3" fill="#94722C" opacity="0.6"/>
+		<path d="M8.84 15.97Q7.44 17.97 8.84 19.97H22.84Q24.24 17.97 22.84 15.97Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<rect x="8.84" y="19.82" width="14" height="0.3" fill="#94722C" opacity="0.6"/>
+		<path d="M9.84 96H21.84L22.84 94.8V65.28H8.84V94.8Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<path d="M8.84 89.86Q7.44 87.86 8.84 85.86H22.84Q24.24 87.86 22.84 89.86Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<rect x="8.84" y="85.71" width="14" height="0.3" fill="#94722C" opacity="0.6"/>
+		<path d="M8.84 80.03Q7.44 78.03 8.84 76.03H22.84Q24.24 78.03 22.84 80.03Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<rect x="8.84" y="75.88" width="14" height="0.3" fill="#94722C" opacity="0.6"/>
+	</g>
+	<g id="body">
+		<path d="M7.84 30.72L4.84 37.44V58.56L7.84 65.28H23.84L26.84 58.56V37.44L23.84 30.72Z" fill="url(#ball-valve-pex-a-g1)"/>
+		<rect x="7.24" y="30.24" width="17.2" height="2" rx="0.5" fill="#B8923E"/>
+		<rect x="7.24" y="63.84" width="17.2" height="2" rx="0.5" fill="#B8923E"/>
+	</g>
+	<g id="stem">
+		<rect x="25.84" y="43.68" width="5" height="8.64" rx="0.5" fill="url(#ball-valve-pex-a-g2)"/>
+		<rect x="30.44" y="41.28" width="3.4" height="13.44" rx="0.4" fill="#8F8F89"/>
+		<rect x="30.84" y="41.76" width="2.6" height="12.48" rx="0.3" fill="#D6D6D2"/>
+	</g>
+	<g id="lever">
+		<path d="M32.84 45.12H36.84Q40.44 45.12 40.44 50.88V91.2Q40.44 94.56 37.84 94.56H35.84Q33.84 94.56 33.84 91.2V53.76Q33.84 50.88 32.84 50.88Z" fill="#C79F16"/>
+		<path d="M33.84 46.08H36.84Q39.24 46.08 39.24 50.88V91.2Q39.24 93.12 37.84 93.12H35.84Q34.84 93.12 34.84 91.2Z" fill="#E9BE2A"/>
+	</g>
+	<g id="detail">
+		<rect x="36.04" y="52.8" width="0.7" height="34.56" rx="0.35" fill="#F5DC7E"/>
+		<rect x="9.84" y="44.16" width="12" height="0.5" fill="#94722C" opacity="0.5"/>
+		<rect x="10.84" y="47.04" width="10" height="0.4" fill="#94722C" opacity="0.4"/>
+	</g>
+</svg>

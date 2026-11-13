@@ -1,0 +1,359 @@
+{
+	"id": "electrical-eu/victron-smartsolar-100-30",
+	"name": "Victron SmartSolar MPPT 100/30",
+	"brand": "Victron Energy",
+	"model": "SmartSolar MPPT 100/30, SCC110030210",
+	"category": "MPPT",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/solar-charge-controllers/smartsolar-100-30-100-50"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 186,
+			"unit": "mm",
+			"source": "V-M100-DD"
+		},
+		"height": {
+			"value": 131,
+			"unit": "mm",
+			"source": "V-M100-DD"
+		},
+		"depth": {
+			"value": 71,
+			"unit": "mm",
+			"source": "V-M100-DD"
+		}
+	},
+	"art": "art/smartsolar-100-30.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/SmartSolar%20MPPT%20100-50%20%28top%29.png",
+	"ports": [
+		{
+			"id": "pv-pos",
+			"name": "PV+",
+			"kind": "dc-power",
+			"x": 116.25,
+			"y": 117.245,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"connection": {
+					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "VIC-MPPT-MAN"
+				}
+			}
+		},
+		{
+			"id": "pv-neg",
+			"name": "PV-",
+			"kind": "dc-power",
+			"x": 103.22999999999999,
+			"y": 117.245,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"connection": {
+					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "VIC-MPPT-MAN"
+				}
+			}
+		},
+		{
+			"id": "bat-pos",
+			"name": "BAT+",
+			"kind": "dc-power",
+			"x": 77.19,
+			"y": 117.245,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"connection": {
+					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-M100-DD"
+				}
+			}
+		},
+		{
+			"id": "bat-neg",
+			"name": "BAT-",
+			"kind": "dc-power",
+			"x": 90.21,
+			"y": 117.245,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"connection": {
+					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-M100-DD"
+				}
+			}
+		},
+		{
+			"id": "vedirect",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 137.64,
+			"y": 116.59,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, right of centre",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-M100-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "mppt",
+			"facts": {
+				"specs": {
+					"value": "12/24 V auto. Charge 30 A. PV max 100 V Voc, 35 A Isc, 440 W at 12 V. Max efficiency 98 %. Self-use 30 mA at 12 V. IP43 electronics, IP22 connections. -30 to +60 C",
+					"unit": null,
+					"source": "V-M100-DS"
+				},
+				"minimumCable": {
+					"value": "Terminals up to 16 mm2",
+					"unit": null,
+					"source": "V-M100-DS"
+				},
+				"protection": {
+					"value": "Battery fuse 35-40 A",
+					"unit": null,
+					"source": "V-M100-M"
+				},
+				"mounting": {
+					"value": "Wall. 4 slots, 176 mm across, 71.5 mm apart, 8 mm wide",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"weight": {
+					"value": "1.3 kg",
+					"unit": null,
+					"source": "V-M100-DS"
+				},
+				"note": {
+					"value": "The image shows the 100/50",
+					"unit": null,
+					"source": "V-M100-DS"
+				},
+				"wireless": {
+					"value": "built in",
+					"unit": null,
+					"source": "V-M100-DS"
+				},
+				"chargeCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-M100-DS"
+				},
+				"maxPvVoltage": {
+					"value": 100,
+					"unit": "V",
+					"source": "V-M100-DS"
+				},
+				"outputCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-M100-DS"
+				},
+				"maxPvCurrent": {
+					"value": 35,
+					"unit": "A",
+					"source": "V-M100-DS"
+				},
+				"fuseMin": {
+					"value": 35,
+					"unit": "A",
+					"source": "V-M100-M"
+				},
+				"fuseMax": {
+					"value": 40,
+					"unit": "A",
+					"source": "V-M100-M"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-M100-DS"
+				},
+				"powerByVoltage": {
+					"value": "440 W at 12 V; owner notes 720 W at 24 V",
+					"unit": null,
+					"source": "V-M100-DS"
+				},
+				"maxPvPowerByVoltage": {
+					"value": [
+						{
+							"voltage": 12,
+							"power": 440
+						},
+						{
+							"voltage": 24,
+							"power": 880
+						}
+					],
+					"unit": null,
+					"source": "V-M100-pw"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 138.58,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 138.58,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-M100-DD": {
+			"title": "Dimension drawing MPPT 100/30, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/BS-SS-MPPT-100-30.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-M100-DS": {
+			"title": "SmartSolar MPPT 100/30 and 100/50 datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-M100-M": {
+			"title": "SmartSolar MPPT 100/30 and 100/50 manual, Victron Energy, Rev 13, 10/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_100-30__100-50/29694-MPPT_solar_charger_manual-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-M100-pw": {
+			"title": "SmartSolar MPPT 100/30 and 100/50 datasheet: nominal PV power 440 W at 12 V and 880 W at 24 V",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-MPPT-MAN": {
+			"title": "SmartSolar MPPT 100/30 and 100/50 manual",
+			"link": "https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_100-30__100-50/29694-MPPT_solar_charger_manual-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

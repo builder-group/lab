@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-fuse-06",
+	"type": "main-fuse",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, rev 04, p.36: \"A DC circuit usually contains a main battery fuse\"",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-placement"
+	},
+	"wording": {
+		"title": "A battery has no main fuse",
+		"explanation": "{device}'s positive reaches a shared point with no fuse before it, so the cable up to there is protected by nothing.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put one main fuse on the battery's positive, before anything shares it out."
+	}
+}

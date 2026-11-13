@@ -1,0 +1,65 @@
+{
+	"id": "water-eu/generic-water-part",
+	"name": "Water part",
+	"brand": null,
+	"model": null,
+	"category": "fitting",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/generic-water-part.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "water",
+			"x": 5,
+			"y": 30,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "water",
+			"x": 115,
+			"y": 30,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "A generic part: no product, size or current confirmed",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

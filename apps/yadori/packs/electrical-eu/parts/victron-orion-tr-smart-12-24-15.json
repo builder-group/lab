@@ -1,0 +1,400 @@
+{
+	"id": "electrical-eu/victron-orion-tr-smart-12-24-15",
+	"name": "Victron Orion-Tr Smart 12/24-15",
+	"brand": "Victron Energy",
+	"model": "Orion-Tr Smart 12/24-15 isolated",
+	"category": "DC-DC charger",
+	"links": [
+		{
+			"title": "Manual",
+			"url": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 186,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		},
+		"height": {
+			"value": 130,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		},
+		"depth": {
+			"value": 80,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		}
+	},
+	"art": "art/orion-tr-smart.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-pos",
+			"name": "IN+",
+			"kind": "dc-power",
+			"x": 75.33,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		},
+		{
+			"id": "in-neg",
+			"name": "IN-",
+			"kind": "dc-power",
+			"x": 86.86200000000001,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		},
+		{
+			"id": "out-neg",
+			"name": "OUT-",
+			"kind": "dc-power",
+			"x": 99.138,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 10,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				}
+			}
+		},
+		{
+			"id": "out-pos",
+			"name": "OUT+",
+			"kind": "dc-power",
+			"x": 110.67,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"recommendedFuse": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-ORT-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 10,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 53.94,
+			"y": 117.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, left of the block",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "2-pin plug-in terminal",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "converter",
+			"facts": {
+				"outputCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-ORT-M"
+				},
+				"galvanicIsolation": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"wireless": {
+					"value": "built in; no VE.Direct port",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"inputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"outputNominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"maxInputCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "owner"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-M"
+				},
+				"recommendedFuse": {
+					"value": 60,
+					"unit": "A",
+					"source": "V-ORT-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				},
+				"inputVoltageMin": {
+					"value": 8,
+					"unit": "V",
+					"source": "V-ORT-spec"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-ORT-spec"
+				},
+				"efficiency": {
+					"value": 88,
+					"unit": "%",
+					"source": "V-ORT-spec"
+				},
+				"maxPower": {
+					"value": 360,
+					"unit": "W",
+					"source": "V-ORT-spec"
+				},
+				"cutOutVoltage": {
+					"value": 7,
+					"unit": "V",
+					"source": "VIC-ORT-MAN"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 250,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"V-ORT-M": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Victron Energy, Rev 14, 02/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-ORT-max": {
+			"title": "Orion-Tr Smart manual, specifications: \"Maximum cable cross-section 16 mm² AWG6\"",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-ORT-spec": {
+			"title": "Orion-Tr Smart manual, specifications, column 12/24-15 (360 W): \"Input voltage range 8-17 V\"; \"Efficiency 87% 88% 89%\"; \"Cont. output power at 40°C 360 W\"",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-ORT-tab": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Rev 14, 02/2026, section 4.2, for input or output: \"12V 60A 6mm2 10mm2 10mm2 16mm2 16mm2\"; \"24V 30A 4mm2 6mm2 6mm2 10mm2 10mm2\" at 0.5, 1, 2, 5, 10 m",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"VIC-ORT-MAN": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

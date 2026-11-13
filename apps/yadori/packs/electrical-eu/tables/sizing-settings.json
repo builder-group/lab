@@ -1,0 +1,76 @@
+{
+	"id": "electrical-eu.sizing-settings",
+	"name": "What the sizing assumes when something is unknown. These are Yadori's choices, each shown as an assumption in the working. The connection values are Victron examples.",
+	"source": {
+		"title": "Yadori assumptions; lowVoltageRatio from ISO 10133 4.6 (withdrawn, marine); connection resistance from Victron Wiring Unlimited p.10",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "derived"
+	},
+	"columns": [
+		{
+			"id": "name",
+			"unit": null
+		},
+		{
+			"id": "value",
+			"unit": null
+		}
+	],
+	"rows": [
+		[
+			"assumedAmbient",
+			50
+		],
+		[
+			"assumedCircuits",
+			6
+		],
+		[
+			"assumedMaxTemperature",
+			70
+		],
+		[
+			"assumedShortCircuitTemperature",
+			150
+		],
+		[
+			"assumedEfficiency",
+			0.85
+		],
+		[
+			"assumedK2",
+			1.9
+		],
+		[
+			"overloadFuseMaxDistance",
+			3
+		],
+		[
+			"lowVoltageRatio",
+			0.75
+		],
+		[
+			"connectionCount",
+			4
+		],
+		[
+			"connectionResistance",
+			0.06
+		],
+		[
+			"shuntResistance",
+			0.1
+		],
+		[
+			"pvIscFactor",
+			1.25
+		],
+		[
+			"maxSingleConductor",
+			120
+		]
+	]
+}

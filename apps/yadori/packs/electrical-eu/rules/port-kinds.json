@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.port-kinds",
+	"type": "port-kind-compatibility",
+	"severity": "error",
+	"danger": "failure",
+	"source": {
+		"title": "Physical fit: the ports of a kind only join ports they can physically fit",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {},
+	"wording": {
+		"title": "These ports don't physically join",
+		"explanation": "{portA} and {portB} are different kinds of connection, so they can't be joined.",
+		"notVerified": "The kind of {portA} or {portB} isn't in any loaded pack, so this connection can't be compared.",
+		"toDo": "Delete this connection, and connect ports of the same kind."
+	}
+}

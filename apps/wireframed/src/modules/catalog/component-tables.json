@@ -1,0 +1,2921 @@
+{
+	"archetypeLabels": {
+		"starter-battery": "Starter Battery",
+		"leisure-battery": "Leisure / House Battery",
+		"power-station": "Power Station",
+		"alternator": "Alternator",
+		"alternator-regulator": "Alternator Regulator",
+		"dc-generator": "DC Generator",
+		"marine-engine": "Marine Engine",
+		"electric-propulsion": "Electric Propulsion Motor",
+		"ignition": "Ignition Signal",
+		"shore-power-inlet": "Shore Power Inlet",
+		"split-charge-relay": "Split-Charge Relay (VSR)",
+		"split-charge-diode": "Split-Charge Diode / Argofet",
+		"dc-dc-charger": "DC-DC Charger",
+		"ac-dc-charger": "AC-DC (Shore) Charger",
+		"galvanic-isolator": "Galvanic Isolator",
+		"isolation-transformer": "Isolation Transformer",
+		"pwm-controller": "PWM Solar Controller",
+		"mppt-controller": "MPPT Solar Controller",
+		"rigid-solar-panel": "Rigid Solar Panel",
+		"flexible-solar-panel": "Flexible Solar Panel",
+		"mc4-connector": "MC4 Connector",
+		"pv-combiner": "PV Combiner",
+		"wind-turbine": "Wind Generator",
+		"wind-charge-controller": "Wind Charge Controller",
+		"hydro-generator": "Hydrogenerator",
+		"hydro-converter": "Hydro Converter",
+		"inverter": "Inverter",
+		"inverter-charger": "Inverter / Charger",
+		"inverter-charger-mppt": "Inverter / Charger / MPPT",
+		"integrated-power-system": "All-in-One Power System",
+		"isolation-switch": "Isolation Switch",
+		"mega-fuse": "MEGA Fuse",
+		"anl-fuse": "ANL Fuse",
+		"midi-mini-fuse": "MIDI / Mini Fuse",
+		"inline-blade-fuse": "Inline Blade Fuse",
+		"mrbf-fuse": "MRBF Terminal Fuse",
+		"dc-breaker": "DC Circuit Breaker",
+		"mcb": "MCB",
+		"rcd-rcbo": "RCD / RCBO",
+		"spd": "Surge Protector (SPD)",
+		"ats": "Automatic Transfer Switch",
+		"dc-fuse-box": "DC Fuse Box",
+		"consumer-unit": "Consumer Unit",
+		"din-rail": "DIN Rail",
+		"comb-busbar": "Comb Busbar",
+		"ac-dc-distribution-panel": "AC/DC Distribution Panel",
+		"ac-source-selector": "AC Source Selector",
+		"battery-selector-switch": "Battery Selector Switch",
+		"busbar": "Busbar",
+		"fused-busbar": "Fused Busbar / Distributor",
+		"wago": "WAGO / Connector",
+		"tap-piggyback": "T-Tap / Piggyback",
+		"connector-strip": "Connector Strip / Junction Box",
+		"chassis-ground": "Chassis / Earth Ground",
+		"dc-lighting": "DC Lighting",
+		"lighting-controller": "Lighting Controller",
+		"ventilation-fan": "Ventilation Fan",
+		"water-pump": "Water Pump",
+		"dc-fridge": "DC Fridge / Cooler",
+		"actuator": "Actuator / Solenoid",
+		"sensor": "Sensor",
+		"heating-system": "Heating System",
+		"generic-controller": "Generic Controller",
+		"dc-electronics": "DC Electronics",
+		"dc-motor-load": "High-Current DC Motor",
+		"switch": "Switch",
+		"dimmer": "Dimmer",
+		"switch-panel": "Switch Panel",
+		"relay": "Relay / Battery Protect",
+		"dc-outlet": "DC Outlet (12V / Cigarette)",
+		"usb-outlet": "USB Outlet",
+		"ac-socket": "AC Socket",
+		"ac-fridge": "AC Fridge",
+		"ac-cooking": "AC Cooking Appliance",
+		"ac-electronics": "AC Electronics",
+		"battery-monitoring": "Battery Monitor / Shunt",
+		"system-monitor": "System Monitor"
+	},
+	"swapGroups": [
+		{
+			"id": "batteries",
+			"label": "Batteries",
+			"archetypes": [
+				"leisure-battery",
+				"starter-battery"
+			]
+		},
+		{
+			"id": "power-stations",
+			"label": "Power Stations",
+			"archetypes": [
+				"power-station"
+			]
+		},
+		{
+			"id": "power-sources",
+			"label": "Power Sources",
+			"archetypes": [
+				"alternator",
+				"ignition"
+			]
+		},
+		{
+			"id": "alternator-regulators",
+			"label": "Alternator Regulators",
+			"archetypes": [
+				"alternator-regulator"
+			]
+		},
+		{
+			"id": "dc-generators",
+			"label": "DC Generators",
+			"archetypes": [
+				"dc-generator"
+			]
+		},
+		{
+			"id": "marine-engines",
+			"label": "Marine Engines",
+			"archetypes": [
+				"marine-engine"
+			]
+		},
+		{
+			"id": "electric-propulsion",
+			"label": "Electric Propulsion",
+			"archetypes": [
+				"electric-propulsion"
+			]
+		},
+		{
+			"id": "integrated-power-systems",
+			"label": "All-in-One Power Systems",
+			"archetypes": [
+				"integrated-power-system"
+			]
+		},
+		{
+			"id": "dcdc-chargers",
+			"label": "DC-DC Chargers",
+			"archetypes": [
+				"dc-dc-charger",
+				"split-charge-relay",
+				"split-charge-diode"
+			]
+		},
+		{
+			"id": "acdc-chargers",
+			"label": "AC-DC Chargers",
+			"archetypes": [
+				"ac-dc-charger",
+				"galvanic-isolator",
+				"isolation-transformer"
+			]
+		},
+		{
+			"id": "din-rails",
+			"label": "DIN Rails",
+			"archetypes": [
+				"din-rail"
+			]
+		},
+		{
+			"id": "comb-busbars",
+			"label": "Comb Busbars",
+			"archetypes": [
+				"comb-busbar"
+			],
+			"fixed": true
+		},
+		{
+			"id": "solar-controllers",
+			"label": "Solar Charge Controllers",
+			"archetypes": [
+				"mppt-controller",
+				"pwm-controller"
+			]
+		},
+		{
+			"id": "solar-panels",
+			"label": "Solar Panels",
+			"archetypes": [
+				"rigid-solar-panel",
+				"flexible-solar-panel"
+			]
+		},
+		{
+			"id": "pv-combiners",
+			"label": "PV Combiners",
+			"archetypes": [
+				"pv-combiner"
+			]
+		},
+		{
+			"id": "wind-generators",
+			"label": "Wind Generators",
+			"archetypes": [
+				"wind-turbine"
+			]
+		},
+		{
+			"id": "wind-controllers",
+			"label": "Wind Charge Controllers",
+			"archetypes": [
+				"wind-charge-controller"
+			]
+		},
+		{
+			"id": "hydro-generators",
+			"label": "Hydrogenerators",
+			"archetypes": [
+				"hydro-generator"
+			]
+		},
+		{
+			"id": "hydro-converters",
+			"label": "Hydro Converters",
+			"archetypes": [
+				"hydro-converter"
+			]
+		},
+		{
+			"id": "inverters",
+			"label": "Inverters",
+			"archetypes": [
+				"inverter",
+				"inverter-charger",
+				"inverter-charger-mppt"
+			]
+		},
+		{
+			"id": "fuses-breakers",
+			"label": "Fuses, Breakers & Isolators",
+			"archetypes": [
+				"mega-fuse",
+				"anl-fuse",
+				"midi-mini-fuse",
+				"inline-blade-fuse",
+				"mrbf-fuse",
+				"dc-breaker",
+				"mcb",
+				"rcd-rcbo",
+				"spd",
+				"ac-source-selector",
+				"battery-selector-switch"
+			]
+		},
+		{
+			"id": "distribution",
+			"label": "Bus Bars & Distribution",
+			"archetypes": [
+				"busbar",
+				"fused-busbar",
+				"dc-fuse-box",
+				"consumer-unit",
+				"ac-dc-distribution-panel",
+				"wago",
+				"connector-strip",
+				"tap-piggyback",
+				"chassis-ground",
+				"mc4-connector"
+			]
+		},
+		{
+			"id": "dc-appliances",
+			"label": "DC Appliances",
+			"archetypes": [
+				"dc-lighting",
+				"lighting-controller",
+				"ventilation-fan",
+				"water-pump",
+				"dc-fridge",
+				"heating-system",
+				"dc-electronics",
+				"dc-motor-load",
+				"actuator",
+				"sensor",
+				"generic-controller"
+			]
+		},
+		{
+			"id": "dc-outlets-switches",
+			"label": "DC Outlets & Switches",
+			"archetypes": [
+				"switch",
+				"switch-panel",
+				"dimmer",
+				"relay",
+				"isolation-switch",
+				"dc-outlet",
+				"usb-outlet"
+			]
+		},
+		{
+			"id": "ac-components",
+			"label": "AC Components",
+			"archetypes": [
+				"ac-socket",
+				"ac-fridge",
+				"ac-cooking",
+				"ac-electronics",
+				"shore-power-inlet",
+				"ats"
+			]
+		},
+		{
+			"id": "monitoring",
+			"label": "Monitoring & Control",
+			"archetypes": [
+				"battery-monitoring",
+				"system-monitor"
+			]
+		}
+	],
+	"swapHidden": [
+		"custom-dc",
+		"custom-ac",
+		"custom-component",
+		"shape"
+	],
+	"classifierGroups": [
+		{
+			"label": "Sources",
+			"items": [
+				{
+					"archetype": "leisure-battery",
+					"label": "Leisure / House Battery",
+					"description": "Deep-cycle storage battery (lithium, AGM, gel)."
+				},
+				{
+					"archetype": "starter-battery",
+					"label": "Starter Battery",
+					"description": "Vehicle / engine cranking battery."
+				},
+				{
+					"archetype": "power-station",
+					"label": "Power Station",
+					"description": "All-in-one battery unit (EcoFlow, Bluetti, Jackery), often with its own inverter and solar input."
+				},
+				{
+					"archetype": "alternator",
+					"label": "Alternator",
+					"description": "Engine-driven DC source for split-charging."
+				},
+				{
+					"archetype": "alternator-regulator",
+					"label": "Alternator Regulator",
+					"description": "External field regulator that controls an alternator. Carries no charge current."
+				},
+				{
+					"archetype": "dc-generator",
+					"label": "DC Generator",
+					"description": "Diesel genset with a DC output wired straight to the bank."
+				},
+				{
+					"archetype": "marine-engine",
+					"label": "Marine Engine",
+					"description": "Propulsion engine — inboard diesel or outboard. Charges through its alternator; excluded from bank sizing."
+				},
+				{
+					"archetype": "shore-power-inlet",
+					"label": "Shore Power / AC Generator",
+					"description": "External AC input (hookup, AC genset)."
+				},
+				{
+					"archetype": "rigid-solar-panel",
+					"label": "Solar Panel",
+					"description": "PV module (rigid or flexible)."
+				},
+				{
+					"archetype": "wind-turbine",
+					"label": "Wind Generator",
+					"description": "Rotor + PM alternator. Three-phase wild AC out — only wires to a wind charge controller."
+				},
+				{
+					"archetype": "hydro-generator",
+					"label": "Hydrogenerator",
+					"description": "Towed / transom propeller + PM alternator. Three-phase wild AC out — only wires to a hydro converter."
+				}
+			]
+		},
+		{
+			"label": "Power Conversion",
+			"items": [
+				{
+					"archetype": "dc-dc-charger",
+					"label": "DC-DC Charger",
+					"description": "Charges from another battery / alternator."
+				},
+				{
+					"archetype": "ac-dc-charger",
+					"label": "AC-DC (Shore) Charger",
+					"description": "Charges the leisure bank from AC."
+				},
+				{
+					"archetype": "mppt-controller",
+					"label": "Solar Controller",
+					"description": "MPPT / PWM solar charge controller (PV in, DC out)."
+				},
+				{
+					"archetype": "wind-charge-controller",
+					"label": "Wind Charge Controller",
+					"description": "Rectifies and regulates a wind generator (three-phase in, DC out). Often takes solar too."
+				},
+				{
+					"archetype": "hydro-converter",
+					"label": "Hydro Converter",
+					"description": "Rectifies and regulates a hydrogenerator (three-phase in, DC out). Usually takes solar too."
+				},
+				{
+					"archetype": "inverter",
+					"label": "Inverter",
+					"description": "DC → AC, no charging."
+				},
+				{
+					"archetype": "inverter-charger",
+					"label": "Inverter / Charger",
+					"description": "Combined inverter with shore charging."
+				},
+				{
+					"archetype": "inverter-charger-mppt",
+					"label": "Inverter / Charger / MPPT",
+					"description": "All-in-one with solar input."
+				},
+				{
+					"archetype": "integrated-power-system",
+					"label": "All-in-One Power System",
+					"description": "Battery, inverter, charger and booster in one box. Power dead-ends at it."
+				}
+			]
+		},
+		{
+			"label": "Loads",
+			"items": [
+				{
+					"archetype": "dc-electronics",
+					"label": "DC Load",
+					"description": "Anything powered from DC — fridge, pump, fan, lights, heater, electronics."
+				},
+				{
+					"archetype": "electric-propulsion",
+					"label": "Electric Propulsion",
+					"description": "Electric outboard, pod or saildrive drawing from the bank. Usually its largest single load."
+				},
+				{
+					"archetype": "ac-electronics",
+					"label": "AC Load",
+					"description": "Anything powered from AC — sockets, fridge, cooking, electronics."
+				}
+			]
+		},
+		{
+			"label": "Protection",
+			"items": [
+				{
+					"archetype": "mega-fuse",
+					"label": "DC Fuse / Breaker",
+					"description": "DC overcurrent protection (MEGA / ANL / MIDI fuse or resettable breaker)."
+				},
+				{
+					"archetype": "mcb",
+					"label": "MCB",
+					"description": "Miniature AC breaker."
+				},
+				{
+					"archetype": "rcd-rcbo",
+					"label": "RCD / RCBO",
+					"description": "Residual-current AC protection."
+				},
+				{
+					"archetype": "isolation-switch",
+					"label": "Isolation Switch",
+					"description": "Battery / circuit isolator."
+				},
+				{
+					"archetype": "consumer-unit",
+					"label": "Consumer Unit",
+					"description": "AC distribution board."
+				},
+				{
+					"archetype": "ac-dc-distribution-panel",
+					"label": "AC/DC Distribution Panel",
+					"description": "Combined AC breaker panel and DC fuse panel in one enclosure."
+				},
+				{
+					"archetype": "ac-source-selector",
+					"label": "AC Source Selector",
+					"description": "Manual shore / generator / inverter changeover switch."
+				},
+				{
+					"archetype": "battery-selector-switch",
+					"label": "Battery Selector Switch",
+					"description": "Rotary 1-2-BOTH-OFF or Dual Circuit battery switch."
+				}
+			]
+		},
+		{
+			"label": "Distribution",
+			"items": [
+				{
+					"archetype": "busbar",
+					"label": "Busbar",
+					"description": "Plain DC busbar (positive or negative)."
+				},
+				{
+					"archetype": "fused-busbar",
+					"label": "Fused Busbar / Distributor",
+					"description": "Lynx-style distributor with fuses."
+				},
+				{
+					"archetype": "dc-fuse-box",
+					"label": "DC Fuse Box",
+					"description": "Multi-circuit DC distribution."
+				},
+				{
+					"archetype": "pv-combiner",
+					"label": "PV Combiner Box",
+					"description": "Parallel PV strings joined on a shared busbar pair, usually one breaker per string."
+				}
+			]
+		},
+		{
+			"label": "Monitoring & Control",
+			"items": [
+				{
+					"archetype": "battery-monitoring",
+					"label": "Battery Monitor / Shunt",
+					"description": "Shunt-based SOC monitor."
+				},
+				{
+					"archetype": "system-monitor",
+					"label": "System Monitor / Gateway",
+					"description": "Cerbo-style monitoring hub."
+				},
+				{
+					"archetype": "switch",
+					"label": "Switch / Relay",
+					"description": "Manual switch or electrically-controlled relay / Battery Protect."
+				}
+			]
+		}
+	],
+	"suggestedProperties": {
+		"leisure-battery": [
+			"System Voltage",
+			"Capacity",
+			"Max Continuous Discharge",
+			"Max Charge Current",
+			"Chemistry",
+			"Integrated BMS"
+		],
+		"starter-battery": [
+			"System Voltage",
+			"Capacity",
+			"Chemistry"
+		],
+		"power-station": [
+			"Continuous Power",
+			"AC Output Voltage",
+			"Solar Charge Current",
+			"Max PV Voltage (Voc)",
+			"Chemistry"
+		],
+		"alternator": [
+			"Charge Current",
+			"DC Output Voltage"
+		],
+		"dc-generator": [
+			"Charge Current",
+			"DC Output Voltage",
+			"Continuous Power"
+		],
+		"marine-engine": [
+			"Charge Current",
+			"DC Output Voltage"
+		],
+		"electric-propulsion": [
+			"Continuous Power",
+			"DC Input Voltage"
+		],
+		"shore-power-inlet": [
+			"Max Rating",
+			"AC Input Voltage"
+		],
+		"ignition": [
+			"Signal Voltage"
+		],
+		"rigid-solar-panel": [
+			"Rated Power",
+			"Open-circuit Voltage (Voc)",
+			"Short-circuit Current (Isc)",
+			"Max Power Voltage (Vmp)",
+			"Max Power Current (Imp)"
+		],
+		"flexible-solar-panel": [
+			"Rated Power",
+			"Open-circuit Voltage (Voc)",
+			"Short-circuit Current (Isc)",
+			"Max Power Voltage (Vmp)",
+			"Max Power Current (Imp)"
+		],
+		"mc4-connector": [
+			"Rated Current"
+		],
+		"mppt-controller": [
+			"Charge Current",
+			"System Voltage",
+			"Max PV Voltage (Voc)",
+			"Max PV Short-Circuit Current (Isc)"
+		],
+		"wind-turbine": [
+			"Rated Power",
+			"System Voltage"
+		],
+		"wind-charge-controller": [
+			"Charge Current",
+			"System Voltage",
+			"Solar Charge Current",
+			"Max PV Voltage (Voc)"
+		],
+		"hydro-generator": [
+			"Rated Power",
+			"System Voltage"
+		],
+		"hydro-converter": [
+			"Charge Current",
+			"System Voltage",
+			"Solar Charge Current",
+			"Max PV Voltage (Voc)"
+		],
+		"pwm-controller": [
+			"Charge Current",
+			"System Voltage"
+		],
+		"dc-dc-charger": [
+			"Charge Current",
+			"Alternator Charge Current",
+			"Solar Charge Current",
+			"DC Input Voltage",
+			"DC Output Voltage",
+			"Galvanic Isolation"
+		],
+		"split-charge-relay": [
+			"Max Rating",
+			"System Voltage"
+		],
+		"split-charge-diode": [
+			"Max Rating"
+		],
+		"ac-dc-charger": [
+			"Charge Current",
+			"DC Output Voltage",
+			"AC Input Voltage"
+		],
+		"galvanic-isolator": [
+			"Max Rating"
+		],
+		"isolation-transformer": [
+			"Apparent Power",
+			"AC Input Voltage",
+			"AC Output Voltage"
+		],
+		"inverter": [
+			"Continuous Power",
+			"DC Input Voltage",
+			"AC Output Voltage",
+			"Surge Power"
+		],
+		"inverter-charger": [
+			"Continuous Power",
+			"DC Input Voltage",
+			"AC Output Voltage",
+			"Charge Current",
+			"AC Input Voltage",
+			"Surge Power"
+		],
+		"inverter-charger-mppt": [
+			"Continuous Power",
+			"DC Input Voltage",
+			"AC Output Voltage",
+			"Charge Current",
+			"Solar Charge Current",
+			"Max PV Voltage (Voc)",
+			"AC Input Voltage",
+			"Surge Power"
+		],
+		"integrated-power-system": [
+			"System Voltage",
+			"Capacity",
+			"Continuous Power",
+			"Max Continuous Discharge",
+			"Alternator Charge Current",
+			"Solar Charge Current",
+			"Max PV Voltage (Voc)",
+			"AC Output Voltage",
+			"Surge Power"
+		],
+		"isolation-switch": [
+			"Max Rating",
+			"Poles"
+		],
+		"battery-selector-switch": [
+			"Max Rating",
+			"Type",
+			"Max Voltage"
+		],
+		"ac-source-selector": [
+			"Max Rating",
+			"AC Input Voltage",
+			"Poles",
+			"Type"
+		],
+		"mega-fuse": [
+			"Rated Current"
+		],
+		"anl-fuse": [
+			"Rated Current"
+		],
+		"midi-mini-fuse": [
+			"Rated Current"
+		],
+		"inline-blade-fuse": [
+			"Rated Current"
+		],
+		"mrbf-fuse": [
+			"Rated Current"
+		],
+		"dc-breaker": [
+			"Rated Current",
+			"Poles"
+		],
+		"mcb": [
+			"Rated Current",
+			"Poles",
+			"Trip Curve"
+		],
+		"rcd-rcbo": [
+			"Rated Current",
+			"Poles",
+			"Residual Current",
+			"Trip Curve"
+		],
+		"spd": [
+			"Max Voltage"
+		],
+		"ats": [
+			"Contact Rating"
+		],
+		"dc-fuse-box": [
+			"Max Rating"
+		],
+		"consumer-unit": [
+			"Max Rating"
+		],
+		"busbar": [
+			"Max Rating"
+		],
+		"fused-busbar": [
+			"Max Rating"
+		],
+		"pv-combiner": [
+			"Max Rating",
+			"Max Voltage"
+		],
+		"wago": [
+			"Rated Current"
+		],
+		"tap-piggyback": [
+			"Rated Current"
+		],
+		"connector-strip": [
+			"Rated Current"
+		],
+		"chassis-ground": [],
+		"dc-lighting": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"lighting-controller": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"ventilation-fan": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"water-pump": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"dc-fridge": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"actuator": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"sensor": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"heating-system": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power",
+			"Starting Current"
+		],
+		"generic-controller": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"dc-electronics": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"dc-motor-load": [
+			"Rated Current",
+			"System Voltage",
+			"Rated Power"
+		],
+		"switch": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"dimmer": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"switch-panel": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"relay": [
+			"Contact Rating",
+			"Coil Voltage"
+		],
+		"dc-outlet": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"usb-outlet": [
+			"Rated Current",
+			"System Voltage"
+		],
+		"ac-socket": [
+			"Rated Current",
+			"AC Input Voltage"
+		],
+		"ac-fridge": [
+			"Rated Power",
+			"Rated Current",
+			"AC Input Voltage"
+		],
+		"ac-cooking": [
+			"Rated Power",
+			"Rated Current",
+			"AC Input Voltage"
+		],
+		"ac-electronics": [
+			"Rated Power",
+			"Rated Current",
+			"AC Input Voltage"
+		],
+		"battery-monitoring": [
+			"Shunt Rating",
+			"System Voltage",
+			"Main Battery Shunt"
+		],
+		"system-monitor": [],
+		"custom-dc": [],
+		"custom-ac": [],
+		"custom-component": [],
+		"shape": [],
+		"din-rail": []
+	},
+	"archetypePorts": {
+		"leisure-battery": [
+			{
+				"side": "left",
+				"type": "DC-"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"starter-battery": [
+			{
+				"side": "left",
+				"type": "DC-"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"power-station": [
+			{
+				"side": "bottom",
+				"type": "DC+"
+			},
+			{
+				"side": "bottom",
+				"type": "DC-"
+			}
+		],
+		"alternator": [
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC-"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"dc-generator": [
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC-"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"marine-engine": [
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC-"
+			},
+			{
+				"side": "bottom",
+				"type": "SIG"
+			},
+			{
+				"side": "top",
+				"type": "SIG"
+			}
+		],
+		"electric-propulsion": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"shore-power-inlet": [
+			{
+				"side": "right",
+				"type": "L"
+			},
+			{
+				"side": "right",
+				"type": "N"
+			},
+			{
+				"side": "right",
+				"type": "PE"
+			}
+		],
+		"ignition": [
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"rigid-solar-panel": [
+			{
+				"side": "right",
+				"type": "PV+"
+			},
+			{
+				"side": "right",
+				"type": "PV-"
+			}
+		],
+		"flexible-solar-panel": [
+			{
+				"side": "right",
+				"type": "PV+"
+			},
+			{
+				"side": "right",
+				"type": "PV-"
+			}
+		],
+		"mc4-connector": [
+			{
+				"side": "right",
+				"type": "PV+"
+			},
+			{
+				"side": "right",
+				"type": "PV-"
+			}
+		],
+		"pv-combiner": [
+			{
+				"side": "top",
+				"type": "PV+"
+			},
+			{
+				"side": "top",
+				"type": "PV-"
+			},
+			{
+				"side": "bottom",
+				"type": "PV+"
+			},
+			{
+				"side": "bottom",
+				"type": "PV-"
+			},
+			{
+				"side": "bottom",
+				"type": "PV+"
+			},
+			{
+				"side": "bottom",
+				"type": "PV-"
+			},
+			{
+				"side": "left",
+				"type": "GND"
+			}
+		],
+		"wind-turbine": [
+			{
+				"side": "bottom",
+				"type": "OPEN"
+			},
+			{
+				"side": "bottom",
+				"type": "OPEN"
+			},
+			{
+				"side": "bottom",
+				"type": "OPEN"
+			}
+		],
+		"wind-charge-controller": [
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "left",
+				"type": "PV+"
+			},
+			{
+				"side": "left",
+				"type": "PV-"
+			},
+			{
+				"side": "bottom",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "bottom",
+				"type": "DC-",
+				"role": "bat"
+			}
+		],
+		"hydro-generator": [
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "top",
+				"type": "OPEN"
+			}
+		],
+		"hydro-converter": [
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "top",
+				"type": "OPEN"
+			},
+			{
+				"side": "left",
+				"type": "PV+"
+			},
+			{
+				"side": "left",
+				"type": "PV-"
+			},
+			{
+				"side": "bottom",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "bottom",
+				"type": "DC-",
+				"role": "bat"
+			}
+		],
+		"mppt-controller": [
+			{
+				"side": "left",
+				"type": "PV+"
+			},
+			{
+				"side": "left",
+				"type": "PV-"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "right",
+				"type": "DC-",
+				"role": "bat"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"pwm-controller": [
+			{
+				"side": "left",
+				"type": "PV+"
+			},
+			{
+				"side": "left",
+				"type": "PV-"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "right",
+				"type": "DC-",
+				"role": "bat"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"dc-dc-charger": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC-",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"alternator-regulator": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			},
+			{
+				"side": "right",
+				"type": "SIG"
+			},
+			{
+				"side": "right",
+				"type": "SIG"
+			},
+			{
+				"side": "right",
+				"type": "SENSE"
+			},
+			{
+				"side": "right",
+				"type": "SENSE"
+			},
+			{
+				"side": "bottom",
+				"type": "SIG"
+			},
+			{
+				"side": "bottom",
+				"type": "SIG"
+			},
+			{
+				"side": "bottom",
+				"type": "SIG"
+			},
+			{
+				"side": "top",
+				"type": "VE.Can"
+			}
+		],
+		"ac-dc-charger": [
+			{
+				"side": "left",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "right",
+				"type": "DC-",
+				"role": "bat"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"split-charge-relay": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"split-charge-diode": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"galvanic-isolator": [
+			{
+				"side": "left",
+				"type": "PE"
+			},
+			{
+				"side": "right",
+				"type": "PE"
+			}
+		],
+		"isolation-transformer": [
+			{
+				"side": "left",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			}
+		],
+		"inverter": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"inverter-charger": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "bat"
+			},
+			{
+				"side": "top",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"inverter-charger-mppt": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "bat"
+			},
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "bat"
+			},
+			{
+				"side": "top",
+				"type": "PV+"
+			},
+			{
+				"side": "top",
+				"type": "PV-"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "GND"
+			}
+		],
+		"integrated-power-system": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "SIG"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC-",
+				"role": "out"
+			},
+			{
+				"side": "top",
+				"type": "PV+"
+			},
+			{
+				"side": "top",
+				"type": "PV-"
+			},
+			{
+				"side": "bottom",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "bottom",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "bottom",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "bottom",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "PE",
+				"role": "out"
+			}
+		],
+		"isolation-switch": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC-"
+			}
+		],
+		"mega-fuse": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"anl-fuse": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"midi-mini-fuse": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"inline-blade-fuse": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"mrbf-fuse": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"dc-breaker": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			}
+		],
+		"mcb": [
+			{
+				"side": "top",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "bottom",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "N",
+				"role": "out"
+			}
+		],
+		"rcd-rcbo": [
+			{
+				"side": "top",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "bottom",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "N",
+				"role": "out"
+			}
+		],
+		"spd": [
+			{
+				"side": "left",
+				"type": "L"
+			},
+			{
+				"side": "right",
+				"type": "PE"
+			}
+		],
+		"ats": [
+			{
+				"side": "left",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			}
+		],
+		"dc-fuse-box": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			}
+		],
+		"consumer-unit": [
+			{
+				"side": "left",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			}
+		],
+		"battery-selector-switch": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "position"
+			},
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "position"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "common"
+			}
+		],
+		"ac-source-selector": [
+			{
+				"side": "left",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "N",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "PE",
+				"role": "out"
+			}
+		],
+		"ac-dc-distribution-panel": [
+			{
+				"side": "left",
+				"type": "L",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "N",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "PE",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "in"
+			},
+			{
+				"side": "top",
+				"type": "L",
+				"role": "out"
+			},
+			{
+				"side": "top",
+				"type": "N",
+				"role": "bus"
+			},
+			{
+				"side": "top",
+				"type": "PE"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "bottom",
+				"type": "DC-",
+				"role": "bus"
+			}
+		],
+		"busbar": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "bus"
+			},
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "bus"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "bus"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "bus"
+			}
+		],
+		"fused-busbar": [
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "left",
+				"type": "DC+",
+				"role": "in"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			},
+			{
+				"side": "right",
+				"type": "DC+",
+				"role": "out"
+			}
+		],
+		"wago": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"tap-piggyback": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"connector-strip": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"chassis-ground": [
+			{
+				"side": "top",
+				"type": "GND"
+			}
+		],
+		"din-rail": [],
+		"comb-busbar": [],
+		"dc-lighting": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"lighting-controller": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"ventilation-fan": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"water-pump": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"dc-fridge": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"actuator": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"sensor": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"heating-system": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"generic-controller": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"dc-electronics": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"dc-motor-load": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"switch": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"dimmer": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			}
+		],
+		"switch-panel": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"relay": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			},
+			{
+				"side": "right",
+				"type": "DC+"
+			},
+			{
+				"side": "right",
+				"type": "DC-"
+			}
+		],
+		"dc-outlet": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"usb-outlet": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		],
+		"ac-socket": [
+			{
+				"side": "left",
+				"type": "L"
+			},
+			{
+				"side": "left",
+				"type": "N"
+			},
+			{
+				"side": "left",
+				"type": "PE"
+			}
+		],
+		"ac-fridge": [
+			{
+				"side": "left",
+				"type": "L"
+			},
+			{
+				"side": "left",
+				"type": "N"
+			},
+			{
+				"side": "left",
+				"type": "PE"
+			}
+		],
+		"ac-cooking": [
+			{
+				"side": "left",
+				"type": "L"
+			},
+			{
+				"side": "left",
+				"type": "N"
+			},
+			{
+				"side": "left",
+				"type": "PE"
+			}
+		],
+		"ac-electronics": [
+			{
+				"side": "left",
+				"type": "L"
+			},
+			{
+				"side": "left",
+				"type": "N"
+			},
+			{
+				"side": "left",
+				"type": "PE"
+			}
+		],
+		"battery-monitoring": [
+			{
+				"side": "left",
+				"type": "DC-",
+				"role": "bat"
+			},
+			{
+				"side": "right",
+				"type": "DC-",
+				"role": "load"
+			}
+		],
+		"system-monitor": [
+			{
+				"side": "left",
+				"type": "DC+"
+			},
+			{
+				"side": "left",
+				"type": "DC-"
+			}
+		]
+	},
+	"propertyGroups": [
+		{
+			"id": "dc-voltage",
+			"label": "DC Voltage"
+		},
+		{
+			"id": "ac-voltage",
+			"label": "AC Voltage"
+		},
+		{
+			"id": "current",
+			"label": "Current"
+		},
+		{
+			"id": "power",
+			"label": "Power"
+		},
+		{
+			"id": "battery",
+			"label": "Battery"
+		},
+		{
+			"id": "solar-pv",
+			"label": "Solar / PV"
+		},
+		{
+			"id": "ac-protection",
+			"label": "AC / Protection"
+		},
+		{
+			"id": "identification",
+			"label": "Identification"
+		},
+		{
+			"id": "monitoring-shunts",
+			"label": "Monitoring (Shunts)"
+		}
+	],
+	"properties": [
+		{
+			"id": "system-voltage",
+			"label": "System Voltage",
+			"category": "dc-voltage",
+			"unit": "V",
+			"hint": "Nominal DC bus voltage (12 / 24 / 48 V)"
+		},
+		{
+			"id": "dc-input-voltage",
+			"label": "DC Input Voltage",
+			"category": "dc-voltage",
+			"unit": "V",
+			"hint": "DC supply voltage feeding the device (e.g. DC-DC converter input from starter battery)"
+		},
+		{
+			"id": "dc-output-voltage",
+			"label": "DC Output Voltage",
+			"category": "dc-voltage",
+			"unit": "V",
+			"hint": "DC voltage delivered by the device (e.g. DC-DC converter output to leisure bank)"
+		},
+		{
+			"id": "signal-voltage",
+			"label": "Signal Voltage",
+			"category": "dc-voltage",
+			"unit": "V",
+			"hint": "Low-current control signal voltage (ignition / D+ wake line)"
+		},
+		{
+			"id": "coil-voltage",
+			"label": "Coil Voltage",
+			"category": "dc-voltage",
+			"unit": "V",
+			"hint": "Voltage required to energise a relay or contactor coil"
+		},
+		{
+			"id": "max-voltage",
+			"label": "Max Voltage",
+			"category": "dc-voltage",
+			"unit": "V",
+			"hint": "Datasheet voltage ceiling — breakers, isolators, SPDs must not exceed this"
+		},
+		{
+			"id": "ac-input-voltage",
+			"label": "AC Input Voltage",
+			"category": "ac-voltage",
+			"unit": "V",
+			"hint": "Mains / shore-power voltage accepted on the input (e.g. 230 V or 120 V)"
+		},
+		{
+			"id": "ac-output-voltage",
+			"label": "AC Output Voltage",
+			"category": "ac-voltage",
+			"unit": "V",
+			"hint": "AC voltage produced on the output (inverter / transformer secondary)"
+		},
+		{
+			"id": "rated-current",
+			"label": "Rated Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "Through-rating on fuses, breakers, switches, loads"
+		},
+		{
+			"id": "starting-current",
+			"label": "Starting Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "Peak current drawn during start-up (e.g. a diesel heater's glow-plug start). The device's own fuse must not trip on it, so its fuse and cable are sized for it"
+		},
+		{
+			"id": "max-rating",
+			"label": "Max Rating",
+			"category": "current",
+			"unit": "A",
+			"hint": "Ceiling current on pass-through devices (busbars, isolators, distributors)"
+		},
+		{
+			"id": "max-circuit-rating",
+			"label": "Max Circuit Rating",
+			"category": "current",
+			"unit": "A",
+			"hint": "Ceiling current on ONE way of a distribution box (a blade block is typically 30 A a circuit against 100 A on the bar)"
+		},
+		{
+			"id": "integrated-fuse-rating",
+			"label": "Integrated Fuse",
+			"category": "current",
+			"unit": "A",
+			"hint": "Amperage of a fuse built into the device (e.g. a battery's internal Class-T source fuse)"
+		},
+		{
+			"id": "transfer-switch-rating",
+			"label": "Transfer Switch Rating",
+			"category": "current",
+			"unit": "A",
+			"hint": "Most current the unit passes from its grid input to its load output (pass-through, bypass or transfer relay rating)"
+		},
+		{
+			"id": "charge-current",
+			"label": "Charge Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "DC output amps on chargers / MPPT / DC-DC / inverter-chargers"
+		},
+		{
+			"id": "max-charge-current",
+			"label": "Max Charge Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "Battery max sustained charge amps"
+		},
+		{
+			"id": "solar-charge-current",
+			"label": "Solar Charge Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "PWM / MPPT controller DC output amps"
+		},
+		{
+			"id": "ac-charger-charge-current",
+			"label": "AC Charger Charge Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "AC-mains charge rate on hybrid inverter-chargers"
+		},
+		{
+			"id": "alternator-charge-current",
+			"label": "Alternator Charge Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "Alternator / DC-DC charge rate on hybrid chargers with multiple charge sources"
+		},
+		{
+			"id": "max-continuous-discharge",
+			"label": "Max Continuous Discharge",
+			"category": "current",
+			"unit": "A",
+			"hint": "Battery max sustained discharge amps"
+		},
+		{
+			"id": "ac-output-current",
+			"label": "Continuous AC Current",
+			"category": "current",
+			"unit": "A",
+			"hint": "Max continuous AC output amps per conductor (per leg on a 120/240 V split-phase unit)"
+		},
+		{
+			"id": "shunt-rating",
+			"label": "Shunt Rating",
+			"category": "current",
+			"unit": "A",
+			"hint": "Battery monitor shunt full-scale current (e.g. 500 A, 1000 A)"
+		},
+		{
+			"id": "contact-rating",
+			"label": "Contact Rating",
+			"category": "current",
+			"unit": "A",
+			"hint": "Relay / ATS contact current"
+		},
+		{
+			"id": "residual-current",
+			"label": "Residual Current",
+			"category": "current",
+			"unit": "mA",
+			"hint": "RCD / RCBO trip threshold"
+		},
+		{
+			"id": "continuous-power",
+			"label": "Continuous Power",
+			"category": "power",
+			"unit": "W",
+			"hint": "Inverter / transformer continuous real power"
+		},
+		{
+			"id": "rated-power",
+			"label": "Rated Power",
+			"category": "power",
+			"unit": "W",
+			"hint": "Panels (STC peak Wp) and loads"
+		},
+		{
+			"id": "surge-power",
+			"label": "Surge Power",
+			"category": "power",
+			"unit": "W",
+			"hint": "Short-duration peak power inverter can supply for motor / compressor startup"
+		},
+		{
+			"id": "control-power",
+			"label": "Control Power",
+			"category": "power",
+			"unit": "W",
+			"hint": "Power drawn by the separate DC control supply of a mains-powered device (e.g. a gyro stabiliser's 24 V control feed)"
+		},
+		{
+			"id": "apparent-power",
+			"label": "Apparent Power",
+			"category": "power",
+			"unit": "VA",
+			"hint": "Total V×A draw including reactive component — used for transformers and generators"
+		},
+		{
+			"id": "capacity",
+			"label": "Capacity",
+			"category": "battery",
+			"unit": "Ah",
+			"hint": "Battery storage capacity in amp-hours"
+		},
+		{
+			"id": "chemistry",
+			"label": "Chemistry",
+			"category": "battery",
+			"hint": "LiFePO₄ / AGM / Gel / Lead-acid"
+		},
+		{
+			"id": "integrated-bms",
+			"label": "Integrated BMS",
+			"category": "battery",
+			"hint": "Battery has a built-in Battery Management System (typical for lithium drop-ins)",
+			"boolean": true
+		},
+		{
+			"id": "voc",
+			"label": "Open-circuit Voltage (Voc)",
+			"category": "solar-pv",
+			"unit": "V",
+			"hint": "Panel open-circuit voltage at STC — used to check series strings vs MPPT max input"
+		},
+		{
+			"id": "vmp",
+			"label": "Max Power Voltage (Vmp)",
+			"category": "solar-pv",
+			"unit": "V",
+			"hint": "Panel voltage at maximum power point (operating voltage under load)"
+		},
+		{
+			"id": "isc",
+			"label": "Short-circuit Current (Isc)",
+			"category": "solar-pv",
+			"unit": "A",
+			"hint": "Panel short-circuit current at STC — used to size MPPT input and string fuses"
+		},
+		{
+			"id": "imp",
+			"label": "Max Power Current (Imp)",
+			"category": "solar-pv",
+			"unit": "A",
+			"hint": "Panel current at maximum power point (operating current under load)"
+		},
+		{
+			"id": "max-pv-voc",
+			"label": "Max PV Voltage (Voc)",
+			"category": "solar-pv",
+			"unit": "V",
+			"hint": "MPPT max array Voc input"
+		},
+		{
+			"id": "max-pv-power",
+			"label": "Max PV Power",
+			"category": "solar-pv",
+			"unit": "W",
+			"hint": "Max array power the PV input accepts"
+		},
+		{
+			"id": "max-pv-isc",
+			"label": "Max PV Short-Circuit Current (Isc)",
+			"category": "solar-pv",
+			"unit": "A",
+			"hint": "MPPT max array Isc input"
+		},
+		{
+			"id": "poles",
+			"label": "Poles",
+			"category": "ac-protection",
+			"hint": "Single-pole / Double-pole"
+		},
+		{
+			"id": "trip-curve",
+			"label": "Trip Curve",
+			"category": "ac-protection",
+			"hint": "B / C / D"
+		},
+		{
+			"id": "galvanic-isolation",
+			"label": "Galvanic Isolation",
+			"category": "ac-protection",
+			"hint": "Input/output electrically isolated (no shared 0 V)",
+			"boolean": true
+		},
+		{
+			"id": "neutral-earth-bond",
+			"label": "Neutral-Earth Bond",
+			"category": "ac-protection",
+			"hint": "The inverter bonds its AC-output neutral to earth itself while inverting. No: the installation needs its own neutral-earth bond",
+			"boolean": true
+		},
+		{
+			"id": "type",
+			"label": "Type",
+			"category": "identification",
+			"hint": "Free-text classification (e.g. model variant or sub-type)"
+		},
+		{
+			"id": "fuel-type",
+			"label": "Fuel Type",
+			"category": "identification",
+			"hint": "Generator fuel (petrol / diesel / LPG)"
+		},
+		{
+			"id": "outputs",
+			"label": "Outputs",
+			"category": "identification",
+			"hint": "Number of separate outputs on a multi-output device"
+		},
+		{
+			"id": "main-shunt",
+			"label": "Main Battery Shunt",
+			"category": "monitoring-shunts",
+			"unit": "A",
+			"hint": "Primary battery monitor shunt rating"
+		},
+		{
+			"id": "charger-shunt",
+			"label": "Wall Charger Shunt",
+			"category": "monitoring-shunts",
+			"unit": "A",
+			"hint": "AC-charger leg shunt rating"
+		},
+		{
+			"id": "dcdc-shunt",
+			"label": "DC-DC Shunt",
+			"category": "monitoring-shunts",
+			"unit": "A",
+			"hint": "DC-DC charger leg shunt rating"
+		},
+		{
+			"id": "solar-shunt",
+			"label": "Solar Shunt",
+			"category": "monitoring-shunts",
+			"unit": "A",
+			"hint": "Solar / MPPT leg shunt rating"
+		}
+	],
+	"portTypes": {
+		"DC+": {
+			"domain": "DC",
+			"conductor": "DC+",
+			"roles": [
+				"in",
+				"out",
+				"load",
+				"bat",
+				"bus",
+				"common",
+				"position"
+			],
+			"label": "Positive",
+			"meaning": "The positive of a DC circuit.",
+			"numberedCaption": null
+		},
+		"DC-": {
+			"domain": "DC",
+			"conductor": "DC-",
+			"roles": [
+				"in",
+				"out",
+				"load",
+				"bat",
+				"bus",
+				"common",
+				"position"
+			],
+			"label": "Negative",
+			"meaning": "The negative of a DC circuit: its return.",
+			"numberedCaption": null
+		},
+		"PV+": {
+			"domain": "DC",
+			"conductor": "PV+",
+			"roles": [],
+			"label": "PV positive",
+			"meaning": "A solar array's positive, before the charge controller: a panel's lead, a controller's PV input, a breaker, fuse or combiner on the array. Sized from the panels' short-circuit current, and wired only to another PV terminal.",
+			"numberedCaption": [
+				"PV",
+				"+"
+			]
+		},
+		"PV-": {
+			"domain": "DC",
+			"conductor": "PV-",
+			"roles": [],
+			"label": "PV negative",
+			"meaning": "A solar array's negative, before the charge controller. Sized from the panels' short-circuit current, and wired only to another PV terminal.",
+			"numberedCaption": [
+				"PV",
+				"-"
+			]
+		},
+		"L": {
+			"domain": "AC",
+			"conductor": "L",
+			"roles": [
+				"in",
+				"out",
+				"common",
+				"position"
+			],
+			"label": "Line",
+			"meaning": "The line (live) of a single-phase AC circuit.",
+			"numberedCaption": null
+		},
+		"L1": {
+			"domain": "AC",
+			"conductor": "L1",
+			"roles": [
+				"in",
+				"out",
+				"common",
+				"position"
+			],
+			"label": "Line 1",
+			"meaning": "Phase 1 of a split- or three-phase supply.",
+			"numberedCaption": null
+		},
+		"L2": {
+			"domain": "AC",
+			"conductor": "L2",
+			"roles": [
+				"in",
+				"out",
+				"common",
+				"position"
+			],
+			"label": "Line 2",
+			"meaning": "Phase 2 of a split- or three-phase supply.",
+			"numberedCaption": null
+		},
+		"L3": {
+			"domain": "AC",
+			"conductor": "L3",
+			"roles": [
+				"in",
+				"out",
+				"common",
+				"position"
+			],
+			"label": "Line 3",
+			"meaning": "Phase 3 of a three-phase supply. Sized as a single-phase line.",
+			"numberedCaption": null
+		},
+		"N": {
+			"domain": "AC",
+			"conductor": "N",
+			"roles": [
+				"in",
+				"out",
+				"bus",
+				"common",
+				"position"
+			],
+			"label": "Neutral",
+			"meaning": "The AC neutral: the return of an AC circuit.",
+			"numberedCaption": null
+		},
+		"PE": {
+			"domain": "EARTH",
+			"conductor": "EARTH",
+			"roles": [
+				"in",
+				"out"
+			],
+			"label": "Protective earth",
+			"meaning": "A terminal of the AC protective-earth circuit. Never landed on a DC negative.",
+			"numberedCaption": null
+		},
+		"GND": {
+			"domain": "EARTH",
+			"conductor": "EARTH",
+			"roles": [],
+			"label": "Ground",
+			"meaning": "A case or bonding stud. Carries no current in service, and may be bonded to the DC negative.",
+			"numberedCaption": null
+		},
+		"SIG": {
+			"domain": "SIGNAL",
+			"conductor": "SIG",
+			"roles": [],
+			"label": "Signal",
+			"meaning": "A control or signal lead: a remote on/off, an ignition feed, an alternator's D+ (charge-light) lead, a relay coil. Never sized as a power cable.",
+			"numberedCaption": null
+		},
+		"SENSE": {
+			"domain": "SIGNAL",
+			"conductor": "SIG",
+			"roles": [],
+			"label": "Sense",
+			"meaning": "A voltage or temperature sense input. Its lead is a signal lead and carries no load current.",
+			"numberedCaption": null
+		},
+		"VE.Bus": {
+			"domain": "DATA",
+			"conductor": "VE.Bus",
+			"roles": [],
+			"label": "VE.Bus",
+			"meaning": "Victron's inverter/charger link.",
+			"numberedCaption": null
+		},
+		"VE.Can": {
+			"domain": "DATA",
+			"conductor": "VE.Can",
+			"roles": [],
+			"label": "VE.Can",
+			"meaning": "Victron's CAN network between a GX device, a BMS and chargers.",
+			"numberedCaption": null
+		},
+		"VE.Direct": {
+			"domain": "DATA",
+			"conductor": "VE.Direct",
+			"roles": [],
+			"label": "VE.Direct",
+			"meaning": "Victron's point-to-point data cable, from a device to a GX or a dongle.",
+			"numberedCaption": null
+		},
+		"NMEA2000": {
+			"domain": "DATA",
+			"conductor": "NMEA2000",
+			"roles": [],
+			"label": "NMEA 2000",
+			"meaning": "The marine instrument network: its backbone and drops.",
+			"numberedCaption": null
+		},
+		"ETHERNET": {
+			"domain": "DATA",
+			"conductor": "ETHERNET",
+			"roles": [],
+			"label": "Ethernet",
+			"meaning": "A wired network cable.",
+			"numberedCaption": null
+		},
+		"USB": {
+			"domain": "DATA",
+			"conductor": "USB",
+			"roles": [],
+			"label": "USB",
+			"meaning": "A USB cable.",
+			"numberedCaption": null
+		},
+		"HDMI": {
+			"domain": "DATA",
+			"conductor": "HDMI",
+			"roles": [],
+			"label": "HDMI",
+			"meaning": "An HDMI video cable to a display, such as a GX Touch.",
+			"numberedCaption": null
+		},
+		"OPEN": {
+			"roles": [],
+			"label": "Open",
+			"meaning": "No type of its own: the stud takes whatever is wired to it.",
+			"numberedCaption": null
+		}
+	},
+	"deviceDefaults": {
+		"mcb": {
+			"label": "",
+			"ratedCurrent": "16 A",
+			"tripCurve": "B",
+			"poles": "Single"
+		},
+		"rcbo": {
+			"label": "",
+			"ratedCurrent": "16 A",
+			"tripCurve": "B",
+			"residualCurrent": "30 mA",
+			"rcdType": "A"
+		},
+		"rcd": {
+			"label": "",
+			"ratedCurrent": "63 A",
+			"residualCurrent": "30 mA",
+			"poles": "Double",
+			"rcdType": "A"
+		},
+		"spd": {
+			"label": "",
+			"spdType": "Type 2"
+		},
+		"isolator": {
+			"label": "",
+			"ratedCurrent": "100 A",
+			"poles": "Double"
+		}
+	},
+	"portRoles": {
+		"in": {
+			"label": "Input",
+			"caption": "IN",
+			"meaning": "Power enters the device here: a charger's input, a distributor's feed, a selector's source."
+		},
+		"out": {
+			"label": "Output",
+			"caption": "OUT",
+			"meaning": "Power leaves the device here, toward the system: a DC-DC charger's output, a fuse box's way, an AC output."
+		},
+		"load": {
+			"label": "Load",
+			"caption": "LOAD",
+			"meaning": "A controller's or shunt's dedicated LOAD (system) side."
+		},
+		"bat": {
+			"label": "Battery",
+			"caption": "BAT",
+			"meaning": "Only ever wired to a battery: a charger's, controller's or shunt's battery side, an inverter/charger's DC terminals, a Lynx Power In's battery inputs."
+		},
+		"bus": {
+			"label": "Busbar",
+			"caption": "BUS",
+			"meaning": "A stud on a shared bar. Every BUS stud of one type on the device is the same connection."
+		},
+		"common": {
+			"label": "Common",
+			"caption": "COM",
+			"meaning": "A selector's common: the stud its positions switch onto."
+		},
+		"position": {
+			"label": "Position",
+			"caption": "POS",
+			"meaning": "One of a selector's switched positions: BAT 1, BAT 2, SHORE."
+		}
+	}
+}

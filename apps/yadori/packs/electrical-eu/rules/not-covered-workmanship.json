@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.not-covered-workmanship",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.32",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"what": "Crimps, torque, cable supports, chafe protection and strain relief",
+		"standard": "EN 1648-2, the part makers' manuals",
+		"domain": "dc-power",
+		"guideId": "qualified-check"
+	},
+	"wording": {
+		"title": "Crimps, torque, cable supports, chafe protection and strain relief",
+		"explanation": "Crimps, torque, cable supports, chafe protection and strain relief",
+		"notVerified": "Crimps, torque, cable supports, chafe protection and strain relief"
+	}
+}

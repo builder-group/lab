@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-pv-05",
+	"type": "pv-grounded",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, rev 04, p.69: \"Do not ground the positive or negative of the PV array.\"",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "A solar pole is on the chassis",
+		"explanation": "A pole of {device}'s solar side is connected to the chassis.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Take the solar pole off the chassis."
+	}
+}

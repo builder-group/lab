@@ -1,0 +1,26 @@
+{
+	"id": "electrical-eu.elec-bank-mismatch",
+	"type": "bank-voltage-mismatch",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Physics: circuit laws",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "physics"
+	},
+	"table": null,
+	"params": {
+		"guideId": "battery-banks",
+		"family": "source-conflict",
+		"rank": 1
+	},
+	"wording": {
+		"title": "Different voltages are joined",
+		"explanation": "{device} join {a} V to {b} V directly.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep each voltage on its own network, and join them only through a converter."
+	}
+}

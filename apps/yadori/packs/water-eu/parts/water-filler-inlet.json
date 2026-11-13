@@ -1,0 +1,100 @@
+{
+	"id": "water-eu/water-filler-inlet",
+	"name": "Water inlet",
+	"brand": null,
+	"model": null,
+	"category": "inlet",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/water-filler-inlet.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "fill",
+			"name": "Filler",
+			"kind": "water",
+			"x": 36,
+			"y": 53,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "inlet",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "To system",
+			"kind": "water",
+			"x": 118,
+			"y": 47,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "mains-inlet",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 80,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

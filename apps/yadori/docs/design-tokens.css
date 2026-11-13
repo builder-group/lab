@@ -1,0 +1,238 @@
+/*
+ * Yadori design tokens, the one source of every value. `src/styles.css` imports this file and maps the names to Tailwind
+ * utilities such as `bg-panel`, `text-ink-2` and `shadow-float`. Rules for using them are in design-language.md.
+ *
+ * Colours are grey materials and the system colours of macOS, in light and dark, with dark set on the root as `data-scheme`.
+ * `contrast.test.ts` holds both to the contrast limits.
+ */
+
+:root {
+	color-scheme: light;
+
+	/* Part drawings: one base tone and one shade per material, the same throughout */
+	--art-steel: #d6d6d2;
+	--art-steel-shade: #b4b4ae;
+	--art-brass: #d9b45b;
+	--art-brass-shade: #b8923e;
+	--art-plastic: #ecece8;
+	--art-plastic-shade: #cfcfca;
+	--art-black: #4a4a47;
+	--art-black-shade: #2f2f2d;
+	--art-plate: #f7f7f5;
+	--art-plate-shade: #e2e2de;
+	--art-accent: #e9be2a;
+	--art-accent-shade: #c79f16;
+
+	/* Connection kinds. A pack gives a hue or `neutral`, and these fix the rest, so any pack looks like one family. */
+	--kind-line-l: 0.56;
+	--kind-line-c: 0.15;
+	--kind-tint-l: 0.955;
+	--kind-tint-c: 0.025;
+	--kind-neutral-dark: #292929;
+	--kind-neutral-mid: #747474;
+
+	/* Severity means the same throughout. Not verified has no colour of its own: it is a dashed ink ring. */
+	--color-error: #d70015;
+	--color-on-error: #ffffff;
+	--color-warning: #b25000;
+	--color-ok: #248a3d;
+	--color-guide: #c2188b;
+
+	/* Elevation */
+	--shadow-control: 0 0 0 0.5px rgb(0 0 0 / 14%), 0 1px 1.5px rgb(0 0 0 / 8%);
+	--shadow-segment: 0 0 0 0.5px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 12%);
+	--shadow-float: 0 0 0 0.5px rgb(0 0 0 / 12%), 0 2px 8px rgb(0 0 0 / 10%);
+	--shadow-popover: 0 0 0 0.5px rgb(0 0 0 / 14%), 0 12px 28px rgb(0 0 0 / 18%);
+	--shadow-lifted: 0 0 0 0.5px rgb(0 0 0 / 16%), 0 8px 18px rgb(0 0 0 / 22%);
+
+	/* Type: the system font, so it reads as a Mac app */
+	--font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+	--text-micro: 10px;
+	--text-micro--line-height: 12px;
+	--text-label: 11px;
+	--text-label--line-height: 14px;
+	--text-ui: 12px;
+	--text-ui--line-height: 16px;
+	--text-body: 13px;
+	--text-body--line-height: 18px;
+	--text-read: 14px;
+	--text-read--line-height: 22px;
+	--text-title: 16px;
+	--text-title--line-height: 20px;
+	--text-head: 24px;
+	--text-head--line-height: 30px;
+	--text-value: 32px;
+	--text-value--line-height: 36px;
+	--text-display: 44px;
+	--text-display--line-height: 46px;
+	--tracking-title: -0.01em;
+	--tracking-head: -0.015em;
+	--tracking-value: -0.02em;
+	--tracking-display: -0.025em;
+
+	/* Spacing */
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-7: 32px;
+
+	/* Radius */
+	--radius-xs: 3px;
+	--radius-sm: 5px;
+	--radius-md: 7px;
+	--radius-lg: 11px;
+
+	/* Sizes */
+	--size-title-bar: 38px;
+	--size-rail: 44px;
+	--size-left-panel: 224px;
+	--size-right-panel: 296px;
+	--size-checks-panel: 296px;
+	--size-guide-panel: 456px;
+	--size-peek-panel: 440px;
+	--size-table-row: 34px;
+	--size-ruler: 18px;
+	--size-control: 26px;
+	--size-row: 26px;
+	--size-tool: 32px;
+	--size-roll: 34px;
+	--size-port: 8px;
+	--size-port-lit: 9px;
+	--size-unknown-box: 120px;
+
+	/* Motion */
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-settle: cubic-bezier(0.3, 1.5, 0.5, 1);
+	--ease-standard: cubic-bezier(0.3, 0, 0.2, 1);
+	--ease-roll: linear;
+	--duration-instant: 70ms;
+	--duration-dim: 90ms;
+	--duration-fast: 120ms;
+	--duration-base: 180ms;
+	--duration-settle: 220ms;
+	--duration-slow: 280ms;
+	--duration-pan: 320ms;
+	--duration-land: 420ms;
+	--duration-spring-tab: 450ms;
+
+	/* Surfaces, text and controls */
+	--color-canvas: #ffffff;
+	--color-bench: #f3f3f2;
+	--color-sidebar: rgb(232 232 231 / 80%);
+	--color-window: #dfdfde;
+	--color-panel: #f7f7f6;
+	--color-control: #ffffff;
+	--color-track: rgb(0 0 0 / 6%);
+	--color-hover: rgb(0 0 0 / 5%);
+	--color-press: rgb(0 0 0 / 9%);
+
+	--color-line: rgb(0 0 0 / 10%);
+	--color-line-strong: rgb(0 0 0 / 20%);
+	--color-grid-dot: rgb(0 0 0 / 15%);
+
+	--color-ink: #1d1d1f;
+	--color-ink-2: #4f4f53;
+	--color-ink-3: #656569;
+	--color-on-ink: #ffffff;
+	--color-on-ink-2: #c7c7cc;
+
+	--color-accent: #ffcc00;
+	--color-accent-strong: #8a6600;
+	--color-accent-tint: #fff6d1;
+	--color-on-accent: #1d1d1f;
+
+	--color-selection: #ffcc00;
+	--color-selection-casing: #1d1d1f;
+	--color-selection-halo: rgb(255 204 0 / 42%);
+
+	--color-not-verified: #4f4f53;
+
+	--color-frame-fill: rgb(120 100 50 / 6%);
+	--color-frame-line: rgb(100 84 40 / 26%);
+	--color-frame-tag: #f1ecdc;
+	--art-unknown-fill: #fafaf8;
+	--art-plain-fill: #f4f4f2;
+	--art-plain-line: rgb(0 0 0 / 18%);
+}
+
+/* MARK: - In dark */
+
+:root[data-scheme='dark'] {
+	color-scheme: dark;
+
+	--kind-line-l: 0.68;
+	--kind-line-c: 0.15;
+	--kind-tint-l: 0.32;
+	--kind-tint-c: 0.05;
+	--kind-neutral-dark: #c6c6ca;
+	--kind-neutral-mid: #8e8e93;
+
+	--color-error: #ff5a50;
+	--color-on-error: #1d1d1f;
+	--color-warning: #ff9f0a;
+	--color-ok: #32d74b;
+	--color-guide: #ff7ac6;
+
+	--shadow-control: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 1px 1.5px rgb(0 0 0 / 40%);
+	--shadow-segment: 0 0 0 0.5px rgb(255 255 255 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
+	--shadow-float: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 8px rgb(0 0 0 / 40%);
+	--shadow-popover: 0 0 0 0.5px rgb(255 255 255 / 14%), 0 12px 28px rgb(0 0 0 / 50%);
+	--shadow-lifted: 0 0 0 0.5px rgb(255 255 255 / 16%), 0 8px 18px rgb(0 0 0 / 55%);
+
+	/* Surfaces, text and controls */
+	--color-canvas: #1c1c1e;
+	--color-bench: #2a2a2c;
+	--color-sidebar: rgb(46 46 48 / 78%);
+	--color-window: #161617;
+	--color-panel: #242426;
+	--color-control: #333335;
+	--color-track: rgb(255 255 255 / 8%);
+	--color-hover: rgb(255 255 255 / 7%);
+	--color-press: rgb(255 255 255 / 12%);
+
+	--color-line: rgb(255 255 255 / 10%);
+	--color-line-strong: rgb(255 255 255 / 22%);
+	--color-grid-dot: rgb(255 255 255 / 13%);
+
+	--color-ink: #f5f5f7;
+	--color-ink-2: #c4c4c9;
+	--color-ink-3: #a8a8ad;
+	--color-on-ink: #1d1d1f;
+	--color-on-ink-2: #4a4a4e;
+
+	--color-accent: #ffd60a;
+	--color-accent-strong: #ffd60a;
+	--color-accent-tint: rgb(255 255 255 / 9%);
+	--color-on-accent: #1d1d1f;
+
+	--color-selection: #ffd60a;
+	--color-selection-casing: #0a0a0b;
+	--color-selection-halo: rgb(255 214 10 / 28%);
+
+	--color-not-verified: #c4c4c9;
+
+	--color-frame-fill: rgb(255 240 200 / 5%);
+	--color-frame-line: rgb(255 240 200 / 20%);
+	--color-frame-tag: #47443a;
+	--art-unknown-fill: #363639;
+	--art-plain-fill: #2c2c2e;
+	--art-plain-line: rgb(255 255 255 / 20%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--ease-settle: linear;
+		--duration-instant: 0ms;
+		--duration-dim: 0ms;
+		--duration-fast: 0ms;
+		--duration-base: 0ms;
+		--duration-settle: 0ms;
+		--duration-slow: 0ms;
+		--duration-pan: 0ms;
+		--duration-land: 0ms;
+	}
+}

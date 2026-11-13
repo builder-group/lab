@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-fuse-04-neg",
+	"type": "unfused-branch",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.33 and p.37",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-placement",
+		"test": "negative-only"
+	},
+	"wording": {
+		"title": "A device's fuse is in its negative",
+		"explanation": "{device} has its fuse in the negative, and nothing that small on its positive against a fault to the chassis.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a fuse in the device's positive, close to where it's fed."
+	}
+}

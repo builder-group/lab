@@ -1,0 +1,404 @@
+{
+	"id": "electrical-eu/victron-smartsolar-75-15",
+	"name": "Victron SmartSolar MPPT 75/15",
+	"brand": "Victron Energy",
+	"model": "SmartSolar MPPT 75/15, SCC075015060R",
+	"category": "MPPT",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-75-10,-75-15,-100-15,-100-20_48V-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/solar-charge-controllers/smartsolar-mppt-75-10-75-15-100-15-100-20"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 112.9,
+			"unit": "mm",
+			"source": "V-M75-DD"
+		},
+		"height": {
+			"value": 99.7,
+			"unit": "mm",
+			"source": "V-M75-DD"
+		},
+		"depth": {
+			"value": 42.5,
+			"unit": "mm",
+			"source": "V-M75-DD"
+		}
+	},
+	"art": "art/smartsolar-75-15.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/smartsolar%20MPPT%2075%2015.png",
+	"ports": [
+		{
+			"id": "pv-pos",
+			"name": "PV+",
+			"kind": "dc-power",
+			"x": 63.03583333333333,
+			"y": 89.1318,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, row of 6 right of centre",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		},
+		{
+			"id": "pv-neg",
+			"name": "PV-",
+			"kind": "dc-power",
+			"x": 49.86416666666666,
+			"y": 89.1318,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, row of 6 right of centre",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		},
+		{
+			"id": "bat-pos",
+			"name": "BAT+",
+			"kind": "dc-power",
+			"x": 23.520833333333332,
+			"y": 89.1318,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, row of 6 right of centre",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		},
+		{
+			"id": "bat-neg",
+			"name": "BAT-",
+			"kind": "dc-power",
+			"x": 36.692499999999995,
+			"y": 89.1318,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, row of 6 right of centre",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		},
+		{
+			"id": "load-pos",
+			"name": "LOAD+",
+			"kind": "dc-power",
+			"x": 89.37916666666668,
+			"y": 89.1318,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, row of 6 right of centre",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "load",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		},
+		{
+			"id": "load-neg",
+			"name": "LOAD-",
+			"kind": "dc-power",
+			"x": 76.2075,
+			"y": 89.1318,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, row of 6 right of centre",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "load",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		},
+		{
+			"id": "vedirect",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 9.032,
+			"y": 91.724,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, left end",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-M75-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "mppt",
+			"facts": {
+				"specs": {
+					"value": "12/24 V auto. Charge 15 A. PV max 75 V Voc, 15 A Isc, 220 W at 12 V. Load output 15 A. Peak efficiency 98 %. Self-use 10 mA at 12 V with load off. IP43 electronics, IP22 connections. -30 to +60 C",
+					"unit": null,
+					"source": "V-M75-DS"
+				},
+				"minimumCable": {
+					"value": "Terminals 6 mm2",
+					"unit": null,
+					"source": "V-M75-DS"
+				},
+				"protection": {
+					"value": "Battery fuse 20-25 A",
+					"unit": null,
+					"source": "V-M75-M"
+				},
+				"mounting": {
+					"value": "Wall. 4 x 4 mm holes, 98.8 x 84.1 mm",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"weight": {
+					"value": "0.5 kg, datasheet column merged",
+					"unit": null,
+					"source": "V-M75-DS"
+				},
+				"wireless": {
+					"value": "built in",
+					"unit": null,
+					"source": "V-M75-DS"
+				},
+				"chargeCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-M75-DS"
+				},
+				"maxPvVoltage": {
+					"value": 75,
+					"unit": "V",
+					"source": "V-M75-DS"
+				},
+				"outputCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-M75-DS"
+				},
+				"maxPvCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-M75-DS"
+				},
+				"fuseMin": {
+					"value": 20,
+					"unit": "A",
+					"source": "V-M75-M"
+				},
+				"fuseMax": {
+					"value": 25,
+					"unit": "A",
+					"source": "V-M75-M"
+				},
+				"terminalMaxArea": {
+					"value": 6,
+					"unit": "mm2",
+					"source": "V-M75-DS"
+				},
+				"powerByVoltage": {
+					"value": "220 W at 12 V",
+					"unit": null,
+					"source": "V-M75-DS"
+				},
+				"maxPvPowerByVoltage": {
+					"value": [
+						{
+							"voltage": 12,
+							"power": 220
+						},
+						{
+							"voltage": 24,
+							"power": 440
+						}
+					],
+					"unit": null,
+					"source": "V-M75-pw"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 68.78,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 68.78,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-M75-DD": {
+			"title": "Dimension drawing MPPT 75/10 and 75/15, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/BlueSolar-&-SmartSolar-MPPT-75-10-&-75-15.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-M75-DS": {
+			"title": "SmartSolar MPPT 75/10, 75/15, 100/15, 100/20-48V datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-75-10,-75-15,-100-15,-100-20_48V-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-M75-M": {
+			"title": "SmartSolar MPPT 75/10 to 100/20 manual, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_75-10_up_to_100-20/29694-MPPT_solar_charger_manual-pdf.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-M75-pw": {
+			"title": "SmartSolar MPPT 75/15 datasheet: nominal PV power 220 W at 12 V and 440 W at 24 V",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-75-10,-75-15,-100-15,-100-20_48V-EN.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

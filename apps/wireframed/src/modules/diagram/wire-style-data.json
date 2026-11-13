@@ -1,0 +1,82 @@
+{
+	"kinds": [
+		"SIG",
+		"EARTH",
+		"L1",
+		"L2",
+		"L3",
+		"L",
+		"N",
+		"DC+",
+		"DC-",
+		"PV+",
+		"PV-",
+		"VE.Bus",
+		"VE.Can",
+		"VE.Direct",
+		"NMEA2000",
+		"ETHERNET",
+		"USB",
+		"HDMI",
+		"OPEN"
+	],
+	"portKind": {
+		"PV+": "PV+",
+		"PV-": "PV-",
+		"DC+": "DC+",
+		"DC-": "DC-",
+		"L": "L",
+		"L1": "L1",
+		"L2": "L2",
+		"L3": "L3",
+		"N": "N",
+		"PE": "EARTH",
+		"GND": "EARTH",
+		"CHASSIS": null,
+		"SIG": "SIG",
+		"SENSE": "SIG",
+		"D+": null,
+		"GEN": null,
+		"OPEN": null,
+		"VE.Bus": "VE.Bus",
+		"VE.Can": "VE.Can",
+		"VE.Direct": "VE.Direct",
+		"NMEA2000": "NMEA2000",
+		"ETHERNET": "ETHERNET",
+		"USB": "USB",
+		"HDMI": "HDMI"
+	},
+	"rank": [
+		"SIG",
+		"EARTH",
+		"L1",
+		"L2",
+		"L3",
+		"L",
+		"N",
+		"DC+",
+		"DC-",
+		"PV+",
+		"PV-",
+		"VE.Bus",
+		"VE.Can",
+		"VE.Direct",
+		"NMEA2000",
+		"ETHERNET",
+		"USB",
+		"HDMI"
+	],
+	"twoTone": {
+		"iec": {
+			"EARTH": {
+				"body": "hsl(52 95% 52%)",
+				"edge": "hsl(48 47% 59%)"
+			}
+		}
+	},
+	"chassisIds": [
+		"chassis-ground-point",
+		"mains-earth-point",
+		"marinco-dynaplate"
+	]
+}

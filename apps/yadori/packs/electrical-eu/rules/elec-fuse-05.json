@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-fuse-05",
+	"type": "shared-inverter-fuse",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.37",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-placement"
+	},
+	"wording": {
+		"title": "Inverters share one fuse",
+		"explanation": "{device} protects {count} inverters, and each should have its own.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Give each inverter a fuse of its own."
+	}
+}

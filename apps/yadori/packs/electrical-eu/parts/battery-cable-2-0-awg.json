@@ -1,0 +1,77 @@
+{
+	"id": "electrical-eu/battery-cable-2-0-awg",
+	"name": "Battery cable 2/0 AWG",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "cable",
+		"rollLengths": [
+			5,
+			10
+		],
+		"facts": {
+			"gauge": {
+				"value": "2/0 AWG",
+				"unit": null,
+				"source": "owner"
+			},
+			"crossSection": {
+				"value": 67.43,
+				"unit": "mm2",
+				"source": "awg"
+			},
+			"cableType": null,
+			"maxTemperature": null,
+			"outerDiameter": null,
+			"carries": {
+				"value": [
+					"dc-power",
+					"chassis-earth"
+				],
+				"unit": null,
+				"source": "owner"
+			},
+			"note": {
+				"value": "Owner runs these in red and black pairs",
+				"unit": null,
+				"source": "owner"
+			},
+			"rollLengthsBasis": {
+				"value": "Assumed for a van build. No seller's length was confirmed.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"awg": {
+			"title": "American wire gauge to metric, the standard nominal copper area conversion. Not read from a document here, so confirm before relying on it.",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "Assumed for a van build. No seller's length was confirmed.",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

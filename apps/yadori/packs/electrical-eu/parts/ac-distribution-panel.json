@@ -1,0 +1,451 @@
+{
+	"id": "electrical-eu/ac-distribution-panel",
+	"name": "230V AC distribution panel",
+	"brand": null,
+	"model": null,
+	"category": "distribution",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/ac-distribution-panel.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-l",
+			"name": "AC in L",
+			"kind": "ac-power",
+			"x": 99,
+			"y": 262,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "in-n",
+			"name": "AC in N",
+			"kind": "ac-power",
+			"x": 105,
+			"y": 262,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-1-l",
+			"name": "Circuit 1 L",
+			"kind": "ac-power",
+			"x": 37,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-1-n",
+			"name": "Circuit 1 N",
+			"kind": "ac-power",
+			"x": 43,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-2-l",
+			"name": "Circuit 2 L",
+			"kind": "ac-power",
+			"x": 62,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-2-n",
+			"name": "Circuit 2 N",
+			"kind": "ac-power",
+			"x": 68,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-3-l",
+			"name": "Circuit 3 L",
+			"kind": "ac-power",
+			"x": 87,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-3-n",
+			"name": "Circuit 3 N",
+			"kind": "ac-power",
+			"x": 93,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-4-l",
+			"name": "Circuit 4 L",
+			"kind": "ac-power",
+			"x": 112,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-4-n",
+			"name": "Circuit 4 N",
+			"kind": "ac-power",
+			"x": 118,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-5-l",
+			"name": "Circuit 5 L",
+			"kind": "ac-power",
+			"x": 137,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-5-n",
+			"name": "Circuit 5 N",
+			"kind": "ac-power",
+			"x": 143,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "rcd",
+			"facts": {
+				"hasContentsUnstated": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 64,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

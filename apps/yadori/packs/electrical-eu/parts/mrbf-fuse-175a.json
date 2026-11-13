@@ -1,0 +1,136 @@
+{
+	"id": "electrical-eu/mrbf-fuse-175a",
+	"name": "MRBF fuse 175 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 23,
+			"unit": "mm",
+			"source": "MRBF-size"
+		},
+		"height": {
+			"value": 27.8,
+			"unit": "mm",
+			"source": "MRBF-size"
+		},
+		"depth": {
+			"value": 16.8,
+			"unit": "mm",
+			"source": "MRBF-depth"
+		}
+	},
+	"art": "art/mrbf-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 11.5,
+			"y": 7.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "MRBF-size"
+				},
+				"positionBasis": {
+					"value": "One tin ring above the fuse and one below it, on one stud hole. Marked apart so both can be reached.",
+					"unit": null,
+					"source": "MRBF-size"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 11.5,
+			"y": 20.3,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "MRBF-size"
+				},
+				"positionBasis": {
+					"value": "One tin ring above the fuse and one below it, on one stud hole. Marked apart so both can be reached.",
+					"unit": null,
+					"source": "MRBF-size"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 175,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "mrbf",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MRBF fuse",
+						"option": "175 A",
+						"order": 175
+					},
+					"unit": null,
+					"source": "generic"
+				},
+				"maxVoltage": {
+					"value": 58,
+					"unit": "V",
+					"source": "family-voltage"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"family-voltage": {
+			"title": "Every MRBF listing read names 58 V DC, from Blue Sea and from Cooper Bussmann, through a search tool: \"Up to 58V DC\"",
+			"link": "https://www.currentconnected.com/product/cooper-bussmann-mrbf-terminal-fuse-30a-250a",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "derived"
+		},
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"MRBF-size": {
+			"title": "MRBF dimensions, Cooper Bussmann catalogue pp. 78-79, third-party copy hosted by a distributor: 27.8 by 23.0 reference. The fuse format is ISO 8820-6, so another maker's is the same shape, and Blue Sea's own page refuses automated reads.",
+			"link": "https://cdn.shopify.com/s/files/1/0004/9682/8482/files/3fed15fe-fd4c-4e5e-b84d-77e97ccba30e.pdf?v=1736415885",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"MRBF-depth": {
+			"title": "Battery fuse, marine rated 58 V, Eaton Bussmann, distributor data sheet 3000, Prolec: side view 16.8 high, stud hole 8.2",
+			"link": "https://www.swe-check.com.au/catalog/3000.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read"
+		}
+	}
+}

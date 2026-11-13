@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 220">
+	<defs>
+		<linearGradient id="shower-rail-set-g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55554F"/><stop offset="0.1" stop-color="#6A6A66"/><stop offset="0.26" stop-color="#84847F"/><stop offset="0.34" stop-color="#84847F"/><stop offset="0.42" stop-color="#84847F"/><stop offset="0.56" stop-color="#6A6A66"/><stop offset="0.82" stop-color="#55554F"/><stop offset="1" stop-color="#4A4A47"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="19.4" y="6" width="6" height="214" fill="url(#shower-rail-set-g1)"/>
+		<circle cx="15.4" cy="12" r="8" fill="#4A4A47"/>
+		<circle cx="15.4" cy="12" r="6.6" fill="#6A6A66"/>
+		<rect x="17.4" y="8" width="14" height="8" rx="2" fill="#4A4A47"/>
+	</g>
+	<g id="hose">
+		<path d="M52.8 92C52.8 130 28.4 150 28.4 180V220" fill="none" stroke="#4A4A47" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+		<path d="M52.8 92C52.8 130 28.4 150 28.4 180V220" fill="none" stroke="#84847F" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+	</g>
+	<g id="slider">
+		<rect x="15.4" y="150" width="24" height="12" rx="3" fill="#4A4A47"/>
+		<rect x="16.4" y="151" width="22" height="8" rx="2.4" fill="#6A6A66"/>
+	</g>
+	<g id="head">
+		<path d="M48 72L56 72L57.6 96H48Z" fill="#6A6A66"/>
+		<circle cx="52.8" cy="46" r="25" fill="#4A4A47"/>
+		<circle cx="52.8" cy="46" r="22.6" fill="#6A6A66"/>
+		<circle cx="52.8" cy="46" r="16" fill="#50504D"/>
+	</g>
+	<g id="detail">
+		<circle cx="57.8" cy="46" r="0.55" fill="#8C8C87"/>
+		<circle cx="56.34" cy="49.54" r="0.55" fill="#8C8C87"/>
+		<circle cx="52.8" cy="51" r="0.55" fill="#8C8C87"/>
+		<circle cx="49.26" cy="49.54" r="0.55" fill="#8C8C87"/>
+		<circle cx="47.8" cy="46" r="0.55" fill="#8C8C87"/>
+		<circle cx="49.26" cy="42.46" r="0.55" fill="#8C8C87"/>
+		<circle cx="52.8" cy="41" r="0.55" fill="#8C8C87"/>
+		<circle cx="56.34" cy="42.46" r="0.55" fill="#8C8C87"/>
+		<circle cx="61.8" cy="46" r="0.55" fill="#8C8C87"/>
+		<circle cx="60.91" cy="49.9" r="0.55" fill="#8C8C87"/>
+		<circle cx="58.41" cy="53.04" r="0.55" fill="#8C8C87"/>
+		<circle cx="54.8" cy="54.77" r="0.55" fill="#8C8C87"/>
+		<circle cx="50.8" cy="54.77" r="0.55" fill="#8C8C87"/>
+		<circle cx="47.19" cy="53.04" r="0.55" fill="#8C8C87"/>
+		<circle cx="44.69" cy="49.9" r="0.55" fill="#8C8C87"/>
+		<circle cx="43.8" cy="46" r="0.55" fill="#8C8C87"/>
+		<circle cx="44.69" cy="42.1" r="0.55" fill="#8C8C87"/>
+		<circle cx="47.19" cy="38.96" r="0.55" fill="#8C8C87"/>
+		<circle cx="50.8" cy="37.23" r="0.55" fill="#8C8C87"/>
+		<circle cx="54.8" cy="37.23" r="0.55" fill="#8C8C87"/>
+		<circle cx="58.41" cy="38.96" r="0.55" fill="#8C8C87"/>
+		<circle cx="60.91" cy="42.1" r="0.55" fill="#8C8C87"/>
+		<circle cx="65.8" cy="46" r="0.55" fill="#8C8C87"/>
+		<circle cx="65.02" cy="50.45" r="0.55" fill="#8C8C87"/>
+		<circle cx="62.76" cy="54.36" r="0.55" fill="#8C8C87"/>
+		<circle cx="59.3" cy="57.26" r="0.55" fill="#8C8C87"/>
+		<circle cx="55.06" cy="58.8" r="0.55" fill="#8C8C87"/>
+		<circle cx="50.54" cy="58.8" r="0.55" fill="#8C8C87"/>
+		<circle cx="46.3" cy="57.26" r="0.55" fill="#8C8C87"/>
+		<circle cx="42.84" cy="54.36" r="0.55" fill="#8C8C87"/>
+		<circle cx="40.58" cy="50.45" r="0.55" fill="#8C8C87"/>
+		<circle cx="39.8" cy="46" r="0.55" fill="#8C8C87"/>
+		<circle cx="40.58" cy="41.55" r="0.55" fill="#8C8C87"/>
+		<circle cx="42.84" cy="37.64" r="0.55" fill="#8C8C87"/>
+		<circle cx="46.3" cy="34.74" r="0.55" fill="#8C8C87"/>
+		<circle cx="50.54" cy="33.2" r="0.55" fill="#8C8C87"/>
+		<circle cx="55.06" cy="33.2" r="0.55" fill="#8C8C87"/>
+		<circle cx="59.3" cy="34.74" r="0.55" fill="#8C8C87"/>
+		<circle cx="62.76" cy="37.64" r="0.55" fill="#8C8C87"/>
+		<circle cx="65.02" cy="41.55" r="0.55" fill="#8C8C87"/>
+		<circle cx="52.8" cy="46" r="1.1" fill="#8C8C87"/>
+		<rect x="50.4" y="78" width="3" height="14" rx="1.5" fill="#84847F"/>
+		<path d="M32.8 40A21 21 0 0 1 46.8 26" fill="none" stroke="#84847F" stroke-width="1" stroke-linecap="round"/>
+	</g>
+</svg>

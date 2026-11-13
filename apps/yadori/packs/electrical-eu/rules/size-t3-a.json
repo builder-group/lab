@@ -1,0 +1,27 @@
+{
+	"id": "electrical-eu.size-t3-a",
+	"type": "fuse-coordination",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.1, and Wiring Unlimited p.34",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "rating",
+		"guideId": "fuse-coordination",
+		"family": "fuse-protects-cable",
+		"rank": 3
+	},
+	"wording": {
+		"title": "The fuse is larger than the cable's capacity",
+		"explanation": "This cable carries {capacity} A and its fuse is {rating} A, so the cable can overheat before the fuse opens.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable or a smaller fuse. A smaller fuse has to stay above what the device draws."
+	}
+}

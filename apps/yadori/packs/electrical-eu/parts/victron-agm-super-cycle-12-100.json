@@ -1,0 +1,174 @@
+{
+	"id": "electrical-eu/victron-agm-super-cycle-12-100",
+	"name": "Victron AGM Super Cycle 12V/100Ah",
+	"brand": "Victron Energy",
+	"model": "AGM Super Cycle 12V/100Ah, BAT412110081",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-AGM-Super-Cycle-battery-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/batteries/gel-and-agm-batteries"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 260,
+			"unit": "mm",
+			"source": "V-AGMS-DD"
+		},
+		"height": {
+			"value": 215,
+			"unit": "mm",
+			"source": "V-AGMS-DD"
+		},
+		"depth": {
+			"value": 168,
+			"unit": "mm",
+			"source": "V-AGMS-DD"
+		}
+	},
+	"art": "art/agm-super-cycle-100.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/173_123_20170712114211.png",
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 25.25,
+			"y": 2,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-AGMS-DD"
+				},
+				"positionBasis": {
+					"value": "top face, front edge, 209.5 mm between terminals, centred on the 260 mm length",
+					"unit": null,
+					"source": "V-AGMS-DD"
+				},
+				"connection": {
+					"value": "M6 insert",
+					"unit": null,
+					"source": "V-AGMS-DD"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 234.75,
+			"y": 2,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-AGMS-DD"
+				},
+				"positionBasis": {
+					"value": "top face, front edge, 209.5 mm between terminals; polarity side not stated",
+					"unit": null,
+					"source": "V-AGMS-DD"
+				},
+				"connection": {
+					"value": "M6 insert",
+					"unit": null,
+					"source": "V-AGMS-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"specs": {
+					"value": "12 V. 82 Ah C5, 90 Ah C10, 100 Ah C20, all to 10.8 V. CCA 500 A at 0 F. Reserve capacity 170 at 80 F",
+					"unit": null,
+					"source": "V-AGMS-DS"
+				},
+				"weight": {
+					"value": "26 kg",
+					"unit": null,
+					"source": "V-AGMS-DS"
+				},
+				"note": {
+					"value": "The image is the page's lead image and may not show this model",
+					"unit": null,
+					"source": "V-AGMS-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-AGMS-DS"
+				},
+				"capacity": {
+					"value": 100,
+					"unit": "Ah",
+					"source": "V-AGMS-DS"
+				},
+				"chemistry": {
+					"value": "agm",
+					"unit": null,
+					"source": "V-AGMS-DS"
+				},
+				"chargeVoltage": {
+					"value": 14.9,
+					"unit": "V",
+					"source": "V-AGMS-v"
+				},
+				"lowVoltage": {
+					"value": 10.8,
+					"unit": "V",
+					"source": "V-AGMS-v"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 300.42,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 300.42,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-AGMS-DD": {
+			"title": "Drawing AGM Super Cycle 12V 100Ah BAT412110081, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/AGM-Super-Cycle-12V-100Ah_BAT412110081.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-AGMS-DS": {
+			"title": "AGM Super Cycle battery datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-AGM-Super-Cycle-battery-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-AGMS-v": {
+			"title": "AGM Super Cycle battery datasheet, recommended charge voltage: \"Absorption 14,2 - 14,6 V 14,6 - 14,9 V\", the upper value used; capacity columns \"(10,8V)\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-AGM-Super-Cycle-battery-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

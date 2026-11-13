@@ -1,0 +1,127 @@
+{
+	"id": "electrical-eu/midi-fuse-150a",
+	"name": "MIDI fuse 150 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 41,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"height": {
+			"value": 10,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"depth": {
+			"value": 12,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		}
+	},
+	"art": "art/midi-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 5.5,
+			"y": 5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 35.5,
+			"y": 5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 150,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "midi-32",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MIDI fuse 32 V",
+						"option": "150 A",
+						"order": 150
+					},
+					"unit": null,
+					"source": "generic"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "family-voltage"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"family-voltage": {
+			"title": "The family is named by its voltage: a fuse of this family is rated this, whoever makes it.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"LF-MIDI": {
+			"title": "Clear MIDI style bolt-down fuse 32V, Transportation Products Catalog page, third-party copy, Littelfuse, hosted by theelectricaldepot.com, (c) 2012. Another maker's MIDI fuse lands on the same 30 mm hole centres, ISO 8820-5.",
+			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["core", "wasm"]
+
+# Exact versions, so the same source always builds the same wasm. Number formatting and map order show in answers.
+[workspace.dependencies]
+wireframed-core = { path = "core" }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.151", features = ["float_roundtrip", "preserve_order"] }
+indexmap = "=2.14.1"
+hashbrown = "=0.17.1"
+wasm-bindgen = "=0.2.127"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+opt-level = 2
+panic = "abort"

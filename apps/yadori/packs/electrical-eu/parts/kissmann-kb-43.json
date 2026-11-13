@@ -1,0 +1,144 @@
+{
+	"id": "electrical-eu/kissmann-kb-43",
+	"name": "Kissmann KB 43",
+	"brand": "Kissmann",
+	"model": "KB 43 IPENTt",
+	"category": "fridge",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 497,
+			"unit": "mm",
+			"source": "KISS-43"
+		},
+		"height": {
+			"value": 340,
+			"unit": "mm",
+			"source": "KISS-43"
+		},
+		"depth": {
+			"value": 463,
+			"unit": "mm",
+			"source": "KISS-43"
+		}
+	},
+	"art": "art/compressor-top-loader.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 484,
+			"y": 150,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 484,
+			"y": 175,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"note": {
+					"value": "Runs on 12 V or 24 V by the owner's note, with the current at each.",
+					"unit": null,
+					"source": "owner-wiring"
+				},
+				"currentByVoltage": {
+					"value": [
+						{
+							"voltage": 12,
+							"current": 3.33
+						},
+						{
+							"voltage": 24,
+							"current": 1.67
+						}
+					],
+					"unit": null,
+					"source": "owner-wiring"
+				},
+				"ratedPower": {
+					"value": 40,
+					"unit": "W",
+					"source": "KISS-43"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 1000,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"owner-wiring": {
+			"title": "Owner's van diagram (FigJam board), the owner's choice and note, no maker sheet found: \"12V 3,33A, or 24V 1,67A\", wired to the 24 V fuse block",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private",
+			"reading": "second-hand",
+			"kind": "derived"
+		},
+		"KISS-43": {
+			"title": "Kissmann KB 43 IPENTt technical data page",
+			"link": "http://www.kissmann.net/kuehlbox/kb43ipentt.htm",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

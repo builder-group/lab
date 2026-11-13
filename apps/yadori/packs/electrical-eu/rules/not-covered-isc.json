@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.not-covered-isc",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Victron Wiring Unlimited p.36",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"what": "Real lithium fault current: most makers publish none, so interrupt rating often stays not verified",
+		"standard": "IEC 61660-1 (not read); ask the battery maker",
+		"domain": "dc-power",
+		"guideId": "interrupt-rating"
+	},
+	"wording": {
+		"title": "Real lithium fault current: most makers publish none, so interrupt rating often stays not verified",
+		"explanation": "Real lithium fault current: most makers publish none, so interrupt rating often stays not verified",
+		"notVerified": "Real lithium fault current: most makers publish none, so interrupt rating often stays not verified"
+	}
+}

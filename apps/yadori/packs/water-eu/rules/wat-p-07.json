@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-p-07",
+	"type": "heated-volume-relief",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Truma Combi relief figure 4.5 bar; the relief rule itself is derived",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "check-valves"
+	},
+	"wording": {
+		"title": "Heated water has nowhere to expand",
+		"explanation": "{device} is closed in with no relief or safety valve, so heated water has nowhere to expand.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a relief valve or an expansion vessel to what's closed in with the boiler."
+	}
+}

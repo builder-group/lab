@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.not-covered-connections",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Truma manuals and TrinkwV section 13",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"what": "Hose clamps on connections, and whether potable and non-potable lines are marked apart",
+		"standard": "Truma manuals, TrinkwV section 13",
+		"domain": "water",
+		"guideId": "fittings"
+	},
+	"wording": {
+		"title": "Hose clamps on connections, and whether potable and non-potable lines are marked apart",
+		"explanation": "Hose clamps on connections, and whether potable and non-potable lines are marked apart",
+		"notVerified": "Hose clamps on connections, and whether potable and non-potable lines are marked apart"
+	}
+}

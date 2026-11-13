@@ -1,0 +1,297 @@
+{
+	"id": "electrical-eu/victron-lifepo4-12-200-smart",
+	"name": "Victron LiFePO4 12.8V/200Ah Smart",
+	"brand": "Victron Energy",
+	"model": "LiFePO4 12.8V/200Ah Smart",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/batteries/lithium-battery-12-8v"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 321,
+			"unit": "mm",
+			"source": "V-LFP-DS"
+		},
+		"height": {
+			"value": 237,
+			"unit": "mm",
+			"source": "V-LFP-DS"
+		},
+		"depth": {
+			"value": 152,
+			"unit": "mm",
+			"source": "V-LFP-DS"
+		}
+	},
+	"art": "art/lifepo4-smart-200.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Lithium%20battery%2012%2C8V%20Smart.png",
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 51,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"role": {
+					"value": "Fuse the battery on this positive side",
+					"unit": null,
+					"source": "VIC-LFP-MAN"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 271,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-LFP-DS"
+				}
+			}
+		},
+		{
+			"id": "bms",
+			"name": "BMS",
+			"kind": "signal-wire",
+			"x": 3,
+			"y": 42,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "male and female cable with M8 circular connector, 50 cm",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"role": {
+					"value": "M8 3-pole BMS cable, daisy-chained between batteries; first and last go to the BMS",
+					"unit": null,
+					"source": "VIC-LFP-MAN"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12.8,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"capacity": {
+					"value": 200,
+					"unit": "Ah",
+					"source": "V-LFP-DS"
+				},
+				"energy": {
+					"value": 2560,
+					"unit": "Wh",
+					"source": "V-LFP-DS"
+				},
+				"maxChargeCurrent": {
+					"value": 400,
+					"unit": "A",
+					"source": "V-LFP-DS"
+				},
+				"chargeVoltage": {
+					"value": 14.2,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"floatVoltage": {
+					"value": 13.5,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"weight": {
+					"value": 20,
+					"unit": "kg",
+					"source": "V-LFP-DS"
+				},
+				"chemistry": {
+					"value": "lfp",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"maxDischargeCurrent": {
+					"value": 400,
+					"unit": "A",
+					"source": "V-LFP-tech"
+				},
+				"requiresExternalBms": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"lowVoltage": {
+					"value": 11.2,
+					"unit": "V",
+					"source": "V-LFP-tech"
+				},
+				"maxSeries": {
+					"value": 4,
+					"unit": null,
+					"source": "V-LFP-ser"
+				},
+				"forbidsMidpointTap": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-mid"
+				},
+				"lowTemperatureChargeProtection": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-atc"
+				},
+				"internalResistance": {
+					"value": 0.8,
+					"unit": "mohm",
+					"source": "V-LFP-ri"
+				},
+				"maxInBank": {
+					"value": 20,
+					"unit": null,
+					"source": "V-LFP-bank"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 920,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"V-LFP-DS": {
+			"title": "12,8 and 25,6 Volt LiFePO4 batteries Smart datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-LFP-atc": {
+			"title": "Lithium Smart battery manual: \"the lowest temperature at which the BMS allows battery charging\"; \"The default value is 5°C\". Holds only with its external BMS.",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-mid": {
+			"title": "Lithium Smart battery manual: \"Do not interconnect midpoints nor connect anything else at the midpoints\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-ri": {
+			"title": "Lithium Smart datasheet, row for 12,8/50 to 25,6/200: \"Internal resistance 2 mΩ 0.8 mΩ 0.9 mΩ 0.9 mΩ 0.8 mΩ 0.8 mΩ 1.6 mΩ 1.5 mΩ\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-ser": {
+			"title": "Lithium Smart battery manual: \"Connect a maximum of four 12.8V batteries or a maximum of two 25.6V batteries in series\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-tech": {
+			"title": "Lithium Smart battery manual, technical data for 12,8/50 to 25,6/200: \"End of discharge voltage 11.2V\"; \"Maximum continuous discharge current 100A 200A 320A 360A 400A 400A 200A 400A\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-LFP-bank": {
+			"title": "Victron Lithium Smart battery manual, section 3.1: \"The maximum number of batteries in one system is 20\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-LFP-MAN": {
+			"title": "Lithium Smart Battery manual",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

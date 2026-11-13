@@ -1,0 +1,52 @@
+{
+	"art": "art/water-source.svg",
+	"behaviours": [
+		{
+			"type": "mains-inlet",
+			"facts": {
+				"isSupplyUnstated": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"body": null,
+	"brand": null,
+	"category": "inlet",
+	"id": "water-eu/water-source",
+	"image": null,
+	"material": null,
+	"model": null,
+	"name": "Water source",
+	"ports": [
+		{
+			"facts": {
+				"flowDirection": {
+					"source": "owner",
+					"unit": null,
+					"value": "out"
+				}
+			},
+			"id": "out",
+			"kind": "water",
+			"name": "Out",
+			"x": 95,
+			"y": 118
+		}
+	],
+	"price": null,
+	"referenceImage": null,
+	"sources": {
+		"owner": {
+			"access": "private",
+			"date": "2026-11-05",
+			"link": null,
+			"title": "Owner's van diagram (FigJam board)"
+		}
+	},
+	"unit": "piece",
+	"links": [],
+	"priceHistory": []
+}

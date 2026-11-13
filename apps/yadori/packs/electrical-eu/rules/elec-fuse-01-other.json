@@ -1,0 +1,28 @@
+{
+	"id": "electrical-eu.elec-fuse-01-other",
+	"type": "interrupt-rating",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.36",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"chemistry": "lfp",
+		"otherChemistry": true,
+		"guideId": "interrupt-rating",
+		"family": "interrupt-rating",
+		"rank": 1
+	},
+	"wording": {
+		"title": "A fuse may not stop the fault current",
+		"explanation": "{device} is rated to stop {rating} A, and this bank's short-circuit current is {isc} A, with no fuse on the path rated for it.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a fuse whose interrupt rating is above the fault current."
+	}
+}

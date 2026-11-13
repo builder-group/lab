@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-p-04",
+	"type": "grey-inlet-height",
+	"severity": "warning",
+	"danger": "failure",
+	"source": {
+		"title": "Yadori, derived from gravity and the research on drains",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "drains"
+	},
+	"wording": {
+		"title": "A grey tank inlet sits below the full level",
+		"explanation": "{device}'s inlet is at {height} mm and its full level at {full} mm.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Raise the inlet above the tank's full level."
+	}
+}

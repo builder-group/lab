@@ -1,0 +1,151 @@
+{
+	"id": "electrical-eu/victron-battery-switch-275",
+	"name": "Victron Battery Switch 275A",
+	"brand": "Victron Energy",
+	"model": "Battery Switch ON/OFF 275A, VBS127010010",
+	"category": "switch",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Battery-Switch-275-A-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/battery-switch-on-off"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 69.5,
+			"unit": "mm",
+			"source": "V-SW-DD"
+		},
+		"height": {
+			"value": 69.5,
+			"unit": "mm",
+			"source": "V-SW-DD"
+		},
+		"depth": {
+			"value": 76.3,
+			"unit": "mm",
+			"source": "V-SW-DD"
+		}
+	},
+	"art": "art/battery-switch-275.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Battery%20switch%20ON-OFF%2048V%20%28top%29.png",
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 3,
+			"y": 34.75,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"positionBasis": {
+					"value": "not shown on the drawing",
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"connection": {
+					"value": "stud M10 per datasheet, 8 Nm",
+					"unit": null,
+					"source": "V-SW-DS"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 66.5,
+			"y": 34.75,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"positionBasis": {
+					"value": "not shown on the drawing",
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"connection": {
+					"value": "stud M10 per datasheet, 8 Nm",
+					"unit": null,
+					"source": "V-SW-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "switch",
+			"facts": {
+				"specs": {
+					"value": "275 A continuous. Up to 60 V. Ignition protected to ISO 8846 and SAE J1171",
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"mounting": {
+					"value": "Surface or rear panel. 4 x 5 mm holes, 55 x 55 mm, Ø 9.8 counterbore",
+					"unit": null,
+					"source": "V-SW-DD"
+				},
+				"weight": {
+					"value": "0.2 kg",
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"note": {
+					"value": "The datasheet gives M10 and 3/8 in for the same terminal; these are not the same thread. Confirm before use",
+					"unit": null,
+					"source": "V-SW-DS"
+				},
+				"rating": {
+					"value": 275,
+					"unit": "A",
+					"source": "V-SW-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 37.43,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 37.43,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-SW-DD": {
+			"title": "Dimension drawing battery switch on/off 275A, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/BatterySwitch-on-off-275A.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-SW-DS": {
+			"title": "Battery Switch 275 A datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Battery-Switch-275-A-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

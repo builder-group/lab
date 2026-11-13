@@ -1,0 +1,25 @@
+{
+	"id": "gas-diesel.not-covered-heater",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "The heater maker's installation manual",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"what": "Diesel heater fuel lines, exhaust routing and air intake",
+		"standard": "The heater maker's installation manual",
+		"domain": "diesel",
+		"guideId": "diesel-heater"
+	},
+	"wording": {
+		"title": "Diesel heater fuel lines, exhaust routing and air intake",
+		"explanation": "Diesel heater fuel lines, exhaust routing and air intake",
+		"notVerified": "Diesel heater fuel lines, exhaust routing and air intake"
+	}
+}

@@ -1,0 +1,90 @@
+{
+	"id": "electrical-eu/h07v-k-70",
+	"name": "H07V-K 70 mm²",
+	"brand": "Lapp",
+	"model": "H07V-K 1 x 70 mm2",
+	"category": "cable",
+	"links": [
+		{
+			"title": "Product information",
+			"url": "https://static.rapidonline.com/pdf/49-1627.pdf"
+		}
+	],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "cable",
+		"rollLengths": [
+			5,
+			10
+		],
+		"facts": {
+			"crossSection": {
+				"value": 70.0,
+				"unit": "mm2",
+				"source": "LAPP"
+			},
+			"outerDiameter": {
+				"value": 16.0,
+				"unit": "mm",
+				"source": "LAPP"
+			},
+			"cableType": {
+				"value": "h07v-k",
+				"unit": null,
+				"source": "LAPP"
+			},
+			"maxTemperature": null,
+			"copperWeight": {
+				"value": 672.0,
+				"unit": "kg/km",
+				"source": "LAPP"
+			},
+			"ratedVoltage": {
+				"value": 750,
+				"unit": "V",
+				"source": "LAPP"
+			},
+			"stranding": {
+				"value": "Class 5 fine-wire strand to VDE 0295",
+				"unit": null,
+				"source": "LAPP"
+			},
+			"carries": {
+				"value": [
+					"dc-power",
+					"ac-power",
+					"chassis-earth"
+				],
+				"unit": null,
+				"source": "LAPP"
+			},
+			"rollLengthsBasis": {
+				"value": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LAPP": {
+			"title": "H07V-K product information, PN 0486/01_03.10, third-party copy of a 2012 edition, Lapp Group, hosted by Rapid Online, (c) 2012",
+			"link": "https://static.rapidonline.com/pdf/49-1627.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

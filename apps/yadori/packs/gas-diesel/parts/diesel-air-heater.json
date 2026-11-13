@@ -1,0 +1,197 @@
+{
+	"id": "gas-diesel/diesel-air-heater",
+	"name": "Diesel air heater",
+	"brand": null,
+	"model": null,
+	"category": "heater",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/diesel-air-heater-2kw.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "fuel",
+			"name": "Fuel",
+			"kind": "diesel",
+			"x": 192.2,
+			"y": 143,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "combustion-air",
+			"name": "Combustion air",
+			"kind": "air",
+			"x": 136.4,
+			"y": 143,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"kind": "exhaust",
+			"x": 164.3,
+			"y": 143,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "warm-air-in",
+			"name": "Heating air in",
+			"kind": "air",
+			"x": 3,
+			"y": 60,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "warm-air-out",
+			"name": "Warm air out",
+			"kind": "air",
+			"x": 307,
+			"y": 60,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "Power +",
+			"kind": "dc-power",
+			"x": 248.0,
+			"y": 113.1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "Power -",
+			"kind": "dc-power",
+			"x": 266.6,
+			"y": 113.1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "control",
+			"name": "Control panel",
+			"kind": "signal-wire",
+			"x": 229.4,
+			"y": 113.1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "fuel-pump",
+			"name": "Fuel pump drive",
+			"kind": "signal-wire",
+			"x": 217.0,
+			"y": 113.1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": null,
+				"ratedCurrent": null,
+				"ratedPower": null
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "A generic part: no product, size or current confirmed",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

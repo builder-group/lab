@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.not-covered-en1648-2",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "EN 1648-2:2018 scope",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "The full EN 1648-2 text for 12 V systems, including its fuse distance value",
+		"standard": "EN 1648-2:2018 (paid, not read)",
+		"domain": "dc-power",
+		"guideId": "paid-standards"
+	},
+	"wording": {
+		"title": "The full EN 1648-2 text for 12 V systems, including its fuse distance value",
+		"explanation": "The full EN 1648-2 text for 12 V systems, including its fuse distance value",
+		"notVerified": "The full EN 1648-2 text for 12 V systems, including its fuse distance value"
+	}
+}

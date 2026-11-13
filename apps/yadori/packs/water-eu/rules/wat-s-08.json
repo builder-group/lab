@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-s-08",
+	"type": "grey-outlet",
+	"severity": "info",
+	"danger": "advice",
+	"source": {
+		"title": "WHG and local rules on grey water, partly second-hand",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"guideId": "drains"
+	},
+	"wording": {
+		"title": "A grey tank has no valve on its outlet",
+		"explanation": "{device} has no valve on its outlet, and grey water may only be emptied at a disposal point.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a valve on the outlet, so it's only emptied at a disposal point."
+	}
+}

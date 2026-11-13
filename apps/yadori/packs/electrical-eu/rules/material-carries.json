@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.material-carries",
+	"type": "material-carries",
+	"severity": "warning",
+	"danger": "failure",
+	"source": {
+		"title": "Physical fit: a material carries only what its maker makes it for",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {},
+	"wording": {
+		"title": "This material doesn't carry what it joins",
+		"explanation": "{material} doesn't carry {kind}.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a material that carries what the ports at its ends are."
+	}
+}

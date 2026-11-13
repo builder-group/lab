@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-m-20",
+	"type": "fluid-port-match",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Search-level reports. No maker statement found on mating across brands",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "system",
+		"guideId": "fittings"
+	},
+	"wording": {
+		"title": "Two systems meet that no maker says mate",
+		"explanation": "{port} is {a} and what it meets is {b}, and no maker says these mate.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use an adapter from a maker that says they mate, or stay in one system."
+	}
+}

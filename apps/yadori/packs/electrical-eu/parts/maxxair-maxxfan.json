@@ -1,0 +1,149 @@
+{
+	"id": "electrical-eu/maxxair-maxxfan",
+	"name": "Maxxair Maxxfan",
+	"brand": "Maxxair",
+	"model": "Maxxfan",
+	"category": "fan",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 585,
+			"unit": "mm",
+			"source": "MX-S"
+		},
+		"height": {
+			"value": 417,
+			"unit": "mm",
+			"source": "MX-S"
+		},
+		"depth": {
+			"value": 127,
+			"unit": "mm",
+			"source": "MX-S"
+		}
+	},
+	"art": "art/roof-vent-fan.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 280,
+			"y": 405,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null,
+				"role": {
+					"value": "Black wire with the (+) tag goes to vehicle 12 V positive",
+					"unit": null,
+					"source": "MX-G"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 305,
+			"y": 405,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "MX-G"
+				},
+				"nominalVoltageNote": {
+					"value": "12 V",
+					"unit": null,
+					"source": "owner"
+				},
+				"ratedCurrent": {
+					"value": 2.3,
+					"unit": "A",
+					"source": "owner"
+				},
+				"current": {
+					"value": "0.2-2.3 A by speed, the upper value used",
+					"unit": null,
+					"source": "owner"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "MX-G"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 350,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"MX-G": {
+			"title": "MaxxFan Deluxe operating guide, maker's document, copy hosted by Forest River",
+			"link": "https://forestriverinc.com/files/Component-Manuals/Interior%20Equipment/MaxxAir%20-%20Exhaust%20Fan%20Model%20All%20MaxxFan%20Deluxe%20Operating%20Guide.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"MX-S": {
+			"title": "Maxxfan Deluxe data sheet, distributor copy, Swisclima: \"DIMENSIONS 585 x 417 x 127/237 mm\", 30 cm fan, roof opening 40 x 40 cm, closed and open height. An Australian brochure gives 589 x 421 x 128 for the 14 inch model",
+			"link": "https://swisclima.ch/files/produit/pdf/Maxxfan_deluxe_EN.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read"
+		}
+	}
+}

@@ -1,0 +1,422 @@
+{
+	"id": "gas-diesel/truma-combi-d",
+	"name": "Truma Combi D",
+	"brand": "Truma",
+	"model": "Combi D 4",
+	"category": "boiler",
+	"links": [
+		{
+			"title": "Product page",
+			"url": "https://www.truma.com/products/heating-systems/combi/combi-d-4-next-generation/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 510,
+			"unit": "mm",
+			"source": "TR-COMBI-D"
+		},
+		"height": {
+			"value": 300,
+			"unit": "mm",
+			"source": "TR-COMBI-D"
+		},
+		"depth": {
+			"value": 450,
+			"unit": "mm",
+			"source": "TR-COMBI-D"
+		}
+	},
+	"art": "art/diesel-combi-heater.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 153.0,
+			"y": 271.875,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "water",
+			"x": 214.20000000000002,
+			"y": 271.875,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
+				}
+			}
+		},
+		{
+			"id": "drain",
+			"name": "Frost drain",
+			"kind": "water",
+			"x": 275.4,
+			"y": 271.875,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
+				}
+			}
+		},
+		{
+			"id": "diesel",
+			"name": "Diesel",
+			"kind": "diesel",
+			"x": 469.2,
+			"y": 262.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"kind": "exhaust",
+			"x": 489.6,
+			"y": 140.625,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "combustion-air",
+			"name": "Combustion air",
+			"kind": "air",
+			"x": 489.6,
+			"y": 178.125,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "air-out-1",
+			"name": "Warm air 1",
+			"kind": "air",
+			"x": 5.1,
+			"y": 105.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "air-out-2",
+			"name": "Warm air 2",
+			"kind": "air",
+			"x": 5.1,
+			"y": 195.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "12 V +",
+			"kind": "dc-power",
+			"x": 321.3,
+			"y": 93.75,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "12 V -",
+			"kind": "dc-power",
+			"x": 336.6,
+			"y": 110.625,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {
+				"capacity": {
+					"value": 10,
+					"unit": "L",
+					"source": "TR-COMBI-D"
+				},
+				"weight": {
+					"value": 14.8,
+					"unit": "kg",
+					"source": "TR-COMBI-D"
+				},
+				"note": {
+					"value": "Combi D 4 and D 6 list the same outer size. Weight is without peripherals. Installation needs more room.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 2.8,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
+				},
+				"reliefPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
+				},
+				"hasRelief": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT-CD-rel"
+				},
+				"recommendsCheckValveWithPressurePump": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CD-nrv"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"ratedCurrent": {
+					"value": 8.1,
+					"unit": "A",
+					"source": "TR-CAT-CD-A"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 3100,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"TR-CAT-CD": {
+			"title": "Truma Dealer Catalog 2025, technical data Combi D 4 / D 4 E next generation: \"Maximum pressure when using a pressure pump for water Max. 2.8 bar\"; \"System pressure Max. 4.5 bar\"",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-CAT-CD-A": {
+			"title": "Truma Dealer Catalog 2025, technical data Combi D 4 / D 6: \"Heater + water container 0.4 – 8.1 A\" at 12 V, the upper value used",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-CAT-CD-rel": {
+			"title": "Truma Dealer Catalog 2025: Combi D comes with \"Control panel, FrostControl, diesel pump\"; FrostControl: \"If there is a risk of frost or overpressure, the currentless drain valve opens automatically\"",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-COMBI-D": {
+			"title": "Combi D 4 (next generation) product page, read through a search result, Truma",
+			"link": "https://www.truma.com/products/heating-systems/combi/combi-d-4-next-generation/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"TR-CD-nrv": {
+			"title": "Truma Combi D 6 installation instructions, on a third-party site that refuses automated reads, seen through a search tool: \"We recommend installing a non return valve ... between the outlet to the cold-water cock and FrostControl\"",
+			"link": "https://www.manualslib.de/manual/477161/Truma-Combi-D-6.html?page=13",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		}
+	}
+}

@@ -1,0 +1,430 @@
+{
+	"id": "electrical-eu/victron-orion-tr-smart-12-12-30",
+	"name": "Victron Orion-Tr Smart 12/12-30",
+	"brand": "Victron Energy",
+	"model": "Orion-Tr Smart 12/12-30A (360W) isolated, ORI121236120",
+	"category": "DC-DC charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-dc-converters/orion-tr-smart"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 186,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		},
+		"height": {
+			"value": 130,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		},
+		"depth": {
+			"value": 80,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		}
+	},
+	"art": "art/orion-tr-smart.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Orion-Tr%20isolated_24%2012.png",
+	"ports": [
+		{
+			"id": "in-pos",
+			"name": "IN+",
+			"kind": "dc-power",
+			"x": 75.33,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre block of 4; assignment not on the drawing",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORT-DD"
+				}
+			}
+		},
+		{
+			"id": "in-neg",
+			"name": "IN-",
+			"kind": "dc-power",
+			"x": 86.86200000000001,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre block of 4",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORT-DD"
+				}
+			}
+		},
+		{
+			"id": "out-pos",
+			"name": "OUT+",
+			"kind": "dc-power",
+			"x": 110.67,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre block of 4",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"recommendedFuse": {
+					"value": 60,
+					"unit": "A",
+					"source": "V-ORT-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
+				}
+			}
+		},
+		{
+			"id": "out-neg",
+			"name": "OUT-",
+			"kind": "dc-power",
+			"x": 99.138,
+			"y": 117.0,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre block of 4",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 53.94,
+			"y": 117.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, left of the block",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"connection": {
+					"value": "2-pin plug-in terminal",
+					"unit": null,
+					"source": "V-ORT-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "converter",
+			"facts": {
+				"specs": {
+					"value": "Input 8-17 V, cont. output 30 A at 40 C, 40 A for 10 s, short circuit 60 A; 430 W at 25 C, 360 W at 40 C. Efficiency 87 %. Standby under 1 mA. Galvanic isolation 200 V DC. -20 to +55 C",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"minimumCable": {
+					"value": "12 V circuit: 6 mm2 at 0.5 m; 10 mm2 at 1-2 m; 16 mm2 at 5-10 m. Terminal max 16 mm2, 0.4 mm strand limit",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"protection": {
+					"value": "External battery protection 60 A on the 12 V side",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"mounting": {
+					"value": "Wall, on heat-sink flanges. 4 slots, 174 mm across, R4 x 8 mm",
+					"unit": null,
+					"source": "V-ORT-DD"
+				},
+				"weight": {
+					"value": "1.8 kg",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"note": {
+					"value": "Manual and drawing differ by 1 mm in width and 6 mm in depth; the cause is not stated",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"wireless": {
+					"value": "built in; no VE.Direct port",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"outputCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-ORT-M"
+				},
+				"inputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"outputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"inputVoltageMin": {
+					"value": 8,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"maxPower": {
+					"value": 360,
+					"unit": "W",
+					"source": "V-ORT-M"
+				},
+				"efficiency": {
+					"value": 87,
+					"unit": "%",
+					"source": "V-ORT-M"
+				},
+				"recommendedFuse": {
+					"value": 60,
+					"unit": "A",
+					"source": "V-ORT-M"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-M"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"cutOutVoltage": {
+					"value": 7,
+					"unit": "V",
+					"source": "VIC-ORT-MAN"
+				},
+				"maxInputCurrent": {
+					"value": 35,
+					"unit": "A",
+					"source": "VIC-ORT-MAN"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 237.7,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 237.7,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-ORT-DD": {
+			"title": "Dimension drawing Orion-Tr Smart 360W isolated, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr-Smart-Charger-Isolated-12V-24V-360W.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-ORT-M": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Victron Energy, Rev 14, 02/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-ORT-max": {
+			"title": "Orion-Tr Smart manual, specifications: \"Maximum cable cross-section 16 mm² AWG6\"",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-ORT-tab": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Rev 14, 02/2026, section 4.2, for input or output: \"12V 60A 6mm2 10mm2 10mm2 16mm2 16mm2\" at 0.5, 1, 2, 5, 10 m",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-ORT-MAN": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

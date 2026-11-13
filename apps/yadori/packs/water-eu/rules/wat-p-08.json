@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-p-08",
+	"type": "tank-mass",
+	"severity": "info",
+	"danger": "advice",
+	"source": {
+		"title": "Yadori, derived from gravity and the research on drains",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "tanks"
+	},
+	"wording": {
+		"title": "A full tank adds this much mass",
+		"explanation": "{device} holds about {mass} kg of water when full.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Allow for this weight on the axle it sits over."
+	}
+}

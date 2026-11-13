@@ -1,0 +1,2412 @@
+[
+	{
+		"spec": {
+			"systemVoltage": 12,
+			"chemistry": "lithium",
+			"capacityAh": 100,
+			"alternator": false,
+			"shore": false,
+			"brand": "generic",
+			"loads": "light"
+		},
+		"headline": "12 V lithium, 100 Ah",
+		"safetyIssues": 0,
+		"parts": [
+			"battery-monitor-display",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"class-t-fuse",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"led-lamp",
+			"lithium-battery",
+			"shunt",
+			"usb-outlet"
+		],
+		"models": [
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-isolator/dc-isolator-100a-sp",
+			"led-lamp/led-lamp-12v",
+			"lithium-battery/generic-lithium-12-100"
+		],
+		"connections": [
+			"battery-monitor-display:VE.Direct — shunt:VE.Direct",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-fuse-box:DC-",
+			"busbar:DC- — shunt:DC-",
+			"class-t-fuse:DC+ — dc-isolator:DC+",
+			"class-t-fuse:DC+ — lithium-battery:DC+",
+			"dc-fuse-box:DC+ — dc-inline-breaker:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"lithium-battery:DC+ — shunt:DC+",
+			"lithium-battery:DC- — shunt:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1
+		],
+		"boards": [],
+		"bundles": 2,
+		"tags": 15,
+		"costs": {
+			"totalGbp": 600.59,
+			"wiringGbp": 9.75,
+			"consumablesGbp": 29.2,
+			"parts": [
+				[
+					"Lithium Battery",
+					1,
+					310
+				],
+				[
+					"Battery Monitor Display",
+					1,
+					80
+				],
+				[
+					"Class T Fuse Holder",
+					1,
+					71.83
+				],
+				[
+					"DC Fuse Box",
+					1,
+					25.15
+				],
+				[
+					"Shunt",
+					1,
+					25
+				],
+				[
+					"DC Isolator Switch",
+					1,
+					17.69
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DC Inline Breaker",
+					1,
+					9.97
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 12,
+			"chemistry": "agm",
+			"capacityAh": 300,
+			"solarW": 300,
+			"alternator": true,
+			"shore": false,
+			"brand": "generic",
+			"loads": "typical"
+		},
+		"headline": "12 V AGM, 300 Ah, 300 W solar, 50 A DC-DC",
+		"safetyIssues": 0,
+		"parts": [
+			"agm-battery",
+			"agm-battery",
+			"alternator",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"led-lamp",
+			"mega-fuse",
+			"mega-fuse",
+			"mega-fuse",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"mppt-controller",
+			"pv-mcb",
+			"smart-charger-dcdc",
+			"start-battery",
+			"usb-outlet"
+		],
+		"models": [
+			"agm-battery/generic-agm-12-150",
+			"agm-battery/generic-agm-12-150",
+			"alternator/generic-alternator-12-160",
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-fridge/dc-fridge-12v",
+			"dc-isolator/dc-isolator-100a-sp",
+			"diaphragm-pump/diaphragm-pump-12v",
+			"led-lamp/led-lamp-12v",
+			"monocrystalline-panel/generic-mono-panel-150w",
+			"monocrystalline-panel/generic-mono-panel-150w",
+			"mppt-controller/generic-mppt-100-30",
+			"smart-charger-dcdc/generic-smart-dcdc-12-12-50",
+			"start-battery/start-battery-12v-80ah-agm"
+		],
+		"connections": [
+			"agm-battery:DC+ — agm-battery:DC+",
+			"agm-battery:DC+ — mega-fuse:DC+",
+			"agm-battery:DC- — agm-battery:DC-",
+			"agm-battery:DC- — busbar:DC-",
+			"alternator:DC+ — start-battery:DC+",
+			"alternator:DC- — start-battery:DC-",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — mega-fuse:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-fuse-box:DC-",
+			"busbar:DC- — mppt-controller:DC-",
+			"busbar:DC- — smart-charger-dcdc:DC-",
+			"chassis-ground-point:GND — mppt-controller:GND",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — dc-inline-breaker:DC+",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-inline-breaker:DC+ — mppt-controller:DC+",
+			"dc-isolator:DC+ — mega-fuse:DC+",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — start-battery:DC+",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — pv-mcb:PV+",
+			"monocrystalline-panel:PV- — pv-mcb:PV-",
+			"mppt-controller:PV+ — pv-mcb:PV+",
+			"mppt-controller:PV- — pv-mcb:PV-",
+			"smart-charger-dcdc:DC- — start-battery:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			4,
+			6,
+			6,
+			6,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			25,
+			25,
+			25,
+			25,
+			25,
+			25,
+			25,
+			70,
+			70
+		],
+		"boards": [],
+		"bundles": 4,
+		"tags": 35,
+		"costs": {
+			"totalGbp": 2048.01,
+			"wiringGbp": 178.25,
+			"consumablesGbp": 72.7,
+			"parts": [
+				[
+					"AGM Battery",
+					2,
+					700
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"Mono Solar Panel",
+					2,
+					260
+				],
+				[
+					"Smart Charger",
+					1,
+					180
+				],
+				[
+					"MPPT",
+					1,
+					119
+				],
+				[
+					"MEGA Fuse Holder",
+					3,
+					44.61
+				],
+				[
+					"DC Fuse Box",
+					1,
+					31.83
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"DC Inline Breaker",
+					2,
+					19.94
+				],
+				[
+					"DC Isolator Switch",
+					1,
+					17.69
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 12,
+			"chemistry": "lithium",
+			"capacityAh": 200,
+			"inverterW": 2000,
+			"solarW": 400,
+			"alternator": true,
+			"shore": true,
+			"brand": "generic",
+			"loads": "typical"
+		},
+		"headline": "12 V lithium, 200 Ah, 2 kW inverter-charger, 400 W solar, 30 A DC-DC",
+		"safetyIssues": 0,
+		"parts": [
+			"alternator",
+			"battery-monitor-display",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"chassis-ground-point",
+			"class-t-fuse",
+			"consumer-unit",
+			"consumer-unit",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"inverter-charger",
+			"led-lamp",
+			"lithium-battery",
+			"mega-fuse",
+			"mega-fuse",
+			"mega-fuse",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"mppt-controller",
+			"plug-socket",
+			"pv-mcb",
+			"shore-power-inlet",
+			"shunt",
+			"smart-charger-dcdc",
+			"start-battery",
+			"usb-outlet"
+		],
+		"models": [
+			"alternator/generic-alternator-12-90",
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-fridge/dc-fridge-12v",
+			"dc-isolator/dc-isolator-300a-sp",
+			"dc-isolator/dc-isolator-300a-sp",
+			"diaphragm-pump/diaphragm-pump-12v",
+			"inverter-charger/generic-inv-charger-12-2500-230",
+			"led-lamp/led-lamp-12v",
+			"lithium-battery/generic-lithium-12-200",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"mppt-controller/generic-mppt-100-30",
+			"plug-socket/plug-socket-uk-230",
+			"shore-power-inlet/shore-cee-16a",
+			"smart-charger-dcdc/generic-smart-dcdc-12-12-30",
+			"start-battery/start-battery-12v-80ah-agm"
+		],
+		"connections": [
+			"alternator:DC+ — start-battery:DC+",
+			"alternator:DC- — start-battery:DC-",
+			"battery-monitor-display:VE.Direct — shunt:VE.Direct",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — mega-fuse:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-fuse-box:DC-",
+			"busbar:DC- — inverter-charger:DC-",
+			"busbar:DC- — mppt-controller:DC-",
+			"busbar:DC- — shunt:DC-",
+			"busbar:DC- — smart-charger-dcdc:DC-",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — inverter-charger:GND",
+			"chassis-ground-point:GND — mppt-controller:GND",
+			"class-t-fuse:DC+ — dc-isolator:DC+",
+			"class-t-fuse:DC+ — lithium-battery:DC+",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — plug-socket:L",
+			"consumer-unit:L — shore-power-inlet:L",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — plug-socket:N",
+			"consumer-unit:N — shore-power-inlet:N",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — plug-socket:PE",
+			"consumer-unit:PE — shore-power-inlet:PE",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — dc-inline-breaker:DC+",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-inline-breaker:DC+ — mppt-controller:DC+",
+			"dc-isolator:DC+ — mega-fuse:DC+",
+			"inverter-charger:DC+ — mega-fuse:DC+",
+			"lithium-battery:DC+ — shunt:DC+",
+			"lithium-battery:DC- — shunt:DC-",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — start-battery:DC+",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — pv-mcb:PV+",
+			"monocrystalline-panel:PV- — pv-mcb:PV-",
+			"mppt-controller:PV+ — pv-mcb:PV+",
+			"mppt-controller:PV- — pv-mcb:PV-",
+			"smart-charger-dcdc:DC- — start-battery:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			4,
+			6,
+			6,
+			6,
+			6,
+			6,
+			6,
+			16,
+			16,
+			16,
+			35,
+			35,
+			70,
+			70,
+			70,
+			70,
+			70,
+			95,
+			95,
+			95,
+			95,
+			95,
+			95
+		],
+		"boards": [
+			[
+				":63 A:Double",
+				"Inverter / Charger:13 A:Double"
+			],
+			[
+				":63 A:Double",
+				"Plug Socket Outlet:10 A:Single"
+			]
+		],
+		"bundles": 8,
+		"tags": 55,
+		"costs": {
+			"totalGbp": 3059.08,
+			"wiringGbp": 399.85,
+			"consumablesGbp": 99.95,
+			"parts": [
+				[
+					"Inverter / Charger",
+					1,
+					560
+				],
+				[
+					"Lithium Battery",
+					1,
+					550
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"Mono Solar Panel",
+					2,
+					260
+				],
+				[
+					"Smart Charger",
+					1,
+					180
+				],
+				[
+					"MPPT",
+					1,
+					119
+				],
+				[
+					"Distribution Board",
+					2,
+					90
+				],
+				[
+					"Battery Monitor Display",
+					1,
+					80
+				],
+				[
+					"Class T Fuse Holder",
+					1,
+					71.83
+				],
+				[
+					"MEGA Fuse Holder",
+					3,
+					44.61
+				],
+				[
+					"RCD",
+					2,
+					40
+				],
+				[
+					"DC Isolator Switch",
+					2,
+					35.38
+				],
+				[
+					"DC Fuse Box",
+					1,
+					31.83
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"Shunt",
+					1,
+					25
+				],
+				[
+					"DC Inline Breaker",
+					2,
+					19.94
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"Mains / Shore Hook-Up",
+					1,
+					12
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"MCB - AC",
+					2,
+					10.7
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				],
+				[
+					"Plug Socket Outlet",
+					1,
+					5
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 12,
+			"chemistry": "lithium",
+			"capacityAh": 600,
+			"inverterW": 3000,
+			"solarW": 1200,
+			"alternator": true,
+			"shore": true,
+			"brand": "generic",
+			"loads": "heavy"
+		},
+		"headline": "12 V lithium, 600 Ah, 2.4 kW inverter-charger, 1.2 kW solar, 50 A DC-DC",
+		"safetyIssues": 0,
+		"parts": [
+			"alternator",
+			"battery-monitor-display",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"chassis-ground-point",
+			"class-t-fuse",
+			"consumer-unit",
+			"consumer-unit",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"extractor-fan",
+			"inverter-charger",
+			"led-lamp",
+			"led-lamp",
+			"lithium-battery",
+			"lithium-battery",
+			"mc4-connector-2to1",
+			"mc4-connector-2to1",
+			"mega-fuse",
+			"mega-fuse",
+			"mega-fuse",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"mppt-controller",
+			"plug-socket",
+			"pv-mcb",
+			"shore-power-inlet",
+			"shunt",
+			"smart-charger-dcdc",
+			"start-battery",
+			"usb-outlet",
+			"usb-outlet"
+		],
+		"models": [
+			"alternator/generic-alternator-12-160",
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-fridge/dc-fridge-12v",
+			"dc-isolator/dc-isolator-300a-sp",
+			"dc-isolator/dc-isolator-500a-sp",
+			"diaphragm-pump/diaphragm-pump-12v",
+			"extractor-fan/extractor-fan-12v",
+			"inverter-charger/generic-inv-charger-12-3000-230",
+			"led-lamp/led-lamp-12v",
+			"led-lamp/led-lamp-12v",
+			"lithium-battery/generic-lithium-12-300",
+			"lithium-battery/generic-lithium-12-300",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"mppt-controller/generic-mppt-150-85",
+			"plug-socket/plug-socket-uk-230",
+			"shore-power-inlet/shore-cee-16a",
+			"smart-charger-dcdc/generic-smart-dcdc-12-12-50",
+			"start-battery/start-battery-12v-80ah-agm"
+		],
+		"connections": [
+			"alternator:DC+ — start-battery:DC+",
+			"alternator:DC- — start-battery:DC-",
+			"battery-monitor-display:VE.Direct — shunt:VE.Direct",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — mega-fuse:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-fuse-box:DC-",
+			"busbar:DC- — inverter-charger:DC-",
+			"busbar:DC- — mppt-controller:DC-",
+			"busbar:DC- — shunt:DC-",
+			"busbar:DC- — smart-charger-dcdc:DC-",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — inverter-charger:GND",
+			"chassis-ground-point:GND — mppt-controller:GND",
+			"class-t-fuse:DC+ — dc-isolator:DC+",
+			"class-t-fuse:DC+ — lithium-battery:DC+",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — plug-socket:L",
+			"consumer-unit:L — shore-power-inlet:L",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — plug-socket:N",
+			"consumer-unit:N — shore-power-inlet:N",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — plug-socket:PE",
+			"consumer-unit:PE — shore-power-inlet:PE",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — dc-inline-breaker:DC+",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — extractor-fan:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — extractor-fan:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-inline-breaker:DC+ — mppt-controller:DC+",
+			"dc-isolator:DC+ — mega-fuse:DC+",
+			"inverter-charger:DC+ — mega-fuse:DC+",
+			"lithium-battery:DC+ — lithium-battery:DC+",
+			"lithium-battery:DC+ — shunt:DC+",
+			"lithium-battery:DC- — lithium-battery:DC-",
+			"lithium-battery:DC- — shunt:DC-",
+			"mc4-connector-2to1:PV+ — monocrystalline-panel:PV+",
+			"mc4-connector-2to1:PV+ — monocrystalline-panel:PV+",
+			"mc4-connector-2to1:PV+ — pv-mcb:PV+",
+			"mc4-connector-2to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-2to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-2to1:PV- — pv-mcb:PV-",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — start-battery:DC+",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"mppt-controller:PV+ — pv-mcb:PV+",
+			"mppt-controller:PV- — pv-mcb:PV-",
+			"smart-charger-dcdc:DC- — start-battery:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			4,
+			4,
+			4,
+			6,
+			6,
+			6,
+			6,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			25,
+			35,
+			35,
+			35,
+			70,
+			70,
+			95,
+			95,
+			95,
+			95,
+			95,
+			150,
+			150,
+			150,
+			150,
+			150,
+			150,
+			150,
+			150
+		],
+		"boards": [
+			[
+				":63 A:Double",
+				"Inverter / Charger:16 A:Double"
+			],
+			[
+				":63 A:Double",
+				"Plug Socket Outlet:10 A:Single"
+			]
+		],
+		"bundles": 11,
+		"tags": 70,
+		"costs": {
+			"totalGbp": 5133.6,
+			"wiringGbp": 592.65,
+			"consumablesGbp": 128.65,
+			"parts": [
+				[
+					"Lithium Battery",
+					2,
+					1800
+				],
+				[
+					"Mono Solar Panel",
+					6,
+					780
+				],
+				[
+					"Inverter / Charger",
+					1,
+					560
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"Smart Charger",
+					1,
+					180
+				],
+				[
+					"MPPT",
+					1,
+					119
+				],
+				[
+					"Distribution Board",
+					2,
+					90
+				],
+				[
+					"Battery Monitor Display",
+					1,
+					80
+				],
+				[
+					"Class T Fuse Holder",
+					1,
+					71.83
+				],
+				[
+					"MEGA Fuse Holder",
+					3,
+					44.61
+				],
+				[
+					"DC Fuse Box",
+					1,
+					41.85
+				],
+				[
+					"RCD",
+					2,
+					40
+				],
+				[
+					"DC Isolator Switch",
+					2,
+					35.38
+				],
+				[
+					"Extractor Fan",
+					1,
+					35
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"Shunt",
+					1,
+					25
+				],
+				[
+					"LED Lamp",
+					2,
+					24
+				],
+				[
+					"USB Outlet",
+					2,
+					20
+				],
+				[
+					"DC Inline Breaker",
+					2,
+					19.94
+				],
+				[
+					"MC4 Connector",
+					2,
+					16
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"Mains / Shore Hook-Up",
+					1,
+					12
+				],
+				[
+					"MCB - AC",
+					2,
+					10.7
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				],
+				[
+					"Plug Socket Outlet",
+					1,
+					5
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 24,
+			"chemistry": "lithium",
+			"capacityAh": 200,
+			"inverterW": 3000,
+			"solarW": 800,
+			"alternator": true,
+			"shore": true,
+			"brand": "generic",
+			"loads": "typical"
+		},
+		"headline": "24 V lithium, 200 Ah, 3.2 kW inverter-charger, 800 W solar, 35 A DC-DC",
+		"safetyIssues": 0,
+		"parts": [
+			"alternator",
+			"battery-monitor-display",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"chassis-ground-point",
+			"class-t-fuse",
+			"consumer-unit",
+			"consumer-unit",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"inverter-charger",
+			"led-lamp",
+			"lithium-battery",
+			"mc4-connector-2to1",
+			"mc4-connector-2to1",
+			"mega-fuse",
+			"mega-fuse",
+			"mega-fuse",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"mppt-controller",
+			"plug-socket",
+			"pv-mcb",
+			"shore-power-inlet",
+			"shunt",
+			"smart-charger-dcdc",
+			"start-battery",
+			"usb-outlet"
+		],
+		"models": [
+			"alternator/generic-alternator-12-110",
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-fridge/dc-fridge-24v",
+			"dc-isolator/dc-isolator-200a-sp",
+			"dc-isolator/dc-isolator-300a-sp",
+			"diaphragm-pump/diaphragm-pump-24v",
+			"inverter-charger/generic-inv-charger-24-4000-230",
+			"led-lamp/led-lamp-24v",
+			"lithium-battery/generic-lithium-24-200",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"monocrystalline-panel/generic-mono-panel-200w",
+			"mppt-controller/generic-mppt-100-30",
+			"plug-socket/plug-socket-uk-230",
+			"shore-power-inlet/shore-cee-16a",
+			"smart-charger-dcdc/generic-smart-dcdc-12-24-35",
+			"start-battery/start-battery-12v-80ah-agm"
+		],
+		"connections": [
+			"alternator:DC+ — start-battery:DC+",
+			"alternator:DC- — start-battery:DC-",
+			"battery-monitor-display:VE.Direct — shunt:VE.Direct",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — mega-fuse:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-fuse-box:DC-",
+			"busbar:DC- — inverter-charger:DC-",
+			"busbar:DC- — mppt-controller:DC-",
+			"busbar:DC- — shunt:DC-",
+			"busbar:DC- — smart-charger-dcdc:DC-",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — inverter-charger:GND",
+			"chassis-ground-point:GND — mppt-controller:GND",
+			"class-t-fuse:DC+ — dc-isolator:DC+",
+			"class-t-fuse:DC+ — lithium-battery:DC+",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — plug-socket:L",
+			"consumer-unit:L — shore-power-inlet:L",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — plug-socket:N",
+			"consumer-unit:N — shore-power-inlet:N",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — plug-socket:PE",
+			"consumer-unit:PE — shore-power-inlet:PE",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — dc-inline-breaker:DC+",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-inline-breaker:DC+ — mppt-controller:DC+",
+			"dc-isolator:DC+ — mega-fuse:DC+",
+			"inverter-charger:DC+ — mega-fuse:DC+",
+			"lithium-battery:DC+ — shunt:DC+",
+			"lithium-battery:DC- — shunt:DC-",
+			"mc4-connector-2to1:PV+ — monocrystalline-panel:PV+",
+			"mc4-connector-2to1:PV+ — monocrystalline-panel:PV+",
+			"mc4-connector-2to1:PV+ — pv-mcb:PV+",
+			"mc4-connector-2to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-2to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-2to1:PV- — pv-mcb:PV-",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — smart-charger-dcdc:DC+",
+			"mega-fuse:DC+ — start-battery:DC+",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"mppt-controller:PV+ — pv-mcb:PV+",
+			"mppt-controller:PV- — pv-mcb:PV-",
+			"smart-charger-dcdc:DC- — start-battery:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			4,
+			6,
+			6,
+			6,
+			6,
+			6,
+			6,
+			6,
+			16,
+			16,
+			16,
+			35,
+			35,
+			35,
+			50,
+			50,
+			50,
+			50,
+			50,
+			50,
+			50,
+			95,
+			95,
+			95,
+			95,
+			95,
+			95
+		],
+		"boards": [
+			[
+				":63 A:Double",
+				"Inverter / Charger:20 A:Double"
+			],
+			[
+				":63 A:Double",
+				"Plug Socket Outlet:10 A:Single"
+			]
+		],
+		"bundles": 8,
+		"tags": 60,
+		"costs": {
+			"totalGbp": 3363.03,
+			"wiringGbp": 419.3,
+			"consumablesGbp": 108.45,
+			"parts": [
+				[
+					"Inverter / Charger",
+					1,
+					560
+				],
+				[
+					"Lithium Battery",
+					1,
+					550
+				],
+				[
+					"Mono Solar Panel",
+					4,
+					520
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"Smart Charger",
+					1,
+					180
+				],
+				[
+					"MPPT",
+					1,
+					119
+				],
+				[
+					"Distribution Board",
+					2,
+					90
+				],
+				[
+					"Battery Monitor Display",
+					1,
+					80
+				],
+				[
+					"Class T Fuse Holder",
+					1,
+					71.83
+				],
+				[
+					"MEGA Fuse Holder",
+					3,
+					44.61
+				],
+				[
+					"RCD",
+					2,
+					40
+				],
+				[
+					"DC Isolator Switch",
+					2,
+					35.38
+				],
+				[
+					"DC Fuse Box",
+					1,
+					31.83
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"Shunt",
+					1,
+					25
+				],
+				[
+					"DC Inline Breaker",
+					2,
+					19.94
+				],
+				[
+					"MC4 Connector",
+					2,
+					16
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"Mains / Shore Hook-Up",
+					1,
+					12
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"MCB - AC",
+					2,
+					10.7
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				],
+				[
+					"Plug Socket Outlet",
+					1,
+					5
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 48,
+			"chemistry": "lithium",
+			"capacityAh": 200,
+			"inverterW": 5000,
+			"solarW": 3000,
+			"alternator": false,
+			"shore": true,
+			"brand": "generic",
+			"loads": "typical"
+		},
+		"headline": "48 V lithium, 200 Ah, 4.8 kW inverter-charger, 3 kW solar",
+		"safetyIssues": 0,
+		"parts": [
+			"battery-monitor-display",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"chassis-ground-point",
+			"class-t-fuse",
+			"consumer-unit",
+			"consumer-unit",
+			"dc-dc-converter",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"inline-mc4-fuse",
+			"inline-mc4-fuse",
+			"inline-mc4-fuse",
+			"inline-mc4-fuse",
+			"inverter-charger",
+			"led-lamp",
+			"lithium-battery",
+			"mc4-connector-4to1",
+			"mc4-connector-4to1",
+			"mega-fuse",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"monocrystalline-panel",
+			"mppt-controller",
+			"plug-socket",
+			"pv-mcb",
+			"shore-power-inlet",
+			"shunt",
+			"usb-outlet"
+		],
+		"models": [
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-dc-converter/dc-dc-converter-48-12-20",
+			"dc-fridge/dc-fridge-12v",
+			"dc-isolator/dc-isolator-200a-sp",
+			"dc-isolator/dc-isolator-200a-sp",
+			"diaphragm-pump/diaphragm-pump-12v",
+			"inverter-charger/generic-inv-charger-48-6000-230",
+			"led-lamp/led-lamp-12v",
+			"lithium-battery/generic-lithium-48-200",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"monocrystalline-panel/generic-mono-panel-250w",
+			"mppt-controller/generic-mppt-150-60",
+			"plug-socket/plug-socket-uk-230",
+			"shore-power-inlet/shore-cee-16a"
+		],
+		"connections": [
+			"battery-monitor-display:VE.Direct — shunt:VE.Direct",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-dc-converter:DC-",
+			"busbar:DC- — inverter-charger:DC-",
+			"busbar:DC- — mppt-controller:DC-",
+			"busbar:DC- — shunt:DC-",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — dc-dc-converter:GND",
+			"chassis-ground-point:GND — inverter-charger:GND",
+			"chassis-ground-point:GND — mppt-controller:GND",
+			"class-t-fuse:DC+ — dc-isolator:DC+",
+			"class-t-fuse:DC+ — lithium-battery:DC+",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — inverter-charger:L",
+			"consumer-unit:L — plug-socket:L",
+			"consumer-unit:L — shore-power-inlet:L",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — inverter-charger:N",
+			"consumer-unit:N — plug-socket:N",
+			"consumer-unit:N — shore-power-inlet:N",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — inverter-charger:PE",
+			"consumer-unit:PE — plug-socket:PE",
+			"consumer-unit:PE — shore-power-inlet:PE",
+			"dc-dc-converter:DC+ — dc-fuse-box:DC+",
+			"dc-dc-converter:DC+ — dc-inline-breaker:DC+",
+			"dc-dc-converter:DC- — dc-fuse-box:DC-",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-inline-breaker:DC+ — mppt-controller:DC+",
+			"dc-isolator:DC+ — mega-fuse:DC+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — monocrystalline-panel:PV+",
+			"inline-mc4-fuse:PV+ — monocrystalline-panel:PV+",
+			"inline-mc4-fuse:PV+ — monocrystalline-panel:PV+",
+			"inline-mc4-fuse:PV+ — monocrystalline-panel:PV+",
+			"inverter-charger:DC+ — mega-fuse:DC+",
+			"lithium-battery:DC+ — shunt:DC+",
+			"lithium-battery:DC- — shunt:DC-",
+			"mc4-connector-4to1:PV+ — pv-mcb:PV+",
+			"mc4-connector-4to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-4to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-4to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-4to1:PV- — monocrystalline-panel:PV-",
+			"mc4-connector-4to1:PV- — pv-mcb:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"monocrystalline-panel:PV+ — monocrystalline-panel:PV-",
+			"mppt-controller:PV+ — pv-mcb:PV+",
+			"mppt-controller:PV- — pv-mcb:PV-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			4,
+			10,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			35,
+			35,
+			35,
+			35,
+			35,
+			70,
+			70,
+			70,
+			70,
+			70,
+			70
+		],
+		"boards": [
+			[
+				":63 A:Double",
+				"Inverter / Charger:32 A:Double"
+			],
+			[
+				":63 A:Double",
+				"Plug Socket Outlet:10 A:Single"
+			]
+		],
+		"bundles": 8,
+		"tags": 69,
+		"costs": {
+			"totalGbp": 4434.44,
+			"wiringGbp": 318.15,
+			"consumablesGbp": 121.75,
+			"parts": [
+				[
+					"Mono Solar Panel",
+					12,
+					1560
+				],
+				[
+					"Inverter / Charger",
+					1,
+					750
+				],
+				[
+					"Lithium Battery",
+					1,
+					550
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"MPPT",
+					1,
+					119
+				],
+				[
+					"Distribution Board",
+					2,
+					90
+				],
+				[
+					"DC-DC Converter",
+					1,
+					85
+				],
+				[
+					"Battery Monitor Display",
+					1,
+					80
+				],
+				[
+					"Class T Fuse Holder",
+					1,
+					71.83
+				],
+				[
+					"RCD",
+					2,
+					40
+				],
+				[
+					"Inline MC4 Fuse",
+					4,
+					38
+				],
+				[
+					"DC Isolator Switch",
+					2,
+					35.38
+				],
+				[
+					"MC4 Connector",
+					2,
+					32
+				],
+				[
+					"DC Fuse Box",
+					1,
+					31.83
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"Shunt",
+					1,
+					25
+				],
+				[
+					"DC Inline Breaker",
+					2,
+					19.94
+				],
+				[
+					"MEGA Fuse Holder",
+					1,
+					14.87
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"Mains / Shore Hook-Up",
+					1,
+					12
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"MCB - AC",
+					2,
+					10.7
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				],
+				[
+					"Plug Socket Outlet",
+					1,
+					5
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 12,
+			"chemistry": "lithium",
+			"capacityAh": 200,
+			"inverterW": 2000,
+			"solarW": 400,
+			"alternator": true,
+			"shore": true,
+			"brand": "renogy",
+			"loads": "typical"
+		},
+		"headline": "12 V lithium, 200 Ah, 2 kW inverter-charger, 400 W solar, 30 A DC-DC + MPPT",
+		"safetyIssues": 0,
+		"parts": [
+			"alternator",
+			"busbar",
+			"busbar",
+			"chassis-ground-point",
+			"chassis-ground-point",
+			"class-t-fuse",
+			"consumer-unit",
+			"consumer-unit",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-inline-breaker",
+			"dc-isolator",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"inline-mc4-fuse",
+			"inline-mc4-fuse",
+			"inline-mc4-fuse",
+			"inline-mc4-fuse",
+			"led-lamp",
+			"mc4-connector-4to1",
+			"mc4-connector-4to1",
+			"mega-fuse",
+			"mega-fuse",
+			"mega-fuse",
+			"plug-socket",
+			"pv-mcb",
+			"renogy-battery-monitor",
+			"renogy-dcdc-mppt",
+			"renogy-inverter-charger",
+			"renogy-lithium-battery",
+			"renogy-ntype-panel",
+			"renogy-ntype-panel",
+			"renogy-ntype-panel",
+			"renogy-ntype-panel",
+			"renogy-shunt",
+			"shore-power-inlet",
+			"start-battery",
+			"usb-outlet"
+		],
+		"models": [
+			"alternator/generic-alternator-12-90",
+			"busbar/busbar-dc-neg",
+			"busbar/busbar-dc-pos",
+			"dc-fridge/dc-fridge-12v",
+			"dc-isolator/dc-isolator-300a-sp",
+			"dc-isolator/dc-isolator-300a-sp",
+			"diaphragm-pump/diaphragm-pump-12v",
+			"led-lamp/led-lamp-12v",
+			"plug-socket/plug-socket-uk-230",
+			"renogy-battery-monitor/bm-500",
+			"renogy-dcdc-mppt/dcc30s",
+			"renogy-inverter-charger/invchg-12-2000-uk",
+			"renogy-lithium-battery/core-12-200",
+			"renogy-ntype-panel/ntype-100",
+			"renogy-ntype-panel/ntype-100",
+			"renogy-ntype-panel/ntype-100",
+			"renogy-ntype-panel/ntype-100",
+			"renogy-shunt/shunt-500",
+			"shore-power-inlet/shore-cee-16a",
+			"start-battery/start-battery-12v-80ah-agm"
+		],
+		"connections": [
+			"alternator:DC+ — start-battery:DC+",
+			"alternator:DC- — start-battery:DC-",
+			"busbar:DC+ — dc-inline-breaker:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — dc-isolator:DC+",
+			"busbar:DC+ — mega-fuse:DC+",
+			"busbar:DC- — chassis-ground-point:GND",
+			"busbar:DC- — dc-fuse-box:DC-",
+			"busbar:DC- — renogy-dcdc-mppt:DC-",
+			"busbar:DC- — renogy-inverter-charger:DC-",
+			"busbar:DC- — renogy-shunt:DC-",
+			"busbar:DC- — start-battery:DC-",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — renogy-inverter-charger:GND",
+			"chassis-ground-point:GND — renogy-inverter-charger:N",
+			"class-t-fuse:DC+ — dc-isolator:DC+",
+			"class-t-fuse:DC+ — renogy-lithium-battery:DC+",
+			"consumer-unit:L — plug-socket:L",
+			"consumer-unit:L — renogy-inverter-charger:L",
+			"consumer-unit:L — renogy-inverter-charger:L",
+			"consumer-unit:L — shore-power-inlet:L",
+			"consumer-unit:N — plug-socket:N",
+			"consumer-unit:N — renogy-inverter-charger:N",
+			"consumer-unit:N — renogy-inverter-charger:N",
+			"consumer-unit:N — shore-power-inlet:N",
+			"consumer-unit:PE — plug-socket:PE",
+			"consumer-unit:PE — renogy-inverter-charger:PE",
+			"consumer-unit:PE — renogy-inverter-charger:PE",
+			"consumer-unit:PE — shore-power-inlet:PE",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — dc-inline-breaker:DC+",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-isolator:DC+ — mega-fuse:DC+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — mc4-connector-4to1:PV+",
+			"inline-mc4-fuse:PV+ — renogy-ntype-panel:PV+",
+			"inline-mc4-fuse:PV+ — renogy-ntype-panel:PV+",
+			"inline-mc4-fuse:PV+ — renogy-ntype-panel:PV+",
+			"inline-mc4-fuse:PV+ — renogy-ntype-panel:PV+",
+			"mc4-connector-4to1:PV+ — pv-mcb:PV+",
+			"mc4-connector-4to1:PV- — pv-mcb:PV-",
+			"mc4-connector-4to1:PV- — renogy-ntype-panel:PV-",
+			"mc4-connector-4to1:PV- — renogy-ntype-panel:PV-",
+			"mc4-connector-4to1:PV- — renogy-ntype-panel:PV-",
+			"mc4-connector-4to1:PV- — renogy-ntype-panel:PV-",
+			"mega-fuse:DC+ — renogy-dcdc-mppt:DC+",
+			"mega-fuse:DC+ — renogy-dcdc-mppt:DC+",
+			"mega-fuse:DC+ — renogy-inverter-charger:DC+",
+			"mega-fuse:DC+ — start-battery:DC+",
+			"pv-mcb:PV+ — renogy-dcdc-mppt:PV+",
+			"pv-mcb:PV- — renogy-dcdc-mppt:PV-",
+			"renogy-battery-monitor:SIG — renogy-shunt:SIG",
+			"renogy-lithium-battery:DC+ — renogy-shunt:DC+",
+			"renogy-lithium-battery:DC- — renogy-shunt:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			6,
+			6,
+			6,
+			6,
+			6,
+			6,
+			16,
+			16,
+			16,
+			16,
+			35,
+			35,
+			70,
+			70,
+			70,
+			70,
+			70,
+			95,
+			95,
+			95,
+			95,
+			95,
+			95
+		],
+		"boards": [
+			[
+				":63 A:Double",
+				"Inverter Charger:13 A:Double"
+			],
+			[
+				":63 A:Double",
+				"Plug Socket Outlet:10 A:Single"
+			]
+		],
+		"bundles": 8,
+		"tags": 63,
+		"costs": {
+			"totalGbp": 3475.43,
+			"wiringGbp": 414.8,
+			"consumablesGbp": 115.35,
+			"parts": [
+				[
+					"N-Type Solar Panel",
+					4,
+					700
+				],
+				[
+					"Inverter Charger",
+					1,
+					600
+				],
+				[
+					"CORE Lithium Battery",
+					1,
+					380
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"DC-DC Charger with MPPT",
+					1,
+					269.99
+				],
+				[
+					"Distribution Board",
+					2,
+					90
+				],
+				[
+					"Shunt",
+					1,
+					89.99
+				],
+				[
+					"Class T Fuse Holder",
+					1,
+					71.83
+				],
+				[
+					"Battery Monitor",
+					1,
+					59.99
+				],
+				[
+					"MEGA Fuse Holder",
+					3,
+					44.61
+				],
+				[
+					"RCD",
+					2,
+					40
+				],
+				[
+					"Inline MC4 Fuse",
+					4,
+					38
+				],
+				[
+					"DC Isolator Switch",
+					2,
+					35.38
+				],
+				[
+					"MC4 Connector",
+					2,
+					32
+				],
+				[
+					"DC Fuse Box",
+					1,
+					31.83
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"Mains / Shore Hook-Up",
+					1,
+					12
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"MCB - AC",
+					2,
+					10.7
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				],
+				[
+					"DC Inline Breaker",
+					1,
+					9.97
+				],
+				[
+					"Plug Socket Outlet",
+					1,
+					5
+				]
+			],
+			"unpriced": [
+				"Busbar"
+			]
+		}
+	},
+	{
+		"spec": {
+			"systemVoltage": 12,
+			"chemistry": "lithium",
+			"capacityAh": 200,
+			"inverterW": 2000,
+			"solarW": 400,
+			"alternator": true,
+			"shore": true,
+			"brand": "victron",
+			"loads": "typical"
+		},
+		"headline": "12 V lithium, 200 Ah, 2.4 kW inverter-charger, 450 W solar, 50 A DC-DC",
+		"safetyIssues": 0,
+		"parts": [
+			"alternator",
+			"chassis-ground-point",
+			"chassis-ground-point",
+			"consumer-unit",
+			"consumer-unit",
+			"dc-fridge",
+			"dc-fuse-box",
+			"dc-isolator",
+			"dc-isolator",
+			"dc-isolator",
+			"dc-isolator",
+			"diaphragm-pump",
+			"din-rail-enclosure",
+			"led-lamp",
+			"mega-fuse",
+			"plug-socket",
+			"pv-mcb",
+			"shore-power-inlet",
+			"start-battery",
+			"usb-outlet",
+			"victron-bluesolar-mono",
+			"victron-bluesolar-mono",
+			"victron-bluesolar-mono",
+			"victron-bmv-monitor",
+			"victron-lynx-class-t-power-in",
+			"victron-lynx-distributor",
+			"victron-multiplus-ii",
+			"victron-orion-xs",
+			"victron-smart-shunt",
+			"victron-smart-solar-mppt",
+			"victron-superpack-ng"
+		],
+		"models": [
+			"alternator/generic-alternator-12-160",
+			"dc-fridge/dc-fridge-12v",
+			"dc-isolator/dc-isolator-100a-sp",
+			"dc-isolator/dc-isolator-100a-sp",
+			"dc-isolator/dc-isolator-500a-sp",
+			"dc-isolator/dc-isolator-500a-sp",
+			"diaphragm-pump/diaphragm-pump-12v",
+			"led-lamp/led-lamp-12v",
+			"plug-socket/plug-socket-uk-230",
+			"shore-power-inlet/shore-cee-16a",
+			"start-battery/start-battery-12v-80ah-agm",
+			"victron-bluesolar-mono/victron-bluesolar-mono-150w",
+			"victron-bluesolar-mono/victron-bluesolar-mono-150w",
+			"victron-bluesolar-mono/victron-bluesolar-mono-150w",
+			"victron-bmv-monitor/bmv-702-black",
+			"victron-lynx-class-t-power-in/lynx-class-t-power-in",
+			"victron-lynx-distributor/lynx-distributor",
+			"victron-multiplus-ii/mp2-12-3000-120-32",
+			"victron-orion-xs/orion-xs-12-12-50",
+			"victron-smart-shunt/smartshunt-500",
+			"victron-smart-solar-mppt/smartsolar-mppt-100-30-12v",
+			"victron-superpack-ng/spng-12-200"
+		],
+		"connections": [
+			"alternator:DC+ — start-battery:DC+",
+			"alternator:DC- — start-battery:DC-",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — consumer-unit:GND",
+			"chassis-ground-point:GND — victron-lynx-distributor:GND",
+			"chassis-ground-point:GND — victron-multiplus-ii:GND",
+			"chassis-ground-point:GND — victron-smart-solar-mppt:GND",
+			"consumer-unit:L — plug-socket:L",
+			"consumer-unit:L — shore-power-inlet:L",
+			"consumer-unit:L — victron-multiplus-ii:L",
+			"consumer-unit:L — victron-multiplus-ii:L",
+			"consumer-unit:N — plug-socket:N",
+			"consumer-unit:N — shore-power-inlet:N",
+			"consumer-unit:N — victron-multiplus-ii:N",
+			"consumer-unit:N — victron-multiplus-ii:N",
+			"consumer-unit:PE — plug-socket:PE",
+			"consumer-unit:PE — shore-power-inlet:PE",
+			"consumer-unit:PE — victron-multiplus-ii:PE",
+			"consumer-unit:PE — victron-multiplus-ii:PE",
+			"dc-fridge:DC+ — dc-fuse-box:DC+",
+			"dc-fridge:DC- — dc-fuse-box:DC-",
+			"dc-fuse-box:DC+ — dc-isolator:DC+",
+			"dc-fuse-box:DC+ — diaphragm-pump:DC+",
+			"dc-fuse-box:DC+ — led-lamp:DC+",
+			"dc-fuse-box:DC+ — usb-outlet:DC+",
+			"dc-fuse-box:DC- — diaphragm-pump:DC-",
+			"dc-fuse-box:DC- — led-lamp:DC-",
+			"dc-fuse-box:DC- — usb-outlet:DC-",
+			"dc-fuse-box:DC- — victron-lynx-distributor:DC-",
+			"dc-isolator:DC+ — victron-lynx-class-t-power-in:DC+",
+			"dc-isolator:DC+ — victron-lynx-distributor:DC+",
+			"dc-isolator:DC+ — victron-lynx-distributor:DC+",
+			"dc-isolator:DC+ — victron-lynx-distributor:DC+",
+			"dc-isolator:DC+ — victron-multiplus-ii:DC+",
+			"dc-isolator:DC+ — victron-smart-solar-mppt:DC+",
+			"dc-isolator:DC+ — victron-superpack-ng:DC+",
+			"mega-fuse:DC+ — start-battery:DC+",
+			"mega-fuse:DC+ — victron-orion-xs:DC+",
+			"pv-mcb:PV+ — victron-bluesolar-mono:PV+",
+			"pv-mcb:PV+ — victron-smart-solar-mppt:PV+",
+			"pv-mcb:PV- — victron-bluesolar-mono:PV-",
+			"pv-mcb:PV- — victron-smart-solar-mppt:PV-",
+			"start-battery:DC- — victron-lynx-class-t-power-in:DC-",
+			"victron-bluesolar-mono:PV+ — victron-bluesolar-mono:PV-",
+			"victron-bluesolar-mono:PV+ — victron-bluesolar-mono:PV-",
+			"victron-bmv-monitor:VE.Direct — victron-smart-shunt:VE.Direct",
+			"victron-lynx-class-t-power-in:DC+ — victron-lynx-distributor:DC+",
+			"victron-lynx-class-t-power-in:DC- — victron-lynx-distributor:DC-",
+			"victron-lynx-class-t-power-in:DC- — victron-smart-shunt:DC-",
+			"victron-lynx-distributor:DC+ — victron-orion-xs:DC+",
+			"victron-lynx-distributor:DC- — victron-multiplus-ii:DC-",
+			"victron-lynx-distributor:DC- — victron-orion-xs:DC-",
+			"victron-lynx-distributor:DC- — victron-smart-solar-mppt:DC-",
+			"victron-smart-shunt:DC+ — victron-superpack-ng:DC+",
+			"victron-smart-shunt:DC- — victron-superpack-ng:DC-"
+		],
+		"wireSizes": [
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			1,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			2.5,
+			4,
+			6,
+			6,
+			6,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			16,
+			70,
+			70,
+			95,
+			95,
+			95,
+			95,
+			120,
+			120,
+			120,
+			120,
+			120
+		],
+		"boards": [
+			[
+				":63 A:Double",
+				"MultiPlus II:16 A:Double"
+			],
+			[
+				":63 A:Double",
+				"Plug Socket Outlet:10 A:Single"
+			]
+		],
+		"bundles": 8,
+		"tags": 53,
+		"costs": {
+			"totalGbp": 4992.08,
+			"wiringGbp": 419.35,
+			"consumablesGbp": 98.8,
+			"parts": [
+				[
+					"Superpack Lithium NG",
+					1,
+					1600
+				],
+				[
+					"MultiPlus II",
+					1,
+					940
+				],
+				[
+					"Fridge",
+					1,
+					350
+				],
+				[
+					"Orion XS",
+					1,
+					305.2
+				],
+				[
+					"BlueSolar Mono Panel",
+					3,
+					241.14
+				],
+				[
+					"Lynx Class-T Power In",
+					1,
+					170.25
+				],
+				[
+					"BMV Monitor",
+					1,
+					170
+				],
+				[
+					"Lynx Distributor",
+					1,
+					161
+				],
+				[
+					"SmartSolar MPPT",
+					1,
+					119.2
+				],
+				[
+					"Distribution Board",
+					2,
+					90
+				],
+				[
+					"DC Isolator Switch",
+					4,
+					70.76
+				],
+				[
+					"SmartShunt",
+					1,
+					67.99
+				],
+				[
+					"RCD",
+					2,
+					40
+				],
+				[
+					"DC Fuse Box",
+					1,
+					31.83
+				],
+				[
+					"Diaphragm Water Pump",
+					1,
+					30
+				],
+				[
+					"MEGA Fuse Holder",
+					1,
+					14.87
+				],
+				[
+					"PV MCB",
+					1,
+					12
+				],
+				[
+					"Mains / Shore Hook-Up",
+					1,
+					12
+				],
+				[
+					"LED Lamp",
+					1,
+					12
+				],
+				[
+					"MCB - AC",
+					2,
+					10.7
+				],
+				[
+					"USB Outlet",
+					1,
+					10
+				],
+				[
+					"DIN Rail Enclosure",
+					1,
+					9.99
+				],
+				[
+					"Plug Socket Outlet",
+					1,
+					5
+				]
+			],
+			"unpriced": []
+		}
+	}
+]

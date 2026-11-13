@@ -1,0 +1,233 @@
+[
+ {
+  "id": "good-mixed-fuel",
+  "domain": "gas",
+  "group": "known-good",
+  "title": "Mixed fuel: LPG cylinder and regulator to a cooker and a boiler, diesel tank and dosing pump to an Autoterm heater",
+  "source": "StVZO section 60 and DVGW G 607: gas work is inspected; the app does not check it",
+  "access": "read",
+  "system": {
+   "parts": {
+    "cyl": "gas-diesel/lpg-cylinder",
+    "reg": "gas-diesel/lpg-regulator-30-mbar",
+    "cook": "gas-diesel/gas-cooker-2-burner",
+    "boil": "gas-diesel/truma-boiler-gas-electric",
+    "dt": "gas-diesel/diesel-tank",
+    "dp": "gas-diesel/diesel-dosing-pump",
+    "heat": "gas-diesel/autoterm-air-2d",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/ato-blade-fuse"
+   },
+   "runs": [
+    {
+     "a": "cyl.out",
+     "b": "reg.in",
+     "cable": "gas-diesel/lpg-hose",
+     "m": 0.5
+    },
+    {
+     "a": "reg.out",
+     "b": "cook.in",
+     "cable": "gas-diesel/lpg-pipe",
+     "m": 2
+    },
+    {
+     "a": "reg.out",
+     "b": "boil.gas",
+     "cable": "gas-diesel/lpg-pipe",
+     "m": 1
+    },
+    {
+     "a": "dt.pickup",
+     "b": "dp.in",
+     "cable": "gas-diesel/diesel-fuel-line",
+     "m": 2
+    },
+    {
+     "a": "dp.out",
+     "b": "heat.fuel",
+     "cable": "gas-diesel/diesel-fuel-line",
+     "m": 1
+    },
+    {
+     "a": "f.b",
+     "b": "heat.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "heat.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "heat"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "port-kind",
+     "why": "Gas to gas, diesel to diesel",
+     "source": "Port kinds in the pack: compatibility means they physically join",
+     "access": "derived"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [
+    {
+     "topic": "gas-not-checked",
+     "why": "Gas work must be listed as outside the checks",
+     "source": "StVZO section 60 and DVGW G 607: gas work is inspected; the app does not check it",
+     "access": "read"
+    }
+   ],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-lpg-into-diesel-heater",
+  "domain": "gas",
+  "group": "known-bad",
+  "title": "An LPG hose onto a diesel heater's fuel port",
+  "source": "Port kinds in the pack: compatibility means they physically join",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "cyl": "gas-diesel/lpg-cylinder",
+    "reg": "gas-diesel/lpg-regulator-30-mbar",
+    "heat": "gas-diesel/autoterm-air-2d"
+   },
+   "runs": [
+    {
+     "a": "cyl.out",
+     "b": "reg.in",
+     "cable": "gas-diesel/lpg-hose",
+     "m": 0.5
+    },
+    {
+     "a": "reg.out",
+     "b": "heat.fuel",
+     "cable": "gas-diesel/lpg-pipe",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "port-kind",
+     "min": "error",
+     "why": "Gas can't join a diesel port"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-exhaust-into-intake",
+  "domain": "gas",
+  "group": "known-bad",
+  "title": "A heater's exhaust piped into its own combustion air inlet",
+  "source": "Port kinds in the pack: compatibility means they physically join",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "heat": "gas-diesel/autoterm-air-2d"
+   },
+   "runs": [
+    {
+     "a": "heat.exhaust",
+     "b": "heat.combustion-air",
+     "cable": "gas-diesel/exhaust-pipe-24",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "port-kind",
+     "min": "error",
+     "why": "An exhaust can't feed an air inlet"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "missing-lpg-no-regulator",
+  "domain": "gas",
+  "group": "missing-data",
+  "title": "A cylinder straight to a cooker with no regulator",
+  "source": "StVZO section 60 and DVGW G 607: gas work is inspected; the app does not check it",
+  "access": "read",
+  "system": {
+   "parts": {
+    "cyl": "gas-diesel/lpg-cylinder",
+    "cook": "gas-diesel/gas-cooker-2-burner"
+   },
+   "runs": [
+    {
+     "a": "cyl.out",
+     "b": "cook.in",
+     "cable": "gas-diesel/lpg-hose",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "gas-not-checked",
+     "min": "warning",
+     "why": "No regulator. The checks don't cover gas; being listed as outside them is an honest answer",
+     "orNotCovered": true,
+     "source": "StVZO section 60 and DVGW G 607: gas work is inspected; the app does not check it",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ }
+]

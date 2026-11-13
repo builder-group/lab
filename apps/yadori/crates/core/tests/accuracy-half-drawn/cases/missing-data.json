@@ -1,0 +1,1438 @@
+[
+ {
+  "id": "missing-data.fuse-no-rating",
+  "group": "missing-data",
+  "domain": "electrical",
+  "title": "A generic ANL fuse with no rating stated, on a fan's cable",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "f_fan": "electrical-eu/anl-fuse",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fan",
+     "a": "f_fan.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "fan.neg"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fan.a"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "fuse-over-cable",
+     "on": [
+      "fan",
+      "f_fan"
+     ],
+     "why": "The part states no rating, so the fuse can't be compared with the cable",
+     "source": "docs/packs.md, 'a check that needs an unknown fact answers not-verified'"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.no-length",
+  "group": "missing-data",
+  "domain": "electrical",
+  "title": "A fan's cable with no length",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "f_fan": "electrical-eu/littelfuse-ato-5a",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fan",
+     "a": "f_fan.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": null,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "fan.neg"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fan.a"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "voltage-drop",
+     "on": [
+      "fan"
+     ],
+     "why": "Without a length there is no drop",
+     "source": "E N01"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.lfp-no-short-circuit-figure",
+  "group": "missing-data",
+  "domain": "electrical",
+  "title": "A lithium battery with a MIDI fuse rated 1000 A to interrupt",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "f_fan": "electrical-eu/littelfuse-ato-5a",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fan",
+     "a": "f_fan.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "fan.neg"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fan.a"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "interrupt-rating",
+     "on": [
+      "mainf",
+      "bat"
+     ],
+     "why": "No maker publishes this battery's short-circuit current",
+     "source": "S 5.3, 'Unknown Isc gives interrupt: not_verified'"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.pump-no-figures",
+  "group": "missing-data",
+  "domain": "water",
+  "title": "A pump that states neither pressure nor current",
+  "system": {
+   "parts": {
+    "batA": "electrical-eu/victron-agm-super-cycle-12-100",
+    "batB": "electrical-eu/victron-agm-super-cycle-12-100",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "bal": "electrical-eu/battery-balancer",
+    "tank": "water-eu/water-tank-107l",
+    "inlet_w": "water-eu/water-filler-inlet",
+    "strainer": "water-eu/yachticon-inline-65340",
+    "pump": "water-eu/water-pump-compact",
+    "boiler": "water-eu/isotemp-slim-15",
+    "tap": "water-eu/kitchen-faucet",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "f_pp": "electrical-eu/littelfuse-ato-5a"
+   },
+   "runs": [
+    {
+     "id": "link",
+     "a": "batA.b-pos",
+     "b": "batB.b-neg",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "batA.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "bal1",
+     "a": "bal.pos",
+     "b": "batB.b-pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 0.3,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     }
+    },
+    {
+     "id": "bal2",
+     "a": "bal.mid",
+     "b": "batA.b-pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 0.3,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     }
+    },
+    {
+     "id": "bal3",
+     "a": "bal.neg",
+     "b": "batA.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 0.3,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     }
+    },
+    {
+     "id": "fill",
+     "a": "inlet_w.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1.0
+    },
+    {
+     "id": "w1",
+     "a": "tank.pickup",
+     "b": "strainer.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.5
+    },
+    {
+     "id": "w2",
+     "a": "strainer.out",
+     "b": "pump.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.6
+    },
+    {
+     "id": "w3",
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.6
+    },
+    {
+     "id": "w4",
+     "a": "man.out-1",
+     "b": "tap.cold",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2.0
+    },
+    {
+     "id": "w5",
+     "a": "man.out-2",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "id": "w6",
+     "a": "boiler.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1.5
+    },
+    {
+     "id": "pp",
+     "a": "f_pp.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "pump.neg"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "batB.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_pp.a"
+    ]
+   ],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "heater-pressure",
+     "on": [
+      "boiler"
+     ],
+     "why": "A pump with no shut-off pressure can't be compared with 7 bar",
+     "source": "W TS-U-01"
+    },
+    {
+     "topic": "load-current",
+     "on": [
+      "pump",
+      "pp"
+     ],
+     "why": "No current or power is stated for this 24 V pump",
+     "source": "docs/packs.md"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.panel-no-voc",
+  "group": "missing-data",
+  "domain": "electrical",
+  "title": "A panel with only a power figure, on a 75 V controller",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "f_fan": "electrical-eu/littelfuse-ato-5a",
+    "fan": "electrical-eu/maxxair-maxxfan",
+    "mppt": "electrical-eu/victron-smartsolar-75-15",
+    "panel": "electrical-eu/solar-panel-200w-24v",
+    "f_mppt": "electrical-eu/littelfuse-ato-20a"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fan",
+     "a": "f_fan.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "fan.neg"
+      ]
+     ]
+    },
+    {
+     "id": "pv",
+     "a": "panel.pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "pv",
+      "isExterior": true
+     },
+     "also": [
+      [
+       "panel.neg",
+       "mppt.pv-neg"
+      ]
+     ]
+    },
+    {
+     "id": "chg",
+     "a": "mppt.bat-pos",
+     "b": "f_mppt.a",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "charge"
+     },
+     "also": [
+      [
+       "mppt.bat-neg",
+       "neg.t3"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fan.a"
+    ],
+    [
+     "f_mppt.b",
+     "pos.t3"
+    ]
+   ],
+   "on": [
+    "fan",
+    "panel"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "pv-voltage",
+     "on": [
+      "mppt",
+      "panel",
+      "pv"
+     ],
+     "why": "A 24 V panel's open-circuit voltage isn't stated",
+     "source": "E N02 and ELEC-PV-01"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.city-water-unstated",
+  "group": "missing-data",
+  "domain": "water",
+  "title": "City water of unknown pressure on a tap rated 3 bar",
+  "system": {
+   "parts": {
+    "city": "water-eu/water-source",
+    "nrv": "water-eu/check-valve-34-npt",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "tap": "water-eu/comet-lucca"
+   },
+   "runs": [
+    {
+     "id": "w1",
+     "a": "city.out",
+     "b": "nrv.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 3.0
+    },
+    {
+     "id": "w2",
+     "a": "nrv.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "id": "w3",
+     "a": "man.out-1",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2.0
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "component-pressure",
+     "on": [
+      "tap",
+      "w3",
+      "city"
+     ],
+     "why": "The part says its supply pressure is unstated",
+     "source": "water-source part facts, isSupplyUnstated"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.panel-contents-unstated",
+  "group": "missing-data",
+  "domain": "electrical",
+  "title": "A distribution panel that doesn't say what's in it, after an inverter",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "mainf": "electrical-eu/littelfuse-mega-225a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "inv": "electrical-eu/victron-multiplus-compact-12-1600-70",
+    "f_inv": "electrical-eu/littelfuse-mega-200a",
+    "panel": "electrical-eu/ac-distribution-panel",
+    "heater": "water-eu/isotemp-slim-15"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "dc",
+     "a": "f_inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 2.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     },
+     "also": [
+      [
+       "neg.t3",
+       "inv.dc-neg"
+      ]
+     ]
+    },
+    {
+     "id": "pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ac0",
+     "a": "inv.ac-out-l",
+     "b": "panel.in-l",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-n",
+       "panel.in-n"
+      ]
+     ]
+    },
+    {
+     "id": "heat",
+     "a": "panel.out-1-l",
+     "b": "heater.mains-l",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "panel.out-1-n",
+       "heater.mains-n"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t3",
+     "f_inv.a"
+    ]
+   ],
+   "on": [
+    "inv",
+    "heater"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "rcd-missing",
+     "on": [
+      "panel",
+      "inv",
+      "heater",
+      "heat"
+     ],
+     "why": "It may hold an RCD. The part says its contents are unstated",
+     "source": "ac-distribution-panel part facts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.drain-no-heights",
+  "group": "missing-data",
+  "domain": "water",
+  "title": "A drain with no heights on any port",
+  "system": {
+   "parts": {
+    "tap": "water-eu/drink-water-faucet",
+    "sink": "water-eu/kitchen-sink",
+    "trap": "water-eu/sink-trap",
+    "grey": "water-eu/reimo-61054-grey-93",
+    "valve": "water-eu/ball-valve-pex-a",
+    "drain": "water-eu/drain-outlet"
+   },
+   "runs": [
+    {
+     "id": "w_s",
+     "a": "sink.waste",
+     "b": "trap.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.2
+    },
+    {
+     "id": "w_t",
+     "a": "trap.out",
+     "b": "grey.inlet",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.0
+    },
+    {
+     "id": "w_g",
+     "a": "grey.outlet",
+     "b": "valve.a",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.3
+    },
+    {
+     "id": "w_d",
+     "a": "valve.b",
+     "b": "drain.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "tap.spout",
+     "sink.tap"
+    ]
+   ],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "drain-fall",
+     "on": [
+      "w_t",
+      "w_s",
+      "sink",
+      "grey"
+     ],
+     "why": "Nothing says whether it falls",
+     "source": "W TS-U-02"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.tank-no-vent-stated",
+  "group": "missing-data",
+  "domain": "water",
+  "title": "A fresh tank that has no vent port and doesn't say it has none",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "tank": "water-eu/reimo-61059-fresh-112",
+    "inlet_w": "water-eu/water-filler-inlet",
+    "strainer": "water-eu/yachticon-inline-65340",
+    "pump": "water-eu/seaflo-sfdp1-030-055-42",
+    "f_pp": "electrical-eu/littelfuse-ato-10a",
+    "tap": "water-eu/drink-water-faucet"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fill",
+     "a": "inlet_w.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1.0
+    },
+    {
+     "id": "w1",
+     "a": "tank.drain",
+     "b": "strainer.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.5
+    },
+    {
+     "id": "w2",
+     "a": "strainer.out",
+     "b": "pump.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.6
+    },
+    {
+     "id": "pp",
+     "a": "f_pp.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-4",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "pump.neg"
+      ]
+     ]
+    },
+    {
+     "id": "w3",
+     "a": "pump.out",
+     "b": "tap.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 2.0
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_pp.a"
+    ]
+   ],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "tank-vent",
+     "on": [
+      "tank"
+     ],
+     "why": "hasVent is unstated on this tank",
+     "source": "W WAT-P-05, 'missing: not verified'"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-data.cable-type-unstated",
+  "group": "missing-data",
+  "domain": "electrical",
+  "title": "Battery cable of unstated insulation on a MultiPlus that asks for 90 °C",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "mainf": "electrical-eu/littelfuse-mega-225a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "f_inv": "electrical-eu/littelfuse-mega-400a"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "dcA",
+     "a": "f_inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     },
+     "also": [
+      [
+       "neg.t3",
+       "inv.dc-neg"
+      ]
+     ]
+    },
+    {
+     "id": "dcB",
+     "a": "f_inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     },
+     "also": [
+      [
+       "neg.t3",
+       "inv.dc-neg"
+      ]
+     ]
+    },
+    {
+     "id": "pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t3",
+     "f_inv.a"
+    ]
+   ],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "notVerified": [
+    {
+     "topic": "insulation-temperature",
+     "on": [
+      "dcA",
+      "dcB",
+      "inv"
+     ],
+     "why": "The cable states no type or temperature",
+     "source": "E ELEC-CBL-01, MP-II 4.3; this cable's part facts"
+    }
+   ],
+   "tolerate": [
+    {
+     "topic": "battery-capacity-range",
+     "on": [
+      "inv",
+      "bat"
+     ],
+     "why": "200 Ah under 400 Ah, a real finding this case isn't about"
+    },
+    {
+     "topic": "fuse-over-cable",
+     "on": [
+      "dcA",
+      "dcB",
+      "f_inv",
+      "mainf"
+     ],
+     "why": "A real finding this case isn't about"
+    },
+    {
+     "topic": "short-circuit-only-fuse",
+     "on": [
+      "f_inv"
+     ],
+     "why": "MEGA 400 A, a real finding this case isn't about"
+    },
+    {
+     "topic": "cable-current-capacity",
+     "on": [
+      "dcA",
+      "dcB"
+     ],
+     "why": "A real finding this case isn't about"
+    }
+   ]
+  },
+  "notes": "The bank is too small for this inverter, and other findings are due; only the unknown cable is at stake here."
+ }
+]

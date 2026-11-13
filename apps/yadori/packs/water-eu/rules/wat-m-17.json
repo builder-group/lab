@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-m-17",
+	"type": "pump-inlet-limit",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "SHURflo Trail King 7 product sheet 2095-204-112, August 2001",
+		"link": "https://shurflo.eu/wp-content/uploads/2023/03/shurflo2095_204_412.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "Pressure reaches a pump's inlet",
+		"explanation": "{device} sees {pressure} bar at its inlet, above its {limit} bar limit.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep inlet pressure off the pump, or use a pump that takes it."
+	}
+}

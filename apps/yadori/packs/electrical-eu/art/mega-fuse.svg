@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68.58 19.05">
+	<g id="body">
+		<path d="M2.2 1.4H66.38A2.2 2.2 0 0 1 68.58 3.6V15.46A2.2 2.2 0 0 1 66.38 17.66H2.2A2.2 2.2 0 0 1 0 15.46V3.6A2.2 2.2 0 0 1 2.2 1.4ZM4.57 9.53A4.32 4.32 0 1 0 13.21 9.53A4.32 4.32 0 1 0 4.57 9.53ZM55.37 9.53A4.32 4.32 0 1 0 64.01 9.53A4.32 4.32 0 1 0 55.37 9.53Z" fill="#A66D42" fill-rule="evenodd"/>
+		<path d="M2.25 1.5H66.33A2 2 0 0 1 68.33 3.5V14.86A2 2 0 0 1 66.33 16.86H2.25A2 2 0 0 1 0.25 14.86V3.5A2 2 0 0 1 2.25 1.5ZM4.57 9.53A4.32 4.32 0 1 0 13.21 9.53A4.32 4.32 0 1 0 4.57 9.53ZM55.37 9.53A4.32 4.32 0 1 0 64.01 9.53A4.32 4.32 0 1 0 55.37 9.53Z" fill="#C98A5B" fill-rule="evenodd"/>
+	</g>
+	<g id="tabs">
+		<rect x="3" y="2.4" width="15" height="0.9" rx="0.4" fill="#DDA77F"/>
+		<rect x="51" y="2.4" width="15" height="0.9" rx="0.4" fill="#DDA77F"/>
+		<rect x="3" y="15.46" width="15" height="0.7" rx="0.3" fill="#A66D42"/>
+		<rect x="51" y="15.46" width="15" height="0.7" rx="0.3" fill="#A66D42"/>
+	</g>
+	<g id="housing">
+		<path d="M22.69 0H45.89L48.89 3V16.05L45.89 19.05H22.69L19.69 16.05V3Z" fill="#5F5F5B"/>
+		<path d="M22.99 .5H45.59L48.39 3.3V15.2L45.59 18H22.99L20.19 15.2V3.3Z" fill="#4A4A47"/>
+		<rect x="24.69" y="3.6" width="19.2" height="11.8" rx="1" fill="#2F2F2D"/>
+		<rect x="25.19" y="4.1" width="18.2" height="10.8" rx="0.7" fill="#62625E"/>
+		<circle cx="22.29" cy="5.4" r="0.95" fill="#232322"/>
+		<circle cx="22.29" cy="13.65" r="0.95" fill="#232322"/>
+		<circle cx="46.29" cy="5.4" r="0.95" fill="#232322"/>
+		<circle cx="46.29" cy="13.65" r="0.95" fill="#232322"/>
+	</g>
+	<g id="detail">
+		<rect x="27.69" y="6.4" width="13.2" height="0.9" rx="0.45" fill="#E8E8E4"/>
+		<rect x="27.69" y="9" width="9" height="0.9" rx="0.45" fill="#E8E8E4"/>
+		<rect x="27.69" y="11.6" width="11" height="0.9" rx="0.45" fill="#E8E8E4"/>
+		<circle cx="8.89" cy="9.53" r="5.05" fill="none" stroke="#A66D42" stroke-width="0.3"/>
+		<circle cx="59.69" cy="9.53" r="5.05" fill="none" stroke="#A66D42" stroke-width="0.3"/>
+	</g>
+</svg>

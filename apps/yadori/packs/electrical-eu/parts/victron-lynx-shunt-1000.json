@@ -1,0 +1,259 @@
+{
+	"id": "electrical-eu/victron-lynx-shunt-1000",
+	"name": "Victron Lynx Shunt VE.Can 1000",
+	"brand": "Victron Energy",
+	"model": "Lynx Shunt VE.Can (M10)",
+	"category": "monitor",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Lynx-Shunt-VE.Can-EN.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 190,
+			"unit": "mm",
+			"source": "V-LYNX-SH"
+		},
+		"height": {
+			"value": 180,
+			"unit": "mm",
+			"source": "V-LYNX-SH"
+		},
+		"depth": {
+			"value": 80,
+			"unit": "mm",
+			"source": "V-LYNX-SH"
+		}
+	},
+	"art": "art/lynx-shunt-1000.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "bat-pos",
+			"name": "Battery +",
+			"kind": "dc-power",
+			"x": 11.4,
+			"y": 46.800000000000004,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				}
+			}
+		},
+		{
+			"id": "bat-neg",
+			"name": "Battery -",
+			"kind": "dc-power",
+			"x": 11.4,
+			"y": 122.4,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				}
+			}
+		},
+		{
+			"id": "bus-pos",
+			"name": "Bus +",
+			"kind": "dc-power",
+			"x": 178.6,
+			"y": 46.800000000000004,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				}
+			}
+		},
+		{
+			"id": "bus-neg",
+			"name": "Bus -",
+			"kind": "dc-power",
+			"x": 178.6,
+			"y": 122.4,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				}
+			}
+		},
+		{
+			"id": "ve-can-1",
+			"name": "VE.Can 1",
+			"kind": "ve-can",
+			"x": 76.0,
+			"y": 174,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"connection": {
+					"value": "RJ45",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				}
+			}
+		},
+		{
+			"id": "ve-can-2",
+			"name": "VE.Can 2",
+			"kind": "ve-can",
+			"x": 114.0,
+			"y": 174,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"connection": {
+					"value": "RJ45",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "shunt",
+			"facts": {
+				"rating": {
+					"value": 1000,
+					"unit": "A",
+					"source": "V-LYNX-SH"
+				},
+				"weight": {
+					"value": 1.4,
+					"unit": "kg",
+					"source": "V-LYNX-SH"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 350,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-LYNX-SH": {
+			"title": "Lynx Shunt VE.Can datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Lynx-Shunt-VE.Can-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

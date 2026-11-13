@@ -1,0 +1,170 @@
+{
+	"id": "electrical-eu/victron-busbar-250a-4p",
+	"name": "Victron Busbar 250A 4P",
+	"brand": "Victron Energy",
+	"model": "Busbar 250A 4P + ABS cover, VBB125040010",
+	"category": "busbar",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Busbar-250-A-4P-and-6P-with-cover-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/busbars"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 201.3,
+			"unit": "mm",
+			"source": "V-BB250-DD"
+		},
+		"height": {
+			"value": 38,
+			"unit": "mm",
+			"source": "V-BB250-DD"
+		},
+		"depth": {
+			"value": 41.2,
+			"unit": "mm",
+			"source": "V-BB250-DD"
+		}
+	},
+	"art": "art/busbar-250a-4p.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/459_902_20200907155057.png",
+	"ports": [
+		{
+			"id": "t1",
+			"name": "T1",
+			"kind": "dc-power",
+			"x": 29.099999999999994,
+			"y": 19,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 47.7 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB250-DD"
+				},
+				"connection": {
+					"value": "4 x 5/16 in stud (8 mm)",
+					"unit": null,
+					"source": "V-BB250-DD"
+				}
+			}
+		},
+		{
+			"id": "t2",
+			"name": "T2",
+			"kind": "dc-power",
+			"x": 76.8,
+			"y": 19,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 47.7 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB250-DD"
+				},
+				"connection": {
+					"value": "4 x 5/16 in stud (8 mm)",
+					"unit": null,
+					"source": "V-BB250-DD"
+				}
+			}
+		},
+		{
+			"id": "t3",
+			"name": "T3",
+			"kind": "dc-power",
+			"x": 124.5,
+			"y": 19,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 47.7 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB250-DD"
+				},
+				"connection": {
+					"value": "4 x 5/16 in stud (8 mm)",
+					"unit": null,
+					"source": "V-BB250-DD"
+				}
+			}
+		},
+		{
+			"id": "t4",
+			"name": "T4",
+			"kind": "dc-power",
+			"x": 172.20000000000002,
+			"y": 19,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 47.7 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB250-DD"
+				},
+				"connection": {
+					"value": "4 x 5/16 in stud (8 mm)",
+					"unit": null,
+					"source": "V-BB250-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"specs": {
+					"value": "250 A. Max 70 V DC. Tin-plated copper strip 5 x 24 mm",
+					"unit": null,
+					"source": "V-BB250-DS"
+				},
+				"mounting": {
+					"value": "Surface. 2 x 5.4 mm holes, 181 mm apart; cover 2 x 4.7 mm, 221 mm apart",
+					"unit": null,
+					"source": "V-BB250-DD"
+				},
+				"weight": {
+					"value": "0.24 kg",
+					"unit": null,
+					"source": "V-BB250-DS"
+				},
+				"note": {
+					"value": "The datasheet's size row reads the same for 4 and 6 terminals, so the drawing is used",
+					"unit": null,
+					"source": "V-BB250-DS"
+				},
+				"rating": {
+					"value": 250,
+					"unit": "A",
+					"source": "V-BB250-DS"
+				},
+				"maxVoltage": {
+					"value": 70,
+					"unit": "V",
+					"source": "V-BB250-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"V-BB250-DD": {
+			"title": "Dimension drawing Busbar 250A 4P + ABS cover, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Busbar-250A-4P-+ABS-cover.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-BB250-DS": {
+			"title": "Busbar 250 A 4P and 6P with cover datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Busbar-250-A-4P-and-6P-with-cover-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"id": "electrical-eu.elec-std-pv-mb-4",
+	"type": "device-limit",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "TÜV Merkblatt 769 preview, section 3.1",
+		"link": "https://tuev-media.de/media/pdf/d8/68/36/Leseprobe_MB-FZMO-769_2025-08-11.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"limit": "pv-high-voltage",
+		"thresholdVolts": 60,
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "The PV voltage is above extra-low voltage",
+		"explanation": "{device} sees {value} V, above {limit} V, which brings shock protection rules into play.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Have this installed as a high-voltage array, or put fewer panels in series."
+	}
+}

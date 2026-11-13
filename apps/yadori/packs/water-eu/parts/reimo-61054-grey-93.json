@@ -1,0 +1,204 @@
+{
+	"id": "water-eu/reimo-61054-grey-93",
+	"name": "Reimo grey water tank Ducato 93 l",
+	"brand": "Reimo (shop label)",
+	"model": "Abwassertank Ducato from 2006, 93 l, art. 61054",
+	"category": "tank",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13373/abwassertank-fuer-ducato/boxer/jumper-ab-2006"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13373/abwassertank-fuer-ducato/boxer/jumper-ab-2006"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 950,
+			"unit": "mm",
+			"source": "RM-61054"
+		},
+		"height": {
+			"value": 915,
+			"unit": "mm",
+			"source": "RM-61054"
+		},
+		"depth": {
+			"value": 215,
+			"unit": "mm",
+			"source": "RM-61054"
+		}
+	},
+	"art": "art/tank-reimo-grey-93.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/00/cf/61054.jpg",
+	"ports": [
+		{
+			"id": "inlet",
+			"name": "Inlet",
+			"kind": "water",
+			"x": 475.0,
+			"y": 256.20000000000005,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"purpose": {
+					"value": "inlet",
+					"unit": null,
+					"source": "RM-61054"
+				}
+			}
+		},
+		{
+			"id": "outlet",
+			"name": "Outlet",
+			"kind": "water",
+			"x": 475.0,
+			"y": 658.8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-61054"
+				}
+			}
+		},
+		{
+			"id": "clean-out-1",
+			"name": "Clean-out 1",
+			"kind": "water",
+			"x": 285.0,
+			"y": 457.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"purpose": {
+					"value": "capped",
+					"unit": null,
+					"source": "RM-61054"
+				}
+			}
+		},
+		{
+			"id": "clean-out-2",
+			"name": "Clean-out 2",
+			"kind": "water",
+			"x": 665.0,
+			"y": 457.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"purpose": {
+					"value": "capped",
+					"unit": null,
+					"source": "RM-61054"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "tank",
+			"facts": {
+				"specs": {
+					"value": "93 l grey water",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"mounting": {
+					"value": "Rear centre; Ducato, Boxer, Jumper from 2006",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"capacity": {
+					"value": 93,
+					"unit": "L",
+					"source": "RM-61054"
+				},
+				"contents": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"fullLevelHeight": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 208.0,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13373/abwassertank-fuer-ducato/boxer/jumper-ab-2006"
+	},
+	"priceHistory": [
+		{
+			"amount": 208.0,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13373/abwassertank-fuer-ducato/boxer/jumper-ab-2006",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-61054": {
+			"title": "Abwassertank Ducato ab 2006 93 l, art. 61054, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13373/abwassertank-fuer-ducato/boxer/jumper-ab-2006",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

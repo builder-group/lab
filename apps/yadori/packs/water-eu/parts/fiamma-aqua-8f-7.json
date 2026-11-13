@@ -1,0 +1,351 @@
+{
+	"id": "water-eu/fiamma-aqua-8f-7",
+	"name": "Fiamma Aqua 8F 7 l/min",
+	"brand": "Fiamma",
+	"model": "Aqua 8F 7 l/min, 07073B02-",
+	"category": "pump",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 205,
+			"unit": "mm",
+			"source": "FI-TECH"
+		},
+		"height": {
+			"value": 136,
+			"unit": "mm",
+			"source": "FI-TECH"
+		},
+		"depth": {
+			"value": 115,
+			"unit": "mm",
+			"source": "FI-TECH"
+		}
+	},
+	"art": "art/diaphragm-pump-fiamma.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "water",
+			"x": 51.68,
+			"y": 2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"positionBasis": {
+					"value": "pump head side",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"connection": {
+					"value": "1/2 in thread, 13 mm hose with adapter",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"threadSize": {
+					"value": "1/2 in",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "FI-TECH"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "water",
+			"x": 51.68,
+			"y": 134,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"positionBasis": {
+					"value": "pump head side",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"connection": {
+					"value": "1/2 in thread, 13 mm hose with adapter",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"threadSize": {
+					"value": "1/2 in",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "FI-TECH"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 165,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "FI-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "FI-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "FI-M"
+				},
+				"connection": {
+					"value": "flying lead",
+					"unit": null,
+					"source": "FI-M"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 165,
+			"y": 133,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "FI-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "FI-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "FI-M"
+				},
+				"connection": {
+					"value": "flying lead",
+					"unit": null,
+					"source": "FI-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "pump",
+			"facts": {
+				"specs": {
+					"value": "12 V, 1.4 A, 16.8 W. 7 l/min at 0 bar. Pressure switch starts at 1.8 bar. Head 5 m. Materials KTW-certified . The older Aqua 8 sheet says 1.5 bar, up to 2.7 A, 4-40 C water, IP20",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"minimumCable": {
+					"value": "1.5 mm2 (16 AWG) minimum",
+					"unit": null,
+					"source": "FI-M"
+				},
+				"protection": {
+					"value": "The instructions give 7.5 A and 15 A for the switch ; which model takes which is not stated in the part read",
+					"unit": null,
+					"source": "FI-M"
+				},
+				"mounting": {
+					"value": "Base footprint 106 x 62.5 mm . Use at least 0.5 m flexible pipe at inlet and outlet",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"weight": {
+					"value": "1.3 kg",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"note": {
+					"value": "The Reimo price is for 'Aqua 8 - 7 Liter', art. 620118, which may be the older variant",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"maxFlow": {
+					"value": 7,
+					"unit": "L/min",
+					"source": "FI-TECH"
+				},
+				"pumpType": {
+					"value": "pressure",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"restartPressure": {
+					"value": 1.8,
+					"unit": "bar",
+					"source": "FI-TECH"
+				},
+				"minFlexibleHose": {
+					"value": 0.5,
+					"unit": "m",
+					"source": "FI-TECH"
+				},
+				"maxLiquidTemperature": {
+					"value": 40,
+					"unit": "degC",
+					"source": "FI-M-temp"
+				},
+				"minPipeBore": {
+					"value": 13,
+					"unit": "mm",
+					"source": "FI-M-hose"
+				},
+				"requiresStrainer": {
+					"value": false,
+					"unit": null,
+					"source": "FI-TECH-str"
+				},
+				"isShutOffUnresolved": {
+					"value": true,
+					"unit": null,
+					"source": "FI-unres"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "FI-TECH"
+				},
+				"ratedCurrent": {
+					"value": 1.4,
+					"unit": "A",
+					"source": "FI-TECH"
+				},
+				"fuseMax": {
+					"value": 15,
+					"unit": "A",
+					"source": "FI-M-el"
+				},
+				"minCableArea": {
+					"value": 1.5,
+					"unit": "mm2",
+					"source": "FI-M-el"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 139.0,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 139.0,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"FI-M": {
+			"title": "Aqua 8 7L/10L instructions, manufacturer document on a reseller's server, Fiamma, hosted by vancore.fr",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"FI-M-hose": {
+			"title": "Aqua 8 7L/10L instructions, Fiamma, hosted by vancore.fr: \"min. 0.5mt. and diameter 1/2 “(13mm.) flexible pipe\"",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"FI-M-temp": {
+			"title": "Aqua 8 7L/10L instructions, Fiamma, hosted by vancore.fr, the code 01216C01-: \"Water Temperature + 4° C / + 40° C\"",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"FI-TECH": {
+			"title": "Aqua 8F Tech Info pages, manufacturer document on a reseller's server, Fiamma, hosted by vancore.fr",
+			"link": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"FI-TECH-str": {
+			"title": "Aqua 8F Tech Info pages, Fiamma, hosted by vancore.fr: \"Filtre en Inox de série facile à laver\", a filter in the pump",
+			"link": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"FI-unres": {
+			"title": "Fiamma gives no shut-off for this code. Tech Info: \"Démarrage du pressostat 1,8 Bar\"; instructions for 01216C01-: \"Pressure switch interv. (Bar) 1,5\"",
+			"link": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"RM-AQ": {
+			"title": "Water pump category listing with Aqua 8 7 l price, art. 620118, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserpumpe-12v-shurflo-pumpe/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"FI-M-el": {
+			"title": "Fiamma Aqua 8 instructions: \"a cable of 16AWG 1.5mm² minimum section protected by 7.5 A and 15 A switch ... Installing an oversized fuse can cause overheating\". Which size takes which isn't stated, so the higher stands.",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

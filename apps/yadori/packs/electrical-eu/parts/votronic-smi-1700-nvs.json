@@ -1,0 +1,463 @@
+{
+	"id": "electrical-eu/votronic-smi-1700-nvs",
+	"name": "Votronic SMI 1700 ST-NVS",
+	"brand": "Votronic",
+	"model": "MobilPOWER Inverter SMI 1700 ST-NVS, Art. 3184",
+	"category": "inverter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.votronic.de/download/103/produktbroschueren/20019/broschuere-wechselrichter2025_low.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.votronic.de/en/sine-wave-inverter/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 482,
+			"unit": "mm",
+			"source": "VT-WR"
+		},
+		"height": {
+			"value": 92,
+			"unit": "mm",
+			"source": "VT-WR"
+		},
+		"depth": {
+			"value": 262,
+			"unit": "mm",
+			"source": "VT-WR"
+		}
+	},
+	"art": "art/votronic-smi-1700.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 80.73500000000001,
+			"y": 66.2,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "terminal clamps for 2 x 50 mm2",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 145.805,
+			"y": 66.2,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "terminal clamps for 2 x 50 mm2",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-in-l",
+			"name": "AC-in L",
+			"kind": "ac-power",
+			"x": 207.875,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "mains cable, NVS version",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"role": {
+					"value": "Mains pass-through: automatic transfer carries up to 2300 W, protected by a built-in 10 A breaker",
+					"unit": null,
+					"source": "VT-SMI-MAN"
+				}
+			}
+		},
+		{
+			"id": "ac-in-n",
+			"name": "AC-in N",
+			"kind": "ac-power",
+			"x": 213.875,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "mains cable, NVS version",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-out-l",
+			"name": "AC-out L",
+			"kind": "ac-power",
+			"x": 272.94500000000005,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-out-n",
+			"name": "AC-out N",
+			"kind": "ac-power",
+			"x": 278.94500000000005,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 375.96000000000004,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "removable control panel on 5 m cable",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"specs": {
+					"value": "12 V. 1700 W continuous, 2100 W short term, 3000 W peak. Standby 10 W. Mains priority switching on the NVS version",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"minimumCable": {
+					"value": "2 x 50 mm2",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"mounting": {
+					"value": "Flanges included in the published size; hole pattern unknown",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"weight": {
+					"value": "5.2 kg",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"note": {
+					"value": "Published as L x W x H including flanges and terminals; how it sits when mounted is unknown",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-WR"
+				},
+				"ratedAcPower": {
+					"value": 1700,
+					"unit": "W",
+					"source": "VT-WR"
+				},
+				"continuousPower": {
+					"value": 1700,
+					"unit": "W",
+					"source": "VT-WR"
+				},
+				"peakPower": {
+					"value": 3000,
+					"unit": "W",
+					"source": "VT-WR"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "VT-WR"
+				},
+				"inputVoltageMin": {
+					"value": 10.5,
+					"unit": "V",
+					"source": "VT-SMI-tech"
+				},
+				"inputVoltageMax": {
+					"value": 15.5,
+					"unit": "V",
+					"source": "VT-SMI-tech"
+				},
+				"minBatteryCapacity": {
+					"value": 150,
+					"unit": "Ah",
+					"source": "VT-SMI-tech"
+				},
+				"recommendedFuse": {
+					"value": 250,
+					"unit": "A",
+					"source": "VT-SMI-tech"
+				},
+				"terminalMaxArea": {
+					"value": 50,
+					"unit": "mm2",
+					"source": "VT-SMI-tech"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 2,
+							"area": 35,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2.8,
+							"area": 50,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "VT-SMI-tab"
+				},
+				"efficiency": {
+					"value": 90,
+					"unit": "%",
+					"source": "VT-SMI-eff"
+				},
+				"minCableArea": {
+					"value": 35,
+					"unit": "mm2",
+					"source": "VT-SMI-MAN"
+				},
+				"maxInputCurrent": {
+					"value": 165,
+					"unit": "A",
+					"source": "VT-SMI-MAN"
+				},
+				"cutOutVoltage": {
+					"value": 10.5,
+					"unit": "V",
+					"source": "VT-SMI-MAN"
+				},
+				"maxVoltage": {
+					"value": 16,
+					"unit": "V",
+					"source": "VT-SMI-MAN"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 778.05,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 778.05,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"VT-SMI-eff": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual, maker document on a reseller's server, hosted by offgridtec.com: \"Hoher Wirkungsgrad (ca. 90 %)\", an approximate figure",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-SMI-tab": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual, maker document on a reseller's server, hosted by offgridtec.com, Tabelle 1, column SMI 1700: \"rot und schwarz je 0,8-2,0 m 35 mm\"; \"je 2,0-2,8 m 50 mm\"; \"Sicherung in Plus-Leitung 250 A\"",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-SMI-tech": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual, maker document on a reseller's server, hosted by offgridtec.com: \"Eingangsspannung (DC): (10,5 V - 15,5 V)\"; \"Empfohlene Mindest-Batteriekapazität: > 150 Ah\"; \"Empfohlene Sicherung Batterie-Plus: 250 A\"; \"Klemmbereich: 50 mm2\"; column SMI 1700",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-WR": {
+			"title": "Broschuere Wechselrichter 2025, Votronic, 2025",
+			"link": "https://www.votronic.de/download/103/produktbroschueren/20019/broschuere-wechselrichter2025_low.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"VT-SMI-MAN": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual (German), maker's document, copy hosted by Offgridtec",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

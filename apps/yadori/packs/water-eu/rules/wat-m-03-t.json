@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-m-03-t",
+	"type": "hose-temperature",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "John Guest system data, and Truma Combi (E) installation instructions: lines must be rated up to 4.5 bar and +80 °C",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "worst-pressure"
+	},
+	"wording": {
+		"title": "A hose's rating stops below the water's temperature",
+		"explanation": "{device} is rated to {limit} °C, and water at {temperature} °C can reach it.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a hose rated for this temperature, or keep hot water out of it."
+	}
+}

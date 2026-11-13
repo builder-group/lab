@@ -1,0 +1,87 @@
+{
+	"id": "electrical-eu/surface-breaker-60a",
+	"name": "Surface-mount breaker 60 A",
+	"brand": null,
+	"model": null,
+	"category": "breaker",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/surface-breaker.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "line",
+			"name": "LINE",
+			"kind": "dc-power",
+			"x": 10.95,
+			"y": 75.6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "load",
+			"name": "LOAD",
+			"kind": "dc-power",
+			"x": 48.05,
+			"y": 75.6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"rating": {
+					"value": 60,
+					"unit": "A",
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Surface-mount breaker",
+						"option": "60 A",
+						"order": 60
+					},
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

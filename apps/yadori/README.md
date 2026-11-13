@@ -1,42 +1,42 @@
-# Yadori
+# `@repo/yadori`
 
-A local macOS prototype for planning portable-home builds. Capture a part from a name or link, add specifications and notes, choose what belongs in the build, then place and wire it on a measured canvas. The same project supplies the parts list, material demand, purchases and cost estimates.
+Yadori is a local desktop app for designing a van's wiring and plumbing. See [docs/architecture.md](docs/architecture.md), [docs/words.md](docs/words.md), [docs/packs.md](docs/packs.md), [docs/checks.md](docs/checks.md) and [docs/agents.md](docs/agents.md).
 
-Electrical planning is implemented. Plumbing and framing are future extensions. Local Codex CLI assistance and Idealo price lookups are optional; core planning works offline.
-
-## Develop
-
-Run from the `lab` repository root:
+## Run it
 
 ```sh
-pnpm install
-pnpm --filter @repo/yadori start:dev
+pnpm install --frozen-lockfile                 # from the repository root
+pnpm --filter @repo/yadori ui:start:dev        # the real app in a plain browser, on port 1440
+pnpm --filter @repo/yadori start:dev           # the desktop app
 ```
 
-Requires Node.js 24+, the repository's pnpm version, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). Keep the `lab` and `community` checkouts beside each other: the app links the in-house `feature-state` and `feature-react` packages. Build those packages if their `dist` output is missing.
+A new project starts empty: press `+` or `A` to add a part, drag one in from the Catalog, or choose "Start from an example", which only a blank project offers. The browser keeps a saved project in local storage, and Cmd+S and Cmd+O save and reopen it. The desktop app uses real files.
 
-`pnpm --filter @repo/yadori ui:start:dev` serves a browser preview on port 1438. Browser projects use origin-local storage; native projects use managed files. These stores do not synchronize.
+## The CLI
 
-## Check and build
+```sh
+cargo run -p yadori -- check fixtures/example-van.yadori --json
+cargo run -p yadori -- --help
+```
+
+Agents connect from the app's Agent menu, over the MCP server `yadori mcp`.
+
+## Check it
 
 ```sh
 pnpm --filter @repo/yadori typecheck
 pnpm --filter @repo/yadori lint
 pnpm --filter @repo/yadori test
-pnpm --filter @repo/yadori build --bundles app
-cargo test --manifest-path apps/yadori/src-tauri/Cargo.toml
-cargo fmt --manifest-path apps/yadori/src-tauri/Cargo.toml --check
+pnpm --filter @repo/yadori test:rust
+pnpm --filter @repo/yadori bindings:check
+pnpm --filter @repo/yadori test:e2e            # YADORI_E2E_PORT picks the port
 ```
 
-Routine tests do not launch live agent jobs. `build` creates a debug app; `build:prod` creates a release build. This prototype is not a signed public distribution.
+The tests in `e2e/` drive the real app in Chrome, with the real core and the bundled packs. `crates/core/tests/packs` holds the small packs the Rust tests use; they never ship. [crates/core/tests/README.md](crates/core/tests/README.md) describes the accuracy suites.
 
-## Work on the app
+## A debug bundle
 
-- [Architecture and persistence](docs/architecture.md): module ownership, write path and portable files.
-- [Project model](docs/model-contract.md): capabilities, physical units, material demand and stock.
-- [Canvas](docs/canvas.md): interactions, scale and route measurement.
-- [Assistants and pricing](docs/agents.md): local jobs, MCP proposals and optional account integration.
-- [DC sizing](docs/dc-cable-sizing.md): equations, assumptions and limits.
-- [Artwork](docs/artwork-sources.md): attribution and calibration rules.
-
-Keep unknown specifications explicit. A 2D route is an estimate, cost totals can be incomplete, and the DC calculator covers voltage drop rather than complete installation design.
+```sh
+pnpm --filter @repo/yadori exec tauri build --debug --bundles app
+YADORI_TAURI_APP=<path to the .app> pnpm --filter @repo/yadori exec playwright test mcp-tauri
+```

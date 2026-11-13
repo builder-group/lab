@@ -1,0 +1,26 @@
+{
+	"id": "electrical-eu.elec-reversed-polarity-pv",
+	"type": "reversed-polarity",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Victron Energy, SmartSolar 100/30 datasheet: PV reverse polarity protection",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "polarity",
+		"pvInput": true,
+		"unknownVoltageExplanation": "{device} has its solar leads the wrong way round, so it won't charge."
+	},
+	"wording": {
+		"title": "A controller's solar leads are reversed",
+		"explanation": "{device} sees {voltage} V the wrong way round on its solar input, so it won't charge.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Swap the two solar leads at the controller."
+	}
+}

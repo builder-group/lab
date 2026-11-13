@@ -1,0 +1,177 @@
+{
+	"id": "electrical-eu/littelfuse-mega-80a",
+	"name": "Littelfuse MEGA 80 A",
+	"brand": "Littelfuse",
+	"model": "MEGA 32 V, 298 series, 0298080",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 68.58,
+			"unit": "mm",
+			"source": "LF-MEGA-size"
+		},
+		"height": {
+			"value": 19.05,
+			"unit": "mm",
+			"source": "LF-MEGA-size"
+		},
+		"depth": {
+			"value": 9.9,
+			"unit": "mm",
+			"source": "LF-MEGA-size"
+		}
+	},
+	"art": "art/mega-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 8.89,
+			"y": 9.525,
+			"facts": {
+				"positionApproximate": {
+					"value": false,
+					"unit": null,
+					"source": "LF-MEGA-size"
+				},
+				"positionBasis": {
+					"value": "Bolt holes 50.8 mm apart on the data sheet",
+					"unit": null,
+					"source": "LF-MEGA-size"
+				},
+				"connection": {
+					"value": "M8 bolt hole",
+					"unit": null,
+					"source": "layout"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 59.69,
+			"y": 9.525,
+			"facts": {
+				"positionApproximate": {
+					"value": false,
+					"unit": null,
+					"source": "LF-MEGA-size"
+				},
+				"positionBasis": {
+					"value": "Bolt holes 50.8 mm apart on the data sheet",
+					"unit": null,
+					"source": "LF-MEGA-size"
+				},
+				"connection": {
+					"value": "M8 bolt hole",
+					"unit": null,
+					"source": "layout"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 80,
+					"unit": "A",
+					"source": "LF-MEGA-R"
+				},
+				"family": {
+					"value": "mega-32",
+					"unit": null,
+					"source": "LF-MEGA-R"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "LF-MEGA-R"
+				},
+				"interruptRating": {
+					"value": 2000,
+					"unit": "A",
+					"source": "LF-MEGA-R"
+				},
+				"i2t": {
+					"value": 21500,
+					"unit": "A2s",
+					"source": "LF-MEGA-R"
+				},
+				"resistance": {
+					"value": 0.72,
+					"unit": "mohm",
+					"source": "LF-MEGA-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Littelfuse MEGA 32 V",
+						"option": "80 A",
+						"order": 80
+					},
+					"unit": null,
+					"source": "LF-MEGA-R"
+				},
+				"k2": {
+					"value": 1.35,
+					"unit": null,
+					"source": "LF-MEGA-t"
+				},
+				"m5": {
+					"value": 3.5,
+					"unit": null,
+					"source": "LF-MEGA-t"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LF-MEGA-R": {
+			"title": "MEGA and MEGA Clear Top Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz: \"0298080._ 80 87 0.720 21500\"; \"Interrupting Rating: 2000A @ 32 VDC\"",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LF-MEGA-t": {
+			"title": "MEGA Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz, column 40-250: \"135 120 s / 1800 s\"; \"350 0.300 s / 5 s\"",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"layout": {
+			"title": "Position on the catalog drawing. No source dimensions this port.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"LF-MEGA-size": {
+			"title": "MEGA Fuse Rated 32V, dimensions drawing, Littelfuse data sheet, third-party copy hosted by enika.cz: 68.58 long, 19.05 across the housing, 9.9 thick for 40-250 A and 10.72 for 300-500 A, holes 50.8 apart",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

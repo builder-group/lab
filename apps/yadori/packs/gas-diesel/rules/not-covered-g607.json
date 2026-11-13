@@ -1,0 +1,25 @@
+{
+	"id": "gas-diesel.not-covered-g607",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "DVGW G 607 and StVZO § 60",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"what": "Gas system design, leak test and sign-off",
+		"standard": "DVGW G 607 and StVZO § 60",
+		"domain": "gas",
+		"guideId": "gas-inspection"
+	},
+	"wording": {
+		"title": "Gas system design, leak test and sign-off",
+		"explanation": "Gas system design, leak test and sign-off",
+		"notVerified": "Gas system design, leak test and sign-off"
+	}
+}

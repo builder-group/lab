@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-m-21",
+	"type": "flow-direction",
+	"severity": "warning",
+	"danger": "failure",
+	"source": {
+		"title": "The part's own port facts: which way it lets water through",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "potable"
+	},
+	"wording": {
+		"title": "A one-way valve is fitted against the flow",
+		"explanation": "{device} has the feed on its outlet side, so it holds the water back.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Turn the valve round, so its out port faces away from what feeds it."
+	}
+}

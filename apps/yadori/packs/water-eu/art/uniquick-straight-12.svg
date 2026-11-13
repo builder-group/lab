@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 24">
+	<defs>
+		<linearGradient id="uniquick-straight-12-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#233C8A"/><stop offset="0.2" stop-color="#5A78D2"/><stop offset="0.45" stop-color="#2F4FB0"/><stop offset="1" stop-color="#1D2F70"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="8" y="3" width="64" height="18" rx="1.5" fill="url(#uniquick-straight-12-g1)"/>
+		<rect x="36.8" y="1" width="6.4" height="22" rx="1" fill="url(#uniquick-straight-12-g1)"/>
+		<rect x="0" y="2" width="11.2" height="20" rx="1.4" fill="url(#uniquick-straight-12-g1)"/>
+		<rect x="2.4" y="2" width="1" height="20" fill="#1D2F70"/>
+		<rect x="68.8" y="2" width="11.2" height="20" rx="1.4" fill="url(#uniquick-straight-12-g1)"/>
+		<rect x="71.2" y="2" width="1" height="20" fill="#1D2F70"/>
+	</g>
+	<g id="terminals">
+		<rect x="0" y="6.4" width="2" height="11.2" rx="0.6" fill="#E2E2DE"/>
+		<rect x="78" y="6.4" width="2" height="11.2" rx="0.6" fill="#E2E2DE"/>
+	</g>
+	<g id="detail">
+		<rect x="16" y="3" width="0.7" height="18" fill="#1D2F70" opacity="0.7"/>
+		<rect x="26.4" y="3" width="0.7" height="18" fill="#1D2F70" opacity="0.7"/>
+		<rect x="50.4" y="3" width="0.7" height="18" fill="#1D2F70" opacity="0.7"/>
+		<rect x="60.8" y="3" width="0.7" height="18" fill="#1D2F70" opacity="0.7"/>
+		<rect x="8" y="5" width="64" height="0.8" fill="#FFFFFF" opacity="0.3"/>
+		<rect x="38.4" y="3" width="0.6" height="18" fill="#1D2F70"/>
+		<rect x="41.6" y="3" width="0.6" height="18" fill="#1D2F70"/>
+	</g>
+</svg>

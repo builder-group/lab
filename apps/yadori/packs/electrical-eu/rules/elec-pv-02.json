@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-pv-02",
+	"type": "device-limit",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "Victron Energy, SmartSolar MPPT 100/30 and 100/50 datasheet",
+		"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "pv-isc",
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "The array's current is above the controller's maximum",
+		"explanation": "{device} sees {value} A, above its {limit} A maximum.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put fewer panels in parallel, or use a controller with a higher current limit."
+	}
+}

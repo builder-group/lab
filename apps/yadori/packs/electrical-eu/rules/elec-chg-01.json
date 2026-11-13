@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-chg-01",
+	"type": "device-limit",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, p.35",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "charge",
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "The chargers add up above the battery's limit",
+		"explanation": "{device} would take {value} A with every charger on, and its maker gives {limit} A.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Reduce what the chargers deliver, or add battery capacity, until the total is under the battery's limit."
+	}
+}

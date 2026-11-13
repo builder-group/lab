@@ -1,0 +1,540 @@
+{
+	"rateCases": [
+		{
+			"category": "batteries",
+			"brand": "victron",
+			"rules": {
+				"defaultMarkupPct": 20,
+				"markupByCategory": {
+					"batteries": 15,
+					"solar": 0
+				},
+				"markupByBrand": {
+					"victron": 35
+				},
+				"taxPct": 19
+			},
+			"answer": {
+				"pct": 35,
+				"from": "brand"
+			}
+		},
+		{
+			"category": "batteries",
+			"brand": "fogstar",
+			"rules": {
+				"defaultMarkupPct": 20,
+				"markupByCategory": {
+					"batteries": 15,
+					"solar": 0
+				},
+				"markupByBrand": {
+					"victron": 35
+				},
+				"taxPct": 19
+			},
+			"answer": {
+				"pct": 15,
+				"from": "category"
+			}
+		},
+		{
+			"category": "solar",
+			"brand": "",
+			"rules": {
+				"defaultMarkupPct": 20,
+				"markupByCategory": {
+					"batteries": 15,
+					"solar": 0
+				},
+				"markupByBrand": {
+					"victron": 35
+				},
+				"taxPct": 19
+			},
+			"answer": {
+				"pct": 0,
+				"from": "category"
+			}
+		},
+		{
+			"category": "inverters",
+			"brand": "",
+			"rules": {
+				"defaultMarkupPct": 20,
+				"markupByCategory": {
+					"batteries": 15,
+					"solar": 0
+				},
+				"markupByBrand": {
+					"victron": 35
+				},
+				"taxPct": 19
+			},
+			"answer": {
+				"pct": 20,
+				"from": "default"
+			}
+		},
+		{
+			"category": "inverters",
+			"brand": "",
+			"rules": {
+				"defaultMarkupPct": null,
+				"markupByCategory": {
+					"batteries": 15,
+					"solar": 0
+				},
+				"markupByBrand": {
+					"victron": 35
+				},
+				"taxPct": 19
+			},
+			"answer": null
+		},
+		{
+			"category": "inverters",
+			"brand": "victron",
+			"rules": null,
+			"answer": null
+		}
+	],
+	"priceCases": [
+		{
+			"name": "cost and no price takes the brand rate",
+			"bookEntry": {
+				"currency": "gbp",
+				"unit": "each",
+				"cost_minor": 10000,
+				"sell_minor": null,
+				"supplier": "S",
+				"sku": "X"
+			},
+			"override": null,
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Victron",
+				"brandKey": "victron",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 10000,
+				"unitSellMinor": 13500,
+				"lineSellMinor": 40500,
+				"sellSource": "markup",
+				"markupPct": 35,
+				"markupFrom": "brand",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "cost and no price takes the category rate",
+			"bookEntry": {
+				"currency": "gbp",
+				"unit": "each",
+				"cost_minor": 10000,
+				"sell_minor": null,
+				"supplier": "S",
+				"sku": "X"
+			},
+			"override": null,
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Fogstar",
+				"brandKey": "fogstar",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 10000,
+				"unitSellMinor": 11500,
+				"lineSellMinor": 34500,
+				"sellSource": "markup",
+				"markupPct": 15,
+				"markupFrom": "category",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "cost and no price takes the default",
+			"bookEntry": {
+				"currency": "gbp",
+				"unit": "each",
+				"cost_minor": 3333,
+				"sell_minor": null,
+				"supplier": "S",
+				"sku": "X"
+			},
+			"override": null,
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "inverters",
+				"description": "Battery",
+				"brand": "",
+				"brandKey": "",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 3333,
+				"unitSellMinor": 4000,
+				"lineSellMinor": 12000,
+				"sellSource": "markup",
+				"markupPct": 20,
+				"markupFrom": "default",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "a book price wins over the rule",
+			"bookEntry": {
+				"currency": "gbp",
+				"unit": "each",
+				"cost_minor": 10000,
+				"sell_minor": 19999,
+				"supplier": "S",
+				"sku": "X"
+			},
+			"override": null,
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Victron",
+				"brandKey": "victron",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 10000,
+				"unitSellMinor": 19999,
+				"lineSellMinor": 59997,
+				"sellSource": "book",
+				"markupPct": 35,
+				"markupFrom": "brand",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "no cost falls back to the estimate",
+			"bookEntry": null,
+			"override": null,
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Victron",
+				"brandKey": "victron",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": null,
+				"unitSellMinor": 9000,
+				"lineSellMinor": 27000,
+				"sellSource": "estimate",
+				"markupPct": 35,
+				"markupFrom": "brand",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "a typed cost takes the rule",
+			"bookEntry": null,
+			"override": {
+				"costMinor": 5000,
+				"currency": "gbp"
+			},
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Victron",
+				"brandKey": "victron",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 5000,
+				"unitSellMinor": 6750,
+				"lineSellMinor": 20250,
+				"sellSource": "markup",
+				"markupPct": 35,
+				"markupFrom": "brand",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "a typed price wins over the rule",
+			"bookEntry": {
+				"currency": "gbp",
+				"unit": "each",
+				"cost_minor": 10000,
+				"sell_minor": null,
+				"supplier": "S",
+				"sku": "X"
+			},
+			"override": {
+				"sellMinor": 7777,
+				"currency": "gbp"
+			},
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Victron",
+				"brandKey": "victron",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 10000,
+				"unitSellMinor": 7777,
+				"lineSellMinor": 23331,
+				"sellSource": "typed",
+				"markupPct": 35,
+				"markupFrom": "brand",
+				"lockChanged": false
+			}
+		},
+		{
+			"name": "a lock holds its own markup",
+			"bookEntry": {
+				"currency": "gbp",
+				"unit": "each",
+				"cost_minor": 10000,
+				"sell_minor": null,
+				"supplier": "S",
+				"sku": "X"
+			},
+			"override": {
+				"locked": {
+					"at": "2026-01-01",
+					"currency": "gbp",
+					"unit": "each",
+					"bookCostMinor": 1000,
+					"markupPct": 25,
+					"markupFrom": "default"
+				}
+			},
+			"line": {
+				"key": "k",
+				"kind": "component",
+				"category": "batteries",
+				"description": "Battery",
+				"brand": "Victron",
+				"brandKey": "victron",
+				"spec": "",
+				"quantity": 3,
+				"unit": "each",
+				"priceKeys": [
+					"k"
+				],
+				"estimate": 9000,
+				"sourceNodeIds": [],
+				"sourceWireIds": [],
+				"instanceLabels": []
+			},
+			"answer": {
+				"unitCostMinor": 1000,
+				"unitSellMinor": 1250,
+				"lineSellMinor": 3750,
+				"sellSource": "markup",
+				"markupPct": 25,
+				"markupFrom": "default",
+				"lockChanged": true
+			}
+		}
+	],
+	"rows": [
+		{
+			"lineCostMinor": 1000,
+			"lineSellMinor": 1500,
+			"unitSellMinor": 1500,
+			"excluded": false,
+			"meta": {
+				"lock": null,
+				"sellSource": "book"
+			}
+		},
+		{
+			"lineCostMinor": null,
+			"lineSellMinor": 999,
+			"unitSellMinor": 999,
+			"excluded": false,
+			"meta": {
+				"lock": null,
+				"sellSource": "book"
+			}
+		},
+		{
+			"lineCostMinor": 200,
+			"lineSellMinor": null,
+			"unitSellMinor": null,
+			"excluded": false,
+			"meta": {
+				"lock": null,
+				"sellSource": null
+			}
+		},
+		{
+			"lineCostMinor": 5000,
+			"lineSellMinor": 7000,
+			"unitSellMinor": 7000,
+			"excluded": true,
+			"meta": {
+				"lock": null,
+				"sellSource": "book"
+			}
+		}
+	],
+	"totalsCases": [
+		{
+			"taxPct": 19,
+			"answer": {
+				"taxPct": 19,
+				"taxMinor": 475,
+				"sellIncTaxMinor": 2974,
+				"sellMinor": 2499
+			}
+		},
+		{
+			"taxPct": 0,
+			"answer": {
+				"taxPct": null,
+				"taxMinor": null,
+				"sellIncTaxMinor": null,
+				"sellMinor": 2499
+			}
+		},
+		{
+			"taxPct": null,
+			"answer": {
+				"taxPct": null,
+				"taxMinor": null,
+				"sellIncTaxMinor": null,
+				"sellMinor": 2499
+			}
+		},
+		{
+			"taxPct": 7.5,
+			"answer": {
+				"taxPct": 7.5,
+				"taxMinor": 187,
+				"sellIncTaxMinor": 2686,
+				"sellMinor": 2499
+			}
+		}
+	],
+	"normalised": [
+		{
+			"raw": {
+				"default_markup_pct": "12.5",
+				"markup_by_category": {
+					"a": 3,
+					"b": "x",
+					"c": -1
+				},
+				"markup_by_brand": [],
+				"tax_pct": -2
+			},
+			"answer": {
+				"defaultMarkupPct": 12.5,
+				"markupByCategory": {
+					"a": 3
+				},
+				"markupByBrand": {},
+				"taxPct": null
+			}
+		},
+		{
+			"raw": {
+				"default_markup_pct": "",
+				"tax_pct": 21
+			},
+			"answer": {
+				"defaultMarkupPct": null,
+				"markupByCategory": {},
+				"markupByBrand": {},
+				"taxPct": 21
+			}
+		},
+		{
+			"raw": null,
+			"answer": {
+				"defaultMarkupPct": null,
+				"markupByCategory": {},
+				"markupByBrand": {},
+				"taxPct": null
+			}
+		}
+	]
+}

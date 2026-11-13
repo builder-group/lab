@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.size-t4",
+	"type": "short-circuit-withstand",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Schneider Electrical Installation Guide, chapter G, reporting IEC 60364-4-43",
+		"link": "https://www.electrical-installation.org/enwiki/Sizing_and_protection_of_conductors",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"guideId": "short-circuit-withstand"
+	},
+	"wording": {
+		"title": "The cable may not survive the fuse's let-through",
+		"explanation": "{device} lets through more than {run} takes at {area} mm², which needs at least {needed} mm².",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable, or a fuse that lets less energy through."
+	}
+}

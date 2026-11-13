@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 170">
+	<defs>
+		<linearGradient id="spin-down-filter-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="spin-down-filter-g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="spin-down-filter-g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FA3AE"/><stop offset="0.12" stop-color="#DCE6EB"/><stop offset="0.32" stop-color="#F4F7F8"/><stop offset="0.7" stop-color="#CAD6DC"/><stop offset="1" stop-color="#8FA3AE"/></linearGradient>
+	</defs>
+	<g id="head">
+		<rect x="0" y="2" width="80" height="24" rx="1" fill="url(#spin-down-filter-g1)"/>
+		<rect x="0" y="0" width="8" height="28" rx="1" fill="url(#spin-down-filter-g1)"/>
+		<rect x="7.6" y="0" width="0.5" height="28" fill="#94722C" opacity="0.8"/>
+		<rect x="72" y="0" width="8" height="28" rx="1" fill="url(#spin-down-filter-g1)"/>
+		<rect x="72" y="0" width="0.5" height="28" fill="#94722C" opacity="0.8"/>
+		<rect x="22" y="26" width="36" height="8" rx="1" fill="url(#spin-down-filter-g2)"/>
+		<rect x="18" y="32" width="44" height="6" rx="1" fill="#B8923E"/>
+		<rect x="18" y="32" width="44" height="3" rx="1" fill="#D9B45B"/>
+		<rect x="33" y="0" width="14" height="4" rx="1" fill="#B8923E"/>
+	</g>
+	<g id="bowl">
+		<rect x="20" y="38" width="40" height="92" rx="4" fill="url(#spin-down-filter-g3)"/>
+		<path d="M20 126Q20 138 32 140H48Q60 138 60 126Z" fill="url(#spin-down-filter-g3)"/>
+		<rect x="22" y="42" width="4" height="84" rx="2" fill="#FFFFFF" opacity="0.45"/>
+	</g>
+	<g id="mesh">
+		<rect x="29" y="42" width="22" height="76" rx="1" fill="#A9ADA9"/>
+		<line x1="29" y1="47.43" x2="51" y2="47.43" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="52.86" x2="51" y2="52.86" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="58.29" x2="51" y2="58.29" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="63.71" x2="51" y2="63.71" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="69.14" x2="51" y2="69.14" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="74.57" x2="51" y2="74.57" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="80" x2="51" y2="80" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="85.43" x2="51" y2="85.43" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="90.86" x2="51" y2="90.86" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="96.29" x2="51" y2="96.29" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="101.71" x2="51" y2="101.71" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="107.14" x2="51" y2="107.14" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="29" y1="112.57" x2="51" y2="112.57" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="32.67" y1="42" x2="32.67" y2="118" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="36.33" y1="42" x2="36.33" y2="118" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="40" y1="42" x2="40" y2="118" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="43.67" y1="42" x2="43.67" y2="118" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<line x1="47.33" y1="42" x2="47.33" y2="118" stroke="#7D817D" stroke-width="0.5" stroke-linecap="round"/>
+		<rect x="28" y="40" width="24" height="4" rx="1" fill="#62625E"/>
+		<ellipse cx="40" cy="122" rx="13" ry="3" fill="#8F8F89"/>
+		<ellipse cx="40" cy="121" rx="12" ry="2.4" fill="#D6D6D2"/>
+	</g>
+	<g id="drain">
+		<rect x="33" y="139" width="14" height="8" rx="1" fill="#4A4A47"/>
+		<rect x="35" y="147" width="10" height="15" rx="1" fill="#2F2F2D"/>
+		<rect x="36.6" y="147" width="2" height="15" fill="#62625E"/>
+		<line x1="40" y1="150" x2="60.67" y2="157.52" stroke="#232322" stroke-width="6" stroke-linecap="round"/>
+		<line x1="40.27" y1="149.27" x2="60.94" y2="156.79" stroke="#4A4A47" stroke-width="4.32" stroke-linecap="round"/>
+		<rect x="34" y="161" width="12" height="7" rx="1.4" fill="#232322"/>
+	</g>
+	<g id="detail">
+		<line x1="4" y1="6" x2="4" y2="24" stroke="#94722C" stroke-width="0.5" opacity="0.5" stroke-linecap="round"/>
+		<line x1="76" y1="6" x2="76" y2="24" stroke="#94722C" stroke-width="0.5" opacity="0.5" stroke-linecap="round"/>
+		<rect x="25" y="20" width="30" height="1" fill="#94722C" opacity="0.4"/>
+	</g>
+</svg>

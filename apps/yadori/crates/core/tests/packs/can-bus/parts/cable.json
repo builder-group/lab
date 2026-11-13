@@ -1,0 +1,30 @@
+{
+	"id": "can-bus-test/cable",
+	"name": "CAN patch cable",
+	"brand": null,
+	"model": null,
+	"category": "communication",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "bus-cable",
+		"rollLengths": [
+			10
+		],
+		"facts": {}
+	},
+	"price": {
+		"amount": 1.25,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {}
+}

@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-fuse-03",
+	"type": "short-circuit-only",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Littelfuse MEGA 32 V datasheet, Note 2",
+		"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-families"
+	},
+	"wording": {
+		"title": "A short-circuit-only fuse is the cable's protection",
+		"explanation": "{device} at {rating} A is rated for short circuits only, so it doesn't protect against overload.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a fuse that protects against overload as well, or change to one."
+	}
+}

@@ -1,0 +1,787 @@
+{
+	"terminations": {
+		"connectorTypes": [
+			"none",
+			"lug",
+			"ring",
+			"spade",
+			"fork",
+			"ferrule",
+			"butt",
+			"bullet",
+			"piggyback",
+			"camlock",
+			"other"
+		],
+		"withStud": [
+			"lug",
+			"ring",
+			"fork"
+		],
+		"studs": {
+			"metric": {
+				"default": "M8",
+				"groups": [
+					{
+						"system": "metric",
+						"label": "Metric",
+						"sizes": [
+							"M3.5",
+							"M4",
+							"M5",
+							"M6",
+							"M8",
+							"M10",
+							"M12"
+						]
+					},
+					{
+						"system": "imperial",
+						"label": "Imperial (US)",
+						"sizes": [
+							"#6",
+							"#8",
+							"#10",
+							"1/4\"",
+							"5/16\"",
+							"3/8\"",
+							"1/2\""
+						]
+					}
+				],
+				"lugs": {
+					"#6": "M3.5",
+					"#8": "M4",
+					"#10": "M5",
+					"1/4\"": "M6",
+					"5/16\"": "M8",
+					"3/8\"": "M10",
+					"1/2\"": "M12"
+				}
+			},
+			"imperial": {
+				"default": "5/16\"",
+				"groups": [
+					{
+						"system": "imperial",
+						"label": "Imperial (US)",
+						"sizes": [
+							"#6",
+							"#8",
+							"#10",
+							"1/4\"",
+							"5/16\"",
+							"3/8\"",
+							"1/2\""
+						]
+					},
+					{
+						"system": "metric",
+						"label": "Metric",
+						"sizes": [
+							"M3.5",
+							"M4",
+							"M5",
+							"M6",
+							"M8",
+							"M10",
+							"M12"
+						]
+					}
+				],
+				"lugs": {
+					"M3.5": "#6",
+					"M4": "#8",
+					"M5": "#10",
+					"M6": "1/4\"",
+					"M8": "5/16\"",
+					"M10": "3/8\"",
+					"M12": "1/2\""
+				}
+			}
+		}
+	},
+	"drawing": {
+		"laneSpacing": 10,
+		"defaultTieSpacing": 14,
+		"memberGap": 1,
+		"labelSizeDefault": 10,
+		"labelSizeMin": 8,
+		"labelSizeMax": 100
+	},
+	"splice": {
+		"fuseTypes": [
+			"fuse",
+			"mcb",
+			"mcb-double",
+			"rcd",
+			"rcbo"
+		],
+		"switchTypes": [
+			"isolator",
+			"switch",
+			"dc-isolator-dual",
+			"dc-isolator",
+			"battery-protect",
+			"voltage-sensitive-relay",
+			"contactor",
+			"relay",
+			"battery-switch"
+		],
+		"connectors": [
+			{
+				"paletteId": "busbar",
+				"label": "Busbar (Positive)",
+				"description": "Insulated multi-stud DC+ bus.",
+				"dataOverrides": {
+					"polarity": "dc+"
+				},
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "busbar",
+				"label": "Busbar (Negative)",
+				"description": "Insulated multi-stud DC− bus.",
+				"dataOverrides": {
+					"polarity": "dc-"
+				},
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "busbar",
+				"label": "Busbar (Earth / PE)",
+				"description": "Bonding bar for chassis / PE.",
+				"dataOverrides": {
+					"polarity": "pe"
+				},
+				"domains": [
+					"GND"
+				]
+			},
+			{
+				"paletteId": "busbar",
+				"label": "Busbar (PV+)",
+				"description": "Solar array positive combiner.",
+				"dataOverrides": {
+					"polarity": "pv+"
+				},
+				"domains": [
+					"PV"
+				]
+			},
+			{
+				"paletteId": "busbar",
+				"label": "Busbar (PV−)",
+				"description": "Solar array negative combiner.",
+				"dataOverrides": {
+					"polarity": "pv-"
+				},
+				"domains": [
+					"PV"
+				]
+			},
+			{
+				"paletteId": "busbar",
+				"label": "Busbar (AC Neutral)",
+				"description": "Neutral bar for consumer unit.",
+				"dataOverrides": {
+					"polarity": "ac-n"
+				},
+				"domains": [
+					"AC"
+				]
+			},
+			{
+				"paletteId": "copper-bar",
+				"label": "Copper bar (Positive)",
+				"description": "Bare copper DC+ bar.",
+				"dataOverrides": {
+					"polarity": "dc+"
+				},
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "copper-bar",
+				"label": "Copper bar (Negative)",
+				"description": "Bare copper DC− bar.",
+				"dataOverrides": {
+					"polarity": "dc-"
+				},
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "copper-bar",
+				"label": "Copper bar (Earth)",
+				"description": "Bare copper earth bar.",
+				"dataOverrides": {
+					"polarity": "pe"
+				},
+				"domains": [
+					"GND"
+				]
+			},
+			{
+				"paletteId": "fused-busbar-pos",
+				"label": "Fused busbar (positive)",
+				"description": "Positive bar with per-branch fuses.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "fused-busbar-pos-neg",
+				"label": "Fused busbar (pos + neg)",
+				"description": "Combined positive/negative fused bar.",
+				"domains": [
+					"DC"
+				]
+			},
+			{
+				"paletteId": "wago",
+				"label": "Wago 3-way",
+				"description": "Lever-nut push-in connector — 3 ports.",
+				"domains": [
+					"DC",
+					"AC",
+					"PV",
+					"GND"
+				]
+			},
+			{
+				"paletteId": "wago-5way",
+				"label": "Wago 5-way",
+				"description": "Lever-nut push-in connector — 5 ports.",
+				"domains": [
+					"DC",
+					"AC",
+					"PV",
+					"GND"
+				]
+			},
+			{
+				"paletteId": "t-tap",
+				"label": "T-tap / Piggyback",
+				"description": "Insulation-displacement tap for existing runs.",
+				"domains": [
+					"DC",
+					"AC",
+					"PV"
+				]
+			},
+			{
+				"paletteId": "connector-strip",
+				"label": "Connector strip",
+				"description": "Screw-terminal strip.",
+				"domains": [
+					"DC",
+					"AC",
+					"PV",
+					"GND"
+				]
+			},
+			{
+				"paletteId": "camlock-single-pole",
+				"label": "Cam lock",
+				"description": "High-current cam-type connector. One per conductor.",
+				"domains": [
+					"DC",
+					"AC",
+					"GND"
+				]
+			},
+			{
+				"paletteId": "junction-box",
+				"label": "Junction box",
+				"description": "Generic sealed junction enclosure.",
+				"domains": [
+					"DC",
+					"AC",
+					"PV",
+					"GND"
+				]
+			},
+			{
+				"paletteId": "blue-sea-2300-pos",
+				"label": "Blue Sea 2300 PowerBar+ (150A)",
+				"description": "Common positive bus bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "blue-sea-2300-neg",
+				"label": "Blue Sea 2300 PowerBar− (150A)",
+				"description": "Common negative bus bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "blue-sea-2301-pos",
+				"label": "Blue Sea 2301 PowerBar+ (250A)",
+				"description": "Higher-capacity positive bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "blue-sea-2301-neg",
+				"label": "Blue Sea 2301 PowerBar− (250A)",
+				"description": "Higher-capacity negative bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "blue-sea-2302-pos",
+				"label": "Blue Sea 2302 PowerBar+ (600A)",
+				"description": "Heavy-duty positive bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "blue-sea-2302-neg",
+				"label": "Blue Sea 2302 PowerBar− (600A)",
+				"description": "Heavy-duty negative bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "blue-sea-maxibus-pos",
+				"label": "Blue Sea MaxiBus+ (250A)",
+				"description": "Insulated multi-stud positive bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "blue-sea-maxibus-neg",
+				"label": "Blue Sea MaxiBus− (250A)",
+				"description": "Insulated multi-stud negative bar.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "blue-sea-powerpost-pos",
+				"label": "Blue Sea PowerPost+",
+				"description": "Battery-terminal mount, positive.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC+"
+			},
+			{
+				"paletteId": "blue-sea-powerpost-neg",
+				"label": "Blue Sea PowerPost−",
+				"description": "Battery-terminal mount, negative.",
+				"domains": [
+					"DC"
+				],
+				"requirePolarity": "DC-"
+			},
+			{
+				"paletteId": "mc4-connector-2to1",
+				"label": "MC4 branch (2-to-1)",
+				"description": "Parallel two PV strings into one run.",
+				"domains": [
+					"PV"
+				]
+			},
+			{
+				"paletteId": "mc4-connector",
+				"label": "MC4 branch (3-to-1)",
+				"description": "Parallel three PV strings.",
+				"domains": [
+					"PV"
+				]
+			},
+			{
+				"paletteId": "mc4-connector-4to1",
+				"label": "MC4 branch (4-to-1)",
+				"description": "Parallel four PV strings.",
+				"domains": [
+					"PV"
+				]
+			},
+			{
+				"paletteId": "solar-combiner-box",
+				"label": "Solar combiner box",
+				"description": "Multi-string combiner with fuses/isolator.",
+				"domains": [
+					"PV"
+				]
+			},
+			{
+				"paletteId": "nmea2000-t-connector",
+				"label": "NMEA 2000 T-connector",
+				"description": "Standard drop tee off the backbone.",
+				"domains": [
+					"NMEA"
+				]
+			},
+			{
+				"paletteId": "nmea2000-multi-port-hub",
+				"label": "NMEA 2000 multi-port hub",
+				"description": "4-way drop hub for dense installs.",
+				"domains": [
+					"NMEA"
+				]
+			},
+			{
+				"paletteId": "nmea2000-power-tee",
+				"label": "NMEA 2000 powered tee",
+				"description": "Injects 12 V power into the backbone.",
+				"domains": [
+					"NMEA"
+				]
+			},
+			{
+				"paletteId": "chassis-ground-point",
+				"label": "Chassis ground point",
+				"description": "Vehicle chassis bonding point.",
+				"domains": [
+					"GND"
+				]
+			},
+			{
+				"paletteId": "mains-earth-point",
+				"label": "Mains earth point",
+				"description": "Fixed earthing terminal.",
+				"domains": [
+					"GND"
+				]
+			}
+		]
+	},
+	"types": [
+		"DC+",
+		"DC-",
+		"PV+",
+		"PV-",
+		"L",
+		"L1",
+		"L2",
+		"L3",
+		"N",
+		"PE",
+		"GND",
+		"SIG",
+		"SENSE",
+		"VE.Bus",
+		"VE.Can",
+		"VE.Direct",
+		"NMEA2000",
+		"ETHERNET",
+		"USB",
+		"HDMI",
+		"OPEN"
+	],
+	"conductors": {
+		"SIG": {
+			"label": "Signal",
+			"meaning": "A control or signal lead: a remote on/off, an ignition feed, an alternator's D+ (charge-light) lead, a relay coil. Never sized as a power cable.",
+			"rank": 0
+		},
+		"EARTH": {
+			"label": "Earth",
+			"meaning": "The earth conductor: a protective earth or a bond. Its ends say which — a PE terminal or a ground stud.",
+			"rank": 19
+		},
+		"L1": {
+			"label": "Line 1",
+			"meaning": "Phase 1 of a split- or three-phase supply.",
+			"rank": 38
+		},
+		"L2": {
+			"label": "Line 2",
+			"meaning": "Phase 2 of a split- or three-phase supply.",
+			"rank": 39
+		},
+		"L3": {
+			"label": "Line 3",
+			"meaning": "Phase 3 of a three-phase supply. Sized as a single-phase line.",
+			"rank": 40
+		},
+		"L": {
+			"label": "Line",
+			"meaning": "The line (live) of a single-phase AC circuit.",
+			"rank": 41
+		},
+		"N": {
+			"label": "Neutral",
+			"meaning": "The AC neutral: the return of an AC circuit.",
+			"rank": 42
+		},
+		"DC+": {
+			"label": "Positive",
+			"meaning": "The positive of a DC circuit.",
+			"rank": 61
+		},
+		"DC-": {
+			"label": "Negative",
+			"meaning": "The negative of a DC circuit: its return.",
+			"rank": 62
+		},
+		"PV+": {
+			"label": "PV positive",
+			"meaning": "A solar array's positive, before the charge controller. Drawn as a positive, with a tracer stripe.",
+			"rank": 63
+		},
+		"PV-": {
+			"label": "PV negative",
+			"meaning": "A solar array's negative, before the charge controller, and the link between two panels in series. Drawn as a negative, with a tracer stripe.",
+			"rank": 64
+		},
+		"VE.Bus": {
+			"label": "VE.Bus",
+			"meaning": "Victron's inverter/charger link.",
+			"rank": 83
+		},
+		"VE.Can": {
+			"label": "VE.Can",
+			"meaning": "Victron's CAN network between a GX device, a BMS and chargers.",
+			"rank": 84
+		},
+		"VE.Direct": {
+			"label": "VE.Direct",
+			"meaning": "Victron's point-to-point data cable, from a device to a GX or a dongle.",
+			"rank": 85
+		},
+		"NMEA2000": {
+			"label": "NMEA 2000",
+			"meaning": "The marine instrument network: its backbone and drops.",
+			"rank": 86
+		},
+		"ETHERNET": {
+			"label": "Ethernet",
+			"meaning": "A wired network cable.",
+			"rank": 87
+		},
+		"USB": {
+			"label": "USB",
+			"meaning": "A USB cable.",
+			"rank": 88
+		},
+		"HDMI": {
+			"label": "HDMI",
+			"meaning": "An HDMI video cable to a display, such as a GX Touch.",
+			"rank": 89
+		}
+	},
+	"polarity": {
+		"DC+": "DC+",
+		"DC-": "DC-",
+		"PV+": "PV+",
+		"PV-": "PV-",
+		"L": "L",
+		"L1": "L1",
+		"L2": "L2",
+		"L3": "L3",
+		"N": "N",
+		"PE": "EARTH",
+		"GND": "EARTH",
+		"SIG": "SIG",
+		"SENSE": "SIG",
+		"VE.Bus": "VE.Bus",
+		"VE.Can": "VE.Can",
+		"VE.Direct": "VE.Direct",
+		"NMEA2000": "NMEA2000",
+		"ETHERNET": "ETHERNET",
+		"USB": "USB",
+		"HDMI": "HDMI"
+	},
+	"opposite": {
+		"DC+": "DC-",
+		"DC-": "DC+",
+		"PV+": "PV-",
+		"PV-": "PV+"
+	},
+	"family": {
+		"DC+": "DC",
+		"DC-": "DC",
+		"PV+": "DC",
+		"PV-": "DC",
+		"L": "AC",
+		"L1": "AC",
+		"L2": "AC",
+		"L3": "AC",
+		"N": "AC",
+		"PE": "EARTH",
+		"GND": "EARTH",
+		"SIG": "SIGNAL",
+		"SENSE": "SIGNAL",
+		"VE.Bus": "DATA",
+		"VE.Can": "DATA",
+		"VE.Direct": "DATA",
+		"NMEA2000": "DATA",
+		"ETHERNET": "DATA",
+		"USB": "DATA",
+		"HDMI": "DATA"
+	},
+	"compatible": [
+		[
+			"DC+",
+			"SIG"
+		],
+		[
+			"DC+",
+			"SENSE"
+		],
+		[
+			"DC+",
+			"OPEN"
+		],
+		[
+			"DC-",
+			"GND"
+		],
+		[
+			"DC-",
+			"SIG"
+		],
+		[
+			"DC-",
+			"SENSE"
+		],
+		[
+			"DC-",
+			"OPEN"
+		],
+		[
+			"PV+",
+			"OPEN"
+		],
+		[
+			"PV-",
+			"OPEN"
+		],
+		[
+			"L",
+			"L1"
+		],
+		[
+			"L",
+			"L2"
+		],
+		[
+			"L",
+			"L3"
+		],
+		[
+			"L",
+			"OPEN"
+		],
+		[
+			"L1",
+			"L2"
+		],
+		[
+			"L1",
+			"L3"
+		],
+		[
+			"L1",
+			"OPEN"
+		],
+		[
+			"L2",
+			"L3"
+		],
+		[
+			"L2",
+			"OPEN"
+		],
+		[
+			"L3",
+			"OPEN"
+		],
+		[
+			"N",
+			"PE"
+		],
+		[
+			"N",
+			"GND"
+		],
+		[
+			"N",
+			"OPEN"
+		],
+		[
+			"PE",
+			"GND"
+		],
+		[
+			"PE",
+			"OPEN"
+		],
+		[
+			"GND",
+			"OPEN"
+		],
+		[
+			"SIG",
+			"SENSE"
+		],
+		[
+			"SIG",
+			"OPEN"
+		],
+		[
+			"SENSE",
+			"OPEN"
+		],
+		[
+			"VE.Bus",
+			"OPEN"
+		],
+		[
+			"VE.Can",
+			"OPEN"
+		],
+		[
+			"VE.Direct",
+			"OPEN"
+		],
+		[
+			"NMEA2000",
+			"OPEN"
+		],
+		[
+			"ETHERNET",
+			"OPEN"
+		],
+		[
+			"USB",
+			"OPEN"
+		],
+		[
+			"HDMI",
+			"OPEN"
+		]
+	]
+}

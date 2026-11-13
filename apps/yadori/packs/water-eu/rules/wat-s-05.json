@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-s-05",
+	"type": "potable-hose",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Rhein-Sieg local leaflet on drinking water hygiene for mobile homes",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"test": "garden",
+		"guideId": "potable"
+	},
+	"wording": {
+		"title": "A clear or garden hose is on drinking water",
+		"explanation": "{device} is a clear or garden hose, which the local leaflet advises against on drinking water.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a hose made for drinking water."
+	}
+}

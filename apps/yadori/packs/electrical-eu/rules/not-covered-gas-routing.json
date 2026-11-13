@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.not-covered-gas-routing",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "IEC 60364-7-721 ed.2 preview, 721.313.1.101",
+		"link": "https://www.vde-verlag.de/iec-normen/preview-pdf/info_iec60364-7-721{ed2.0}b.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Cable in a gas compartment: below 500 mm, or out of conduit",
+		"standard": "IEC 60364-7-721 ed.2 foreword (paid, preview read)",
+		"domain": "dc-power",
+		"guideId": "gas"
+	},
+	"wording": {
+		"title": "Cable in a gas compartment: below 500 mm, or out of conduit",
+		"explanation": "Cable in a gas compartment: below 500 mm, or out of conduit",
+		"notVerified": "Cable in a gas compartment: below 500 mm, or out of conduit"
+	}
+}

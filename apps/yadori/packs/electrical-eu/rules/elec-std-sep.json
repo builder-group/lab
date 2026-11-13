@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-std-sep",
+	"type": "mixed-voltage-run",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "EN 1648 (2004 text) 5.2.3 preview; sources differ",
+		"link": "",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"guideId": "shore-power"
+	},
+	"wording": {
+		"title": "Mains and low voltage share a cable",
+		"explanation": "{run} has both AC and DC conductors in one run.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep mains and low voltage in separate cables."
+	}
+}

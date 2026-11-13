@@ -1,0 +1,90 @@
+{
+	"id": "core-sample/battery",
+	"name": "Sample 12 V battery",
+	"brand": null,
+	"model": null,
+	"category": "storage",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 300,
+			"unit": "mm",
+			"source": "sample"
+		},
+		"height": {
+			"value": 200,
+			"unit": "mm",
+			"source": "sample"
+		},
+		"depth": null
+	},
+	"art": "art/battery.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "positive",
+			"name": "Positive",
+			"kind": "dc-positive",
+			"x": 250,
+			"y": 10,
+			"facts": {
+				"studSize": {
+					"value": "M8",
+					"unit": null,
+					"source": "sample"
+				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": null
+				}
+			}
+		},
+		{
+			"id": "negative",
+			"name": "Negative",
+			"kind": "dc-negative",
+			"x": 50,
+			"y": 10,
+			"facts": {
+				"studSize": null,
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": null
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "sample"
+				},
+				"capacity": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 250,
+		"currency": "EUR",
+		"date": "2026-01-01",
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"sample": {
+			"title": "Illustrative sample data, not a real product",
+			"link": null,
+			"date": null,
+			"access": "public"
+		}
+	}
+}

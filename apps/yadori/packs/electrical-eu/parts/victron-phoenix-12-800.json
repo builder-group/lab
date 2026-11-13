@@ -1,0 +1,443 @@
+{
+	"id": "electrical-eu/victron-phoenix-12-800",
+	"name": "Victron Phoenix Inverter 12/800 VE.Direct",
+	"brand": "Victron Energy",
+	"model": "Inverter 12/800 230V VE.Direct SCHUKO, PIN121801200",
+	"category": "inverter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-VE.Direct-250W-1600W-230V-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/inverters/phoenix-inverter-vedirect-250va-800va"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 325.4,
+			"unit": "mm",
+			"source": "V-INV-DD"
+		},
+		"height": {
+			"value": 231.9,
+			"unit": "mm",
+			"source": "V-INV-DD"
+		},
+		"depth": {
+			"value": 96,
+			"unit": "mm",
+			"source": "V-INV-DD"
+		}
+	},
+	"art": "art/phoenix-inverter-800.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Inverter%20VE.Direct.png",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 303.9236,
+			"y": 129.864,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "end face, same end as the AC outlet; offset not dimensioned",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "screw terminal, 2 Nm",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 303.9236,
+			"y": 166.968,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "same end",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "screw terminal, 2 Nm",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out-l",
+			"name": "AC-out L",
+			"kind": "ac-power",
+			"x": 300.9236,
+			"y": 69.57,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "end face",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "Schuko CEE 7/4 outlet",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"role": {
+					"value": "No fuse on the AC output; a current limiter protects it, so size the wiring to the inverter rating",
+					"unit": null,
+					"source": "VIC-INV-MAN"
+				}
+			}
+		},
+		{
+			"id": "ac-out-n",
+			"name": "AC-out N",
+			"kind": "ac-power",
+			"x": 306.9236,
+			"y": 69.57,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "end face",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "Schuko CEE 7/4 outlet",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "vedirect",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 302.622,
+			"y": 104.355,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 312.38399999999996,
+			"y": 104.355,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "chassis-earth",
+			"x": 316,
+			"y": 205,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-pe"
+				},
+				"positionBasis": {
+					"value": "On the chassis, apart from the battery terminals; the manual gives no position",
+					"unit": null,
+					"source": "V-INV-pe"
+				},
+				"connection": {
+					"value": "Grounding point on the chassis",
+					"unit": null,
+					"source": "V-INV-pe"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-INV-pe"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"specs": {
+					"value": "12 V, 9.2-17 V. 800 W at 25 C, 650 W at 40 C, peak 1200 W for 15 s. Max efficiency 90 %. Zero load 8 W, ECO 1 W. IP21",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"minimumCable": {
+					"value": "16 mm2 at 0-1.5 m; 25 mm2 at 1.5-3 m; terminal takes up to 25 mm2",
+					"unit": null,
+					"source": "V-INV-M"
+				},
+				"protection": {
+					"value": "Internal 150 A 32 V MIDI, replaceable. Add a fuse or breaker near the battery if the cable exceeds 1.5 m; rating not stated",
+					"unit": null,
+					"source": "V-INV-M"
+				},
+				"mounting": {
+					"value": "Wall or floor flanges; holes 203.6 x 212.7 mm, slots R3.1",
+					"unit": null,
+					"source": "V-INV-DD"
+				},
+				"weight": {
+					"value": "5.5 kg",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"note": {
+					"value": "Datasheet and drawing disagree on length by 8.6 mm. The shop title says 650 W, which is the 40 C figure",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-INV-DS"
+				},
+				"continuousPower": {
+					"value": 800,
+					"unit": "W",
+					"source": "V-INV-DS"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "V-INV-DS"
+				},
+				"inputVoltageMin": {
+					"value": 9.2,
+					"unit": "V",
+					"source": "V-INV-DS"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-INV-DS"
+				},
+				"peakPower": {
+					"value": 1200,
+					"unit": "W",
+					"source": "V-INV-DS"
+				},
+				"efficiency": {
+					"value": 90,
+					"unit": "%",
+					"source": "V-INV-DS"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 1.5,
+							"area": 16,
+							"parallel": 1
+						},
+						{
+							"maxLength": 3,
+							"area": 25,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-INV-M"
+				},
+				"terminalMaxArea": {
+					"value": 25,
+					"unit": "mm2",
+					"source": "V-INV-M"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-fuse"
+				},
+				"hasNeutralEarthLink": {
+					"value": false,
+					"unit": null,
+					"source": "V-INV-ne"
+				},
+				"internalFuseMaxCable": {
+					"value": 1.5,
+					"unit": "m",
+					"source": "V-INV-long"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 233.66,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 233.66,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-INV-DD": {
+			"title": "Dimension drawing Inverter 12/800, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter-VE.Direct-12V-800VA.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-INV-DS": {
+			"title": "Inverter VE.Direct 250W-1600W 230V datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-VE.Direct-250W-1600W-230V-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-INV-M": {
+			"title": "Inverter VE.Direct, Smart and SUN manual (VE.Direct 230V HW15), Victron Energy, rev 02, 01/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-INV-fuse": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, internal fuse table: \"12/800 16mm² 25mm² 150A, 32V, MIDI Yes\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-INV-pe": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026: \"The chassis must be grounded. A grounding point is located on the outside of the product.\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-INV-ne": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, p.8: \"an internal or external neutral to ground connection needs to be made\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-INV-long": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, p.7: beyond 1.5 m \"an additional fuse or DC circuit breaker must be added to the battery cable\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-INV-MAN": {
+			"title": "Inverter VE.Direct, Smart and SUN manual",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
+		}
+	}
+}

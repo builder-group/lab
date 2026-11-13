@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 205 136">
+	<defs>
+		<linearGradient id="diaphragm-pump-fiamma-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232324"/><stop offset="0.2" stop-color="#505256"/><stop offset="0.33" stop-color="#6A6B6E"/><stop offset="0.5" stop-color="#505256"/><stop offset="1" stop-color="#1E1E1F"/></linearGradient>
+		<linearGradient id="diaphragm-pump-fiamma-g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F2F2D"/><stop offset="0.1" stop-color="#4A4A47"/><stop offset="0.26" stop-color="#62625E"/><stop offset="0.34" stop-color="#62625E"/><stop offset="0.42" stop-color="#62625E"/><stop offset="0.56" stop-color="#4A4A47"/><stop offset="0.82" stop-color="#2F2F2D"/><stop offset="1" stop-color="#232322"/></linearGradient>
+	</defs>
+	<g id="feet">
+		<rect x="100.64" y="10.88" width="24.48" height="16.32" rx="2" fill="#232322"/>
+		<circle cx="112.88" cy="19.04" r="3.26" fill="#8F8F89"/>
+		<rect x="100.64" y="108.8" width="24.48" height="16.32" rx="2" fill="#232322"/>
+		<circle cx="112.88" cy="116.96" r="3.26" fill="#8F8F89"/>
+		<rect x="164.2" y="10.88" width="24.48" height="16.32" rx="2" fill="#232322"/>
+		<circle cx="176.44" cy="19.04" r="3.26" fill="#8F8F89"/>
+		<rect x="164.2" y="108.8" width="24.48" height="16.32" rx="2" fill="#232322"/>
+		<circle cx="176.44" cy="116.96" r="3.26" fill="#8F8F89"/>
+	</g>
+	<g id="motor">
+		<rect x="89.76" y="27.2" width="111.24" height="81.6" rx="3" fill="url(#diaphragm-pump-fiamma-g1)"/>
+		<rect x="193" y="35.36" width="12" height="65.28" rx="3" fill="#232324"/>
+		<rect x="97.76" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="106.05" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="114.35" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="122.64" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="130.94" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="139.23" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="147.53" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="155.82" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="164.12" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="172.41" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+		<rect x="180.71" y="27.2" width="2.2" height="81.6" fill="#161615" opacity="0.55"/>
+	</g>
+	<g id="ports">
+		<rect x="40.8" y="0" width="21.76" height="32.64" fill="url(#diaphragm-pump-fiamma-g2)"/>
+		<rect x="36.72" y="0" width="29.92" height="13.6" rx="1" fill="url(#diaphragm-pump-fiamma-g2)"/>
+		<line x1="38.08" y1="2" x2="65.28" y2="2.8" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="38.08" y1="5" x2="65.28" y2="5.8" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="38.08" y1="8" x2="65.28" y2="8.8" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<rect x="40.8" y="103.36" width="21.76" height="32.64" fill="url(#diaphragm-pump-fiamma-g2)"/>
+		<rect x="36.72" y="122.4" width="29.92" height="13.6" rx="1" fill="url(#diaphragm-pump-fiamma-g2)"/>
+		<line x1="38.08" y1="124.4" x2="65.28" y2="125.2" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="38.08" y1="127.4" x2="65.28" y2="128.2" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="38.08" y1="130.4" x2="65.28" y2="131.2" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+	</g>
+	<g id="head">
+		<circle cx="51.68" cy="68" r="46.24" fill="#232322"/>
+		<circle cx="51.68" cy="68" r="43.52" fill="#C7C7C2"/>
+		<circle cx="51.68" cy="68" r="29.92" fill="#E5E5E1"/>
+		<circle cx="51.68" cy="68" r="13.6" fill="#C7C7C2"/>
+		<circle cx="81.39" cy="89.58" r="4.08" fill="#232322"/>
+		<circle cx="81.39" cy="89.58" r="3.43" fill="#B4B4AE"/>
+		<line x1="79.31" y1="88.13" x2="83.46" y2="91.03" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<line x1="82.84" y1="87.51" x2="79.94" y2="91.66" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<circle cx="40.33" cy="102.92" r="4.08" fill="#232322"/>
+		<circle cx="40.33" cy="102.92" r="3.43" fill="#B4B4AE"/>
+		<line x1="38.26" y1="101.47" x2="42.41" y2="104.37" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<line x1="41.78" y1="100.85" x2="38.88" y2="104.99" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<circle cx="14.96" cy="68" r="4.08" fill="#232322"/>
+		<circle cx="14.96" cy="68" r="3.43" fill="#B4B4AE"/>
+		<line x1="12.89" y1="66.55" x2="17.03" y2="69.45" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<line x1="16.41" y1="65.93" x2="13.51" y2="70.07" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<circle cx="40.33" cy="33.08" r="4.08" fill="#232322"/>
+		<circle cx="40.33" cy="33.08" r="3.43" fill="#B4B4AE"/>
+		<line x1="38.26" y1="31.63" x2="42.41" y2="34.53" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<line x1="41.78" y1="31.01" x2="38.88" y2="35.15" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<circle cx="81.39" cy="46.42" r="4.08" fill="#232322"/>
+		<circle cx="81.39" cy="46.42" r="3.43" fill="#B4B4AE"/>
+		<line x1="79.31" y1="44.97" x2="83.46" y2="47.87" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+		<line x1="82.84" y1="44.34" x2="79.94" y2="48.49" stroke="#232322" stroke-width="1.06" stroke-linecap="round"/>
+	</g>
+	<g id="switch">
+		<rect x="0.72" y="51.68" width="13.6" height="32.64" rx="1.4" fill="#8E8E89"/>
+		<circle cx="9.52" cy="68" r="4.9" fill="#B4B4AE"/>
+	</g>
+	<g id="leads">
+		<path d="M197 61.2C203 27.2 185 8.16 165 3" fill="none" stroke="#2F2F2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+		<path d="M197 74.8C203 108.8 185 127.84 165 133" fill="none" stroke="#C8452F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+	</g>
+	<g id="detail">
+		<rect x="99.76" y="57.12" width="49.2" height="19.04" rx="1" fill="#E2E2DE"/>
+		<rect x="102.76" y="61.2" width="32.8" height="1.2" rx="0.6" fill="#62625E"/>
+		<rect x="102.76" y="63.8" width="20.5" height="1.2" rx="0.6" fill="#62625E"/>
+		<path d="M27.2 59.84A25.84 25.84 0 0 1 47.6 42.16" fill="none" stroke="#7A7B7E" stroke-width="1" stroke-linecap="round"/>
+	</g>
+</svg>

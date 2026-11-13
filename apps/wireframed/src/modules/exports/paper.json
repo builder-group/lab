@@ -1,0 +1,170 @@
+{
+	"sheets": [
+		{
+			"id": "a5",
+			"label": "A5",
+			"sublabel": "148 × 210 mm",
+			"widthMm": 148,
+			"heightMm": 210,
+			"shape": "iso-a"
+		},
+		{
+			"id": "a4",
+			"label": "A4",
+			"sublabel": "210 × 297 mm",
+			"widthMm": 210,
+			"heightMm": 297,
+			"shape": "iso-a"
+		},
+		{
+			"id": "a3",
+			"label": "A3",
+			"sublabel": "297 × 420 mm",
+			"widthMm": 297,
+			"heightMm": 420,
+			"shape": "iso-a"
+		},
+		{
+			"id": "a2",
+			"label": "A2",
+			"sublabel": "420 × 594 mm",
+			"widthMm": 420,
+			"heightMm": 594,
+			"shape": "iso-a"
+		},
+		{
+			"id": "a1",
+			"label": "A1",
+			"sublabel": "594 × 841 mm",
+			"widthMm": 594,
+			"heightMm": 841,
+			"shape": "iso-a"
+		},
+		{
+			"id": "a0",
+			"label": "A0",
+			"sublabel": "841 × 1189 mm",
+			"widthMm": 841,
+			"heightMm": 1189,
+			"shape": "iso-a"
+		},
+		{
+			"id": "letter",
+			"label": "Letter",
+			"sublabel": "8.5 × 11″ (ANSI A)",
+			"widthMm": 215.9,
+			"heightMm": 279.4,
+			"shape": "letter"
+		},
+		{
+			"id": "ansi-c",
+			"label": "ANSI C",
+			"sublabel": "17 × 22″",
+			"widthMm": 431.8,
+			"heightMm": 558.8,
+			"shape": "letter"
+		},
+		{
+			"id": "ansi-e",
+			"label": "ANSI E",
+			"sublabel": "34 × 44″",
+			"widthMm": 863.6,
+			"heightMm": 1117.6,
+			"shape": "letter"
+		},
+		{
+			"id": "tabloid",
+			"label": "Tabloid",
+			"sublabel": "11 × 17″ (ANSI B)",
+			"widthMm": 279.4,
+			"heightMm": 431.8,
+			"shape": "tabloid"
+		},
+		{
+			"id": "ansi-d",
+			"label": "ANSI D",
+			"sublabel": "22 × 34″",
+			"widthMm": 558.8,
+			"heightMm": 863.6,
+			"shape": "tabloid"
+		},
+		{
+			"id": "legal",
+			"label": "Legal",
+			"sublabel": "8.5 × 14″",
+			"widthMm": 215.9,
+			"heightMm": 355.6,
+			"shape": "legal"
+		}
+	],
+	"shapes": [
+		{
+			"id": "iso-a",
+			"label": "ISO A",
+			"sublabel": "A5 – A0",
+			"ratio": 0.7071067811865475
+		},
+		{
+			"id": "letter",
+			"label": "Letter",
+			"sublabel": "Letter (A), ANSI C, ANSI E",
+			"ratio": 0.7727272727272727
+		},
+		{
+			"id": "tabloid",
+			"label": "Tabloid",
+			"sublabel": "Tabloid (B), ANSI D",
+			"ratio": 0.6470588235294118
+		},
+		{
+			"id": "legal",
+			"label": "Legal",
+			"sublabel": "Legal only",
+			"ratio": 0.6071428571428571
+		},
+		{
+			"id": "square",
+			"label": "Square",
+			"sublabel": "No sheet prints square",
+			"ratio": 1
+		}
+	],
+	"qualities": [
+		{
+			"id": "low",
+			"label": "Low",
+			"targetLongMm": 297
+		},
+		{
+			"id": "medium",
+			"label": "Medium",
+			"targetLongMm": 594
+		},
+		{
+			"id": "high",
+			"label": "High",
+			"targetLongMm": 841
+		},
+		{
+			"id": "ultra",
+			"label": "Ultra",
+			"targetLongMm": 1189
+		}
+	],
+	"lengthUnits": {
+		"metric": [
+			"cm",
+			"m"
+		],
+		"imperial": [
+			"inch",
+			"feet"
+		]
+	},
+	"lengthLabels": {
+		"cm": "cm",
+		"m": "m",
+		"inch": "in",
+		"feet": "ft"
+	}
+}

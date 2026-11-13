@@ -1,0 +1,23 @@
+{
+	"modelId": "mp2-12-4000-160-32",
+	"count": 2,
+	"topology": "per-strand",
+	"one": {
+		"parallel": 1,
+		"currentAmps": 312,
+		"suggestedSize": 150,
+		"rawFuseRating": null
+	},
+	"hinted": {
+		"parallel": 2,
+		"currentAmps": 156,
+		"suggestedSize": 70,
+		"rawFuseRating": null
+	},
+	"withoutTopology": {
+		"parallel": 2,
+		"currentAmps": 156,
+		"suggestedSize": 70,
+		"rawFuseRating": null
+	}
+}

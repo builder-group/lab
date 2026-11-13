@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-fuse-07",
+	"type": "unprotected-cable",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.33",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "output",
+		"guideId": "fuse-placement"
+	},
+	"wording": {
+		"title": "A charger's output has no fuse from the battery",
+		"explanation": "Nothing protects the cable between {device} and {battery}: there's no fuse or breaker on either pole. A battery can drive a very large current into a fault on it.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a fuse in the positive between the charger's output and the battery, close to the battery."
+	}
+}

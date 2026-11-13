@@ -1,0 +1,188 @@
+{
+	"id": "electrical-eu/abb-s201-c16",
+	"name": "ABB S201-C16",
+	"brand": "ABB",
+	"model": "S201-C16, 2CDS251001R0164",
+	"category": "MCB",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://media.distrelec.com/Web/Downloads/_t/ds/2CDS251001R0164_eng_tds.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://new.abb.com/products/2CDS251001R0164/miniature-circuit-breaker-s200-1p-c-16-ampere"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 17.5,
+			"unit": "mm",
+			"source": "ABB-S201"
+		},
+		"height": {
+			"value": 88,
+			"unit": "mm",
+			"source": "ABB-S201"
+		},
+		"depth": {
+			"value": 69,
+			"unit": "mm",
+			"source": "ABB-S201"
+		}
+	},
+	"art": "art/din-mcb-1p.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-l",
+			"name": "Line in",
+			"kind": "ac-power",
+			"x": 5.75,
+			"y": 7.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"connection": {
+					"value": "screw terminal, 2.8 Nm",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "ABB-S201"
+				}
+			}
+		},
+		{
+			"id": "out-l",
+			"name": "Line out",
+			"kind": "ac-power",
+			"x": 5.75,
+			"y": 80,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"connection": {
+					"value": "screw terminal, 2.8 Nm",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "ABB-S201"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"specs": {
+					"value": "MCB, 1 pole, C curve, 16 A, breaking 6 kA at 230/400 V AC. IEC/EN 60898-1",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"protection": {
+					"value": "itself a breaker",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"mounting": {
+					"value": "DIN rail TH35-15 or TH35-7.5, any position",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"weight": {
+					"value": "0.125 kg product, 0.115 kg per pole, both listed",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"rating": {
+					"value": 16,
+					"unit": "A",
+					"source": "ABB-S201"
+				},
+				"interruptRating": {
+					"value": 6000,
+					"unit": "A",
+					"source": "ABB-S201"
+				},
+				"family": {
+					"value": "mcb-ac",
+					"unit": null,
+					"source": "ABB-S201-P"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "ABB S201 C breaker",
+						"option": "16 A",
+						"order": 16
+					},
+					"unit": null,
+					"source": "ABB-S201-P"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"ABB-S201": {
+			"title": "S201-C16 technical data sheet, third-party copy, ABB, hosted by Distrelec",
+			"link": "https://media.distrelec.com/Web/Downloads/_t/ds/2CDS251001R0164_eng_tds.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"ABB-S201-P": {
+			"title": "S201-C16 technical data sheet, third-party copy, ABB, hosted by Distrelec: \"Number of Poles 1\"; \"Rated Current (I n ) 16 A\"",
+			"link": "https://media.distrelec.com/Web/Downloads/_t/ds/2CDS251001R0164_eng_tds.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

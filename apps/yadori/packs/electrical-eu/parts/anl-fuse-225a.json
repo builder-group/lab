@@ -1,0 +1,110 @@
+{
+	"id": "electrical-eu/anl-fuse-225a",
+	"name": "ANL fuse 225 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 81,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"height": {
+			"value": 22.2,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"depth": null
+	},
+	"art": "art/anl-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 10,
+			"y": 11.1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 71,
+			"y": 11.1,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 225,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "anl",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "ANL fuse",
+						"option": "225 A",
+						"order": 225
+					},
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"EA-ANL": {
+			"title": "Bussmann ANL series data sheet, third-party copy, Eaton Bussmann, hosted by chipdip.ru. Another maker's ANL fuse lands on the same 61 mm hole centres.",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

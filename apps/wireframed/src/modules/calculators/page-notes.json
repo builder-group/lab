@@ -1,0 +1,54 @@
+{
+	"safety.mains": "Mains (230 V or 120 V AC) can kill. In many places mains wiring must be installed or certified by a qualified electrician, and it needs RCD protection and a correct earth and neutral bond.",
+	"safety.lithium": "A lithium bank can deliver thousands of amps into a short. Fuse every positive cable as close to the battery as you can, with a fuse whose interrupt rating covers the bank (Class T is the usual choice).",
+	"safety.wireSize.crimp": "The answer assumes copper conductors in good condition, correctly crimped. A poor crimp or an undersized terminal fails long before the cable does.",
+	"safety.fuseSize.cable": "A fuse protects the cable, not the appliance. Check that the cable behind every fuse can carry the fuse's full rating.",
+	"safety.solar.live": "Solar panels are live whenever light falls on them, and cannot be switched off at the panel. Strings over 60 V DC are a shock hazard — cover the panels or isolate them before working on the wiring.",
+	"safety.solar.maxVoltage": "Check the controller's maximum PV voltage against your panels' datasheet at the coldest temperature you will see. Over-voltage destroys a controller instantly and is not covered by its warranty.",
+	"safety.bank.matched": "Only connect batteries of the same make, model, capacity, age and state of charge, and follow the manufacturer's rules for series and parallel banks.",
+	"safety.dcdc.vehicle": "Check your vehicle maker's guidance before drawing current from the alternator; some vehicles need a specific charger or a D+ / ignition feed.",
+	"safety.shore.lead": "Never connect a hook-up lead to a supply you have not checked, and fit the charger's own fuse on its battery side.",
+	"safety.energy.estimates": "Daily use, solar yield and days of autonomy are estimates. Real consumption varies with weather, temperature and how the equipment is used.",
+	"safety.awg.reference": "The conversion is a size reference. What a cable may carry depends on its insulation, how it is installed and its surroundings — use the wire size calculator for that.",
+	"safety.soc.voltage": "A voltage reading is only a rough guide to state of charge, and only after the battery has rested with nothing connected. A battery monitor with a shunt is far more accurate.",
+	"related.aria": "Related calculators",
+	"related.title": "Related calculators",
+	"related.open": "Open calculator",
+	"capacity.title": "What can {ah} Ah actually power?",
+	"capacity.usable": "{kwh} kWh usable",
+	"capacity.footnote": "Based on {wh} Wh usable capacity ({dod}% depth of discharge). Real-world results vary with temperature, cable losses, and inverter efficiency (~90%).",
+	"capacity.fridge": "Run a compressor fridge",
+	"capacity.fridgeNote": "~400Wh a day (40W, compressor on ~10 hrs)",
+	"capacity.laptop": "Charge a laptop",
+	"capacity.laptopNote": "65Wh per charge",
+	"capacity.phone": "Charge a smartphone",
+	"capacity.phoneNote": "~15Wh per charge",
+	"capacity.lights": "Power LED lights",
+	"capacity.lightsNote": "30W for 5 hrs each night",
+	"capacity.boil": "Boil water (induction)",
+	"capacity.boilNote": "~100Wh per boil",
+	"capacity.movie": "Watch a movie",
+	"capacity.movieNote": "40W TV for 2 hrs",
+	"capacity.heater": "Run a diesel heater",
+	"capacity.heaterNote": "25W fan average",
+	"capacity.pump": "Run the water pump",
+	"capacity.pumpNote": "60W when running",
+	"capacity.days": {
+		"other": "{count} days"
+	},
+	"capacity.times": {
+		"other": "{count} times"
+	},
+	"capacity.nights": {
+		"other": "{count} nights"
+	},
+	"capacity.movies": {
+		"other": "{count} movies"
+	},
+	"capacity.hours": {
+		"other": "{count} hrs"
+	},
+	"charging.title": "Charging source comparison",
+	"charging.range": "usable floor → full ({ah}Ah)",
+	"charging.footnote": "Times run from the battery's usable floor to full — 20% for lithium, 50% for lead-acid. Lithium takes full current until about 95%; lead-acid tapers from about 80%, so its last part takes longer. Solar output depends on panel angle, shade and weather."
+}

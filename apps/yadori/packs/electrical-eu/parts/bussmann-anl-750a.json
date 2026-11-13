@@ -1,0 +1,125 @@
+{
+	"id": "electrical-eu/bussmann-anl-750a",
+	"name": "Bussmann ANL 750 A",
+	"brand": "Eaton Bussmann",
+	"model": "ANL-750",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://static.chipdip.ru/lib/651/DOC044651693.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 81,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"height": {
+			"value": 22.2,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"depth": null
+	},
+	"art": "art/anl-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 10,
+			"y": 11.1,
+			"facts": {
+				"positionBasis": {
+					"value": "end tab",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"connection": {
+					"value": "bolt hole Ø 8.7",
+					"unit": null,
+					"source": "EA-ANL"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 71,
+			"y": 11.1,
+			"facts": {
+				"positionBasis": {
+					"value": "opposite end tab",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"connection": {
+					"value": "bolt hole Ø 8.7",
+					"unit": null,
+					"source": "EA-ANL"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 750,
+					"unit": "A",
+					"source": "EA-ANL-R"
+				},
+				"family": {
+					"value": "anl",
+					"unit": null,
+					"source": "EA-ANL-R"
+				},
+				"maxVoltage": {
+					"value": 80,
+					"unit": "V",
+					"source": "EA-ANL-R"
+				},
+				"interruptRating": {
+					"value": 2700,
+					"unit": "A",
+					"source": "EA-ANL-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Bussmann ANL fuse",
+						"option": "750 A",
+						"order": 750
+					},
+					"unit": null,
+					"source": "EA-ANL-R"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"EA-ANL": {
+			"title": "Bussmann ANL series data sheet, third-party copy, Eaton Bussmann, hosted by chipdip.ru",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"EA-ANL-R": {
+			"title": "Bussmann ANL series data sheet, third-party copy hosted by chipdip.ru: \"ANL-750\"; \"Voltage Rating: 32Vac (or less) 80Vdc (or less)\"; \"Interrupting Rating: 6,000A ac, 2,700A dc\"",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

@@ -1,0 +1,1785 @@
+[
+ {
+  "id": "good-water-cold-4009",
+  "domain": "water",
+  "group": "known-good",
+  "title": "Cold water: 80 l tank, SHURflo 4009, Lilie manifold, Novo tap, sink, trap, 93 l grey tank, pump on a 12 V fused feed",
+  "source": "SHURflo 4009 data sheet; Lilie listing 8 bar",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "fill": "water-eu/water-filler-inlet",
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "tap": "water-eu/comet-novo",
+    "sink": "water-eu/kitchen-sink",
+    "trap": "water-eu/sink-trap",
+    "grey": "water-eu/reimo-61054-grey-93",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/ato-blade-fuse"
+   },
+   "runs": [
+    {
+     "a": "fill.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1
+    },
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2
+    },
+    {
+     "a": "sink.waste",
+     "b": "trap.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.3
+    },
+    {
+     "a": "trap.out",
+     "b": "grey.inlet",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.5
+    },
+    {
+     "a": "f.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "pump.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "pressure-limit",
+     "why": "1.37 bar at the manifold's 8 bar",
+     "on": "man",
+     "answered": true,
+     "source": "Lilie listing: 8 bar",
+     "access": "second-hand"
+    },
+    {
+     "topic": "potable-separation",
+     "why": "Grey stays apart",
+     "source": "TrinkwV section 13(3): no connection from drinking water to other water without a safety device",
+     "access": "read"
+    },
+    {
+     "topic": "fixture-trap",
+     "why": "Trap fitted",
+     "answered": true,
+     "source": "Drainage guidance on traps on fixtures draining to a tank",
+     "access": "second-hand"
+    },
+    {
+     "topic": "dead-end",
+     "why": "Plugged manifold outlets aren't branches",
+     "source": "Hygiene guidance on capped branches and dead legs",
+     "access": "second-hand"
+    },
+    {
+     "topic": "mains-reducer",
+     "why": "The filler feeds a tank, not a heater",
+     "source": "Truma Therme installation instructions: city supply needs a reducer; part sheet names drain valve TB 10 / 1.5 bar",
+     "access": "read"
+    },
+    {
+     "topic": "pump-flexible",
+     "why": "Flexible hose at the pump",
+     "source": "Fiamma Aqua 8 instructions: at least 0.5 m of flexible hose at the pump",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "drain-fall",
+     "why": "No heights on the parts or the run",
+     "source": "Fall needs heights",
+     "access": "derived"
+    },
+    {
+     "topic": "potable-hose",
+     "why": "The hose states no certificate",
+     "source": "TrinkwV section 13(3): no connection from drinking water to other water without a safety device",
+     "access": "read"
+    },
+    {
+     "topic": "tank-vent",
+     "why": "The grey tank has no vent port or fact",
+     "on": "grey",
+     "source": "A tank needs an air path, physics",
+     "access": "derived"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "low-point",
+     "why": "No heights, answer as it may"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-4008-into-therme",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "SHURflo 4008 (3.8 bar) direct into a Truma Therme (1.2 bar) with a switched mixer",
+  "source": "Truma Therme installation instructions: pump pressure max 1.2 bar; reducer for city supply or stronger pumps",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4008-101-e65",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "boiler": "gas-diesel/truma-therme",
+    "tap": "water-eu/comet-lucca"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pressure-limit",
+     "min": "error",
+     "why": "3.8 bar against 1.2 bar",
+     "on": "boiler",
+     "value": 3.8,
+     "tol": 0.2,
+     "source": "Truma Therme installation instructions: pump pressure max 1.2 bar; reducer for city supply or stronger pumps",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "switched-taps",
+     "why": "The Lucca has a switch",
+     "answered": true,
+     "source": "Truma Therme installation instructions: only taps with an electrical switch",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-4009-into-therme",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "SHURflo 4009 (1.37 bar) into a Therme (1.2 bar): the narrow miss",
+  "source": "Truma Therme installation instructions: pump pressure max 1.2 bar; reducer for city supply or stronger pumps",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "boiler": "gas-diesel/truma-therme",
+    "tap": "water-eu/comet-lucca"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pressure-limit",
+     "min": "error",
+     "why": "1.37 bar against 1.2 bar",
+     "on": "boiler",
+     "value": 1.37,
+     "tol": 0.1,
+     "source": "Truma Therme installation instructions: pump pressure max 1.2 bar; reducer for city supply or stronger pumps",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "pressure-limit",
+     "why": "1.37 bar under the Lucca's 3 bar",
+     "on": "tap",
+     "source": "Reimo shop listing Kuechenarmatur Lucca: up to 3 bar",
+     "access": "second-hand"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-4008-into-truma-boiler",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "SHURflo 4008 (3.8 bar) into a Truma Boiler: pump max 2.8 bar, system max 4.5 bar",
+  "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4008-101-e65",
+    "boiler": "gas-diesel/truma-boiler-gas-electric",
+    "tap": "water-eu/kitchen-faucet",
+    "man": "water-eu/lilie-manifold-4-65026"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pressure-limit",
+     "min": "error",
+     "why": "3.8 bar is above the 2.8 bar a pump may feed, though under the 4.5 bar system figure",
+     "on": "boiler",
+     "value": 3.8,
+     "tol": 0.2,
+     "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "good-4009-into-truma-boiler",
+  "domain": "water",
+  "group": "known-good",
+  "title": "SHURflo 4009 with a check valve into a Truma Boiler, faucet with no stated limit",
+  "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "check": "water-eu/check-valve-34-npt",
+    "boiler": "gas-diesel/truma-boiler-gas-electric",
+    "tap": "water-eu/kitchen-faucet",
+    "man": "water-eu/lilie-manifold-4-65026"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "check.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "check.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "pressure-limit",
+     "why": "1.37 bar under 2.8 bar",
+     "on": "boiler",
+     "answered": true,
+     "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+     "access": "read"
+    },
+    {
+     "topic": "heated-relief",
+     "why": "The boiler states a 4.5 bar relief",
+     "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    },
+    {
+     "topic": "pressure-limit",
+     "why": "Lines with no stated rating may answer as they may"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-boiler-relief-over-tap",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "Check valve closes in a Truma Boiler with a Lucca rated 3 bar: heating can reach 4.5 bar at the tap",
+  "source": "Truma Dealer Catalog 2025: system max 4.5 bar, what heating can raise a closed-in line to",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "check": "water-eu/check-valve-34-npt",
+    "boiler": "gas-diesel/truma-boiler-gas-electric",
+    "tap": "water-eu/comet-lucca",
+    "man": "water-eu/lilie-manifold-4-65026"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "check.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "check.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pressure-limit",
+     "min": "warning",
+     "why": "4.5 bar from heating against the 3 bar the tap is listed for",
+     "on": "tap",
+     "value": 4.5,
+     "tol": 0.2,
+     "source": "Reimo shop listing Kuechenarmatur Lucca: up to 3 bar",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-4008-on-lucca",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "SHURflo 4008 on a Lucca rated 3 bar, cold only",
+  "source": "Part sheets: the 3.8 bar shut-off of these pumps is above the 3 bar of this tap",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4008-101-e65",
+    "tap": "water-eu/comet-lucca"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pressure-limit",
+     "min": "warning",
+     "why": "3.8 bar against 3 bar",
+     "on": "tap",
+     "value": 3.8,
+     "tol": 0.2,
+     "source": "Part sheets: the 3.8 bar shut-off of these pumps is above the 3 bar of this tap",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-grey-into-fresh",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A grey tank's outlet teed into the drinking-water manifold",
+  "source": "TrinkwV section 13(3): no connection from drinking water to other water without a safety device",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "grey": "water-eu/reimo-61054-grey-93",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "grey.outlet",
+     "b": "man.out-2",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1,
+     "id": "cross"
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "potable-separation",
+     "min": "error",
+     "why": "Drinking water joined to grey with no safety device",
+     "source": "TrinkwV section 13(3): no connection from drinking water to other water without a safety device",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-no-trap",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "Sink straight to the grey tank with no trap",
+  "source": "Drainage guidance on traps on fixtures draining to a tank",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "sink": "water-eu/kitchen-sink",
+    "grey": "water-eu/reimo-61054-grey-93"
+   },
+   "runs": [
+    {
+     "a": "sink.waste",
+     "b": "grey.inlet",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.5
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fixture-trap",
+     "min": "warning",
+     "why": "A fixture draining to a tank asks for a trap",
+     "source": "Drainage guidance on traps on fixtures draining to a tank",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "missing-fresh-tank-no-vent",
+  "domain": "water",
+  "group": "missing-data",
+  "title": "A Reimo 112 l fresh tank: the catalog part has no vent port and no vent fact",
+  "source": "A tank needs an air path, physics",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61059-fresh-112",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "tank-vent",
+     "why": "The source part says nothing about a vent; neither a pass nor a fault",
+     "on": "tank",
+     "source": "A tank needs an air path, physics",
+     "access": "derived"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "good-filler-to-vented-tank",
+  "domain": "water",
+  "group": "known-good",
+  "title": "A filler to a vented 80 l tank to a pump and tap",
+  "source": "A tank needs an air path, physics",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "fill": "water-eu/water-filler-inlet",
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "fill.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1
+    },
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "tank-vent",
+     "why": "The tank states a vent",
+     "on": "tank",
+     "answered": true,
+     "source": "A tank needs an air path, physics",
+     "access": "derived"
+    },
+    {
+     "topic": "mains-reducer",
+     "why": "A filler to a tank needs no reducer",
+     "source": "Truma Therme installation instructions: city supply needs a reducer; part sheet names drain valve TB 10 / 1.5 bar",
+     "access": "read"
+    },
+    {
+     "topic": "mains-backflow",
+     "why": "A filler into a tank is not a mains feed into the fresh lines: the tank's air gap",
+     "source": "Rhein-Sieg leaflet on filling and backflow: a backflow device at the mains inlet",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-mains-into-therme",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A water inlet straight into a Therme, no reducer, no backflow device",
+  "source": "Truma Therme installation instructions: city supply needs a reducer; part sheet names drain valve TB 10 / 1.5 bar",
+  "access": "read",
+  "system": {
+   "parts": {
+    "in": "water-eu/water-filler-inlet",
+    "boiler": "gas-diesel/truma-therme",
+    "tap": "water-eu/comet-lucca"
+   },
+   "runs": [
+    {
+     "a": "in.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "mains-reducer",
+     "min": "error",
+     "why": "City supply needs a reducer at the Therme",
+     "source": "Truma Therme installation instructions: city supply needs a reducer; part sheet names drain valve TB 10 / 1.5 bar",
+     "access": "read"
+    },
+    {
+     "topic": "mains-backflow",
+     "min": "warning",
+     "why": "A mains inlet asks for a backflow device",
+     "source": "Rhein-Sieg leaflet on filling and backflow: a backflow device at the mains inlet",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "pressure-limit",
+     "why": "The inlet states no supply pressure",
+     "on": "boiler",
+     "source": "Truma Therme installation instructions: city supply needs a reducer; part sheet names drain valve TB 10 / 1.5 bar",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-mains-into-pump",
+  "domain": "water",
+  "group": "missing-data",
+  "title": "A water inlet feeding a pump's inlet, supply pressure unknown",
+  "source": "SHURflo data sheet: liquid max 54 C",
+  "access": "read",
+  "system": {
+   "parts": {
+    "in": "water-eu/water-filler-inlet",
+    "pump": "water-eu/shurflo-4008-101-e65",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "in.out",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "pump-inlet",
+     "why": "2.06 bar limit against an unknown supply: not a pass",
+     "source": "SHURflo data sheet: inlet up to 2.06 bar",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-check-valve-pressure-pump-therme",
+  "domain": "water",
+  "group": "adversarial",
+  "title": "A check valve before a Therme with a pressure pump. The Therme's ban is for submersible pumps only",
+  "source": "Truma Therme instructions: no non-return valve with a submersible pump",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "check": "water-eu/check-valve-34-npt",
+    "boiler": "gas-diesel/truma-therme",
+    "tap": "water-eu/comet-lucca"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "check.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "check.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pressure-limit",
+     "min": "error",
+     "why": "1.37 bar against 1.2 bar",
+     "on": "boiler",
+     "source": "Truma Therme installation instructions: pump pressure max 1.2 bar; reducer for city supply or stronger pumps",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "check-valve-forbidden",
+     "why": "Not a submersible pump, so the ban doesn't apply"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    },
+    {
+     "topic": "heated-relief",
+     "why": "A check valve closing in a Therme is a real question, not this case's point"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "bad-closed-heated-isotemp",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "Check valve, Isotemp and closed taps. The part says nothing of a relief valve",
+  "source": "Heated water expands; a volume closed by a check valve and closed taps needs a relief path",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "check": "water-eu/check-valve-34-npt",
+    "boiler": "water-eu/isotemp-slim-15",
+    "tap": "water-eu/kitchen-faucet"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "check.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "check.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "heated-relief",
+     "min": "error",
+     "why": "Heated water closed in with no stated relief path; not verified is right too, as the part is silent",
+     "orNotVerified": true,
+     "source": "Heated water expands; a volume closed by a check valve and closed taps needs a relief path",
+     "access": "derived"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "missing-therme-unknown-taps",
+  "domain": "water",
+  "group": "missing-data",
+  "title": "A Therme with a faucet whose part doesn't say if it has a switch",
+  "source": "Truma Therme installation instructions: only taps with an electrical switch",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "boiler": "gas-diesel/truma-therme",
+    "tap": "water-eu/kitchen-faucet"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "switched-taps",
+     "min": "warning",
+     "why": "The maker wants switched taps; the part is silent, so not verified is right too",
+     "orNotVerified": true,
+     "source": "Truma Therme installation instructions: only taps with an electrical switch",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-hot-water-through-pump",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A boiler's hot outlet feeding a pump: 70 C water at a pump limited to 54 C",
+  "source": "SHURflo data sheet: liquid max 54 C",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "p1": "water-eu/shurflo-4009-101-b32",
+    "boiler": "gas-diesel/truma-boiler-gas-electric",
+    "p2": "water-eu/shurflo-4009-101-b32",
+    "tap": "water-eu/kitchen-faucet"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "p1.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "p1.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "p2.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "p2.out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "p1",
+    "p2"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pump-liquid",
+     "min": "warning",
+     "why": "70 C against 54 C",
+     "on": "p2",
+     "value": 70,
+     "tol": 1,
+     "source": "SHURflo data sheet: liquid max 54 C",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-uniquick-on-barb",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A rigid 12 mm UniQuick pipe pushed onto a 10 mm hose barb",
+  "source": "Truma Combi instructions and fitting makers: a port takes its own size and system, no adapters assumed",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/reich-uniquick-pipe-12",
+     "m": 2,
+     "id": "pipe"
+    },
+    {
+     "a": "man.out-1",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "port-size-mismatch",
+     "min": "warning",
+     "why": "A rigid 12 mm pipe does not go on a 10 mm barb; not verified is right too, as the pipe states no basis",
+     "on": "pipe",
+     "orNotVerified": true,
+     "source": "Truma Combi instructions and fitting makers: a port takes its own size and system, no adapters assumed",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-pex-into-uniquick",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A PEX-A ball valve joined by UniQuick pipe to a UniQuick fitting",
+  "source": "Fitting makers: push-fit systems are not interchangeable across brands",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "v": "water-eu/ball-valve-pex-a",
+    "s": "water-eu/reich-uniquick-straight-12"
+   },
+   "runs": [
+    {
+     "a": "v.a",
+     "b": "s.a",
+     "cable": "water-eu/reich-uniquick-pipe-12",
+     "m": 1,
+     "id": "pipe"
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "port-size-mismatch",
+     "min": "warning",
+     "why": "PEX-A expansion ends do not take a UniQuick pipe",
+     "on": "pipe",
+     "source": "Fitting makers: push-fit systems are not interchangeable across brands",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "good-uniquick-hot-rating",
+  "domain": "water",
+  "group": "known-good",
+  "title": "UniQuick pipe, rated 6 bar at 80 C, on the hot side of a 70 C boiler",
+  "source": "Reimo listing of the UniQuick fitting: 6 bar at 80 C; Truma limit 70 C",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "boiler": "gas-diesel/truma-boiler-gas-electric",
+    "tap": "water-eu/kitchen-faucet"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "boiler.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boiler.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/reich-uniquick-pipe-12",
+     "m": 2,
+     "id": "hot"
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "hose-temperature",
+     "why": "Rated to 80 C against 70 C",
+     "on": "hot",
+     "answered": true
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "pressure-limit",
+     "why": "Other lines state no rating"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-dead-end-branch",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A manifold outlet run to a ball valve with nothing after it",
+  "source": "Hygiene guidance on capped branches and dead legs",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "tap": "water-eu/comet-novo",
+    "v": "water-eu/ball-valve-pex-a"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-2",
+     "b": "v.a",
+     "cable": "water-eu/barb-hose-10",
+     "m": 3
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "dead-end",
+     "min": "warning",
+     "why": "A long branch with no outlet",
+     "source": "Hygiene guidance on capped branches and dead legs",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-rigid-at-pump",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A Fiamma pump on rigid UniQuick pipe both sides",
+  "source": "Fiamma Aqua 8 instructions: at least 0.5 m of flexible hose at the pump",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/water-tank-107l",
+    "pump": "water-eu/fiamma-aqua-8f-7",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "tank.pickup",
+     "b": "pump.in",
+     "cable": "water-eu/reich-uniquick-pipe-12",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "tap.cold-in",
+     "cable": "water-eu/reich-uniquick-pipe-12",
+     "m": 2
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pump-flexible",
+     "min": "warning",
+     "why": "The maker asks for at least 0.5 m of flexible hose",
+     "source": "Fiamma Aqua 8 instructions: at least 0.5 m of flexible hose at the pump",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-pump-on-60a-fuse",
+  "domain": "water",
+  "group": "known-bad",
+  "title": "A SHURflo 4008 with a 10 A fuse on its sheet, on a MEGA 60 A and 1.5 mm2",
+  "source": "SHURflo data sheet: 10 A fuse",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "pump": "water-eu/shurflo-4008-101-e65"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "pump.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "pump"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-range",
+     "min": "warning",
+     "why": "60 A against the maker's 10 A",
+     "source": "SHURflo data sheet: 10 A fuse",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "60 A on a cable rated 16 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-water-into-diesel",
+  "domain": "water",
+  "group": "adversarial",
+  "title": "A fresh tank's outlet hosed onto a diesel pump",
+  "source": "Port kinds in the pack: compatibility means they physically join",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "p": "gas-diesel/diesel-dosing-pump"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "p.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    }
+   ],
+   "joints": [],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "port-kind",
+     "min": "error",
+     "why": "Water can't join a diesel port"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "missing-accumulator-no-charge",
+  "domain": "water",
+  "group": "missing-data",
+  "title": "An accumulator whose part states no pre-charge",
+  "source": "SHURflo accumulator sheet: pre-charge equals cut-in",
+  "access": "read",
+  "system": {
+   "parts": {
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4008-101-e65",
+    "acc": "water-eu/accumulator",
+    "tap": "water-eu/comet-novo"
+   },
+   "runs": [
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "acc.a",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "acc.b",
+     "b": "tap.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 2
+    }
+   ],
+   "joints": [],
+   "on": [
+    "pump"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "pressure-limit",
+     "why": "The accumulator states no limit",
+     "on": "acc"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,106 @@
+{
+	"id": "gas-diesel/diesel-tank",
+	"name": "Diesel tank",
+	"brand": null,
+	"model": null,
+	"category": "tank",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/diesel-tank.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "fill",
+			"name": "Filler",
+			"kind": "diesel",
+			"x": 132,
+			"y": 10,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "pickup",
+			"name": "Pickup",
+			"kind": "diesel",
+			"x": 426,
+			"y": 16,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "vent",
+			"name": "Vent",
+			"kind": "air",
+			"x": 496,
+			"y": 18,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "vent",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "diesel-tank",
+			"facts": {
+				"capacity": null
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

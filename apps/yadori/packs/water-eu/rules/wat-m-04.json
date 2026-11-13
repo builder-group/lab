@@ -1,0 +1,28 @@
+{
+	"id": "water-eu.wat-m-04",
+	"type": "valve-requirement",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
+		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"flag": "requiresCheckValveWithSubmersible",
+		"pumpType": "submersible",
+		"mode": "require",
+		"guideId": "check-valves",
+		"beforeFirstBranch": true
+	},
+	"wording": {
+		"title": "This boiler needs a check valve from a submersible pump",
+		"explanation": "{device} needs a check valve between {pump} and the first branch, and none is there.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a check valve between the submersible pump and the boiler."
+	}
+}

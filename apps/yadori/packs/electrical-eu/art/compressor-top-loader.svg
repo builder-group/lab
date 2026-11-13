@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 497 340">
+	<defs>
+		<linearGradient id="compressor-top-loader-wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9BCBC"/><stop offset="0.5" stop-color="#D9DBDA"/><stop offset="1" stop-color="#AEB1B1"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="0" width="497" height="340" rx="14" fill="#8E8C85"/>
+		<rect x="2" y="2" width="493" height="335" rx="12" fill="#D5D2CA"/>
+		<rect x="8" y="7" width="481" height="7" rx="3.5" fill="#E9E7E1"/>
+		<rect x="10" y="324" width="477" height="6" rx="3" fill="#AAA8A0"/>
+	</g>
+	<g id="seal">
+		<rect x="28" y="26" width="441" height="288" rx="12" fill="#3B3B38"/>
+		<rect x="32" y="30" width="433" height="280" rx="10" fill="#E8E6DF"/>
+	</g>
+	<g id="cavity">
+		<rect x="38" y="36" width="421" height="268" rx="8" fill="#8F9393"/>
+		<rect x="50" y="48" width="397" height="244" rx="4" fill="url(#compressor-top-loader-wall)"/>
+		<path d="M38 44Q38 36 46 36L58 56V284L46 304Q38 304 38 296Z" fill="#A3A7A7"/>
+		<path d="M459 44Q459 36 451 36L439 56V284L451 304Q459 304 459 296Z" fill="#9B9F9F"/>
+		<path d="M46 36H451L439 56H58Z" fill="#C7CACA"/>
+		<path d="M46 304H451L439 284H58Z" fill="#7F8383"/>
+	</g>
+	<g id="coldplate">
+		<rect x="66" y="66" width="92" height="208" rx="4" fill="#B7D7E6"/>
+		<rect x="72" y="72" width="80" height="196" rx="3" fill="#D3E7F0"/>
+		<rect x="76" y="92" width="72" height="5" rx="2.5" fill="#9FC6D9"/>
+		<rect x="76" y="122" width="72" height="5" rx="2.5" fill="#9FC6D9"/>
+		<rect x="76" y="152" width="72" height="5" rx="2.5" fill="#9FC6D9"/>
+		<rect x="76" y="182" width="72" height="5" rx="2.5" fill="#9FC6D9"/>
+		<rect x="76" y="212" width="72" height="5" rx="2.5" fill="#9FC6D9"/>
+		<rect x="76" y="242" width="72" height="5" rx="2.5" fill="#9FC6D9"/>
+		<circle cx="112" cy="78" r="3.5" fill="#6F8FA0"/>
+	</g>
+	<g id="divider">
+		<rect x="168" y="56" width="13" height="228" rx="3" fill="#F2F1EC"/>
+		<rect x="178" y="56" width="3" height="228" fill="#C7C5BE"/>
+		<rect x="171" y="150" width="7" height="42" rx="2" fill="#8F9393"/>
+	</g>
+	<g id="basket">
+		<rect x="203" y="77" width="216" height="196" rx="8" fill="#7E8282" opacity="0.5"/>
+		<line x1="218" y1="74" x2="218" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="236" y1="74" x2="236" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="254" y1="74" x2="254" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="272" y1="74" x2="272" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="290" y1="74" x2="290" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="308" y1="74" x2="308" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="326" y1="74" x2="326" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="344" y1="74" x2="344" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="362" y1="74" x2="362" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="380" y1="74" x2="380" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="398" y1="74" x2="398" y2="270" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="93.6" x2="416" y2="93.6" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="113.2" x2="416" y2="113.2" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="132.8" x2="416" y2="132.8" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="152.4" x2="416" y2="152.4" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="172" x2="416" y2="172" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="191.6" x2="416" y2="191.6" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="211.2" x2="416" y2="211.2" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="230.8" x2="416" y2="230.8" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<line x1="200" y1="250.4" x2="416" y2="250.4" stroke="#F7F7F5" stroke-width="2" stroke-linecap="round"/>
+		<rect x="200" y="74" width="216" height="196" rx="8" fill="none" stroke="#F7F7F5" stroke-width="4"/>
+		<rect x="262" y="56" width="92" height="22" rx="6" fill="none" stroke="#F7F7F5" stroke-width="3"/>
+		<rect x="262" y="266" width="92" height="22" rx="6" fill="none" stroke="#F7F7F5" stroke-width="3"/>
+	</g>
+	<g id="thermostat">
+		<rect x="424" y="42" width="30" height="50" rx="6" fill="#E8E6DF"/>
+		<circle cx="439" cy="66" r="12" fill="#BDBBB4"/>
+		<circle cx="439" cy="66" r="9.5" fill="#2F7FC1"/>
+		<rect x="437.5" y="58" width="3" height="8" rx="1" fill="#F7F7F5"/>
+	</g>
+	<g id="detail">
+		<circle cx="14" cy="14" r="3.2" fill="#6F6F6A"/>
+		<circle cx="14" cy="14" r="2.69" fill="#B4B4AE"/>
+		<line x1="12.37" y1="12.86" x2="15.63" y2="15.14" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="15.14" y1="12.37" x2="12.86" y2="15.63" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="483" cy="14" r="3.2" fill="#6F6F6A"/>
+		<circle cx="483" cy="14" r="2.69" fill="#B4B4AE"/>
+		<line x1="481.37" y1="12.86" x2="484.63" y2="15.14" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="484.14" y1="12.37" x2="481.86" y2="15.63" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="14" cy="326" r="3.2" fill="#6F6F6A"/>
+		<circle cx="14" cy="326" r="2.69" fill="#B4B4AE"/>
+		<line x1="12.37" y1="324.86" x2="15.63" y2="327.14" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="15.14" y1="324.37" x2="12.86" y2="327.63" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="483" cy="326" r="3.2" fill="#6F6F6A"/>
+		<circle cx="483" cy="326" r="2.69" fill="#B4B4AE"/>
+		<line x1="481.37" y1="324.86" x2="484.63" y2="327.14" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="484.14" y1="324.37" x2="481.86" y2="327.63" stroke="#6F6F6A" stroke-width="0.83" stroke-linecap="round"/>
+		<rect x="210" y="18" width="76" height="4" rx="2" fill="#AAA8A0"/>
+		<rect x="70" y="16" width="40" height="4" rx="2" fill="#8E8C85"/>
+		<rect x="390" y="16" width="40" height="4" rx="2" fill="#8E8C85"/>
+	</g>
+</svg>

@@ -1,0 +1,140 @@
+{
+	"id": "electrical-eu/eaton-cb185-80",
+	"name": "Eaton CB185-80",
+	"brand": "Eaton Bussmann",
+	"model": "CB185-80, surface-mount breaker, 80 A",
+	"category": "breaker",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.eaton.com/us/en-us/skuPage.CB185-80.html"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 48.26,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"height": {
+			"value": 73.66,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"depth": {
+			"value": 42.67,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		}
+	},
+	"art": "art/eaton-cb185-100.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "line",
+			"name": "LINE",
+			"kind": "dc-power",
+			"x": 12.5476,
+			"y": 8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"connection": {
+					"value": "1/4 in-28 stud second-hand",
+					"unit": null,
+					"source": "EA-CB185"
+				}
+			}
+		},
+		{
+			"id": "load",
+			"name": "LOAD",
+			"kind": "dc-power",
+			"x": 35.712399999999995,
+			"y": 8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"connection": {
+					"value": "1/4 in-28 stud second-hand",
+					"unit": null,
+					"source": "EA-CB185"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"rating": {
+					"value": 80,
+					"unit": "A",
+					"source": "EA-CB185-R"
+				},
+				"maxVoltage": {
+					"value": 48,
+					"unit": "V",
+					"source": "EA-CB185-R"
+				},
+				"interruptRating": {
+					"value": 3000,
+					"unit": "A",
+					"source": "EA-CB185-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Eaton CB185 breaker",
+						"option": "80 A",
+						"order": 80
+					},
+					"unit": null,
+					"source": "EA-CB185-R"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"EA-CB185": {
+			"title": "CB185-100 distributor listing, seen only as a search-tool excerpt; Eaton datasheet not found, Zoro, about Eaton Bussmann (second-hand)",
+			"link": "https://www.zoro.com/bussmann-automotive-circuit-breaker-cb185-100a-cb185-100/i/G2476984/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"EA-CB185-R": {
+			"title": "Eaton CB185-80 product page, read through a search tool: \"48 Vdc, 80A, 3 kAIC, Type III, High amp, Waterproof\"",
+			"link": "https://www.eaton.com/us/en-us/skuPage.CB185-80.html",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		},
+		"EA-CB185-E": {
+			"title": "CB185-100 product page, specifications, read through a search result, Eaton. One case across the CB185 series.",
+			"link": "https://www.eaton.com/us/en-us/skuPage.CB185-100.html",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

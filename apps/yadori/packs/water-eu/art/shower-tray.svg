@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+	<g id="body">
+		<rect x="0" y="0" width="180" height="180" rx="6" fill="#B4B6B6"/>
+		<rect x="1.2" y="1.2" width="177.6" height="177.6" rx="5" fill="#FBFBF9"/>
+	</g>
+	<g id="rim">
+		<rect x="12" y="12" width="156" height="156" rx="9" fill="#C9CAC8"/>
+		<rect x="13" y="13" width="154" height="154" rx="8" fill="#F1F1EE"/>
+		<path d="M13 21Q13 13 21 13H159Q167 13 167 21V24H24Q16 24 16 32V167H13Z" fill="#DADBD8"/>
+	</g>
+	<g id="drain">
+		<circle cx="90" cy="90" r="12" fill="#8F9193"/>
+		<circle cx="90" cy="90" r="10.8" fill="#D6D7D6"/>
+		<circle cx="90" cy="90" r="7" fill="#4A4A47"/>
+		<rect x="82.5" y="86.6" width="15" height="1.4" fill="#D6D7D6"/>
+		<rect x="82.5" y="89.3" width="15" height="1.4" fill="#D6D7D6"/>
+		<rect x="82.5" y="92" width="15" height="1.4" fill="#D6D7D6"/>
+	</g>
+	<g id="detail">
+		<path d="M24 24 77 77M156 24 103 77M24 156 77 103M156 156 103 103" fill="none" stroke="#DADBD8" stroke-width="0.8" stroke-linecap="round"/>
+	</g>
+</svg>

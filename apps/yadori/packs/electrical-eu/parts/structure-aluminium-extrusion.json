@@ -1,0 +1,31 @@
+{
+	"id": "electrical-eu/structure-aluminium-extrusion",
+	"name": "Aluminium extrusion for structure (8020)",
+	"brand": null,
+	"model": null,
+	"category": "structure",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": null,
+	"price": {
+		"amount": 2000,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

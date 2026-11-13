@@ -1,0 +1,55 @@
+{
+ "rejected": [
+  {
+   "case": "*",
+   "op": "map",
+   "topic": "positive-unfused"
+  },
+  {
+   "case": "alternator-direct-lfp.with",
+   "op": "tolerate",
+   "topic": "ground-cable"
+  }
+ ],
+ "added": [
+  {
+   "case": "shared-inverter-fuse.with",
+   "op": "severity",
+   "topic": "shared-inverter-fuse",
+   "severity": "error",
+   "quote": "Each unit must be fused individually",
+   "source": "Wiring Unlimited p.37, read by the second reader; the notes had shortened this to avoid"
+  },
+  {
+   "case": "good.parallel-bank",
+   "op": "tolerate",
+   "topic": "ground-cable",
+   "on": [
+    "earth"
+   ],
+   "quote": "carry a fault current at least equal to the DC fuse rating",
+   "source": "Wiring Unlimited section 7: 35 mm2 enclosed carries 95 A under a 125 A main, which the second reader calls a miss the harness can't see"
+  },
+  {
+   "case": "parallel-no-string-fuses.without",
+   "op": "tolerate",
+   "topic": "ground-cable",
+   "on": [
+    "earth"
+   ],
+   "quote": "carry a fault current at least equal to the DC fuse rating",
+   "source": "Wiring Unlimited section 7: the same 35 mm2 under the same 125 A main, the second reader's same miss"
+  },
+  {
+   "case": "frost-drain-into-grey.with",
+   "op": "on",
+   "topic": "frost-drain-outside",
+   "on": [
+    "boiler",
+    "frost"
+   ],
+   "quote": "A connection to a non-potable system requires a safety device",
+   "source": "Second reader's test repair: scope it to boiler and frost"
+  }
+ ]
+}

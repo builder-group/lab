@@ -1,0 +1,6128 @@
+{
+	"runs": [
+		{
+			"name": "van typical",
+			"spec": {
+				"systemVoltage": 12,
+				"chemistry": "lithium",
+				"capacityAh": 200,
+				"inverterW": 600,
+				"solarW": 200,
+				"alternator": true,
+				"shore": true,
+				"brand": "generic",
+				"loads": "none",
+				"dcLoads": [
+					{
+						"componentId": "led-lamp",
+						"label": "LED lights ×6",
+						"watts": 18
+					},
+					{
+						"componentId": "usb-outlet",
+						"label": "USB charging",
+						"watts": 20
+					},
+					{
+						"componentId": "diaphragm-pump",
+						"label": "Water pump"
+					},
+					{
+						"componentId": "extractor-fan",
+						"label": "Roof fan"
+					},
+					{
+						"componentId": "dc-fridge",
+						"label": "Compressor fridge"
+					}
+				],
+				"acLoads": [
+					{
+						"componentId": "laptop",
+						"label": "Laptop"
+					}
+				],
+				"acVoltage": 230,
+				"buildType": "van"
+			},
+			"roles": {
+				"bank": {
+					"count": 122,
+					"keys": [
+						"model",
+						"brand",
+						"bank",
+						"each",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "17a5ad38f88f1d9c",
+							"first": [
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-100",
+								"roamer-xtreme:roamer-100xtreme",
+								"roamer-smart5:roamer-105smart5-max",
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-120",
+								"litime-lifepo4-battery:litime-12v-100ah"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "953db55e9b30c336",
+							"first": [
+								"epoch-elite-v2t:elite-v2t-12-460",
+								"epoch-elite:elite-12-460",
+								"kickass-lithium:kickass-ka12230x-lion",
+								"victron-superpack-ng:spng-12-200",
+								"victron-superpack-ng:spng-12-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "063c8908569b4e52",
+							"first": [
+								"kings-lithium:kings-lithium-100",
+								"kings-lithium:kings-lithium-200",
+								"kings-lithium:kings-lithium-120",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "70db1ccae39e9244",
+							"first": [
+								"victron-superpack-ng:spng-12-100",
+								"victron-superpack-ng:spng-12-200",
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-din-battery:sterling-amps-l12100",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh12100"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": 1,
+							"hash": "70d61caa858de54d",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": -1,
+							"hash": "97a1cd6826dfa34a",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "fcb4310355b7cf50",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "ec9cc68e92578c87",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "70d61caa858de54d",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "97a1cd6826dfa34a",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						}
+					]
+				},
+				"inverter": {
+					"count": 52,
+					"keys": [
+						"model",
+						"brand",
+						"output",
+						"charger",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "a5c5cea1990e57bd",
+							"first": [
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-1100-230",
+								"renogy-inverter-charger:invchg-12-2000-uk",
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-2000-230",
+								"mastervolt-ac-master:ac-master-12-1000",
+								"mastervolt-ac-master:ac-master-12-1500"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "754f8ed2598f45dd",
+							"first": [
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk",
+								"renogy-rego-inverter:rego-inv-2000-uk",
+								"redarc-inverter:r-12-3000rs",
+								"redarc-inverter:r-12-1000rs",
+								"sterling-inverter:sterling-psrcd124000"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "62f0fee513215fe1",
+							"first": [
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"clayton-g3-inverter:g3-1312",
+								"clayton-g3-inverter-charger:g3-1312-80",
+								"clayton-g3-inverter:g3-2012",
+								"clayton-g3-inverter-charger:g3-2012-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "2f2902bc64df74e2",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-phoenix-inverter:phx-vd-12-500",
+								"victron-multiplus-500:multiplus-12-800-35"
+							]
+						},
+						{
+							"key": "output",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "output",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": 1,
+							"hash": "be9687c9688e263b",
+							"first": [
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-multiplus-500:multiplus-12-800-35",
+								"victron-multiplus:multiplus-c-12-800-35",
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"victron-multiplus-500:multiplus-12-1200-50"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": -1,
+							"hash": "92c5931a9a78f26c",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150",
+								"mastervolt-mass-combi-ultra:mass-combi-ultra-12-3000-150",
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						}
+					]
+				},
+				"acdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"output-count",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"dcdc": {
+					"count": 48,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"solar",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83d2cf9155d13b39",
+							"first": [
+								"renogy-battery-charger:dcdc-12v-20a",
+								"litime-dcdc-charger:litime-dcdc-12v-40a",
+								"litime-dcdc-mppt:litime-dcdc-12v-40a-mppt",
+								"renogy-battery-charger:dcdc-12v-40a",
+								"enerdrive-dc2dc:enerdrive-en3dc40-plus"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "44c9092e735f8803",
+							"first": [
+								"sterling-trident-bbws:sterling-bbws1240",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"richsolar-dcdc-charger:richsolar-rs-dc60",
+								"richsolar-dcdc-charger:richsolar-rs-dc40",
+								"richsolar-dcdc-charger:richsolar-rs-dc20"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "169be0590894d32e",
+							"first": [
+								"kings-dcdc:kings-akep-dcdc25a",
+								"kings-dcdc:kings-akep-dcdc40a",
+								"ctek-d250se:ctek-d250se-40-315",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1220",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1240"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "3ecc5f90c028c0dd",
+							"first": [
+								"victron-orion-xs:orion-xs-12-12-50",
+								"victron-orion-xs:orion-xs-1400",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"sterling-saturn-dcdc:sterling-bb1215"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": 1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": -1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						}
+					]
+				},
+				"mppt": {
+					"count": 42,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"pv",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83deb0bc8fb2163d",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"richsolar-mppt:richsolar-rs-mppt20",
+								"richsolar-mppt:richsolar-rs-mppt30",
+								"litime-mppt:mppt-30a",
+								"richsolar-mppt:richsolar-rs-mppt40"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "135989f9d41d3235",
+							"first": [
+								"midnite-kid-mppt:mnkid-m-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "adcd7a27347fe5b2",
+							"first": [
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"gopower-rvc-mppt:gopower-gp-rvc30-mppt",
+								"litime-mppt:mppt-30a",
+								"litime-mppt:mppt-60a",
+								"litime-mppt:mppt-100a"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "1d018937c1fc3fa4",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-30-12v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "81ace9cba26d4c9a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "2ec7abcc6d6af13b",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": 1,
+							"hash": "764815feb6bf6954",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"mastervolt-scm-mppt:scm25-mppt",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": -1,
+							"hash": "e7de51215d14c816",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-70-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-85-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "81ace9cba26d4c9a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "2ec7abcc6d6af13b",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						}
+					]
+				},
+				"panel": {
+					"count": 79,
+					"keys": [
+						"model",
+						"brand",
+						"array",
+						"each",
+						"roof",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "00eabd87b993edfc",
+							"first": [
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-100",
+								"ecoworthy-rigid-solar-panel:ecoworthy-rigid-100w-ntype",
+								"gopower-pv-rigid-panel:gopower-gp-pv-100m",
+								"gopower-obsidian-panel:gopower-obsidian-100-long"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "e787107bf63b5deb",
+							"first": [
+								"bougerv-yuma-cigs-panel:bougerv-yuma-200",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-shadowflux-panel:sf-120",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "fff2f36287bd78f9",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-200"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "bb62c3e618e3f221",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w-4d",
+								"victron-bluesolar-mono:victron-bluesolar-mono-130w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-285w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w"
+							]
+						},
+						{
+							"key": "array",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "array",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "7aa92bd1f8ede7dc",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "0bfaf2603a7fc5d6",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": 1,
+							"hash": "059e9cdedc1a1c4b",
+							"first": [
+								"renogy-ntype-panel:ntype-200",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-ntype-panel:ntype-100",
+								"gopower-pv-rigid-panel:gopower-gp-bf-200m",
+								"gopower-pv-rigid-panel:gopower-gp-pv-200m"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": -1,
+							"hash": "7708075dfc56ab0a",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"gopower-obsidian-panel:gopower-obsidian-190",
+								"gopower-pv-rigid-panel:gopower-gp-pv-190m",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-190w"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						}
+					]
+				},
+				"distributor": {
+					"count": 19,
+					"keys": [
+						"model",
+						"brand",
+						"rating",
+						"ways",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "5cb3b24d3a48a190",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-maxibus:bluesea-2105-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "7407ee728097c861",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-250:victron-vbb125060020-pos"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "a9e3ce47c10ce408",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "fe497e462c4f583a",
+							"first": [
+								"victron-busbar-150:victron-vbb115021020-pos",
+								"victron-busbar-150:victron-vbb115022020-pos",
+								"victron-busbar-150:victron-vbb115040020-pos",
+								"victron-busbar-150:victron-vbb115060020-pos",
+								"victron-busbar-250:victron-vbb125020620-pos"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": 1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": -1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						}
+					]
+				},
+				"feed": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"batteries",
+						"fused",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "boat typical",
+			"spec": {
+				"systemVoltage": 12,
+				"chemistry": "lithium",
+				"capacityAh": 200,
+				"inverterW": 600,
+				"solarW": 200,
+				"alternator": true,
+				"shore": true,
+				"brand": "generic",
+				"loads": "none",
+				"dcLoads": [
+					{
+						"componentId": "led-lamp",
+						"label": "LED lights ×6",
+						"watts": 18
+					},
+					{
+						"componentId": "usb-outlet",
+						"label": "USB charging",
+						"watts": 20
+					},
+					{
+						"componentId": "diaphragm-pump",
+						"label": "Water pump"
+					},
+					{
+						"componentId": "anchor-light",
+						"label": "Anchor light"
+					},
+					{
+						"componentId": "bilge-pump",
+						"label": "Bilge pump"
+					},
+					{
+						"componentId": "vhf-radio",
+						"label": "VHF radio"
+					},
+					{
+						"componentId": "dc-fridge",
+						"label": "Compressor fridge"
+					},
+					{
+						"componentId": "chartplotter",
+						"label": "Chartplotter"
+					}
+				],
+				"acLoads": [
+					{
+						"componentId": "laptop",
+						"label": "Laptop"
+					}
+				],
+				"acVoltage": 230,
+				"buildType": "boat"
+			},
+			"roles": {
+				"bank": {
+					"count": 121,
+					"keys": [
+						"model",
+						"brand",
+						"bank",
+						"each",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "7363423b084cd4c0",
+							"first": [
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-100",
+								"roamer-xtreme:roamer-100xtreme",
+								"roamer-smart5:roamer-105smart5-max",
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-120",
+								"litime-lifepo4-battery:litime-12v-100ah"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "0cdebc93b371e1fc",
+							"first": [
+								"epoch-elite-v2t:elite-v2t-12-460",
+								"epoch-elite:elite-12-460",
+								"kickass-lithium:kickass-ka12230x-lion",
+								"victron-superpack-ng:spng-12-200",
+								"victron-superpack-ng:spng-12-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "61b2c4190d8e7ab5",
+							"first": [
+								"kings-lithium:kings-lithium-100",
+								"kings-lithium:kings-lithium-200",
+								"kings-lithium:kings-lithium-120",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "d8dd4236c4bd373d",
+							"first": [
+								"victron-superpack-ng:spng-12-100",
+								"victron-superpack-ng:spng-12-200",
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-din-battery:sterling-amps-l12100",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh12100"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": 1,
+							"hash": "737d340eac43abe3",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": -1,
+							"hash": "60a2eabd80fef0c1",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "bfd9ae13ebc29201",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "8f9b7a162983b5c1",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "737d340eac43abe3",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "60a2eabd80fef0c1",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						}
+					]
+				},
+				"inverter": {
+					"count": 52,
+					"keys": [
+						"model",
+						"brand",
+						"output",
+						"charger",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "a5c5cea1990e57bd",
+							"first": [
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-1100-230",
+								"renogy-inverter-charger:invchg-12-2000-uk",
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-2000-230",
+								"mastervolt-ac-master:ac-master-12-1000",
+								"mastervolt-ac-master:ac-master-12-1500"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "754f8ed2598f45dd",
+							"first": [
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk",
+								"renogy-rego-inverter:rego-inv-2000-uk",
+								"redarc-inverter:r-12-3000rs",
+								"redarc-inverter:r-12-1000rs",
+								"sterling-inverter:sterling-psrcd124000"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "62f0fee513215fe1",
+							"first": [
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"clayton-g3-inverter:g3-1312",
+								"clayton-g3-inverter-charger:g3-1312-80",
+								"clayton-g3-inverter:g3-2012",
+								"clayton-g3-inverter-charger:g3-2012-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "2f2902bc64df74e2",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-phoenix-inverter:phx-vd-12-500",
+								"victron-multiplus-500:multiplus-12-800-35"
+							]
+						},
+						{
+							"key": "output",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "output",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": 1,
+							"hash": "be9687c9688e263b",
+							"first": [
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-multiplus-500:multiplus-12-800-35",
+								"victron-multiplus:multiplus-c-12-800-35",
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"victron-multiplus-500:multiplus-12-1200-50"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": -1,
+							"hash": "92c5931a9a78f26c",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150",
+								"mastervolt-mass-combi-ultra:mass-combi-ultra-12-3000-150",
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						}
+					]
+				},
+				"acdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"output-count",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"dcdc": {
+					"count": 48,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"solar",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83d2cf9155d13b39",
+							"first": [
+								"renogy-battery-charger:dcdc-12v-20a",
+								"litime-dcdc-charger:litime-dcdc-12v-40a",
+								"litime-dcdc-mppt:litime-dcdc-12v-40a-mppt",
+								"renogy-battery-charger:dcdc-12v-40a",
+								"enerdrive-dc2dc:enerdrive-en3dc40-plus"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "44c9092e735f8803",
+							"first": [
+								"sterling-trident-bbws:sterling-bbws1240",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"richsolar-dcdc-charger:richsolar-rs-dc60",
+								"richsolar-dcdc-charger:richsolar-rs-dc40",
+								"richsolar-dcdc-charger:richsolar-rs-dc20"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "169be0590894d32e",
+							"first": [
+								"kings-dcdc:kings-akep-dcdc25a",
+								"kings-dcdc:kings-akep-dcdc40a",
+								"ctek-d250se:ctek-d250se-40-315",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1220",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1240"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "3ecc5f90c028c0dd",
+							"first": [
+								"victron-orion-xs:orion-xs-12-12-50",
+								"victron-orion-xs:orion-xs-1400",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"sterling-saturn-dcdc:sterling-bb1215"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": 1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": -1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						}
+					]
+				},
+				"mppt": {
+					"count": 41,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"pv",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "62ee01c5ca4f87d6",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"richsolar-mppt:richsolar-rs-mppt20",
+								"richsolar-mppt:richsolar-rs-mppt30",
+								"litime-mppt:mppt-30a",
+								"richsolar-mppt:richsolar-rs-mppt40"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "ab42be9c5074476d",
+							"first": [
+								"midnite-kid-mppt:mnkid-m-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "24220e8b5e1c5244",
+							"first": [
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"litime-mppt:mppt-30a",
+								"litime-mppt:mppt-60a",
+								"litime-mppt:mppt-100a",
+								"mastervolt-scm-mppt:scm25-mppt"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "33fc78b33fe947ff",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-30-12v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "3a7402694fc52509",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "e8a6bb1b66629580",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": 1,
+							"hash": "9b8c4895e310f3e6",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"mastervolt-scm-mppt:scm25-mppt",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": -1,
+							"hash": "1fa5749602a68734",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-70-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-85-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "3a7402694fc52509",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e8a6bb1b66629580",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						}
+					]
+				},
+				"panel": {
+					"count": 79,
+					"keys": [
+						"model",
+						"brand",
+						"array",
+						"each",
+						"roof",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "00eabd87b993edfc",
+							"first": [
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-100",
+								"ecoworthy-rigid-solar-panel:ecoworthy-rigid-100w-ntype",
+								"gopower-pv-rigid-panel:gopower-gp-pv-100m",
+								"gopower-obsidian-panel:gopower-obsidian-100-long"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "e787107bf63b5deb",
+							"first": [
+								"bougerv-yuma-cigs-panel:bougerv-yuma-200",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-shadowflux-panel:sf-120",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "fff2f36287bd78f9",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-200"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "bb62c3e618e3f221",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w-4d",
+								"victron-bluesolar-mono:victron-bluesolar-mono-130w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-285w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w"
+							]
+						},
+						{
+							"key": "array",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "array",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "7aa92bd1f8ede7dc",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "0bfaf2603a7fc5d6",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": 1,
+							"hash": "059e9cdedc1a1c4b",
+							"first": [
+								"renogy-ntype-panel:ntype-200",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-ntype-panel:ntype-100",
+								"gopower-pv-rigid-panel:gopower-gp-bf-200m",
+								"gopower-pv-rigid-panel:gopower-gp-pv-200m"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": -1,
+							"hash": "7708075dfc56ab0a",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"gopower-obsidian-panel:gopower-obsidian-190",
+								"gopower-pv-rigid-panel:gopower-gp-pv-190m",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-190w"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						}
+					]
+				},
+				"distributor": {
+					"count": 19,
+					"keys": [
+						"model",
+						"brand",
+						"rating",
+						"ways",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "5cb3b24d3a48a190",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-maxibus:bluesea-2105-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "7407ee728097c861",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-250:victron-vbb125060020-pos"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "a9e3ce47c10ce408",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "fe497e462c4f583a",
+							"first": [
+								"victron-busbar-150:victron-vbb115021020-pos",
+								"victron-busbar-150:victron-vbb115022020-pos",
+								"victron-busbar-150:victron-vbb115040020-pos",
+								"victron-busbar-150:victron-vbb115060020-pos",
+								"victron-busbar-250:victron-vbb125020620-pos"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": 1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": -1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						}
+					]
+				},
+				"feed": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"batteries",
+						"fused",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "off-grid typical",
+			"spec": {
+				"systemVoltage": 12,
+				"chemistry": "lithium",
+				"capacityAh": 200,
+				"inverterW": 600,
+				"solarW": 400,
+				"alternator": false,
+				"shore": true,
+				"acSource": "generator",
+				"brand": "generic",
+				"loads": "none",
+				"dcLoads": [
+					{
+						"componentId": "led-lamp",
+						"label": "LED lights ×6",
+						"watts": 18
+					},
+					{
+						"componentId": "usb-outlet",
+						"label": "USB charging",
+						"watts": 20
+					},
+					{
+						"componentId": "diaphragm-pump",
+						"label": "Water pump"
+					},
+					{
+						"componentId": "dc-router",
+						"label": "4G router"
+					},
+					{
+						"componentId": "dc-fridge",
+						"label": "Compressor fridge"
+					}
+				],
+				"acLoads": [
+					{
+						"componentId": "laptop",
+						"label": "Laptop"
+					}
+				],
+				"acVoltage": 230,
+				"buildType": "off-grid"
+			},
+			"roles": {
+				"bank": {
+					"count": 121,
+					"keys": [
+						"model",
+						"brand",
+						"bank",
+						"each",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "7363423b084cd4c0",
+							"first": [
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-100",
+								"roamer-xtreme:roamer-100xtreme",
+								"roamer-smart5:roamer-105smart5-max",
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-120",
+								"litime-lifepo4-battery:litime-12v-100ah"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "0cdebc93b371e1fc",
+							"first": [
+								"epoch-elite-v2t:elite-v2t-12-460",
+								"epoch-elite:elite-12-460",
+								"kickass-lithium:kickass-ka12230x-lion",
+								"victron-superpack-ng:spng-12-200",
+								"victron-superpack-ng:spng-12-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "61b2c4190d8e7ab5",
+							"first": [
+								"kings-lithium:kings-lithium-100",
+								"kings-lithium:kings-lithium-200",
+								"kings-lithium:kings-lithium-120",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "d8dd4236c4bd373d",
+							"first": [
+								"victron-superpack-ng:spng-12-100",
+								"victron-superpack-ng:spng-12-200",
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-din-battery:sterling-amps-l12100",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh12100"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": 1,
+							"hash": "737d340eac43abe3",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": -1,
+							"hash": "60a2eabd80fef0c1",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "bfd9ae13ebc29201",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "8f9b7a162983b5c1",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "737d340eac43abe3",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "60a2eabd80fef0c1",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						}
+					]
+				},
+				"inverter": {
+					"count": 52,
+					"keys": [
+						"model",
+						"brand",
+						"output",
+						"charger",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "a5c5cea1990e57bd",
+							"first": [
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-1100-230",
+								"renogy-inverter-charger:invchg-12-2000-uk",
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-2000-230",
+								"mastervolt-ac-master:ac-master-12-1000",
+								"mastervolt-ac-master:ac-master-12-1500"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "754f8ed2598f45dd",
+							"first": [
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk",
+								"renogy-rego-inverter:rego-inv-2000-uk",
+								"redarc-inverter:r-12-3000rs",
+								"redarc-inverter:r-12-1000rs",
+								"sterling-inverter:sterling-psrcd124000"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "62f0fee513215fe1",
+							"first": [
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"clayton-g3-inverter:g3-1312",
+								"clayton-g3-inverter-charger:g3-1312-80",
+								"clayton-g3-inverter:g3-2012",
+								"clayton-g3-inverter-charger:g3-2012-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "2f2902bc64df74e2",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-phoenix-inverter:phx-vd-12-500",
+								"victron-multiplus-500:multiplus-12-800-35"
+							]
+						},
+						{
+							"key": "output",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "output",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": 1,
+							"hash": "be9687c9688e263b",
+							"first": [
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-multiplus-500:multiplus-12-800-35",
+								"victron-multiplus:multiplus-c-12-800-35",
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"victron-multiplus-500:multiplus-12-1200-50"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": -1,
+							"hash": "92c5931a9a78f26c",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150",
+								"mastervolt-mass-combi-ultra:mass-combi-ultra-12-3000-150",
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						}
+					]
+				},
+				"acdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"output-count",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"dcdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"solar",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "solar",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "solar",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"mppt": {
+					"count": 38,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"pv",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "48f9f1aec7de3dac",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"richsolar-mppt:richsolar-rs-mppt30",
+								"litime-mppt:mppt-30a",
+								"richsolar-mppt:richsolar-rs-mppt40",
+								"richsolar-mppt-60:richsolar-rs-mppt60"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "f7fac05774a92428",
+							"first": [
+								"midnite-kid-mppt:mnkid-m-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "a699828c9c4950f8",
+							"first": [
+								"litime-mppt:mppt-30a",
+								"litime-mppt:mppt-60a",
+								"litime-mppt:mppt-100a",
+								"mastervolt-scm-mppt:scm60-mppt-mb",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "4dd7339cabff8ce0",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-30-12v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "062d6d50134518a7",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"renogy-rover-mppt:rover-li-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "a3fa1d89832f00c4",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": 1,
+							"hash": "b2b041703fa185e3",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"renogy-rover-mppt:rover-li-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": -1,
+							"hash": "ec5e7793e9e88dc9",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-70-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-85-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "062d6d50134518a7",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"renogy-rover-mppt:rover-li-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "a3fa1d89832f00c4",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						}
+					]
+				},
+				"panel": {
+					"count": 79,
+					"keys": [
+						"model",
+						"brand",
+						"array",
+						"each",
+						"roof",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "00eabd87b993edfc",
+							"first": [
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-100",
+								"ecoworthy-rigid-solar-panel:ecoworthy-rigid-100w-ntype",
+								"gopower-pv-rigid-panel:gopower-gp-pv-100m",
+								"gopower-obsidian-panel:gopower-obsidian-100-long"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "e787107bf63b5deb",
+							"first": [
+								"bougerv-yuma-cigs-panel:bougerv-yuma-200",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-shadowflux-panel:sf-120",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "7f70414b53547af9",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-200"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "88312a6c7eacbefa",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w-4d",
+								"victron-bluesolar-mono:victron-bluesolar-mono-130w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-190w"
+							]
+						},
+						{
+							"key": "array",
+							"dir": 1,
+							"hash": "98737a5633fd213b",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "array",
+							"dir": -1,
+							"hash": "c1b0252a1bcac932",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-365w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-345w",
+								"richsolar-mega-panel:richsolar-mega-335",
+								"renogy-bifacial-panel:bifacial-320",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "7aa92bd1f8ede7dc",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "0bfaf2603a7fc5d6",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": 1,
+							"hash": "5ee43caf1aac762c",
+							"first": [
+								"renogy-ntype-panel:ntype-200",
+								"renogy-shadowflux-panel:sf-200",
+								"richsolar-mega-panel:richsolar-mega-400",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"renogy-ntype-panel:ntype-100"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": -1,
+							"hash": "a4d89c9208df00ee",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-365w",
+								"renogy-bifacial-panel:bifacial-320",
+								"victron-bluesolar-mono:victron-bluesolar-mono-345w",
+								"richsolar-mega-panel:richsolar-mega-335",
+								"gopower-obsidian-panel:gopower-obsidian-190"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "98737a5633fd213b",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "c1b0252a1bcac932",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-365w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-345w",
+								"richsolar-mega-panel:richsolar-mega-335",
+								"renogy-bifacial-panel:bifacial-320",
+								"renogy-ntype-panel:ntype-320"
+							]
+						}
+					]
+				},
+				"distributor": {
+					"count": 19,
+					"keys": [
+						"model",
+						"brand",
+						"rating",
+						"ways",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "5cb3b24d3a48a190",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-maxibus:bluesea-2105-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "7407ee728097c861",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-250:victron-vbb125060020-pos"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "a9e3ce47c10ce408",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "fe497e462c4f583a",
+							"first": [
+								"victron-busbar-150:victron-vbb115021020-pos",
+								"victron-busbar-150:victron-vbb115022020-pos",
+								"victron-busbar-150:victron-vbb115040020-pos",
+								"victron-busbar-150:victron-vbb115060020-pos",
+								"victron-busbar-250:victron-vbb125020620-pos"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": 1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": -1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						}
+					]
+				},
+				"feed": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"batteries",
+						"fused",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "hybrid typical",
+			"spec": {
+				"systemVoltage": 48,
+				"chemistry": "lithium",
+				"capacityAh": 100,
+				"inverterW": 2000,
+				"solarW": 400,
+				"alternator": false,
+				"shore": true,
+				"acSource": "grid",
+				"brand": "generic",
+				"loads": "none",
+				"dcLoads": [],
+				"acLoads": [
+					{
+						"componentId": "custom-component",
+						"label": "Lights",
+						"watts": 100
+					},
+					{
+						"componentId": "ac-fridge",
+						"label": "Fridge"
+					},
+					{
+						"componentId": "router",
+						"label": "Router"
+					},
+					{
+						"componentId": "television",
+						"label": "TV (mains)"
+					},
+					{
+						"componentId": "microwave",
+						"label": "Microwave"
+					},
+					{
+						"componentId": "laptop",
+						"label": "Laptop"
+					}
+				],
+				"acVoltage": 230,
+				"dcSpare": false,
+				"buildType": "hybrid"
+			},
+			"roles": {
+				"bank": {
+					"count": 214,
+					"keys": [
+						"model",
+						"brand",
+						"bank",
+						"each",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "481feadf8229b50f",
+							"first": [
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-100",
+								"roamer-xtreme:roamer-100xtreme",
+								"roamer-smart5:roamer-105smart5-max",
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-120",
+								"litime-lifepo4-battery:litime-12v-100ah"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "a26fe3daa92119cd",
+							"first": [
+								"eg4-wallmount-battery:eg4-wallmount-indoor-100ah",
+								"eg4-wallmount-battery:eg4-powerpro-wallmount-aw-280ah",
+								"eg4-wallmount-battery:eg4-wallmount-314ah-indoor",
+								"eg4-wallmount-battery:eg4-wallmount-314ah-aw",
+								"pytes-v5-alpha-plus-rack-battery:pytes-v5-alpha-plus"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "3d35dd5fc48c20a1",
+							"first": [
+								"kings-lithium:kings-lithium-100",
+								"kings-lithium:kings-lithium-120",
+								"kings-lithium:kings-lithium-200",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "88a0304f6708e107",
+							"first": [
+								"victron-superpack-ng:spng-12-100",
+								"victron-superpack-ng:spng-25-100",
+								"victron-superpack-ng:spng-51-100",
+								"victron-superpack-ng:spng-12-200",
+								"victron-superpack-ng:spng-25-200"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": 1,
+							"hash": "320e3d6fcbdd7e38",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"litime-lifepo4-battery:litime-24v-50ah-group-24-bt",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": -1,
+							"hash": "427877f005cf5924",
+							"first": [
+								"renon-ebrick-ind-battery:renon-r-eb060161-ind1",
+								"renon-ebrick-ind-battery:renon-r-eb045161-ind1",
+								"renon-xtreme-lv-battery:renon-r-xl040081",
+								"renon-xtreme-lv-battery:renon-r-xl035071",
+								"fogstar-drift-gen2:drift-gen2-12-668"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "62bf9a38364328f9",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh4840",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"litime-lifepo4-battery:litime-24v-50ah-group-24-bt"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "36d4017ad0522f0b",
+							"first": [
+								"renon-ebrick-ind-battery:renon-r-eb060161-ind1",
+								"renon-ebrick-ind-battery:renon-r-eb045161-ind1",
+								"renon-xtreme-lv-battery:renon-r-xl040081",
+								"renon-xtreme-lv-battery:renon-r-xl035071",
+								"fogstar-drift-gen2:drift-gen2-12-668"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "320e3d6fcbdd7e38",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"litime-lifepo4-battery:litime-24v-50ah-group-24-bt",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "427877f005cf5924",
+							"first": [
+								"renon-ebrick-ind-battery:renon-r-eb060161-ind1",
+								"renon-ebrick-ind-battery:renon-r-eb045161-ind1",
+								"renon-xtreme-lv-battery:renon-r-xl040081",
+								"renon-xtreme-lv-battery:renon-r-xl035071",
+								"fogstar-drift-gen2:drift-gen2-12-668"
+							]
+						}
+					]
+				},
+				"inverter": {
+					"count": 37,
+					"keys": [
+						"model",
+						"brand",
+						"output",
+						"charger",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "24e0410b8ac7e0d1",
+							"first": [
+								"ecoworthy-sr-aio-inverter:ecoworthy-sr-3000-230",
+								"ecoworthy-sr-aio-inverter:ecoworthy-sr-5000-230",
+								"victron-easysolar-ii-gx:easysolar-ii-gx-48-3000-35",
+								"victron-easysolar-ii-gx:easysolar-ii-gx-48-4500-55",
+								"victron-easysolar-ii-gx:easysolar-ii-gx-48-5000-70"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "8e4866d94f66d25b",
+							"first": [
+								"victron-inverter-smart:phx-s-48-5000",
+								"victron-inverter-smart:phx-s-48-3000",
+								"victron-inverter-smart:phx-s-48-2000",
+								"victron-inverter-smart:phx-s-48-1600",
+								"victron-phoenix-inverter:phx-vd-48-800"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "d616bfa26859670a",
+							"first": [
+								"ecoworthy-sr-aio-inverter:ecoworthy-sr-3000-230",
+								"ecoworthy-sr-aio-inverter:ecoworthy-sr-5000-230",
+								"ecoworthy-liber-aio-inverter:ecoworthy-liber-10kp-230",
+								"fogstar-hybrid-inverter:inverter-gen2-lb-eu-3-6k",
+								"fogstar-hybrid-inverter:inverter-gen-lb-eu-10k"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "d0ff81f595b2863f",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-48-250",
+								"victron-phoenix-inverter:phx-vd-48-375",
+								"victron-multiplus-500:multiplus-48-500-6",
+								"victron-phoenix-inverter:phx-vd-48-500",
+								"victron-multiplus-500:multiplus-48-800-9"
+							]
+						},
+						{
+							"key": "output",
+							"dir": 1,
+							"hash": "34145299e9da7031",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-48-250",
+								"victron-phoenix-inverter:phx-vd-48-375",
+								"victron-multiplus-500:multiplus-48-500-6",
+								"victron-phoenix-inverter:phx-vd-48-500",
+								"victron-multiplus-500:multiplus-48-800-9"
+							]
+						},
+						{
+							"key": "output",
+							"dir": -1,
+							"hash": "813afc509274cee7",
+							"first": [
+								"victron-multiplus-ii:mp2-48-15000-200-100",
+								"ecoworthy-liber-aio-inverter:ecoworthy-liber-10kp-230",
+								"fogstar-hybrid-inverter:inverter-gen-lb-eu-10k",
+								"victron-multiplus-ii:mp2-48-10000-140-100",
+								"victron-multiplus-ii:mp2-48-8000-110-100"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": 1,
+							"hash": "8ba910ce7256047e",
+							"first": [
+								"victron-multiplus-500:multiplus-48-500-6",
+								"victron-multiplus-500:multiplus-48-800-9",
+								"victron-multiplus-500:multiplus-48-1200-13",
+								"victron-multiplus-500:multiplus-48-1600-20",
+								"victron-multiplus-2000:multiplus-48-2000-25"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": -1,
+							"hash": "4393ae8512924375",
+							"first": [
+								"fogstar-hybrid-inverter:inverter-gen-lb-eu-10k",
+								"victron-multiplus-ii:mp2-48-15000-200-100",
+								"ecoworthy-liber-aio-inverter:ecoworthy-liber-10kp-230",
+								"victron-multiplus-ii:mp2-48-10000-140-100",
+								"victron-multiplus-ii:mp2-48-8000-110-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "34145299e9da7031",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-48-250",
+								"victron-phoenix-inverter:phx-vd-48-375",
+								"victron-multiplus-500:multiplus-48-500-6",
+								"victron-phoenix-inverter:phx-vd-48-500",
+								"victron-multiplus-500:multiplus-48-800-9"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "813afc509274cee7",
+							"first": [
+								"victron-multiplus-ii:mp2-48-15000-200-100",
+								"ecoworthy-liber-aio-inverter:ecoworthy-liber-10kp-230",
+								"fogstar-hybrid-inverter:inverter-gen-lb-eu-10k",
+								"victron-multiplus-ii:mp2-48-10000-140-100",
+								"victron-multiplus-ii:mp2-48-8000-110-100"
+							]
+						}
+					]
+				},
+				"acdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"output-count",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"dcdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"solar",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "solar",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "solar",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"mppt": {
+					"count": 21,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"pv",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "c2f09110e4163591",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"richsolar-mppt-60:richsolar-rs-mppt60",
+								"litime-mppt:mppt-60a",
+								"eg4-mppt100-48hv:eg4-mppt100-48hv",
+								"mastervolt-scm-mppt:scm60-mppt-mb"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "ba3d319fc3d1fb81",
+							"first": [
+								"midnite-kid-mppt:mnkid-m-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-rs-450-200-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-rs-450-100-48v"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "6379c73b940b7081",
+							"first": [
+								"eg4-mppt100-48hv:eg4-mppt100-48hv",
+								"litime-mppt:mppt-60a",
+								"litime-mppt:mppt-100a",
+								"mastervolt-scm-mppt:scm60-mppt-mb",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "07cae24b3543c872",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-35-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-45-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-60-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-48v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "4b2053390758b6bc",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-48v",
+								"midnite-kid-mppt:mnkid-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-m-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-35-48v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "440f8aae0742660a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-rs-450-200-48v",
+								"eg4-mppt100-48hv:eg4-mppt100-48hv",
+								"litime-mppt:mppt-100a",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-48v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": 1,
+							"hash": "42fd29e8ea57ad43",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-48v",
+								"mastervolt-scm-mppt:scm60-mppt-mb",
+								"midnite-kid-mppt:mnkid-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-m-b"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": -1,
+							"hash": "65764cb4a57006a4",
+							"first": [
+								"eg4-mppt100-48hv:eg4-mppt100-48hv",
+								"victron-smart-solar-mppt:smartsolar-mppt-rs-450-100-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-rs-450-200-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-70-48v"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "4b2053390758b6bc",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-48v",
+								"midnite-kid-mppt:mnkid-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-m-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-35-48v"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "440f8aae0742660a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-rs-450-200-48v",
+								"eg4-mppt100-48hv:eg4-mppt100-48hv",
+								"litime-mppt:mppt-100a",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-48v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-48v"
+							]
+						}
+					]
+				},
+				"panel": {
+					"count": 79,
+					"keys": [
+						"model",
+						"brand",
+						"array",
+						"each",
+						"roof",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "00eabd87b993edfc",
+							"first": [
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-100",
+								"ecoworthy-rigid-solar-panel:ecoworthy-rigid-100w-ntype",
+								"gopower-pv-rigid-panel:gopower-gp-pv-100m",
+								"gopower-obsidian-panel:gopower-obsidian-100-long"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "e787107bf63b5deb",
+							"first": [
+								"bougerv-yuma-cigs-panel:bougerv-yuma-200",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-shadowflux-panel:sf-120",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "7f70414b53547af9",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-200"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "88312a6c7eacbefa",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w-4d",
+								"victron-bluesolar-mono:victron-bluesolar-mono-130w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-190w"
+							]
+						},
+						{
+							"key": "array",
+							"dir": 1,
+							"hash": "98737a5633fd213b",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "array",
+							"dir": -1,
+							"hash": "c1b0252a1bcac932",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-365w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-345w",
+								"richsolar-mega-panel:richsolar-mega-335",
+								"renogy-bifacial-panel:bifacial-320",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "7aa92bd1f8ede7dc",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "0bfaf2603a7fc5d6",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": 1,
+							"hash": "5ee43caf1aac762c",
+							"first": [
+								"renogy-ntype-panel:ntype-200",
+								"renogy-shadowflux-panel:sf-200",
+								"richsolar-mega-panel:richsolar-mega-400",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"renogy-ntype-panel:ntype-100"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": -1,
+							"hash": "a4d89c9208df00ee",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-365w",
+								"renogy-bifacial-panel:bifacial-320",
+								"victron-bluesolar-mono:victron-bluesolar-mono-345w",
+								"richsolar-mega-panel:richsolar-mega-335",
+								"gopower-obsidian-panel:gopower-obsidian-190"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "98737a5633fd213b",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "c1b0252a1bcac932",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-365w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-345w",
+								"richsolar-mega-panel:richsolar-mega-335",
+								"renogy-bifacial-panel:bifacial-320",
+								"renogy-ntype-panel:ntype-320"
+							]
+						}
+					]
+				},
+				"distributor": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"rating",
+						"ways",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "rating",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "rating",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "ways",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "ways",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"feed": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"batteries",
+						"fused",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "van, no inverter",
+			"spec": {
+				"systemVoltage": 12,
+				"chemistry": "lithium",
+				"capacityAh": 200,
+				"inverterW": 0,
+				"solarW": 200,
+				"alternator": true,
+				"shore": true,
+				"brand": "generic",
+				"loads": "none",
+				"dcLoads": [
+					{
+						"componentId": "led-lamp",
+						"label": "LED lights ×6",
+						"watts": 18
+					},
+					{
+						"componentId": "usb-outlet",
+						"label": "USB charging",
+						"watts": 20
+					},
+					{
+						"componentId": "diaphragm-pump",
+						"label": "Water pump"
+					},
+					{
+						"componentId": "extractor-fan",
+						"label": "Roof fan"
+					},
+					{
+						"componentId": "dc-fridge",
+						"label": "Compressor fridge"
+					}
+				],
+				"acLoads": [],
+				"acVoltage": 230,
+				"buildType": "van"
+			},
+			"roles": {
+				"bank": {
+					"count": 122,
+					"keys": [
+						"model",
+						"brand",
+						"bank",
+						"each",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "17a5ad38f88f1d9c",
+							"first": [
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-100",
+								"roamer-xtreme:roamer-100xtreme",
+								"roamer-smart5:roamer-105smart5-max",
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-120",
+								"litime-lifepo4-battery:litime-12v-100ah"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "953db55e9b30c336",
+							"first": [
+								"epoch-elite-v2t:elite-v2t-12-460",
+								"epoch-elite:elite-12-460",
+								"kickass-lithium:kickass-ka12230x-lion",
+								"victron-superpack-ng:spng-12-200",
+								"victron-superpack-ng:spng-12-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "063c8908569b4e52",
+							"first": [
+								"kings-lithium:kings-lithium-100",
+								"kings-lithium:kings-lithium-200",
+								"kings-lithium:kings-lithium-120",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "70db1ccae39e9244",
+							"first": [
+								"victron-superpack-ng:spng-12-100",
+								"victron-superpack-ng:spng-12-200",
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-din-battery:sterling-amps-l12100",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh12100"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": 1,
+							"hash": "70d61caa858de54d",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": -1,
+							"hash": "97a1cd6826dfa34a",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "fcb4310355b7cf50",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "ec9cc68e92578c87",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "70d61caa858de54d",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating",
+								"bougerv-group24-lifepo4-battery:bougerv-group24-12v-100ah"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "97a1cd6826dfa34a",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						}
+					]
+				},
+				"inverter": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"output",
+						"charger",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charger",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charger",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"acdc": {
+					"count": 31,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"output-count",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "bbdb6ceb16119c51",
+							"first": [
+								"sterling-aqua-charger:sterling-aq1210",
+								"sterling-aqua-charger:sterling-aq2410",
+								"sterling-aqua-charger:sterling-aq3610",
+								"sterling-aqua-charger:sterling-aq4810",
+								"sterling-aqua-charger:sterling-aq6010"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "a3d876f9b9af2706",
+							"first": [
+								"victron-phoenix-ip43:smart-ip43-12-50-3",
+								"victron-phoenix-ip43:smart-ip43-12-50-1p1",
+								"victron-phoenix-ip43:smart-ip43-12-30-3",
+								"victron-phoenix-ip43:smart-ip43-12-30-1p1",
+								"victron-skylla-ip65:skylla-ip65-12-70-3"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "2fe5d17cd3a5404a",
+							"first": [
+								"fogstar-charger:fogstar-charger-12-20",
+								"fogstar-charger:fogstar-charger-12-30",
+								"fogstar-charger:fogstar-charger-12-40",
+								"fogstar-charger:fogstar-charger-12-50",
+								"mastervolt-chargemaster-plus:cmp-12-35-3"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "5f9854f6532a77a5",
+							"first": [
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-1",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-3",
+								"victron-blue-smart-charger:blue-smart-ip22-12-20-1",
+								"victron-blue-smart-charger:blue-smart-ip22-12-20-3",
+								"victron-blue-smart-charger:blue-smart-ip22-12-30-1"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "8b3aaf427d4274fc",
+							"first": [
+								"sterling-aqua-charger:sterling-aq1210",
+								"sterling-pro-charge-ultra:sterling-pcu1210",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-1",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-3",
+								"victron-blue-smart-charger:blue-smart-ip22-12-20-1"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "dde2d8b16e578273",
+							"first": [
+								"mastervolt-chargemaster-plus:cmp-12-100-3",
+								"mastervolt-chargemaster-plus:cmp-12-75-3",
+								"victron-skylla-ip65:skylla-ip65-12-70-1p1",
+								"victron-skylla-ip65:skylla-ip65-12-70-3",
+								"sterling-pro-charge-ultra:sterling-pcu1260"
+							]
+						},
+						{
+							"key": "output-count",
+							"dir": 1,
+							"hash": "e0a013c458957224",
+							"first": [
+								"sterling-aqua-charger:sterling-aq1210",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-1",
+								"victron-blue-smart-charger:blue-smart-ip22-12-20-1",
+								"victron-blue-smart-charger:blue-smart-ip22-12-30-1",
+								"victron-phoenix-ip43:smart-ip43-12-30-1p1"
+							]
+						},
+						{
+							"key": "output-count",
+							"dir": -1,
+							"hash": "ab5e677530fd8f72",
+							"first": [
+								"sterling-aqua-charger:sterling-aq6010",
+								"sterling-aqua-charger:sterling-aq4810",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-3",
+								"victron-blue-smart-charger:blue-smart-ip22-12-20-3",
+								"sterling-pro-charge-ultra:sterling-pcu1220"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "8b3aaf427d4274fc",
+							"first": [
+								"sterling-aqua-charger:sterling-aq1210",
+								"sterling-pro-charge-ultra:sterling-pcu1210",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-1",
+								"victron-blue-smart-charger:blue-smart-ip22-12-15-3",
+								"victron-blue-smart-charger:blue-smart-ip22-12-20-1"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "dde2d8b16e578273",
+							"first": [
+								"mastervolt-chargemaster-plus:cmp-12-100-3",
+								"mastervolt-chargemaster-plus:cmp-12-75-3",
+								"victron-skylla-ip65:skylla-ip65-12-70-1p1",
+								"victron-skylla-ip65:skylla-ip65-12-70-3",
+								"sterling-pro-charge-ultra:sterling-pcu1260"
+							]
+						}
+					]
+				},
+				"dcdc": {
+					"count": 48,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"solar",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83d2cf9155d13b39",
+							"first": [
+								"renogy-battery-charger:dcdc-12v-20a",
+								"litime-dcdc-charger:litime-dcdc-12v-40a",
+								"litime-dcdc-mppt:litime-dcdc-12v-40a-mppt",
+								"renogy-battery-charger:dcdc-12v-40a",
+								"enerdrive-dc2dc:enerdrive-en3dc40-plus"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "44c9092e735f8803",
+							"first": [
+								"sterling-trident-bbws:sterling-bbws1240",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"richsolar-dcdc-charger:richsolar-rs-dc60",
+								"richsolar-dcdc-charger:richsolar-rs-dc40",
+								"richsolar-dcdc-charger:richsolar-rs-dc20"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "169be0590894d32e",
+							"first": [
+								"kings-dcdc:kings-akep-dcdc25a",
+								"kings-dcdc:kings-akep-dcdc40a",
+								"ctek-d250se:ctek-d250se-40-315",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1220",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1240"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "3ecc5f90c028c0dd",
+							"first": [
+								"victron-orion-xs:orion-xs-12-12-50",
+								"victron-orion-xs:orion-xs-1400",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"sterling-saturn-dcdc:sterling-bb1215"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": 1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": -1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						}
+					]
+				},
+				"mppt": {
+					"count": 42,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"pv",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83deb0bc8fb2163d",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"richsolar-mppt:richsolar-rs-mppt20",
+								"richsolar-mppt:richsolar-rs-mppt30",
+								"litime-mppt:mppt-30a",
+								"richsolar-mppt:richsolar-rs-mppt40"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "135989f9d41d3235",
+							"first": [
+								"midnite-kid-mppt:mnkid-m-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "adcd7a27347fe5b2",
+							"first": [
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"gopower-rvc-mppt:gopower-gp-rvc30-mppt",
+								"litime-mppt:mppt-30a",
+								"litime-mppt:mppt-60a",
+								"litime-mppt:mppt-100a"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "1d018937c1fc3fa4",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-30-12v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "81ace9cba26d4c9a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "2ec7abcc6d6af13b",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": 1,
+							"hash": "764815feb6bf6954",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"mastervolt-scm-mppt:scm25-mppt",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": -1,
+							"hash": "e7de51215d14c816",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-70-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-85-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "81ace9cba26d4c9a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "2ec7abcc6d6af13b",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						}
+					]
+				},
+				"panel": {
+					"count": 79,
+					"keys": [
+						"model",
+						"brand",
+						"array",
+						"each",
+						"roof",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "00eabd87b993edfc",
+							"first": [
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-100",
+								"ecoworthy-rigid-solar-panel:ecoworthy-rigid-100w-ntype",
+								"gopower-pv-rigid-panel:gopower-gp-pv-100m",
+								"gopower-obsidian-panel:gopower-obsidian-100-long"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "e787107bf63b5deb",
+							"first": [
+								"bougerv-yuma-cigs-panel:bougerv-yuma-200",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-shadowflux-panel:sf-120",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "fff2f36287bd78f9",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-200"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "bb62c3e618e3f221",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w-4d",
+								"victron-bluesolar-mono:victron-bluesolar-mono-130w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-285w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w"
+							]
+						},
+						{
+							"key": "array",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "array",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "7aa92bd1f8ede7dc",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "0bfaf2603a7fc5d6",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": 1,
+							"hash": "059e9cdedc1a1c4b",
+							"first": [
+								"renogy-ntype-panel:ntype-200",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-ntype-panel:ntype-100",
+								"gopower-pv-rigid-panel:gopower-gp-bf-200m",
+								"gopower-pv-rigid-panel:gopower-gp-pv-200m"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": -1,
+							"hash": "7708075dfc56ab0a",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"gopower-obsidian-panel:gopower-obsidian-190",
+								"gopower-pv-rigid-panel:gopower-gp-pv-190m",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-190w"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						}
+					]
+				},
+				"distributor": {
+					"count": 19,
+					"keys": [
+						"model",
+						"brand",
+						"rating",
+						"ways",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "5cb3b24d3a48a190",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-maxibus:bluesea-2105-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "7407ee728097c861",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-250:victron-vbb125060020-pos"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "a9e3ce47c10ce408",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "fe497e462c4f583a",
+							"first": [
+								"victron-busbar-150:victron-vbb115021020-pos",
+								"victron-busbar-150:victron-vbb115022020-pos",
+								"victron-busbar-150:victron-vbb115040020-pos",
+								"victron-busbar-150:victron-vbb115060020-pos",
+								"victron-busbar-250:victron-vbb125020620-pos"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": 1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": -1,
+							"hash": "b670c38c8a608686",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "a3990dbaeb51e53c",
+							"first": [
+								"blue-sea-powerpost:bluesea-2101-pos",
+								"blue-sea-powerpost:bluesea-2102-pos",
+								"blue-sea-powerpost:bluesea-2103-pos",
+								"blue-sea-powerbar:bluesea-2300-dc+",
+								"blue-sea-powerbar:bluesea-2301-dc+"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e3e48e76e94e73a5",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"blue-sea-maxibus:bluesea-2105-pos"
+							]
+						}
+					]
+				},
+				"feed": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"batteries",
+						"fused",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "batteries",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fused",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "van, big Victron",
+			"spec": {
+				"systemVoltage": 12,
+				"chemistry": "lithium",
+				"capacityAh": 600,
+				"inverterW": 3000,
+				"solarW": 200,
+				"alternator": true,
+				"shore": true,
+				"brand": "victron",
+				"loads": "none",
+				"dcLoads": [
+					{
+						"componentId": "led-lamp",
+						"label": "LED lights ×6",
+						"watts": 18
+					},
+					{
+						"componentId": "usb-outlet",
+						"label": "USB charging",
+						"watts": 20
+					},
+					{
+						"componentId": "diaphragm-pump",
+						"label": "Water pump"
+					},
+					{
+						"componentId": "extractor-fan",
+						"label": "Roof fan"
+					},
+					{
+						"componentId": "dc-fridge",
+						"label": "Compressor fridge"
+					}
+				],
+				"acLoads": [
+					{
+						"componentId": "laptop",
+						"label": "Laptop"
+					}
+				],
+				"acVoltage": 230,
+				"buildType": "van"
+			},
+			"roles": {
+				"bank": {
+					"count": 122,
+					"keys": [
+						"model",
+						"brand",
+						"bank",
+						"each",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "17a5ad38f88f1d9c",
+							"first": [
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-100",
+								"roamer-xtreme:roamer-100xtreme",
+								"roamer-smart5:roamer-105smart5-max",
+								"enerdrive-btec-ultra:enerdrive-btec-ultra-120",
+								"litime-lifepo4-battery:litime-12v-100ah"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "953db55e9b30c336",
+							"first": [
+								"epoch-elite-v2t:elite-v2t-12-460",
+								"epoch-elite:elite-12-460",
+								"kickass-lithium:kickass-ka12230x-lion",
+								"victron-superpack-ng:spng-12-200",
+								"victron-superpack-ng:spng-12-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "25794eb94edaf317",
+							"first": [
+								"kings-lithium:kings-lithium-100",
+								"kings-lithium:kings-lithium-120",
+								"kings-lithium:kings-lithium-200",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah",
+								"bougerv-lifepo4-battery:bougerv-12v-100ah-self-heating"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "454c157783740cf8",
+							"first": [
+								"victron-superpack-ng:spng-12-100",
+								"victron-superpack-ng:spng-12-200",
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": 1,
+							"hash": "7c3a369362ba1a04",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "bank",
+							"dir": -1,
+							"hash": "afcce6a1ea108d7d",
+							"first": [
+								"sterling-amps-lifepo4-battery-xl:sterling-amps-lh12500",
+								"fogstar-drift:drift-12-460",
+								"fogstar-lithium-battery:drift-eco-12-460",
+								"fogstar-drift-gen2:drift-gen2-12-460",
+								"epoch-elite:elite-12-460"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "fcb4310355b7cf50",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "ec9cc68e92578c87",
+							"first": [
+								"fogstar-drift-gen2:drift-gen2-12-668",
+								"fogstar-drift:drift-12-628",
+								"fogstar-lithium-battery:drift-eco-12-628",
+								"fogstar-drift-gen2:drift-gen2-12-628",
+								"fogstar-drift-pro:drift-pro-gen2-12-628"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "7c3a369362ba1a04",
+							"first": [
+								"sterling-amps-compact-battery:sterling-amps-al1220",
+								"sterling-amps-compact-battery:sterling-amps-al1230",
+								"litime-lifepo4-battery:litime-12v-50ah",
+								"sterling-amps-lifepo4-battery:sterling-amps-lh1270",
+								"sterling-amps-din-battery:sterling-amps-al1275"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "afcce6a1ea108d7d",
+							"first": [
+								"sterling-amps-lifepo4-battery-xl:sterling-amps-lh12500",
+								"fogstar-drift:drift-12-460",
+								"fogstar-lithium-battery:drift-eco-12-460",
+								"fogstar-drift-gen2:drift-gen2-12-460",
+								"epoch-elite:elite-12-460"
+							]
+						}
+					]
+				},
+				"inverter": {
+					"count": 52,
+					"keys": [
+						"model",
+						"brand",
+						"output",
+						"charger",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "a5c5cea1990e57bd",
+							"first": [
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-1100-230",
+								"renogy-inverter-charger:invchg-12-2000-uk",
+								"ecoworthy-pure-sine-inverter:ecoworthy-inverter-2000-230",
+								"mastervolt-ac-master:ac-master-12-1000",
+								"mastervolt-ac-master:ac-master-12-1500"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "754f8ed2598f45dd",
+							"first": [
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk",
+								"renogy-rego-inverter:rego-inv-2000-uk",
+								"redarc-inverter:r-12-3000rs",
+								"redarc-inverter:r-12-1000rs",
+								"sterling-inverter:sterling-psrcd124000"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "62f0fee513215fe1",
+							"first": [
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"clayton-g3-inverter:g3-1312",
+								"clayton-g3-inverter-charger:g3-1312-80",
+								"clayton-g3-inverter:g3-2012",
+								"clayton-g3-inverter-charger:g3-2012-100"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "2f2902bc64df74e2",
+							"first": [
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-phoenix-inverter:phx-vd-12-500",
+								"victron-multiplus-500:multiplus-12-800-35"
+							]
+						},
+						{
+							"key": "output",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "output",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": 1,
+							"hash": "be9687c9688e263b",
+							"first": [
+								"victron-multiplus-500:multiplus-12-500-20",
+								"victron-multiplus-500:multiplus-12-800-35",
+								"victron-multiplus:multiplus-c-12-800-35",
+								"clayton-g3-inverter-charger:g3-1012-50",
+								"victron-multiplus-500:multiplus-12-1200-50"
+							]
+						},
+						{
+							"key": "charger",
+							"dir": -1,
+							"hash": "92c5931a9a78f26c",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150",
+								"mastervolt-mass-combi-ultra:mass-combi-ultra-12-3000-150",
+								"renogy-rego-inverter-charger:rego-invchg-3000-uk"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "316b48cc4019ec15",
+							"first": [
+								"mastervolt-ac-master:ac-master-12-300-iec",
+								"victron-phoenix-inverter:phx-vd-12-250",
+								"victron-phoenix-inverter:phx-vd-12-375",
+								"mastervolt-ac-master:ac-master-12-500-iec",
+								"victron-multiplus-500:multiplus-12-500-20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "d54a13e189a8cdce",
+							"first": [
+								"victron-multiplus-ii:mp2-12-5000-220-50",
+								"sterling-inverter:sterling-psrcd124000",
+								"mastervolt-ac-master:ac-master-12-3500",
+								"victron-multiplus-ii:mp2-12-4000-160-32",
+								"mastervolt-mass-combi-pro:mass-combi-pro-12-3000-150"
+							]
+						}
+					]
+				},
+				"acdc": {
+					"count": 0,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"output-count",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "output-count",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "da39a3ee5e6b4b0d",
+							"first": []
+						}
+					]
+				},
+				"dcdc": {
+					"count": 48,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"solar",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83d2cf9155d13b39",
+							"first": [
+								"renogy-battery-charger:dcdc-12v-20a",
+								"litime-dcdc-charger:litime-dcdc-12v-40a",
+								"litime-dcdc-mppt:litime-dcdc-12v-40a-mppt",
+								"renogy-battery-charger:dcdc-12v-40a",
+								"enerdrive-dc2dc:enerdrive-en3dc40-plus"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "44c9092e735f8803",
+							"first": [
+								"sterling-trident-bbws:sterling-bbws1240",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"richsolar-dcdc-charger:richsolar-rs-dc60",
+								"richsolar-dcdc-charger:richsolar-rs-dc40",
+								"richsolar-dcdc-charger:richsolar-rs-dc20"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "169be0590894d32e",
+							"first": [
+								"kings-dcdc:kings-akep-dcdc25a",
+								"kings-dcdc:kings-akep-dcdc40a",
+								"ctek-d250se:ctek-d250se-40-315",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1220",
+								"ecoworthy-dcdc-charger:ecoworthy-dcdc-1240"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "3ecc5f90c028c0dd",
+							"first": [
+								"victron-orion-xs:orion-xs-12-12-50",
+								"victron-orion-xs:orion-xs-1400",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"sterling-saturn-dcdc:sterling-bb1215"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": 1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "solar",
+							"dir": -1,
+							"hash": "66efafbfaf856327",
+							"first": [
+								"ctek-d250se:ctek-d250se-40-315",
+								"redarc-bcdc-alpha:bcdc-alpha25",
+								"redarc-bcdc-classic:bcdc1225d",
+								"sterling-trident-bbws:sterling-bbws1225",
+								"renogy-dcdc-mppt:dcc30s"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "08fab2de3da6c9f9",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb1210",
+								"redarc-bcdc-single-input:bcdc1212t-12v",
+								"sterling-saturn-dcdc:sterling-bb1215",
+								"sterling-saturn-dcdc:sterling-bb1220",
+								"ctek-d250se:ctek-d250se-40-315"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "dda18b7070fe52e5",
+							"first": [
+								"sterling-saturn-dcdc:sterling-bb12200",
+								"sterling-saturn-dcdc:sterling-bb12170",
+								"sterling-saturn-dcdc:sterling-bb12120",
+								"victron-orion-xs:orion-xs-12-12-70",
+								"renogy-battery-charger:dcdc-12v-60a"
+							]
+						}
+					]
+				},
+				"mppt": {
+					"count": 42,
+					"keys": [
+						"model",
+						"brand",
+						"charge",
+						"pv",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "83deb0bc8fb2163d",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"richsolar-mppt:richsolar-rs-mppt20",
+								"richsolar-mppt:richsolar-rs-mppt30",
+								"litime-mppt:mppt-30a",
+								"richsolar-mppt:richsolar-rs-mppt40"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "135989f9d41d3235",
+							"first": [
+								"midnite-kid-mppt:mnkid-m-b",
+								"midnite-kid-mppt:mnkid-c1d2",
+								"midnite-kid-mppt:mnkid-b",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "adcd7a27347fe5b2",
+							"first": [
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"gopower-rvc-mppt:gopower-gp-rvc30-mppt",
+								"litime-mppt:mppt-30a",
+								"litime-mppt:mppt-60a",
+								"litime-mppt:mppt-100a"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "1d018937c1fc3fa4",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-20-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-30-12v"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": 1,
+							"hash": "81ace9cba26d4c9a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "charge",
+							"dir": -1,
+							"hash": "2ec7abcc6d6af13b",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": 1,
+							"hash": "764815feb6bf6954",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"mastervolt-scm-mppt:scm25-mppt",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v"
+							]
+						},
+						{
+							"key": "pv",
+							"dir": -1,
+							"hash": "e7de51215d14c816",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-250-60-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-70-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-85-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"midnite-kid-mppt:mnkid-b"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "81ace9cba26d4c9a",
+							"first": [
+								"victron-smart-solar-mppt:smartsolar-mppt-75-10-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-100-15-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-75-15-12v",
+								"gopower-mppt-85-20:gopower-gp-mppt-85-20",
+								"richsolar-mppt:richsolar-rs-mppt20"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "2ec7abcc6d6af13b",
+							"first": [
+								"litime-mppt:mppt-100a",
+								"renogy-rover-mppt:rover-li-100",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-250-100-12v",
+								"victron-smart-solar-mppt:smartsolar-mppt-150-85-12v"
+							]
+						}
+					]
+				},
+				"panel": {
+					"count": 79,
+					"keys": [
+						"model",
+						"brand",
+						"array",
+						"each",
+						"roof",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "00eabd87b993edfc",
+							"first": [
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-100",
+								"ecoworthy-rigid-solar-panel:ecoworthy-rigid-100w-ntype",
+								"gopower-pv-rigid-panel:gopower-gp-pv-100m",
+								"gopower-obsidian-panel:gopower-obsidian-100-long"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "e787107bf63b5deb",
+							"first": [
+								"bougerv-yuma-cigs-panel:bougerv-yuma-200",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-shadowflux-panel:sf-120",
+								"renogy-ntype-panel:ntype-320"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "fff2f36287bd78f9",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-200"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "bb62c3e618e3f221",
+							"first": [
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-235w-4d",
+								"victron-bluesolar-mono:victron-bluesolar-mono-130w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-285w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w"
+							]
+						},
+						{
+							"key": "array",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "array",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "each",
+							"dir": 1,
+							"hash": "7aa92bd1f8ede7dc",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "each",
+							"dir": -1,
+							"hash": "0bfaf2603a7fc5d6",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": 1,
+							"hash": "059e9cdedc1a1c4b",
+							"first": [
+								"renogy-ntype-panel:ntype-200",
+								"renogy-shadowflux-panel:sf-200",
+								"renogy-ntype-panel:ntype-100",
+								"gopower-pv-rigid-panel:gopower-gp-bf-200m",
+								"gopower-pv-rigid-panel:gopower-gp-pv-200m"
+							]
+						},
+						{
+							"key": "roof",
+							"dir": -1,
+							"hash": "7708075dfc56ab0a",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"gopower-obsidian-panel:gopower-obsidian-190",
+								"gopower-pv-rigid-panel:gopower-gp-pv-190m",
+								"victron-bluesolar-mono:victron-bluesolar-mono-150w",
+								"victron-bluesolar-mono:victron-bluesolar-mono-190w"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "5f45910b42aad254",
+							"first": [
+								"bougerv-arch-flexible-panel:bougerv-arch-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-2-100",
+								"bougerv-arch-flexible-panel:bougerv-arch-pro-100",
+								"bougerv-yuma-cigs-panel:bougerv-yuma-100",
+								"ecoflow-flexible-solar-panel:ecoflow-flexible-100"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "e6f9c7da078a5472",
+							"first": [
+								"renogy-bifacial-panel:bifacial-590",
+								"richsolar-mega-panel:richsolar-mega-410",
+								"bougerv-rigid-solar-panel:bougerv-bifacial-10bb-400",
+								"bougerv-rigid-solar-panel:bougerv-ntype-16bb-400",
+								"ecoflow-rigid-solar-panel:ecoflow-rigid-400"
+							]
+						}
+					]
+				},
+				"distributor": {
+					"count": 4,
+					"keys": [
+						"model",
+						"brand",
+						"rating",
+						"ways",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "e364deff7ed78501",
+							"first": [
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "2820fc5c4d6a5061",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-busbar-600:victron-vbb160040010-pos"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "e364deff7ed78501",
+							"first": [
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "e364deff7ed78501",
+							"first": [
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": 1,
+							"hash": "e364deff7ed78501",
+							"first": [
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8"
+							]
+						},
+						{
+							"key": "rating",
+							"dir": -1,
+							"hash": "99bed724a3ff3a6b",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": 1,
+							"hash": "99bed724a3ff3a6b",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos"
+							]
+						},
+						{
+							"key": "ways",
+							"dir": -1,
+							"hash": "99bed724a3ff3a6b",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "e364deff7ed78501",
+							"first": [
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos",
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "99bed724a3ff3a6b",
+							"first": [
+								"victron-lynx-distributor:lynx-distributor",
+								"victron-lynx-distributor:lynx-distributor-m8",
+								"victron-busbar-600:victron-vbb160040010-pos",
+								"victron-busbar-600:victron-vbb160080010-pos"
+							]
+						}
+					]
+				},
+				"feed": {
+					"count": 2,
+					"keys": [
+						"model",
+						"brand",
+						"batteries",
+						"fused",
+						"fit"
+					],
+					"sorts": [
+						{
+							"key": "model",
+							"dir": 1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "model",
+							"dir": -1,
+							"hash": "9116a5fce6151481",
+							"first": [
+								"victron-lynx-power-in:lynx-power-in-m10",
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": 1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "brand",
+							"dir": -1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "batteries",
+							"dir": 1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "batteries",
+							"dir": -1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "fused",
+							"dir": 1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "fused",
+							"dir": -1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": 1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						},
+						{
+							"key": "fit",
+							"dir": -1,
+							"hash": "b025d937c079cbee",
+							"first": [
+								"victron-lynx-class-t-power-in:lynx-class-t-power-in",
+								"victron-lynx-power-in:lynx-power-in-m10"
+							]
+						}
+					]
+				}
+			}
+		}
+	],
+	"nextSort": [
+		{
+			"current": {
+				"key": "fit",
+				"dir": 1
+			},
+			"key": "fit",
+			"next": {
+				"key": "fit",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "model",
+				"dir": 1
+			},
+			"key": "fit",
+			"next": {
+				"key": "fit",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": 1
+			},
+			"key": "fit",
+			"next": {
+				"key": "fit",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": -1
+			},
+			"key": "fit",
+			"next": {
+				"key": "fit",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "fit",
+				"dir": 1
+			},
+			"key": "model",
+			"next": {
+				"key": "model",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "model",
+				"dir": 1
+			},
+			"key": "model",
+			"next": {
+				"key": "model",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": 1
+			},
+			"key": "model",
+			"next": {
+				"key": "model",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": -1
+			},
+			"key": "model",
+			"next": {
+				"key": "model",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "fit",
+				"dir": 1
+			},
+			"key": "brand",
+			"next": {
+				"key": "brand",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "model",
+				"dir": 1
+			},
+			"key": "brand",
+			"next": {
+				"key": "brand",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": 1
+			},
+			"key": "brand",
+			"next": {
+				"key": "brand",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": -1
+			},
+			"key": "brand",
+			"next": {
+				"key": "brand",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "fit",
+				"dir": 1
+			},
+			"key": "capacity",
+			"next": {
+				"key": "capacity",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "model",
+				"dir": 1
+			},
+			"key": "capacity",
+			"next": {
+				"key": "capacity",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": 1
+			},
+			"key": "capacity",
+			"next": {
+				"key": "capacity",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": -1
+			},
+			"key": "capacity",
+			"next": {
+				"key": "capacity",
+				"dir": 1
+			}
+		},
+		{
+			"current": {
+				"key": "fit",
+				"dir": 1
+			},
+			"key": "weight",
+			"next": {
+				"key": "weight",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "model",
+				"dir": 1
+			},
+			"key": "weight",
+			"next": {
+				"key": "weight",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": 1
+			},
+			"key": "weight",
+			"next": {
+				"key": "weight",
+				"dir": -1
+			}
+		},
+		{
+			"current": {
+				"key": "capacity",
+				"dir": -1
+			},
+			"key": "weight",
+			"next": {
+				"key": "weight",
+				"dir": -1
+			}
+		}
+	]
+}

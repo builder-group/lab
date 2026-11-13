@@ -1,0 +1,287 @@
+[
+	{
+		"id": "W-U01",
+		"domain": "water",
+		"group": "missing-data",
+		"title": "Unknown pump with no shut-off data, into a Combi",
+		"source": "BRIEF.md; water-gas.md",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"facts": {
+						"shutOffPressure": null,
+						"shutOffTolerance": null,
+						"restartPressure": null
+					}
+				},
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "heater-pressure",
+					"why": "No shut-off pressure, and none may be assumed",
+					"on": "combi"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-U02",
+		"domain": "water",
+		"group": "missing-data",
+		"title": "Drain with no heights",
+		"source": "BRIEF.md; water-gas.md",
+		"access": "read",
+		"system": {
+			"parts": {
+				"sink": {
+					"use": "sink",
+					"ports": {
+						"out": {
+							"heightAboveReference": null
+						}
+					}
+				},
+				"tr": {
+					"use": "trap",
+					"ports": {
+						"in": {
+							"heightAboveReference": null
+						},
+						"out": {
+							"heightAboveReference": null
+						}
+					}
+				},
+				"grey": {
+					"use": "tank-grey",
+					"ports": {
+						"in": {
+							"heightAboveReference": null
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"tr.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			],
+			"joints": [
+				[
+					"sink.out",
+					"tr.in"
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "drain-fall",
+					"why": "No heights"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-U03",
+		"domain": "water",
+		"group": "missing-data",
+		"title": "Hose with no rating or certificate",
+		"source": "BRIEF.md; water-gas.md",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10-unrated",
+					1
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "component-rating",
+					"why": "No rating pairs",
+					"on": "p2"
+				},
+				{
+					"topic": "hose-certificate",
+					"why": "No certificate named"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-U04",
+		"domain": "water",
+		"group": "missing-data",
+		"title": "12 mm port with no size basis, such as Uni-Quick while its size is unresolved",
+		"source": "water-gas.md FIT-UNIQUICK; mating rule table",
+		"access": "second-hand",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": null,
+							"size": 12,
+							"system": "reich-uniquick"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				]
+			],
+			"joints": [
+				[
+					"pump.out",
+					"tap.cold"
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "port-mating",
+					"why": "Can't compare a size with no basis"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-U05",
+		"domain": "water",
+		"group": "missing-data",
+		"title": "Fitting losses unknown, on a line near its target flow",
+		"source": "water-gas.md WATER-ENG-K",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					6
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "tap-flow",
+					"min": "warning",
+					"why": "Should be a warning with a range, not a pass. No target flow or pump curve in the format",
+					"orNotCovered": true,
+					"orNotVerified": true
+				}
+			]
+		}
+	}
+]

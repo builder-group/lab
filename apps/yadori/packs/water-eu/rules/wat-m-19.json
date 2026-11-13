@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-m-19",
+	"type": "fluid-port-match",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "Physical fit, with maker documents for what a size measures",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"test": "size",
+		"guideId": "fittings"
+	},
+	"wording": {
+		"title": "A port and its hose don't fit",
+		"explanation": "{port} is {size} mm and the hose side it meets is {other} mm.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a hose or fitting that matches this port's family and size."
+	}
+}

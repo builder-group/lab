@@ -1,0 +1,129 @@
+{
+	"id": "electrical-eu/mega-fuse-225a",
+	"name": "MEGA fuse 225 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 68.58,
+			"unit": "mm",
+			"source": "LF-MEGA-size"
+		},
+		"height": {
+			"value": 19.05,
+			"unit": "mm",
+			"source": "LF-MEGA-size"
+		},
+		"depth": {
+			"value": 9.9,
+			"unit": "mm",
+			"source": "LF-MEGA-size"
+		}
+	},
+	"art": "art/mega-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 8.89,
+			"y": 9.525,
+			"facts": {
+				"positionApproximate": {
+					"value": false,
+					"unit": null,
+					"source": "LF-MEGA-size"
+				},
+				"positionBasis": {
+					"value": "Bolt holes 50.8 mm apart on the data sheet",
+					"unit": null,
+					"source": "LF-MEGA-size"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 59.69,
+			"y": 9.525,
+			"facts": {
+				"positionApproximate": {
+					"value": false,
+					"unit": null,
+					"source": "LF-MEGA-size"
+				},
+				"positionBasis": {
+					"value": "Bolt holes 50.8 mm apart on the data sheet",
+					"unit": null,
+					"source": "LF-MEGA-size"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 225,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "mega-32",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MEGA fuse 32 V",
+						"option": "225 A",
+						"order": 225
+					},
+					"unit": null,
+					"source": "generic"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "family-voltage"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"family-voltage": {
+			"title": "The family is named by its voltage: a fuse of this family is rated this, whoever makes it.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"LF-MEGA-size": {
+			"title": "MEGA Fuse Rated 32V, dimensions drawing, Littelfuse data sheet, third-party copy hosted by enika.cz: 68.58 long, 19.05 across the housing, 9.9 thick for 40-250 A and 10.72 for 300-500 A, holes 50.8 apart. The fuse format is ISO 8820-5, so another maker's has the same hole centres, and Eaton's AMG sheet differs by a fraction of a millimetre.",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

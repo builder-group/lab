@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.not-covered-cord-table",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "DIN VDE 0100-721:2019 summary",
+		"link": "https://vde-verlag.de/standards/0100540/din-vde-0100-721-vde-0100-721-2019-10.html",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Supply cord size against the standard's table",
+		"standard": "Table 721.1 of DIN VDE 0100-721 (paid, not read)",
+		"domain": "ac-power",
+		"guideId": "shore-power"
+	},
+	"wording": {
+		"title": "Supply cord size against the standard's table",
+		"explanation": "Supply cord size against the standard's table",
+		"notVerified": "Supply cord size against the standard's table"
+	}
+}

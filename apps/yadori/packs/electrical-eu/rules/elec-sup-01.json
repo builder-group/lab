@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-sup-01",
+	"type": "supply-limit",
+	"severity": "warning",
+	"danger": "failure",
+	"source": {
+		"title": "Yadori, adding up what's on an output against the part's own figure",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "current-and-power"
+	},
+	"wording": {
+		"title": "What's on an output adds up above what it gives",
+		"explanation": "{device} gives {limit} W, and what's on it comes to {value} W with everything on. {alone}",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Share what's on it out across other outputs, or use a larger source, or say which of them can't run together."
+	}
+}

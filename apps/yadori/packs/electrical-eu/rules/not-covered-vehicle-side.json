@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.not-covered-vehicle-side",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "VW Crafter body builder guide",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"what": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks",
+		"standard": "The vehicle maker's body builder guide, such as VW's Aufbaurichtlinie",
+		"domain": "dc-power"
+	},
+	"wording": {
+		"title": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks",
+		"explanation": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks",
+		"notVerified": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks"
+	}
+}

@@ -1,0 +1,114 @@
+{
+	"id": "electrical-eu/ato-blade-fuse-15a",
+	"name": "ATO blade fuse 15 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 19.05,
+			"unit": "mm",
+			"source": "ATO-LF"
+		},
+		"height": {
+			"value": 18.54,
+			"unit": "mm",
+			"source": "ATO-LF"
+		},
+		"depth": {
+			"value": 5.08,
+			"unit": "mm",
+			"source": "ATO-LF"
+		}
+	},
+	"art": "art/ato-blade-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 4.8,
+			"y": 17.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 14.25,
+			"y": 17.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 15,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "blade",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "ATO blade fuse",
+						"option": "15 A",
+						"order": 15
+					},
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
+		"ATO-LF": {
+			"title": "ATO Blade Fuse Rated 32V, outline drawing, catalogue pp. 42-43, Littelfuse, 2006. Any maker's ATO blade fits the same holder, ISO 8820-3.",
+			"link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,929 @@
+[
+	{
+		"id": "W-G01",
+		"domain": "water",
+		"group": "known-good",
+		"title": "Submersible 0.65 bar, check valve before the first branch, FrostControl, rated hose, Combi",
+		"source": "Truma Combi (E) installation instructions, re-read, fig. 14; pump pressure from shop listing",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"nrv": "valve",
+				"tee": "tee",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"sv.in",
+					"hose10",
+					1
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "heater-pressure",
+					"why": "0.65 bar under 2.8 bar",
+					"answered": false
+				},
+				{
+					"topic": "check-valve-required",
+					"why": "Valve between pump and first branch, as fig. 14",
+					"answered": true
+				},
+				{
+					"topic": "drain-valve-missing",
+					"why": "FrostControl fitted",
+					"answered": true
+				},
+				{
+					"topic": "component-rating",
+					"why": "Hose at 4.5 bar and 80 C"
+				}
+			]
+		},
+		"notes": "Shop data gives no shut-off tolerance, so not verified is honest. Answered was too strict."
+	},
+	{
+		"id": "W-G02",
+		"domain": "water",
+		"group": "known-good",
+		"title": "TK7, check valve before the safety valve, same hose, Combi",
+		"source": "Truma Combi (E) installation instructions, re-read, fig. 15; SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "heater-pressure",
+					"why": "1.4 + 0.4 = 1.8 bar worst case, under 2.8 bar",
+					"answered": true
+				},
+				{
+					"topic": "check-valve-recommended",
+					"why": "The recommended valve is there"
+				}
+			],
+			"numbers": [
+				{
+					"run": "p2",
+					"reading": "worstPressure",
+					"min": 1.75,
+					"max": 1.85,
+					"why": "Worst-case shut-off is 1.8 bar",
+					"source": "SHURflo 2095-204-112 sheet, re-read"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-G03",
+		"domain": "water",
+		"group": "known-good",
+		"title": "SHURflo 4009 with a reducer set to 2.5 bar before the Combi",
+		"source": "Truma Combi (E) installation instructions, re-read: a stronger pump needs a reducer; citation check on the unresolved 3.0 or 3.8 bar",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "shurflo-4009",
+					"ports": {
+						"in": {
+							"size": 10,
+							"bore": 10
+						},
+						"out": {
+							"size": 10,
+							"bore": 10
+						}
+					},
+					"facts": {
+						"minPipeBore": null,
+						"requiresStrainer": false,
+						"minFlexibleHose": null
+					}
+				},
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap",
+				"red": {
+					"use": "valve",
+					"facts": {
+						"valveType": "reducer",
+						"outletPressure": 2.5
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"red.in",
+					"hose10",
+					1
+				],
+				[
+					"red.out",
+					"nrv.in",
+					"hose10",
+					0.3
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "heater-pressure",
+					"why": "2.5 bar past the reducer, whichever shut-off figure is right",
+					"answered": true
+				},
+				{
+					"topic": "mains-reducer",
+					"why": "A pump this strong has its reducer"
+				}
+			]
+		},
+		"notes": "Citation check asked to recheck this: the sheet prints 3.0 bar and 55 PSI. The reducer's 2.5 bar stands against both, so the pass holds."
+	},
+	{
+		"id": "W-G04",
+		"domain": "water",
+		"group": "known-good",
+		"title": "Submersible 0.65 bar, Therme, Truma mixing valve, switched tap",
+		"source": "Truma Therme installation instructions, fig. A",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"tee": "tee",
+				"therme": "therme",
+				"mix": "mix-valve",
+				"tap": {
+					"use": "tap",
+					"facts": {
+						"hasSwitch": true
+					},
+					"ports": {
+						"cold": {
+							"medium": "potable-hot"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"mix.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"therme.cold",
+					"hose10",
+					0.4
+				],
+				[
+					"therme.hot",
+					"mix.hot",
+					"hose10",
+					0.4
+				],
+				[
+					"mix.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "check-valve-forbidden",
+					"why": "A mixing valve's built-in backflow preventer isn't the separate check valve Truma bars",
+					"answered": true
+				},
+				{
+					"topic": "heater-pressure",
+					"why": "0.65 bar under 1.2 bar",
+					"answered": false
+				},
+				{
+					"topic": "switched-taps",
+					"why": "The tap is switched",
+					"answered": true
+				}
+			]
+		},
+		"notes": "Shop data gives no shut-off tolerance, so not verified is honest. Answered was too strict."
+	},
+	{
+		"id": "W-G05",
+		"domain": "water",
+		"group": "known-good",
+		"title": "TK7, strainer, 4 m of 10 mm hose, one cold tap, vented tank",
+		"source": "water-gas.md computed operating points, K assumed; SHURflo 2095-204-112 sheet, re-read",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"st": "strainer",
+				"pump": "tk7",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"st.in",
+					"hose10",
+					0.3
+				],
+				[
+					"st.out",
+					"pump.in",
+					"hose10",
+					0.3
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					4
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "tap-flow",
+					"why": "About 6.67 L/min and 0.16 bar loss, above the 6 L/min target"
+				},
+				{
+					"topic": "tank-vent",
+					"why": "Vented",
+					"answered": true
+				},
+				{
+					"topic": "strainer",
+					"why": "Fitted",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-G06",
+		"domain": "water",
+		"group": "known-good",
+		"title": "TK7, cold only, JG 12 x 9 at 20 C",
+		"source": "John Guest TS 2057, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit",
+							"ratings": [
+								{
+									"pressureBar": 10,
+									"temperatureC": 20
+								},
+								{
+									"pressureBar": 6,
+									"temperatureC": 65
+								}
+							]
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit",
+							"ratings": [
+								{
+									"pressureBar": 10,
+									"temperatureC": 20
+								},
+								{
+									"pressureBar": 6,
+									"temperatureC": 65
+								}
+							]
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"jg12x9",
+					4
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "component-rating",
+					"why": "1.8 bar under 10 bar at 20 C",
+					"on": "p2",
+					"answered": true
+				},
+				{
+					"topic": "port-mating",
+					"why": "Same system and size",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-G07",
+		"domain": "water",
+		"group": "known-good",
+		"title": "Sink drain, 1.5 m hose falling 30 mm into the tank top, vented, trap fitted",
+		"source": "water-gas.md section 2, WATER-ENG-FALL; HepvO as a labelled benchmark",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"sink": {
+					"use": "sink",
+					"ports": {
+						"out": {
+							"heightAboveReference": 330
+						}
+					}
+				},
+				"tr": {
+					"use": "trap",
+					"ports": {
+						"in": {
+							"heightAboveReference": 330
+						},
+						"out": {
+							"heightAboveReference": 330
+						}
+					}
+				},
+				"grey": {
+					"use": "tank-grey",
+					"ports": {
+						"in": {
+							"heightAboveReference": 300
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"tr.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			],
+			"joints": [
+				[
+					"sink.out",
+					"tr.in"
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "drain-fall",
+					"why": "Falls 30 mm, 2 %",
+					"answered": true
+				},
+				{
+					"topic": "grey-inlet-level",
+					"why": "Inlet 300 mm above the 250 mm full level",
+					"answered": true
+				},
+				{
+					"topic": "tank-vent",
+					"why": "Vented",
+					"answered": true
+				},
+				{
+					"topic": "trap-missing",
+					"why": "Trap fitted",
+					"answered": true
+				}
+			],
+			"notCovered": [
+				{
+					"topic": "drain-tilt",
+					"why": "No tilt setting in the format, so it must say it doesn't look"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-G08",
+		"domain": "water",
+		"group": "known-good",
+		"title": "Mains with a backflow device and a 2.5 bar reducer, check valve keeps it off the pump, Combi",
+		"source": "Truma Combi (E) installation instructions, re-read; Rhein-Sieg leaflet 2012",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"nrv": "valve",
+				"mains": "mains",
+				"bf": {
+					"use": "valve",
+					"facts": {
+						"valveType": "backflow-preventer"
+					}
+				},
+				"red": {
+					"use": "valve",
+					"facts": {
+						"valveType": "reducer",
+						"outletPressure": 2.5
+					}
+				},
+				"tee": "tee",
+				"tee2": "tee",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"nrv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"nrv.out",
+					"tee.b",
+					"hose10",
+					0.5
+				],
+				[
+					"mains.out",
+					"bf.in",
+					"hose10",
+					2
+				],
+				[
+					"bf.out",
+					"red.in",
+					"hose10",
+					0.3
+				],
+				[
+					"red.out",
+					"tee.a",
+					"hose10",
+					0.3
+				],
+				[
+					"tee.c",
+					"tee2.a",
+					"hose10",
+					0.5
+				],
+				[
+					"tee2.b",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"tee2.c",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "mains-reducer",
+					"why": "The reducer is on the path",
+					"answered": true
+				},
+				{
+					"topic": "mains-backflow",
+					"why": "The backflow device is there"
+				},
+				{
+					"topic": "pump-inlet",
+					"why": "The check valve keeps mains off the pump",
+					"answered": true
+				},
+				{
+					"topic": "heater-pressure",
+					"why": "2.5 bar under 2.8 bar",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-G09",
+		"domain": "water",
+		"group": "known-good",
+		"title": "12 mm push-fit tee on same-system tube, then an adapter to a 10 mm barb",
+		"source": "John Guest TS 2057, re-read; Truma notes adapters",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tee": {
+					"use": "tee",
+					"ports": {
+						"a": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						},
+						"b": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						},
+						"c": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"ad": "adapter-12-10",
+				"tap": "tap",
+				"tap2": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"jg12x9",
+					1
+				],
+				[
+					"tee.b",
+					"ad.tube",
+					"jg12x9",
+					1
+				],
+				[
+					"ad.barb",
+					"tap.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"tee.c",
+					"tap2.cold",
+					"jg12x9",
+					1
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "port-mating",
+					"why": "Same system and size on the tube, same size and basis on the barb, with an adapter between",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-G10",
+		"domain": "water",
+		"group": "known-good",
+		"title": "4009 with 13 mm bore, 0.5 m flexible hoses, a strainer and no accumulator",
+		"source": "SHURflo Trail King II manual 911-1038",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"st": {
+					"use": "strainer",
+					"ports": {
+						"in": {
+							"size": 13,
+							"bore": 13
+						},
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"pump": "shurflo-4009",
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"st.in",
+					"hose13",
+					0.3
+				],
+				[
+					"st.out",
+					"pump.in",
+					"hose13",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose13",
+					0.5
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "strainer",
+					"why": "Fitted",
+					"answered": true
+				},
+				{
+					"topic": "pump-bore",
+					"why": "13 mm is the minimum",
+					"answered": true
+				},
+				{
+					"topic": "flexible-hose",
+					"why": "0.5 m on both ports",
+					"answered": true
+				},
+				{
+					"topic": "accumulator",
+					"why": "By-pass pump: none is needed. Citation check: that statement names the 4009 series"
+				}
+			]
+		}
+	}
+]

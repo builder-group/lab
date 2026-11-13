@@ -1,0 +1,32 @@
+{
+	"id": "electrical-eu.elec-std-rcd",
+	"type": "required-in-path",
+	"severity": "error",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, rev 04, p.63: \"compulsory in all AC installations\"",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"from": "shore-inlet",
+		"to": [
+			"load",
+			"inverter-charger"
+		],
+		"through": [
+			"rcd"
+		],
+		"guideId": "shore-power"
+	},
+	"wording": {
+		"title": "Shore power reaches a load with no RCD",
+		"explanation": "{device} has no {required} between it and the loads.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add an RCD between the shore inlet and what it feeds."
+	}
+}

@@ -1,0 +1,140 @@
+{
+	"id": "electrical-eu/votronic-lcd-400s",
+	"name": "Votronic LCD Battery Computer 400 S",
+	"brand": "Votronic",
+	"model": "LCD-Batterie-Computer 400 S, Art. 1269",
+	"category": "monitor",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.votronic.de/download/103/produktbroschueren/20024/broschuere-mess-und-anzeigegeraete2025_low.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.votronic.de/en/lcd-battery-computer-s/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 80,
+			"unit": "mm",
+			"source": "VT-MESS"
+		},
+		"height": {
+			"value": 85,
+			"unit": "mm",
+			"source": "VT-MESS"
+		},
+		"depth": {
+			"value": 24,
+			"unit": "mm",
+			"source": "VT-MESS"
+		}
+	},
+	"art": "art/votronic-lcd-400s.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "shunt-link",
+			"name": "Shunt link",
+			"kind": "signal-wire",
+			"x": 6,
+			"y": 42,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"connection": {
+					"value": "control cable 5 m, supplied",
+					"unit": null,
+					"source": "VT-MESS"
+				}
+			}
+		},
+		{
+			"id": "shunt-power",
+			"name": "Shunt power",
+			"kind": "dc-power",
+			"x": 74,
+			"y": 42,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MESS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "monitor",
+			"facts": {
+				"specs": {
+					"value": "12 and 24 V lead; 12.8-13.2 and 25.6-26.4 V LiFePO4. Shunt 400 A continuous, 600 A for 15 min, 1800 A short term. Draw 8-60 mA. Battery 100-2000 Ah",
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"mounting": {
+					"value": "Display flush, cut-out 66 x 72 mm. Shunt mounting unknown",
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"weight": {
+					"value": "Display 0.055 kg; Smart-Shunt 0.245 kg",
+					"unit": null,
+					"source": "VT-MESS"
+				},
+				"note": {
+					"value": "Two placed items. Shunt published as L x W x H 32 x 135 x 44, axes not confirmed",
+					"unit": null,
+					"source": "VT-MESS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 202.78,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 202.78,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"VT-MESS": {
+			"title": "Broschuere Mess- und Anzeigegeraete 2025, Votronic, 2025",
+			"link": "https://www.votronic.de/download/103/produktbroschueren/20024/broschuere-mess-und-anzeigegeraete2025_low.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

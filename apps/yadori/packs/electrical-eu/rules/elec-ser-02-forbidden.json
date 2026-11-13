@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-ser-02-forbidden",
+	"type": "midpoint-tap",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.5",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"onlyWhenForbidden": true,
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "A device is tapped from inside a series string",
+		"explanation": "{device} connects between two batteries of the {bank} bank, which this battery's maker says not to do.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Take the device off the middle of the string, and feed it through a converter from the whole bank."
+	}
+}

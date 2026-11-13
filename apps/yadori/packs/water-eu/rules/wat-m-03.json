@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-m-03",
+	"type": "pressure-limit",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "John Guest system data, and Truma Combi (E) installation instructions: lines must be rated up to 4.5 bar and +80 °C",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"scope": "others",
+		"guideId": "worst-pressure"
+	},
+	"wording": {
+		"title": "The pressure can exceed a part's rating",
+		"explanation": "{source} can reach {pressure} bar at {device}, above its {limit} bar rating at this temperature.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lower the pressure with a reducer, or use a part rated for it."
+	}
+}

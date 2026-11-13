@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-cbl-03",
+	"type": "cable-installation",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.3 footnote",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "closed-conduit",
+		"guideId": "cable-types"
+	},
+	"wording": {
+		"title": "A battery cable runs in a closed conduit",
+		"explanation": "{run} is in a closed conduit, and this device's table says not to.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lay this cable in open air or a ventilated duct, or check the maker allows a closed conduit."
+	}
+}

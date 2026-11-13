@@ -1,0 +1,70 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/space-grotesk/600.css';
+@import 'tailwindcss';
+
+/* Generated artwork and catalog data hold no class names, and rescanning them is slow. */
+@source not '../public';
+@source not '../engine';
+
+@theme {
+	--color-background: hsl(210 20% 98%);
+	--color-foreground: hsl(215 25% 15%);
+	--color-card: hsl(0 0% 100%);
+	--color-muted: hsl(210 15% 96%);
+	--color-muted-foreground: hsl(215 15% 45%);
+	--color-secondary: hsl(210 15% 93%);
+	--color-primary: hsl(39 100% 49%);
+	--color-primary-hover: hsl(39 100% 44%);
+	--color-primary-foreground: hsl(215 25% 15%);
+	--color-border: hsl(214 20% 88%);
+	--color-destructive: hsl(0 75% 45%);
+	--color-warning: hsl(32 90% 38%);
+	--color-success: hsl(145 55% 32%);
+
+	--font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
+	--font-display: 'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+html,
+body {
+	height: 100%;
+}
+
+@keyframes wire-flow {
+	to {
+		stroke-dashoffset: -14;
+	}
+}
+
+@keyframes wire-flow-backwards {
+	to {
+		stroke-dashoffset: 14;
+	}
+}
+
+.wire-flow {
+	animation: wire-flow 0.6s linear infinite;
+}
+
+.wire-flow-backwards {
+	animation: wire-flow-backwards 0.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wire-flow,
+	.wire-flow-backwards {
+		animation: none;
+	}
+}
+
+/* A fingertip needs more to hit than a wire's drawn width, whatever the zoom. */
+@media (pointer: coarse) {
+	[data-wire-line][stroke='transparent'] {
+		stroke-width: 24px;
+		vector-effect: non-scaling-stroke;
+	}
+}

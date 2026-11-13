@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-alt-02",
+	"type": "alternator-direct",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "VW Crafter body builder guide p.108, and the BMS manual",
+		"link": "https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"chemistry": "lfp",
+		"guideId": "alternator"
+	},
+	"wording": {
+		"title": "A lithium bank sits on the alternator with nothing limiting the current",
+		"explanation": "{device} shares a network with a lithium bank, with no DC-DC charger or current-limiting BMS between them.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a DC-DC charger or an alternator protection device between the alternator and the bank."
+	}
+}

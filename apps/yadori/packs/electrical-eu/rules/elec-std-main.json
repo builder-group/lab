@@ -1,0 +1,34 @@
+{
+	"id": "electrical-eu.elec-std-main",
+	"type": "required-in-path",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "DIN VDE 0100-721:2019 summary",
+		"link": "https://vde-verlag.de/standards/0100540/din-vde-0100-721-vde-0100-721-2019-10.html",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"from": "battery",
+		"to": [
+			"load",
+			"converter",
+			"inverter-charger"
+		],
+		"through": [
+			"switch"
+		],
+		"exceptVehicleBattery": true,
+		"guideId": "main-switch"
+	},
+	"wording": {
+		"title": "No main switch on the battery",
+		"explanation": "{device} has no {required} between it and what it feeds. A publisher's summary of DIN VDE 0100-721 asks for a main isolating switch. The clause itself wasn't read, and whether it reaches a 12 V battery isn't known.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a switch on the battery's positive, that can cut everything it feeds."
+	}
+}

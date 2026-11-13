@@ -1,0 +1,1034 @@
+{
+	"cases": [
+		{
+			"name": "main switch and one breaker",
+			"names": [
+				"distribution-panel",
+				"ac-din-main-switch",
+				"ac-mcb"
+			],
+			"devices": [
+				{
+					"device": {
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					"module": 1
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 2
+				}
+			],
+			"others": [
+				1,
+				2
+			],
+			"wiredBars": true,
+			"bars": {
+				"top": {
+					"height": 400,
+					"barPosition": "top",
+					"moduleYs": [
+						130,
+						130
+					],
+					"bars": [
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 45,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 70,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 95,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 120,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 180,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 205,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 230,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 255,
+							"y": 20
+						}
+					]
+				},
+				"none": null,
+				"bottom": null
+			},
+			"add": {
+				"mcb": {
+					"componentId": "ac-mcb",
+					"x": 150,
+					"y": 90,
+					"boardWidth": 300,
+					"attached": true
+				},
+				"rcd": {
+					"componentId": "rcd",
+					"x": 150,
+					"y": 90,
+					"boardWidth": 300,
+					"attached": true
+				},
+				"isolator": {
+					"componentId": "ac-din-main-switch",
+					"x": 150,
+					"y": 90,
+					"boardWidth": 300,
+					"attached": true
+				}
+			},
+			"din": [
+				{
+					"module": 1,
+					"info": {
+						"way": "1–2",
+						"feeds": null,
+						"rating": "80A",
+						"circuit": "1–2"
+					}
+				},
+				{
+					"module": 2,
+					"info": {
+						"way": "3",
+						"feeds": null,
+						"rating": "16A",
+						"circuit": "3"
+					}
+				}
+			]
+		},
+		{
+			"name": "typical board",
+			"names": [
+				"distribution-panel",
+				"ac-din-main-switch",
+				"rcd",
+				"ac-mcb",
+				"ac-mcb",
+				"ac-mcb",
+				"ac-mcb",
+				"din-comb-1p"
+			],
+			"devices": [
+				{
+					"device": {
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					"module": 1
+				},
+				{
+					"device": {
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"poles": "Double",
+						"rcdType": "A"
+					},
+					"module": 2
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 3
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 4
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 5
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 6
+				}
+			],
+			"others": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			],
+			"wiredBars": true,
+			"bars": {
+				"top": {
+					"height": 400,
+					"barPosition": "top",
+					"moduleYs": [
+						130,
+						130,
+						130,
+						130,
+						130,
+						130,
+						105
+					],
+					"bars": [
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 45,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 75,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 105,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 130,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 160,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 220,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 250,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 280,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 305,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 335,
+							"y": 20
+						}
+					]
+				},
+				"none": null,
+				"bottom": null
+			},
+			"add": {
+				"mcb": {
+					"componentId": "ac-mcb",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 420,
+					"attached": true
+				},
+				"rcd": {
+					"componentId": "rcd",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 460,
+					"attached": true
+				},
+				"isolator": {
+					"componentId": "ac-din-main-switch",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 460,
+					"attached": true
+				}
+			},
+			"din": [
+				{
+					"module": 1,
+					"info": {
+						"way": "1–2",
+						"feeds": null,
+						"rating": "80A",
+						"circuit": "1–2"
+					}
+				},
+				{
+					"module": 2,
+					"info": {
+						"way": "3–4",
+						"feeds": null,
+						"rating": "63A",
+						"circuit": "3–4"
+					}
+				},
+				{
+					"module": 3,
+					"info": {
+						"way": "5",
+						"feeds": null,
+						"rating": "16A",
+						"circuit": "5"
+					}
+				},
+				{
+					"module": 4,
+					"info": {
+						"way": "6",
+						"feeds": null,
+						"rating": "16A",
+						"circuit": "6"
+					}
+				},
+				{
+					"module": 5,
+					"info": {
+						"way": "7",
+						"feeds": null,
+						"rating": "16A",
+						"circuit": "7"
+					}
+				},
+				{
+					"module": 6,
+					"info": {
+						"way": "8",
+						"feeds": null,
+						"rating": "16A",
+						"circuit": "8"
+					}
+				},
+				{
+					"module": 7,
+					"info": null
+				}
+			]
+		},
+		{
+			"name": "wires on the supply and on ways",
+			"names": [
+				"custom-ac",
+				"custom-ac",
+				"custom-ac",
+				"distribution-panel",
+				"ac-din-main-switch",
+				"rcd",
+				"ac-mcb",
+				"ac-mcb",
+				"ac-mcb",
+				"din-comb-1p"
+			],
+			"devices": [
+				{
+					"device": {
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					"module": 4
+				},
+				{
+					"device": {
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"poles": "Double",
+						"rcdType": "A"
+					},
+					"module": 5
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "Lights",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 6
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "Sockets",
+						"ratedCurrent": "32 A",
+						"tripCurve": "C",
+						"poles": "Single"
+					},
+					"module": 7
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 8
+				}
+			],
+			"others": [
+				4,
+				5,
+				6,
+				7,
+				8
+			],
+			"wiredBars": true,
+			"bars": {
+				"top": {
+					"height": 400,
+					"barPosition": "top",
+					"moduleYs": [
+						130,
+						130,
+						130,
+						130,
+						130,
+						105
+					],
+					"bars": [
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 45,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 75,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 110,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 140,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 200,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 230,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 265,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 295,
+							"y": 20
+						}
+					]
+				},
+				"none": null,
+				"bottom": null
+			},
+			"add": {
+				"mcb": {
+					"componentId": "ac-mcb",
+					"x": 310,
+					"y": 90,
+					"boardWidth": 380,
+					"attached": true
+				},
+				"rcd": {
+					"componentId": "rcd",
+					"x": 310,
+					"y": 90,
+					"boardWidth": 420,
+					"attached": true
+				},
+				"isolator": {
+					"componentId": "ac-din-main-switch",
+					"x": 310,
+					"y": 90,
+					"boardWidth": 420,
+					"attached": true
+				}
+			},
+			"din": [
+				{
+					"module": 4,
+					"info": {
+						"way": "1–2",
+						"feeds": null,
+						"rating": "80A",
+						"circuit": "1–2"
+					}
+				},
+				{
+					"module": 5,
+					"info": {
+						"way": "3–4",
+						"feeds": null,
+						"rating": "63A",
+						"circuit": "3–4"
+					}
+				},
+				{
+					"module": 6,
+					"info": {
+						"way": "5",
+						"feeds": "Custom AC",
+						"rating": "16A",
+						"circuit": "Lights"
+					}
+				},
+				{
+					"module": 7,
+					"info": {
+						"way": "6",
+						"feeds": null,
+						"rating": "32A",
+						"circuit": "Sockets"
+					}
+				},
+				{
+					"module": 8,
+					"info": {
+						"way": "7",
+						"feeds": "Custom AC",
+						"rating": "16A",
+						"circuit": "Custom AC"
+					}
+				},
+				{
+					"module": 9,
+					"info": null
+				}
+			]
+		},
+		{
+			"name": "RCBOs only",
+			"names": [
+				"custom-ac",
+				"custom-ac",
+				"distribution-panel",
+				"ac-din-main-switch",
+				"rcbo",
+				"rcbo",
+				"rcbo",
+				"din-comb-2p"
+			],
+			"devices": [
+				{
+					"device": {
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					"module": 3
+				},
+				{
+					"device": {
+						"type": "rcbo",
+						"label": "",
+						"ratedCurrent": "20 A",
+						"tripCurve": "C",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					"module": 4
+				},
+				{
+					"device": {
+						"type": "rcbo",
+						"label": "",
+						"ratedCurrent": "20 A",
+						"tripCurve": "C",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					"module": 5
+				},
+				{
+					"device": {
+						"type": "rcbo",
+						"label": "Oven",
+						"ratedCurrent": "20 A",
+						"tripCurve": "C",
+						"residualCurrent": "30 mA",
+						"rcdType": "A"
+					},
+					"module": 6
+				}
+			],
+			"others": [
+				3,
+				4,
+				5,
+				6
+			],
+			"wiredBars": true,
+			"bars": {
+				"top": {
+					"height": 400,
+					"barPosition": "top",
+					"moduleYs": [
+						130,
+						130,
+						130,
+						130,
+						105
+					],
+					"bars": [
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 45,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 75,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 105,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 130,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 160,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 220,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 250,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 280,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 305,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 335,
+							"y": 20
+						}
+					]
+				},
+				"none": null,
+				"bottom": null
+			},
+			"add": {
+				"mcb": {
+					"componentId": "ac-mcb",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 420,
+					"attached": true
+				},
+				"rcd": {
+					"componentId": "rcd",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 460,
+					"attached": true
+				},
+				"isolator": {
+					"componentId": "ac-din-main-switch",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 460,
+					"attached": true
+				}
+			},
+			"din": [
+				{
+					"module": 3,
+					"info": {
+						"way": "1–2",
+						"feeds": null,
+						"rating": "80A",
+						"circuit": "1–2"
+					}
+				},
+				{
+					"module": 4,
+					"info": {
+						"way": "3–4",
+						"feeds": null,
+						"rating": "20A",
+						"circuit": "3–4"
+					}
+				},
+				{
+					"module": 5,
+					"info": {
+						"way": "5–6",
+						"feeds": "Custom AC",
+						"rating": "20A",
+						"circuit": "Custom AC"
+					}
+				},
+				{
+					"module": 6,
+					"info": {
+						"way": "7–8",
+						"feeds": null,
+						"rating": "20A",
+						"circuit": "Oven"
+					}
+				},
+				{
+					"module": 7,
+					"info": null
+				}
+			]
+		},
+		{
+			"name": "surge protection",
+			"names": [
+				"custom-ac",
+				"custom-ac",
+				"distribution-panel",
+				"ac-din-main-switch",
+				"spd",
+				"rcd",
+				"ac-mcb",
+				"ac-mcb",
+				"din-comb-1p"
+			],
+			"devices": [
+				{
+					"device": {
+						"type": "isolator",
+						"label": "",
+						"ratedCurrent": "80 A",
+						"poles": "Double"
+					},
+					"module": 3
+				},
+				{
+					"device": {
+						"type": "spd",
+						"label": "",
+						"spdType": "Type 2"
+					},
+					"module": 4
+				},
+				{
+					"device": {
+						"type": "rcd",
+						"label": "",
+						"ratedCurrent": "63 A",
+						"residualCurrent": "30 mA",
+						"poles": "Double",
+						"rcdType": "A"
+					},
+					"module": 5
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 6
+				},
+				{
+					"device": {
+						"type": "mcb",
+						"label": "",
+						"ratedCurrent": "16 A",
+						"tripCurve": "B",
+						"poles": "Single"
+					},
+					"module": 7
+				}
+			],
+			"others": [
+				3,
+				4,
+				5,
+				6,
+				7
+			],
+			"wiredBars": true,
+			"bars": {
+				"top": {
+					"height": 400,
+					"barPosition": "top",
+					"moduleYs": [
+						130,
+						130,
+						130,
+						130,
+						130,
+						105
+					],
+					"bars": [
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 45,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 75,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 105,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 130,
+							"y": 20
+						},
+						{
+							"type": "N",
+							"side": "bottom",
+							"x": 160,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 220,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 250,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 280,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 305,
+							"y": 20
+						},
+						{
+							"type": "PE",
+							"side": "bottom",
+							"x": 335,
+							"y": 20
+						}
+					]
+				},
+				"none": null,
+				"bottom": null
+			},
+			"add": {
+				"mcb": {
+					"componentId": "ac-mcb",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 420,
+					"attached": true
+				},
+				"rcd": {
+					"componentId": "rcd",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 460,
+					"attached": true
+				},
+				"isolator": {
+					"componentId": "ac-din-main-switch",
+					"x": 350,
+					"y": 90,
+					"boardWidth": 460,
+					"attached": true
+				}
+			},
+			"din": [
+				{
+					"module": 3,
+					"info": {
+						"way": "1–2",
+						"feeds": null,
+						"rating": "80A",
+						"circuit": "1–2"
+					}
+				},
+				{
+					"module": 4,
+					"info": {
+						"way": "3–4",
+						"feeds": null,
+						"rating": null,
+						"circuit": "3–4"
+					}
+				},
+				{
+					"module": 5,
+					"info": {
+						"way": "5–6",
+						"feeds": null,
+						"rating": "63A",
+						"circuit": "5–6"
+					}
+				},
+				{
+					"module": 6,
+					"info": {
+						"way": "7",
+						"feeds": null,
+						"rating": "16A",
+						"circuit": "7"
+					}
+				},
+				{
+					"module": 7,
+					"info": {
+						"way": "8",
+						"feeds": "Custom AC",
+						"rating": "16A",
+						"circuit": "Custom AC"
+					}
+				},
+				{
+					"module": 8,
+					"info": null
+				}
+			]
+		}
+	]
+}

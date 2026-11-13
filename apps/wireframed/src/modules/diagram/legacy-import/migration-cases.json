@@ -1,0 +1,950 @@
+{
+	"legacy": {
+		"nodes": [
+			{
+				"id": "board",
+				"type": "consumer-unit",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-L-in-0",
+						"type": "L",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"role": "in"
+					},
+					{
+						"id": "left-N-in-0",
+						"type": "N",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"role": "in"
+					},
+					{
+						"id": "left-PE-in-0",
+						"type": "PE",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"role": "in"
+					},
+					{
+						"id": "right-L-out-1",
+						"type": "L",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						},
+						"role": "out",
+						"ordinal": 1
+					},
+					{
+						"id": "right-N-out-1",
+						"type": "N",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						},
+						"role": "out",
+						"ordinal": 1
+					},
+					{
+						"id": "right-PE-out-1",
+						"type": "PE",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						},
+						"role": "out",
+						"ordinal": 1
+					},
+					{
+						"id": "right-L-out-2",
+						"type": "L",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						},
+						"role": "out",
+						"ordinal": 2
+					},
+					{
+						"id": "right-N-out-2",
+						"type": "N",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						},
+						"role": "out",
+						"ordinal": 2
+					},
+					{
+						"id": "right-PE-out-2",
+						"type": "PE",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						},
+						"role": "out",
+						"ordinal": 2
+					}
+				],
+				"data": {
+					"label": "board",
+					"componentId": "consumer-unit",
+					"width": 300,
+					"height": 400,
+					"main-switch": 80,
+					"rcd": 100
+				}
+			},
+			{
+				"id": "load",
+				"type": "appliance",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-L--0",
+						"type": "L",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					},
+					{
+						"id": "left-N--0",
+						"type": "N",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					},
+					{
+						"id": "left-PE--0",
+						"type": "PE",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "Air con",
+					"componentId": "ac-air-conditioner",
+					"width": 100,
+					"height": 100
+				}
+			},
+			{
+				"id": "selector",
+				"type": "isolator",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					},
+					{
+						"id": "right-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "selector",
+					"componentId": "blue-sea-battery-switch",
+					"model": "bluesea-6007",
+					"width": 90,
+					"height": 90
+				}
+			},
+			{
+				"id": "bcdc",
+				"type": "dcdc",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					},
+					{
+						"id": "right-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "bcdc",
+					"componentId": "redarc-bcdc-classic",
+					"model": "bcdc1212",
+					"width": 100,
+					"height": 60
+				}
+			},
+			{
+				"id": "bcdc-other",
+				"type": "dcdc",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					},
+					{
+						"id": "right-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "right",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "bcdc-other",
+					"componentId": "redarc-bcdc-classic",
+					"model": "other",
+					"width": 100,
+					"height": 60,
+					"properties": [
+						{
+							"id": "max-pv-isc",
+							"name": "Max PV Isc",
+							"value": "20 A",
+							"visible": true,
+							"isDefault": true
+						}
+					]
+				}
+			},
+			{
+				"id": "powerin",
+				"type": "distribution",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "powerin",
+					"componentId": "victron-lynx-class-t-power-in",
+					"model": "lynx-power-in",
+					"width": 100,
+					"height": 100,
+					"fuses": [
+						{
+							"label": "a",
+							"amp": "100A"
+						}
+					]
+				}
+			},
+			{
+				"id": "classt",
+				"type": "distribution",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "classt",
+					"componentId": "victron-lynx-class-t-power-in",
+					"model": "lynx-class-t",
+					"max-rating": "300",
+					"width": 100,
+					"height": 100
+				}
+			},
+			{
+				"id": "labels",
+				"type": "component",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"label": "battery 2 +"
+					},
+					{
+						"id": "left-DC---0",
+						"type": "DC-",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"label": "Batt 3"
+					}
+				],
+				"data": {
+					"label": "labels",
+					"componentId": "custom-component",
+					"width": 100,
+					"height": 100
+				}
+			},
+			{
+				"id": "threephase",
+				"type": "component",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-L--0",
+						"type": "L",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"label": "L1"
+					},
+					{
+						"id": "left-L2--0",
+						"type": "L2",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					},
+					{
+						"id": "left-L--0",
+						"type": "L",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"label": "L3"
+					}
+				],
+				"data": {
+					"label": "threephase",
+					"componentId": "custom-component",
+					"width": 100,
+					"height": 100
+				}
+			},
+			{
+				"id": "marking",
+				"type": "component",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						},
+						"marking": "DC+",
+						"label": "DC+"
+					}
+				],
+				"data": {
+					"label": "marking",
+					"componentId": "custom-component",
+					"width": 100,
+					"height": 100
+				}
+			},
+			{
+				"id": "srp",
+				"type": "solar",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-PV+--0",
+						"type": "PV+",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "srp",
+					"componentId": "redarc-srp-mppt",
+					"model": "srpa0480",
+					"width": 100,
+					"height": 100,
+					"properties": [
+						{
+							"id": "charge-current",
+							"name": "Charge Current",
+							"value": "40 A",
+							"visible": true,
+							"isDefault": true
+						},
+						{
+							"id": "max-pv-isc",
+							"name": "x",
+							"value": "1 A",
+							"visible": true,
+							"isDefault": true
+						}
+					]
+				}
+			},
+			{
+				"id": "tvms",
+				"type": "component",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "top-DC+--0",
+						"type": "DC+",
+						"placement": {
+							"side": "top",
+							"offset": 0.5
+						},
+						"label": "INV +"
+					}
+				],
+				"data": {
+					"label": "tvms",
+					"componentId": "redarc-tvms",
+					"width": 100,
+					"height": 100,
+					"properties": [
+						{
+							"id": "shunt-rating",
+							"name": "Shunt",
+							"value": "1 A",
+							"visible": true,
+							"isDefault": true
+						}
+					]
+				}
+			},
+			{
+				"id": "litime",
+				"type": "dcdc",
+				"x": 100,
+				"y": 100,
+				"ports": [],
+				"data": {
+					"label": "litime",
+					"componentId": "litime-dcdc-charger",
+					"width": 100,
+					"height": 100,
+					"properties": [
+						{
+							"id": "dc-output-voltage",
+							"name": "DC Output Voltage",
+							"value": "14.6 V",
+							"visible": true,
+							"isDefault": true
+						}
+					]
+				}
+			},
+			{
+				"id": "socket",
+				"type": "outlet",
+				"x": 100,
+				"y": 100,
+				"ports": [
+					{
+						"id": "left-L--0",
+						"type": "L",
+						"placement": {
+							"side": "left",
+							"offset": 0.5
+						}
+					}
+				],
+				"data": {
+					"label": "socket",
+					"componentId": "plug-socket",
+					"model": "plug-socket-us-120",
+					"width": 100,
+					"height": 100
+				}
+			},
+			{
+				"id": "decimal",
+				"type": "component",
+				"x": 100,
+				"y": 100,
+				"ports": [],
+				"data": {
+					"label": "decimal",
+					"componentId": "custom-component",
+					"width": 100,
+					"height": 100,
+					"properties": [
+						{
+							"id": "capacity",
+							"name": "Capacity",
+							"value": "12,5 Ah",
+							"visible": true,
+							"isDefault": true
+						}
+					]
+				}
+			}
+		],
+		"wires": [
+			{
+				"id": "w1",
+				"sourceNodeId": "board",
+				"sourcePortId": "right-L-out-1",
+				"targetNodeId": "load",
+				"targetPortId": "left-L--0",
+				"midpoints": [],
+				"routingMode": "auto"
+			}
+		]
+	},
+	"expected": [
+		{
+			"id": "board",
+			"componentId": "consumer-unit",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [
+				{
+					"id": "board:main",
+					"type": "isolator",
+					"label": "",
+					"ratedCurrent": "80 A",
+					"residualCurrent": null
+				},
+				{
+					"id": "board:rcd",
+					"type": "rcd",
+					"label": "",
+					"ratedCurrent": "63 A",
+					"residualCurrent": "100 mA"
+				},
+				{
+					"id": "board:way-1",
+					"type": "mcb",
+					"label": "Air con",
+					"ratedCurrent": "16 A",
+					"residualCurrent": null
+				},
+				{
+					"id": "board:way-2",
+					"type": "mcb",
+					"label": "",
+					"ratedCurrent": "16 A",
+					"residualCurrent": null
+				}
+			],
+			"ports": [
+				{
+					"type": "L",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "N",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "PE",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "L",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "N",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "PE",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "L",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "N",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "PE",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "load",
+			"componentId": "ac-air-conditioner",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "L",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "N",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "PE",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "selector",
+			"componentId": "blue-sea-battery-selector",
+			"model": "bluesea-6007-selector",
+			"switchTopology": "selector-4-position",
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "bcdc",
+			"componentId": "redarc-bcdc-single-input",
+			"model": "bcdc1212t-12v",
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "bcdc-other",
+			"componentId": "redarc-bcdc-classic",
+			"model": "other",
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "PV+",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "PV-",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "powerin",
+			"componentId": "victron-lynx-power-in",
+			"model": "lynx-power-in-m10",
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": 1000,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "classt",
+			"componentId": "victron-lynx-class-t-power-in",
+			"model": "lynx-class-t",
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": 400,
+			"fuses": [
+				{
+					"label": "Battery 1",
+					"amp": "300A"
+				},
+				{
+					"label": "Battery 2",
+					"amp": "300A"
+				}
+			],
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "labels",
+			"componentId": "custom-component",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": "BAT 2 +",
+					"marking": null
+				},
+				{
+					"type": "DC-",
+					"label": "BAT 3",
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "threephase",
+			"componentId": "custom-component",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "L1",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "L2",
+					"label": null,
+					"marking": null
+				},
+				{
+					"type": "L3",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "marking",
+			"componentId": "custom-component",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "DC+",
+					"label": null,
+					"marking": "DC+"
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "srp",
+			"componentId": "redarc-srp-mppt",
+			"model": "srpa0360",
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "PV+",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": [
+				{
+					"name": "Charge Current",
+					"value": "30 A"
+				}
+			]
+		},
+		{
+			"id": "tvms",
+			"componentId": "redarc-tvms",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "SIG",
+					"label": "INV",
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "litime",
+			"componentId": "litime-dcdc-charger",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [],
+			"properties": [
+				{
+					"name": "DC Output Voltage",
+					"value": "12 V"
+				}
+			]
+		},
+		{
+			"id": "socket",
+			"componentId": "plug-socket",
+			"model": "plug-socket-us-120",
+			"switchTopology": null,
+			"socketStyle": "us",
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [
+				{
+					"type": "L",
+					"label": null,
+					"marking": null
+				}
+			],
+			"properties": []
+		},
+		{
+			"id": "decimal",
+			"componentId": "custom-component",
+			"model": null,
+			"switchTopology": null,
+			"socketStyle": null,
+			"maxRating": null,
+			"fuses": null,
+			"devices": [],
+			"ports": [],
+			"properties": [
+				{
+					"name": "Capacity",
+					"value": "12.5 Ah"
+				}
+			]
+		}
+	]
+}

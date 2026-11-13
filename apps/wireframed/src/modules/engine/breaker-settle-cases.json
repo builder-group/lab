@@ -1,0 +1,1463 @@
+[
+	{
+		"fuseId": "blue-sea-c-series-breaker",
+		"amps": 25,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-c-series-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-c-series-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-c-series-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"max-rating": 50,
+						"max-voltage": 32,
+						"width": 28.5,
+						"height": 95,
+						"isBranded": true,
+						"brandShape": "blue-sea-c-series-breaker",
+						"label": "C-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-c-series-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "25 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-c-series-breaker",
+					"targetPortId": "blue-sea-c-series-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-c-series-breaker",
+					"sourcePortId": "blue-sea-c-series-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": -1
+		},
+		"answer": {
+			"value": "30A",
+			"modelId": "bluesea-7355",
+			"overCapacity": null
+		},
+		"fitted": {
+			"model": "bluesea-7355",
+			"rating": "30A",
+			"modelWarning": null
+		}
+	},
+	{
+		"fuseId": "blue-sea-c-series-breaker",
+		"amps": 200,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-c-series-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-c-series-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-c-series-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"max-rating": 50,
+						"max-voltage": 32,
+						"width": 28.5,
+						"height": 95,
+						"isBranded": true,
+						"brandShape": "blue-sea-c-series-breaker",
+						"label": "C-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-c-series-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "200 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-c-series-breaker",
+					"targetPortId": "blue-sea-c-series-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-c-series-breaker",
+					"sourcePortId": "blue-sea-c-series-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": -1
+		},
+		"answer": {
+			"value": "250A",
+			"modelId": null,
+			"overCapacity": {
+				"title": "C-Series Toggle Circuit Breaker",
+				"required": 250,
+				"largest": 100
+			}
+		},
+		"fitted": {
+			"model": null,
+			"rating": "250A",
+			"modelWarning": "No C-Series Toggle Circuit Breaker model is rated for 250 A (largest catalogued is 100 A). Pick a different breaker series."
+		}
+	},
+	{
+		"fuseId": "blue-sea-187-breaker",
+		"amps": 120,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-187-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-187-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-187-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"rated-current": 25,
+						"max-voltage": 48,
+						"width": 70.09838369641602,
+						"height": 105,
+						"isBranded": true,
+						"brandShape": "blue-sea-187-breaker",
+						"label": "187-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-187-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "120 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-187-breaker",
+					"targetPortId": "blue-sea-187-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-187-breaker",
+					"sourcePortId": "blue-sea-187-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": -1
+		},
+		"answer": {
+			"value": "135A",
+			"modelId": "bluesea-7047",
+			"overCapacity": null
+		},
+		"fitted": {
+			"model": "bluesea-7047",
+			"rating": "135A",
+			"modelWarning": null
+		}
+	},
+	{
+		"fuseId": "blue-sea-187-breaker",
+		"amps": 400,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-187-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-187-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-187-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"rated-current": 25,
+						"max-voltage": 48,
+						"width": 70.09838369641602,
+						"height": 105,
+						"isBranded": true,
+						"brandShape": "blue-sea-187-breaker",
+						"label": "187-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-187-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "400 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-187-breaker",
+					"targetPortId": "blue-sea-187-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-187-breaker",
+					"sourcePortId": "blue-sea-187-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": 4
+		},
+		"answer": {
+			"value": "300A",
+			"modelId": null,
+			"overCapacity": {
+				"title": "187-Series Circuit Breaker",
+				"required": 441,
+				"largest": 200
+			}
+		},
+		"fitted": {
+			"model": null,
+			"rating": "300A",
+			"modelWarning": "No 187-Series Circuit Breaker model is rated for 441 A (largest catalogued is 200 A). Pick a different breaker series."
+		}
+	},
+	{
+		"fuseId": "blue-sea-285-breaker",
+		"amps": 30,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-285-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-285-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-285-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"rated-current": 20,
+						"max-voltage": 32,
+						"width": 105,
+						"height": 62.175812007874015,
+						"isBranded": true,
+						"brandShape": "blue-sea-285-breaker",
+						"label": "285-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-285-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "30 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-285-breaker",
+					"targetPortId": "blue-sea-285-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-285-breaker",
+					"sourcePortId": "blue-sea-285-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": 5
+		},
+		"answer": {
+			"value": "60A",
+			"modelId": "bluesea-7184",
+			"overCapacity": null
+		},
+		"fitted": {
+			"model": "bluesea-7184",
+			"rating": "60A",
+			"modelWarning": null
+		}
+	},
+	{
+		"fuseId": "blue-sea-285-breaker",
+		"amps": 300,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-285-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-285-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-285-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"rated-current": 20,
+						"max-voltage": 32,
+						"width": 105,
+						"height": 62.175812007874015,
+						"isBranded": true,
+						"brandShape": "blue-sea-285-breaker",
+						"label": "285-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-285-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "300 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-285-breaker",
+					"targetPortId": "blue-sea-285-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-285-breaker",
+					"sourcePortId": "blue-sea-285-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": 6
+		},
+		"answer": {
+			"value": "300A",
+			"modelId": null,
+			"overCapacity": {
+				"title": "285-Series Surface Mount Circuit Breaker",
+				"required": 330,
+				"largest": 150
+			}
+		},
+		"fitted": {
+			"model": null,
+			"rating": "300A",
+			"modelWarning": "No 285-Series Surface Mount Circuit Breaker model is rated for 330 A (largest catalogued is 150 A). Pick a different breaker series."
+		}
+	},
+	{
+		"fuseId": "blue-sea-a-series-breaker",
+		"amps": 20,
+		"system": {
+			"nodes": [
+				{
+					"id": "1793915736617-fsfp00000",
+					"type": "battery",
+					"x": 0,
+					"y": 100,
+					"ports": [
+						{
+							"id": "1793915736617-fsfp00001",
+							"type": "DC+",
+							"placement": {
+								"side": "top",
+								"offset": 0.12
+							},
+							"index": 0
+						},
+						{
+							"id": "1793915736617-fsfp00002",
+							"type": "DC-",
+							"placement": {
+								"side": "top",
+								"offset": 0.88
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"brand": "generic",
+						"category": "batteries",
+						"componentId": "lithium-battery",
+						"seriesAllowed": true,
+						"system-voltage": 12,
+						"capacity": 100,
+						"chemistry": "LiFePO4",
+						"integrated-bms": "Yes",
+						"width": 255,
+						"height": 166.9090909090909,
+						"label": "Lithium Battery",
+						"properties": [
+							{
+								"id": "system-voltage-1793915736674-pic52",
+								"name": "System Voltage",
+								"value": "12 V",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "capacity-1793915736674-8y4ta",
+								"name": "Capacity",
+								"value": "100 Ah",
+								"visible": true,
+								"isDefault": true
+							},
+							{
+								"id": "chemistry-1793915736674-p6cxt",
+								"name": "Chemistry",
+								"value": "LiFePO₄",
+								"visible": false,
+								"isDefault": true
+							},
+							{
+								"id": "integrated-bms-1793915736674-sc6ih",
+								"name": "Integrated BMS",
+								"value": "Yes",
+								"visible": false,
+								"isDefault": true
+							}
+						],
+						"model": "generic-lithium-12-100",
+						"modelName": "Generic LiFePO₄ 12 V / 100 Ah",
+						"subtitle": "Generic LiFePO₄ 12 V / 100 Ah"
+					}
+				},
+				{
+					"id": "part-blue-sea-a-series-breaker",
+					"type": "mcb",
+					"x": 300,
+					"y": 100,
+					"ports": [
+						{
+							"id": "blue-sea-a-series-breaker-0",
+							"type": "DC+",
+							"role": "in",
+							"placement": {
+								"side": "left"
+							},
+							"index": 0
+						},
+						{
+							"id": "blue-sea-a-series-breaker-1",
+							"type": "DC+",
+							"role": "out",
+							"placement": {
+								"side": "right"
+							},
+							"index": 0
+						}
+					],
+					"data": {
+						"rated-current": 20,
+						"max-voltage": 32,
+						"width": 60.00000000000001,
+						"height": 80,
+						"isBranded": true,
+						"brandShape": "blue-sea-a-series-breaker",
+						"label": "A-Series Breaker",
+						"brand": "bluesea",
+						"category": "fuses",
+						"componentId": "blue-sea-a-series-breaker"
+					}
+				},
+				{
+					"id": "part-winch",
+					"type": "appliance",
+					"x": 600,
+					"y": 100,
+					"ports": [
+						{
+							"id": "winch-0",
+							"type": "DC+",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 0
+						},
+						{
+							"id": "winch-1",
+							"type": "DC-",
+							"placement": {
+								"side": "bottom"
+							},
+							"index": 1
+						}
+					],
+					"data": {
+						"dc-input-voltage": 12,
+						"rated-power": 4300,
+						"rated-current": 360,
+						"width": 230,
+						"height": 111.16666666666666,
+						"label": "Winch",
+						"brand": "generic",
+						"category": "dc-appliances",
+						"componentId": "winch",
+						"properties": [
+							{
+								"id": "rated-current",
+								"name": "Rated Current",
+								"value": "20 A",
+								"visible": true
+							}
+						]
+					}
+				}
+			],
+			"wires": [
+				{
+					"id": "w1",
+					"sourceNodeId": "1793915736617-fsfp00000",
+					"sourcePortId": "1793915736617-fsfp00001",
+					"targetNodeId": "part-blue-sea-a-series-breaker",
+					"targetPortId": "blue-sea-a-series-breaker-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w2",
+					"sourceNodeId": "part-blue-sea-a-series-breaker",
+					"sourcePortId": "blue-sea-a-series-breaker-1",
+					"targetNodeId": "part-winch",
+					"targetPortId": "winch-0",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				},
+				{
+					"id": "w3",
+					"sourceNodeId": "part-winch",
+					"sourcePortId": "winch-1",
+					"targetNodeId": "1793915736617-fsfp00000",
+					"targetPortId": "1793915736617-fsfp00002",
+					"midpoints": [],
+					"routingMode": "auto",
+					"wireLength": 100,
+					"wireLengthUnit": "cm"
+				}
+			],
+			"wasmHandle": 7
+		},
+		"answer": {
+			"value": "30A",
+			"modelId": "bluesea-7237",
+			"overCapacity": null
+		},
+		"fitted": {
+			"model": "bluesea-7237",
+			"rating": "30A",
+			"modelWarning": null
+		}
+	}
+]

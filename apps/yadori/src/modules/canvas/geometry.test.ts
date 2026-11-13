@@ -1,40 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { createPart } from '../project/model';
-import {
-	getDisplaySize,
-	orthogonalizeRoute,
-	orthogonalRoute,
-	polylineLengthM,
-	readableWireWidth,
-	rotateAnchor
-} from './geometry';
+import { partShape, placementBox, placementPoint, placementTransform, shapeScale } from './geometry';
+import type { TCore } from '@/environment/core';
 
-describe('physical canvas geometry', () => {
-	it('should measure model-space metres independently from viewport zoom', () => {
-		const route = orthogonalRoute({ x: 0, y: 0 }, { x: 2000, y: 1000 });
-		expect(polylineLengthM(route)).toBe(3);
-		expect(
-			route.every((p, i) => i === 0 || p.x === route[i - 1]?.x || p.y === route[i - 1]?.y)
-		).toBe(true);
+function dashedPart(): TCore.PartDefinition {
+	return {
+		id: 'pack/part',
+		name: 'Part',
+		brand: null,
+		model: null,
+		category: null,
+		unit: 'piece',
+		body: null,
+		art: null,
+		artSvg: null,
+		image: null,
+		referenceImage: null,
+		ports: [{ id: 'a', name: 'A', kind: 'k', x: 0, y: 10 }],
+		material: null,
+		price: null
+	};
+}
+
+const placement: TCore.Placement = { canvasId: 'c', partId: 'p', x: 100, y: 200, rotation: 0, frameId: null, groupId: null, label: null };
+
+describe('a dashed box', () => {
+	it('should take 120 millimetres when zoomed out, so it shrinks with everything else', () => {
+		const shape = partShape(dashedPart());
+		expect(placementBox(placement, shape, 0.1)).toEqual({ x: 100, y: 200, width: 120, height: 120 });
+		expect(shapeScale(shape, 0.1)).toBe(1);
+		expect(placementTransform(placement, shape, 0.1)).toBe('translate(100 200) scale(1)');
 	});
-	it('should rotate a normalized terminal with its physical device', () => {
-		expect(rotateAnchor({ x: 0.2, y: 1 }, 90)).toEqual({ x: 0, y: 0.2 });
-		expect(rotateAnchor({ x: 0.2, y: 1 }, 180)).toEqual({ x: 0.8, y: 0 });
+
+	it('should keep 120 pixels when zoomed in past true size', () => {
+		const shape = partShape(dashedPart());
+		expect(placementBox(placement, shape, 4)).toEqual({ x: 100, y: 200, width: 30, height: 30 });
+		expect(placementPoint(placement, shape, 4, { x: 120, y: 60 })).toEqual({ x: 130, y: 215 });
 	});
-	it('should persist orthogonal bends rather than measure a hidden diagonal', () => {
-		const points = orthogonalizeRoute([
-			{ x: 0, y: 0 },
-			{ x: 300, y: 400 }
-		]);
-		expect(polylineLengthM(points)).toBe(0.7);
+
+	it('should take its drawing\'s proportions, with its ports on the drawing', () => {
+		const shape = partShape({ ...dashedPart(), artSvg: '<svg viewBox="0 0 200 50"></svg>', ports: [{ id: 'a', name: 'A', kind: 'k', x: 100, y: 25 }] });
+		expect(shape.width).toBe(120);
+		expect(shape.height).toBe(64);
+		expect(shape.ports[0]?.x).toBeCloseTo(60);
+		expect(shape.ports[0]?.y).toBeCloseTo(32);
 	});
-	it('should make thicker conductor profiles readable without claiming physical diameter', () => {
-		expect(readableWireWidth(35)).toBeGreaterThan(readableWireWidth(6));
-		expect(readableWireWidth(null)).toBeGreaterThan(0);
-	});
-	it('should keep an unsized part envelope in world millimetres without claiming calibration', () => {
-		const part = createPart('Unsized custom photo');
-		expect(getDisplaySize(part, 0)).toEqual({ width: 160, height: 110, calibrated: false });
-		expect(getDisplaySize(part, 90)).toEqual({ width: 110, height: 160, calibrated: false });
+
+	it('should turn like any part, its ports with it', () => {
+		const shape = partShape({ ...dashedPart(), artSvg: '<svg viewBox="0 0 200 50"></svg>', ports: [{ id: 'a', name: 'A', kind: 'k', x: 0, y: 25 }] });
+		const turned = { ...placement, rotation: 1 };
+		expect(placementBox(turned, shape, 1)).toEqual({ x: 100, y: 200, width: 64, height: 120 });
+		expect(placementPoint(turned, shape, 1, { x: 0, y: 32 })).toEqual({ x: 132, y: 200 });
+		expect(placementTransform(turned, shape, 1)).toBe('translate(164 200) rotate(90) scale(1)');
 	});
 });

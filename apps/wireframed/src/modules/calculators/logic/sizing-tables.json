@@ -1,0 +1,783 @@
+{
+	"wire": {
+		"awgSizes": [
+			{
+				"awg": "18",
+				"area": 0.82
+			},
+			{
+				"awg": "16",
+				"area": 1.31
+			},
+			{
+				"awg": "14",
+				"area": 2.08
+			},
+			{
+				"awg": "12",
+				"area": 3.31
+			},
+			{
+				"awg": "10",
+				"area": 5.26
+			},
+			{
+				"awg": "8",
+				"area": 8.37
+			},
+			{
+				"awg": "6",
+				"area": 13.3
+			},
+			{
+				"awg": "4",
+				"area": 21.15
+			},
+			{
+				"awg": "3",
+				"area": 26.67
+			},
+			{
+				"awg": "2",
+				"area": 33.62
+			},
+			{
+				"awg": "1",
+				"area": 42.41
+			},
+			{
+				"awg": "1/0",
+				"area": 53.49
+			},
+			{
+				"awg": "2/0",
+				"area": 67.43
+			},
+			{
+				"awg": "3/0",
+				"area": 85.03
+			},
+			{
+				"awg": "4/0",
+				"area": 107.2
+			},
+			{
+				"awg": "250 kcmil",
+				"area": 126.7
+			},
+			{
+				"awg": "300 kcmil",
+				"area": 152
+			},
+			{
+				"awg": "350 kcmil",
+				"area": 177.3
+			},
+			{
+				"awg": "400 kcmil",
+				"area": 202.7
+			},
+			{
+				"awg": "500 kcmil",
+				"area": 253.4
+			},
+			{
+				"awg": "600 kcmil",
+				"area": 304
+			},
+			{
+				"awg": "700 kcmil",
+				"area": 354.7
+			},
+			{
+				"awg": "750 kcmil",
+				"area": 380
+			},
+			{
+				"awg": "1000 kcmil",
+				"area": 506.7
+			}
+		],
+		"oddAwgSizes": [
+			{
+				"awg": "20",
+				"area": 0.518
+			},
+			{
+				"awg": "13",
+				"area": 2.63
+			},
+			{
+				"awg": "11",
+				"area": 4.17
+			},
+			{
+				"awg": "9",
+				"area": 6.63
+			},
+			{
+				"awg": "7",
+				"area": 10.55
+			},
+			{
+				"awg": "5",
+				"area": 16.77
+			}
+		],
+		"metricSizes": [
+			0.5,
+			0.75,
+			1,
+			1.5,
+			2.5,
+			4,
+			6,
+			10,
+			16,
+			25,
+			35,
+			50,
+			70,
+			95,
+			120,
+			150,
+			185,
+			240,
+			300,
+			400,
+			500
+		],
+		"resistivityOhmM": 1.724e-8
+	},
+	"gauges": [
+		{
+			"awg": "1000 kcmil",
+			"awgNumeric": -4,
+			"mm2": 506.7,
+			"ohm_per_km": 0.0351
+		},
+		{
+			"awg": "750 kcmil",
+			"awgNumeric": -3.75,
+			"mm2": 380,
+			"ohm_per_km": 0.0468
+		},
+		{
+			"awg": "700 kcmil",
+			"awgNumeric": -3.7,
+			"mm2": 354.7,
+			"ohm_per_km": 0.0502
+		},
+		{
+			"awg": "600 kcmil",
+			"awgNumeric": -3.6,
+			"mm2": 304,
+			"ohm_per_km": 0.0585
+		},
+		{
+			"awg": "500 kcmil",
+			"awgNumeric": -3.5,
+			"mm2": 253.4,
+			"ohm_per_km": 0.0702
+		},
+		{
+			"awg": "400 kcmil",
+			"awgNumeric": -3.4,
+			"mm2": 202.7,
+			"ohm_per_km": 0.0878
+		},
+		{
+			"awg": "350 kcmil",
+			"awgNumeric": -3.35,
+			"mm2": 177.3,
+			"ohm_per_km": 0.1003
+		},
+		{
+			"awg": "300 kcmil",
+			"awgNumeric": -3.3,
+			"mm2": 152,
+			"ohm_per_km": 0.1171
+		},
+		{
+			"awg": "250 kcmil",
+			"awgNumeric": -3.25,
+			"mm2": 126.7,
+			"ohm_per_km": 0.1404
+		},
+		{
+			"awg": "4/0 (0000)",
+			"awgNumeric": -3,
+			"mm2": 107.2,
+			"ohm_per_km": 0.166
+		},
+		{
+			"awg": "3/0 (000)",
+			"awgNumeric": -2,
+			"mm2": 85.03,
+			"ohm_per_km": 0.209
+		},
+		{
+			"awg": "2/0 (00)",
+			"awgNumeric": -1,
+			"mm2": 67.43,
+			"ohm_per_km": 0.264
+		},
+		{
+			"awg": "1/0 (0)",
+			"awgNumeric": 0,
+			"mm2": 53.49,
+			"ohm_per_km": 0.333
+		},
+		{
+			"awg": "1",
+			"awgNumeric": 1,
+			"mm2": 42.41,
+			"ohm_per_km": 0.42
+		},
+		{
+			"awg": "2",
+			"awgNumeric": 2,
+			"mm2": 33.62,
+			"ohm_per_km": 0.53
+		},
+		{
+			"awg": "3",
+			"awgNumeric": 3,
+			"mm2": 26.67,
+			"ohm_per_km": 0.668
+		},
+		{
+			"awg": "4",
+			"awgNumeric": 4,
+			"mm2": 21.15,
+			"ohm_per_km": 0.842
+		},
+		{
+			"awg": "5",
+			"awgNumeric": 5,
+			"mm2": 16.77,
+			"ohm_per_km": 1.06
+		},
+		{
+			"awg": "6",
+			"awgNumeric": 6,
+			"mm2": 13.3,
+			"ohm_per_km": 1.34
+		},
+		{
+			"awg": "7",
+			"awgNumeric": 7,
+			"mm2": 10.55,
+			"ohm_per_km": 1.69
+		},
+		{
+			"awg": "8",
+			"awgNumeric": 8,
+			"mm2": 8.37,
+			"ohm_per_km": 2.13
+		},
+		{
+			"awg": "9",
+			"awgNumeric": 9,
+			"mm2": 6.63,
+			"ohm_per_km": 2.68
+		},
+		{
+			"awg": "10",
+			"awgNumeric": 10,
+			"mm2": 5.26,
+			"ohm_per_km": 3.38
+		},
+		{
+			"awg": "11",
+			"awgNumeric": 11,
+			"mm2": 4.17,
+			"ohm_per_km": 4.27
+		},
+		{
+			"awg": "12",
+			"awgNumeric": 12,
+			"mm2": 3.31,
+			"ohm_per_km": 5.38
+		},
+		{
+			"awg": "13",
+			"awgNumeric": 13,
+			"mm2": 2.63,
+			"ohm_per_km": 6.78
+		},
+		{
+			"awg": "14",
+			"awgNumeric": 14,
+			"mm2": 2.08,
+			"ohm_per_km": 8.55
+		},
+		{
+			"awg": "16",
+			"awgNumeric": 16,
+			"mm2": 1.31,
+			"ohm_per_km": 13.6
+		},
+		{
+			"awg": "18",
+			"awgNumeric": 18,
+			"mm2": 0.82,
+			"ohm_per_km": 21.6
+		},
+		{
+			"awg": "20",
+			"awgNumeric": 20,
+			"mm2": 0.518,
+			"ohm_per_km": 34.4
+		}
+	],
+	"fuse": {
+		"order": [
+			"blade",
+			"midi",
+			"anl",
+			"mega",
+			"class-t"
+		],
+		"families": {
+			"blade": {
+				"id": "blade",
+				"label": "ATC/ATO Blade Fuse",
+				"note": "Standard automotive blade fuse. Suitable for branch circuits up to 40A.",
+				"maxDesignCurrent": 40
+			},
+			"midi": {
+				"id": "midi",
+				"label": "MIDI Fuse",
+				"note": "Compact bolt-down fuse. Good for medium-current circuits (DC-DC chargers, sub-panels).",
+				"minDesignCurrent": 20,
+				"maxDesignCurrent": 150
+			},
+			"anl": {
+				"id": "anl",
+				"label": "ANL Fuse",
+				"note": "Standard bolt-down fuse for high-current DC circuits.",
+				"minDesignCurrent": 30,
+				"maxDesignCurrent": 400
+			},
+			"mega": {
+				"id": "mega",
+				"label": "MEGA Fuse",
+				"note": "High-capacity bolt-down fuse for battery mains and inverter feeds.",
+				"minDesignCurrent": 80
+			},
+			"class-t": {
+				"id": "class-t",
+				"label": "Class-T Fuse",
+				"note": "High interrupt capacity (20kA+) — what a lithium bank's fault current calls for on a battery main or inverter feed.",
+				"minDesignCurrent": 80
+			}
+		},
+		"loadTypes": [
+			{
+				"id": "continuous",
+				"label": "Continuous",
+				"description": "Runs ≥3 hours continuously (solar, chargers, fridges, LED lights)"
+			},
+			{
+				"id": "non-continuous",
+				"label": "Non-Continuous",
+				"description": "Intermittent use (pumps, fans, winches, inverter inrush)"
+			}
+		]
+	},
+	"wireLoadTypes": [
+		{
+			"id": "continuous",
+			"label": "Continuous",
+			"description": "Runs 3 hours or more (fridges, chargers, heaters, lighting)"
+		},
+		{
+			"id": "non-continuous",
+			"label": "Non-continuous",
+			"description": "Intermittent use (pumps, fans, winches)"
+		}
+	],
+	"standards": {
+		"iec": {
+			"name": "BS 7671 / IEC 60364",
+			"vdTargets": [
+				{
+					"value": 3,
+					"label": "Lighting, electronics and anything critical"
+				},
+				{
+					"value": 5,
+					"label": "Other circuits"
+				}
+			],
+			"vdCitation": "BS 7671 Appendix 4: 3% for lighting, 5% for other circuits.",
+			"offersBundling": true,
+			"bundling": {
+				"counts": "circuits",
+				"max": 10,
+				"presets": [
+					1,
+					2,
+					3,
+					4,
+					6,
+					9
+				]
+			},
+			"insulation": [
+				{
+					"value": 60,
+					"description": "Basic PVC-insulated cable. The most conservative column."
+				},
+				{
+					"value": 75,
+					"description": "Heat-resistant PVC or rubber (THW, THWN). Common general-purpose cable."
+				},
+				{
+					"value": 90,
+					"description": "XLPE / EPR (THHN, XHHW, Tri-rated). The usual choice for van and boat wiring."
+				},
+				{
+					"value": 105,
+					"description": "Marine boat cable (UL 1426) or silicone. For the hottest runs, engine bays included."
+				}
+			]
+		},
+		"abyc": {
+			"name": "ABYC E-11",
+			"vdTargets": [
+				{
+					"value": 3,
+					"label": "Critical: panel feeds, electronics, navigation lights"
+				},
+				{
+					"value": 10,
+					"label": "Non-critical: cabin lights, pumps, general loads"
+				}
+			],
+			"vdCitation": "ABYC E-11: 3% for critical loads, 10% for the rest.",
+			"offersBundling": false,
+			"bundlingNote": "ABYC rates cable run singly (E-11 Table VI-A). Bundled with other circuits for more than 24 in, it carries less: ×0.70 with up to three current-carrying conductors, ×0.60 with four to six.",
+			"bundling": null,
+			"insulation": [
+				{
+					"value": 60,
+					"description": "Basic PVC-insulated cable. The most conservative column."
+				},
+				{
+					"value": 75,
+					"description": "Heat-resistant PVC or rubber (THW, THWN). Common general-purpose cable."
+				},
+				{
+					"value": 90,
+					"description": "XLPE or cross-linked automotive cable (SXL, GXL). Check the jacket — most boat cable is 105 °C."
+				},
+				{
+					"value": 105,
+					"description": "Marine boat cable (UL 1426, ABYC Type 2/3) — what nearly all tinned boat cable is rated."
+				}
+			]
+		},
+		"nec": {
+			"name": "the NEC",
+			"vdTargets": [
+				{
+					"value": 3,
+					"label": "A branch circuit"
+				},
+				{
+					"value": 5,
+					"label": "Feeder and branch together"
+				}
+			],
+			"vdCitation": "NEC 210.19(A) Informational Note No. 4: 3% on a branch, 5% for feeder and branch together.",
+			"offersBundling": true,
+			"bundling": {
+				"counts": "conductors",
+				"max": 20,
+				"presets": [
+					1,
+					2,
+					3,
+					5,
+					10
+				]
+			},
+			"insulation": [
+				{
+					"value": 60,
+					"description": "TW and UF-B — and NM-B (Romex), whose ampacity may not go past this column (334.80)."
+				},
+				{
+					"value": 75,
+					"description": "THW, THWN, XHHW and USE — and the terminals on most modern breakers and panels."
+				},
+				{
+					"value": 90,
+					"description": "THHN, THWN-2 and XHHW-2 — the building wire almost everyone pulls. The terminals still limit it."
+				},
+				{
+					"value": 105,
+					"description": "Marine boat cable (UL 1426) or silicone. For the hottest runs, engine bays included. NEC publishes no 105 °C column, so it is sized on its 90 °C figures."
+				}
+			]
+		}
+	},
+	"chemistries": [
+		{
+			"id": "lifepo4",
+			"label": "LiFePO4 (Lithium)",
+			"description": "Lithium Iron Phosphate — most common in modern campervans",
+			"maxDod": 80,
+			"nominalV": 12.8,
+			"warnings": [
+				"LiFePO4 has a very flat discharge curve — voltage changes little between 90% and 20% SoC.",
+				"Resting voltage is only accurate after 30+ minutes without load or charge.",
+				"BMS may cut off before 0% to protect cells. Actual usable range is typically 10-100%."
+			],
+			"curve": [
+				[
+					100,
+					13.6
+				],
+				[
+					90,
+					13.3
+				],
+				[
+					80,
+					13.28
+				],
+				[
+					70,
+					13.26
+				],
+				[
+					60,
+					13.22
+				],
+				[
+					50,
+					13.2
+				],
+				[
+					40,
+					13.18
+				],
+				[
+					30,
+					13.15
+				],
+				[
+					20,
+					13
+				],
+				[
+					10,
+					12
+				],
+				[
+					0,
+					10
+				]
+			]
+		},
+		{
+			"id": "agm",
+			"label": "AGM (Absorbed Glass Mat)",
+			"description": "Sealed lead-acid — common in older builds and starter batteries",
+			"maxDod": 50,
+			"nominalV": 12,
+			"warnings": [
+				"Never discharge AGM below 50% SoC regularly — it dramatically shortens lifespan.",
+				"Resting voltage must be measured after at least 4 hours with no load or charge.",
+				"Temperature affects voltage: readings are only accurate at ~25°C (77°F)."
+			],
+			"curve": [
+				[
+					100,
+					12.85
+				],
+				[
+					90,
+					12.72
+				],
+				[
+					80,
+					12.62
+				],
+				[
+					70,
+					12.5
+				],
+				[
+					60,
+					12.37
+				],
+				[
+					50,
+					12.24
+				],
+				[
+					40,
+					12.1
+				],
+				[
+					30,
+					11.96
+				],
+				[
+					20,
+					11.81
+				],
+				[
+					10,
+					11.65
+				],
+				[
+					0,
+					11.5
+				]
+			]
+		},
+		{
+			"id": "gel",
+			"label": "Gel",
+			"description": "Sealed gel electrolyte — sensitive to overcharging",
+			"maxDod": 50,
+			"nominalV": 12,
+			"warnings": [
+				"Gel batteries are extremely sensitive to overcharging — always use a gel-specific charge profile.",
+				"Do not discharge below 50% SoC regularly.",
+				"Charging voltage must not exceed 14.1V (12V) or 28.2V (24V) per manufacturer specs."
+			],
+			"curve": [
+				[
+					100,
+					12.9
+				],
+				[
+					90,
+					12.75
+				],
+				[
+					80,
+					12.62
+				],
+				[
+					70,
+					12.5
+				],
+				[
+					60,
+					12.37
+				],
+				[
+					50,
+					12.25
+				],
+				[
+					40,
+					12.12
+				],
+				[
+					30,
+					11.99
+				],
+				[
+					20,
+					11.85
+				],
+				[
+					10,
+					11.7
+				],
+				[
+					0,
+					11.55
+				]
+			]
+		},
+		{
+			"id": "flooded",
+			"label": "Flooded Lead-Acid",
+			"description": "Traditional wet-cell — requires regular maintenance",
+			"maxDod": 50,
+			"nominalV": 12,
+			"warnings": [
+				"Flooded batteries produce hydrogen gas while charging — ensure adequate ventilation.",
+				"Check electrolyte levels regularly and top up with distilled water.",
+				"Do not discharge below 50% SoC for optimal cycle life."
+			],
+			"curve": [
+				[
+					100,
+					12.73
+				],
+				[
+					90,
+					12.62
+				],
+				[
+					80,
+					12.5
+				],
+				[
+					70,
+					12.37
+				],
+				[
+					60,
+					12.24
+				],
+				[
+					50,
+					12.1
+				],
+				[
+					40,
+					11.96
+				],
+				[
+					30,
+					11.81
+				],
+				[
+					20,
+					11.66
+				],
+				[
+					10,
+					11.51
+				],
+				[
+					0,
+					11.36
+				]
+			]
+		}
+	],
+	"socLimits": {
+		"lifepo4": {
+			"min": 10,
+			"max": 14.6,
+			"nominal": 12.8
+		},
+		"agm": {
+			"min": 10,
+			"max": 13,
+			"nominal": 12
+		},
+		"gel": {
+			"min": 10,
+			"max": 13,
+			"nominal": 12
+		},
+		"flooded": {
+			"min": 10,
+			"max": 13,
+			"nominal": 12
+		}
+	}
+}

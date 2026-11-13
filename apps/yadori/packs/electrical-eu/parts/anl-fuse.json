@@ -1,0 +1,147 @@
+{
+	"id": "electrical-eu/anl-fuse",
+	"name": "ANL fuse",
+	"brand": "Eaton Bussmann",
+	"model": "ANL series, ANL-35 to ANL-750",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://static.chipdip.ru/lib/651/DOC044651693.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 81,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"height": {
+			"value": 22.2,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"depth": null
+	},
+	"art": "art/anl-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 10,
+			"y": 11.1,
+			"facts": {
+				"positionBasis": {
+					"value": "end tab",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"connection": {
+					"value": "bolt hole Ø 8.7",
+					"unit": null,
+					"source": "EA-ANL"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 71,
+			"y": 11.1,
+			"facts": {
+				"positionBasis": {
+					"value": "opposite end tab",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"connection": {
+					"value": "bolt hole Ø 8.7",
+					"unit": null,
+					"source": "EA-ANL"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"specs": {
+					"value": "32 V AC or less, 80 V DC or less. Interrupting 6000 A at 32 V AC, 2700 A at 80 V DC, per the data sheet and Eaton's ANL-60 sheet. 35-750 A",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"protection": {
+					"value": "itself a fuse",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"mounting": {
+					"value": "Bolt-on, 2 x Ø 8.7 holes, 61.0 mm centres",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"note": {
+					"value": "Victron's ANL fuses are listed at 80 V, 300-500 A",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"rating": null,
+				"family": {
+					"value": "anl",
+					"unit": null,
+					"source": "EA-ANL"
+				},
+				"maxVoltage": {
+					"value": 80,
+					"unit": "V",
+					"source": "EA-ANL"
+				},
+				"interruptRating": {
+					"value": 2700,
+					"unit": "A",
+					"source": "EA-ANL-I"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Bussmann ANL fuse",
+						"option": "Rating not chosen",
+						"order": 0
+					},
+					"unit": null,
+					"source": "EA-ANL"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"EA-ANL": {
+			"title": "Bussmann ANL series data sheet, third-party copy, Eaton Bussmann, hosted by chipdip.ru",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"EA-ANL-I": {
+			"title": "Bussmann ANL series data sheet, third-party copy hosted by chipdip.ru: \"Interrupting Rating: 6,000A ac, 2,700A dc\"",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-FUSE-DS": {
+			"title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

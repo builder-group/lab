@@ -1,0 +1,126 @@
+{
+	"id": "electrical-eu/efb-starter-battery-90",
+	"name": "EFB starter battery 12V 90Ah",
+	"brand": null,
+	"model": null,
+	"category": "battery",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 278,
+			"unit": "mm",
+			"source": "EXAKT-90"
+		},
+		"height": {
+			"value": 190,
+			"unit": "mm",
+			"source": "EXAKT-90"
+		},
+		"depth": {
+			"value": 175,
+			"unit": "mm",
+			"source": "EXAKT-90"
+		}
+	},
+	"art": "art/efb-starter-battery.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 34.75,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 243.25,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"capacity": {
+					"value": 90,
+					"unit": "Ah",
+					"source": "owner"
+				},
+				"coldCranking": {
+					"value": "800 A EN, as printed on the owner's photo",
+					"unit": null,
+					"source": "owner"
+				},
+				"chemistry": {
+					"value": "lead-acid",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"EXAKT-90": {
+			"title": "EXAKT EFB 90Ah 12V 800A/EN, Amazon listing quoted by test-und-ratgeber.de: \"Maße (L x B x H): 278 x 175 x 190mm\", the battery on the owner's card (second-hand)",
+			"link": "https://test-und-ratgeber.de/?p=38219",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "second-hand"
+		}
+	}
+}

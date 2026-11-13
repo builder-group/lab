@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-s-06",
+	"type": "dead-end",
+	"severity": "warning",
+	"danger": "wear",
+	"source": {
+		"title": "Local hygiene leaflets and the EN 1717 contents, second-hand. No numeric limit applies",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"guideId": "potable"
+	},
+	"wording": {
+		"title": "Water stands in an open branch",
+		"explanation": "{device} has nothing on {port}, so drinking water stands there.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Cap this branch short, or connect it to something that draws water."
+	}
+}

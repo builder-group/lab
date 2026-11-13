@@ -1,0 +1,27 @@
+{
+	"id": "electrical-eu.size-f5",
+	"type": "fuse-distance",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "ABYC E-11 and ISO 10133:2012 8.1, as marine analogies. The EN 1648-2:2018 value is unread, and this is not a German rule",
+		"link": "https://www.bluesea.com/resources/1437",
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"openMillimetres": 175,
+		"sheathedMillimetres": 1000,
+		"sheathedOnBatteryMillimetres": 1800,
+		"guideId": "fuse-placement"
+	},
+	"wording": {
+		"title": "The first fuse sits far from the battery",
+		"explanation": "{run} has its fuse {distance} mm from the battery, against the {limit} mm these marine sources give.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Move the fuse closer to the battery, or protect the cable along the way and say so."
+	}
+}

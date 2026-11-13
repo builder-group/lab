@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-cbl-04",
+	"type": "cable-voltage",
+	"severity": "warning",
+	"danger": "damage",
+	"source": {
+		"title": "Helukabel FLRY-B data sheet: nominal voltage up to 24 V",
+		"link": "https://assets-cdn.helukabel.com/suppliers/Helukabel/documents/db/1DB_28484_en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "cable-types"
+	},
+	"wording": {
+		"title": "The voltage is above what the cable's sheet states",
+		"explanation": "{run} sees {voltage} V, and the cable's sheet states {limit} V.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a cable rated for this voltage."
+	}
+}

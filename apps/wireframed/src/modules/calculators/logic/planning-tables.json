@@ -1,0 +1,969 @@
+{
+	"energy": {
+		"dodByChemistry": {
+			"lithium": 80,
+			"agm": 50
+		},
+		"defaultDod": 80,
+		"solarFactor": 0.75,
+		"maxCustomHours": 24,
+		"defaultLoads": [
+			{
+				"id": "fridge",
+				"label": "Compressor Fridge",
+				"defaultHours": 10,
+				"maxHours": 24,
+				"watts": 40,
+				"description": "40W while running; hours = compressor on-time"
+			},
+			{
+				"id": "lights",
+				"label": "LED Lighting",
+				"defaultHours": 5,
+				"maxHours": 12,
+				"watts": 30,
+				"description": "6× 5W puck lights"
+			},
+			{
+				"id": "heater",
+				"label": "Diesel Heater",
+				"defaultHours": 3,
+				"maxHours": 12,
+				"watts": 25,
+				"description": "25W running average, fan and pump"
+			},
+			{
+				"id": "usb",
+				"label": "USB / Laptops",
+				"defaultHours": 4,
+				"maxHours": 10,
+				"watts": 60,
+				"description": "Laptop + phones"
+			},
+			{
+				"id": "water",
+				"label": "Water Pump",
+				"defaultHours": 0.5,
+				"maxHours": 3,
+				"watts": 60,
+				"description": "60W when running"
+			},
+			{
+				"id": "inverter",
+				"label": "Inverter Standby",
+				"defaultHours": 12,
+				"maxHours": 24,
+				"watts": 15,
+				"description": "No-load draw ~15W"
+			}
+		],
+		"quickAdd": [
+			{
+				"id": "qa-tv",
+				"label": "12V TV (24\")",
+				"watts": 30,
+				"defaultHours": 3,
+				"category": "Entertainment"
+			},
+			{
+				"id": "qa-projector",
+				"label": "Mini Projector",
+				"watts": 65,
+				"defaultHours": 2,
+				"category": "Entertainment"
+			},
+			{
+				"id": "qa-speaker",
+				"label": "Bluetooth Speaker",
+				"watts": 10,
+				"defaultHours": 4,
+				"category": "Entertainment"
+			},
+			{
+				"id": "qa-gaming",
+				"label": "Gaming Console",
+				"watts": 120,
+				"defaultHours": 2,
+				"category": "Entertainment",
+				"ac": true
+			},
+			{
+				"id": "qa-starlink-mini",
+				"label": "Starlink Mini (12 V)",
+				"watts": 30,
+				"defaultHours": 8,
+				"category": "Connectivity"
+			},
+			{
+				"id": "qa-starlink",
+				"label": "Starlink Standard",
+				"watts": 75,
+				"defaultHours": 8,
+				"category": "Connectivity",
+				"ac": true
+			},
+			{
+				"id": "qa-router",
+				"label": "WiFi Router",
+				"watts": 12,
+				"defaultHours": 24,
+				"category": "Connectivity"
+			},
+			{
+				"id": "qa-booster",
+				"label": "Cell Booster",
+				"watts": 8,
+				"defaultHours": 24,
+				"category": "Connectivity"
+			},
+			{
+				"id": "qa-blanket",
+				"label": "Electric Blanket",
+				"watts": 60,
+				"defaultHours": 8,
+				"category": "Comfort"
+			},
+			{
+				"id": "qa-fan",
+				"label": "MaxxFan / Roof Fan",
+				"watts": 18,
+				"defaultHours": 8,
+				"category": "Comfort"
+			},
+			{
+				"id": "qa-ac",
+				"label": "Air Conditioner",
+				"watts": 1200,
+				"defaultHours": 4,
+				"category": "Comfort",
+				"ac": true
+			},
+			{
+				"id": "qa-cpap",
+				"label": "CPAP Machine",
+				"watts": 30,
+				"defaultHours": 8,
+				"category": "Comfort"
+			},
+			{
+				"id": "qa-coffee",
+				"label": "Coffee Maker (12V)",
+				"watts": 180,
+				"defaultHours": 0.5,
+				"category": "Kitchen"
+			},
+			{
+				"id": "qa-kettle",
+				"label": "Electric Kettle",
+				"watts": 1500,
+				"defaultHours": 0.1,
+				"category": "Kitchen",
+				"ac": true
+			},
+			{
+				"id": "qa-toaster",
+				"label": "Toaster",
+				"watts": 800,
+				"defaultHours": 0.1,
+				"category": "Kitchen",
+				"ac": true
+			},
+			{
+				"id": "qa-microwave",
+				"label": "Microwave",
+				"watts": 1500,
+				"defaultHours": 0.2,
+				"category": "Kitchen",
+				"ac": true
+			},
+			{
+				"id": "qa-airfryer",
+				"label": "Air Fryer",
+				"watts": 1500,
+				"defaultHours": 0.3,
+				"category": "Kitchen",
+				"ac": true
+			},
+			{
+				"id": "qa-blender",
+				"label": "Blender",
+				"watts": 300,
+				"defaultHours": 0.1,
+				"category": "Kitchen",
+				"ac": true
+			},
+			{
+				"id": "qa-induction",
+				"label": "Induction Hob",
+				"watts": 1800,
+				"defaultHours": 0.5,
+				"category": "Kitchen",
+				"ac": true
+			},
+			{
+				"id": "qa-hair",
+				"label": "Hair Dryer",
+				"watts": 1200,
+				"defaultHours": 0.2,
+				"category": "Utility",
+				"ac": true
+			},
+			{
+				"id": "qa-vacuum",
+				"label": "Handheld Vacuum",
+				"watts": 100,
+				"defaultHours": 0.2,
+				"category": "Utility"
+			},
+			{
+				"id": "qa-washer",
+				"label": "Portable Washer",
+				"watts": 150,
+				"defaultHours": 1,
+				"category": "Utility",
+				"ac": true
+			},
+			{
+				"id": "qa-shower",
+				"label": "Instant Water Heater",
+				"watts": 1500,
+				"defaultHours": 0.2,
+				"category": "Utility",
+				"ac": true
+			},
+			{
+				"id": "qa-tank-sensor",
+				"label": "Tank Level Sensor",
+				"watts": 1,
+				"defaultHours": 24,
+				"category": "Utility"
+			},
+			{
+				"id": "qa-led-strip",
+				"label": "LED Strip Light",
+				"watts": 10,
+				"defaultHours": 5,
+				"category": "Utility"
+			}
+		],
+		"inverterEfficiency": 0.9
+	},
+	"bank": {
+		"chemistries": [
+			{
+				"id": "lifepo4",
+				"label": "LiFePO4 (Lithium)",
+				"dod": 80,
+				"maxChargeCurrent": 0.5,
+				"maxDischargeCurrent": 1,
+				"dischargeIsLimit": true,
+				"chargeVoltsPer12": 14.6,
+				"cycleLife": "3,000–5,000",
+				"weight": 12,
+				"notes": "The usual choice for a van or boat. Each battery has its own BMS, which sets its discharge limit — typically 1C, check yours."
+			},
+			{
+				"id": "agm",
+				"label": "AGM (Lead-Acid)",
+				"dod": 50,
+				"maxChargeCurrent": 0.2,
+				"maxDischargeCurrent": 0.25,
+				"dischargeIsLimit": false,
+				"chargeVoltsPer12": 14.7,
+				"cycleLife": "400–800",
+				"weight": 30,
+				"notes": "Cheaper up front but heavier and shorter-lived. Do not discharge below 50%."
+			},
+			{
+				"id": "gel",
+				"label": "Gel (Lead-Acid)",
+				"dod": 50,
+				"maxChargeCurrent": 0.15,
+				"maxDischargeCurrent": 0.2,
+				"dischargeIsLimit": false,
+				"chargeVoltsPer12": 14.4,
+				"cycleLife": "500–1,000",
+				"weight": 32,
+				"notes": "Good for slow discharge. Sensitive to overcharging — needs a gel-compatible charger."
+			}
+		],
+		"batteryAhPresets": [
+			50,
+			100,
+			150,
+			200,
+			280,
+			300
+		],
+		"bankAhPresets": [
+			100,
+			200,
+			300,
+			400
+		]
+	},
+	"solar": {
+		"mpptLadder": [
+			{
+				"name": "SmartSolar 75/10",
+				"maxPvVoltage": 75,
+				"maxChargeCurrent": 10,
+				"maxPvShortCircuitCurrent": 13,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 75/15",
+				"maxPvVoltage": 75,
+				"maxChargeCurrent": 15,
+				"maxPvShortCircuitCurrent": 15,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 100/20",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 20,
+				"maxPvShortCircuitCurrent": 20,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 100/20-48V",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 20,
+				"maxPvShortCircuitCurrent": 20,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 100/30",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 30,
+				"maxPvShortCircuitCurrent": 35,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 100/50",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 50,
+				"maxPvShortCircuitCurrent": 60,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 150/35",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 35,
+				"maxPvShortCircuitCurrent": 40,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 150/45",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 45,
+				"maxPvShortCircuitCurrent": 50,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 150/60",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 60,
+				"maxPvShortCircuitCurrent": 50,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 150/70",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 70,
+				"maxPvShortCircuitCurrent": 50,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 150/85",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 85,
+				"maxPvShortCircuitCurrent": 70,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 150/100",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 100,
+				"maxPvShortCircuitCurrent": 70,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 250/60",
+				"maxPvVoltage": 250,
+				"maxChargeCurrent": 60,
+				"maxPvShortCircuitCurrent": 35,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 250/70",
+				"maxPvVoltage": 250,
+				"maxChargeCurrent": 70,
+				"maxPvShortCircuitCurrent": 35,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 250/85",
+				"maxPvVoltage": 250,
+				"maxChargeCurrent": 85,
+				"maxPvShortCircuitCurrent": 70,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "SmartSolar 250/100",
+				"maxPvVoltage": 250,
+				"maxChargeCurrent": 100,
+				"maxPvShortCircuitCurrent": 70,
+				"brand": "victron",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "victron-smart-solar-mppt"
+			},
+			{
+				"name": "Rover Li 20A",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 20,
+				"maxPvShortCircuitCurrent": 20,
+				"brand": "renogy",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "renogy-rover-mppt"
+			},
+			{
+				"name": "Rover Li 30A",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 30,
+				"maxPvShortCircuitCurrent": 30,
+				"brand": "renogy",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "renogy-rover-mppt"
+			},
+			{
+				"name": "Rover Li 40A",
+				"maxPvVoltage": 100,
+				"maxChargeCurrent": 40,
+				"maxPvShortCircuitCurrent": 40,
+				"brand": "renogy",
+				"batteryVoltages": [
+					12,
+					24
+				],
+				"componentId": "renogy-rover-mppt"
+			},
+			{
+				"name": "Rover Li 60A",
+				"maxPvVoltage": 150,
+				"maxChargeCurrent": 60,
+				"maxPvShortCircuitCurrent": 60,
+				"brand": "renogy",
+				"batteryVoltages": [
+					12,
+					24,
+					36,
+					48
+				],
+				"componentId": "renogy-rover-mppt"
+			}
+		],
+		"defaultRunM": 5,
+		"solarFactor": 0.75,
+		"chargeChemistries": [
+			{
+				"label": "LiFePO4",
+				"dod": 80,
+				"id": "lithium"
+			},
+			{
+				"label": "AGM",
+				"dod": 50,
+				"id": "agm"
+			}
+		],
+		"defaultSiteMinTempC": -10,
+		"pvSafetyFactor": 1.5625
+	},
+	"inverter": {
+		"rungs": [
+			600,
+			800,
+			1000,
+			1200,
+			1500,
+			2000,
+			2500,
+			3000,
+			4000,
+			5000
+		],
+		"headroom": 1.2,
+		"defaultRunM": 1.5,
+		"quickAdd": [
+			{
+				"label": "Induction Hob (single)",
+				"watts": 1800,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Induction Hob (dual)",
+				"watts": 3000,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Air Fryer",
+				"watts": 1500,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Microwave",
+				"watts": 1500,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Electric Kettle",
+				"watts": 1500,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "coffee"
+			},
+			{
+				"label": "Coffee Machine",
+				"watts": 1200,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "coffee"
+			},
+			{
+				"label": "Toaster",
+				"watts": 800,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Blender",
+				"watts": 500,
+				"surge": true,
+				"category": "Kitchen",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Hair Dryer",
+				"watts": 1200,
+				"surge": false,
+				"category": "Comfort",
+				"iconKey": "wind"
+			},
+			{
+				"label": "Air Conditioner",
+				"watts": 1200,
+				"surge": true,
+				"category": "Comfort",
+				"iconKey": "wind"
+			},
+			{
+				"label": "Electric Blanket",
+				"watts": 60,
+				"surge": false,
+				"category": "Comfort",
+				"iconKey": "thermometer"
+			},
+			{
+				"label": "Space Heater",
+				"watts": 2000,
+				"surge": false,
+				"category": "Comfort",
+				"iconKey": "thermometer"
+			},
+			{
+				"label": "Laptop Charger",
+				"watts": 65,
+				"surge": false,
+				"category": "Tech",
+				"iconKey": "monitor"
+			},
+			{
+				"label": "Desktop Monitor",
+				"watts": 30,
+				"surge": false,
+				"category": "Tech",
+				"iconKey": "monitor"
+			},
+			{
+				"label": "Gaming Console",
+				"watts": 120,
+				"surge": false,
+				"category": "Tech",
+				"iconKey": "monitor"
+			},
+			{
+				"label": "Projector",
+				"watts": 65,
+				"surge": false,
+				"category": "Tech",
+				"iconKey": "monitor"
+			},
+			{
+				"label": "Portable Washer",
+				"watts": 150,
+				"surge": true,
+				"category": "Utility",
+				"iconKey": "shirt"
+			},
+			{
+				"label": "Vacuum Cleaner",
+				"watts": 800,
+				"surge": true,
+				"category": "Utility",
+				"iconKey": "zap"
+			},
+			{
+				"label": "Instant Water Heater",
+				"watts": 1500,
+				"surge": false,
+				"category": "Utility",
+				"iconKey": "waves"
+			},
+			{
+				"label": "Sewing Machine",
+				"watts": 100,
+				"surge": true,
+				"category": "Utility",
+				"iconKey": "plug"
+			}
+		],
+		"defaultLoads": [
+			{
+				"label": "Laptop Charger",
+				"watts": 65,
+				"surge": false,
+				"category": "Tech",
+				"iconKey": "monitor"
+			},
+			{
+				"label": "Electric Kettle",
+				"watts": 1500,
+				"surge": false,
+				"category": "Kitchen",
+				"iconKey": "coffee"
+			}
+		],
+		"runtimeChemistries": [
+			{
+				"id": "lithium",
+				"label": "LiFePO4",
+				"dod": 80
+			},
+			{
+				"id": "agm",
+				"label": "AGM",
+				"dod": 50
+			}
+		]
+	},
+	"dcdc": {
+		"chemistries": [
+			{
+				"id": "lithium",
+				"label": "LiFePO4 (Lithium)",
+				"dod": 80,
+				"maxChargeRate": 0.5
+			},
+			{
+				"id": "agm",
+				"label": "AGM",
+				"dod": 50,
+				"maxChargeRate": 0.2
+			},
+			{
+				"id": "gel",
+				"label": "Gel",
+				"dod": 50,
+				"maxChargeRate": 0.15
+			}
+		],
+		"chargerRungs": [
+			20,
+			30,
+			40,
+			50,
+			60,
+			70
+		],
+		"vehicleVoltage": 12,
+		"defaultVehicleRunM": 4,
+		"defaultBankRunM": 1
+	},
+	"shore": {
+		"chargerEfficiency": 0.93,
+		"hookups": [
+			{
+				"id": "230-16",
+				"label": "230 V · 16 A",
+				"volts": 230,
+				"amps": 16,
+				"where": "A UK or European campsite hook-up"
+			},
+			{
+				"id": "230-10",
+				"label": "230 V · 10 A",
+				"volts": 230,
+				"amps": 10,
+				"where": "A smaller European pitch, or a 13 A plug run at 10 A"
+			},
+			{
+				"id": "120-30",
+				"label": "120 V · 30 A",
+				"volts": 120,
+				"amps": 30,
+				"where": "A North American RV pedestal (TT-30)"
+			},
+			{
+				"id": "120-15",
+				"label": "120 V · 15 A",
+				"volts": 120,
+				"amps": 15,
+				"where": "A North American household outlet"
+			}
+		],
+		"chemistries": [
+			{
+				"id": "lifepo4",
+				"label": "LiFePO4",
+				"dod": 80,
+				"maxChargeC": 0.5,
+				"chargingVoltage12": 14.4,
+				"chargingVoltage24": 28.8,
+				"absorptionFactor": 1.2
+			},
+			{
+				"id": "agm",
+				"label": "AGM",
+				"dod": 50,
+				"maxChargeC": 0.2,
+				"chargingVoltage12": 14.7,
+				"chargingVoltage24": 29.4,
+				"absorptionFactor": 2
+			},
+			{
+				"id": "gel",
+				"label": "Gel",
+				"dod": 50,
+				"maxChargeC": 0.15,
+				"chargingVoltage12": 14.1,
+				"chargingVoltage24": 28.2,
+				"absorptionFactor": 2
+			}
+		],
+		"chargerPresets": [
+			{
+				"id": "bs-15",
+				"label": "Blue Smart IP22 15A",
+				"brand": "Victron",
+				"amps": 15,
+				"outputs": 1,
+				"maxBankAh": 150,
+				"price": "£110–140",
+				"componentId": "victron-blue-smart-charger"
+			},
+			{
+				"id": "bs-30",
+				"label": "Blue Smart IP22 30A",
+				"brand": "Victron",
+				"amps": 30,
+				"outputs": 3,
+				"maxBankAh": 300,
+				"price": "£160–200",
+				"componentId": "victron-blue-smart-charger"
+			},
+			{
+				"id": "mp-1600",
+				"label": "MultiPlus 12/1600/70",
+				"brand": "Victron",
+				"amps": 70,
+				"outputs": 1,
+				"maxBankAh": 9999,
+				"price": "£750–900",
+				"componentId": "victron-multiplus-500"
+			},
+			{
+				"id": "mp-3000",
+				"label": "MultiPlus II 12/3000/120",
+				"brand": "Victron",
+				"amps": 120,
+				"outputs": 1,
+				"maxBankAh": 9999,
+				"price": "£1,100–1,400",
+				"componentId": "victron-multiplus-ii"
+			},
+			{
+				"id": "ren-20",
+				"label": "Renogy 20A Charger",
+				"brand": "Renogy",
+				"amps": 20,
+				"outputs": 1,
+				"maxBankAh": 200,
+				"price": "£60–90",
+				"componentId": "smart-charger-acdc"
+			},
+			{
+				"id": "ren-40",
+				"label": "Renogy 40A Charger",
+				"brand": "Renogy",
+				"amps": 40,
+				"outputs": 1,
+				"maxBankAh": 400,
+				"price": "£100–140",
+				"componentId": "smart-charger-acdc"
+			},
+			{
+				"id": "custom",
+				"label": "Custom",
+				"brand": "",
+				"amps": 30,
+				"outputs": 0,
+				"maxBankAh": 9999,
+				"price": "",
+				"componentId": "smart-charger-acdc"
+			}
+		]
+	},
+	"charging": {
+		"sources": {
+			"van": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"boat": [
+				"solar",
+				"alternator",
+				"shore"
+			],
+			"off-grid": [
+				"solar",
+				"generator",
+				"grid"
+			],
+			"hybrid": [
+				"solar",
+				"grid"
+			]
+		},
+		"acSources": [
+			"shore",
+			"generator",
+			"grid"
+		]
+	}
+}

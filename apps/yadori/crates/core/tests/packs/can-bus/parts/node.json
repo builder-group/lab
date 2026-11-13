@@ -1,0 +1,72 @@
+{
+	"id": "can-bus-test/node",
+	"name": "CAN node",
+	"brand": null,
+	"model": null,
+	"category": "communication",
+	"links": [],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 80,
+			"unit": "mm",
+			"source": null
+		},
+		"height": {
+			"value": 40,
+			"unit": "mm",
+			"source": null
+		},
+		"depth": null
+	},
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "bus-in",
+			"name": "Bus in",
+			"kind": "can-rj45",
+			"x": 0,
+			"y": 20,
+			"facts": {}
+		},
+		{
+			"id": "bus-out",
+			"name": "Bus out",
+			"kind": "can-rj45",
+			"x": 80,
+			"y": 20,
+			"facts": {}
+		},
+		{
+			"id": "debug",
+			"name": "Debug",
+			"kind": "can-debug-only",
+			"x": 40,
+			"y": 0,
+			"facts": {}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "can-node",
+			"facts": {
+				"baudRate": {
+					"value": 250000,
+					"unit": "bit/s",
+					"source": null
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 45.5,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {}
+}

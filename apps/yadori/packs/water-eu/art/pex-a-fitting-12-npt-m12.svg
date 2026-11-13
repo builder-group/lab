@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 25">
+	<defs>
+		<linearGradient id="pex-a-fitting-12-npt-m12-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="pex-a-fitting-12-npt-m12-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.05" stop-color="#D9B45B"/><stop offset="0.2" stop-color="#EBCE85"/><stop offset="0.31" stop-color="#D9B45B"/><stop offset="0.32" stop-color="#B8923E"/><stop offset="0.34" stop-color="#EBCE85"/><stop offset="0.66" stop-color="#D9B45B"/><stop offset="0.68" stop-color="#94722C"/><stop offset="0.7" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+	</defs>
+	<g id="barbs">
+		<path d="M0.4 5.85Q0.4 4.25 2 4.25L4 4.25Q5.1 2.35 6.4 4.25L11 4.25Q12.1 2.35 13.4 4.25L17.2 4.25Q18.3 2.35 19.6 4.25H25V20.75L19.6 20.75Q18.3 22.65 17.2 20.75L13.4 20.75Q12.1 22.65 11 20.75L6.4 20.75Q5.1 22.65 4 20.75H2Q0.4 20.75 0.4 19.15Z" fill="url(#pex-a-fitting-12-npt-m12-g1)"/>
+		<rect x="5.05" y="3.85" width="0.3" height="17.3" fill="#94722C" opacity="0.28"/>
+		<rect x="6.3" y="4.25" width="0.36" height="16.5" fill="#94722C" opacity="0.6"/>
+		<rect x="12.05" y="3.85" width="0.3" height="17.3" fill="#94722C" opacity="0.28"/>
+		<rect x="13.3" y="4.25" width="0.36" height="16.5" fill="#94722C" opacity="0.6"/>
+		<rect x="18.25" y="3.85" width="0.3" height="17.3" fill="#94722C" opacity="0.28"/>
+		<rect x="19.5" y="4.25" width="0.36" height="16.5" fill="#94722C" opacity="0.6"/>
+		<rect x="23.5" y="4.25" width="1.5" height="16.5" fill="#94722C" opacity="0.3"/>
+	</g>
+	<g id="body">
+		<path d="M25 1.8L26.1 .5H32.4L33.5 1.8V23.2L32.4 24.5H26.1L25 23.2Z" fill="url(#pex-a-fitting-12-npt-m12-g2)"/>
+		<rect x="24.85" y="1.6" width="0.4" height="21.8" fill="#94722C" opacity="0.7"/>
+		<rect x="33.3" y="1.6" width="0.4" height="21.8" fill="#94722C" opacity="0.7"/>
+	</g>
+	<g id="thread">
+		<path d="M33.5 3.5L48.6 4.25L49.7 5.25V19.75L48.6 20.75L33.5 21.5Z" fill="url(#pex-a-fitting-12-npt-m12-g1)"/>
+		<line x1="34.2" y1="3.58" x2="34.9" y2="21.42" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="34.65" y1="3.93" x2="35.15" y2="12.05" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="35.8" y1="3.66" x2="36.5" y2="21.34" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="36.25" y1="4.01" x2="36.75" y2="12.06" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="37.4" y1="3.73" x2="38.1" y2="21.27" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="37.85" y1="4.08" x2="38.35" y2="12.06" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="39" y1="3.8" x2="39.7" y2="21.2" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="39.45" y1="4.15" x2="39.95" y2="12.06" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="40.6" y1="3.88" x2="41.3" y2="21.12" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="41.05" y1="4.23" x2="41.55" y2="12.07" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="42.2" y1="3.95" x2="42.9" y2="21.05" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="42.65" y1="4.3" x2="43.15" y2="12.07" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="43.8" y1="4.03" x2="44.5" y2="20.97" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="44.25" y1="4.38" x2="44.75" y2="12.07" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="45.4" y1="4.1" x2="46.1" y2="20.9" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="45.85" y1="4.45" x2="46.35" y2="12.08" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+		<line x1="47" y1="4.17" x2="47.7" y2="20.82" stroke="#94722C" stroke-width="0.42" opacity="0.8" stroke-linecap="round"/>
+		<line x1="47.45" y1="4.53" x2="47.95" y2="12.08" stroke="#FFF6DC" stroke-width="0.24" opacity="0.9" stroke-linecap="round"/>
+	</g>
+	<g id="detail">
+		<rect x="0.75" y="6.73" width="0.32" height="11.55" fill="#94722C" opacity="0.55"/>
+		<rect x="49.35" y="6.56" width="0.3" height="11.88" fill="#EBCE85" opacity="0.9"/>
+	</g>
+</svg>

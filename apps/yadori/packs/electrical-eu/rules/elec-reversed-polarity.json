@@ -1,0 +1,26 @@
+{
+	"id": "electrical-eu.elec-reversed-polarity",
+	"type": "reversed-polarity",
+	"severity": "error",
+	"danger": "damage",
+	"source": {
+		"title": "Physics: circuit laws",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "physics"
+	},
+	"table": null,
+	"params": {
+		"originExplanation": "{run} is where the polarity turns over: {count} parts past it read reversed, and each may be wired right on its own. Start here.",
+		"guideId": "polarity",
+		"unknownVoltageExplanation": "{device} is wired the wrong way round against what feeds it."
+	},
+	"wording": {
+		"title": "Polarity is reversed",
+		"explanation": "{device} sees {voltage} V the wrong way round.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Swap the ends of this connection, or its partner, so positive goes to positive."
+	}
+}

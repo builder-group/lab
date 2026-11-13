@@ -1,0 +1,33 @@
+{
+	"domains": [
+		{
+			"id": "can-bus",
+			"name": "CAN bus",
+			"analysis": null
+		}
+	],
+	"kinds": [
+		{
+			"id": "can-rj45",
+			"name": "CAN RJ45",
+			"domain": "can-bus",
+			"connectsTo": [
+				"can-rj45"
+			]
+		},
+		{
+			"id": "can-terminator",
+			"name": "CAN terminator",
+			"domain": "can-bus",
+			"connectsTo": [
+				"can-rj45"
+			]
+		},
+		{
+			"id": "can-debug-only",
+			"name": "Debug header",
+			"domain": "can-bus",
+			"connectsTo": []
+		}
+	]
+}

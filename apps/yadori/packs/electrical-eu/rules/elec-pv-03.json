@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-pv-03",
+	"type": "device-limit",
+	"severity": "info",
+	"danger": "advice",
+	"source": {
+		"title": "Victron Energy, SmartSolar MPPT 100/30 and 100/50 datasheet",
+		"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "pv-power",
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "More panel power than the controller uses",
+		"explanation": "{device} has {value} W on it against its {limit} W, and the rest is clipped.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "This costs nothing but the extra panel power: the controller limits what it takes. Change it only if you want that power used."
+	}
+}
