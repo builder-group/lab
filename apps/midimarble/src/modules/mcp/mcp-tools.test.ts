@@ -1020,6 +1020,60 @@ describe('MCP tools', () => {
 			// A recording comes in whole; its parts come from Split into Parts on the song
 			expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/take.wav', parts: ['Melody'] } }))).toContain('args.parts is for a MIDI file');
 		});
+
+		it('should import into a project of its own with newProject, and say when a song joins others', async () => {
+			// Prepare: a project with a song already
+			const cx = importing();
+			await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid' } });
+			const first = cx.project;
+			const temporary = vi.spyOn(host, 'createTemporaryProject').mockResolvedValue(Ok({ path: '/tmp/Unsaved/jingle-bells.marble' }) as never);
+
+			// Act
+			const beside = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid' } }))) as { notices: string[] };
+			const own = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid', newProject: true } });
+
+			// Assert
+			expect(beside.notices[0]).toContain('beside its other songs. For a project of its own, import with args.newProject: true');
+			expect(own.isError).toBe(false);
+			expect(temporary).toHaveBeenCalled();
+			expect(cx.project?.id).not.toBe(first?.id);
+			expect(cx.project?.songs).toHaveLength(1);
+			expect(JSON.parse(textOf(own))).toMatchObject({ newProject: 'jingle-bells' });
+		});
+	});
+
+	describe('files', () => {
+		it('should refuse file.save without a path on a project never saved, rather than ask the person', async () => {
+			const { cx } = studio();
+			cx.$isTemporary.set(true);
+			const save = vi.spyOn(cx, 'save');
+			const reply = await runTool(cx, 'run_command', { id: 'file.save' });
+			expect(reply.isError).toBe(true);
+			expect(textOf(reply)).toContain('has never been saved, so file.save needs args.path');
+			expect(save).not.toHaveBeenCalled();
+		});
+
+		it('should close a project with unsaved changes only with discard', async () => {
+			// Prepare: an unsaved project with a change
+			const { cx } = studio();
+			cx.$isTemporary.set(true);
+			cx.execute([{ type: 'updateProject', patch: { title: 'Changed' } }]);
+			vi.spyOn(cx.film, 'close').mockResolvedValue(undefined);
+			vi.spyOn(host, 'discardTemporaryProject').mockImplementation(() => undefined);
+
+			// Act
+			const kept = await runTool(cx, 'run_command', { id: 'file.close' });
+			const keptOpen = cx.project != null;
+			const dropped = await runTool(cx, 'run_command', { id: 'file.close', args: { discard: true } });
+
+			// Assert
+			expect(kept.isError).toBe(true);
+			expect(textOf(kept)).toContain('discard: true');
+			expect(keptOpen).toBe(true);
+			expect(dropped.isError).toBe(false);
+			expect(cx.project).toBeNull();
+			vi.restoreAllMocks();
+		});
 	});
 
 	it('should list the agents\' own commands with what they take', async () => {

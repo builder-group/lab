@@ -49,7 +49,7 @@ const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or f
 const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.open': 'args.path, the .marble package to open',
 	'file.saveAs': 'args.path, where to save',
-	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording (a video's sound counts), and for a MIDI file args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']; it makes a project when none is open. A recording comes in whole; song.splitParts then finds its parts",
+	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording (a video's sound counts), and for a MIDI file args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']; it makes a project when none is open, and with args.newProject: true when one is, else it adds the song beside the project's songs. A recording comes in whole; song.splitParts then finds its parts",
 	'file.replaceSong': 'removeSong, then file.importMidi with args.path',
 	'song.splitParts': "args.songId, a recording's, or the selected or only song. It answers once the split is done, about 15 s a minute of song",
 	'song.removeParts': 'args.songId, or the selected or only song',
@@ -300,14 +300,20 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
  */
 async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
 	if (args['split'] != null) return fail(cx, `file.importMidi has no args.split: import the recording, then run ${SPLIT_PARTS}.`);
-	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional() }).safeParse(args);
+	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional(), newProject: z.boolean().optional() }).safeParse(args);
 	if (!parsed.success) return fail(cx, `Import Song needs ${PANEL_COMMANDS[IMPORT_SONG] ?? 'args.path'}.`);
-	const { path, parts } = parsed.data;
+	const { path, parts, newProject } = parsed.data;
 	const name = path.split('/').pop() ?? path;
 	const kind = songFileKind(name);
 	if (kind == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
 	if (parts != null && kind !== 'midi') return fail(cx, `${name} is a recording, which comes in whole: args.parts is for a MIDI file. Import it, then run ${SPLIT_PARTS} to find its parts.`);
-	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	const open = cx.project;
+	// An unsaved project would ask the person whether to keep it, and an agent's call can't wait on them
+	if (newProject === true && open != null && cx.hasUnsavedChanges()) return fail(cx, `${open.title} has unsaved changes, so a new project can't open over it. file.save with args.path keeps them, or file.close with args.discard: true drops them; then import again.`);
+	const isNew = open == null || newProject === true;
+	if (isNew && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	// Beside other songs, the reply says so, since a project of its own may have been meant
+	const beside = !isNew && shownSongs(open).length > 0 ? `${name} is a song of ${open.title} beside its other songs. For a project of its own, import with args.newProject: true.` : null;
 	// The import stops without a word at either of these, so the reply says it
 	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
 	if (host.pickedFileUrl({ name, path }) == null) return fail(cx, `${name} wasn't imported: MidiMarble can't read ${path}. Outside the desktop app it reads only a file the person picked.`);
@@ -339,8 +345,8 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 			imported = { tracks: chosen.midi.tracks, trackIds: chosen.trackIds };
 			await cx.sources.confirmMidiImport();
 		},
-		{},
-		() => (imported != null ? partsReply(imported.tracks, imported.trackIds) : kind === 'audio' ? { note: `The recording plays as the song. ${SPLIT_PARTS} finds its parts and the notes each plays.` } : {})
+		{ notices: beside != null ? [beside] : [] },
+		() => ({ ...(isNew ? { newProject: cx.project?.title ?? null } : {}), ...(imported != null ? partsReply(imported.tracks, imported.trackIds) : kind === 'audio' ? { note: `The recording plays as the song. ${SPLIT_PARTS} finds its parts and the notes each plays.` } : {}) })
 	);
 	if (reply.isError || cx.project?.revision !== revision) return reply;
 	return fail(cx, `${name} wasn't imported and the project is as it was: it brought in no song. Check that ${path} is a MIDI file with notes or a recording.`);
@@ -514,7 +520,14 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		await cx.openProject(z.object({ path: SPath }).parse(args).path);
 	},
 	'file.save': async (cx, args) => {
-		await cx.save(z.object({ path: SPath.optional() }).parse(args).path);
+		const { path } = z.object({ path: SPath.optional() }).parse(args);
+		// Without a path a never-saved project would ask the person in a save panel
+		if (path == null && cx.$isTemporary.get()) throw new Error(`${cx.project?.title ?? 'This project'} has never been saved, so file.save needs args.path: an absolute path ending in .marble, such as /Users/name/Movies/${cx.project?.title ?? 'Song'}.marble.`);
+		await cx.save(path);
+	},
+	'file.close': async (cx, args) => {
+		const { discard } = z.object({ discard: z.boolean().optional() }).parse(args);
+		await cx.closeProject({ discard: discard === true });
 	},
 	'file.saveAs': async (cx, args) => {
 		await cx.saveAs(z.object({ path: SPath }).parse(args).path);

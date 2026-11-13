@@ -533,9 +533,9 @@ export class StudioCx {
 		this.load(project, opened.path, isTemporary);
 	}
 
-	/** Returns false when the user cancels closing an unsaved document with changes */
-	async closeProject(): Promise<boolean> {
-		if (!(await this.confirmClose())) return false;
+	/** Returns false when the user cancels closing an unsaved document with changes; `discard` closes it without asking, as Don't Save */
+	async closeProject(options: { discard?: boolean } = {}): Promise<boolean> {
+		if (options.discard !== true && !(await this.confirmClose())) return false;
 		const path = this.$path.get();
 		const isTemporary = this.$isTemporary.get();
 		writeText(OPEN_PROJECT_KEY, null);
@@ -652,7 +652,7 @@ export class StudioCx {
 		if (project == null || !this.hasUnsavedChanges()) return true;
 		// No one answers the alert for an agent, and its call must not wait for a person who may not be there
 		if (this.isInAgentStep) {
-			this.notify(`${project.title} has unsaved changes, so it stays open. Save it first with file.save and a path, or ask the person.`, 'error');
+			this.notify(`${project.title} has unsaved changes, so it stays open. Save it first with file.save and a path, close it with file.close and discard: true to drop them, or ask the person.`, 'error');
 			return false;
 		}
 		this.answerClosePrompt?.('cancel');
