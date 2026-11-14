@@ -24,7 +24,7 @@ import hand_triggers  # noqa: E402
 from mm_worker.bridge import Bridge  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MARBLE_WALL_GAP  # noqa: E402
-from mm_worker import scene as worker_scene  # noqa: E402
+from mm_worker import scene as worker_scene, screen  # noqa: E402
 from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION  # noqa: E402
 
 FPS = 60.0
@@ -288,6 +288,7 @@ def main():
     check(windmill_skin.name not in bpy.data.collections[MANAGED_COLLECTION].all_objects, 'detached skin leaves the managed collection')
     check(all(abs(a - b) < 1e-6 for a, b in zip(np.array(windmill_skin.matrix_world).ravel(), np.array(world_before).ravel())), 'detached skin keeps its world transform')
 
+    check_removed_screen_text(worker, root)
     check_themes_camera_and_render(worker, root, marble_records, hit, moved)
 
     untouched_holder = holder('platform-1')
@@ -317,6 +318,27 @@ def main():
     check_readable_camera_and_wall()
     print('\n'.join(summary))
     print('CHECK PASSED: %d assertions' % sum(1 for line in summary if line.startswith('ok')))
+
+
+def check_removed_screen_text(worker, root):
+    """A Text on the screen changed in Blender and then removed in the app leaves the screen, kept for the person like a
+    Text on the wall; an untouched one goes"""
+    path = root / '.cache' / 'scene.json'
+    description = json.loads(path.read_text())
+    text = {'font': 'Bfont Regular', 'size': 0.05, 'color': '#ffffff', 'position': {'x': 0, 'y': 0}, 'angle': 0}
+    texts = [dict(text, id='text-song', text='SONG', style='songName'), dict(text, id='text-end', text='END', style='endCard')]
+    path.write_text(json.dumps(dict(description, wallTexts=texts)))
+    worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    on_screen = {obj['mm_id']: obj for obj in screen.texts()}
+    check(sorted(on_screen) == ['text-end', 'text-song'], 'two Texts are on the screen')
+    mine = on_screen['text-song']
+    mine.data.body = 'MINE'
+    path.write_text(json.dumps(description))
+    report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    check(sorted(report['texts']['removed']) == ['text-end', 'text-song'] and screen.texts() == [], 'removed in the app, neither is on the screen any more')
+    check(mine.name in bpy.data.collections[DETACHED_COLLECTION].objects and mine.name not in screen.screen_scene().collection.all_objects
+          and not mine.children and mine.data.body == 'MINE', 'the one changed in Blender is kept in Removed in MidiMarble, without the parts the app built')
+    check(worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})['texts']['removed'] == [], 'and is not removed again')
 
 
 def check_themes_camera_and_render(worker, root, marble_records, hit, moved):

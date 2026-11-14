@@ -1,4 +1,4 @@
-import { roundStored, createId, resolvedTiming, timedSpan, type TDecor, type TDecorFollows, type TDecorWash, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { roundStored, createId, isTimeAnchor, resolvedTiming, resolveTime, timedSpan, type TDecor, type TDecorFollows, type TDecorWash, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { decorExtent, decorItem, isOnWall, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
@@ -135,17 +135,61 @@ export function duplicateDecorCommands(project: TProject, ids: readonly string[]
 	return pasteDecorCommands(project, decorList(project.film).filter((item) => ids.includes(item.id)));
 }
 
-/** Copies of these decorations, from this project or kept by ⌘C, with the next free names and a small offset */
-export function pasteDecorCommands(project: TProject, items: readonly TDecor[]): { commands: TProjectCommand[]; decorIds: string[] } {
+/** The seconds an anchored In or Out of a kept Decor stood at when it was copied, by Decor ID */
+export type TKeptDecorTimes = Readonly<Record<string, { in?: number; out?: number }>>;
+
+/**
+ * Copies of these decorations, from this project or kept by ⌘C, with the next free names and a small offset. What a copy
+ * points at may be gone by now, or never was in this project: an In or Out at a missing note or Marker becomes the seconds
+ * in `times`, and Moves With and Reacts To a missing body or Marker are left out. `changed` names the copies that lost one.
+ */
+export function pasteDecorCommands(project: TProject, items: readonly TDecor[], times: TKeptDecorTimes = {}): { commands: TProjectCommand[]; decorIds: string[]; changed: string[] } {
 	const list = decorList(project.film);
 	const names = list.map((item) => item.name);
-	const copies = items
-		.map((item) => {
-			const name = nextDecorName(item.name.replace(/ \d+$/, ''), names);
-			names.push(name);
-			return { ...item, id: createId('decor'), name, position: { x: roundStored(item.position.x + DUPLICATE_OFFSET.x), y: roundStored(item.position.y + DUPLICATE_OFFSET.y) } };
-		});
-	return { commands: copies.length > 0 ? setDecorList([...list, ...copies]) : [], decorIds: copies.map((copy) => copy.id) };
+	const changed: string[] = [];
+	const copies = items.map((item) => {
+		const name = nextDecorName(item.name.replace(/ \d+$/, ''), names);
+		names.push(name);
+		const standing = standingDecor(project, item, times[item.id] ?? {});
+		if (standing !== item) changed.push(name);
+		return { ...standing, id: createId('decor'), name, position: { x: roundStored(item.position.x + DUPLICATE_OFFSET.x), y: roundStored(item.position.y + DUPLICATE_OFFSET.y) } };
+	});
+	return { commands: copies.length > 0 ? setDecorList([...list, ...copies]) : [], decorIds: copies.map((copy) => copy.id), changed };
+}
+
+/** `item` without what it points at that `project` doesn't have; the same item when all of it is there */
+function standingDecor(project: TProject, item: TDecor, seconds: { in?: number; out?: number }): TDecor {
+	const next: TDecor = { ...item };
+	let isChanged = false;
+	for (const field of ['in', 'out'] as const) {
+		const time = item[field];
+		if (!isTimeAnchor(time) || resolveTime(project, time) != null) continue;
+		isChanged = true;
+		const kept = seconds[field];
+		if (kept != null) next[field] = kept;
+		else delete next[field];
+	}
+	const follows = item.follows;
+	const hasBody = follows == null || follows.kind === 'camera' || (follows.kind === 'piece' ? project.track.pieces : project.marbles).some((body) => body.id === follows.id);
+	if (!hasBody) {
+		isChanged = true;
+		delete next.follows;
+	}
+	const reactsTo = item.reactsTo;
+	const hasSource = reactsTo == null || (reactsTo.kind === 'body' ? next.follows != null && next.follows.kind !== 'camera' : (reactsTo.kind === 'marker' ? project.markers : project.marbles).some((source) => source.id === reactsTo.id));
+	if (!hasSource) {
+		isChanged = true;
+		delete next.reactsTo;
+	}
+	return isChanged ? next : item;
+}
+
+/** The notice for copies pasted without what they pointed at: one by name, more by count */
+export function pastedWithoutNotice(changed: readonly string[]): string | null {
+	const [first] = changed;
+	if (first == null) return null;
+	if (changed.length === 1) return `${first}: what it was timed to, moved with or reacted to is gone, so it was pasted without it.`;
+	return `${changed.length} layers were pasted without what they were timed to, moved with or reacted to, which is gone.`;
 }
 
 // MARK: - Overlaps

@@ -184,10 +184,6 @@ const SThemeParts = z.strictObject(
 	Object.fromEntries(Object.keys(catalog.elements).map((element) => [element, SThemePart.optional()])) as Record<keyof typeof catalog.elements, ReturnType<typeof SThemePart.optional>>
 );
 
-/**
- * A title: text on the screen, over the film, like a video editor's caption. Text on the wall is a Text Decor (`SDecor`'s
- * `text`). Its `style` places it in the frame, and `size` is the letter height as a fraction of the frame height.
- */
 /** The styles of a Text on the screen: `caption` near the top of the frame, `songName` in its upper third, `endCard` centered */
 export const SCREEN_TEXT_STYLES = ['caption', 'songName', 'endCard'] as const;
 
@@ -201,7 +197,7 @@ const SDecorText = z.strictObject({
 	body: z.string(),
 	font: z.string(),
 	size: z.number().positive(),
-	// Absent reads in the color that stands apart from the wall (`defaultTitleColor`)
+	// Absent reads in the color that stands apart from the wall (`defaultTextColor`)
 	color: z.string().optional(),
 	screen: z
 		.strictObject({
@@ -404,11 +400,6 @@ export const CAMERA_DECOR_DISTANCE = 0.5;
 export const TEXT_DECOR_SOURCE = 'text';
 
 /**
- * A decoration of the film, one layer in the Decor group. Decor has no hitbox: the simulation never reads this list, so
- * it can't change a hit. `source` is a built-in item (`decor:bauble-red`), a package asset (`assets/<id>/asset.blend`)
- * or `text`, a Text with its letters in `text`.
- */
-/**
  * What a Decor moves with, like a child in Blender's Outliner: a piece (it turns with it), a marble (it moves with it and
  * doesn't roll), or the camera (it stays in the frame). One level: Decor never follows Decor.
  */
@@ -420,6 +411,11 @@ const SDecorFollows = z.discriminatedUnion('kind', [z.strictObject({ kind: z.lit
  */
 const SDecorReactsTo = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('body') }), z.strictObject({ kind: z.literal('marble'), id: SId }), z.strictObject({ kind: z.literal('marker'), id: SId })]);
 
+/**
+ * A decoration of the film, one layer in the Decor group. Decor has no hitbox: the simulation never reads this list, so
+ * it can't change a hit. `source` is a built-in item (`decor:bauble-red`), a package asset (`assets/<id>/asset.blend`)
+ * or `text`, a Text with its letters in `text`.
+ */
 const SDecor = z.strictObject({
 	id: SId,
 	name: z.string(),

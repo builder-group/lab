@@ -1,5 +1,5 @@
 import { displayPiece, newlyBroken, addedProblems, withCommands, unanchorPiece, unlinkPiece } from '@/modules/building';
-import { createId, type TPiece, type TProject, type TProjectCommand, type TVec2, freePosition, tieOf } from '@/modules/project';
+import { createId, type TPiece, type TProject, type TProjectCommand, type TSkin, type TVec2, freePosition, tieOf } from '@/modules/project';
 import { layoutOf, nextPieceName, shapesBounds, shapesDistance, soundsHit, transformShape, type TPieceShape, type TSimulationResult, resolvedPieceShapes, shapesGap } from '@/modules/simulation';
 import type { TBlenderObject } from '@/modules/scene';
 
@@ -29,8 +29,17 @@ export function freePieces(project: TProject, result: TSimulationResult | null, 
 	});
 }
 
-/** Each copy is a free piece with the next default name, `offset` from where the original is now. A note has one platform, so a copy never plays the note or follows the marble of its original. */
-function copiesOf(project: TProject, resolvedPieces: readonly TPiece[], offset: TVec2): TDuplicate {
+/** The pieces' own skins by piece ID, which a copy wears too; a piece wearing its Group's or the theme's has none */
+export function ownSkins(project: TProject, pieceIds: readonly string[]): Record<string, TSkin> {
+	const ids = new Set(pieceIds);
+	return Object.fromEntries(project.film.skins.filter((entry) => entry.target.kind === 'piece' && ids.has(entry.target.id)).map((entry) => [entry.target.id, entry.skin]));
+}
+
+/**
+ * Each copy is a free piece with the next default name, `offset` from where the original is now, wearing its original's
+ * own skin from `skins`. A note has one platform, so a copy never plays the note or follows the marble of its original.
+ */
+function copiesOf(project: TProject, resolvedPieces: readonly TPiece[], skins: Readonly<Record<string, TSkin>>, offset: TVec2): TDuplicate {
 	const commands: TProjectCommand[] = [];
 	const copies: TPiece[] = [];
 	let pieces = project.track.pieces;
@@ -46,6 +55,8 @@ function copiesOf(project: TProject, resolvedPieces: readonly TPiece[], offset: 
 		pieces = [...pieces, copy];
 		copies.push(copy);
 		commands.push({ type: 'addPiece', piece: copy });
+		const skin = skins[free.id];
+		if (skin != null) commands.push({ type: 'setSkin', target: { kind: 'piece', id: copy.id }, skin });
 	}
 	return { commands, copies };
 }
@@ -64,19 +75,19 @@ export type TClearDuplicate = (TDuplicate & { spot: 'near the original' | 'besid
  * then says. When even that would break hits, nothing is copied. Without `simulate` the clearance alone decides.
  */
 export function duplicateClear(project: TProject, result: TSimulationResult | null, pieceIds: string[], simulate: ((project: TProject) => Promise<TSimulationResult>) | null, blenderObjects: readonly TBlenderObject[]): Promise<TClearDuplicate> {
-	return pasteClear(project, result, freePieces(project, result, pieceIds), simulate, blenderObjects);
+	return pasteClear(project, result, freePieces(project, result, pieceIds), ownSkins(project, pieceIds), simulate, blenderObjects);
 }
 
-/** The same for free pieces kept by ⌘C, which may come from another project */
-export async function pasteClear(project: TProject, result: TSimulationResult | null, pieces: readonly TPiece[], simulate: ((project: TProject) => Promise<TSimulationResult>) | null, blenderObjects: readonly TBlenderObject[]): Promise<TClearDuplicate> {
-	const atOriginals = copiesOf(project, pieces, { x: 0, y: 0 });
+/** The same for free pieces kept by ⌘C with their own skins, which may come from another project */
+export async function pasteClear(project: TProject, result: TSimulationResult | null, pieces: readonly TPiece[], skins: Readonly<Record<string, TSkin>>, simulate: ((project: TProject) => Promise<TSimulationResult>) | null, blenderObjects: readonly TBlenderObject[]): Promise<TClearDuplicate> {
+	const atOriginals = copiesOf(project, pieces, skins, { x: 0, y: 0 });
 	// Without a run nothing moves a marble's path yet that a spot could be checked against
-	if (result == null || !atOriginals.copies.length) return { ...copiesOf(project, pieces, DUPLICATE_OFFSET), spot: 'near the original' };
+	if (result == null || !atOriginals.copies.length) return { ...copiesOf(project, pieces, skins, DUPLICATE_OFFSET), spot: 'near the original' };
 	const field = clearField(result, atOriginals.copies);
 	const base = result.revision === project.revision || simulate == null ? result : await simulate(project);
 	const fails = async (offset: TVec2): Promise<number | null> => {
 		if (simulate == null) return null;
-		const { commands } = copiesOf(project, pieces, offset);
+		const { commands } = copiesOf(project, pieces, skins, offset);
 		const next = withCommands(project, commands);
 		const run = await simulate(next);
 		const broken = newlyBroken(base.hits, run.hits).length;
@@ -87,14 +98,14 @@ export async function pasteClear(project: TProject, result: TSimulationResult | 
 	for (const offset of nearbyOffsets()) {
 		if (!field.isClear(offset)) continue;
 		const failed = await fails(offset);
-		if (failed == null) return { ...copiesOf(project, pieces, offset), spot: 'near the original' };
+		if (failed == null) return { ...copiesOf(project, pieces, skins, offset), spot: 'near the original' };
 		breaks = Math.max(breaks, failed);
 		if (++tries >= NEARBY_TRIES) break;
 	}
 	const side = field.sideOffset();
 	if (side != null) {
 		const failed = await fails(side);
-		if (failed == null) return { ...copiesOf(project, pieces, side), spot: 'beside the run' };
+		if (failed == null) return { ...copiesOf(project, pieces, skins, side), spot: 'beside the run' };
 		breaks = Math.max(breaks, failed);
 	}
 	return { spot: 'refused', breaks: Math.max(1, breaks) };

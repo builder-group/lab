@@ -128,6 +128,27 @@ def main():
     write_script(root, 'bpy.ops.wm.save_mainfile()\n')
     check(worker.handle('run_agent_script', apply)['ok'] is False, 'saving the scene is refused')
 
+    # What runs in this Blender and not in the film's, and writes under another name, are refused too; what a scene
+    # script does every day is not
+    refused = (
+        'bpy.app.handlers.frame_change_post.append(print)', 'handlers = bpy.app.handlers\nhandlers.frame_change_pre.append(print)',
+        'from bpy.app import handlers', 'from bpy.app.handlers import persistent', 'bpy.app.driver_namespace["f"] = print',
+        'bpy.app.timers.register(print)', 'app = bpy.app\napp.timers.register(print)',
+        'from os import remove\nremove("x")', 'import os as o\no.remove("x")', 'from os import unlink as gone\ngone("x")', 'import os\nos.execv("a", [])',
+        'from pathlib import Path\nPath("x").write_text("y")', 'from pathlib import Path\nPath("x").unlink()', 'from pathlib import Path\nPath("x").open("w")',
+        'ops = bpy.ops.wm\nops.save_mainfile()', 'from bpy import ops\nops.wm.save_as_mainfile(filepath="x")', 'wm = bpy.ops.wm\nsave = wm.save_mainfile\nsave()',
+        'import subprocess as sp', 'from shutil import rmtree',
+    )
+    allowed = (
+        'mm.collection.objects.unlink(obj)', 'items.remove(x)', 'name = text.replace("a", "b")', 'bpy.data.objects.remove(obj)', 'open("x").read()',
+        'from pathlib import Path\nPath("x").read_text()', 'import os\npath = os.path.join("a", "b")', 'bpy.ops.mesh.primitive_cube_add()',
+        'version = bpy.app.version', 'from math import sin', 'bpy.context.scene.frame_set(3)',
+    )
+    passed = [source for source in refused if agent_script.check_source(source) is None]
+    check(not passed, 'handlers, timers, the driver namespace and writes under another name are refused: %s' % passed)
+    stopped = [source for source in allowed if agent_script.check_source(source) is not None]
+    check(not stopped, 'everyday calls pass the check: %s' % stopped)
+
     # A slow driver fails the run
     write_script(root, RING.replace("'1 + 0.5*exp(-var/0.08)'", "'1 + bpy.context.scene.frame_current'"))
     report = worker.handle('run_agent_script', apply)
@@ -143,6 +164,40 @@ def main():
     check(report['ok'] is False and any('Platform 1' in item for item in report.get('changed', [])), 'a moved holder fails the run: %s' % report.get('changed'))
     check(tuple(platform.location) == before and 'mine' not in platform, 'and is put back')
     check(next(item for item in worker.handle('inspect', {})['holders'] if item['mmId'] == 'platform-1')['link'] == 'linked', 'and stays linked')
+
+    # Changing a material, a mesh, the world or the Scene's look fails the run and names each; the Scene is put back
+    skin = next(child for child in holder('platform-1').children if child.get('mm_skin'))
+    mesh = next(obj.data for obj in [skin, *skin.children_recursive] if obj.type == 'MESH')
+    material = next(slot.material for obj in [skin, *skin.children_recursive] for slot in obj.material_slots if slot.material and slot.material.node_tree)
+    scene = bpy.context.scene
+    engine, transform, markers = scene.render.engine, scene.view_settings.view_transform, len(scene.timeline_markers)
+    studio_collection = next(collection.name for collection in holder('platform-1').users_collection)
+    for words, line in (
+        ('material %s' % material.name, "bpy.data.materials[%r].node_tree.nodes.new('ShaderNodeRGB')" % material.name),
+        ('mesh %s' % mesh.name, "bpy.data.meshes[%r].vertices[0].co.x += 0.01" % mesh.name),
+        ('world %s' % scene.world.name, "bpy.context.scene.world.node_tree.nodes.new('ShaderNodeRGB')"),
+        ('the Scene (render.engine', "bpy.context.scene.render.engine = 'CYCLES'"),
+        ('the Scene (view_settings.view_transform', "bpy.context.scene.view_settings.view_transform = 'Raw'"),
+        ('the Scene (markers', "bpy.context.scene.timeline_markers.new('Mine', frame=3)"),
+        ('Platform 1 (collections', "bpy.context.scene.collection.objects.link(mm.holder('platform-1'))"),
+    ):
+        write_script(root, RING + '\n' + line + '\n')
+        report = worker.handle('run_agent_script', apply)
+        check(report['ok'] is False and any(item.startswith(words) for item in report.get('changed', [])), 'changing %s fails the run: %s' % (words.split(' (')[-1], report.get('changed')))
+    check((scene.render.engine, scene.view_settings.view_transform, len(scene.timeline_markers)) == (engine, transform, markers), 'the Scene\'s engine, view and markers are put back')
+    check([collection.name for collection in holder('platform-1').users_collection] == [studio_collection], 'and the holder is back in its collection only')
+    check(agent_objects() == ['Hit Ring'], 'and the last good ring stays')
+
+    # A world, a scene, an armature and a text the script made go with a failed run, and are made once by a good one
+    makes = "bpy.data.worlds.new('W'); bpy.data.scenes.new('S'); bpy.data.armatures.new('A'); bpy.data.texts.new('T')\n"
+    counts = lambda: (len(bpy.data.worlds), len(bpy.data.scenes), len(bpy.data.armatures), len(bpy.data.texts))  # noqa: E731
+    before = counts()
+    write_script(root, makes + 'nothing_here\n')
+    check(worker.handle('run_agent_script', apply)['ok'] is False and counts() == before, 'a failed run leaves no world, scene, armature or text behind')
+    write_script(root, makes)
+    worker.handle('run_agent_script', apply)
+    once = counts()
+    check(worker.handle('run_agent_script', apply)['ok'] and counts() == once and once == tuple(count + 1 for count in before), 'a good run makes them once, however often it runs')
 
     # A script that makes objects elsewhere has them moved into its collection
     write_script(root, "bpy.context.scene.collection.objects.link(bpy.data.objects.new('Loose', None))\n")

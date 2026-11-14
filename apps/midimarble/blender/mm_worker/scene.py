@@ -188,7 +188,6 @@ def inspect():
             'name': obj.name,
             'link': state,
             'reason': reason,
-            'skins': [child.name for child in obj.children],
             'skinKind': next((child.get('mm_skin') for child in obj.children if child.get('mm_skin')), None),
         })
     scene = bpy.context.scene
@@ -260,10 +259,11 @@ def ensure_skin(holder, kind, entity, managed, context):
             skin = skins.create_marble_skin(holder, entity, managed, context) if kind == 'marble' else skins.create_piece_skin(holder, entity, managed, context)
             skins.apply_offset(skin, offset)
 
-    if not holder.children:
+    worn = skin_children(holder)
+    if not worn:
         create()
         return states + ['created']
-    for child in list(holder.children):
+    for child in worn:
         owner = child.get('mm_skin')
         if owner not in (skins.DEFAULT_SKIN, assets.ASSET_SKIN):
             states.append('custom')
@@ -289,9 +289,15 @@ def record_skins(report, mm_id, states):
             report['skins'][mm_id] = state
 
 
+def skin_children(holder):
+    """What a holder wears: its children but the Decor that moves with it, which is a layer of its own"""
+    return [child for child in holder.children if not decor.is_decor(child)]
+
+
 def detach(holder, managed):
-    """Deletes the holder and the skins the app built; a skin changed in Blender moves to the detached collection in place"""
-    for child in list(holder.children):
+    """Deletes the holder and the skins the app built; a skin changed in Blender moves to the detached collection in
+    place. Decor that moved with it stays where it is for `apply_decor`, which takes it away or hangs it elsewhere."""
+    for child in skin_children(holder):
         for obj in [child, *descendants(child)]:
             skins.release_reactions(obj)
         if child.get('mm_skin') in (skins.DEFAULT_SKIN, assets.ASSET_SKIN) and not skins.is_edited(child):

@@ -200,7 +200,7 @@ export function titleColorOnWall(wall: string): string {
 }
 
 /** What a title reads in when its own color is unset, and the color a new one starts with: it stands apart from the wall the project shows */
-export function defaultTitleColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
+export function defaultTextColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
 	return titleColorOnWall(filmWallColor(film) ?? themeDefaultColor(resolveTheme(film).base, 'wallColor') ?? '#ffffff');
 }
 
@@ -209,8 +209,8 @@ export function defaultTitleColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
  * old look's title color takes the new one's. A marble's color stays: it tells marbles apart
  */
 function lookCommands(project: TProject, theme: TFilm['theme']): TProjectCommand[] {
-	const oldColor = defaultTitleColor(project.film);
-	const newColor = defaultTitleColor({ theme, wall: project.film.wall });
+	const oldColor = defaultTextColor(project.film);
+	const newColor = defaultTextColor({ theme, wall: project.film.wall });
 	const isOld = (color: string | undefined): boolean => oldColor !== newColor && color?.toLowerCase() === oldColor;
 	const decor = project.film.decor.some((item) => isOld(item.text?.color)) ? { decor: project.film.decor.map((item) => (item.text != null && isOld(item.text.color) ? { ...item, text: { ...item.text, color: newColor } } : item)) } : {};
 	return [{ type: 'updateFilm', film: { theme, ...decor } }];

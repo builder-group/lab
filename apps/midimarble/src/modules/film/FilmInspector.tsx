@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { Bookmark, Plus, RotateCcw, Sparkles, Video } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, LinkRow, MenuButton, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel } from '@/components';
-import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, followingDecor, ownSkin, skinOf, type TSkinned } from '@/modules/scene';
+import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTextColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, followingDecor, ownSkin, skinOf, type TSkinned } from '@/modules/scene';
 import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
 import { toDecorKey, type TFilm, type TGroup, type TProject, type TShot, type TTimedShot } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
@@ -262,7 +262,7 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TT
 /** A Text's Color: its own, or the color that stands apart from the wall, which follows the wall */
 export const TextColorField: React.FC<{ project: TProject; color: string | undefined; onChange: (color: string) => void; onClear: () => void }> = (props) => {
 	const { project, color, onChange, onClear } = props;
-	const shown = defaultTitleColor(project.film);
+	const shown = defaultTextColor(project.film);
 	return (
 		<span className="mm-ifield" data-span="2">
 			<label htmlFor="text-color" className="mm-ifield-label">

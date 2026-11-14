@@ -50,7 +50,7 @@ describe('sceneTriggers function', () => {
 		const triggers = triggersOf();
 		const at = (name: string, frame: number): number => channelAt(channel(triggers, 'piece-1', `Hit · ${name}`), frame);
 
-		// Pulse: today's mm_hit, 0 the frame before, 1 on the hit's frame, then exp(-t/τ), 0 after a quarter second
+		// Pulse: 0 the frame before, 1 on the hit's frame, then exp(-t/τ), 0 after a quarter second
 		expect([at('pulse', 29), at('pulse', 30), at('pulse', 38)]).toEqual([0, 1, 0]);
 		expect(at('pulse', 31)).toBeCloseTo(Math.exp(-1 / FPS / HIT_TAU), 4);
 		// Since: NEVER before the first hit, 0 on each hit's frame, then seconds

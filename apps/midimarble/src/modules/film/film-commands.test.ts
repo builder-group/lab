@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneDescription, catalogSkin, ownSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
+import { buildSceneDescription, catalogSkin, ownSkin, resolveElementLook, skinOf, skinAssetPath, themeCommands, defaultTextColor, themePlatformColor } from '@/modules/scene';
 import type { TLibraryItem } from '@/modules/scene';
-import { toDecorKey, type TProject, type TSkinTarget } from '@/modules/project';
+import { toDecorKey, type TPiece, type TProject, type TSkinTarget } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { cameraCommands } from '@/modules/camera';
 import { addScreenTextCommands, addTextDecorCommands, handChangeCount, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinScopeTargets, skinCommands, pieceCountLabel, skinAppliedMessage, screenStyleTiming, withScreenStyle, withTextPlace, type TTextDecor } from './film-commands';
@@ -31,6 +31,21 @@ describe('film commands', () => {
 		expect(pieceSkin(linked, first)?.assetId).toBe('platform:copper');
 		const cleared = apply(linked, builtInSkinCommands(linked, scopeOf([first]), 'platform:gold'));
 		expect(pieceSkin(cleared, first)).toBeUndefined();
+	});
+
+	it('should show the theme\'s skin on one piece of a Group that wears another', () => {
+		const base = { ...createStaircaseProject(), film: { ...createStaircaseProject().film, theme: { base: 'studio' } } };
+		const [first, second] = pieceIds(base);
+		if (first == null || second == null) throw new Error('fixture');
+		const project = apply(base, [
+			{ type: 'addGroup', group: { id: 'steps', name: 'Steps', pieceIds: [first, second] } },
+			{ type: 'setSkin', target: { kind: 'group', id: 'steps' }, skin: { assetId: 'platform:copper' } }
+		]);
+		const worn = (from: TProject, id: string) => skinOf(from, from.track.pieces.find((piece) => piece.id === id) as TPiece)?.assetId;
+		expect(worn(project, first)).toBe('platform:copper');
+		const picked = apply(project, builtInSkinCommands(project, scopeOf([first]), 'platform:gold'));
+		expect(worn(picked, first)).toBe('platform:gold');
+		expect(worn(picked, second)).toBe('platform:copper');
 	});
 
 	it('should write property overrides as one edit, keep them through a skin change and reset to the theme', () => {
@@ -102,7 +117,7 @@ describe('film commands', () => {
 		const decor = next.film.decor.find((item) => item.id === decorId);
 		expect(decor).toMatchObject({ name: 'Fin', source: 'text', position: { x: 0.1, y: 0.3 }, text: { body: 'Fin', size: 0.03 } });
 		const build = buildSceneDescription(next, { revision: next.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
-		expect(build.description.wallTexts).toEqual([expect.objectContaining({ id: toDecorKey(decorId), text: 'Fin', size: 0.03, position: { x: 0.1, y: 0.3 }, color: defaultTitleColor(next.film) })]);
+		expect(build.description.wallTexts).toEqual([expect.objectContaining({ id: toDecorKey(decorId), text: 'Fin', size: 0.03, position: { x: 0.1, y: 0.3 }, color: defaultTextColor(next.film) })]);
 		// Blender draws it as text, never as a Decor mesh
 		expect(build.description.decor).toBeUndefined();
 	});
@@ -227,16 +242,16 @@ describe('itemFitsPieceType function', () => {
 
 	it('should recolor Text that still has the old theme\'s title color when the theme changes', () => {
 		const project = createStaircaseProject();
-		const title = { ...screenText('caption'), text: { ...screenText('caption').text, color: defaultTitleColor(project.film) } };
+		const title = { ...screenText('caption'), text: { ...screenText('caption').text, color: defaultTextColor(project.film) } };
 		const custom = { ...title, id: 'text-2', text: { ...title.text, color: '#ff0000' } };
 		const { decor } = addTextDecorCommands(project, { x: 0, y: 0 }, { frameHeight: 0.5 });
-		const text = { ...decor, text: { ...decor.text, color: defaultTitleColor(project.film) } };
+		const text = { ...decor, text: { ...decor.text, color: defaultTextColor(project.film) } };
 		const withTitles = apply(project, [{ type: 'updateFilm', film: { decor: [text, title, custom] } }]);
 		const other = withTitles.film.theme.base === 'studio' ? 'pegboard' : 'studio';
 		const next = apply(withTitles, themeCommands(withTitles, other));
-		expect(next.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe(defaultTitleColor(next.film));
+		expect(next.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe(defaultTextColor(next.film));
 		expect(next.film.decor.find((item) => item.id === 'text-2')?.text?.color).toBe('#ff0000');
-		expect(next.film.decor[0]?.text?.color).toBe(defaultTitleColor(next.film));
+		expect(next.film.decor[0]?.text?.color).toBe(defaultTextColor(next.film));
 	});
 });
 

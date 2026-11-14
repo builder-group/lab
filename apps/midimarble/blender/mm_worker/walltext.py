@@ -88,8 +88,13 @@ def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, dura
         report['created' if created else 'updated'].append(mm_id)
     for mm_id, obj in existing.items():
         if link_state(obj) == 'unlinked':
-            if obj.get(SCREEN_PROPERTY) is None:
-                link_only_to(obj, detached_collection(), remove_from=managed)
+            # Changed in Blender, so it is the person's: kept in Removed in MidiMarble, which no film draws. One on the
+            # screen leaves the screen's scene, where it would show over every frame, and the parts the app built go.
+            if obj.get(SCREEN_PROPERTY) is not None:
+                screen.remove_parts(obj)
+                for other in list(obj.users_collection):
+                    other.objects.unlink(obj)
+            link_only_to(obj, detached_collection(), remove_from=managed)
         else:
             screen.remove_parts(obj)
             data = obj.data
@@ -130,9 +135,9 @@ def write_text(project_dir, obj, entry):
         # The screen paints it once the film's look is set (`screen.attach`)
         obj[screen.COLOR_PROPERTY] = color
     elif len(data.materials):
-        data.materials[0] = title_material(color)
+        data.materials[0] = wall_text_material(color)
     else:
-        data.materials.append(title_material(color))
+        data.materials.append(wall_text_material(color))
     position = entry.get('position') or {'x': 0.0, 'y': 0.0}
     angle = finite(entry.get('angle', 0.0), 'angle')
     if style is None:
@@ -172,7 +177,7 @@ def attach_screen_texts(scene):
     return count
 
 
-def title_material(color):
+def wall_text_material(color):
     """A wall Text's color, lit like the pieces, that mixes to transparent by the object's `mm_visible`; shared per color"""
     def build(material):
         linear = parse_color(color)

@@ -74,6 +74,14 @@ def main():
     early = next(piece for piece in struck if piece['hitTimes'][0] * fps < chorus - fps and len(piece['hitTimes']) == 1)
     flashing = next(piece for piece in struck if piece is not early)
     marble = description['marbles'][0]
+    # Two Markers set on notes after the Outro, as M with the playhead on a note does: one on the hit's frame, and one a
+    # frame after its hit, as a hit on the 1/30 grid and a Marker on the film's frame can land
+    late = sorted((piece for piece in struck if len(piece['hitTimes']) == 1 and piece['hitTimes'][0] * fps > outro + fps and piece is not flashing), key=lambda piece: piece['hitTimes'][0])
+    on_marker, by_marker = late[0], next(piece for piece in late if piece['hitTimes'][0] > late[0]['hitTimes'][0] + 1)
+    last = round(description['duration'] * fps)
+    for name, frame in (('On Note', hit_frames(triggers, on_marker['id'])[0]), ('By Note', hit_frames(triggers, by_marker['id'])[0] + 1)):
+        triggers['markers'].append({'name': name, 'frame': frame})
+        triggers['scene'].append({'name': 'Marker · %s · since' % name, 'interpolation': 'linear', 'keys': [0, 1000, frame - 0.02, 1000, frame, 0, last, (last - frame) / fps]})
     events = [event for event in triggers['events'] if event['marble'] == 0]
     accents = events[::EVERY]
 
@@ -111,6 +119,12 @@ def main():
     check(values['before'] == 0 and abs(values['half'] - GLOW / 2) < 0.05, 'a Light Up is dark before its hit and half lit half way through Fade In (%.2f)' % values['half'])
     check(abs(values['held'] - GLOW) < 1e-4 and abs(values['last'] - GLOW) < 1e-4, 'it holds its Glow until the Marker (%.2f)' % values['last'])
     check(values['marker'] == 0, 'Until: Next Marker puts it out at the Marker (%.2f)' % values['marker'])
+    # A piece struck on a Marker's frame, or a frame before it, belongs to the section the Marker starts
+    for piece, words in ((on_marker, 'on a Marker\'s frame'), (by_marker, 'a frame before a Marker')):
+        struck_at = hit_frames(triggers, piece['id'])[0]
+        scene.frame_set(struck_at + round(FADE_IN * fps) + 3)
+        lit = lit_part(managed, holders[piece['id']])['mm_lit']
+        check(abs(lit - GLOW) < 1e-4, 'a piece struck %s lights up and holds (%.2f)' % (words, lit))
     check(part['mm_lit_tint'] == 1.0 and max(part['mm_lit_color']) > 0, 'Glow Color: Marble gives the object its marble\'s color')
     material = next(slot.material for slot in part.material_slots if slot.material)
     check(material.name.endswith(' lit'), 'its material reads the object\'s mm_lit (%s)' % material.name)

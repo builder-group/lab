@@ -6,17 +6,21 @@ Contract (the film-look guide says it for agents):
   What it makes goes into `Made by Agent`, emptied and made again on every run, so the script describes the
   result rather than changing it step by step. An object it leaves elsewhere is moved there and named in `moved`.
 - It reads anything: holders, skins, the Scene's and holders' Triggers, Markers, Struck Notes. It changes only what
-  it made. A change to an app object (anything under MidiMarble, or the Scene's frame range, frame
-  rate, size, camera and world) fails the run: what can be put back is put back, the sync is applied again for the rest,
-  and `changed` names each one.
+  it made. A change to anything else fails the run and `changed` names each one: an app object (anything under
+  MidiMarble or on the screen, and which collection it is in), a material, mesh or world that was there before the run,
+  and the Scene's and the screen scene's frame range, frame rate, size, render engine, view settings, camera, world,
+  compositor and timeline markers. What can be put back is put back and the sync is applied again for the rest; a
+  changed material, mesh or world can't be put back, so it stays changed until the person undoes it.
 - Every driver it makes must be a simple expression, which Blender runs without Python, so the film plays what the
   preview showed; one that isn't fails the run.
 - A run that fails keeps the last good result. The report is `{ran, ok, objects, ms, error?: {file, line, message,
   traceback}, changed?, slowDrivers?, moved?}`.
 
-A short AST check refuses what a scene script never needs and could break the package with: subprocess, sockets,
-`os.system`, `eval`, `exec`, opening a file for writing, and Blender's save, open, read and quit operators. Blender has
-no sandbox; this guards against mistakes, not malice (the agent already runs on the person's Mac).
+A short AST check refuses what a scene script never needs and could break the package or the film with: subprocess,
+sockets, `os.system`, `eval`, `exec`, opening, writing or deleting a file, Blender's save, open, read and quit operators,
+and `bpy.app.handlers`, `bpy.app.timers` and `bpy.app.driver_namespace`, which run in this Blender and not in the film's.
+It follows a name through `import … as`, `from … import` and a plain `name = …`, no further. Blender has no sandbox: this
+catches likely mistakes and stops nobody who means harm (the agent already runs on the person's Mac).
 """
 import ast
 import json
@@ -25,8 +29,9 @@ import traceback
 from pathlib import Path
 
 import bpy
+import numpy as np
 
-from . import studio, triggers
+from . import screen, studio, triggers
 from .util import APP_COLOR, MANAGED_COLLECTION, OWNER, find_collection
 
 AGENT_COLLECTION = 'Made by Agent'
@@ -37,12 +42,22 @@ AGENT_TAG = 'mm_agent'
 DATA_KINDS = (
     'objects', 'meshes', 'curves', 'materials', 'node_groups', 'lights', 'cameras', 'images', 'textures', 'actions',
     'collections', 'fonts', 'particles', 'grease_pencils', 'metaballs', 'lattices', 'volumes', 'pointclouds',
+    'worlds', 'scenes', 'armatures', 'texts',
 )
 DENIED_MODULES = {'subprocess', 'socket', 'shutil', 'multiprocessing', 'urllib', 'http', 'requests', 'ctypes', 'asyncio'}
 DENIED_CALLS = ('eval', 'exec', 'compile', '__import__', 'os.system', 'os.popen', 'os.remove', 'os.unlink', 'os.rmdir',
-                'os.rename', 'os.replace', 'os.kill', 'os.fork', 'os.exec', 'os.spawn')
+                'os.removedirs', 'os.truncate', 'os.rename', 'os.renames', 'os.replace', 'os.kill', 'os.fork', 'os.exec', 'os.spawn')
 DENIED_OPERATORS = ('wm.save', 'wm.open_mainfile', 'wm.read_', 'wm.quit_blender', 'wm.revert_mainfile', 'wm.recover')
-SCENE_SETTINGS = ('frame_start', 'frame_end', 'render.fps', 'render.fps_base', 'render.resolution_x', 'render.resolution_y')
+# Runs in the live Blender only, never in the film's own copy, so the film would differ from the preview
+DENIED_APP = ('handlers', 'timers', 'driver_namespace')
+# A `pathlib.Path`'s writes, refused by name whatever they are called on, as nothing in `bpy` is called these; and
+# `unlink()` without an object to unlink, which is a path's and not a collection's
+DENIED_METHODS = ('write_text', 'write_bytes', 'rmdir', 'touch', 'symlink_to', 'hardlink_to')
+SCENE_SETTINGS = ('frame_start', 'frame_end', 'render.fps', 'render.fps_base', 'render.resolution_x', 'render.resolution_y',
+                  'render.engine', 'render.film_transparent', 'view_settings.view_transform', 'view_settings.look',
+                  'view_settings.exposure', 'view_settings.gamma')
+# Datablocks a script may read and use on what it makes, and not change; they can't be put back
+GUARDED_DATA = (('materials', 'material'), ('meshes', 'mesh'), ('worlds', 'world'))
 
 
 def script_path(project_dir):
@@ -177,28 +192,72 @@ class Api:
 
 
 def check_source(source):
-    """Refuses a script that can't be compiled or calls what a scene script never needs; None when it may run"""
+    """Refuses a script that can't be compiled or uses what a scene script never needs; None when it may run"""
     try:
         tree = ast.parse(source, SCRIPT)
     except SyntaxError as error:
         return {'file': SCRIPT, 'line': error.lineno, 'message': 'SyntaxError: %s' % error.msg, 'traceback': traceback.format_exception_only(type(error), error)[-1].strip()}
+    names = aliases(tree)
     for node in ast.walk(tree):
         refusal = None
         if isinstance(node, ast.Import):
-            refusal = next(('import %s' % alias.name for alias in node.names if alias.name.split('.')[0] in DENIED_MODULES), None)
-        elif isinstance(node, ast.ImportFrom) and (node.module or '').split('.')[0] in DENIED_MODULES:
-            refusal = 'from %s import' % node.module
+            refusal = next(('import %s' % alias.name for alias in node.names if denied_name(alias.name)), None)
+        elif isinstance(node, ast.ImportFrom):
+            refusal = next(('from %s import %s' % (node.module, alias.name) for alias in node.names if denied_name('%s.%s' % (node.module or '', alias.name))), None)
+        elif isinstance(node, ast.Attribute):
+            name = resolved(dotted(node), names)
+            if node.attr in DENIED_APP and (name.startswith('bpy.app.') or not name or not name.startswith('bpy.')):
+                refusal = 'bpy.app.%s' % node.attr
         elif isinstance(node, ast.Call):
-            name = dotted(node.func)
-            if name in DENIED_CALLS or any(name.startswith(prefix + '.') or name.startswith(prefix + '_') for prefix in DENIED_CALLS if prefix.startswith('os.')):
+            name = resolved(dotted(node.func), names)
+            method = node.func.attr if isinstance(node.func, ast.Attribute) else None
+            if denied_name(name):
                 refusal = name + '()'
-            elif name.startswith('bpy.ops.') and any(name[len('bpy.ops.'):].startswith(operator) for operator in DENIED_OPERATORS):
-                refusal = name + '()'
-            elif name == 'open' and opens_for_writing(node):
+            elif method in DENIED_METHODS or (method == 'unlink' and not node.args):
+                refusal = '.%s()' % method
+            elif (name == 'open' and opens_for_writing(node, 1)) or (method == 'open' and name != 'os.open' and opens_for_writing(node, 0)):
                 refusal = 'open() for writing'
         if refusal is not None:
-            return {'file': SCRIPT, 'line': getattr(node, 'lineno', None), 'message': '%s is not allowed in scene.py. The script only makes objects; the app saves the scene, and files you write go through your own tools.' % refusal}
+            return {'file': SCRIPT, 'line': getattr(node, 'lineno', None), 'message': '%s is not allowed in scene.py. The script only makes objects and simple-expression drivers; the app saves the scene, and files you write go through your own tools.' % refusal}
     return None
+
+
+def denied_name(name):
+    """Whether a module, a function or an operator by its full dotted name is one a scene script may not use"""
+    if name.split('.')[0] in DENIED_MODULES or name in DENIED_CALLS:
+        return True
+    if any(name.startswith(prefix + '.') or name.startswith(prefix + '_') or name.startswith(prefix) and prefix in ('os.exec', 'os.spawn') for prefix in DENIED_CALLS if prefix.startswith('os.')):
+        return True
+    if name.startswith('bpy.app.') and name.split('.')[2] in DENIED_APP:
+        return True
+    return name.startswith('bpy.ops.') and any(name[len('bpy.ops.'):].startswith(operator) for operator in DENIED_OPERATORS)
+
+
+def aliases(tree):
+    """What each name the script binds stands for, as a dotted name: `import os as o` (`o` is `os`), `from os import
+    remove as rm` (`rm` is `os.remove`), `ops = bpy.ops.wm`"""
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname is not None:
+                    names[alias.asname] = alias.name
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                names[alias.asname or alias.name] = '%s.%s' % (node.module, alias.name)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and dotted(node.value):
+            names[node.targets[0].id] = dotted(node.value)
+    return names
+
+
+def resolved(name, names):
+    """A dotted name with its first part followed through the script's own names"""
+    for _ in range(8):
+        head, _dot, rest = name.partition('.')
+        if head not in names or names[head] == head:
+            break
+        name = names[head] + ('.' + rest if rest else '')
+    return name
 
 
 def dotted(node):
@@ -209,8 +268,9 @@ def dotted(node):
     return ''
 
 
-def opens_for_writing(call):
-    mode = call.args[1] if len(call.args) > 1 else next((keyword.value for keyword in call.keywords if keyword.arg == 'mode'), None)
+def opens_for_writing(call, position):
+    """Whether an `open` asks to write; its mode is the argument at `position`, 1 for `open(path, mode)` and 0 for a path's own"""
+    mode = call.args[position] if len(call.args) > position else next((keyword.value for keyword in call.keywords if keyword.arg == 'mode'), None)
     if mode is None:
         return False
     if not isinstance(mode, ast.Constant) or not isinstance(mode.value, str):
@@ -346,14 +406,16 @@ def app_objects(scene):
 
 
 class Guard:
-    """What a scene script may not change: each app object's placement, parent, visibility, data, materials,
-    modifiers, constraints, drivers, keys and custom properties, and the Scene's settings. `restore` puts back
-    what can be and says what changed."""
+    """What a scene script may not change: each app object's placement, parent, collections, visibility, data,
+    materials, modifiers, constraints, drivers, keys and custom properties; the materials, meshes and worlds that were
+    there before the run; and the settings of the Scene and of the screen's scene. `restore` puts back what can be and
+    says what changed."""
 
     def __init__(self, scene):
         self.scene = scene
         self.objects = {obj.as_pointer(): (obj, obj.name, state_of(obj)) for obj in app_objects(scene)}
-        self.scene_state = scene_state(scene)
+        self.scenes = [(item, words, scene_state(item)) for item, words in ((scene, 'the Scene'), (screen.screen_scene(), 'the screen scene')) if item is not None]
+        self.data = data_state()
 
     def restore(self):
         """Puts app objects back; returns what changed in words and the holder IDs whose sync has to be applied again"""
@@ -375,12 +437,64 @@ class Guard:
                 relink.add(current['mm_id'])
             elif 'keys' in fields or 'drivers' in fields:
                 relink.add('*')
-        now = scene_state(self.scene)
-        if now != self.scene_state:
-            fields = [field for field in self.scene_state if self.scene_state[field] != now[field]]
-            changed.append('the Scene (%s)' % ', '.join(fields))
-            put_back_scene(self.scene, self.scene_state)
+        for scene, words, state in self.scenes:
+            now = scene_state(scene)
+            if now != state:
+                changed.append('%s (%s)' % (words, ', '.join(field for field in state if state[field] != now[field])))
+                put_back_scene(scene, state)
+        now = data_state()
+        for key, (name, words, state) in self.data.items():
+            if key not in now:
+                changed.append('deleted %s %s' % (words, name))
+            elif now[key][2] != state:
+                changed.append('%s %s' % (words, name))
+            else:
+                continue
+            relink.add('*')
         return changed, sorted(relink)
+
+
+def data_state():
+    """A fingerprint of each material, mesh and world that isn't the script's own, by kind and pointer"""
+    state = {}
+    for kind, words in GUARDED_DATA:
+        for item in getattr(bpy.data, kind):
+            if not item.get(AGENT_TAG):
+                state[(kind, item.as_pointer())] = (item.name, words, mesh_print(item) if kind == 'meshes' else tree_print(item))
+    return state
+
+
+def mesh_print(mesh):
+    """A mesh's name, counts, materials and where its points are, summed: enough to see an edit"""
+    points = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get('co', points)
+    return (mesh.name, len(mesh.vertices), len(mesh.polygons), tuple(material.as_pointer() if material else None for material in mesh.materials),
+            round(float(points.sum()), 3), round(float(np.abs(points).sum()), 3))
+
+
+def tree_print(owner):
+    """A material's or world's name, nodes and links, and the values its unlinked inputs hold; an animated tree's values
+    move with the frame, so only its shape counts"""
+    tree = owner.node_tree
+    if tree is None:
+        return (owner.name,)
+    links = tuple(sorted((link.from_node.name, link.from_socket.identifier, link.to_node.name, link.to_socket.identifier) for link in tree.links))
+    if tree.animation_data is not None:
+        return (owner.name, tuple(node.name for node in tree.nodes), links)
+    values = tuple((node.name, node.bl_idname, node.mute, tuple(socket_value(socket) for socket in node.inputs if not socket.is_linked)) for node in tree.nodes)
+    return (owner.name, values, links)
+
+
+def socket_value(socket):
+    value = getattr(socket, 'default_value', None)
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return round(value, 5)
+    try:
+        return tuple(round(float(part), 5) for part in value)
+    except TypeError:
+        return getattr(value, 'name', str(value))
 
 
 def state_of(obj):
@@ -389,6 +503,7 @@ def state_of(obj):
     return {
         'placement': tuple(round(value, 6) for row in obj.matrix_basis for value in row),
         'parent': obj.parent.as_pointer() if obj.parent is not None else None,
+        'collections': tuple(sorted(collection.name for collection in obj.users_collection)),
         'visibility': (obj.hide_render, obj.hide_viewport),
         'data': obj.data.as_pointer() if obj.data is not None else None,
         'materials': tuple((slot.link, slot.material.as_pointer() if slot.material else None) for slot in obj.material_slots),
@@ -430,6 +545,12 @@ def put_back(obj, state, now):
         values = state['placement']
         from mathutils import Matrix
         obj.matrix_basis = Matrix([values[0:4], values[4:8], values[8:12], values[12:16]])
+    if now['collections'] != state['collections']:
+        homes = [bpy.data.collections.get(name) or next((item.collection for item in bpy.data.scenes if item.collection.name == name), None) for name in state['collections']]
+        for home in [home for home in homes if home is not None and obj.name not in home.objects]:
+            home.objects.link(obj)
+        for collection in [item for item in obj.users_collection if item.name not in state['collections']]:
+            collection.objects.unlink(obj)
     obj.hide_render, obj.hide_viewport = state['visibility']
     if now['data'] != state['data'] and obj.data is not None:
         data = next((item for kind in ('meshes', 'curves', 'lights', 'cameras', 'fonts') for item in getattr(bpy.data, kind) if item.as_pointer() == state['data']), None)
@@ -467,12 +588,15 @@ def scene_state(scene):
         owner = scene
         for part in path.split('.')[:-1]:
             owner = getattr(owner, part)
-        values[path] = round(getattr(owner, path.split('.')[-1]), 6)
+        value = getattr(owner, path.split('.')[-1])
+        values[path] = round(value, 6) if isinstance(value, float) else value
     values['camera'] = scene.camera.as_pointer() if scene.camera is not None else None
     values['world'] = scene.world.as_pointer() if scene.world is not None else None
     animation = scene.animation_data
     values['drivers'] = tuple((fcurve.data_path, fcurve.array_index) for fcurve in (animation.drivers if animation is not None else []))
     values['properties'] = tuple(sorted(key for key in scene.keys() if not key.startswith('_')))
+    values['compositor'] = scene.compositing_node_group.as_pointer() if getattr(scene, 'compositing_node_group', None) is not None else None
+    values['markers'] = tuple(sorted((marker.name, marker.frame) for marker in scene.timeline_markers))
     return values
 
 
@@ -494,3 +618,10 @@ def put_back_scene(scene, state):
             scene.animation_data.drivers.remove(fcurve)
     for key in [key for key in scene.keys() if not key.startswith('_') and key not in state['properties']]:
         del scene[key]
+    if hasattr(scene, 'compositing_node_group'):
+        groups = {item.as_pointer(): item for item in bpy.data.node_groups}
+        scene.compositing_node_group = groups.get(state['compositor'])
+    if tuple(sorted((marker.name, marker.frame) for marker in scene.timeline_markers)) != state['markers']:
+        scene.timeline_markers.clear()
+        for name, frame in state['markers']:
+            scene.timeline_markers.new(name, frame=frame)

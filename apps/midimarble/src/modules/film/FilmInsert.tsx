@@ -218,11 +218,8 @@ interface TInsertTileProps {
 const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
 	const { cx, item, onAdd, drag } = props;
 	const label = libraryItemLabel(item);
-	const pack = packsOnThisMac.get().find((candidate) => candidate.id === item.packId);
-	const menu = (): TMenuEntry[] =>
-		pack != null
-			? [{ label: 'Remove Pack', onSelect: () => void cx.library.removePack(pack) }]
-			: [{ label: 'Remove', onSelect: () => void cx.library.remove(item) }];
+	// A Pack's item goes with its Pack, which the Themes browser removes
+	const menu = (): TMenuEntry[] => [{ label: 'Remove', onSelect: () => void cx.library.remove(item) }];
 	return (
 		<div className="mm-tile-wrap">
 			<InsertTile
@@ -231,7 +228,7 @@ const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: 
 				title={`Click the wall where ${label} goes, or drag it there`}
 				preview={item.previewUrl != null ? <img alt="" src={item.previewUrl} draggable={false} /> : <Box size={22} strokeWidth={1.4} />}
 				onAdd={() => onAdd(() => void armLibraryDecor(cx, item, label))}
-				onContextMenu={(event) => openContextMenu(event, menu())}
+				{...(item.packId == null ? { onContextMenu: (event: React.MouseEvent) => openContextMenu(event, menu()) } : {})}
 				{...drag(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }))}
 			/>
 		</div>

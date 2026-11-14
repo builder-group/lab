@@ -1,4 +1,4 @@
-import { applyProjectCommands, freePosition, isPatternGroup, targetKey, type TFilmSkin, type THit, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, tieOf, withBodiesOnly } from '@/modules/project';
+import { applyProjectCommands, freePosition, isPatternGroup, targetKey, type TDecor, type TFilmSkin, type THit, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, tieOf, withBodiesOnly } from '@/modules/project';
 import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_LENGTH, type TDescentPace, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
 import { changedPieces } from './edit-rule';
 import { columnOffset } from './build-track-defaults';
@@ -1187,17 +1187,19 @@ export function withoutPiecesAfter(project: TProject, from: { marbleId: string; 
 }
 
 /**
- * `built` wearing what `was` wore: an entry whose piece or Group is there again under its ID, and a new piece on a note
- * wearing what the piece that played that note wore
+ * `built` wearing what `was` wore: an entry whose piece or Group is there again under its ID, a new piece on a note
+ * wearing what the piece that played that note wore, and the Decor that moved with that piece moving with the new one
  */
-function withSkinsOf(was: TProject, built: TProject): TProject {
-	if (!was.film.skins.length) return built;
-	const byNote = new Map<string, TFilmSkin['skin']>();
+export function withSkinsOf(was: TProject, built: TProject): TProject {
 	const wasPieces = new Map(was.track.pieces.map((piece) => [piece.id, piece]));
-	for (const entry of was.film.skins) {
-		const piece = entry.target.kind === 'piece' ? wasPieces.get(entry.target.id) : undefined;
+	const noteOf = (piece: TPiece | undefined): string | null => {
 		const tie = tieOf(piece);
-		if (piece != null && tie != null) byNote.set(`${piece.type}/${tie.marbleId}/${tie.hitId}`, entry.skin);
+		return piece != null && tie != null ? `${piece.type}/${tie.marbleId}/${tie.hitId}` : null;
+	};
+	const byNote = new Map<string, TFilmSkin['skin']>();
+	for (const entry of was.film.skins) {
+		const note = entry.target.kind === 'piece' ? noteOf(wasPieces.get(entry.target.id)) : null;
+		if (note != null) byNote.set(note, entry.skin);
 	}
 	const taken = new Set(built.film.skins.map((entry) => targetKey(entry.target)));
 	const added: TFilmSkin[] = [];
@@ -1208,12 +1210,33 @@ function withSkinsOf(was: TProject, built: TProject): TProject {
 	};
 	const groupIds = new Set(built.track.groups.map((group) => group.id));
 	for (const entry of was.film.skins) if (entry.target.kind === 'group' && groupIds.has(entry.target.id)) add(entry);
+	const builtOnNote = new Map<string, string>();
 	for (const piece of built.track.pieces) {
-		const tie = tieOf(piece);
-		const wanted = tie != null ? byNote.get(`${piece.type}/${tie.marbleId}/${tie.hitId}`) : undefined;
+		const note = noteOf(piece);
+		if (note == null) continue;
+		builtOnNote.set(note, piece.id);
+		const wanted = byNote.get(note);
 		if (wanted != null) add({ target: { kind: 'piece', id: piece.id }, skin: wanted });
 	}
-	return added.length > 0 ? { ...built, film: { ...built.film, skins: [...built.film.skins, ...added] } } : built;
+	const skins = added.length > 0 ? [...built.film.skins, ...added] : built.film.skins;
+
+	// Decor the rebuild took away with its piece comes back on the new piece of that note, in its place in the list and its Group
+	const there = new Set(built.film.decor.map((item) => item.id));
+	const back = new Map<string, TDecor>();
+	for (const item of was.film.decor) {
+		if (there.has(item.id) || item.follows?.kind !== 'piece') continue;
+		const note = noteOf(wasPieces.get(item.follows.id));
+		const pieceId = note != null ? builtOnNote.get(note) : undefined;
+		if (pieceId != null) back.set(item.id, { ...item, follows: { kind: 'piece', id: pieceId } });
+	}
+	if (back.size === 0) return skins === built.film.skins ? built : { ...built, film: { ...built.film, skins } };
+	const decor = was.film.decor.flatMap((item) => (there.has(item.id) ? built.film.decor.filter((kept) => kept.id === item.id) : back.has(item.id) ? [back.get(item.id) as TDecor] : []));
+	const isThere = (id: string): boolean => there.has(id) || back.has(id);
+	const decorGroups = was.film.decorGroups.flatMap((group) => {
+		const decorIds = group.decorIds.filter(isThere);
+		return decorIds.length > 0 ? [decorIds.length === group.decorIds.length ? group : { ...group, decorIds }] : [];
+	});
+	return { ...built, film: { ...built.film, skins, decor, decorGroups } };
 }
 
 /**
@@ -1252,7 +1275,7 @@ export async function buildTrack(whole: TProject, deps: TBuildTrackDeps, options
 		}
 	}
 
-	// A rebuilt platform keeps the skin the one on its note had
+	// A rebuilt platform keeps the skin the one on its note had, and the Decor that moved with it
 	if (from != null && !build.isStopped) current = withSkinsOf(whole, current);
 	// What the last steps left unshown, a stopped build's too
 	if (!publish(build, current, null, true)) build.isStopped = true;
