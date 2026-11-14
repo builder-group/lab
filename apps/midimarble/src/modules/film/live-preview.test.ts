@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { framePath, framesAhead, lookupFrame, previewFrameOrder, previewTimeline, renderedSpans, sceneSignature, type TLivePreviewFrames } from './live-preview';
+import { filmPreviewCover, framePath, framesAhead, lookupFrame, previewFrameOrder, previewTimeline, renderedSpans, sceneSignature, type TLivePreviewFrames } from './live-preview';
 
 function frames(rendered: number[], total = 100): TLivePreviewFrames {
 	return { signature: 's1', folder: '/p/.cache/preview-frames/s1', fps: 30, startTime: 0, total, rendered: new Set(rendered) };
@@ -39,6 +39,28 @@ describe('lookupFrame', () => {
 		const cached = { ...frames([0]), startTime: 2 };
 		expect(lookupFrame(cached, 2)).toBe(0);
 		expect(lookupFrame(cached, 0)).toBeNull();
+	});
+});
+
+describe('filmPreviewCover', () => {
+	const resting = { hasStill: true, canRunBlender: true, isFailed: false, isRendered: true, isLiveMode: false, isOrbiting: false, hasHiddenLayer: false };
+
+	it('lays the still over the background frames while the playhead rests in Rendered', () => {
+		expect(filmPreviewCover(resting)).toEqual({ hasFrames: true, hasStill: true });
+	});
+
+	it('shows the background frames alone while playing or before the still is at the playhead, and after a failure', () => {
+		expect(filmPreviewCover({ ...resting, isLiveMode: true })).toEqual({ hasFrames: true, hasStill: false });
+		expect(filmPreviewCover({ ...resting, hasStill: false })).toEqual({ hasFrames: true, hasStill: false });
+		expect(filmPreviewCover({ ...resting, isFailed: true })).toEqual({ hasFrames: true, hasStill: false });
+	});
+
+	it("leaves only the app's look in Solid, without Blender, with a layer hidden and while the camera orbits", () => {
+		const none = { hasFrames: false, hasStill: false };
+		expect(filmPreviewCover({ ...resting, isRendered: false })).toEqual(none);
+		expect(filmPreviewCover({ ...resting, canRunBlender: false })).toEqual(none);
+		expect(filmPreviewCover({ ...resting, hasHiddenLayer: true })).toEqual(none);
+		expect(filmPreviewCover({ ...resting, isOrbiting: true })).toEqual(none);
 	});
 });
 

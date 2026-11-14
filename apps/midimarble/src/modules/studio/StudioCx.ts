@@ -293,9 +293,10 @@ export class StudioCx {
 
 	/**
 	 * Blender's Toggle Overlays (⌥⇧Z, the corner's Overlays button): hides every overlay of `names` that shows, and
-	 * brings the same ones back. Each view passes the overlays it draws, so Film's button leaves Track's alone
+	 * brings the same ones back. Each view passes the overlays it draws, Track's by default, so Film's button leaves
+	 * Track's alone
 	 */
-	toggleOverlays(names: readonly (keyof TOverlays)[] = OVERLAY_NAMES): void {
+	toggleOverlays(names: readonly (keyof TOverlays)[] = TRACK_OVERLAYS): void {
 		const { overlays, hidden } = toggledOverlays(this.$overlays.get(), names, this.hiddenOverlays);
 		this.hiddenOverlays = hidden;
 		this.setOverlays(overlays);
@@ -1291,18 +1292,22 @@ function readNumber(key: string, fallback: number): number {
 }
 
 /**
- * Each of the wall's overlays, like Blender's viewport Overlays: the guide lines, the marbles' runs, and every piece's
- * hitbox outline. The defaults are what a beginner needs: the line and the runs on, hitboxes off
+ * Each overlay of the wall and Film's preview, like Blender's viewport Overlays: the guide lines, the marbles' runs,
+ * every piece's hitbox outline, and Film's selection outlines. The defaults are what a beginner needs: the line, the
+ * runs and the selection on, hitboxes off
  */
 export interface TOverlays {
 	guideLines: boolean;
 	runs: boolean;
 	hitboxes: boolean;
+	/** Film's selection outlines, as Blender's Outline Selected; Track always outlines its selection */
+	selection: boolean;
 }
 
 const OVERLAYS_KEY = 'midimarble-v4:overlays';
-export const DEFAULT_OVERLAYS: TOverlays = { guideLines: true, runs: true, hitboxes: false };
-const OVERLAY_NAMES: readonly (keyof TOverlays)[] = ['guideLines', 'runs', 'hitboxes'];
+export const DEFAULT_OVERLAYS: TOverlays = { guideLines: true, runs: true, hitboxes: false, selection: true };
+/** What Track's 2D wall draws over the work, which ⌥⇧Z toggles there */
+const TRACK_OVERLAYS: readonly (keyof TOverlays)[] = ['guideLines', 'runs', 'hitboxes'];
 
 /**
  * Toggle Overlays over `names`: with any of them on, all of them off, remembered in `hidden`; with none on, the ones it
@@ -1335,7 +1340,8 @@ function readOverlays(): TOverlays {
 		return {
 			guideLines: typeof stored.guideLines === 'boolean' ? stored.guideLines : DEFAULT_OVERLAYS.guideLines,
 			runs: typeof stored.runs === 'boolean' ? stored.runs : DEFAULT_OVERLAYS.runs,
-			hitboxes: typeof stored.hitboxes === 'boolean' ? stored.hitboxes : DEFAULT_OVERLAYS.hitboxes
+			hitboxes: typeof stored.hitboxes === 'boolean' ? stored.hitboxes : DEFAULT_OVERLAYS.hitboxes,
+			selection: typeof stored.selection === 'boolean' ? stored.selection : DEFAULT_OVERLAYS.selection
 		};
 	} catch {
 		return DEFAULT_OVERLAYS;

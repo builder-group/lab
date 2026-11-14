@@ -18,8 +18,6 @@ export const OverlaysControl: React.FC<TOverlaysControlProps> = (props) => {
 		...cx.commands.item(OVERLAY_COMMANDS[name].id),
 		label: OVERLAY_COMMANDS[name].label
 	}));
-	// With one overlay the toggle is the whole control, its tooltip naming it; the chevron's menu would only repeat it
-	const [only] = names.length === 1 ? names : [];
 	return (
 		<div className="flex items-center" role="group" aria-label="Overlays">
 			<button
@@ -32,20 +30,18 @@ export const OverlaysControl: React.FC<TOverlaysControlProps> = (props) => {
 			>
 				<Blend size={14} strokeWidth={1.7} />
 				<span className="mm-tooltip">
-					{only != null ? `Overlays: ${OVERLAY_COMMANDS[only].label}` : 'Overlays'}
+					Overlays
 					{shortcut != null ? <kbd>{shortcut}</kbd> : null}
 				</span>
 			</button>
-			{only != null ? null : (
-				<MenuButton
-					className="mm-tool-button !h-7 !w-4"
-					title="Overlays"
-					tooltip="Overlays"
-					align="right"
-					label={<ChevronDown size={11} strokeWidth={2} />}
-					items={[{ section: 'Overlays' }, ...items]}
-				/>
-			)}
+			<MenuButton
+				className="mm-tool-button !h-7 !w-4"
+				title="Overlays"
+				tooltip="Overlays"
+				align="right"
+				label={<ChevronDown size={11} strokeWidth={2} />}
+				items={[{ section: 'Overlays' }, ...items]}
+			/>
 		</div>
 	);
 };
@@ -60,5 +56,6 @@ interface TOverlaysControlProps {
 const OVERLAY_COMMANDS: Record<keyof TOverlays, { id: TCommandId; label: string }> = {
 	guideLines: { id: 'view.showGuideLines', label: 'Guide Lines' },
 	runs: { id: 'view.showRuns', label: 'Runs' },
-	hitboxes: { id: 'view.showHitboxes', label: 'Hitboxes' }
+	hitboxes: { id: 'view.showHitboxes', label: 'Hitboxes' },
+	selection: { id: 'view.showSelection', label: 'Selection' }
 };

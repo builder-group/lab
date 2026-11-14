@@ -4,8 +4,8 @@ import { HitboxPaths } from '@/modules/canvas';
 import type { AppLookPreviewCx } from './AppLookPreviewCx';
 
 /**
- * What a marble touches, over the film frame: the selected piece's hitbox as a thin outline, and with the Hitboxes overlay
- * every piece's, like Unity's collider gizmos. It lies above the app's look and Blender's preview frames, which follow
+ * What a marble touches, over the film frame: with the Selection overlay the selected piece's hitbox as a thin outline,
+ * and with the Hitboxes overlay every piece's, like Unity's collider gizmos. It lies above the app's look and Blender's preview frames, which follow
  * the same camera, so a skin that looks bigger than its hitbox shows on either.
  */
 export const HitboxOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
@@ -13,8 +13,8 @@ export const HitboxOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const studio = look.studio;
 	useFeatureState(look.$frame);
 	const selection = useFeatureState(studio.$selection);
-	const { hitboxes } = useFeatureState(studio.$overlays);
-	const pieces = hitboxes ? look.shownPieces() : look.pieces().filter((piece) => selection.includes(piece.pieceId));
+	const overlays = useFeatureState(studio.$overlays);
+	const pieces = overlays.hitboxes ? look.shownPieces() : overlays.selection ? look.pieces().filter((piece) => selection.includes(piece.pieceId)) : [];
 	if (!pieces.length) return null;
 
 	return (

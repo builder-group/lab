@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { LoaderCircle, Type } from 'lucide-react';
+import { Type } from 'lucide-react';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import { isEditingTarget } from '@/lib';
@@ -8,20 +8,18 @@ import type { StudioCx } from '@/modules/studio';
 import { startCameraOrbit } from '@/modules/canvas';
 import { FilmShadingSwitch } from './FilmShadingSwitch';
 import type { FilmCx } from './FilmCx';
-import { decorAtWall } from '@/modules/scene';
-import { filmEscapeSelection, placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
+import { filmEscapeSelection, placeDecor } from './decor-actions';
 import { AppLookPreview } from './AppLookPreview';
 import { DecorGhost } from './DecorGhost';
-import { useFilmDropTarget } from './use-film-drag';
-import { lookupFrame } from './live-preview';
+import { filmPreviewCover, lookupFrame } from './live-preview';
 import { LivePreviewFrame } from './LivePreviewFrame';
 
 /**
- * Viewer for the Blender scene at the playhead, like the viewer of Final Cut Pro. While Blender's picture is not
- * there (the browser, Blender not installed, starting or failed), or the View menu's Rendered Preview is off, Film draws the
- * scene in the app's look through the same camera, like Blender's Solid shading beside its
- * Rendered. Playback and scrubbing show Blender's background frames over the app's look where they are rendered.
- * With the Camera selected, a drag orbits it, drawn by the app's look until Blender catches up.
+ * Viewer for the Blender scene at the playhead, like the viewer of Final Cut Pro. Film draws the scene in the app's
+ * look through the film camera, like Blender's Solid shading, and in Rendered shading lays Blender's pictures over it:
+ * the background frames where they are rendered, and the still while the playhead rests. The selection, hitboxes and
+ * placing lie over whichever shows. With the Camera selected, a drag orbits it, drawn by the app's look until Blender
+ * catches up.
  */
 export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	const { cx, studio, frame, onPick, onPlace } = props;
@@ -30,9 +28,6 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	const error = useFeatureState(cx.$error);
 	const placing = useFeatureState(cx.$placing);
 	const rootRef = React.useRef<HTMLDivElement>(null);
-	const stillRef = React.useRef<HTMLImageElement>(null);
-	const isDropTarget = useFeatureState(cx.drag.$isOver);
-	const swallowClickRef = React.useRef(false);
 	const isLiveEnabled = useFeatureState(cx.live.$enabled);
 	const isLiveMode = useLiveMode(cx, studio);
 	const orbit = useFeatureState(cx.$orbit);
@@ -70,18 +65,17 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	}, [studio]);
 
 	const canRunBlender = status !== 'unavailable' && status !== 'missing';
-	// Blender's frames hold every layer, so with a layer hidden the view is the app's look, which leaves it out
 	const themePeek = useFeatureState(cx.$themePeek);
 	const hasHiddenLayer = useFeatureState(studio.$hidden).length > 0;
-	const isAppLook = preview == null || !canRunBlender || status === 'error' || !isLiveEnabled || isLiveMode || orbit != null || hasHiddenLayer;
-	const canShowLive = isLiveEnabled && canRunBlender && !hasHiddenLayer;
-	// Blender's still takes a tile's drop while it shows, the app's look otherwise
-	useFilmDropTarget(cx.drag, { element: () => stillRef.current, pieceAt: ({ u, v }) => cx.pick(u, v) });
-
-	function toImage(event: React.MouseEvent<HTMLElement>): { u: number; v: number } {
-		const rect = event.currentTarget.getBoundingClientRect();
-		return { u: (event.clientX - rect.left) / rect.width, v: (event.clientY - rect.top) / rect.height };
-	}
+	const cover = filmPreviewCover({
+		hasStill: preview != null,
+		canRunBlender,
+		isFailed: status === 'error',
+		isRendered: isLiveEnabled,
+		isLiveMode,
+		isOrbiting: orbit != null,
+		hasHiddenLayer
+	});
 
 	/**
 	 * Places a Text or Decor and returns to Move like Figma's Text tool, so the next click selects instead of stacking a
@@ -91,21 +85,6 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 		if (placing != null && placing !== 'text') placeDecor(studio, placing, u, v);
 		else onPlace(u, v);
 		if (!keepTool) cx.$placing.set(null);
-	}
-
-	async function onClick(event: React.MouseEvent<HTMLImageElement>): Promise<void> {
-		if (swallowClickRef.current) {
-			swallowClickRef.current = false;
-			return;
-		}
-		const { u, v } = toImage(event);
-		if (placing != null) {
-			placeAt(u, v, event.shiftKey);
-			return;
-		}
-		// ⌘-click or a double click reaches the piece or item inside its Pattern or Group, as Figma's deep select
-		const isDeep = event.metaKey || event.detail >= 2;
-		onPick(await cx.pick(u, v), event.shiftKey, isDeep);
 	}
 
 	return (
@@ -131,55 +110,23 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					<img alt="" src={themePeek} draggable={false} className="h-full max-h-full max-w-full rounded-md object-contain" />
 				</div>
 			) : null}
-			{isAppLook ? (
-				<AppLookPreview
-					studio={studio}
-					frame={frame}
-					isPlacing={placing != null}
-					cover={canShowLive && orbit == null ? <LivePreviewFrame live={cx.live} studio={studio} /> : null}
-					onPick={onPick}
-					onPlace={placeAt}
-				/>
-			) : preview != null ? (
-				<img
-					ref={stillRef}
-					alt="Blender preview at the playhead"
-					style={{
-						aspectRatio: `${frame.width} / ${frame.height}`,
-						boxShadow: '0 0 0 0.5px rgb(0 0 0 / 0.15), 0 12px 40px rgb(0 0 0 / 0.18)',
-						opacity: busy ? 0.85 : 1
-					}}
-					draggable={false}
-					src={preview.url}
-					data-placing={placing != null}
-					data-drop-target={isDropTarget}
-					className="mm-preview max-h-full max-w-full rounded-md object-contain"
-					onClick={(event) => void onClick(event)}
-					onContextMenu={(event) => {
-						event.preventDefault();
-						const { clientX, clientY } = event;
-						const { u, v } = toImage(event);
-						void cx.pick(u, v).then((id) => {
-							if (id != null && !studio.$selection.get().includes(id)) onPick(id, false);
-							openContextMenu({ clientX, clientY, preventDefault: () => undefined }, (id != null ? studio.menus.filmObject(id) : null) ?? studio.menus.film());
-						});
-					}}
-					onPointerDown={(event) => {
-						const project = studio.project;
-						if (project == null || placing != null || event.button !== 0 || !withDecorGroupItems(studio.project, studio.$selection.get()).some((key) => key.startsWith('decor:'))) return;
-						startDecorDrag(studio, event, (point) => decorAtWall(project, studio.$playhead.get(), point), (wasDragged) => {
-							swallowClickRef.current = wasDragged;
-						});
-					}}
-				/>
-			) : (
-				<div
-					className="flex max-h-full items-center justify-center rounded-md bg-[var(--content)] text-[var(--text-tertiary)]"
-					style={{ aspectRatio: `${frame.width} / ${frame.height}`, height: '100%' }}
-				>
-					{busy ? <LoaderCircle className="animate-spin" size={22} /> : 'No preview yet'}
-				</div>
-			)}
+			<AppLookPreview
+				studio={studio}
+				frame={frame}
+				isPlacing={placing != null}
+				cover={
+					cover.hasFrames ? (
+						<>
+							<LivePreviewFrame live={cx.live} studio={studio} />
+							{/* Mounted while hidden, so the still is decoded when the playhead stops on it */}
+							{preview != null ? <BlenderStill url={preview.url} isShown={cover.hasStill} isBusy={busy} /> : null}
+						</>
+					) : null
+				}
+				pickStill={cover.hasStill ? (u, v) => cx.pick(u, v) : null}
+				onPick={onPick}
+				onPlace={placeAt}
+			/>
 
 			<DecorGhost studio={studio} rootRef={rootRef} />
 
@@ -208,7 +155,29 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 };
 
 /**
- * Whether the viewer draws in the app rather than showing Blender's still: always while playing, and while
+ * Blender's still at the playhead, over its background frames and the app's look, covering them fully while it shows.
+ * The same image stays while the next still after an edit decodes. While Blender works it dims a little toward the
+ * view's background.
+ */
+const BlenderStill: React.FC<TBlenderStillProps> = (props) => {
+	const { url, isShown, isBusy } = props;
+	return (
+		<div className="pointer-events-none absolute inset-0" style={{ visibility: isShown ? 'visible' : 'hidden' }}>
+			<img alt="Blender preview at the playhead" src={url} draggable={false} className="absolute inset-0 h-full w-full" />
+			{/* Over the opaque still, the same blend as the still at 85 % over the view's background */}
+			{isBusy ? <div className="absolute inset-0 bg-[var(--canvas)]" style={{ opacity: 0.15 }} /> : null}
+		</div>
+	);
+};
+
+interface TBlenderStillProps {
+	url: string;
+	isShown: boolean;
+	isBusy: boolean;
+}
+
+/**
+ * Whether the viewer shows the background frames rather than Blender's still: always while playing, and while
  * paused when the still is not at the playhead yet but a background preview frame is
  */
 function useLiveMode(cx: FilmCx, studio: StudioCx): boolean {

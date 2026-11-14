@@ -566,6 +566,16 @@ export const commands: readonly TCommand[] = [
 		run: (cx) => cx.toggleOverlay('runs')
 	},
 	{
+		id: 'view.showSelection',
+		workspace: 'film',
+		title: 'Show Selection',
+		section: 'View',
+		keywords: 'overlays outline selected highlight',
+		isEnabled: inFilm,
+		isChecked: (cx) => cx.$overlays.get().selection,
+		run: (cx) => cx.toggleOverlay('selection')
+	},
+	{
 		id: 'view.showHitboxes',
 		title: 'Show Hitboxes',
 		section: 'View',
@@ -987,6 +997,7 @@ export type TCommandId =
 	| 'view.fitSelection'
 	| 'view.showGuideLines'
 	| 'view.showRuns'
+	| 'view.showSelection'
 	| 'view.showHitboxes'
 	| 'view.follow'
 	| 'view.audioScrubbing'

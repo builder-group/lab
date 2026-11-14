@@ -128,6 +128,7 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'view.snap' },
 			{ command: 'view.showGuideLines' },
 			{ command: 'view.showRuns' },
+			{ command: 'view.showSelection' },
 			{ command: 'view.showHitboxes' },
 			{ command: 'view.renderedPreview' },
 			{ command: 'view.follow' },
