@@ -308,11 +308,14 @@ def main():
     check(abs(bar.location.z) < 1e-9, 'wobble does not press the bar')
     write_package(root, records, hit, on_hit='glow')
     apply(worker)
-    bar = next(child for child in holder('platform-1').children[0].children if child.get('mm_part') == 'bar')
+    skin = holder('platform-1').children[0]
+    bar = next(child for child in skin.children if child.get('mm_part') == 'bar')
+    lit = next(obj for obj in (skin, *skin.children) if obj.get('mm_lit_driver'))
     scene.frame_set(hit_frame)
-    flash = bar['mm_flash']
+    flash = lit['mm_lit']
     scene.frame_set(0)
-    check(flash > 2.0 and abs(bar.location.z) < 1e-9, 'glow flashes the bar without moving it (%.2f)' % flash)
+    # Flash lights through `mm_lit` like a Light Up, so the piece changes color instead of bleaching
+    check(flash > 0 and abs(bar.location.z) < 1e-9, 'glow lights the platform without moving its bar (%.2f)' % flash)
 
     # An edited asset skin belongs to the user: switching back keeps it
     write_package(root, records, hit, asset=True)
