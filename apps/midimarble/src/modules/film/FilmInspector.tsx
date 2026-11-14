@@ -344,7 +344,7 @@ export const FollowingDecor: React.FC<{ cx: StudioCx; project: TProject; body: {
 		/>
 	);
 	return (
-		<Panel id="film.following" title="Decor" accessory={add}>
+		<Panel id="film.following" title="Decor" help="Decor that moves with this, such as a ring around it; ＋ adds one here." accessory={add}>
 			{items.map((decor) => (
 				<LinkRow key={decor.id} icon={<Sparkles size={12} strokeWidth={1.7} />} title={`Select ${decor.name}`} onOpen={() => cx.$selection.set([toDecorKey(decor.id)])}>
 					{decor.name}
