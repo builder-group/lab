@@ -2,19 +2,19 @@ import { useFeatureState } from 'feature-react/state';
 import { Anchor, AudioLines, Bookmark, Box, BrickWall, ChevronRight, Eye, EyeOff, Folder, Globe, Lightbulb, Lock, LockOpen, Music, Sparkles, Sun, Type, Video } from 'lucide-react';
 import React from 'react';
 import { HelpTip, openContextMenu, RenameField } from '@/components';
-import { attachState, decorTips, layerName, type TPreflightIssue, patternOfPiece } from '@/modules/building';
+import { attachState, decorTips, layerName, type TPreflightIssue } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { GroupIcon } from '@/modules/canvas';
-import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, rowWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
+import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, rowWarnings, StatusIcon, type TBadgeStatus, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { revealMadeInBlender } from '@/modules/film';
-import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf, toGroupKey } from '@/modules/project';
+import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf } from '@/modules/project';
 import { soundsHit, type THitResult, type TResolvedPiece } from '@/modules/simulation';
 import { commandItem } from './commands';
 import { inspectorTarget } from './inspector-target';
 import { LabelColorInput } from './LabelColorInput';
 import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu } from './menus';
-import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';
+import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, rowSelection, type TOutlineRow } from './outline';
 import { AddLayerButton, addEntry } from './add-layers';
 import { DECOR_ARRAY_ITEM } from './add-menu';
 import type { StudioCx, TWorkspace } from './StudioCx';
@@ -187,26 +187,14 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 		}
 		// A Group selects with its pieces, like a collection's objects in Blender
 		if (row.kind === 'patternGroup') {
-			cx.$selection.set(groupSelection(row.group));
+			cx.$selection.set(rowSelection(row));
 			cx.$trackCx.get()?.revealOnceSimulated(row.group.pieceIds);
 			return;
 		}
-		// An Array's or Scatter's item selects it, as a live Pattern's piece does in Track; a plain Group's item is itself
-		const decorPattern = row.kind === 'decor' ? project.film.decorGroups.find((group) => group.pattern != null && group.decorIds.includes(row.decor.id)) : null;
-		if (decorPattern != null) {
-			cx.$selection.set([toGroupKey(decorPattern.id)]);
-			return;
-		}
-		// In Track a live Pattern's piece selects its Group; in Film it's a piece to dress
-		const live = row.kind === 'piece' && cx.$workspace.get() === 'track' ? patternOfPiece(project, row.id) : null;
-		if (live != null) {
-			cx.$selection.set(groupSelection(live));
-			cx.$trackCx.get()?.revealOnceSimulated(live.pieceIds);
-			return;
-		}
+		// A child row selects exactly that child, as Figma's Layers does: a Pattern's or Group's piece, an Array's or Scatter's item.
 		// Marbles and pieces are brought into view on the wall
 		if (row.kind === 'marble' || row.kind === 'piece') cx.reveal([row.id]);
-		else cx.$selection.set([row.id]);
+		else cx.$selection.set(rowSelection(row));
 	}
 
 	function onKeyDown(event: React.KeyboardEvent): void {

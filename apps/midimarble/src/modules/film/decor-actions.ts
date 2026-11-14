@@ -1,3 +1,4 @@
+import { pickSelection } from '@/modules/building';
 import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, isOnWall, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
@@ -204,10 +205,29 @@ export function canMakeDecorArray(cx: StudioCx): boolean {
 	return cx.$workspace.get() === 'film' && selectedPatternItems(cx).length > 0;
 }
 
-/** The Array, Scatter or Group the selection stands for */
+/** The Array, Scatter or Group the selection stands for, or the Array or Scatter of an item reached inside it */
 export function selectedDecorGroup(cx: StudioCx): TDecorGroup | null {
 	const selection = cx.$selection.get();
-	return cx.project?.film.decorGroups.find((group) => selection.includes(toGroupKey(group.id))) ?? null;
+	const groups = cx.project?.film.decorGroups ?? [];
+	return groups.find((group) => selection.includes(toGroupKey(group.id))) ?? (cx.project != null ? loneDecorPatternItem(cx.project, selection) : null);
+}
+
+/**
+ * The Array or Scatter of an item selected without it, as a deep click or its Layers row selects one. Its items are
+ * made again by every change, so like a live Pattern's piece the item doesn't edit one by one
+ */
+export function loneDecorPatternItem(project: TProject, selection: readonly string[]): TDecorGroup | null {
+	for (const key of selection) {
+		const decorId = parseDecorKey(key);
+		const group = decorId != null ? decorGroupOf(project, decorId) : null;
+		if (group?.pattern != null && !selection.includes(toGroupKey(group.id))) return group;
+	}
+	return null;
+}
+
+/** Says that an Array's or Scatter's item doesn't edit, delete or move one by one, with Flatten beside it */
+export function tellDecorLocked(cx: StudioCx, group: TDecorGroup): void {
+	cx.notify(`Part of ${group.name}.`, 'info', { actions: [{ label: 'Flatten', title: 'Keep these items as they are, as a plain Group, and remove the Array or Scatter', run: () => flattenDecorPattern(cx, group) }] });
 }
 
 /** Flatten an Array or Scatter: its items stay as they are, in a plain Group with its name, selected */
@@ -250,12 +270,15 @@ export function withDecorGroupItems(project: TProject | null, selection: readonl
 	return [...selection, ...selectedDecorIds(selection, project.film).map(toDecorKey).filter((key) => !selection.includes(key))];
 }
 
-/** A click on a grouped item in the preview selects its Group, as in Track and Figma; Layers reaches a plain Group's item */
-export function filmPickKey(project: TProject, key: string): string {
+/**
+ * What a click in the preview selects, as Figma's: a piece's Pattern or Group whole, a Decor item's Array, Scatter or
+ * Group whole, or with `isDeep`, a ⌘-click or a double click, the piece or item itself
+ */
+export function filmPickSelection(project: TProject, key: string, isDeep: boolean): string[] {
 	const decorId = parseDecorKey(key);
-	if (decorId == null) return key;
-	const group = decorGroupOf(project, decorId);
-	return group != null ? toGroupKey(group.id) : key;
+	const holder = decorId != null && !isDeep ? decorGroupOf(project, decorId) : null;
+	if (holder != null) return [toGroupKey(holder.id)];
+	return project.track.pieces.some((piece) => piece.id === key) ? pickSelection(project, key, isDeep) : [key];
 }
 
 function resolveDecorSource(cx: StudioCx, source: string): TDecorSource | null {
@@ -291,7 +314,8 @@ export function startDecorDrag(cx: StudioCx, event: React.PointerEvent<HTMLEleme
 	if (key == null || decorId == null) return false;
 	const holder = decorGroupOf(project, decorId);
 	const selection = cx.$selection.get();
-	const movesGroup = holder != null && selection.includes(toGroupKey(holder.id));
+	// An Array's or Scatter's item reached inside it moves its whole Pattern, as a live Pattern's piece does in Track
+	const movesGroup = holder != null && (selection.includes(toGroupKey(holder.id)) || (holder.pattern != null && selection.includes(key)));
 	if (!movesGroup && !selection.includes(key)) return false;
 	if (movesGroup && holder.pattern?.kind === 'scatter') return false;
 	const moved = movesGroup ? holder.decorIds : [decorId];

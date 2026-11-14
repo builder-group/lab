@@ -58,7 +58,8 @@ export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 			onPlace(u, v, event.shiftKey);
 			return;
 		}
-		onPick(look.pick(point, textBoxes(look.texts())), event.shiftKey);
+		// ⌘-click or a double click reaches the piece or item inside its Pattern or Group, as Figma's deep select
+		onPick(look.pick(point, textBoxes(look.texts())), event.shiftKey, event.metaKey || event.detail >= 2);
 	}
 
 	// Letterboxed: the frame keeps the film's aspect at the largest size the pane fits, however narrow it is
@@ -126,7 +127,7 @@ interface TAppLookPreviewProps {
 	isPlacing: boolean;
 	/** Drawn over the frame, such as Blender's background preview frame; clicks still pick through the app's look */
 	cover?: React.ReactNode;
-	onPick: (id: string | null, shiftKey: boolean) => void;
+	onPick: (id: string | null, shiftKey: boolean, isDeep?: boolean) => void;
 	/** Click while placing, in 0..1 image coordinates; ⇧-click keeps the tool for another placement */
 	onPlace: (u: number, v: number, keepTool: boolean) => void;
 	onDropAsset: (id: string, asset: { id: string; scope: string }) => void;

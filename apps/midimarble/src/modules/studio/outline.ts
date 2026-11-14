@@ -2,7 +2,7 @@ import { decorList, type TBlenderObject, startRailOf } from '@/modules/scene';
 import type { TDecor, TDecorGroup, TPiece, TGroup, TMarble, TLight, TProject, TSong, TTimedShot } from '@/modules/project';
 import { timedShots } from '@/modules/project';
 import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf, parseDecorKey, parseHitKey } from '@/modules/project';
-import { hitOwners } from '@/modules/building';
+import { groupSelection, hitOwners } from '@/modules/building';
 import { songRowLabel } from './song-layer';
 import type { TWorkspace } from './StudioCx';
 
@@ -236,6 +236,16 @@ export type TOutlineRow =
 	| (TOutlineRowBase & { kind: 'madeInBlender'; name: string });
 
 /** Whether a row belongs to the Film workspace only: the Lights and Decor */
+/**
+ * What a plain click on a Layers row selects, as Figma's Layers panel: a heading its children, a Pattern or Group with its
+ * pieces, and any other row exactly itself, a Pattern's or Group's piece and an Array's or Scatter's item included
+ */
+export function rowSelection(row: TOutlineRow): string[] {
+	if (row.kind === 'group') return row.childIds;
+	if (row.kind === 'patternGroup') return groupSelection(row.group);
+	return [row.id];
+}
+
 export function isFilmRow(row: TOutlineRow): boolean {
 	return row.kind === 'light' || row.kind === 'decor' || row.kind === 'decorGroup' || row.kind === 'madeInBlender' || (row.kind === 'group' && (row.id === LIGHTS_KEY || row.id === DECOR_KEY));
 }

@@ -3,13 +3,13 @@ import type React from 'react';
 import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
 import { deleteMarblesNotice } from '@/modules/music';
-import { backingOnDelete, isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
+import { backingOnDelete, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
 import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors, stageBand } from '@/modules/scene';
 import { gravityOf, isMusicalPiece, isPathPieceType, layoutOf, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken, asMarbleBowl, followerAt, pieceForHit } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
-import { groupSelection, withLivePatterns, withWholeGroups } from './PatternsCx';
+import { groupSelection, lonePatternPiece, pickSelection, withWholeGroups } from './PatternsCx';
 import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera, prefersReducedMotion } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
@@ -212,14 +212,6 @@ export class TrackCx {
 				this.frameIfNeeded();
 			}),
 			this.studio.$selection.listen(({ value }) => {
-				// A live Pattern's piece selected from anywhere, such as Go to, selects its Group, as a click on it does
-				const whole = this.withLivePatterns(value);
-				if (whole !== value) {
-					this.patternFocus = { selection: whole.join(), pieceIds: value };
-					this.studio.$selection.set(whole);
-					return;
-				}
-				if (this.patternFocus != null && value.join() !== this.patternFocus.selection) this.patternFocus = null;
 				this.syncPieces();
 				this.followSelection(value);
 			}),
@@ -1128,29 +1120,16 @@ export class TrackCx {
 		const first = own.find((hit) => hit.targetTime === from);
 		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
 		const viewport = this.$viewport.get();
-		const selection = this.studio.$selection.get().join();
-		// A Pattern chosen by one of its pieces, on the wall, by Go to or from a problem, that is too big to read whole opens
-		// on that piece rather than on the Pattern's start, so what was chosen is on screen; Zoom to Selection shows the rest
-		const focus = isPattern && this.patternFocus?.selection === selection && !fitsAt(shown, scales.least, viewport) ? this.focusBounds(this.patternFocus.pieceIds, own, noteBounds) : null;
-		const frame = focus != null ? { core: focus, behind: [], ahead: [], extra: parts ?? [], isWhole: false } : { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
+		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, viewport, frame, scales);
 		// Where it settles, no earlier or later piece shows cut at the top or bottom edge, a hint's ghost included, and
 		// what it framed whole, the selection's parts and the ghost, stays clear of the corner group and the bar
 		const target = next.view ?? view;
 		const ghost = eachPieceBounds([...shape, ...(this.studio.patterns.$move.get()?.shape ?? [])]);
-		const framed = [shown, ...(parts ?? []), ...ghost, ...(focus != null ? [focus] : [])].filter((item) => isInFrame(target, viewport, item));
-		const kept = framed.length > 0 ? framed.reduce(unionBounds) : (focus ?? shown);
+		const framed = [shown, ...(parts ?? []), ...ghost].filter((item) => isInFrame(target, viewport, item));
+		const kept = framed.length > 0 ? framed.reduce(unionBounds) : shown;
 		const settled = uncutView(target, viewport, [...eachPieceBounds(result.pieces), ...ghost], kept);
 		if (settled !== view) this.navigateTo(settled);
-	}
-
-	/** A live Pattern selected whole through some of its pieces, which its framing opens on */
-	private patternFocus: { selection: string; pieceIds: string[] } | null = null;
-
-	/** The chosen pieces with their notes' dots, or null when none of them is in the run */
-	private focusBounds(pieceIds: readonly string[], own: readonly THitResult[], noteBounds: (hit: THitResult) => TBounds): TBounds | null {
-		const pieces = boundsOfPieces((this.result?.pieces ?? []).filter((piece) => pieceIds.includes(piece.pieceId)));
-		return own.filter((hit) => hit.pieceId != null && pieceIds.includes(hit.pieceId)).reduce<TBounds | null>((union, hit) => (union == null ? noteBounds(hit) : unionBounds(union, noteBounds(hit))), pieces);
 	}
 
 	private onWheel(event: WheelEvent, container: HTMLElement): void {
@@ -1203,7 +1182,7 @@ export class TrackCx {
 		if (target != null && 'pieceId' in target) {
 			const group = patternOfPiece(project, target.pieceId);
 			if (group != null) {
-				this.pressLivePiece(group, target.pieceId, target.kind, point, event.shiftKey);
+				this.pressLivePiece(group, target.pieceId, target.kind, point, event.shiftKey, target.kind === 'piece' && this.isDeepPress(target.pieceId, event.metaKey));
 				return;
 			}
 		}
@@ -1234,18 +1213,16 @@ export class TrackCx {
 			case 'piece': {
 				const selection = this.studio.$selection.get();
 				// Like Figma, a click takes the whole Group; ⌘-click or a double click reaches the piece inside
-				const plain = project.track.groups.filter((group) => !isPatternGroup(group)).find((group) => group.pieceIds.includes(target.pieceId));
-				const now = performance.now();
-				const isDeep = event.metaKey || (this.lastPiecePress?.id === target.pieceId && now - this.lastPiecePress.at < DOUBLE_PRESS_MS);
-				this.lastPiecePress = { id: target.pieceId, at: now };
-				const pressed = plain != null && !isDeep ? groupSelection(plain) : [target.pieceId];
+				const grouped = project.track.groups.find((group) => group.pieceIds.includes(target.pieceId));
+				const isDeep = this.isDeepPress(target.pieceId, event.metaKey);
+				const pressed = pickSelection(project, target.pieceId, isDeep);
 				if (event.shiftKey) {
 					const has = selection.includes(target.pieceId);
 					this.studio.$selection.set(has ? selection.filter((id) => !pressed.includes(id)) : [...new Set([...selection, ...pressed])]);
 					this.$drag.set({ kind: 'click', target, start: point });
 					return;
 				}
-				if (isDeep ? plain != null || !selection.includes(target.pieceId) : !selection.includes(target.pieceId)) this.studio.$selection.set(pressed);
+				if (isDeep ? grouped != null || !selection.includes(target.pieceId) : !selection.includes(target.pieceId)) this.studio.$selection.set(pressed);
 				this.startMove(target.pieceId, point);
 				return;
 			}
@@ -1267,26 +1244,32 @@ export class TrackCx {
 		this.$drag.set({ kind: 'click', target: null, start: point });
 	}
 
-	private withLivePatterns(selection: string[]): string[] {
-		const project = this.project;
-		return project == null ? selection : withLivePatterns(project, selection);
+	/** Whether this press on a piece reaches it inside its Group, as Figma's deep select: ⌘ held, or the second press of a double click */
+	private isDeepPress(pieceId: string, isMeta: boolean): boolean {
+		const now = performance.now();
+		const isDouble = this.lastPiecePress?.id === pieceId && now - this.lastPiecePress.at < DOUBLE_PRESS_MS;
+		this.lastPiecePress = { id: pieceId, at: now };
+		return isMeta || isDouble;
 	}
 
 	private lastPiecePress: { id: string; at: number } | null = null;
 	/** The live Pattern's piece last pressed, which Flatten leaves selected, as the whole Group's selection doesn't say */
 	private lastLivePiece: string | null = null;
 
-	/** A press on a live Pattern's piece selects its Group, as Blender's Array modifier has no pieces of its own to grab */
-	private pressLivePiece(group: TPatternGroup, pieceId: string, kind: string, point: TVec2, isShift: boolean): void {
+	/**
+	 * A press on a live Pattern's piece selects the Pattern, or with `isDeep` the piece alone, as Figma's deep select reaches
+	 * an instance's child. A drag moves the whole Pattern either way, since where its pieces go is the Pattern's
+	 */
+	private pressLivePiece(group: TPatternGroup, pieceId: string, kind: string, point: TVec2, isShift: boolean, isDeep: boolean): void {
 		this.lastLivePiece = pieceId;
 		if (kind !== 'piece') {
 			this.studio.patterns.tellLocked(group, pieceId);
 			return;
 		}
-		const whole = groupSelection(group);
+		const pressed = isDeep ? [pieceId] : groupSelection(group);
 		const selection = this.studio.$selection.get();
-		if (!isShift) this.studio.$selection.set(whole);
-		else this.studio.$selection.set(selection.includes(whole[0] ?? '') ? selection.filter((id) => !whole.includes(id)) : [...new Set([...selection, ...whole])]);
+		if (isShift) this.studio.$selection.set(selection.includes(pressed[0] ?? '') ? selection.filter((id) => !pressed.includes(id)) : [...new Set([...selection, ...pressed])]);
+		else if (isDeep || !selection.includes(pieceId)) this.studio.$selection.set(pressed);
 		this.$drag.set({ kind: 'livePiece', group, pieceId, start: point });
 	}
 
@@ -1360,7 +1343,7 @@ export class TrackCx {
 				if (pieceId == null || Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < 4) return;
 				const group = project != null ? patternOfPiece(project, pieceId) : null;
 				if (group != null) {
-					this.pressLivePiece(group, pieceId, 'piece', drag.start, false);
+					this.pressLivePiece(group, pieceId, 'piece', drag.start, false, false);
 					return;
 				}
 				this.studio.$selection.set([pieceId]);
@@ -2326,11 +2309,22 @@ export class TrackCx {
 		return [...pieces, ...ofHits];
 	}
 
+	private isLonePatternPiece(): boolean {
+		const project = this.project;
+		return project != null && lonePatternPiece(project, this.studio.$selection.get()) != null;
+	}
+
 	/** Deletes the selected pieces, and selected marbles while another marble remains */
 	deleteSelection(): boolean {
 		const project = this.project;
 		if (project == null) return false;
 		const selection = this.studio.$selection.get();
+		// A live Pattern's piece selected alone stays, as a Figma instance's child does: the Pattern makes it, so it says so with Flatten
+		const lone = lonePatternPiece(project, selection);
+		if (lone != null) {
+			this.studio.patterns.tellLocked(lone.group, lone.pieceId, { isAlways: true });
+			return true;
+		}
 		const ids = selectedPieceIds(project, selection);
 		const marbles = project.marbles.filter((marble) => selection.includes(marble.id)).map((marble) => marble.id);
 		// A marble alone is Delete Marble's, in either tab, which says so with its Undo
@@ -2444,8 +2438,9 @@ export class TrackCx {
 				this.escape();
 				return true;
 			case 'delete':
-				// While the bar shows, ⌫ is its Remove with the same hint first. With nothing to remove it does what it did
-				if (!this.studio.isRollFocused && this.studio.bar.remove()) return true;
+				// While the bar shows, ⌫ is its Remove with the same hint first. With nothing to remove it does what it did, and a
+				// live Pattern's piece reached inside it stays, as deleteSelection says
+				if (!this.studio.isRollFocused && !this.isLonePatternPiece() && this.studio.bar.remove()) return true;
 				return this.deleteSelection();
 			case 'nudge':
 				return this.nudge(action.degrees);

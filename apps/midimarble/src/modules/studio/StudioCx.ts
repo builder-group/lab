@@ -19,7 +19,7 @@ import { SimulationCx } from './SimulationCx';
 import type { TResolvedPiece } from '@/modules/simulation';
 import { SourcesCx } from './SourcesCx';
 import type { TrackCx } from '@/modules/track';
-import { AssistCx, BarCx, PatternsCx, withWholePatterns } from '@/modules/track';
+import { AssistCx, BarCx, PatternsCx } from '@/modules/track';
 import { earliestHitTime, releaseFollowsFirstHit, problemSummary, type TPreflightTarget } from '@/modules/building';
 import type { TView } from '@/modules/scene';
 import { McpCx } from '@/modules/mcp/McpCx';
@@ -1053,12 +1053,10 @@ export class StudioCx {
 		const removed = new Set(layerIds(history.present).filter((id) => !kept.has(id)));
 		const selection = this.$selection.get();
 		const left = selection.filter((id) => !removed.has(id));
-		// A live Pattern a step brought back stands for its pieces again, as a click on one does
-		const whole = withWholePatterns(next.present, left);
 		// Undoing a Next stays on its marble, with the platform before it selected, so N and the arrows go on from there
-		const before = whole.length === 0 && selection.length === 1 ? pieceBefore(next.present, history.present.track.pieces.find((piece) => piece.id === selection[0])) : null;
+		const before = left.length === 0 && selection.length === 1 ? pieceBefore(next.present, history.present.track.pieces.find((piece) => piece.id === selection[0])) : null;
 		if (before != null) this.$selection.set([before]);
-		else if (whole.length !== selection.length) this.$selection.set(whole);
+		else if (left.length !== selection.length) this.$selection.set(left);
 		// The notice of the edit this step took back would still say it happened
 		const notice = this.$notice.get();
 		if (notice != null && notice.actions?.some((action) => action.isUndo === true && action.undoGroup === history.groups.present) === true) this.dismissNotice(notice.id);

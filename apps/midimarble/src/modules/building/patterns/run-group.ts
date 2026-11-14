@@ -1,4 +1,4 @@
-import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf, withMarbleStart } from '@/modules/project';
+import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf, toGroupKey, withMarbleStart } from '@/modules/project';
 import { columnSkins, ownSkin, setSkinCommand } from '@/modules/scene';
 import { type TSimulationResult, type TSimulator, soundsHit } from '@/modules/simulation';
 import { LONG_FALL, touchingPairs } from '../track-problems';
@@ -96,6 +96,20 @@ export interface TGroupRunOptions {
 /** The live Pattern a piece belongs to: while it has one its pieces move only by fitting it again, like Blender's Array modifier */
 export function patternOfPiece(project: TProject, pieceId: string): TPatternGroup | null {
 	return project.track.groups.filter(isPatternGroup).find((group) => group.pieceIds.includes(pieceId)) ?? null;
+}
+
+/** Selecting a Group selects its pieces with it, so the wall and the hits show them and Delete takes them */
+export function groupSelection(group: TGroup): string[] {
+	return [toGroupKey(group.id), ...group.pieceIds];
+}
+
+/**
+ * What a click on a piece on the canvas selects, in Track and Film, as Figma's: its Pattern or Group whole, or with
+ * `isDeep`, a ⌘-click or a double click, the piece itself
+ */
+export function pickSelection(project: TProject, pieceId: string, isDeep: boolean): string[] {
+	const group = isDeep ? null : project.track.groups.find((item) => item.pieceIds.includes(pieceId));
+	return group != null ? groupSelection(group) : [pieceId];
 }
 
 /** What a person or an agent is told trying to edit a piece of a live Pattern */

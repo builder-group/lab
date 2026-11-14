@@ -7,7 +7,7 @@ import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/
 import type { StudioCx, TCommandId } from '@/modules/studio';
 import { formatDegrees, toDegrees } from './angles';
 import type { TPose, TSnap } from '@/modules/building';
-import { mapNodes, nodesPathData } from '@/modules/building';
+import { mapNodes, nodesPathData, patternOfPiece } from '@/modules/building';
 import { TrackCx, noteLabel, type TTrackDrag } from './TrackCx';
 import { HitboxPaths, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection, useRunPreflight } from '@/modules/canvas';
 import { pieceWarnings, touchingPieces } from './warnings';
@@ -234,7 +234,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 
 	const pieces = trackCx.displayPieces(result);
 	const selectedPieces = selectedPieceIds(project, selection);
-	const single = selectedPieces.length === 1 ? pieces.find((piece) => piece.pieceId === selectedPieces[0]) : undefined;
+	// A live Pattern's piece reached inside it has no handles of its own, as the pick scene gives it none
+	const single = selectedPieces.length === 1 && patternOfPiece(project, selectedPieces[0] ?? '') == null ? pieces.find((piece) => piece.pieceId === selectedPieces[0]) : undefined;
 	const singleKind = single != null ? pieceKind(single) : null;
 	const frame = single != null ? trackCx.railFrame(single.pieceId) : null;
 	const isPathPiece = singleKind === 'path' || singleKind === 'tube' || singleKind === 'generated';

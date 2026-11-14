@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { groupSelection, rangeSelection } from '@/modules/track';
-import { createProject, type TGroup, type TProject, parseRangeKey, toGroupKey, toHitKey, toRangeKey } from '@/modules/project';
+import { groupSelection, pickSelection, rangeSelection } from '@/modules/track';
+import { filmPickSelection, loneDecorPatternItem } from '@/modules/film';
+import { createProject, type TGroup, type TProject, parseRangeKey, toDecorKey, toGroupKey, toHitKey, toRangeKey } from '@/modules/project';
 import { inspectorTarget } from './inspector-target';
-import { buildOutline, defaultCollapsed } from './outline';
+import { buildOutline, defaultCollapsed, rowSelection } from './outline';
 
 const group: TGroup = { id: 'g1', name: 'Zigzag', marbleId: 'marble', pieceIds: ['p1', 'p2'], pattern: { kind: 'zigzag', hitIds: ['h1', 'h2'], width: 0.14, bounce: 0.5 } };
 
@@ -53,5 +54,61 @@ describe('buildOutline with Groups', () => {
 		const rows = buildOutline(project(), { workspace: 'track', collapsed: defaultCollapsed(project(), 'track').filter((key) => key !== marbleId) });
 		expect(rows.some((row) => row.id === 'p1')).toBe(false);
 		expect(rows.some((row) => row.id === 'p3')).toBe(true);
+	});
+});
+
+/** The project with a plain Group of p3 and an Array of two Decor items beside a loose one */
+function dressed(): TProject {
+	const base = project();
+	const plain: TGroup = { id: 'g2', name: 'Group', marbleId: 'marble', pieceIds: ['p3'] };
+	const decor = ['d1', 'd2', 'd3'].map((id) => ({ id, name: id, source: 'sphere', position: { x: 0, y: 0 }, scale: 1, rotation: 0 })) as TProject['film']['decor'];
+	const array = { id: 'a1', name: 'Array', decorIds: ['d1', 'd2'], pattern: { kind: 'line', sources: ['sphere'], position: { x: 0, y: 0 }, rotation: 0, count: 2, width: 0.1, scale: 1 } } as TProject['film']['decorGroups'][number];
+	return { ...base, track: { ...base.track, groups: [group, plain] }, film: { ...base.film, decor, decorGroups: [array] } };
+}
+
+describe("Figma's selection rule, the same in Track and Film", () => {
+	it('should select the Pattern or Group whole on a canvas click', () => {
+		expect(pickSelection(dressed(), 'p1', false)).toEqual(groupSelection(group));
+		expect(pickSelection(dressed(), 'p3', false)).toEqual([toGroupKey('g2'), 'p3']);
+		expect(filmPickSelection(dressed(), 'p2', false)).toEqual(groupSelection(group));
+		expect(filmPickSelection(dressed(), toDecorKey('d2'), false)).toEqual([toGroupKey('a1')]);
+	});
+
+	it('should reach the single piece or item on a deep click, a live Pattern\'s included', () => {
+		expect(pickSelection(dressed(), 'p1', true)).toEqual(['p1']);
+		expect(pickSelection(dressed(), 'p3', true)).toEqual(['p3']);
+		expect(filmPickSelection(dressed(), 'p1', true)).toEqual(['p1']);
+		expect(filmPickSelection(dressed(), toDecorKey('d2'), true)).toEqual([toDecorKey('d2')]);
+	});
+
+	it('should leave what has no Group as it was picked', () => {
+		expect(filmPickSelection(dressed(), toDecorKey('d3'), false)).toEqual([toDecorKey('d3')]);
+		expect(filmPickSelection(dressed(), 'marble', false)).toEqual(['marble']);
+	});
+
+	it('should select exactly the child a Layers row shows, and a Pattern row with its pieces', () => {
+		const track = buildOutline(dressed(), { workspace: 'track', collapsed: [] });
+		const film = buildOutline(dressed(), { workspace: 'film', collapsed: [] });
+		const row = (rows: typeof track, id: string): (typeof track)[number] => {
+			const found = rows.find((item) => item.id === id);
+			if (found == null) throw new Error(`No row ${id}`);
+			return found;
+		};
+		expect(rowSelection(row(track, 'p1'))).toEqual(['p1']);
+		expect(rowSelection(row(film, 'p1'))).toEqual(['p1']);
+		expect(rowSelection(row(film, toDecorKey('d1')))).toEqual([toDecorKey('d1')]);
+		expect(rowSelection(row(track, toGroupKey('g1')))).toEqual(groupSelection(group));
+	});
+
+	// A live Pattern's piece selected alone used to show its Pattern in Track; now it shows as a piece, its fields locked
+	it('should show a piece reached inside its Pattern as a piece in both workspaces', () => {
+		expect(inspectorTarget(dressed(), ['p1'], 'track')).toEqual({ kind: 'pieces', ids: ['p1'] });
+		expect(inspectorTarget(dressed(), ['p1'], 'film')).toEqual({ kind: 'pieces', ids: ['p1'] });
+	});
+
+	it("should know an Array's item selected without its Array, which doesn't edit one by one", () => {
+		expect(loneDecorPatternItem(dressed(), [toDecorKey('d1')])?.id).toBe('a1');
+		expect(loneDecorPatternItem(dressed(), [toGroupKey('a1'), toDecorKey('d1')])).toBeNull();
+		expect(loneDecorPatternItem(dressed(), [toDecorKey('d3')])).toBeNull();
 	});
 });

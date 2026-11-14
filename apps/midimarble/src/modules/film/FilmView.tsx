@@ -96,7 +96,9 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 			placeAt(u, v, event.shiftKey);
 			return;
 		}
-		onPick(await cx.pick(u, v), event.shiftKey);
+		// ⌘-click or a double click reaches the piece or item inside its Pattern or Group, as Figma's deep select
+		const isDeep = event.metaKey || event.detail >= 2;
+		onPick(await cx.pick(u, v), event.shiftKey, isDeep);
 	}
 
 	return (
@@ -236,7 +238,7 @@ interface TFilmViewProps {
 	studio: StudioCx;
 	frame: { width: number; height: number };
 	/** A click on the preview; Shift adds to or removes from the selection */
-	onPick: (id: string | null, shiftKey: boolean) => void;
+	onPick: (id: string | null, shiftKey: boolean, isDeep?: boolean) => void;
 	/** Click while placing, in 0..1 image coordinates */
 	onPlace: (u: number, v: number) => void;
 	/** A library item dropped on a piece of the preview */

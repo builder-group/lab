@@ -4,7 +4,7 @@ import React from 'react';
 import { InspectorHeader, LinkRow, Panel, ScrubField, SelectField, SubPanel } from '@/components';
 import { type TPiece, type TPlace, type TProject, type TProjectCommand, type TVec2, formatTime, freePosition, noteName, toHitKey, tieOf } from '@/modules/project';
 import { bowlCatch, getPieceDefinition, isMusicalPiece, isPathPieceType, PIECE_TYPES, RAIL_LAYOUTS, type TPathPieceType, railLayoutInfo, resolvePiecePath, soundsHit, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import { unanchorPiece, unlinkPiece, attachState, withPathType, withRailLayout } from '@/modules/building';
+import { unanchorPiece, unlinkPiece, attachState, patternLockWords, patternOfPiece, withPathType, withRailLayout } from '@/modules/building';
 import { InspectorStatus, markStatus, type TStatusAction } from './StatusMark';
 import { pieceWarnings, warningStatus } from './warnings';
 import { useRunPreflight, PieceIcon } from '@/modules/canvas';
@@ -22,7 +22,8 @@ const pathPieceTypes = PIECE_TYPES.filter(isPathPieceType);
 
 /**
  * Inspector for selected pieces like Figma UI3: a header with the tie and the status mark, then Position, Shape, the
- * collapsed Physics panel and the link panel of a linked piece (Plays or Moves With). A skin is Film's Appearance.
+ * collapsed Physics panel and the link panel of a linked piece (Plays or Moves With). A skin is Film's Appearance. A live
+ * Pattern's piece reached inside it shows what it plays with its place and shape locked, like a Figma instance's child
  */
 export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const { cx, project, ids } = props;
@@ -46,6 +47,10 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const resolved = result?.pieces.find((item) => item.pieceId === first.id);
 	const attach = attachState(project, first);
 	const isFree = pieces.every((piece) => tieOf(piece) == null);
+	// The Pattern fits its pieces' place and shape, so they change only through it or after Flatten
+	const pattern = pieces.map((piece) => patternOfPiece(project, piece.id)).find((group) => group != null) ?? null;
+	const lockReason = pattern != null ? patternLockWords(pattern) : null;
+	const isLocked = lockReason != null;
 
 	const angles = pieces.map(pieceAngle);
 	const sharedAngle = angles.length > 0 && angles.every((angle) => Math.abs(angle - (angles[0] ?? 0)) < 1e-9) ? (angles[0] ?? null) : null;
@@ -73,7 +78,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const groupNotes = group != null ? plainGroupNotes(project, group) : null;
 	const title = group?.name ?? (isSingle ? (first.name ?? label) : isSameType ? `${pieces.length} ${label.toLowerCase()}s` : `${pieces.length} pieces`);
 	// The same as a Pattern's, so Flatten changes only the icon: what it plays, else how many pieces it holds
-	const subtitle = group != null ? (groupNotes != null ? `${groupNotes.count} notes` : `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`) : isSingle ? tieLabel(project, first) : isSameType ? 'Multiple selection' : 'Different piece types';
+	const ownSubtitle = group != null ? (groupNotes != null ? `${groupNotes.count} notes` : `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`) : isSingle ? tieLabel(project, first) : isSameType ? 'Multiple selection' : 'Different piece types';
+	const subtitle = pattern != null ? `Part of ${pattern.name} · ${ownSubtitle}` : ownSubtitle;
 	const position = free ?? resolved?.position ?? null;
 	const warned = isSingle ? warnings.get(first.id) : undefined;
 	const status = isSingle ? warningStatus(pieceStatus(project, first, resolved, result), warned) : null;
@@ -93,6 +99,13 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 				onRename={isSingle ? (name) => cx.execute([{ type: 'addPiece', piece: { ...first, name } }]) : undefined}
 				status={status == null || ride != null ? null : <PieceStatus cx={cx} status={status} subject={first.id} fixes={isFixable ? first.id : null} />}
 			/>
+			{/* A press on a locked field says why, with Flatten, as tilting the piece on the wall does */}
+			<div
+				className="contents"
+				onPointerDownCapture={(event) => {
+					if (pattern != null && event.target instanceof Element && event.target.closest('[data-disabled="true"], button:disabled') != null) cx.patterns.tellLocked(pattern, first.id, { isAlways: true });
+				}}
+			>
 			{/* Several pieces at different angles have nothing in common to show here, so a lone "Mixed" never stands in for a section */}
 			{isSingle || (sharedAngle != null && (!isPath || isFree) && !isBowl) ? (
 			<Panel id="piece.position" title="Position">
@@ -106,8 +119,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 							unit="cm"
 							step={0.1}
 							precision={1}
-							disabled={!isFree}
-							disabledReason={FOLLOWS_REASON}
+							disabled={!isFree || isLocked}
+							disabledReason={lockReason ?? FOLLOWS_REASON}
 							onPreview={(value) => preview(positionEdit('x', value))}
 							onCommit={(value) => commit(positionEdit('x', value))}
 							onCancel={cancel}
@@ -120,8 +133,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 							unit="cm"
 							step={0.1}
 							precision={1}
-							disabled={!isFree}
-							disabledReason={FOLLOWS_REASON}
+							disabled={!isFree || isLocked}
+							disabledReason={lockReason ?? FOLLOWS_REASON}
 							onPreview={(value) => preview(positionEdit('y', value))}
 							onCommit={(value) => commit(positionEdit('y', value))}
 							onCancel={cancel}
@@ -139,6 +152,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 						precision={1}
 						min={kind === 'box' ? -90 : -360}
 						max={kind === 'box' ? 90 : 360}
+						disabled={isLocked}
+						disabledReason={lockReason ?? undefined}
 						onPreview={(value) => preview(angleEdit(value))}
 						onCommit={(value) => commit(angleEdit(value))}
 						onCancel={cancel}
@@ -149,7 +164,7 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 						<FlipHorizontal2 size={14} strokeWidth={1.7} />
 					</button>
 				) : null}
-				{isPath && isSingle && resolved != null && first.path?.nodes == null ? <PathRunFields cx={cx} project={project} piece={first} resolved={resolved} /> : null}
+				{isPath && isSingle && resolved != null && first.path?.nodes == null ? <PathRunFields cx={cx} project={project} piece={first} resolved={resolved} lockReason={lockReason} /> : null}
 				{link != null && attach.kind === 'linked' && kind === 'box' ? (
 					<ScrubField
 						id="piece-contact"
@@ -160,6 +175,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 						step={0.5}
 						min={0}
 						max={100}
+						disabled={isLocked}
+						disabledReason={lockReason ?? undefined}
 						onPreview={(value) => preview(contactEdit(value))}
 						onCommit={(value) => commit(contactEdit(value))}
 						onCancel={cancel}
@@ -167,8 +184,9 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 				) : null}
 			</Panel>
 			) : null}
-			{isSameType && definition != null ? <ParamsSections cx={cx} project={project} pieces={pieces} type={type} railLayout={sharedRailLayout(pieces)} /> : null}
-			{showsLinkPanel(pieces) ? <AttachSection cx={cx} project={project} piece={first} /> : null}
+			{isSameType && definition != null ? <ParamsSections cx={cx} project={project} pieces={pieces} type={type} railLayout={sharedRailLayout(pieces)} lockReason={lockReason} /> : null}
+			{showsLinkPanel(pieces) ? <AttachSection cx={cx} project={project} piece={first} lockReason={lockReason} /> : null}
+			</div>
 		</>
 	);
 };
@@ -278,8 +296,8 @@ function rideStatus(project: TProject, piece: TResolvedPiece, result: TSimulatio
  * The piece's tie, as one row that selects what it is tied to: the note a platform plays, or the marble and
  * moment a piece follows. The icon button detaches it in place.
  */
-const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece }> = (props) => {
-	const { cx, project, piece } = props;
+const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; lockReason: string | null }> = (props) => {
+	const { cx, project, piece, lockReason } = props;
 	const attach = attachState(project, piece);
 	if (attach.kind === 'free') return null;
 	const marble = project.marbles.find((item) => item.id === attach.marbleId);
@@ -323,7 +341,7 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece }
 					title={`Select Note ${hitIndex + 1}`}
 					onOpen={openHit}
 					action={
-						<button className="mm-icon-button" onClick={detach} title="Detach: keep it where it is, tied to nothing" aria-label="Detach" type="button">
+						<button className="mm-icon-button" onClick={detach} disabled={lockReason != null} title={lockReason ?? 'Detach: keep it where it is, tied to nothing'} aria-label="Detach" type="button">
 							<Unplug size={13} strokeWidth={1.9} />
 						</button>
 					}
@@ -344,7 +362,7 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece }
 					title={`Select ${marble?.name ?? 'the marble'}`}
 					onOpen={openMarble}
 					action={
-						<button className="mm-icon-button" onClick={detach} title="Detach: keep it where it is, tied to nothing" aria-label="Detach" type="button">
+						<button className="mm-icon-button" onClick={detach} disabled={lockReason != null} title={lockReason ?? 'Detach: keep it where it is, tied to nothing'} aria-label="Detach" type="button">
 							<Unplug size={13} strokeWidth={1.9} />
 						</button>
 					}
@@ -416,8 +434,8 @@ const PathTypeFields: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece
 };
 
 /** Length and slope of a rail or tunnel run, edited by scaling and turning it around the entry */
-const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; resolved: TResolvedPiece }> = (props) => {
-	const { cx, project, piece, resolved: resolvedPiece } = props;
+const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; resolved: TResolvedPiece; lockReason: string | null }> = (props) => {
+	const { cx, project, piece, resolved: resolvedPiece, lockReason } = props;
 	const type = piece.type ?? 'rail';
 	const controls = resolvePiecePath(type, piece.path?.points);
 	const run = pathRun(controls);
@@ -446,6 +464,8 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 				precision={1}
 				min={3}
 				max={60}
+				disabled={lockReason != null}
+				disabledReason={lockReason ?? undefined}
 				onPreview={(value) => cx.simulation.startPreview(pathProject(withLength(value)))}
 				onCommit={(value) => commitPath(withLength(value))}
 				onCancel={() => cx.simulation.endPreview()}
@@ -460,6 +480,8 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 				precision={1}
 				min={-30}
 				max={60}
+				disabled={lockReason != null}
+				disabledReason={lockReason ?? undefined}
 				onPreview={(value) => cx.simulation.startPreview(pathProject(withSlope(value)))}
 				onCommit={(value) => commitPath(withSlope(value))}
 				onCancel={() => cx.simulation.endPreview()}
@@ -471,15 +493,15 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 // MARK: - Shape and Physics
 
 /** The piece type's parameters in two panels: its size, open like Position, its fine values in named sub-panels, and how it behaves, collapsed */
-const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; railLayout: TRailLayout | undefined }> = (props) => {
-	const { type, railLayout, cx, project, pieces } = props;
+const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; railLayout: TRailLayout | undefined; lockReason: string | null }> = (props) => {
+	const { type, railLayout, cx, project, pieces, lockReason } = props;
 	const panels = pieceParamPanels(type, railLayout);
 	const isPath = pieces.every((piece) => isPathPieceType(piece.type));
 	return (
 		<>
 			{panels.shape.length > 0 || panels.subPanels.length > 0 || isPath ? (
 				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's hitbox, what a marble touches and what skins in Film follow; Depth only sets how far it stands out of the wall." names={panels.shape} subPanels={panels.subPanels} isOpen>
-					{isPath ? <PathTypeFields cx={cx} project={project} pieces={pieces} /> : null}
+					{isPath && lockReason == null ? <PathTypeFields cx={cx} project={project} pieces={pieces} /> : null}
 				</ParamsPanel>
 			) : null}
 			{panels.physics.length > 0 ? <ParamsPanel {...props} id="piece.physics" title="Physics" names={panels.physics} /> : null}
@@ -488,15 +510,15 @@ const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece
 };
 
 /** One panel of parameters, collapsed unless `isOpen`, its fine values in named sub-panels after the rest */
-const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; subPanels?: TShapeSubPanel[]; isOpen?: boolean; children?: React.ReactNode }> = (props) => {
-	const { cx, project, pieces, type, id, title, help, names, subPanels = [], isOpen = false, children } = props;
+const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; subPanels?: TShapeSubPanel[]; isOpen?: boolean; lockReason: string | null; children?: React.ReactNode }> = (props) => {
+	const { cx, project, pieces, type, id, title, help, names, subPanels = [], isOpen = false, lockReason, children } = props;
 	return (
 		<Panel id={id} title={title} {...(help != null ? { help } : {})} defaultCollapsed={!isOpen} isDense>
 			{children}
-			<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={names} />
+			<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={names} lockReason={lockReason} />
 			{subPanels.map((panel) => (
 				<SubPanel key={panel.id} id={panel.id} title={panel.title}>
-					<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={panel.names} />
+					<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={panel.names} lockReason={lockReason} />
 				</SubPanel>
 			))}
 		</Panel>
@@ -504,8 +526,8 @@ const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[];
 };
 
 /** A piece type's parameter fields, with units people read: cm, mm, ms, rpm */
-const ParamFields: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; names: string[] }> = (props) => {
-	const { cx, project, pieces, type, names } = props;
+const ParamFields: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; names: string[]; lockReason: string | null }> = (props) => {
+	const { cx, project, pieces, type, names, lockReason } = props;
 	const definition = getPieceDefinition(type);
 	if (definition == null) return null;
 
@@ -533,6 +555,8 @@ const ParamFields: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[];
 						precision={display.precision}
 						min={spec.min * display.factor}
 						max={spec.max * display.factor}
+						disabled={lockReason != null}
+						disabledReason={lockReason ?? undefined}
 						onPreview={(value) => cx.simulation.startPreview(applyPieceEdit(project, pieces, edit(value)).project)}
 						onCommit={(value) => {
 							cx.execute(applyPieceEdit(project, pieces, edit(value)).commands);
