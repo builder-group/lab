@@ -44,9 +44,10 @@ FILL_LIGHT = {'energy': 0.5, 'angle': 30.0, 'direction': (-0.7, 0.7, -0.15), 'sh
 RIM = {'energy': 2.0, 'angle': 10.0, 'direction': (-0.25, -0.55, -0.8), 'shadow': False}
 WORLD = {'color': (0.62, 0.61, 0.6), 'strength': 0.45, 'studio': True}
 EFFECT_THEME = 'pegboard'
-# A Color Wash as a soft pool of its color on the backdrop, from a spot in front and above: power (W) and cone (degrees)
-WASH_POWER = 5.0
-WASH_CONE = 45.0
+# A Color Wash's pool on the backdrop: full color inside the first radius (m), the backdrop past the second, and how much
+# of the wash color the middle takes
+WASH_POOL = (0.035, 0.095)
+WASH_STRENGTH = 1.0
 # Insert's Text tile: two letters as a Text stands on the wall, in warm white
 TEXT = {'text': 'Aa', 'size': 0.03, 'color': '#fbf5ea'}
 FPS = 30.0
@@ -299,18 +300,33 @@ def render_skin(skin_id):
 
 
 def wash_pool(item):
-    """A Color Wash: its color washed over the backdrop as a soft pool from a spot in front and above, the rig unchanged"""
-    data = bpy.data.lights.new('MM preview wash', 'SPOT')
-    data.color = parse_color(item['color'])[:3]
-    data.energy = WASH_POWER
-    data.spot_size = math.radians(WASH_CONE)
-    data.spot_blend = 1.0
-    data.shadow_soft_size = 0.05
-    data.use_shadow = False
-    spot = bpy.data.objects.new('MM preview wash', data)
-    subject.objects.link(spot)
-    spot.location = (-0.03, -0.2, 0.06)
-    spot.rotation_euler = (Vector((0.01, 0.0, -0.008)) - spot.location).to_track_quat('-Z', 'Y').to_euler()
+    """A Color Wash: a saturated pool of its color over most of the backdrop, fading to the backdrop before the corners.
+    Added light only pales a lit wall in the AgX view, so the pool is a gel on the backdrop: under the same rig, its
+    albedo turns to the wash color toward the middle. Returns the backdrop's own material, to put back."""
+    material = bpy.data.materials.get('MM preview backdrop wash') or backdrop_material.copy()
+    material.name = 'MM preview backdrop wash'
+    tree = material.node_tree
+    nodes, links = tree.nodes, tree.links
+    shader = next(node for node in nodes if node.type == 'BSDF_PRINCIPLED')
+    coordinates = nodes.new('ShaderNodeTexCoord')
+    distance = nodes.new('ShaderNodeVectorMath')
+    distance.operation = 'LENGTH'
+    links.new(coordinates.outputs['Object'], distance.inputs[0])
+    falloff = nodes.new('ShaderNodeMapRange')
+    falloff.interpolation_type = 'SMOOTHSTEP'
+    falloff.inputs['From Min'].default_value = WASH_POOL[0]
+    falloff.inputs['From Max'].default_value = WASH_POOL[1]
+    falloff.inputs['To Min'].default_value = WASH_STRENGTH
+    falloff.inputs['To Max'].default_value = 0.0
+    links.new(distance.outputs['Value'], falloff.inputs['Value'])
+    mix = nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.inputs['A'].default_value = backdrop_shader.inputs['Base Color'].default_value
+    mix.inputs['B'].default_value = parse_color(item['color'])
+    links.new(falloff.outputs['Result'], mix.inputs['Factor'])
+    links.new(mix.outputs['Result'], shader.inputs['Base Color'])
+    backdrop.data.materials[0] = material
+    return backdrop_material
 
 
 def render_decor(item_id, item):
@@ -318,8 +334,10 @@ def render_decor(item_id, item):
     entry = {'id': 'decor:' + item_id, 'name': item['label'], 'item': item_id, 'position': {'x': 0.0, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0}
     if item.get('effect') == 'wash':
         frame([Vector((x, 0.0, z)) for x in (-item['halfWidth'], item['halfWidth']) for z in (-item['halfHeight'], item['halfHeight'])])
-        wash_pool(item)
-        return render_tile(out / 'decor' / item['preview'])
+        own = wash_pool(item)
+        path = render_tile(out / 'decor' / item['preview'])
+        backdrop.data.materials[0] = own
+        return path
     obj, problem = decor.create_decor(str(work), entry, subject, {})
     if obj is None:
         raise RuntimeError(problem)

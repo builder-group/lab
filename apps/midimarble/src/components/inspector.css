@@ -336,8 +336,9 @@ input.mm-insp-name {
 	background: var(--toggle-on);
 }
 
+/* A choice that is off still sits on the field fill, so it reads as a control */
 .mm-insp-grid .mm-button[data-applied='false'] {
-	background: transparent;
+	background: var(--field-fill);
 }
 
 .mm-insp-grid > .mm-button {

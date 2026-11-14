@@ -160,7 +160,7 @@ function canRun(cx: StudioCx, command: TCommand): boolean {
 /**
  * Commands matching every word of the query at a word start, title matches first, in section order. The
  * open list shows this workspace's commands; a search also finds the other workspace's, after these and
- * dimmed with the workspace they open, like Raycast's grouped results.
+ * dimmed with the workspace they open, like Raycast's grouped results, unless its name starts with the query.
  */
 function searchCommands(cx: StudioCx, query: string): TCommand[] {
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -175,7 +175,7 @@ function searchCommands(cx: StudioCx, query: string): TCommand[] {
 		// A word that starts a word of the title ranks above letters found inside one, as Linear and Raycast rank
 		const titleTokens = title.split(/[\s.…°]+/);
 		const atWordStart = words.every((word) => titleTokens.some((token) => token.startsWith(word)));
-		const score = (title.startsWith(words[0] ?? '') ? 0 : 1) + (atWordStart ? 0 : 2) + (words.every((word) => title.includes(word)) ? 0 : 1) + (opensWorkspace(cx, command) != null ? 10 : 0);
+		const score = (title.startsWith(words[0] ?? '') ? 0 : 1) + (atWordStart ? 0 : 2) + (words.every((word) => title.includes(word)) ? 0 : 1) + (opensWorkspace(cx, command) != null ? (title.startsWith(words[0] ?? '') ? 2 : 10) : 0);
 		return [{ command, score }];
 	});
 	return scored.sort((a, b) => a.score - b.score).map((item) => item.command);

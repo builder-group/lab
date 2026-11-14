@@ -187,7 +187,7 @@ Colors always come with a shape or label so they read without color.
 
 ## Commands
 
-⌘K opens a palette with every command, like Linear, Raycast and Blender's F3 search, grouped by section. A search also finds the other workspace's commands, dimmed with "Opens Track" or "Opens Film"; choosing one switches first. Commands live in one registry that the palette, context menus, shortcuts and the macOS menu bar share, so a command reads and behaves the same everywhere.
+⌘K opens a palette with every command, like Linear, Raycast and Blender's F3 search, grouped by section. A search also finds the other workspace's commands, dimmed with "Opens Track" or "Opens Film", after this one's unless the name starts with the search; a word's start ranks above letters inside a word, as in Linear and Raycast. Choosing one switches first. Commands live in one registry that the palette, context menus, shortcuts and the macOS menu bar share, so a command reads and behaves the same everywhere.
 
 **Menu bar:** MidiMarble, File, Edit, View, Insert, Playback, Track, Window and Help, laid out in `studio/menu-bar.ts`. The app and Window menus and Cut, Copy and Paste are AppKit's own; there is no Settings… while the app has no settings. Items act in the current workspace and are dimmed where they don't apply; states come from the registry. Only ⌘ and ⌃ keys are menu keys; single keys stay with the window, so typing never runs a menu command. Playback and Track items show their single key after a tab in the title ("Next  N"), teaching it without binding it.
 

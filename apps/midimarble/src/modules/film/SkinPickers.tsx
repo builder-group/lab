@@ -219,7 +219,7 @@ const WallThumb: React.FC<{ kind: TWallSkin; color: string }> = ({ kind, color }
 	const looks: Partial<Record<TWallSkin, React.CSSProperties>> = {
 		pegboard: holes,
 		none: holes,
-		plaster: { backgroundImage: 'radial-gradient(circle at 30% 35%, rgb(255 255 255 / 0.22), transparent 40%), radial-gradient(circle at 70% 70%, rgb(0 0 0 / 0.1), transparent 45%), radial-gradient(circle at 80% 20%, rgb(0 0 0 / 0.06), transparent 30%)' },
+		plaster: { backgroundImage: 'linear-gradient(120deg, rgb(255 255 255 / 0.35), transparent 55%, rgb(0 0 0 / 0.18)), radial-gradient(circle at 22% 30%, rgb(0 0 0 / 0.12) 0 1px, transparent 2px), radial-gradient(circle at 64% 58%, rgb(0 0 0 / 0.1) 0 1px, transparent 2px), radial-gradient(circle at 40% 78%, rgb(255 255 255 / 0.3) 0 1px, transparent 2px)', backgroundSize: '100% 100%, 11px 13px, 13px 9px, 9px 11px' },
 		grid: { backgroundImage: `linear-gradient(${dark} 1px, transparent 1px), linear-gradient(90deg, ${dark} 1px, transparent 1px)`, backgroundSize: '12px 12px' }
 	};
 	return <span className="absolute inset-0" style={{ backgroundColor: color, ...looks[kind] }} />;
