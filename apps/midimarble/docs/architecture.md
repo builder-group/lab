@@ -210,6 +210,7 @@ The Rust host starts one Blender process per open project with the bundled worke
 | --- | --- |
 | `apply_scene` | Create or update holders, skins and keyframes from a scene description |
 | `preview_frame` | Render an Eevee frame and an object ID pass at a time |
+| `preview_clip` | Render an agent's clip of frames at the clip's cheaper tier |
 | `render_film`, `cancel` | Start or cancel a film render in a separate Blender process |
 | `encode_clip` | An agent's clip of preview frames as a silent MP4, with FFmpeg |
 | `preview_render`, `preview_render_cancel` | Start, retarget or stop the background preview frames job |
@@ -297,7 +298,7 @@ It stands `distance` away at the film's `tilt` (the description's `pitch`), at t
 
 **Invalidation is the simplest correct rule:** any scene change is a new signature and folder, so no frame of an older scene ever shows; Undo returns to a folder still there, and the newest 3 are kept.
 
-**An agent's clip** (`preview_clip`, `FilmCx.renderClip`): `LivePreviewCx.renderFrames` puts the clip's frames (`clipPlan`, `film/clip-sheet.ts`, at most 30) first in the job's order, past a pause and whether Film is open or not; outside Film the job renders only them and stops. The frames are drawn into a contact sheet with their times (`renderContactSheet`, from fetched blobs so the canvas isn't tainted) and written to `agent/clips/` as JPEG, which the host sends as `image/jpeg`, beside an MP4 from `encode_clip`.
+**An agent's clip** (`preview_clip`, `FilmCx.renderClip`): the clip's frames (`clipPlan`, `film/clip-sheet.ts`, at most 30) render in the live worker (`preview.preview_clip`), where the scene and its shaders already are, as one animation render, while `LivePreviewCx.hold` keeps a new background job from starting. They are the film's look at a cheaper tier: Eevee at 4 samples without ray tracing and fast GI, 360 px wide, with Text laid over; Eevee's time goes by samples, the sun's soft shadow re-rendering its shadow maps for each, far more than by pixels. Blender's viewport render would be cheaper still, but background Blender has no OpenGL context for it. On Bad Times a 3 s clip, 23 frames, takes 2.6 s, where it took 34 s through the background job with its fog casting shadows. The frames go to `.cache/clip-frames/` (the newest 3 clips kept), are drawn into a contact sheet with their times (`renderContactSheet`, from fetched blobs so the canvas isn't tainted) and written to `agent/clips/` as JPEG, which the host sends as `image/jpeg`, beside an MP4 from `encode_clip`.
 
 ### The screen
 

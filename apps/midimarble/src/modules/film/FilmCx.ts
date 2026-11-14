@@ -1,20 +1,20 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { blender, type TAgentScriptReport, type TCopySkinResult, type TPreviewFrameResult } from '@/modules/blender';
+import { blender, type TAgentScriptReport, type TCopySkinResult, type TPreviewClipResult, type TPreviewFrameResult } from '@/modules/blender';
 import { buildSceneDescription, rangeFileName, renderFps, type TFilmRange } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import type { TProject } from '@/modules/project';
 import type { TCameraAngles } from '@/modules/camera';
 import type { TBlenderObject, TDecorSource } from '@/modules/scene';
-import { clipPlan, renderContactSheet } from './clip-sheet';
-import { framePath, sceneSignature } from './live-preview';
+import { clipPlan, renderContactSheet, type TClipPlan } from './clip-sheet';
+import { LIVE_PREVIEW_WIDTH, sceneSignature } from './live-preview';
 import { LivePreviewCx } from './LivePreviewCx';
 
 const PREVIEW_DEBOUNCE_MS = 220;
 /** Enough pixels for the export sheet's small still on a Retina screen */
 const OPENING_FRAME_WIDTH = 216;
-/** How long an agent's clip waits for its frames: fog and many Decor items make each take seconds */
+/** How long an agent's clip waits for its frames: fog and many Decor items make each take longer */
 const CLIP_WAIT_MS = 120_000;
 /** Where an agent's clips go, in the package */
 const CLIP_FOLDER = 'agent/clips';
@@ -263,21 +263,30 @@ export class FilmCx {
 	}
 
 	/**
-	 * An agent's clip: Film's background frames from `from` to `to`, with the film's look, as a contact sheet with each
-	 * frame's time and, with FFmpeg, a silent MP4 the person can watch, both in the project's `agent/clips/`. Frames
-	 * already rendered come at once; the rest render first, ahead of the playhead's
+	 * An agent's clip: the film's frames from `from` to `to`, at the clip's cheaper tier of the film's look, as a contact
+	 * sheet with each frame's time and, with FFmpeg, a silent MP4 the person can watch, both in the project's
+	 * `agent/clips/`. The worker renders them itself, where the scene and its shaders already are, and no new background
+	 * job starts meanwhile
 	 */
 	async renderClip(range: TFilmRange, fps?: number): Promise<TResult<TFilmClip, Error>> {
 		const packagePath = this.studio.$path.get();
 		if (packagePath == null) return Err(new Error('The project has no package yet, so no frames. Run file.save with args.path.'));
-		if (!(await this.prepareRender())) return Err(new Error(this.$error.get() ?? "Blender couldn't prepare the film. Wait for the track to update, then try again."));
-		const timeline = this.live.frameTimeline;
-		if (timeline == null) return Err(new Error("Blender hasn't shown this film yet. Try again in a moment."));
-		const plan = clipPlan(range, timeline, fps);
-		const [isFramesOk, framesErr, frames] = await this.live.renderFrames(plan.indices, CLIP_WAIT_MS);
-		if (!isFramesOk) return Err(framesErr);
-		const shown = plan.indices.flatMap((index, order) => (frames.rendered.has(index) ? [{ path: framePath(frames.folder, index), time: plan.times[order] ?? 0 }] : []));
-		if (shown.length === 0) return Err(new Error(`No frame rendered within ${CLIP_WAIT_MS / 1000} s. Each frame takes long in this scene; try a shorter range or a lower fps.`));
+		const [isRenderedOk, renderedErr, rendered] = await this.enqueue(async (): Promise<TResult<{ plan: TClipPlan; frames: TPreviewClipResult['frames'] }, Error>> => {
+			if (!(await this.sync())) return Err(new Error(this.$error.get() ?? "Blender couldn't prepare the film. Wait for the track to update, then try again."));
+			const timeline = this.live.frameTimeline;
+			if (timeline == null) return Err(new Error("Blender hasn't shown this film yet. Try again in a moment."));
+			const plan = clipPlan(range, timeline, fps);
+			this.live.hold(true);
+			try {
+				const [isClipOk, clipErr, clip] = await blender.previewClip(packagePath, { times: plan.times, width: LIVE_PREVIEW_WIDTH, timeoutMs: CLIP_WAIT_MS });
+				return isClipOk ? Ok({ plan, frames: clip.frames }) : Err(new Error(clipErr.message));
+			} finally {
+				this.live.hold(false);
+			}
+		});
+		if (!isRenderedOk) return Err(renderedErr);
+		const { plan, frames: shown } = rendered;
+		if (shown.length === 0) return Err(new Error('No frame rendered. preview_frame still shows single frames; film.restartBlender may help.'));
 		const name = `${CLIP_FOLDER}/${rangeFileName('Clip', range).replace(/\.mp4$/, '')}`;
 		const [isSheetOk, sheetErr, sheet] = await renderContactSheet(shown);
 		if (!isSheetOk) return Err(sheetErr);
