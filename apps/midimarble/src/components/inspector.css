@@ -182,53 +182,6 @@ input.mm-insp-name {
 	color: var(--text-secondary);
 }
 
-/* MARK: - Status pill */
-
-.mm-pill {
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	height: 20px;
-	flex-shrink: 0;
-	padding: 0 8px 0 6px;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--pill-color) 14%, transparent);
-	color: color-mix(in srgb, var(--pill-color) 78%, var(--text));
-	font-size: var(--text-small);
-	font-weight: 500;
-	white-space: nowrap;
-	cursor: default;
-	--pill-color: var(--text-tertiary);
-}
-
-.mm-pill[data-tone='good'] {
-	--pill-color: var(--good);
-}
-
-.mm-pill[data-tone='warn'] {
-	--pill-color: var(--warn);
-}
-
-.mm-pill[data-tone='bad'] {
-	--pill-color: var(--bad);
-}
-
-.mm-pill[data-tone='neutral'] {
-	color: var(--text-secondary);
-	background: var(--field-fill);
-}
-
-.mm-pill:hover .mm-help-bubble,
-.mm-pill:focus-visible .mm-help-bubble {
-	opacity: 1;
-	transition-delay: 0.2s;
-}
-
-.mm-pill .mm-help-bubble {
-	white-space: pre-line;
-}
-
 /* MARK: - Sections */
 
 .mm-insp-section {
