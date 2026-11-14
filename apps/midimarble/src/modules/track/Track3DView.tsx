@@ -126,7 +126,7 @@ const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boole
 			ref={containerRef}
 			className="absolute inset-0 z-[25] touch-none overflow-hidden bg-[var(--canvas)]"
 			// The flat canvas and this one match at the ends of the ease, so a short fade hides the change of look
-			style={{ opacity: Math.min(1, amount * 8), pointerEvents: view !== '2d' ? undefined : 'none', cursor: isDragging ? 'grabbing' : isPanTool || canOrbit ? 'grab' : hover != null ? 'pointer' : 'default' }}
+			style={{ opacity: Math.min(1, amount * 8), pointerEvents: view !== '2d' ? undefined : 'none', cursor: isDragging ? 'grabbing' : isPanTool || canOrbit ? 'grab' : 'default' }}
 			role="img"
 			aria-label={isCamera ? "Track through the film's camera" : 'Track in 3D'}
 			onPointerDown={(event) => {

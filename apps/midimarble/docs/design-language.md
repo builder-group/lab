@@ -229,6 +229,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 - The chrome follows the system appearance; every chrome color is a token in `styles.css` with a dark value. The scene keeps one look (Canvas)
 - Thin lucide icons at 1.6 to 1.8 stroke in one family; piece icons drawn to match. An icon strokes in one solid color, the gray its see-through color shows on the panel, so its strokes never darken where they cross (`svg.lucide` in `styles.css`)
 - Motion is short and functional; Reduce Motion disables decorative animation
+- The cursor stays the arrow over buttons, rows and the canvas's pieces and dots, as on the Mac and in Figma, Paper and Blender; never the web's pointing hand. Only a cursor that says what a drag does changes it: the open and closed hand for Hand, Space, turning and dragging, the move cursor on handles, the crosshair while a tool is armed
 
 ## Controls
 

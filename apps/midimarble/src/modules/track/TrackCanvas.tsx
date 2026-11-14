@@ -58,7 +58,6 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 		: drag?.kind === 'rotate' || hover?.kind === 'rotate' ? 'grab'
 		: isMoving ? 'grabbing'
 		: isHandle ? 'move'
-		: hover?.kind === 'dot' || hover?.kind === 'track' ? 'pointer'
 		: tool !== 'select' ? 'crosshair'
 		: 'default';
 
