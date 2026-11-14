@@ -234,6 +234,7 @@ input.mm-insp-name {
 }
 
 .mm-insp-section-title {
+	position: relative;
 	display: flex;
 	flex: 0 1 auto;
 	align-items: center;
@@ -245,9 +246,17 @@ input.mm-insp-name {
 	text-align: left;
 }
 
-/* The chevron appears on hover like Figma's, so open sections stay calm */
+/* The chevron hangs in the margin before the title, as Figma's does, and appears on hover, so open sections stay calm
+   and the title keeps its place */
 .mm-insp-chevron {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -14px;
 	display: inline-flex;
+	align-items: center;
+	height: 11px;
+	margin: auto 0;
 	color: var(--text-tertiary);
 	opacity: 0;
 	transition:
@@ -265,7 +274,7 @@ input.mm-insp-name {
 	opacity: 1;
 }
 
-/* SubPanel: a quiet disclosure row inside a section, its chevron after the title as a section's is */
+/* SubPanel: a quiet disclosure row inside a section, its chevron before the title in the margin as a section's is */
 .mm-insp-subpanel {
 	display: flex;
 	flex-direction: column;
@@ -273,6 +282,7 @@ input.mm-insp-name {
 }
 
 .mm-insp-subpanel-title {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 4px;
@@ -289,6 +299,11 @@ input.mm-insp-name {
 .mm-insp-subpanel-title:hover {
 	background: var(--hover);
 	color: var(--text);
+}
+
+/* The row's own 4px inset puts its title 4px in, so its chevron hangs 4px less to stay in the same column as a section's */
+.mm-insp-subpanel-title .mm-insp-chevron {
+	left: -10px;
 }
 
 .mm-insp-subpanel-title:hover .mm-insp-chevron,
@@ -588,6 +603,15 @@ input.mm-insp-name {
 .mm-insp-row .mm-icon-button {
 	width: 20px;
 	height: 20px;
+	border-radius: 4px;
+}
+
+/* A button inside a field, such as a time's anchor, fits within its 24px with the same inset on every side */
+.mm-ifield .mm-icon-button {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	margin-right: 2px;
 	border-radius: 4px;
 }
 
