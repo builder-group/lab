@@ -44,7 +44,7 @@ export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 				</span>
 				<span className="min-w-0 flex-1 truncate font-medium">Camera</span>
 				<CameraMark cx={cx} />
-				<span className="shrink-0 text-[11px] text-[var(--text-secondary)] tabular-nums">{shots.length === 1 ? '1 shot' : `${shots.length} shots`}</span>
+				<span className="shrink-0 text-small text-[var(--text-secondary)] tabular-nums">{shots.length === 1 ? '1 shot' : `${shots.length} shots`}</span>
 			</div>
 			<TimeGutter />
 			<div

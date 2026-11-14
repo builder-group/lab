@@ -147,8 +147,8 @@ const DocumentTitle: React.FC<{ cx: StudioCx }> = (props) => {
 				) : (
 					<>
 						<span className="truncate">{title}</span>
-						{isUnsaved && save !== 'failed' ? <span className="text-[11px] font-normal text-[var(--text-secondary)]">Not Saved</span> : null}
-						{save === 'failed' ? <span className="text-[11px] font-normal text-[var(--bad)]">Not Saved</span> : null}
+						{isUnsaved && save !== 'failed' ? <span className="text-small font-normal text-[var(--text-secondary)]">Not Saved</span> : null}
+						{save === 'failed' ? <span className="text-small font-normal text-[var(--bad)]">Not Saved</span> : null}
 					</>
 				)}
 			</div>

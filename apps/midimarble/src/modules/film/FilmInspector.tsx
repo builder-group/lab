@@ -251,9 +251,9 @@ export const TextColorField: React.FC<{ project: TProject; color: string | undef
 			</label>
 			<input id="text-color" type="color" className="mm-color" aria-label="Text color" style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }} value={color ?? shown} onChange={(event) => onChange(event.target.value)} />
 			{color != null ? (
-				<span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{color}</span>
+				<span className="mm-ifield-value text-small text-[var(--text-secondary)] uppercase">{color}</span>
 			) : (
-				<span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)] uppercase" title="Stands apart from the wall">
+				<span className="mm-ifield-value text-small text-[var(--text-tertiary)] uppercase" title="Stands apart from the wall">
 					{shown}
 				</span>
 			)}

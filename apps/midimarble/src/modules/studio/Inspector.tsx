@@ -683,7 +683,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 				{tempo != null ? (
 					<>
 						<ReadoutField label="Tempo" name="Tempo">
-							{Math.round(tempo.bpm * 10) / 10} <span className="mm-insp-secondary text-[11px]">BPM</span>
+							{Math.round(tempo.bpm * 10) / 10} <span className="mm-insp-secondary text-small">BPM</span>
 						</ReadoutField>
 						<ReadoutField label="Meter" name="Beats per bar">
 							{tempo.beatsPerBar}/4

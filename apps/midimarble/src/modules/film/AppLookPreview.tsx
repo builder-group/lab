@@ -77,7 +77,7 @@ export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 					aria-label="Film in the app's look at the playhead"
 					data-placing={isPlacing}
 					data-drop-target={dropTarget}
-					className="mm-preview absolute inset-0 overflow-hidden rounded-[6px]"
+					className="mm-preview absolute inset-0 overflow-hidden rounded-md"
 					style={{ boxShadow: '0 0 0 0.5px rgb(0 0 0 / 0.15), 0 12px 40px rgb(0 0 0 / 0.18)' }}
 					onClick={onClick}
 					onContextMenu={(event) => {

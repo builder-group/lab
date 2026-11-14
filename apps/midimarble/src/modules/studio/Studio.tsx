@@ -75,7 +75,7 @@ interface TStudioProps {
 const DropOverlay: React.FC = () => (
 	<div className="pointer-events-none absolute inset-0 z-50 p-2">
 		<div
-			className="flex h-full items-center justify-center rounded-[10px] border-2 border-[var(--accent-strong)]"
+			className="flex h-full items-center justify-center rounded-lg border-2 border-[var(--accent-strong)]"
 			style={{ background: 'color-mix(in srgb, var(--accent) 8%, transparent)' }}
 		>
 			<div className="mm-floating px-4 py-2.5 text-center">

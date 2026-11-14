@@ -116,7 +116,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 			{themePeek != null ? (
 				// The Theme picker's hovered theme, over whichever preview shows, until the pointer leaves its tile
 				<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-8">
-					<img alt="" src={themePeek} draggable={false} className="h-full max-h-full max-w-full rounded-[6px] object-contain" />
+					<img alt="" src={themePeek} draggable={false} className="h-full max-h-full max-w-full rounded-md object-contain" />
 				</div>
 			) : null}
 			{isAppLook ? (
@@ -141,7 +141,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					src={preview.url}
 					data-placing={placing != null}
 					data-drop-target={dropTarget}
-					className="mm-preview max-h-full max-w-full rounded-[6px] object-contain"
+					className="mm-preview max-h-full max-w-full rounded-md object-contain"
 					onClick={(event) => void onClick(event)}
 					onContextMenu={(event) => {
 						event.preventDefault();
@@ -172,7 +172,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 				/>
 			) : (
 				<div
-					className="flex max-h-full items-center justify-center rounded-[6px] bg-[var(--content)] text-[var(--text-tertiary)]"
+					className="flex max-h-full items-center justify-center rounded-md bg-[var(--content)] text-[var(--text-tertiary)]"
 					style={{ aspectRatio: `${frame.width} / ${frame.height}`, height: '100%' }}
 				>
 					{busy ? <LoaderCircle className="animate-spin" size={22} /> : 'No preview yet'}
@@ -180,7 +180,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 			)}
 
 			{placing != null ? (
-				<div className="mm-floating absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-[12px]">
+				<div className="mm-floating absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-body">
 					{placing === 'text' ? <Type size={13} strokeWidth={1.8} /> : null}
 					<span>Click the wall to place {placing === 'text' ? 'a Text' : placing.label} · ⇧-click to place more</span>
 					<kbd className="mm-keycap">esc</kbd>
@@ -190,7 +190,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 			{status === 'error' && error != null ? (
 				<div
 					role="alert"
-					className="absolute bottom-4 left-1/2 max-w-[520px] -translate-x-1/2 rounded-[10px] bg-[var(--content-raised)] px-4 py-2 text-[12px] text-[var(--bad)]"
+					className="absolute bottom-4 left-1/2 max-w-[520px] -translate-x-1/2 rounded-lg bg-[var(--content-raised)] px-4 py-2 text-body text-[var(--bad)]"
 					style={{ boxShadow: 'var(--shadow-popover)' }}
 				>
 					{error}

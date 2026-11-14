@@ -64,7 +64,7 @@ export const TextRow: React.FC<TTextRowProps> = (props) => {
 					<Type size={12} strokeWidth={1.75} />
 				</span>
 				<span className="min-w-0 flex-1 truncate font-medium">Text</span>
-				<span className="shrink-0 text-[11px] text-[var(--text-secondary)] tabular-nums">{clips.length === 1 ? '1 Text' : `${clips.length} Texts`}</span>
+				<span className="shrink-0 text-small text-[var(--text-secondary)] tabular-nums">{clips.length === 1 ? '1 Text' : `${clips.length} Texts`}</span>
 			</div>
 			<TimeGutter />
 			<div
@@ -108,7 +108,7 @@ export const TextRow: React.FC<TTextRowProps> = (props) => {
 							key={clip.decorId}
 							role="button"
 							tabIndex={-1}
-							className="mm-title-clip absolute z-10 flex h-[13px] cursor-grab items-center overflow-hidden rounded-[3px] px-1.5 text-[10px] leading-none whitespace-nowrap"
+							className="mm-title-clip absolute z-10 flex h-[13px] cursor-grab items-center overflow-hidden rounded-sm px-1.5 text-micro leading-none whitespace-nowrap"
 							data-selected={isClipSelected}
 							style={{ left: span.start * zoom, width: Math.max(4, (span.end - span.start) * zoom), top }}
 							title={`${clip.text} · ${formatTime(span.start)} to ${formatTime(span.end)}`}

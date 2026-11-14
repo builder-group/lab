@@ -34,7 +34,7 @@ export const AlertSheet: React.FC<TAlertSheetProps> = (props) => {
 					<span id={id} className="font-semibold">
 						{question}
 					</span>
-					{detail != null ? <span className="text-[11px] text-[var(--text-secondary)]">{detail}</span> : null}
+					{detail != null ? <span className="text-small text-[var(--text-secondary)]">{detail}</span> : null}
 				</div>
 				{children}
 			</div>

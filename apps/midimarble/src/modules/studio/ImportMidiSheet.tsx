@@ -60,13 +60,13 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 					<HelpTip text="One marble plays the melody; check another instrument and it gets a marble of its own. A marble plays one note at a time, at least 180 ms apart. Every other note plays as Backing: heard in the film, no platform needed. Drums are left out." />
 				</div>
 
-				<div className="flex max-h-[180px] flex-col overflow-y-auto rounded-[8px] border border-[var(--separator)] bg-[var(--content)]">
+				<div className="flex max-h-[180px] flex-col overflow-y-auto rounded-lg border border-[var(--separator)] bg-[var(--content)]">
 					{pending.midi.tracks.map((track) => (
 						<label key={track.id} className="flex h-7 items-center gap-2 border-b border-[var(--separator)] px-3 last:border-b-0">
 							<input type="checkbox" className="mm-checkbox" checked={pending.trackIds.includes(track.id)} onChange={() => toggleTrack(track.id)} />
 							<span className="flex-1 truncate">{track.name}</span>
-							{track.isDrums ? <span className="text-[11px] text-[var(--text-tertiary)]">Drums</span> : null}
-							<span className="mm-tabular text-[11px] text-[var(--text-secondary)]">{track.notes.length} notes</span>
+							{track.isDrums ? <span className="text-small text-[var(--text-tertiary)]">Drums</span> : null}
+							<span className="mm-tabular text-small text-[var(--text-secondary)]">{track.notes.length} notes</span>
 						</label>
 					))}
 				</div>
@@ -118,10 +118,10 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 					</div>
 				) : null}</> : null}
 
-				<div className="flex flex-col gap-0.5 rounded-[8px] bg-[var(--canvas)] px-3 py-2" aria-label="Where the notes go">
+				<div className="flex flex-col gap-0.5 rounded-lg bg-[var(--canvas)] px-3 py-2" aria-label="Where the notes go">
 					{rows.map((row) => (
 						<div key={row.key} className="flex h-4 items-center gap-2">
-							<span className="w-[64px] shrink-0 truncate text-[11px] text-[var(--text-secondary)]">{row.name}</span>
+							<span className="w-[64px] shrink-0 truncate text-small text-[var(--text-secondary)]">{row.name}</span>
 							<span className="relative h-full flex-1">
 								{row.notes.map((note) => (
 									<span
@@ -131,7 +131,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 									/>
 								))}
 							</span>
-							<span className="mm-tabular w-[64px] shrink-0 text-right text-[11px] text-[var(--text-secondary)]">
+							<span className="mm-tabular w-[64px] shrink-0 text-right text-small text-[var(--text-secondary)]">
 								{row.notes.length} {row.notes.length === 1 ? 'note' : 'notes'}
 							</span>
 						</div>

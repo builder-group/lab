@@ -1,5 +1,18 @@
 @import 'tailwindcss';
 
+/* Type, radius and row tokens (design-language.md, Visual style), also Tailwind's text-*, rounded-* utilities */
+@theme {
+	/* 13 px for what is read, 11 px for captions and figures, 10 px only inside the timeline's fixed strips and badges;
+	   15 px only for the command palette's search and the LCD */
+	--text-body: 13px;
+	--text-small: 11px;
+	--text-micro: 10px;
+	--text-large: 15px;
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 10px;
+}
+
 /* Native macOS tokens. The window background is Liquid Glass, so chrome stays translucent and content panels are opaque. */
 :root {
 	--font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
@@ -55,9 +68,10 @@
 	--toggle-on: rgb(0 0 0 / 0.1);
 	--check-fill: #3a3a3c;
 	--check-mark: #ffffff;
-	/* Type scale: 13 px body, 11 px secondary, 15 px only for the command palette search field */
-	--text-body: 13px;
-	--text-small: 11px;
+	/* Every field, button, menu row and picker row; list rows such as Layers; every title bar control */
+	--row: 24px;
+	--row-list: 28px;
+	--row-titlebar: 26px;
 	color-scheme: light dark;
 	font-family: var(--font);
 	font-size: var(--text-body);
@@ -140,7 +154,7 @@ textarea {
 	:focus-visible {
 		outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
 		outline-offset: 1px;
-		border-radius: 5px;
+		border-radius: var(--radius-md);
 	}
 }
 
@@ -153,11 +167,11 @@ textarea {
 	gap: 6px;
 	height: 24px;
 	padding: 0 10px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	border: 0.5px solid var(--control-border);
 	background: var(--control);
 	box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.08);
-	font-size: 13px;
+	font-size: var(--text-body);
 	white-space: nowrap;
 }
 
@@ -202,7 +216,7 @@ textarea {
 	justify-content: center;
 	width: 28px;
 	height: 28px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	color: var(--text-secondary);
 }
 
@@ -225,14 +239,14 @@ textarea {
 .mm-segmented {
 	display: inline-flex;
 	padding: 2px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: var(--hover);
 }
 
 .mm-segmented button {
 	height: 22px;
 	padding: 0 14px;
-	border-radius: 5px;
+	border-radius: var(--radius-sm);
 	color: var(--text-secondary);
 	font-weight: 500;
 }
@@ -249,7 +263,7 @@ textarea {
 	width: 100%;
 	height: 22px;
 	padding: 0 6px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	border: 0.5px solid var(--control-border);
 	background: var(--control);
 	box-shadow: 0 0.5px 0.5px rgb(0 0 0 / 0.04);
@@ -281,7 +295,7 @@ textarea {
 	width: 100%;
 	height: 22px;
 	padding: 0 22px 0 7px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	border: 0.5px solid var(--control-border);
 	background: var(--control);
 	box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.08);
@@ -311,7 +325,7 @@ textarea {
 	width: 14px;
 	height: 14px;
 	margin: 0;
-	border-radius: 3.5px;
+	border-radius: var(--radius-sm);
 	border: 0.5px solid var(--control-border);
 	background: var(--control);
 	box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.1);
@@ -359,7 +373,7 @@ textarea {
 	height: 24px;
 	margin: 0 8px;
 	padding: 0 8px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	white-space: nowrap;
 	overflow: hidden;
 }
@@ -394,7 +408,7 @@ textarea {
 	margin-left: -3px;
 	padding: 0 3px;
 	border: 0;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 	background: var(--content);
 	color: var(--text);
 	box-shadow: 0 0 0 2px var(--accent-strong);
@@ -409,7 +423,7 @@ textarea {
 	width: 14px;
 	height: 14px;
 	margin-left: -4px;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 	color: var(--text-tertiary);
 	transition: transform 0.12s;
 }
@@ -514,7 +528,7 @@ textarea {
 	flex-shrink: 0;
 	width: 22px;
 	height: 20px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	color: var(--text-tertiary);
 }
 
@@ -561,7 +575,7 @@ textarea {
 	flex-shrink: 0;
 	width: 16px;
 	height: 16px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	color: var(--text-tertiary);
 	transition: transform 0.12s ease-out;
 }
@@ -578,7 +592,7 @@ textarea {
 	flex-shrink: 0;
 	width: 10px;
 	height: 10px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.18);
 }
 
@@ -590,7 +604,7 @@ textarea {
 	flex-shrink: 0;
 	width: 16px;
 	height: 16px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--pressed);
 	color: var(--text-secondary);
 }
@@ -599,7 +613,7 @@ textarea {
 .mm-song-clip {
 	top: 3px;
 	bottom: 3px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: color-mix(in srgb, var(--song-tint) 10%, transparent);
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--song-tint) 22%, transparent);
 	cursor: grab;
@@ -716,10 +730,10 @@ textarea {
 	z-index: 12;
 	transform: translateY(-50%);
 	padding: 0 6px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--content-raised);
 	box-shadow: 0 0 0 0.5px var(--separator), 0 1px 3px rgb(0 0 0 / 0.15);
-	font-size: 11px;
+	font-size: var(--text-small);
 	line-height: 18px;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
@@ -807,7 +821,7 @@ textarea {
 }
 
 .mm-key-label {
-	font-size: 9px;
+	font-size: var(--text-micro);
 	line-height: 1;
 	font-weight: 500;
 	color: var(--text-secondary);
@@ -1075,8 +1089,8 @@ textarea {
 	min-width: 0;
 	overflow: hidden;
 	padding: 0 8px;
-	border-radius: 6px;
-	font-size: 11px;
+	border-radius: var(--radius-md);
+	font-size: var(--text-small);
 	font-weight: 500;
 	color: var(--text-secondary);
 	white-space: nowrap;
@@ -1101,7 +1115,7 @@ textarea {
 	bottom: 3px;
 	height: 5px;
 	min-width: 6px;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 	background: color-mix(in srgb, var(--bad) 55%, transparent);
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 80%, transparent);
 	cursor: pointer;
@@ -1146,8 +1160,8 @@ button.mm-hit-summary:hover,
 .mm-notice-action {
 	height: 24px;
 	padding: 0 8px;
-	border-radius: 6px;
-	font-size: 13px;
+	border-radius: var(--radius-md);
+	font-size: var(--text-body);
 	font-weight: 600;
 	color: var(--text);
 	white-space: nowrap;
@@ -1206,7 +1220,7 @@ button.mm-hit-summary:hover,
 	gap: 4px;
 	width: auto;
 	padding: 0 8px;
-	font-size: 11px;
+	font-size: var(--text-small);
 	font-weight: 500;
 	white-space: nowrap;
 }
@@ -1224,7 +1238,7 @@ button.mm-hit-summary:hover,
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	padding: 5px;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: var(--menu);
 	box-shadow: var(--shadow-popover);
 	-webkit-backdrop-filter: blur(30px) saturate(1.6);
@@ -1239,7 +1253,7 @@ button.mm-hit-summary:hover,
 	width: 100%;
 	min-height: 22px;
 	padding: 0 10px 0 4px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	text-align: left;
 	white-space: nowrap;
 }
@@ -1310,7 +1324,7 @@ button.mm-hit-summary:hover,
 /* MARK: - Floating canvas UI */
 
 .mm-floating {
-	border-radius: 12px;
+	border-radius: var(--radius-lg);
 	background: var(--content-raised);
 	box-shadow:
 		0 0 0 0.5px rgb(0 0 0 / 0.12),
@@ -1334,7 +1348,7 @@ button.mm-hit-summary:hover,
 	justify-content: center;
 	width: 32px;
 	height: 32px;
-	border-radius: 8px;
+	border-radius: var(--radius-md);
 	color: var(--text);
 }
 
@@ -1360,10 +1374,10 @@ button.mm-hit-summary:hover,
 	align-items: center;
 	gap: 6px;
 	padding: 3px 7px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: rgb(30 30 30 / 0.94);
 	color: rgb(255 255 255 / 0.95);
-	font-size: 11px;
+	font-size: var(--text-small);
 	font-family: var(--font);
 	white-space: nowrap;
 	pointer-events: none;
@@ -1395,10 +1409,10 @@ button.mm-hit-summary:hover,
 	align-items: center;
 	gap: 6px;
 	padding: 3px 7px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: rgb(30 30 30 / 0.94);
 	color: rgb(255 255 255 / 0.95);
-	font-size: 11px;
+	font-size: var(--text-small);
 	white-space: nowrap;
 	pointer-events: none;
 	transform: translateY(-50%);
@@ -1431,7 +1445,7 @@ button.mm-hit-summary:hover,
 	align-items: center;
 	height: 26px;
 	padding: 0 8px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	color: var(--text);
 	font-weight: 500;
 }
@@ -1450,7 +1464,7 @@ button.mm-hit-summary:hover,
 
 /* 2D and 3D as words in the view switch, at the weight of a glyph */
 .mm-view-word {
-	font-size: 11px;
+	font-size: var(--text-small);
 	font-weight: 600;
 	letter-spacing: 0.01em;
 }
@@ -1493,12 +1507,12 @@ button.mm-hit-summary:hover,
 	gap: 6px;
 	height: 24px;
 	padding: 0 4px 0 3px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: var(--content-raised);
 	box-shadow:
 		0 0 0 0.5px rgb(0 0 0 / 0.14),
 		0 2px 8px rgb(0 0 0 / 0.1);
-	font-size: 11px;
+	font-size: var(--text-small);
 	white-space: nowrap;
 }
 
@@ -1546,14 +1560,14 @@ button.mm-hit-summary:hover,
 	align-items: center;
 	justify-content: center;
 	min-width: 18px;
-	height: 15px;
+	height: 16px;
 	padding: 0 4px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--pressed);
 	box-shadow: inset 0 -0.5px 0 var(--control-border);
 	color: var(--text-secondary);
 	font-family: var(--font);
-	font-size: 10px;
+	font-size: var(--text-small);
 	font-weight: 500;
 	line-height: 1;
 }
@@ -1590,7 +1604,7 @@ button.mm-hit-summary:hover,
 	overflow: hidden;
 	padding: 0 2px;
 	color: var(--text-tertiary);
-	font-size: 10px;
+	font-size: var(--text-small);
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
@@ -1618,7 +1632,7 @@ button.mm-hit-summary:hover,
 	flex-direction: column;
 	gap: 4px;
 	padding: 8px 10px;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: var(--hover);
 }
 
@@ -1628,7 +1642,7 @@ button.mm-hit-summary:hover,
 	height: 20px;
 	padding: 0;
 	border: 0.5px solid var(--control-border);
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: none;
 }
 
@@ -1638,7 +1652,7 @@ button.mm-hit-summary:hover,
 
 .mm-color::-webkit-color-swatch {
 	border: 0;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 }
 
 /* A macOS sheet: attached under the title bar, square where it meets it, dropping down out of it */
@@ -1649,7 +1663,7 @@ button.mm-hit-summary:hover,
 	height: fit-content;
 	margin-top: 38px;
 	padding: 20px;
-	border-radius: 0 0 12px 12px;
+	border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
 	animation: mm-sheet-in 0.2s ease-out;
@@ -1688,7 +1702,7 @@ button.mm-hit-summary:hover,
 	flex-direction: column;
 	gap: 3px;
 	padding: 9px 12px;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: var(--canvas);
 	font-size: var(--text-small);
 	color: var(--text-secondary);
@@ -1703,7 +1717,7 @@ button.mm-hit-summary:hover,
 .mm-preflight {
 	display: flex;
 	flex-direction: column;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: var(--canvas);
 	overflow: hidden;
 }
@@ -1797,7 +1811,7 @@ button.mm-hit-summary:hover,
 	width: 72px;
 	margin: 0;
 	overflow: hidden;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	background: var(--separator);
 }
 
@@ -1812,7 +1826,7 @@ button.mm-hit-summary:hover,
 	max-height: 140px;
 	overflow-y: auto;
 	padding: 8px 10px;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: color-mix(in srgb, var(--bad) 10%, transparent);
 	color: var(--bad);
 	font-size: var(--text-small);
@@ -1895,7 +1909,7 @@ button.mm-hit-summary:hover,
 	max-width: 100%;
 	height: 24px;
 	padding: 0 8px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	font-weight: 600;
 	color: var(--text);
 }
@@ -1928,7 +1942,7 @@ button.mm-hit-summary:hover,
 	/* Neutral like Mail's counts: the other workspace's problems wait, so the bar's accept stays the one color */
 	background: color-mix(in srgb, var(--text) 16%, transparent);
 	color: var(--text-secondary);
-	font-size: 10px;
+	font-size: var(--text-micro);
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
@@ -1960,7 +1974,7 @@ button.mm-hit-summary:hover,
 	height: 26px;
 	padding: 0 9px 0 8px;
 	border: 1px solid var(--control-border);
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	background: var(--control);
 	color: var(--text);
 	font-weight: 500;
@@ -2143,9 +2157,9 @@ button.mm-hit-summary:hover,
 	flex-shrink: 0;
 	margin: 4px 8px 6px;
 	padding: 1px 8px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	color: var(--text-tertiary);
-	font-size: 10px;
+	font-size: var(--text-small);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -2176,7 +2190,7 @@ button.mm-hit-summary:hover,
 	height: 28px;
 	margin: 0 8px;
 	padding-right: 6px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	white-space: nowrap;
 	cursor: default;
 }
@@ -2220,7 +2234,7 @@ button.mm-hit-summary:hover,
 	flex-shrink: 0;
 	width: 16px;
 	height: 16px;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 	color: var(--text-tertiary);
 	transition: transform 0.12s;
 }
@@ -2251,7 +2265,7 @@ button.mm-layer-disclosure:hover {
 .mm-layer-icon[data-colorable='true'] {
 	position: relative;
 	cursor: pointer;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 }
 
 /* A click chooses the layer's color, so the icon says so on hover like a button */
@@ -2326,7 +2340,7 @@ button.mm-layer-disclosure:hover {
 	justify-content: center;
 	width: 20px;
 	height: 22px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	color: var(--text-secondary);
 }
 
@@ -2390,7 +2404,7 @@ button.mm-layer-disclosure:hover {
 	flex-direction: column;
 	width: 268px;
 	padding: 4px 8px 10px;
-	border-radius: 12px;
+	border-radius: var(--radius-lg);
 	background: var(--menu);
 	box-shadow: var(--shadow-popover);
 	-webkit-backdrop-filter: blur(30px) saturate(1.6);
@@ -2425,7 +2439,7 @@ button.mm-layer-disclosure:hover {
 	height: 24px;
 	margin-bottom: 6px;
 	padding: 0 7px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	background: var(--field-fill);
 	font-size: var(--text-small);
 }
@@ -2446,7 +2460,7 @@ button.mm-layer-disclosure:hover {
 	min-width: 0;
 	height: 32px;
 	padding: 0 8px 0 4px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: var(--field-fill);
 }
 
@@ -2463,7 +2477,7 @@ button.mm-layer-disclosure:hover {
 	width: 24px;
 	height: 24px;
 	overflow: hidden;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: var(--preview-well);
 	box-shadow: inset 0 0 0 0.5px var(--separator);
 }
@@ -2537,7 +2551,7 @@ button.mm-layer-disclosure:hover {
 	flex-direction: column;
 	gap: 5px;
 	padding: 4px 4px 5px;
-	border-radius: 9px;
+	border-radius: var(--radius-md);
 	text-align: left;
 	cursor: grab;
 	touch-action: none;
@@ -2556,7 +2570,7 @@ button.mm-layer-disclosure:hover {
 .mm-library-preview img {
 	max-width: 100%;
 	height: 48px;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 	object-fit: contain;
 	pointer-events: none;
 }
@@ -2581,7 +2595,7 @@ button.mm-layer-disclosure:hover {
 	align-items: center;
 	justify-content: center;
 	height: 64px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	background: var(--preview-well);
 	box-shadow: inset 0 0 0 0.5px var(--separator);
 }
@@ -2638,7 +2652,7 @@ button.mm-layer-disclosure:hover {
 	flex-direction: column;
 	gap: 1px;
 	padding: 5px 8px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	text-align: left;
 }
 
@@ -2708,7 +2722,7 @@ button.mm-layer-disclosure:hover {
 	justify-content: center;
 	width: 18px;
 	height: 18px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: var(--control);
 	box-shadow: 0 0 0 0.5px var(--control-border);
 	opacity: 0;
@@ -2746,7 +2760,7 @@ button.mm-layer-disclosure:hover {
 	justify-content: center;
 	width: 18px;
 	height: 18px;
-	border-radius: 5px;
+	border-radius: var(--radius-md);
 	background: var(--content-raised);
 	box-shadow: 0 0 0 0.5px var(--control-border), 0 1px 2px rgb(0 0 0 / 0.12);
 	color: var(--text-secondary);
@@ -2807,7 +2821,7 @@ button.mm-layer-disclosure:hover {
 	position: fixed;
 	z-index: 120;
 	padding: 4px;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: var(--preview-well);
 	box-shadow: var(--shadow-popover);
 	opacity: 0.92;
@@ -2842,7 +2856,7 @@ button.mm-layer-disclosure:hover {
 	gap: 3px;
 	height: 24px;
 	padding: 0 6px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	color: var(--text);
 }
 
@@ -2876,10 +2890,10 @@ button.mm-layer-disclosure:hover {
 	z-index: 60;
 	width: 220px;
 	padding: 6px 8px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: rgb(30 30 30 / 0.95);
 	color: rgb(255 255 255 / 0.94);
-	font-size: 11px;
+	font-size: var(--text-small);
 	font-weight: 400;
 	line-height: 1.4;
 	text-align: left;
@@ -2967,7 +2981,7 @@ button.mm-layer-disclosure:hover {
 	justify-content: center;
 	width: 30px;
 	height: 26px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	color: var(--text);
 	opacity: 0.78;
 }
@@ -3024,11 +3038,11 @@ button.mm-layer-disclosure:hover {
 	padding: 0 4px;
 	overflow: hidden;
 	border: none;
-	border-radius: 0 3px 3px 0;
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 	background: color-mix(in srgb, var(--text) 16%, var(--band));
 	color: var(--text);
 	font: inherit;
-	font-size: 10px;
+	font-size: var(--text-micro);
 	line-height: 13px;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -3057,7 +3071,7 @@ button.mm-layer-disclosure:hover {
 	gap: 8px;
 	height: 28px;
 	padding: 0 10px 0 4px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	background: var(--lcd);
 	box-shadow: inset 0 0 0 0.5px var(--control-border);
 	font-variant-numeric: tabular-nums;
@@ -3071,8 +3085,8 @@ button.mm-layer-disclosure:hover {
 	height: 22px;
 	align-self: center;
 	padding: 0 6px;
-	border-radius: 5px;
-	font-size: 15px;
+	border-radius: var(--radius-md);
+	font-size: var(--text-large);
 	font-weight: 500;
 	line-height: 22px;
 	letter-spacing: 0.01em;
@@ -3102,7 +3116,7 @@ button.mm-layer-disclosure:hover {
 
 .mm-lcd-length {
 	padding: 0 3px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	font-size: var(--text-small);
 	color: var(--text-secondary);
 	cursor: text;
@@ -3141,10 +3155,10 @@ button.mm-lcd-length:hover {
 	gap: 5px;
 	height: 20px;
 	padding: 0 7px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
-	font-size: 11px;
+	font-size: var(--text-small);
 	white-space: nowrap;
 	pointer-events: none;
 }
@@ -3210,7 +3224,7 @@ button.mm-lcd-length:hover {
 /* A dragged platform's live timing, in its own light pill on the accent chip */
 .mm-chip-timing {
 	padding: 0 5px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--content-raised);
 	font-variant-numeric: tabular-nums;
 	font-weight: 500;
@@ -3253,7 +3267,7 @@ button.mm-lcd-length:hover {
 .mm-whatif-count[data-chip='true'] {
 	margin: 0 -4px 0 2px;
 	padding: 0 5px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--content-raised);
 	line-height: 16px;
 }
@@ -3267,12 +3281,12 @@ button.mm-lcd-length:hover {
 	pointer-events: auto;
 	width: max-content;
 	max-width: 100%;
-	border-radius: 10px;
+	border-radius: var(--radius-lg);
 	background: var(--content-raised);
 	box-shadow:
 		0 0 0 0.5px rgb(0 0 0 / 0.12),
 		0 4px 14px rgb(0 0 0 / 0.14);
-	font-size: 13px;
+	font-size: var(--text-body);
 }
 
 .mm-bar-row {
@@ -3291,7 +3305,7 @@ button.mm-lcd-length:hover {
 	justify-content: center;
 	width: 22px;
 	height: 26px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	color: var(--text);
 }
 
@@ -3387,12 +3401,12 @@ button.mm-lcd-length:hover {
 	min-width: 0;
 	height: 26px;
 	padding: 0 6px 0 9px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	font-weight: 500;
 }
 
 .mm-bar-split > .mm-bar-accept:not(:only-child) {
-	border-radius: 7px 0 0 7px;
+	border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 
 .mm-bar-accept[data-tone='go'] {
@@ -3448,7 +3462,7 @@ button.mm-lcd-length:hover {
 	flex: none;
 	justify-content: center;
 	width: 22px;
-	border-radius: 0 7px 7px 0;
+	border-radius: 0 var(--radius-md) var(--radius-md) 0;
 	background: var(--split-fill);
 	box-shadow: inset 1px 0 0 color-mix(in srgb, var(--split-ink) 28%, transparent);
 	color: var(--split-ink);
@@ -3488,7 +3502,7 @@ button.mm-lcd-length:hover {
 .mm-bar-type {
 	min-width: 0;
 	padding: 0 5px 0 8px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	font-weight: 500;
 }
 
@@ -3504,7 +3518,7 @@ button.mm-lcd-length:hover {
 	justify-content: center;
 	width: 26px;
 	height: 26px;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 }
 
 button.mm-bar-mark:hover,
@@ -3558,7 +3572,7 @@ button.mm-bar-mark:hover,
 	background: var(--content-raised);
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
-	font-size: 13px;
+	font-size: var(--text-body);
 }
 
 .mm-bar-details-arrow {
@@ -3583,7 +3597,7 @@ button.mm-bar-mark:hover,
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 13px;
+	font-size: var(--text-body);
 	font-weight: 600;
 }
 
@@ -3640,7 +3654,7 @@ button.mm-bar-mark:hover,
 	overflow: hidden;
 	text-overflow: ellipsis;
 	color: var(--text-secondary);
-	font-size: 12px;
+	font-size: var(--text-small);
 }
 
 
@@ -3681,7 +3695,7 @@ button.mm-bar-mark:hover,
 /* Quick Help, like GarageBand's: each region outlined with a label card beside it; nothing takes the pointer */
 .mm-qh-region {
 	position: fixed;
-	border-radius: 6px;
+	border-radius: var(--radius-md);
 	box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-strong) 70%, transparent);
 	pointer-events: none;
 }
@@ -3694,7 +3708,7 @@ button.mm-bar-mark:hover,
 	width: max-content;
 	max-width: 220px;
 	padding: 5px 8px 6px;
-	border-radius: 7px;
+	border-radius: var(--radius-md);
 	border-left: 3px solid var(--accent);
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
@@ -3719,7 +3733,7 @@ button.mm-bar-mark:hover,
 	width: 260px;
 	min-height: 76px;
 	padding: 8px 8px 10px 12px;
-	border-radius: 10px;
+	border-radius: var(--radius-lg);
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
 }
@@ -3735,7 +3749,7 @@ button.mm-bar-mark:hover,
 	width: max-content;
 	min-height: 30px;
 	padding: 6px 12px;
-	border-radius: 8px;
+	border-radius: var(--radius-lg);
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
 	line-height: 1.3;
@@ -3797,7 +3811,7 @@ button.mm-bar-mark:hover,
 	position: absolute;
 	top: 50%;
 	color: var(--text-tertiary);
-	font-size: 10px;
+	font-size: var(--text-micro);
 	white-space: nowrap;
 	transform: translateY(-50%);
 	pointer-events: none;
@@ -3831,7 +3845,7 @@ button.mm-bar-mark:hover,
 	gap: 4px;
 	overflow: hidden;
 	padding: 0 6px;
-	border-radius: 3px;
+	border-radius: var(--radius-sm);
 	background: color-mix(in srgb, var(--row-color) 26%, transparent);
 	box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--row-color) 55%, transparent);
 	cursor: default;
@@ -3875,7 +3889,7 @@ button.mm-bar-mark:hover,
 .mm-pattern-block-name {
 	overflow: hidden;
 	color: var(--text);
-	font-size: 10px;
+	font-size: var(--text-micro);
 	line-height: 1;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -3915,7 +3929,7 @@ button.mm-bar-mark:hover,
 
 /* The film end's handle on the ruler: a small flag past the end line, so the playhead never covers all of it */
 .mm-ruler-end {
-	border-radius: 0 3px 3px 0;
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 	background: var(--text-secondary);
 }
 
@@ -3961,7 +3975,7 @@ button.mm-bar-mark:hover,
 	justify-content: center;
 	gap: 4px;
 	border: 1px dashed var(--text-secondary);
-	border-radius: 12px;
+	border-radius: var(--radius-lg);
 	background: color-mix(in srgb, var(--content) 85%, transparent);
 	color: var(--text-secondary);
 	pointer-events: none;

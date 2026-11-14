@@ -272,7 +272,7 @@ export const ColorWell: React.FC<{
 					groupRef.current = null;
 				}}
 			/>
-			<span className={`mm-ifield-value text-[11px] uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
+			<span className={`mm-ifield-value text-small uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
 				{shown}
 			</span>
 			{own != null && origin != null ? (

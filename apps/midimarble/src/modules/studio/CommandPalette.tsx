@@ -55,7 +55,7 @@ const PaletteDialog: React.FC<{ cx: StudioCx; onClose: () => void }> = (props) =
 			<div
 				role="dialog"
 				aria-label="Command palette"
-				className="flex h-fit max-h-[440px] w-[560px] flex-col overflow-hidden rounded-[12px] bg-[var(--menu)]"
+				className="flex h-fit max-h-[440px] w-[560px] flex-col overflow-hidden rounded-lg bg-[var(--menu)]"
 				style={{ boxShadow: 'var(--shadow-popover)', backdropFilter: 'blur(30px) saturate(1.6)', WebkitBackdropFilter: 'blur(30px) saturate(1.6)' }}
 				onPointerDown={(event) => event.stopPropagation()}
 				onKeyDown={onKeyDown}
@@ -65,7 +65,7 @@ const PaletteDialog: React.FC<{ cx: StudioCx; onClose: () => void }> = (props) =
 					<input
 						autoFocus
 						aria-label="Search commands"
-						className="h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] outline-none placeholder:text-[var(--text-tertiary)]"
+						className="h-full min-w-0 flex-1 border-0 bg-transparent text-large outline-none placeholder:text-[var(--text-tertiary)]"
 						placeholder="Search commands"
 						value={query}
 						onChange={(event) => {
@@ -89,24 +89,24 @@ const PaletteDialog: React.FC<{ cx: StudioCx; onClose: () => void }> = (props) =
 						const checked = opens == null && command.isChecked?.(cx) === true;
 						return (
 							<React.Fragment key={command.id}>
-								{showSection ? <div className="px-2.5 pt-2 pb-1 text-[11px] font-semibold text-[var(--text-secondary)]">{command.section}</div> : null}
+								{showSection ? <div className="px-2.5 pt-2 pb-1 text-small font-semibold text-[var(--text-secondary)]">{command.section}</div> : null}
 								<div
 									id={`mm-command-${command.id}`}
 									role="option"
 									aria-selected={index === highlighted}
 									aria-disabled={!enabled}
 									data-highlighted={index === highlighted}
-									className="flex h-8 items-center gap-2 rounded-[6px] px-2.5 data-[highlighted=true]:bg-[var(--accent)] data-[highlighted=true]:text-[var(--on-accent)]"
+									className="flex h-8 items-center gap-2 rounded-md px-2.5 data-[highlighted=true]:bg-[var(--accent)] data-[highlighted=true]:text-[var(--on-accent)]"
 									style={{ opacity: !enabled ? 0.4 : opens != null && index !== highlighted ? 0.6 : 1 }}
 									onPointerMove={() => setHighlighted(index)}
 									onClick={() => run(command)}
 								>
-									<span className="w-3 shrink-0 text-center text-[11px]">{checked ? '✓' : ''}</span>
+									<span className="w-3 shrink-0 text-center text-small">{checked ? '✓' : ''}</span>
 									<span className="min-w-0 flex-1 truncate">{commandTitle(cx, command)}</span>
 									{opens != null ? (
-										<span className="text-[11px] opacity-70">Opens {opens === 'track' ? 'Track' : 'Film'}</span>
+										<span className="text-small opacity-70">Opens {opens === 'track' ? 'Track' : 'Film'}</span>
 									) : query.trim() ? (
-										<span className="text-[11px] opacity-55">{command.section}</span>
+										<span className="text-small opacity-55">{command.section}</span>
 									) : null}
 									{command.shortcut != null ? <Shortcut value={command.shortcut} /> : null}
 								</div>

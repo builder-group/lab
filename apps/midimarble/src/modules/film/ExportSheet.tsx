@@ -157,13 +157,13 @@ const ExportSettings: React.FC<{ cx: StudioCx }> = (props) => {
 					<div className="mm-tabular">{formatLoudness({ lufs: FILM_LOUDNESS, truePeak: FILM_PEAK })}</div>
 					<div className="flex items-baseline justify-between gap-3">
 						<span className="font-medium">{estimate?.seconds != null ? formatEstimate(estimate.seconds) : 'Time unknown'}</span>
-						{estimate != null && estimate.basis !== 'none' ? <span className="text-[11px] text-[var(--text-secondary)]">{basisLabel(estimate.basis, settings.preset)}</span> : null}
+						{estimate != null && estimate.basis !== 'none' ? <span className="text-small text-[var(--text-secondary)]">{basisLabel(estimate.basis, settings.preset)}</span> : null}
 					</div>
 				</div>
 			</div>
 
 			<ExportPreflight cx={cx} preflight={preflight} />
-			{mutedNote != null ? <p className="text-[11px] leading-snug text-[var(--text-secondary)]">{mutedNote}</p> : null}
+			{mutedNote != null ? <p className="text-small leading-snug text-[var(--text-secondary)]">{mutedNote}</p> : null}
 
 			<div className="flex justify-end gap-2">
 				<button className="mm-button" data-size="dialog" onClick={() => cx.filmExport.closeSheet()} title="Cancel (Esc)" type="button">
@@ -201,7 +201,7 @@ const ExportProgress: React.FC<{ cx: StudioCx; job: TExportJob }> = (props) => {
 		<>
 			<SheetHeader title="Exporting Film" subtitle={exportStatusLabel(job)} />
 			<progress className="mm-progress" max={1} value={job.phase === 'preparing' ? undefined : job.progress} aria-label="Export progress" />
-			<div className="mm-tabular flex justify-between text-[11px] text-[var(--text-secondary)]">
+			<div className="mm-tabular flex justify-between text-small text-[var(--text-secondary)]">
 				<span>Elapsed {formatClock(elapsed)}</span>
 				<span>{job.phase === 'encoding' ? 'Finishing…' : left != null ? `About ${formatClock(left.seconds)} remaining` : 'Estimating…'}</span>
 			</div>
@@ -233,7 +233,7 @@ const ExportDone: React.FC<{ cx: StudioCx; job: TExportJob }> = (props) => {
 		<>
 			<SheetHeader icon={<CircleCheck size={16} strokeWidth={1.8} className="text-[var(--good)]" />} title="Film Exported" subtitle={result.path.split('/').pop() ?? ''} />
 			<video className="mm-film" src={convertFileSrc(result.path)} controls playsInline style={{ aspectRatio: `${result.width} / ${result.height}` }} />
-			<div className="mm-tabular text-[11px] text-[var(--text-secondary)]">
+			<div className="mm-tabular text-small text-[var(--text-secondary)]">
 				{result.width} × {result.height} · {result.fps} fps · {formatClock(result.duration)} · rendered in {formatClock(seconds)}
 				{result.hasAudio ? ` · ${formatLoudness(result.loudness)}` : ' · no song'}
 			</div>
