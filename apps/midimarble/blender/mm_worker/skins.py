@@ -2,7 +2,7 @@
 and properties a piece wears, its own or its theme's, and the builders here draw it the same in every theme.
 
 A default skin is a mesh object parented to its holder, tagged `mm_skin = 'default'`. Moving parts, such as a
-platform's bar, are child objects tagged `mm_part`; reactions drive them from the holder's `mm_hit` so the holder
+platform's bar, are child objects tagged `mm_part`; reactions drive them from the holder's `Hit · since` so the holder
 and its keyframes are never changed. The skin root keeps any local offset the user gives it.
 
 Ownership: the app rebuilds a default skin only while it is unedited. `mm_skin_print` fingerprints the skin as
@@ -32,27 +32,46 @@ ASSET_REACTION_PATHS = (
 )
 VISIBILITY_PATHS = ('hide_render', 'hide_viewport')
 # Design reaction presets; anything else keeps the theme's reaction
-REACTION_PRESETS = ('none', 'press', 'wobble', 'glow')
+REACTION_PRESETS = ('none', 'press', 'wobble', 'glow', 'lightUp')
 DEFAULT_PRESS = 0.0015
 DEFAULT_WOBBLE_DEGREES = 8.0
 DEFAULT_WOBBLE_HZ = 10.0
 DEFAULT_GLOW = 6.0
 # A default windmill skin glows briefly when a marble strikes a blade, unless Design picks another reaction
 WINDMILL_FLASH = 1.2
-# `mm_hit` rises to 1 at a hit and decays as exp(-t / HIT_TAU) to 0 over HIT_DECAY seconds; a wobble recovers
-# the time since the hit from the hit value
+# Reactions read the holder's Trigger `Hit · since` (seconds since its last hit, `triggers.py`) as `s` and decay as
+# exp(-s / HIT_TAU), the shape of its `Hit · pulse`; before the first hit `s` is far past any decay
 HIT_DECAY = 0.25
 HIT_TAU = HIT_DECAY / 5
+REACTION_SOURCE = 'Hit · since'
+HIT_COUNT = 'Hit · count'
+HIT_UNTIL = 'Hit · until'
+# Light Up: the object's `mm_lit` runs 0 to its Glow and stays, read by its materials (`skin_materials.lit_ready`) with
+# `mm_lit_color` and `mm_lit_tint`, which say what it lights in, and `mm_lit_gain`, the theme's `shine`. A Flash is the
+# same light gone after its Decay: FLASH_GLOW at Strength 1, brighter than a Light Up's usual Glow, as it is short
+LIT_PATH = '["mm_lit"]'
+FLASH_GLOW = 1.5
+# Squash: a marble flattens on the wall's vertical at a hit and springs back through a stretch, about its lowest point
+SQUASH_MODIFIER = 'MM squash'
+SQUASH_GROUP = 'MM · squash'
+# The share of a squash a marble stretches by as it falls into a hit, and the seconds that takes
+SQUASH_LEAD = 0.35
+SQUASH_LEAD_TAU = 0.035
 
 
-def skin_context(theme, marble_radius=DEFAULT_MARBLE_RADIUS, reactions=None, parts=None):
+def skin_context(theme, marble_radius=DEFAULT_MARBLE_RADIUS, reactions=None, parts=None, triggers=None):
     settings = themes.theme_settings(theme)
     merged = dict(settings['reactions'])
     for name, value in (reactions or {}).items():
         if name in merged and isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
             merged[name] = float(value)
+    # A Light Up's and a Flash's light keeps its look as the film's Exposure moves
+    merged['shine'] = merged.get('shine', 1.0) * 2 ** -settings.get('exposure', 0.0)
     parts = skin_catalog.clean_parts(parts)
     context = {'theme': themes.theme_name(theme), 'marbleRadius': float(marble_radius), 'reactions': merged, 'parts': parts}
+    # Each Marker's `since` on the Scene, which puts out a Light Up that lasts until the next Marker
+    context['markers'] = sorted(channel['name'] for channel in (triggers or {}).get('scene') or []
+                                if channel['name'].startswith('Marker · ') and channel['name'].endswith(' · since'))
     # A project theme's Glow: one color for every glowing edge instead of each marble's
     if settings.get('glow') is not None:
         context['glow'] = tuple(settings['glow'])
@@ -83,7 +102,7 @@ def refresh_default_skin(skin, kind, entity, context, collection=None):
     key = skin_key(kind, entity, context)
     if skin.get('mm_skin_key') == key:
         return 'kept'
-    spec = build_spec(kind, entity, context)
+    spec = shared_spec(kind, entity, context, key)
     previous = skin.data
     skin.data = spec['root']
     if previous.users == 0:
@@ -95,7 +114,12 @@ def refresh_default_skin(skin, kind, entity, context, collection=None):
     for part in [child for child in skin.children if child.get('mm_part')]:
         remove_object(part)
     release_root_flash(skin)
-    add_root_flash(skin, holder, spec.get('flash', 0.0))
+    add_root_flash(skin, holder, spec.get('flash', 0.0), spec.get('tau', HIT_TAU))
+    release_lit(skin)
+    if spec.get('lit') and spec['lit']['root']:
+        add_lit(skin, holder, spec['lit'])
+    if kind == 'marble':
+        sync_squash(skin, holder, entity, context)
     collection = collection or (skin.users_collection[0] if skin.users_collection else None)
     for part_spec in spec['parts']:
         _add_part(skin, holder, part_spec, collection, entity, context)
@@ -129,6 +153,8 @@ def release_reactions(obj):
         for path in VISIBILITY_PATHS:
             obj.driver_remove(path)
     release_root_flash(obj)
+    release_lit(obj)
+    release_squash(obj)
     paths = REACTION_PATHS if obj.get('mm_part') else ASSET_REACTION_PATHS if obj.get('mm_react') else ()
     for path, index in paths:
         try:
@@ -140,12 +166,12 @@ def release_reactions(obj):
             pass
 
 
-def add_root_flash(skin, holder, strength):
-    """Emission flash of a whole skin from `mm_hit`, for skins without moving parts such as a windmill"""
+def add_root_flash(skin, holder, strength, tau=HIT_TAU):
+    """Emission flash of a whole skin on each hit, for skins without moving parts such as a windmill"""
     if holder is None or not strength:
         return
     skin['mm_flash'] = 0.0
-    drive(skin, '["mm_flash"]', -1, holder, '%.4f*h' % strength)
+    drive(skin, '["mm_flash"]', -1, holder, decay('%.4f' % strength, tau))
     skin['mm_root_flash'] = True
 
 
@@ -157,16 +183,189 @@ def release_root_flash(obj):
         del obj['mm_root_flash']
 
 
+# A Marker set on a note and the note's hit land on the same frame or one apart (hits on the 1/30 contact grid, Markers on
+# the film's frame), so a hit up to one contact step before a Marker counts as struck at it
+MARKER_TOLERANCE = 0.05
+
+
+def lit_expression(lit):
+    """A Light Up's `mm_lit`: 0 until the first hit (`c` counts them), up to its Glow over Fade In seconds of `s`, and
+    there it stays; with Until: Next Marker, only while the hit is newer than the last Marker (`m0`, `m1`…), or as new: a
+    hit on the Marker's frame reads the same seconds as the Marker. A Flash, with a `tau`, is its strength at each hit and
+    gone as `decay` goes."""
+    if lit.get('tau'):
+        return decay('%.4f' % lit['strength'], lit['tau'])
+    fade = lit['fadeIn']
+    rise = 'min(s/%.4f, 1)' % fade if fade > 1e-4 else '1'
+    if lit['markers']:
+        newest = 'min(%s)' % ', '.join('m%d' % index for index in range(len(lit['markers']))) if len(lit['markers']) > 1 else 'm0'
+        return '%.4f*(c > 0.5)*(s < %s + %.2f)*%s' % (lit['strength'], newest, MARKER_TOLERANCE, rise)
+    return '%.4f*(c > 0.5)*(%s if c < 1.5 else 1)' % (lit['strength'], rise)
+
+
+def add_lit(obj, holder, lit):
+    """Light Up on one object of a skin: per object, so bodies sharing a mesh and its materials light on their own"""
+    if holder is None:
+        return
+    color = lit['color']
+    obj['mm_lit'] = 0.0
+    obj['mm_lit_color'] = [float(value) for value in (color or (1.0, 1.0, 1.0))[:3]]
+    obj['mm_lit_tint'] = 1.0 if color else 0.0
+    obj['mm_lit_gain'] = float(lit['gain'])
+    scene = bpy.context.scene
+    variables = [('s', holder, REACTION_SOURCE)]
+    if not lit.get('tau'):
+        variables += [('c', holder, HIT_COUNT), *(('m%d' % index, scene, name) for index, name in enumerate(lit['markers']))]
+    drive_expression(obj, LIT_PATH, -1, lit_expression(lit), variables)
+    obj['mm_lit_driver'] = True
+
+
+def release_lit(obj):
+    if obj.get('mm_lit_driver') and obj.animation_data is not None:
+        obj.driver_remove(LIT_PATH)
+        obj['mm_lit'] = 0.0
+    if 'mm_lit_driver' in obj:
+        del obj['mm_lit_driver']
+
+
+def squash_of(marble, context):
+    """A marble's Squash, `(strength, decay)`, or None without one"""
+    look = marble_look(marble, context)
+    if look['onHit'] != 'squash':
+        return None
+    strength = min(0.6, skin_catalog.hit_setting(look, 'squash', 'strength'))
+    return (strength, skin_catalog.hit_setting(look, 'squash', 'decay')) if strength > 0 else None
+
+
+def squash_expression(strength, decay_seconds):
+    """How flat a marble is, as a share of its height: `strength` at the hit, springing back through one stretch within
+    `decay_seconds` of `s`, and stretched a little over the last moments of `u`, the seconds to its next hit, which is 0
+    on the hit's own frame"""
+    tau = decay_seconds / 3
+    return '%.4f*exp(-s/%.4f)*cos(%.4f*s) - %.4f*exp(-u/%.4f)*(u > 0.0001)' % (strength, tau, 2 * math.pi / (0.85 * decay_seconds), strength * SQUASH_LEAD, SQUASH_LEAD_TAU)
+
+
+def sync_squash(skin, holder, marble, context):
+    """Gives a marble's skin its Squash, or takes it away: a Geometry Nodes modifier, since the holder rolls and the
+    flattening has to stay upright; its Amount is driven from the holder's `Hit · since` and `Hit · until`"""
+    release_squash(skin)
+    squash = squash_of(marble, context)
+    if squash is None or holder is None or skin.type != 'MESH':
+        return
+    modifier = skin.modifiers.new(SQUASH_MODIFIER, 'NODES')
+    modifier.node_group = squash_group()
+    inputs = {item.name: item.identifier for item in modifier.node_group.interface.items_tree if item.in_out == 'INPUT'}
+    set_modifier_input(modifier, inputs['Radius'], float(marble['radius']))
+    fcurve = add_modifier_input_driver(skin, modifier, inputs['Amount'])
+    write_driver(fcurve.driver, squash_expression(*squash), [('s', holder, REACTION_SOURCE), ('u', holder, HIT_UNTIL)])
+
+
+def release_squash(obj):
+    modifier = obj.modifiers.get(SQUASH_MODIFIER) if obj.type == 'MESH' else None
+    if modifier is None:
+        return
+    for fcurve in list(obj.animation_data.drivers if obj.animation_data else []):
+        if fcurve.data_path.startswith('modifiers["%s"]' % SQUASH_MODIFIER):
+            obj.animation_data.drivers.remove(fcurve)
+    obj.modifiers.remove(modifier)
+
+
+def modifier_input_path(modifier, identifier, legacy=False):
+    """The path of a Geometry Nodes modifier's input: an RNA property since Blender 5.2, a custom property before"""
+    return ('modifiers["%s"]["%s"]' if legacy else 'modifiers["%s"].properties.inputs.%s.value') % (modifier.name, identifier)
+
+
+def add_modifier_input_driver(obj, modifier, identifier):
+    try:
+        return obj.driver_add(modifier_input_path(modifier, identifier))
+    except TypeError:
+        return obj.driver_add(modifier_input_path(modifier, identifier, legacy=True))
+
+
+def set_modifier_input(modifier, identifier, value):
+    properties = getattr(modifier, 'properties', None)
+    if properties is not None and hasattr(properties, 'inputs'):
+        getattr(properties.inputs, identifier).value = value
+    else:
+        modifier[identifier] = value
+
+
+def squash_group():
+    """Flattens a mesh by Amount along the world's up, widening it to keep its volume, about its lowest point, Radius
+    below its origin; a negative Amount stretches it. One group for every marble."""
+    group = bpy.data.node_groups.get(SQUASH_GROUP)
+    if group is not None:
+        return group
+    group = bpy.data.node_groups.new(SQUASH_GROUP, 'GeometryNodeTree')
+    group[OWNER] = True
+    group.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    group.interface.new_socket('Amount', in_out='INPUT', socket_type='NodeSocketFloat')
+    group.interface.new_socket('Radius', in_out='INPUT', socket_type='NodeSocketFloat')
+    group.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    nodes, links = group.nodes, group.links
+    source, sink = nodes.new('NodeGroupInput'), nodes.new('NodeGroupOutput')
+
+    def math_node(operation, a, b=None):
+        node = nodes.new('ShaderNodeMath')
+        node.operation = operation
+        for index, value in enumerate((a, b)):
+            if value is None:
+                continue
+            if isinstance(value, (int, float)):
+                node.inputs[index].default_value = value
+            else:
+                links.new(value, node.inputs[index])
+        return node.outputs[0]
+
+    def rotated(vector, rotation):
+        node = nodes.new('FunctionNodeRotateVector')
+        links.new(vector, node.inputs['Vector'])
+        links.new(rotation, node.inputs['Rotation'])
+        return node.outputs['Vector']
+
+    # The skin turns with its rolling holder: its world rotation takes a point to the upright frame and back
+    info = nodes.new('GeometryNodeObjectInfo')
+    info.transform_space = 'ORIGINAL'
+    links.new(nodes.new('GeometryNodeSelfObject').outputs[0], info.inputs['Object'])
+    back = nodes.new('FunctionNodeInvertRotation')
+    links.new(info.outputs['Rotation'], back.inputs['Rotation'])
+    amount, radius = source.outputs['Amount'], source.outputs['Radius']
+    upright = rotated(nodes.new('GeometryNodeInputPosition').outputs[0], info.outputs['Rotation'])
+    wide = math_node('ADD', 1.0, math_node('MULTIPLY', amount, 0.5))
+    factors = nodes.new('ShaderNodeCombineXYZ')
+    links.new(wide, factors.inputs['X'])
+    links.new(wide, factors.inputs['Y'])
+    links.new(math_node('SUBTRACT', 1.0, amount), factors.inputs['Z'])
+    scaled = nodes.new('ShaderNodeVectorMath')
+    scaled.operation = 'MULTIPLY'
+    links.new(upright, scaled.inputs[0])
+    links.new(factors.outputs[0], scaled.inputs[1])
+    drop = nodes.new('ShaderNodeCombineXYZ')
+    links.new(math_node('MULTIPLY', math_node('MULTIPLY', amount, radius), -1.0), drop.inputs['Z'])
+    moved = nodes.new('ShaderNodeVectorMath')
+    moved.operation = 'ADD'
+    links.new(scaled.outputs[0], moved.inputs[0])
+    links.new(drop.outputs[0], moved.inputs[1])
+    placed = nodes.new('GeometryNodeSetPosition')
+    links.new(source.outputs['Geometry'], placed.inputs['Geometry'])
+    links.new(rotated(moved.outputs[0], back.outputs['Rotation']), placed.inputs['Position'])
+    links.new(placed.outputs['Geometry'], sink.inputs[0])
+    return group
+
+
 def piece_reaction(piece, context):
     """Reaction amounts of a piece: the theme's, or the preset its skin's On Hit names.
 
     `press` (meters along the contact normal) and `dip` (degrees of tilt) for presses, `wobble` (degrees) and
-    `frequency` (Hz) for a decaying wobble, `flash` for the emission strength of a glow.
+    `frequency` (Hz) for a decaying wobble, `flash` for the emission strength of a glow and `tau` for how fast it goes,
+    `lit` for a Light Up: its Glow, Fade In seconds and the Markers that put it out, or for a Flash: its glow at the hit,
+    no Fade In, no Markers and its `tau`; `shine` is how much light either takes in this theme at this Exposure. A Flash keeps `flash` for a skin from a file, which glows through `mm_flash`.
     """
     theme = context['reactions']
     look = piece_look(piece, context)
     preset = look['onHit']
-    reaction = {'preset': 'theme', 'press': 0.0, 'dip': 0.0, 'flash': 0.0, 'wobble': 0.0, 'frequency': DEFAULT_WOBBLE_HZ}
+    # `reads` is the Trigger its drivers read, so a skin built on another rebuilds
+    reaction = {'preset': 'theme', 'press': 0.0, 'dip': 0.0, 'flash': 0.0, 'wobble': 0.0, 'frequency': DEFAULT_WOBBLE_HZ, 'reads': REACTION_SOURCE, 'tau': HIT_TAU}
     if preset not in REACTION_PRESETS:
         if piece.get('type') == 'windmill':
             reaction.update(flash=WINDMILL_FLASH)
@@ -182,31 +381,54 @@ def piece_reaction(piece, context):
     elif preset == 'wobble':
         reaction.update(wobble=DEFAULT_WOBBLE_DEGREES, frequency=DEFAULT_WOBBLE_HZ)
     elif preset == 'glow':
-        reaction.update(flash=DEFAULT_GLOW)
+        # A Flash is gone after its Decay, as `Hit · pulse` is after `HIT_DECAY`
+        strength = skin_catalog.hit_setting(look, 'glow', 'strength')
+        reaction.update(flash=DEFAULT_GLOW * strength, tau=skin_catalog.hit_setting(look, 'glow', 'decay') / 5)
+        reaction['lit'] = [FLASH_GLOW * strength, 0.0, [], reaction['tau']]
+        reaction['shine'] = round(theme.get('shine', 1.0), 4)
+    elif preset == 'lightUp':
+        reaction['lit'] = [skin_catalog.hit_setting(look, 'lightUp', 'strength'), skin_catalog.hit_setting(look, 'lightUp', 'fadeIn'),
+                           list(context.get('markers') or []) if look['litUntil'] == 'marker' else []]
+        reaction['shine'] = round(theme.get('shine', 1.0), 4)
     return reaction
 
 
+def decay(amount, tau=HIT_TAU):
+    """`amount` at the hit, decaying as exp(-s / tau), where `s` is the seconds since it"""
+    return '%s*exp(-s/%.4f)' % (amount, tau)
+
+
 def wobble_expression(degrees, frequency):
-    """Decaying oscillation in radians: zero at the hit, swinging at `frequency` while `mm_hit` decays"""
+    """Decaying oscillation in radians: zero at the hit, swinging at `frequency` as it decays"""
     if not degrees:
         return None
-    phase = 2 * math.pi * frequency * HIT_TAU
-    return '%.6f*h*sin(-%.6f*log(max(h, 0.0001)))' % (math.radians(degrees), phase)
+    return '%s*sin(%.6f*s)' % (decay('%.6f' % math.radians(degrees)), 2 * math.pi * frequency)
 
 
 def drive(obj, path, index, holder, expression):
-    """Adds a simple-expression driver reading the holder's `mm_hit` as `h`"""
+    """Adds a simple-expression driver reading the holder's `Hit · since` as `s`"""
+    return drive_expression(obj, path, index, expression, [('s', holder, REACTION_SOURCE)])
+
+
+def drive_expression(obj, path, index, expression, variables):
+    """Adds a simple-expression driver whose `variables`, `(name, owner, Trigger)`, read Triggers of a holder or the Scene"""
     fcurve = obj.driver_add(path, index) if index >= 0 else obj.driver_add(path)
-    driver = fcurve.driver
-    driver.type = 'SCRIPTED'
-    variable = driver.variables[0] if len(driver.variables) else driver.variables.new()
-    variable.name = 'h'
-    variable.type = 'SINGLE_PROP'
-    variable.targets[0].id_type = 'OBJECT'
-    variable.targets[0].id = holder
-    variable.targets[0].data_path = '["mm_hit"]'
-    driver.expression = expression
+    write_driver(fcurve.driver, expression, variables)
     return fcurve
+
+
+def write_driver(driver, expression, variables):
+    driver.type = 'SCRIPTED'
+    for variable in list(driver.variables):
+        driver.variables.remove(variable)
+    for name, owner, trigger in variables:
+        variable = driver.variables.new()
+        variable.name = name
+        variable.type = 'SINGLE_PROP'
+        variable.targets[0].id_type = 'SCENE' if isinstance(owner, bpy.types.Scene) else 'OBJECT'
+        variable.targets[0].id = owner
+        variable.targets[0].data_path = '["%s"]' % trigger
+    driver.expression = expression
 
 
 def is_edited(skin):
@@ -253,6 +475,9 @@ def skin_key(kind, entity, context):
         values = ['marble', context['theme'], round(float(entity['radius']), 6), entity.get('color'),
                   themes.marble_look(context['theme'], entity.get('color') or '#d0d4dc')['body'],
                   look['skin'], look['colorSource'], look['glowColor'], look['variant']]
+        # Only a Squash joins the key, so skins built before it stay current
+        if squash_of(entity, context) is not None:
+            values.append(['squash', *squash_of(entity, context)])
     else:
         frame = PieceFrame(entity, context)
         values = [
@@ -274,6 +499,8 @@ def skin_key(kind, entity, context):
         # Only a set Glow joins the key, so skins built before project themes stay current
         if context.get('glow') is not None and frame.glows_as_neon:
             values.append(['glow', [round(value, 5) for value in context['glow']]])
+        if frame.look['glowFrom'] is not None:
+            values.append(['glowFrom', frame.look['glowFrom']])
     return hashlib.sha1(json.dumps(values).encode()).hexdigest()[:16]
 
 
@@ -290,7 +517,7 @@ def remove_object(obj):
 
 
 def _create(holder, kind, entity, collection, context):
-    spec = build_spec(kind, entity, context)
+    spec = shared_spec(kind, entity, context, skin_key(kind, entity, context))
     skin = bpy.data.objects.new(holder.name + ' skin', spec['root'])
     collection.objects.link(skin)
     skin.parent = holder
@@ -299,7 +526,11 @@ def _create(holder, kind, entity, collection, context):
     skin['mm_owner'] = OWNER
     if kind == 'marble':
         add_visibility(skin, holder)
-    add_root_flash(skin, holder, spec.get('flash', 0.0))
+    add_root_flash(skin, holder, spec.get('flash', 0.0), spec.get('tau', HIT_TAU))
+    if spec.get('lit') and spec['lit']['root']:
+        add_lit(skin, holder, spec['lit'])
+    if kind == 'marble':
+        sync_squash(skin, holder, entity, context)
     for part_spec in spec['parts']:
         _add_part(skin, holder, part_spec, collection, entity, context)
     skin['mm_skin_key'] = skin_key(kind, entity, context)
@@ -317,23 +548,56 @@ def _add_part(skin, holder, spec, collection, entity, context):
     part['mm_owner'] = OWNER
     part['mm_flash'] = 0.0
     if spec.get('reactive') and holder is not None:
-        add_reaction(part, holder, float(entity.get('angle', 0.0)), piece_reaction(entity, context))
+        reaction = piece_reaction(entity, context)
+        add_reaction(part, holder, float(entity.get('angle', 0.0)), reaction)
+        if reaction.get('lit'):
+            add_lit(part, holder, lit_of(entity, context, reaction))
     return part
 
 
+def lit_of(piece, context, reaction):
+    """A Light Up or a Flash as `add_lit` takes it: what it lights in is the skin's own color (None), its marble's, or a
+    Glow Color, and `gain` is how much light that takes in this theme"""
+    look = piece_look(piece, context)
+    color = piece.get('color') if look['glowFrom'] == 'marble' else look['glowColor']
+    strength, fade_in, markers, *tau = reaction['lit']
+    return {'strength': strength, 'fadeIn': fade_in, 'markers': markers, 'tau': tau[0] if tau else None,
+            'color': parse_color(color) if color else None, 'gain': reaction['shine']}
+
+
 def add_reaction(part, holder, angle, reaction):
-    """Bar reaction from `mm_hit`: a press along -z with a tilt around the bracket, a decaying wobble in the wall
-    plane, or an emission flash. Every motion springs back as `mm_hit` decays; preset `none` adds no drivers."""
+    """Bar reaction on each hit: a press along -z with a tilt around the bracket, a decaying wobble in the wall
+    plane, or an emission flash. Every motion springs back as it decays; preset `none` adds no drivers."""
     if reaction.get('preset') == 'none':
         return
     tilt = math.radians(reaction.get('dip', 0.0)) * (-1.0 if angle >= 0 else 1.0)
-    rotation = ['%.6f*h' % tilt]
+    rotation = [decay('%.6f' % tilt)]
     wobble = wobble_expression(reaction.get('wobble', 0.0), reaction.get('frequency', DEFAULT_WOBBLE_HZ))
     if wobble:
         rotation.append(wobble)
-    expressions = ('-%.6f*h' % reaction.get('press', 0.0), ' + '.join(rotation), '%.4f*h' % reaction.get('flash', 0.0))
+    # A Light Up and a Flash shine through `mm_lit`, so the part's own flash stays dark
+    flash = 0.0 if reaction.get('lit') else reaction.get('flash', 0.0)
+    expressions = (decay('-%.6f' % reaction.get('press', 0.0)), ' + '.join(rotation), decay('%.4f' % flash, reaction.get('tau', HIT_TAU)))
     for (path, index), expression in zip(REACTION_PATHS, expressions):
         drive(part, path, index, holder, expression)
+
+
+def shared_spec(kind, entity, context, key):
+    """The meshes of a skin, built once per apply for every body whose skin builds the same: bodies wearing the same
+    unedited skin with the same settings and size share mesh data, as Blender's linked duplicates do. Reactions stay
+    per object: drivers on each object read its own holder's `Hit · since`, and materials read the object's `mm_flash`."""
+    share = key
+    if kind == 'piece':
+        frame = PieceFrame(entity, context)
+        # A gift's paper is picked per piece, so it joins what has to match
+        if frame.style == 'gift':
+            share = key + ':' + str(GIFT_PAPERS.index(frame.pick(GIFT_PAPERS)))
+    cache = context.setdefault('sharedSpecs', {})
+    spec = cache.get(share)
+    if spec is None:
+        spec = build_spec(kind, entity, context)
+        cache[share] = spec
+    return spec
 
 
 def build_spec(kind, entity, context):
@@ -346,12 +610,15 @@ def build_spec(kind, entity, context):
     spec = builder(frame, entity)
     meshes = [spec['root'], *(part['mesh'] for part in spec['parts'])]
     reaction = piece_reaction(entity, context)
-    # On Hit: Glow on a piece without a moving part flashes the whole skin, like a windmill
-    if reaction['preset'] == 'glow' and not spec['parts']:
-        spec['flash'] = reaction['flash']
-        _swap_materials(meshes, skin_materials.flash_ready)
-    glow = frame.look['glowColor']
-    if glow:
+    # On Hit: Light Up and Flash light the part that takes the hit, or the whole of a skin without one
+    if reaction.get('lit'):
+        reactive = [part['mesh'] for part in spec['parts'] if part.get('reactive')]
+        spec['lit'] = {**lit_of(entity, context, reaction), 'root': not reactive}
+        _swap_materials(reactive or meshes, skin_materials.lit_ready)
+    # Glow Color, or the marble's color with Glow Color: Marble, for what glows by itself; a Light Up and a Flash have
+    # it per object
+    glow = entity.get('color') if frame.look['glowFrom'] == 'marble' else frame.look['glowColor']
+    if glow and not reaction.get('lit'):
         _swap_materials(meshes, lambda material: skin_materials.glow_tinted(material, glow))
     return spec
 
@@ -1395,7 +1662,8 @@ def windmill_spec(frame, piece):
         rotated_blade(builder, reach, blade_length, blade_thickness, depth, center_y, 2 * math.pi * index / count)
     # A windmill has no moving parts of its own: its holder turns, and a strike flashes the whole skin
     reaction = piece_reaction(piece, frame.context)
-    flash = reaction['flash'] if reaction['preset'] in ('theme', 'glow') else 0.0
+    # On Hit: Flash lights it through `mm_lit` instead
+    flash = reaction['flash'] if reaction['preset'] == 'theme' else 0.0
     return {'root': builder.to_mesh('MM windmill', materials), 'parts': [], 'flash': flash}
 
 

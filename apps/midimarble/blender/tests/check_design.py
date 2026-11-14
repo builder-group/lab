@@ -23,10 +23,13 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mm_worker import assets, render, themes, walltext  # noqa: E402
+import hand_triggers  # noqa: E402
+
+from mm_worker import assets, render, screen, themes, walltext  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
-from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION, STUDIO_COLLECTION, parse_color  # noqa: E402
+from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION, parse_color  # noqa: E402
 
 APP_DIR = Path(__file__).resolve().parents[2]
 FPS = 30.0
@@ -101,6 +104,7 @@ def write_package(root, records, hit, theme='studio', asset=False, on_hit=None, 
         description['themeOverrides'] = overrides
     if layers:
         description.update(layers)
+    description['triggers'] = hand_triggers.triggers_for(description['pieces'], description['fps'], description['duration'])
     (root / '.cache' / 'scene.json').write_text(json.dumps(description))
 
 
@@ -171,12 +175,11 @@ def build_asset(folder):
 
 def holder(mm_id):
     collection = bpy.data.collections[MANAGED_COLLECTION]
-    return next((obj for obj in collection.objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
+    return next((obj for obj in collection.all_objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
 
 
 def text_object(mm_id):
-    collection = bpy.data.collections[MANAGED_COLLECTION]
-    return next((obj for obj in collection.objects if obj.get('mm_id') == mm_id and obj.type == 'FONT'), None)
+    return next((obj for obj in walltext.text_objects(bpy.data.collections[MANAGED_COLLECTION]) if obj.get('mm_id') == mm_id), None)
 
 
 def asset_part(skin, name):
@@ -246,7 +249,7 @@ def main():
     check(abs(plain_deep[1][1] - 2.0) < 1e-6 and abs(plain_deep[1][3]) < 1e-9, 'an asset measured at 4.5 cm doubles on a 9 cm plate, centered mid depth')
     skin.location = offset
 
-    # The press part follows mm_hit; the holder and marble keys are untouched
+    # The press part follows the holder's Triggers; the holder and marble keys are untouched
     key = asset_part(skin, 'MM_REACT_Key')
     keys_before = list(platform['mm_keys'])
     scene.frame_set(0)
@@ -278,7 +281,7 @@ def main():
     apply(worker)
     key = asset_part(holder('platform-1').children[0], 'MM_REACT_Key')
     scene.frame_set(hit_frame)
-    hit_value = holder('platform-1')['mm_hit']
+    hit_value = holder('platform-1')['Hit · pulse']
     travel = (key.matrix_world.translation - rest).dot(contact_normal())
     scene.frame_set(0)
     check(hit_value > 0 and travel < -1e-4, 'On Hit Press moves the key (%.2f mm)' % (travel * 1000))
@@ -290,7 +293,7 @@ def main():
     platform = holder('platform-1')
     check(len(platform.children) == 1 and platform.children[0].get('mm_skin') == 'default', 'no assetPath restores the default skin')
     check(close(platform.children[0].location, (0.001, 0.0, 0.002)), 'the default skin takes over the asset skin offset')
-    check(not any(obj.get('mm_asset_part') for obj in bpy.data.collections[MANAGED_COLLECTION].objects), 'the asset copies are removed')
+    check(not any(obj.get('mm_asset_part') for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects), 'the asset copies are removed')
 
     # Bar reactions per On Hit
     write_package(root, records, hit, on_hit='wobble')
@@ -305,11 +308,14 @@ def main():
     check(abs(bar.location.z) < 1e-9, 'wobble does not press the bar')
     write_package(root, records, hit, on_hit='glow')
     apply(worker)
-    bar = next(child for child in holder('platform-1').children[0].children if child.get('mm_part') == 'bar')
+    skin = holder('platform-1').children[0]
+    bar = next(child for child in skin.children if child.get('mm_part') == 'bar')
+    lit = next(obj for obj in (skin, *skin.children) if obj.get('mm_lit_driver'))
     scene.frame_set(hit_frame)
-    flash = bar['mm_flash']
+    flash = lit['mm_lit']
     scene.frame_set(0)
-    check(flash > 2.0 and abs(bar.location.z) < 1e-9, 'glow flashes the bar without moving it (%.2f)' % flash)
+    # Flash lights through `mm_lit` like a Light Up, so the piece changes color instead of bleaching
+    check(flash > 0 and abs(bar.location.z) < 1e-9, 'glow lights the platform without moving its bar (%.2f)' % flash)
 
     # An edited asset skin belongs to the user: switching back keeps it
     write_package(root, records, hit, asset=True)
@@ -342,13 +348,13 @@ def main():
     report = apply(worker)
     text = text_object('text-1')
     check(sorted(report['texts']['created']) == ['text-1', 'text-2'] and text is not None, 'wall texts are created')
-    check(text.data.body == 'MIDI' and abs(text.data.size - 0.04) < 1e-9 and abs(text.data.extrude - walltext.TITLE_RELIEF / 2) < 1e-9, 'text body, size and relief')
-    check(text.name in bpy.data.collections[MANAGED_COLLECTION].objects, 'wall text lives in the managed collection')
+    check(text.data.body == 'MIDI' and abs(text.data.size - 0.04) < 1e-9 and abs(text.data.extrude - walltext.TEXT_RELIEF / 2) < 1e-9, 'text body, size and relief')
+    check(text.name in bpy.data.collections[MANAGED_COLLECTION].all_objects, 'wall text lives under MidiMarble')
     toward_camera = (text.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
     reading = (text.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
     check((toward_camera - Vector((0, -1, 0))).length < 1e-6, 'wall text faces the camera side')
     check((reading - Vector((math.cos(0.1), 0, math.sin(0.1)))).length < 1e-6, 'wall angle turns the text counter-clockwise')
-    check(abs(text.location.x) < 1e-6 and abs(text.location.z - 0.23) < 1e-6 and abs(text.location.y + walltext.TITLE_RELIEF / 2 + walltext.WALL_GAP) < 1e-6,
+    check(abs(text.location.x) < 1e-6 and abs(text.location.z - 0.23) < 1e-6 and abs(text.location.y + walltext.TEXT_RELIEF / 2 + walltext.WALL_GAP) < 1e-6,
           'wall text sits on the wall at its position, raised by its relief')
     check(text.data.materials[0].diffuse_color[0] > 0.9, 'wall text gets its color material')
     write_package(root, records, hit, asset=True, texts=[dict(title, text='MARBLE', color='#c9a227'), second])
@@ -389,9 +395,9 @@ def main():
     check(visible_at(timed_obj, 0.5)[1], 'a timed title is hidden after its Out time')
     check(visible_at(whole_obj, 0.0) == (1.0, False) and visible_at(whole_obj, 0.5) == (1.0, False),
           'a title without timing shows for the whole film')
-    title_tree = timed_obj.data.materials[0].node_tree
-    check(any(node.type == 'ATTRIBUTE' and node.attribute_name == 'mm_visible' for node in title_tree.nodes)
-          and any(node.type == 'BSDF_TRANSPARENT' for node in title_tree.nodes), 'the title material fades by mm_visible')
+    text_tree = timed_obj.data.materials[0].node_tree
+    check(any(node.type == 'ATTRIBUTE' and node.attribute_name == 'mm_visible' for node in text_tree.nodes)
+          and any(node.type == 'BSDF_TRANSPARENT' for node in text_tree.nodes), 'the Text material fades by mm_visible')
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['texts']}
     check(states == {'text-timed': 'linked', 'text-whole': 'linked'}, 'timing keys do not detach a title')
     def id_pixels_of(preview, mm_id):
@@ -410,61 +416,53 @@ def main():
     check(visible_at(text_object('text-timed'), 0.0) == (1.0, False), 'a range covering the film clears the timing')
     scene.frame_set(0)
 
-    # Screen titles: a caption near the top and an end card in the center hang from the camera at a fixed frame size
+    # Text on the screen: a caption near the top, a song name in the upper third and an end card in the center, in their
+    # own scene under an orthographic camera, laid over the film by the compositor
     caption = dict(title, id='text-caption', text='CAPTION', style='caption', size=0.06, color='#ffffff')
-    end_card = dict(title, id='text-end', text='END', style='endCard', size=0.08, color='#ffffff')
+    end_card = dict(title, id='text-end', text='END', style='endCard', size=0.08, color='#ffffff', plate=True)
     song_name = dict(title, id='text-song', text='SONG', style='songName', size=0.07, color='#ffffff')
     write_package(root, records, hit, asset=True, texts=[caption, end_card, song_name])
     report = apply(worker)
-    camera_obj = scene.camera
-    check(report['texts']['screen'] == 3, 'apply attaches the caption, song name and end card to the camera')
+    overlay = screen.screen_scene()
+    check(report['texts']['screen'] == 3 and overlay is not None, 'apply puts the caption, song name and end card on the screen')
     caption_obj, end_obj, song_obj = text_object('text-caption'), text_object('text-end'), text_object('text-song')
-    check(caption_obj.parent == camera_obj and end_obj.parent == camera_obj and not caption_obj.visible_shadow,
-          'screen titles are parented to the film camera and cast no shadow')
-    for frame in (0, round(DURATION * FPS)):
-        scene.frame_set(frame)
-        bpy.context.view_layer.update()
-        center = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world.translation)
-        top = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world @ Vector((0.0, 0.5, 0.0)))
-        end_center = world_to_camera_view(scene, camera_obj, end_obj.matrix_world.translation)
-        check(abs(center.y - 0.9) < 0.01 and abs(center.x - 0.5) < 0.01 and 0 < center.z,
-              'the caption sits at the top center of the frame at frame %d (%.3f, %.3f; focus %.3f, camera %s, caption %s, lens %.1f)' % (
-                  frame, center.x, center.y, camera_obj.data.dof.focus_distance, tuple(round(v, 3) for v in camera_obj.matrix_world.translation),
-                  tuple(round(v, 3) for v in caption_obj.matrix_world.translation), camera_obj.data.lens))
-        check(abs((top.y - center.y) * 2 - 0.06 * walltext.SCREEN_FONT_SCALE) < 0.004, 'the caption keeps its size in the frame at frame %d, its font 1.4 times its letter height like the encoder' % frame)
-        check(abs(end_center.y - 0.5) < 0.01, 'the end card sits in the center at frame %d' % frame)
-        song_center = world_to_camera_view(scene, camera_obj, song_obj.matrix_world.translation)
-        check(abs(song_center.y - 0.65) < 0.01 and abs(song_center.x - 0.5) < 0.01 and song_obj.parent == camera_obj,
-              'the song name sits upright in the upper third of the frame at frame %d (%.3f)' % (frame, song_center.y))
-    # The film's rig camera is perspective and moves; the drivers follow its distance to the wall and its focus
-    camera_obj.data.type = 'PERSP'
-    camera_obj.data.dof.focus_distance = 0.5
-    walltext.attach_screen_texts(bpy.data.collections[MANAGED_COLLECTION], camera_obj, scene)
-    for location in ((0.0, -0.6, 0.1), (0.05, -0.35, 0.2)):
-        camera_obj.location = location
-        bpy.context.view_layer.update()
-        center = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world.translation)
-        top = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world @ Vector((0.0, 0.5, 0.0)))
-        check(abs(center.y - 0.9) < 0.01 and abs((top.y - center.y) * 2 - 0.06 * walltext.SCREEN_FONT_SCALE) < 0.004 and 0 < center.z,
-              'a perspective camera %.2f m from the wall keeps the caption at the top' % abs(location[1]))
+    check(all(obj.name in overlay.collection.objects and obj.name not in bpy.data.collections[MANAGED_COLLECTION].all_objects
+              for obj in (caption_obj, end_obj, song_obj)), 'Text on the screen lives in the screen scene, not in the film')
+    check(overlay.camera.data.type == 'ORTHO' and not overlay.camera.data.dof.use_dof and overlay.render.film_transparent,
+          'the screen has an orthographic camera without depth of field over a transparent film')
+    half = screen.ORTHO_SCALE / 2
+    check(abs(caption_obj.location.y - 0.8 * half) < 1e-6 and abs(song_obj.location.y - 0.3 * half) < 1e-6 and abs(end_obj.location.y) < 1e-6
+          and abs(caption_obj.location.x) < 1e-6, 'each style sits at its height in the frame')
+    check(abs(caption_obj.scale.y - 2 * half * 0.06 * screen.FONT_SCALE * screen.GLYPH_SCALE) < 1e-6,
+          'the caption is its size of the frame height, its font 1.4 times its letter height')
+    parts = lambda obj: sorted(child.get('mm_part') for child in obj.children)  # noqa: E731
+    check(parts(caption_obj) == ['outline', 'shadow'] and parts(end_obj) == ['plate', 'shadow'],
+          'plain letters get an outline and a shadow, a plate a box and a shadow')
+    check(all(child.data == caption_obj.data for child in caption_obj.children), "a Text's parts share its letters")
+    shadow = next(child for child in caption_obj.children if child.get('mm_part') == 'shadow')
+    check(shadow.material_slots[0].link == 'OBJECT' and shadow.material_slots[0].material.name == 'MM · screen shadow'
+          and caption_obj.material_slots[0].material.name == 'MM · screen text #ffffff', "a new Text's shadow is dark, not the Text's color")
+    group = scene.compositing_node_group
+    check(group is None or group.nodes.get(screen.OVER_NODE) is None, "the film's compositor has no screen in it")
+    still = Path(tempfile.gettempdir()) / 'mm-design-screen.png'
+    render.render_still(scene, still, 0.0, 270, 'eevee', 4)
+    group = overlay.compositing_node_group
+    check(overlay.view_settings.view_transform == 'Standard' and group is not None and group.nodes[screen.LAYER_NODE].scene == overlay
+          and group.nodes.get(screen.PICTURE_NODE) is not None, 'the screen scene lays its Texts over a film frame, colors shown as they are')
+    still.unlink(missing_ok=True)
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['texts']}
-    check(states == {'text-caption': 'linked', 'text-end': 'linked', 'text-song': 'linked'}, 'camera drivers do not detach a screen title')
-    # The film encoder burns a song name in like a caption, in the upper third, outlined like the preview unless it asks for a plate
-    song = {'text': 'SONG', 'style': 'songName', 'size': 0.07, 'color': '#ffffff', 'in': None, 'out': 3.0}
-    filters = render.screen_title_filters({'height': 1920, 'duration': 10.0, 'screenTitles': [song, dict(song, plate=True)]}, Path(root))
-    check(not filters or (':y=672.0-text_h/2' in filters[0] and 'box=' not in filters[0] and 'borderw=10' in filters[0]),
-          'the encoder draws a song name in the upper third with a dark outline')
-    check(not filters or 'boxcolor=black@0.28' in filters[1], 'a title that asks for a plate gets its backing')
+    check(states == {'text-caption': 'linked', 'text-end': 'linked', 'text-song': 'linked'}, 'placing and painting a Text on the screen does not detach it')
     write_package(root, records, hit, asset=True, texts=[dict(caption, style='wall')])
-    apply(worker)
-    unparented = text_object('text-caption')
-    check(unparented.parent is None and (unparented.animation_data is None or unparented.animation_data.drivers.find('location', index=2) is None),
-          'a caption switched back to a wall title leaves the camera')
+    report = apply(worker)
+    onto_wall = text_object('text-caption')
+    check(onto_wall.name in bpy.data.collections[MANAGED_COLLECTION].all_objects and not onto_wall.children and report['texts']['screen'] == 0,
+          'a caption switched to the wall joins the film and loses its parts')
+    check(not screen.lay_over(scene, still), 'with no Text on the screen no frame gets the screen laid over')
     scene.frame_set(0)
 
     # Project themes: a base theme with a few colors on top. The wall, the key light and Neon's glowing edges follow
     def studio(role):
-        return next(obj for obj in bpy.data.collections[STUDIO_COLLECTION].objects if obj.get('mm_role') == role)
+        return next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == role)
 
     def near(color, hex_color):
         return all(abs(a - b) < 1e-3 for a, b in zip(color[:3], parse_color(hex_color)[:3]))
@@ -495,7 +493,7 @@ def main():
     default_wall = studio('studio.wall').data.materials[0].name
     fill = {'id': 'light-1', 'name': 'Fill', 'color': '#00ff88', 'strength': 4.0, 'side': 0.5, 'height': 0.0}
     write_package(root, records, hit, asset=True, overrides={'wallColor': '#336699', 'backgroundColor': '#102030', 'lightColor': '#ff8800'},
-                  layers={'wallKind': 'grid', 'keyLight': {'strength': 9.0, 'side': 0.5, 'height': 0.0, 'softness': 0.5, 'exposure': 0.5, 'bloom': 0.4}, 'lights': [fill]})
+                  layers={'wallKind': 'grid', 'keyLight': {'strength': 9.0, 'side': 0.5, 'height': 0.0, 'softness': 0.5}, 'image': {'exposure': 0.5, 'bloom': 0.4}, 'lights': [fill]})
     report = apply(worker)
     check(abs(math.degrees(sun.data.angle) - 30.0) < 1e-3, "the Key Light's Softness sets the sun's angle (%.1f degrees)" % math.degrees(sun.data.angle))
     scene = bpy.context.scene
@@ -512,7 +510,7 @@ def main():
     check(near(bpy.context.scene.world.color, '#102030'), 'the Background color reaches the world')
 
     def added_light(light_id):
-        return next((obj for obj in bpy.data.collections[STUDIO_COLLECTION].objects if obj.get('mm_light_id') == light_id), None)
+        return next((obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_light_id') == light_id), None)
 
     light = added_light('light-1')
     check(light is not None and light.type == 'LIGHT' and light.data.type == 'SUN' and light.get('mm_owner') == 'midimarble' and report['lights']['created'] == ['light-1'],
@@ -581,8 +579,8 @@ def main():
     report = apply(worker)
     check(report['themed'] and studio('studio.wall').data.materials[0].name == 'MM · wall plaster', 'the built-in theme brings its own wall back')
 
-    title_text = dict(title, text='MIDI MARBLE', size=0.026, color='#b8892b', position={'x': 0.0, 'y': 0.215}, angle=0.0)
-    write_package(root, records, hit, asset=True, texts=[title_text, caption])
+    wall_text = dict(title, text='MIDI MARBLE', size=0.026, color='#b8892b', position={'x': 0.0, 'y': 0.215}, angle=0.0)
+    write_package(root, records, hit, asset=True, texts=[wall_text, caption])
     apply(worker)
     out = Path(os.environ.get('MM_CHECK_OUT') or APP_DIR / '.local' / 'design')
     out.mkdir(parents=True, exist_ok=True)
@@ -593,7 +591,7 @@ def main():
     check('text-1' in preview['ids'].values(), 'the ID pass picks wall text')
 
     # A short film still renders from the saved scene copy with appended assets and text
-    write_package(root, records, hit, asset=True, texts=[title_text], duration=0.2)
+    write_package(root, records, hit, asset=True, texts=[wall_text], duration=0.2)
     apply(worker)
     started = worker.handle('render_film', {'preset': 'final', 'outputPath': 'renders/design.mp4', 'jobId': 'job-design'})
     envelope = render.wait_for_job(root, 'job-design', timeout=600)

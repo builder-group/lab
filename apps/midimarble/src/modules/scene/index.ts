@@ -1,4 +1,5 @@
 export * from './asset-manifest';
+export * from './body-skins';
 export * from './column-skins';
 export * from './concept-words';
 export * from './decor-catalog';
@@ -19,7 +20,8 @@ export * from './scene-layers';
 export * from './shot-timing';
 export * from './shots';
 export * from './skin-catalog';
+export * from './decor-reactions';
 export * from './stage-band';
-export * from './titles';
+export * from './screen-text';
 export * from './track-geometry';
 export * from './view';

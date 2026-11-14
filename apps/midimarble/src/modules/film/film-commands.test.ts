@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneDescription, catalogSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
+import { buildSceneDescription, catalogSkin, ownSkin, resolveElementLook, skinOf, skinAssetPath, themeCommands, defaultTextColor, themePlatformColor } from '@/modules/scene';
 import type { TLibraryItem } from '@/modules/scene';
-import { toDecorKey, type TProject } from '@/modules/project';
+import { toDecorKey, type TPiece, type TProject, type TSkinTarget } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { cameraCommands } from '@/modules/camera';
-import { addTextDecorCommands, handChangeCount, newTitle, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinTargetIds, skinCommands, pieceCountLabel, skinAppliedMessage, titleStyleTiming, withTitleStyle } from './film-commands';
+import { addScreenTextCommands, addTextDecorCommands, handChangeCount, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinScopeTargets, skinCommands, pieceCountLabel, skinAppliedMessage, screenStyleTiming, withScreenStyle, withTextPlace, type TTextDecor } from './film-commands';
 import { apply } from '@/modules/project/test-helpers';
 
 function pieceIds(project: TProject): string[] {
 	return project.track.pieces.map((piece) => piece.id);
 }
+
+const piecesOf = (ids: readonly (string | undefined)[]): TSkinTarget[] => ids.map((id) => ({ kind: 'piece', id: id ?? '' }));
+const scopeOf = (ids: readonly (string | undefined)[]) => ({ kind: 'targets' as const, targets: piecesOf(ids) });
+const pieceSkin = (project: TProject, id: string | undefined) => ownSkin(project.film, { kind: 'piece', id: id ?? '' });
+const marbleSkin = (project: TProject, id: string | undefined) => ownSkin(project.film, { kind: 'marble', id: id ?? '' });
 
 describe('film commands', () => {
 	it('should dress a skin the same in every theme', () => {
@@ -23,31 +28,47 @@ describe('film commands', () => {
 		const [first] = pieceIds(project);
 		if (first == null) throw new Error('fixture');
 		const linked = apply(project, builtInSkinCommands(project, { kind: 'pieceType', pieceType: 'platform' }, 'platform:copper'));
-		const piece = linked.track.pieces.find((piece) => piece.id === first);
-		expect(piece?.skin?.assetId).toBe('platform:copper');
-		const cleared = apply(linked, builtInSkinCommands(linked, { kind: 'pieces', skinnedIds: [first] }, 'platform:gold'));
-		const clearedPiece = cleared.track.pieces.find((piece) => piece.id === first);
-		expect(clearedPiece?.skin).toBeUndefined();
+		expect(pieceSkin(linked, first)?.assetId).toBe('platform:copper');
+		const cleared = apply(linked, builtInSkinCommands(linked, scopeOf([first]), 'platform:gold'));
+		expect(pieceSkin(cleared, first)).toBeUndefined();
+	});
+
+	it('should show the theme\'s skin on one piece of a Group that wears another', () => {
+		const base = { ...createStaircaseProject(), film: { ...createStaircaseProject().film, theme: { base: 'studio' } } };
+		const [first, second] = pieceIds(base);
+		if (first == null || second == null) throw new Error('fixture');
+		const project = apply(base, [
+			{ type: 'addGroup', group: { id: 'steps', name: 'Steps', pieceIds: [first, second] } },
+			{ type: 'setSkin', target: { kind: 'group', id: 'steps' }, skin: { assetId: 'platform:copper' } }
+		]);
+		const worn = (from: TProject, id: string) => skinOf(from, from.track.pieces.find((piece) => piece.id === id) as TPiece)?.assetId;
+		expect(worn(project, first)).toBe('platform:copper');
+		const picked = apply(project, builtInSkinCommands(project, scopeOf([first]), 'platform:gold'));
+		expect(worn(picked, first)).toBe('platform:gold');
+		expect(worn(picked, second)).toBe('platform:copper');
 	});
 
 	it('should write property overrides as one edit, keep them through a skin change and reset to the theme', () => {
 		const project = createStaircaseProject();
 		const ids = pieceIds(project).slice(0, 2);
-		const commands = skinPropertyCommands(project, ids, { colorSource: 'note', onHit: 'glow', glowColor: '#00ff88' });
+		const commands = skinPropertyCommands(project, piecesOf(ids), { colorSource: 'note', onHit: 'glow', glowColor: '#00ff88' });
 		expect(commands).toHaveLength(2);
 		const set = apply(project, commands);
-		const skinOf = (next: TProject) => next.track.pieces.find((piece) => piece.id === ids[0])?.skin;
+		const skinOf = (next: TProject) => pieceSkin(next, ids[0]);
 		expect(skinOf(set)).toEqual({ colorSource: 'note', onHit: 'glow', glowColor: '#00ff88' });
-		const skinned = apply(set, skinCommands(set, { kind: 'pieces', skinnedIds: ids }, 'platform:key'));
+		const skinned = apply(set, skinCommands(set, scopeOf(ids), 'platform:key'));
 		expect(skinOf(skinned)).toMatchObject({ assetId: 'platform:key', colorSource: 'note' });
-		const cleared = apply(skinned, skinPropertyCommands(skinned, ids, { glowColor: null }));
+		const cleared = apply(skinned, skinPropertyCommands(skinned, piecesOf(ids), { glowColor: null }));
 		expect(skinOf(cleared)).not.toHaveProperty('glowColor');
-		const extra = apply(set, skinPropertyCommands(set, ids, { property: { name: 'Ribbon Color', value: '#ff0000' } }));
+		const extra = apply(set, skinPropertyCommands(set, piecesOf(ids), { property: { name: 'Ribbon Color', value: '#ff0000' } }));
 		expect(skinOf(extra)?.properties).toEqual({ 'Ribbon Color': '#ff0000' });
-		const reset = apply(skinned, resetToThemeCommands(skinned, ids));
-		expect(reset.track.pieces.some((piece) => piece.skin != null)).toBe(false);
-		// Only overrides that leave nothing remove the component
-		const back = apply(set, skinPropertyCommands(set, ids, { colorSource: null, onHit: null, glowColor: null }));
+		const reset = apply(skinned, resetToThemeCommands(skinned, piecesOf(ids)));
+		expect(reset.film.skins).toEqual([]);
+		// Fit isn't a change over the theme, so Reset keeps it
+		const fitted = apply(skinned, skinPropertyCommands(skinned, piecesOf(ids), { fit: 'keep' }));
+		expect(apply(fitted, resetToThemeCommands(fitted, piecesOf(ids))).film.skins.map((entry) => entry.skin)).toEqual([{ fit: 'keep' }, { fit: 'keep' }]);
+		// Only overrides that leave nothing remove the entry
+		const back = apply(set, skinPropertyCommands(set, piecesOf(ids), { colorSource: null, onHit: null, glowColor: null }));
 		expect(skinOf(back)).toBeUndefined();
 	});
 
@@ -57,10 +78,10 @@ describe('film commands', () => {
 		if (marble == null) throw new Error('fixture');
 		const next = apply(project, builtInSkinCommands(project, { kind: 'pieceType', pieceType: 'marble' }, 'marble:glass'));
 		const skinned = next.marbles.find((item) => item.id === marble.id);
-		expect(skinned?.skin?.assetId).toBe('marble:glass');
-		expect(skinned?.radius).toBe(marble.radius);
-		expect(skinned?.start).toEqual(marble.start);
-		expect(skinTargetIds(next, { kind: 'pieces', skinnedIds: [marble.id] })).toEqual([marble.id]);
+		expect(marbleSkin(next, marble.id)?.assetId).toBe('marble:glass');
+		// The marble's record, its physics among it, stays the very same
+		expect(skinned).toBe(marble);
+		expect(skinScopeTargets(next, { kind: 'pieceType', pieceType: 'marble' })).toEqual([{ kind: 'marble', id: marble.id }]);
 	});
 
 	it('should set the theme once and skip an unchanged theme', () => {
@@ -78,15 +99,15 @@ describe('film commands', () => {
 	it('should link a skin to the selected pieces only', () => {
 		const project = createStaircaseProject();
 		const [first, second] = pieceIds(project);
-		const next = apply(project, skinCommands(project, { kind: 'pieces', skinnedIds: [first ?? ''] }, 'piano-key'));
-		expect(next.track.pieces.find((piece) => piece.id === first)?.skin).toEqual({ assetId: 'piano-key' });
-		expect(next.track.pieces.find((piece) => piece.id === second)?.skin).toBeUndefined();
+		const next = apply(project, skinCommands(project, scopeOf([first]), 'piano-key'));
+		expect(pieceSkin(next, first)).toEqual({ assetId: 'piano-key' });
+		expect(pieceSkin(next, second)).toBeUndefined();
 	});
 
 	it('should skin every piece of a type', () => {
 		const project = createStaircaseProject();
 		const skinned = apply(project, skinCommands(project, { kind: 'pieceType', pieceType: 'platform' }, 'piano-key'));
-		expect(skinned.track.pieces.filter((piece) => piece.skin?.assetId === 'piano-key')).toHaveLength(pieceIds(project).length);
+		expect(skinned.film.skins.filter((entry) => entry.skin.assetId === 'piano-key')).toHaveLength(pieceIds(project).length);
 	});
 
 	it('should add text on the wall as a Text Decor that reaches Blender as wall text by its Decor key', () => {
@@ -96,7 +117,7 @@ describe('film commands', () => {
 		const decor = next.film.decor.find((item) => item.id === decorId);
 		expect(decor).toMatchObject({ name: 'Fin', source: 'text', position: { x: 0.1, y: 0.3 }, text: { body: 'Fin', size: 0.03 } });
 		const build = buildSceneDescription(next, { revision: next.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
-		expect(build.description.wallTexts).toEqual([expect.objectContaining({ id: toDecorKey(decorId), text: 'Fin', size: 0.03, position: { x: 0.1, y: 0.3 }, color: defaultTitleColor(next.film) })]);
+		expect(build.description.wallTexts).toEqual([expect.objectContaining({ id: toDecorKey(decorId), text: 'Fin', size: 0.03, position: { x: 0.1, y: 0.3 }, color: defaultTextColor(next.film) })]);
 		// Blender draws it as text, never as a Decor mesh
 		expect(build.description.decor).toBeUndefined();
 	});
@@ -154,57 +175,83 @@ describe('itemFitsPieceType function', () => {
 		expect(skinAppliedMessage({ skinLabel: 'Copper', pieceType: 'platform', selected: platforms, keepsSkinColor: true })).toBe("Copper applied to 5 platforms. They keep Copper's color with Color by Note");
 	});
 
-	it('should give a title style its size and default timing, keeping times set by hand', () => {
-		// A title made before its style is chosen shows the whole film, as one an agent sets by hand
-		const text = { id: 'text-1', text: 'Title', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'endCard' as const };
-		const context = { playhead: 6, end: 35, songName: 'Jingle Bells', aspect: 9 / 16 };
-		expect(withTitleStyle(text, 'caption', context)).toEqual({ ...text, style: 'caption', size: 0.035, in: 6, out: 9 });
-		// Song Name opens the film in the frame, shrunk to fit the frame width
-		const songName = withTitleStyle(text, 'songName', context);
-		expect(songName).toEqual({ ...text, text: 'Jingle Bells', style: 'songName', size: 0.047, out: 3 });
-		expect(withTitleStyle({ ...text, style: 'caption' }, 'endCard', context)).toEqual({ ...text, style: 'endCard', size: 0.08, in: 32 });
-		expect(withTitleStyle({ ...text, in: 2 }, 'caption', context).in).toBe(2);
-		// A new title starts in its style's own times
-		expect(newTitle('songName', context)).toMatchObject({ text: 'Jingle Bells', style: 'songName', size: 0.047, out: 3 });
-		expect(newTitle('caption', { ...context, text: 'Verse' })).toMatchObject({ text: 'Verse', name: 'Verse', style: 'caption', in: 6, out: 9 });
+	const screenText = (style: 'caption' | 'songName' | 'endCard', timing: { in?: number; out?: number } = {}): TTextDecor => ({
+		id: 'text-1',
+		name: 'Text',
+		source: 'text',
+		position: { x: 0, y: 0 },
+		scale: 1,
+		rotation: 0,
+		text: { body: 'Text', font: 'Bfont Regular', size: 0.03, color: '#ffffff', screen: { style } },
+		...timing
 	});
 
-	it('should re-time a title only while it still has its style\'s own times', () => {
-		const text = { id: 'text-1', text: 'Title', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'caption' as const };
-		const context = { playhead: 31, end: 35, songName: null };
-		const songName = withTitleStyle(text, 'songName', context);
+	it('should give a Text on the screen its style\'s size and default timing, keeping times set by hand', () => {
+		// One made before its style is chosen shows the whole film, as one an agent sets by hand
+		const text = screenText('endCard');
+		const context = { playhead: 6, end: 35, songName: 'Jingle Bells', aspect: 9 / 16 };
+		expect(withScreenStyle(text, 'caption', context)).toEqual({ ...text, text: { ...text.text, size: 0.035, screen: { style: 'caption' } }, in: 6, out: 9 });
+		// Song Name opens the film in the frame, shrunk to fit the frame width
+		expect(withScreenStyle(text, 'songName', context)).toEqual({ ...text, name: 'Jingle Bells', text: { ...text.text, body: 'Jingle Bells', size: 0.047, screen: { style: 'songName' } }, out: 3 });
+		expect(withScreenStyle(screenText('caption'), 'endCard', context)).toMatchObject({ text: { size: 0.08, screen: { style: 'endCard' } }, in: 32 });
+		expect(withScreenStyle({ ...text, in: 2 }, 'caption', context).in).toBe(2);
+		// A time at a Marker is set by hand too
+		expect(withScreenStyle({ ...text, in: { markerId: 'drop' } }, 'caption', context).in).toEqual({ markerId: 'drop' });
+		// A new Text starts in its style's own times
+		const project = createStaircaseProject();
+		expect(addScreenTextCommands(project, 'songName', { ...context, end: project.length }).decor).toMatchObject({ name: 'Jingle Bells', source: 'text', text: { body: 'Jingle Bells', size: 0.047, screen: { style: 'songName' } }, out: 3 });
+		expect(addScreenTextCommands(project, 'caption', { ...context, playhead: 1, end: project.length }, { body: 'Verse' }).decor).toMatchObject({ name: 'Verse', text: { body: 'Verse', screen: { style: 'caption' } }, in: 1, out: 4 });
+	});
+
+	it('should re-time a Text on the screen only while it still has its style\'s own times', () => {
+		const text = screenText('caption');
+		const context = { playhead: 31, end: 35, songName: null, aspect: 9 / 16 };
+		const songName = withScreenStyle(text, 'songName', context);
 		expect(songName).toMatchObject({ out: 3 });
 		expect(songName.in).toBeUndefined();
 		// Song Name's own times become End Card's, then Caption's at the playhead, then the whole film again
-		const endCard = withTitleStyle(songName, 'endCard', context);
+		const endCard = withScreenStyle(songName, 'endCard', context);
 		expect(endCard).toMatchObject({ in: 32 });
 		expect(endCard.out).toBeUndefined();
-		const caption = withTitleStyle(endCard, 'caption', context);
+		const caption = withScreenStyle(endCard, 'caption', context);
 		expect(caption).toMatchObject({ in: 31, out: 34 });
 		// A caption made earlier at another playhead still has its own 3 s
-		expect(withTitleStyle(caption, 'songName', { ...context, playhead: 10 })).toMatchObject({ out: 3 });
+		expect(withScreenStyle(caption, 'songName', { ...context, playhead: 10 })).toMatchObject({ out: 3 });
 		// Times typed by hand stay
 		const typed = { ...songName, out: 5 };
-		expect(withTitleStyle(typed, 'endCard', context)).toMatchObject({ out: 5 });
-		expect(withTitleStyle(typed, 'endCard', context).in).toBeUndefined();
+		expect(withScreenStyle(typed, 'endCard', context)).toMatchObject({ out: 5 });
+		expect(withScreenStyle(typed, 'endCard', context).in).toBeUndefined();
 		// A caption near the end of the film still gets 3 s
-		expect(withTitleStyle(text, 'caption', { ...context, playhead: 34 })).toMatchObject({ in: 32 });
-		expect(titleStyleTiming('caption', { playhead: 0, end: 35 })).toEqual({ out: 3 });
-		expect(titleStyleTiming('songName', { playhead: 0, end: 2 })).toEqual({});
+		expect(withScreenStyle(text, 'caption', { ...context, playhead: 34 })).toMatchObject({ in: 32 });
+		expect(screenStyleTiming('caption', { playhead: 0, end: 35 })).toEqual({ out: 3 });
+		expect(screenStyleTiming('songName', { playhead: 0, end: 2 })).toEqual({});
 	});
 
-	it('should recolor titles and Text that still have the old theme\'s title color when the theme changes', () => {
+	it('should move a Text between the wall and the screen, keeping its words and color', () => {
 		const project = createStaircaseProject();
-		const title = { id: 'text-1', name: 'Title', text: 'Title', font: 'Bfont Regular', size: 0.03, color: defaultTitleColor(project.film), style: 'caption' as const };
-		const custom = { ...title, id: 'text-2', color: '#ff0000' };
+		const { decor } = addTextDecorCommands(project, { x: 0.2, y: -0.4 }, { frameHeight: 0.5, body: 'Verse' });
+		const context = { playhead: 2, end: 35, songName: null, aspect: 9 / 16 };
+		const onScreen = withTextPlace({ ...decor, follows: { kind: 'camera' } }, 'screen', context, { point: { x: 0, y: 0 }, frameHeight: 0.5 });
+		expect(onScreen).toMatchObject({ position: { x: 0, y: 0 }, text: { body: 'Verse', size: 0.035, screen: { style: 'caption' } }, in: 2, out: 5 });
+		expect(onScreen.follows).toBeUndefined();
+		const onWall = withTextPlace(onScreen, 'wall', context, { point: { x: 0.1, y: -0.3 }, frameHeight: 0.5 });
+		expect(onWall).toMatchObject({ position: { x: 0.1, y: -0.3 }, text: { body: 'Verse', size: 0.03 }, in: 2, out: 5 });
+		expect(onWall.text.screen).toBeUndefined();
+		expect(withTextPlace(onWall, 'wall', context, { point: { x: 9, y: 9 }, frameHeight: 0.5 })).toBe(onWall);
+	});
+
+	it('should recolor Text that still has the old theme\'s title color when the theme changes', () => {
+		const project = createStaircaseProject();
+		const title = { ...screenText('caption'), text: { ...screenText('caption').text, color: defaultTextColor(project.film) } };
+		const custom = { ...title, id: 'text-2', text: { ...title.text, color: '#ff0000' } };
 		const { decor } = addTextDecorCommands(project, { x: 0, y: 0 }, { frameHeight: 0.5 });
-		const text = { ...decor, text: { ...decor.text, color: defaultTitleColor(project.film) } };
-		const withTitles = apply(project, [{ type: 'updateFilm', film: { titles: [title, custom], decor: [text] } }]);
-		const other = withTitles.film.theme.base === 'studio' ? 'pegboard' : 'studio';
-		const next = apply(withTitles, themeCommands(withTitles, other));
-		expect(next.film.titles.find((item) => item.id === 'text-1')?.color).toBe(defaultTitleColor(next.film));
-		expect(next.film.titles.find((item) => item.id === 'text-2')?.color).toBe('#ff0000');
-		expect(next.film.decor[0]?.text?.color).toBe(defaultTitleColor(next.film));
+		const text = { ...decor, text: { ...decor.text, color: defaultTextColor(project.film) } };
+		const withTexts = apply(project, [{ type: 'updateFilm', film: { decor: [text, title, custom] } }]);
+		const other = withTexts.film.theme.base === 'studio' ? 'pegboard' : 'studio';
+		const next = apply(withTexts, themeCommands(withTexts, other));
+		expect(next.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe(defaultTextColor(next.film));
+		expect(next.film.decor.find((item) => item.id === 'text-2')?.text?.color).toBe('#ff0000');
+		expect(next.film.decor[0]?.text?.color).toBe(defaultTextColor(next.film));
 	});
 });
 
@@ -214,7 +261,7 @@ describe('hand changes', () => {
 		expect(handChangeCount(project)).toBe(0);
 		const piece = project.track.pieces[0];
 		const changed = apply(project, [
-			...skinCommands(project, { kind: 'pieces', skinnedIds: [piece?.id as string] }, 'platform:copper'),
+			...skinCommands(project, scopeOf([piece?.id]), 'platform:copper'),
 			{ type: 'updateFilm', film: { wall: { color: '#112233', kind: 'grid' }, lights: { key: { strength: 2 }, added: [] } } }
 		]);
 		expect(handChangeCount(changed)).toBe(4);
@@ -229,7 +276,7 @@ describe('hand changes', () => {
 		expect(partner).not.toBeNull();
 		const flattened = apply(project, [
 			{ type: 'addGroup', group: { id: 'zigzag', name: 'Zigzag', pieceIds: [first?.id as string, second?.id as string] } },
-			{ type: 'updatePiece', pieceId: second?.id as string, patch: { skin: { assetId: partner as string } } }
+			{ type: 'setSkin', target: { kind: 'piece', id: second?.id as string }, skin: { assetId: partner as string } }
 		]);
 		expect(handChangeCount(flattened)).toBe(0);
 		expect(resetHandChangesCommands(flattened)).toHaveLength(resetHandChangesCommands(project).length);
@@ -240,10 +287,9 @@ describe('a skin and the label color', () => {
 	it("should leave a marble's label color and film color alone when a skin is applied", () => {
 		const project = createStaircaseProject();
 		const marble = project.marbles[0];
-		const target = { kind: 'pieces' as const, skinnedIds: [marble?.id as string] };
+		const target = { kind: 'targets' as const, targets: [{ kind: 'marble' as const, id: marble?.id as string }] };
 		const next = apply(project, builtInSkinCommands(project, target, 'marble:glass-green'));
-		const dressed = next.marbles.find((item) => item.id === marble?.id);
-		expect(dressed?.skin?.assetId).toBe('marble:glass-green');
+		expect(marbleSkin(next, marble?.id)?.assetId).toBe('marble:glass-green');
 		expect(next.marbles[0]?.labelColor).toBe(project.marbles[0]?.labelColor);
 	});
 });

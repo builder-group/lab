@@ -5,7 +5,7 @@ import { applyProjectCommands, createProject, type TPiece, type TProject, type T
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, hitPlace, type TSimulator } from '@/modules/simulation';
 import { type TAutoPlaceAnswer } from './worker-protocol';
-import { buildTrack, localBuildDeps, stallWhy, withoutPiecesAfter } from './build-track';
+import { buildTrack, localBuildDeps, stallWhy, withoutPiecesAfter, withSkinsOf } from './build-track';
 import { findLongGaps } from './long-gap';
 
 const MINUTES = 60_000;
@@ -48,7 +48,7 @@ function piecesByOrder(project: TProject): string[] {
 }
 
 function piecesOf(project: TProject): string[] {
-	const marbles = project.marbles.map(({ radius, start, skin }) => JSON.stringify({ radius, start, skin }));
+	const marbles = project.marbles.map(({ radius, start }) => JSON.stringify({ radius, start }));
 	return [...marbles, ...project.track.pieces.map(({ id: _id, name: _name, ...rest }) => JSON.stringify(rest))];
 }
 
@@ -226,6 +226,31 @@ describe('Rebuild From Here', () => {
 		const kept = { ...project, track: { ...project.track, pieces: [...project.track.pieces, tied('a1', 'platform', marbleA?.id ?? '', hitOf(0)), tied('a2', 'platform', marbleA?.id ?? '', hitOf(1)), tied('bridge', 'rail', marbleA?.id ?? '', hitOf(1)), tied('a3', 'platform', marbleA?.id ?? '', hitOf(2)), tied('b1', 'platform', marbleB?.id ?? '', hitOf(0, marbleB)), tied('b2', 'platform', marbleB?.id ?? '', hitOf(1, marbleB))] } };
 		const ids = withoutPiecesAfter(kept, { marbleId: marbleA?.id ?? '', hitId: hitOf(1) }).track.pieces.map((piece) => piece.id);
 		expect(ids).toEqual(['a1', 'a2', 'b1']);
+	});
+});
+
+describe('withSkinsOf function', () => {
+	it('should give the new piece on a note the skin and the following Decor of the piece that played it', () => {
+		const project = fromHitTimes([[1, 1.5]]);
+		const marble = project.marbles[0];
+		const platform = (id: string, hitIndex: number): TPiece => ({ id, name: id, type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId: marble?.id ?? '', hitId: marble?.hits[hitIndex]?.id ?? '', contactAt: 0.5 } });
+		const star = (id: string, pieceId: string) => ({ id, name: id, source: 'decor:star', follows: { kind: 'piece' as const, id: pieceId }, position: { x: 0.01, y: 0.02 }, scale: 1, rotation: 0 });
+		const [isOk, error, was] = applyProjectCommands(project, [
+			{ type: 'addPiece', piece: platform('kept', 0) },
+			{ type: 'addPiece', piece: platform('old', 1) },
+			{ type: 'setSkin', target: { kind: 'piece', id: 'old' }, skin: { assetId: 'platform:gold' } },
+			{ type: 'updateFilm', film: { decor: [star('on-kept', 'kept'), star('on-old', 'old')], decorGroups: [{ id: 'stars', name: 'Stars', decorIds: ['on-old'] }] } }
+		]);
+		if (!isOk) throw error;
+		// Rebuild From Here takes the piece away, and its Decor with it, and builds a new one on the note
+		const cut = withoutPiecesAfter(was, { marbleId: marble?.id ?? '', hitId: marble?.hits[0]?.id ?? '' });
+		expect(cut.film.decor.map((item) => item.id)).toEqual(['on-kept']);
+		const built = { ...cut, track: { ...cut.track, pieces: [...cut.track.pieces, platform('new', 1)] } };
+
+		const dressed = withSkinsOf(was, built);
+		expect(dressed.film.skins).toEqual([{ target: { kind: 'piece', id: 'new' }, skin: { assetId: 'platform:gold' } }]);
+		expect(dressed.film.decor).toEqual([star('on-kept', 'kept'), star('on-old', 'new')]);
+		expect(dressed.film.decorGroups).toEqual([{ id: 'stars', name: 'Stars', decorIds: ['on-old'] }]);
 	});
 });
 

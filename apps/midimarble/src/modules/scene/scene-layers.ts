@@ -1,4 +1,4 @@
-import type { TSceneKeyLight, TSceneLight, TSceneWallKind } from './scene-description';
+import type { TSceneImage, TSceneKeyLight, TSceneLight, TSceneWallKind } from './scene-description';
 import { createId, type TFilm, type TKeyLightPose, type TLight, type TProject, type TProjectCommand, type TWallKind, type TWallSkin } from '@/modules/project';
 import { DEFAULT_THEME, noneWallColor, resolveTheme, themeDefaultColor } from './project-themes';
 
@@ -6,7 +6,7 @@ import { DEFAULT_THEME, noneWallColor, resolveTheme, themeDefaultColor } from '.
 // fields show the theme's, a Pack theme's own Wall and Lights over its base's, and read "From Studio". The project's
 // values live in `film.wall` and `film.lights`, the theme's in `film.theme`.
 
-type TSceneFilm = Pick<TFilm, 'theme' | 'wall' | 'lights'>;
+type TSceneFilm = Pick<TFilm, 'theme' | 'wall' | 'lights' | 'image'>;
 
 /** The Wall layer's Skin choices: the wall kinds of the themes */
 export const WALL_KINDS: readonly { kind: TWallKind; label: string }[] = [
@@ -101,8 +101,6 @@ export interface TKeyLightLayer {
 	side: number;
 	height: number;
 	softness: number;
-	exposure: number;
-	bloom: number;
 	/** What the project set itself */
 	own: NonNullable<TFilm['lights']['key']>;
 }
@@ -116,8 +114,6 @@ export function keyLightLayer(film: TSceneFilm): TKeyLightLayer {
 		side: own.side ?? themed.side,
 		height: own.height ?? themed.height,
 		softness: own.softness ?? themed.softness,
-		exposure: own.exposure ?? themed.exposure,
-		bloom: own.bloom ?? themed.bloom,
 		own
 	};
 }
@@ -131,8 +127,6 @@ function themedKeyLight(themeBase: string): Required<TKeyLightPose> & { color: s
 		side: placement.side,
 		height: placement.height,
 		softness: base.angle / MAX_SUN_ANGLE,
-		exposure: 0,
-		bloom: 0,
 		pool: 0
 	};
 }
@@ -150,6 +144,32 @@ export function keyLightCommands(project: TProject, patch: { [GKey in keyof TKey
 export function resetKeyLightCommands(project: TProject): TProjectCommand[] {
 	if (project.film.lights.key == null) return [];
 	return setLights({ added: project.film.lights.added });
+}
+
+// MARK: - Image
+
+export interface TImageLayer {
+	/** Stops on top of the base theme's exposure, 0 the theme's own */
+	exposure: number;
+	/** 0 none to 1 */
+	bloom: number;
+	/** What the project set itself */
+	own: NonNullable<TFilm['image']>;
+}
+
+/** The Scene's Image in Film: the project's values over a Pack theme's, over the base theme's, which has none */
+export function imageLayer(film: TSceneFilm): TImageLayer {
+	const own = film.image ?? {};
+	const themed = film.theme.image ?? {};
+	return { exposure: own.exposure ?? themed.exposure ?? 0, bloom: own.bloom ?? themed.bloom ?? 0, own };
+}
+
+/** Sets or, with null, clears the Image's own values; clearing brings the theme's back */
+export function imageCommands(project: TProject, patch: { [GKey in keyof TImageLayer['own']]?: number | null }): TProjectCommand[] {
+	const merged: Record<string, number | null | undefined> = { ...project.film.image, ...patch };
+	const image = Object.fromEntries(Object.entries(merged).filter(([, value]) => value != null)) as TImageLayer['own'];
+	if (JSON.stringify(image) === JSON.stringify(project.film.image ?? {})) return [];
+	return [{ type: 'updateFilm', film: { image } }];
 }
 
 // MARK: - Added lights
@@ -182,15 +202,17 @@ function setLights(lights: TFilm['lights']): TProjectCommand[] {
 
 // MARK: - Scene description
 
-/** The Wall's Skin, the Key Light's pose and the added lights for the scene description; absent when they are the theme's */
-export function sceneLayers(film: TSceneFilm): { wallKind?: TSceneWallKind; keyLight?: TSceneKeyLight; lights?: TSceneLight[] } {
+/** The Wall's Skin, the Key Light's pose, the Image and the added lights for the scene description; absent when they are the theme's */
+export function sceneLayers(film: TSceneFilm): { wallKind?: TSceneWallKind; keyLight?: TSceneKeyLight; image?: TSceneImage; lights?: TSceneLight[] } {
 	const kind = wallKindOverride(film);
 	const { color: _color, ...pose } = { ...film.theme.lights?.key, ...film.lights.key };
+	const image = { ...film.theme.image, ...film.image };
 	// A Pack theme's own lights first, then the ones added by hand
 	const lights = [...(film.theme.lights?.added ?? []), ...film.lights.added];
 	return {
 		...(kind != null ? { wallKind: kind } : {}),
 		...(Object.keys(pose).length > 0 ? { keyLight: pose } : {}),
+		...(Object.keys(image).length > 0 ? { image } : {}),
 		...(lights.length > 0 ? { lights: lights.map((light) => ({ ...light, color: light.color.toLowerCase() })) } : {})
 	};
 }

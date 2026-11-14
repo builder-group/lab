@@ -3,7 +3,7 @@ import { newlyBroken } from '@/modules/building';
 import { createProject, type TPiece, type TProject, freePosition, tieOf } from '@/modules/project';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
-import { DUPLICATE_OFFSET, duplicateClear, type TDuplicate } from './duplicate';
+import { DUPLICATE_OFFSET, duplicateClear, pasteClear, type TDuplicate } from './duplicate';
 
 function freePlatform(id: string, name: string, x: number): TPiece {
 	return {
@@ -31,6 +31,18 @@ describe('duplicateClear without a run', () => {
 		expect(freePosition(copy)?.x).toBeCloseTo(0.3 + DUPLICATE_OFFSET.x);
 		expect(freePosition(copy)?.y).toBeCloseTo(0.2 + DUPLICATE_OFFSET.y);
 		expect(copy?.angle).toBe(0.1);
+	});
+
+	it('should dress a copy in its original\'s own skin', async () => {
+		const base = createProject();
+		const project: TProject = { ...base, track: { ...base.track, pieces: [freePlatform('a', 'Platform 1', 0.3)] }, film: { ...base.film, skins: [{ target: { kind: 'piece', id: 'a' }, skin: { assetId: 'platform:gold' } }] } };
+		const { commands, copies } = await duplicateWithoutRun(project, ['a']);
+		expect(commands[1]).toEqual({ type: 'setSkin', target: { kind: 'piece', id: copies[0]?.id }, skin: { assetId: 'platform:gold' } });
+	});
+
+	it('should paste a kept piece in the skin kept with it', async () => {
+		const outcome = await pasteClear(createProject(), null, [freePlatform('a', 'Platform 1', 0.3)], { a: { assetId: 'platform:gold' } }, null, []);
+		expect(outcome.spot !== 'refused' && outcome.commands.map((command) => command.type)).toEqual(['addPiece', 'setSkin']);
 	});
 
 	it('should number several copies one after another', async () => {

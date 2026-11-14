@@ -15,7 +15,8 @@ flag, drops its work and answers CANCELED, in well under a second; a job still r
 
 Frames are rendered by time, not by frame number: output frame i shows time i / preset fps, so 30 and 60 fps
 presets work regardless of the frame rate the keyframes were written at. `from` and `to` render a stretch of the film,
-the frames the whole film shows there, with screen titles timed from its first frame; the app cuts the soundtrack to it.
+the frames the whole film shows there; the app cuts the soundtrack to it. Text on the screen is in the frames, laid over
+each one a Text shows in once it is written (`screen.lay_over`), so the encoder only joins the frames and the soundtrack.
 
 Both presets render the film's look with Eevee: lights, shadows, glow, Bloom, transparency, mist and reactions. Draft
 differs only in size and samples, 720p at 8 samples like the background preview frames, so it shows what Final will at
@@ -38,6 +39,7 @@ from pathlib import Path
 
 import bpy
 
+from . import screen
 from .preview import temporary
 from .util import WorkerError, resolve_package_path, write_json_atomic
 
@@ -60,25 +62,9 @@ STOP_SECONDS = 2.0
 AUDIO_BITRATE = '256k'
 FFMPEG_CANDIDATES = ('/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg')
 RENDER_JOB_SCRIPT = Path(__file__).resolve().parents[1] / 'render_job.py'
-# Screen titles (caption, song name, end card) are drawn onto the encoded film, where depth of field cannot blur them, like the
-# overlay titles of the reference films. The 3D copies stay for previews and for Blender's own encoder.
-SCREEN_TITLE_FONTS = ('/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf',
-                      '/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/System/Library/Fonts/SFNS.ttf')
-SCREEN_TITLE_FADE = 0.25
 # Seconds the soundtrack fades out over at the film end, so a note still ringing is not cut off (the app's
 # FILM_AUDIO_FADE).
 FILM_AUDIO_FADE = 0.4
-# Font size over letter height: the description's `size` is the letter height as a fraction of the frame height
-SCREEN_TITLE_FONT_SCALE = 1.4
-# Screen title styles the encoder burns in (`walltext.SCREEN_STYLES`)
-SCREEN_TITLE_STYLES = ('caption', 'songName', 'endCard')
-# Height of a screen title's center above the frame center, as a fraction of the half frame height
-# (`walltext.SCREEN_HEIGHTS`)
-SCREEN_TITLE_HEIGHTS = {'caption': 0.8, 'songName': 0.3, 'endCard': 0.0}
-# A screen title without a plate gets a thin dark outline and a soft shadow below, so bold white letters keep their
-# weight over a pale wall, like the reference's section titles: outline width and shadow offset over the font size
-SCREEN_TITLE_OUTLINE = 1 / 18
-SCREEN_TITLE_DROP = 1 / 14
 
 
 # Live worker side
@@ -122,7 +108,6 @@ def start_render_film(worker, args):
     first, frame_count = film_range(args, film_start, duration, preset['fps'])
     start_time = film_start + first / preset['fps']
     samples = args.get('samples')
-    screen_titles = burned_screen_titles(worker.project_dir, start_time) if find_ffmpeg() is not None else []
     job = {
         'id': job_id,
         'projectDir': str(worker.project_dir),
@@ -143,7 +128,6 @@ def start_render_film(worker, args):
         'keepFrames': bool(args.get('keepFrames')),
         'hostPid': getattr(worker, 'host_pid', None),
         'outbox': str(worker.project_dir / '.bridge' / 'outbox'),
-        'screenTitles': screen_titles,
     }
     write_json_atomic(job_dir / 'job.json', job)
     bpy.ops.wm.save_as_mainfile(filepath=str(job_dir / 'scene.blend'), copy=True, relative_remap=True, compress=False)
@@ -351,7 +335,7 @@ def engine_settings(scene, engine, samples, width, height):
 def shadowless(scene):
     """What casts no shadow in a film or still: the wall, which only receives them, anything the camera doesn't see,
     and anything whose Shadow visibility is off. That is decided by what an object is, where it is built: the app turns
-    it off for Particles and the titles parented to the camera, and an asset's author for mist, fog cards, halos and
+    it off for Particles, and an asset's author for mist, fog cards, halos and
     glows (the assets guide), whose see-through shadow shows as no more than a faint tint while Eevee re-renders the
     shadow maps it covers every sample, half to two thirds of a Final frame on the test week's films (references.md).
     A glass marble or a glass Decor item is see-through too and casts its shadow."""
@@ -393,6 +377,7 @@ def render_still(scene, path, seconds, width, engine='eevee', samples=None):
     try:
         with temporary([*engine_settings(scene, engine, samples, width, height), (scene.render, 'filepath', str(path))]):
             bpy.ops.render.render(write_still=True)
+            screen.lay_over(scene, path)
     finally:
         scene.frame_set(previous)
     return str(path)
@@ -443,8 +428,6 @@ def discard_work(job, job_dir):
 
 def render_job(job, job_dir, outbox):
     scene = bpy.context.scene
-    if job.get('screenTitles'):
-        remove_screen_titles(scene)
     frames_dir = job_dir / 'frames'
     frames_dir.mkdir(exist_ok=True)
     engine = job['engine']
@@ -475,6 +458,7 @@ def render_job(job, job_dir, outbox):
                 set_time(scene, job['startTime'] + index / fps)
                 scene.render.filepath = str(frames_dir / ('%05d.%s' % (index, extension)))
                 bpy.ops.render.render(write_still=True)
+                screen.lay_over(scene, scene.render.filepath)
                 index += 1
             else:
                 index = render_chunk(scene, frames_dir, extension, steps, index, min(count, index + CHUNK_FRAMES),
@@ -527,8 +511,9 @@ def whole_scene_frames(scene, start_time, fps):
 
 
 def render_chunk(scene, frames_dir, extension, steps, index, end, check=lambda: None):
-    """Renders output frames `index` to `end - 1` as one animation render and names them by output frame; returns `end`.
-    `check` runs after the render, before the frames are named, as an interrupted render leaves some unwritten."""
+    """Renders output frames `index` to `end - 1` as one animation render, names them by output frame and lays the
+    screen over those a Text shows in; returns `end`. `check` runs after the render, before the frames are named, as an
+    interrupted render leaves some unwritten, and after each frame the screen is laid over."""
     first, step = steps
     with temporary([(scene, 'frame_start', first + index * step), (scene, 'frame_end', first + (end - 1) * step),
                     (scene, 'frame_step', step), (scene.render, 'filepath', str(frames_dir / '.chunk-#####')),
@@ -539,6 +524,9 @@ def render_chunk(scene, frames_dir, extension, steps, index, end, check=lambda: 
     for other in range(index, end):
         os.replace(frames_dir / ('.chunk-%05d.%s' % (first + other * step, extension)),
                    frames_dir / ('%05d.%s' % (other, extension)))
+    for other in range(index, end):
+        if screen.lay_over(scene, frames_dir / ('%05d.%s' % (other, extension)), first + other * step):
+            check()
     return end
 
 
@@ -565,68 +553,6 @@ def find_ffmpeg():
     return None
 
 
-def burned_screen_titles(project_dir, start_time):
-    """Caption, song name and end card titles from the scene description, with times relative to the film's first frame"""
-    path = Path(project_dir) / '.cache' / 'scene.json'
-    try:
-        description = json.loads(path.read_text())
-    except (OSError, ValueError):
-        return []
-    titles = []
-    for entry in description.get('wallTexts') or []:
-        style = entry.get('style')
-        text = str(entry.get('text') or '').strip()
-        if style not in SCREEN_TITLE_STYLES or not text:
-            continue
-        start = entry.get('in')
-        end = entry.get('out')
-        titles.append({
-            'text': text, 'style': style, 'size': float(entry.get('size') or 0.05), 'color': entry.get('color') or '#ffffff',
-            'in': None if start is None else float(start) - start_time,
-            'out': None if end is None else float(end) - start_time,
-            'plate': bool(entry.get('plate')),
-        })
-    return titles
-
-
-def remove_screen_titles(scene):
-    """Removes the 3D screen titles from the film job's copy of the scene; the encoder draws them instead. Their
-    timing keys drive `hide_render`, so hiding them would not hold."""
-    for obj in [obj for obj in scene.objects if obj.get('mm_screen') in SCREEN_TITLE_STYLES]:
-        bpy.data.objects.remove(obj, do_unlink=True)
-
-
-def screen_title_filters(job, job_dir):
-    """FFmpeg drawtext filters for the job's screen titles: bold text, centered, faded in and out, like the preview's
-    title, with a thin dark outline and a soft shadow; a title that asks for a plate gets a soft dark box and shadow
-    instead"""
-    titles = job.get('screenTitles') or []
-    font = next((candidate for candidate in SCREEN_TITLE_FONTS if Path(candidate).is_file()), None)
-    if not titles or font is None:
-        return []
-    filters = []
-    for index, title in enumerate(titles):
-        text_file = job_dir / ('title-%d.txt' % index)
-        text_file.write_text(title['text'])
-        size = max(8, int(round(title['size'] * job['height'] * SCREEN_TITLE_FONT_SCALE)))
-        start = title['in'] if title['in'] is not None else -1.0
-        end = title['out'] if title['out'] is not None else job['duration'] + 1.0
-        fade = SCREEN_TITLE_FADE
-        alpha = ('if(lt(t,{s}),0,if(lt(t,{s}+{f}),(t-{s})/{f},if(lt(t,{e}-{f}),1,if(lt(t,{e}),({e}-t)/{f},0))))'
-                 .format(s='%.4f' % start, e='%.4f' % end, f='%.4f' % fade))
-        center_y = job['height'] / 2 * (1 - SCREEN_TITLE_HEIGHTS.get(title['style'], 0.0))
-        color = '0x' + str(title['color']).lstrip('#')[:6]
-        plate = (':box=1:boxcolor=black@0.28:boxborderw=%d:shadowcolor=black@0.35:shadowx=0:shadowy=%d'
-                 % (max(4, size // 3), max(1, size // 24))) if title.get('plate') else (
-                 ':borderw=%d:bordercolor=black@0.55:shadowcolor=black@0.35:shadowx=0:shadowy=%d'
-                 % (max(1, round(size * SCREEN_TITLE_OUTLINE)), max(1, round(size * SCREEN_TITLE_DROP))))
-        filters.append(
-            "drawtext=fontfile='{font}':textfile='{text}':fontsize={size}:fontcolor={color}:alpha='{alpha}'"
-            ":x=(w-text_w)/2:y={y:.1f}-text_h/2{plate}".format(
-                font=font, text=text_file, size=size, color=color, alpha=alpha, y=center_y, plate=plate))
-    return filters
-
-
 def audio_fade(job):
     """(start, length) in seconds of the soundtrack's closing fade, or None for a silent film"""
     if not job.get('audio'):
@@ -643,9 +569,6 @@ def encode(job, job_dir, frames_dir, output):
     command = [ffmpeg, '-y', '-loglevel', 'error', '-framerate', str(job['fps']), '-i', str(frames_dir / ('%05d.' + frame_extension(job)))]
     if job.get('audio'):
         command += ['-i', job['audio'], '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', AUDIO_BITRATE]
-    filters = screen_title_filters(job, job_dir)
-    if filters:
-        command += ['-vf', ','.join(filters)]
     fade = audio_fade(job)
     if fade is not None:
         command += ['-af', 'afade=t=out:st=%.4f:d=%.4f' % fade]

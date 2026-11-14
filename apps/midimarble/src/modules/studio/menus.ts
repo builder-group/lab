@@ -2,13 +2,13 @@ import React from 'react';
 import { StatusGlyph, tidyMenu, type TMenuEntry } from '@/components';
 import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
 import { canSplitSong, hasParts, partNoteTime, selectedPartNotes } from '@/modules/music';
-import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TSongPart, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, parseHitKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
+import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TSongPart, type TProject, type TProjectCommand, formatTime, parseDecorKey, parseGroupKey, parseHitKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary, problemWorkspace, type TPreflightIssue } from '@/modules/building';
-import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
+import { sameSkinBodies, selectedDecorIds, updateDecorCommands } from '@/modules/scene';
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
 import { addEntry } from './add-layers';
-import { DECOR_PATTERN_ITEM } from './add-menu';
-import { commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
+import { DECOR_ARRAY_ITEM } from './add-menu';
+import { canCopySkin, commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
 import { suggestedHitChoices } from './suggested-hits';
 import type { StudioCx } from './StudioCx';
 
@@ -51,8 +51,8 @@ export function problemMenu(cx: StudioCx, tips: readonly TPreflightIssue[] = [])
 	]);
 }
 
-/** A piece's or title's color, and with it the rest of the selected pieces and titles when it is part of the selection, as one edit */
-export function layerLabelCommands(cx: StudioCx, layer: TPiece | TTitle, color: string | null): TProjectCommand[] {
+/** A piece's color, and with it the rest of the selected pieces when it is part of the selection, as one edit */
+export function layerLabelCommands(cx: StudioCx, layer: TPiece, color: string | null): TProjectCommand[] {
 	const selection = cx.$selection.get();
 	const ids = selection.includes(layer.id) ? selection : [layer.id];
 	return cx.project != null ? labelColorCommands(cx.project, ids, color) : [];
@@ -61,13 +61,7 @@ export function layerLabelCommands(cx: StudioCx, layer: TPiece | TTitle, color: 
 function labelColorCommands(project: TProject, ids: readonly string[], color: string | null): TProjectCommand[] {
 	const pieces = project.track.pieces.filter((piece) => ids.includes(piece.id));
 	const commands = pieces.map((piece): TProjectCommand => ({ type: 'updatePiece', pieceId: piece.id, patch: { labelColor: color } }));
-	if (!project.film.titles.some((title) => ids.includes(title.id))) return commands;
-	const titles = project.film.titles.map((title) => {
-		if (!ids.includes(title.id)) return title;
-		const { labelColor: _labelColor, ...rest } = title;
-		return color != null ? { ...rest, labelColor: color } : rest;
-	});
-	return [...commands, { type: 'updateFilm', film: { titles } }];
+	return commands;
 }
 
 /** The color is chosen on a layer's icon; its menu takes it away again */
@@ -81,20 +75,20 @@ function flattenItem(cx: StudioCx, pieceId: string | undefined): TMenuEntry | nu
 	return group != null ? { ...commandItem(cx, 'edit.flatten'), label: `Flatten ${group.name}`, title: FLATTEN_HELP, onSelect: () => cx.patterns.flatten(group, pieceId) } : null;
 }
 
-/** Clear Label Color for the selected pieces' and titles' menu */
+/** Clear Label Color for the selected pieces' menu */
 function selectionLabelItem(cx: StudioCx): TMenuEntry | null {
 	const selection = cx.$selection.get();
-	const first = cx.project?.track.pieces.find((piece) => selection.includes(piece.id)) ?? cx.project?.film.titles.find((title) => selection.includes(title.id));
+	const first = cx.project?.track.pieces.find((piece) => selection.includes(piece.id));
 	return first != null ? clearLabelItem(cx, first.labelColor != null, () => layerLabelCommands(cx, first, null)) : null;
 }
 
 /** Right-click on a piece, on the canvas or in the sidebar. `pieceId` is the one under the pointer, which Flatten leaves selected. */
 export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	// Film shows what works there: Track's edits ask for the wall
-	if (cx.$workspace.get() !== 'track') return tidyMenu([canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null, 'separator', commandItem(cx, 'edit.rename'), selectionLabelItem(cx)]);
+	if (cx.$workspace.get() !== 'track') return tidyMenu([commandItem(cx, 'edit.selectSameSkin'), ...blenderItems(cx), 'separator', canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null, 'separator', commandItem(cx, 'edit.rename'), selectionLabelItem(cx)]);
 	const selection = cx.$selection.get();
 	const selected = cx.project?.track.pieces.filter((piece) => selection.includes(piece.id)) ?? [];
-	const isOnlyPiece = selected.length === 1 && ![...(cx.project?.marbles ?? []), ...(cx.project?.film.titles ?? [])].some((layer) => selection.includes(layer.id));
+	const isOnlyPiece = selected.length === 1 && !(cx.project?.marbles ?? []).some((layer) => selection.includes(layer.id));
 	// A live Pattern's pieces aren't edited one by one: no Group, Ungroup or Detach beside its Flatten
 	const isPattern = selectedPattern(cx) != null;
 	return tidyMenu([
@@ -120,6 +114,11 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	]);
 }
 
+/** Open in Blender for the selection, and Make a Copy where it wears a Pack's skin, as Final Cut offers "Open a copy in Motion" */
+function blenderItems(cx: StudioCx): TMenuEntry[] {
+	return [commandItem(cx, 'film.editInBlender'), ...(canCopySkin(cx) ? [commandItem(cx, 'film.makeSkinCopy')] : [])];
+}
+
 /** The piece's link: Play a Note… and Move with a Marble…, or Detach. Linking is Track's work */
 function pieceLinkItems(cx: StudioCx): TMenuEntry[] {
 	const follow = followItems(cx);
@@ -128,11 +127,6 @@ function pieceLinkItems(cx: StudioCx): TMenuEntry[] {
 		{ label: 'Move with a Marble…', disabled: !canFollow(cx), submenu: follow, onSelect: () => undefined },
 		{ label: 'Detach', disabled: !hasTiedSelection(cx), onSelect: () => detachSelection(cx) }
 	];
-}
-
-/** Right-click on a title, in Layers or Film's preview */
-export function titleMenu(cx: StudioCx, title: TTitle): TMenuEntry[] {
-	return tidyMenu([commandItem(cx, 'edit.copy'), commandItem(cx, 'edit.rename'), clearLabelItem(cx, title.labelColor != null, () => layerLabelCommands(cx, title, null)), 'separator', commandItem(cx, 'edit.delete')]);
 }
 
 /** The Label Color of the selected decorations */
@@ -150,13 +144,15 @@ export function decorMenu(cx: StudioCx, overlaps: boolean): TMenuEntry[] {
 		clearLabelItem(cx, cx.project?.film.decor.some((item) => ids.includes(item.id) && item.labelColor != null) === true, () => decorLabelCommands(cx, ids, null)),
 		'separator',
 		commandItem(cx, 'edit.group'),
-		commandItem(cx, 'decor.pattern'),
+		commandItem(cx, 'decor.makeArray'),
+		'separator',
+		commandItem(cx, 'film.editInBlender'),
 		'separator',
 		commandItem(cx, 'edit.delete')
 	]);
 }
 
-/** Right-click on a Decor Pattern or Group: Flatten named for what it flattens, as Track's, or Ungroup */
+/** Right-click on an Array, a Scatter or a Group: Flatten named for what it flattens, as Track's, or Ungroup */
 export function decorGroupMenu(cx: StudioCx, group: TDecorGroup): TMenuEntry[] {
 	return tidyMenu([
 		group.pattern != null ? { ...commandItem(cx, 'edit.flatten'), label: `Flatten ${group.name}`, title: FLATTEN_HELP, onSelect: () => flattenDecorPattern(cx, group) } : commandItem(cx, 'edit.ungroup'),
@@ -174,16 +170,14 @@ export function filmObjectMenu(cx: StudioCx, id: string): TMenuEntry[] | null {
 	const group = cx.project?.film.decorGroups.find((item) => parseGroupKey(id) === item.id || item.decorIds.includes(parseDecorKey(id) ?? ''));
 	if (group != null) return decorGroupMenu(cx, group);
 	if (parseDecorKey(id) != null) return decorMenu(cx, false);
-	const title = cx.project?.film.titles.find((item) => item.id === id);
-	if (title != null) return titleMenu(cx, title);
 	return cx.project?.track.pieces.some((item) => item.id === id) === true ? pieceMenu(cx) : null;
 }
 
 /** Right-click on empty space in Film's preview: what works here, as Track's canvas lists its assists */
 export function filmMenu(cx: StudioCx): TMenuEntry[] {
 	const working = (id: TCommandId): TMenuEntry | null => (isCommandEnabled(cx, getCommand(id)) ? commandItem(cx, id) : null);
-	const pattern = addEntry(cx, DECOR_PATTERN_ITEM);
-	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), pattern.disabled === true ? null : pattern, working('film.addText'), working('film.addTitle'), working('light.add'), working('camera.addShot'), 'separator', working('film.editInBlender'), 'separator', working('file.export')]);
+	const array = addEntry(cx, DECOR_ARRAY_ITEM);
+	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), array.disabled === true ? null : array, working('decor.scatter'), working('film.addText'), working('light.add'), working('camera.addShot'), 'separator', working('film.editInBlender'), 'separator', working('file.export')]);
 }
 
 /**
@@ -232,6 +226,8 @@ export function marbleMenu(cx: StudioCx, marble: TMarble, time?: number): TMenuE
 		{ section: marble.name },
 		time != null ? { label: `Add Note at ${formatTime(time)}`, onSelect: () => addHit(cx, marble, time) } : null,
 		{ label: 'Select All Notes', disabled: !marble.hits.length, onSelect: () => cx.$selection.set(marble.hits.map((hit) => toHitKey(marble.id, hit.id))) },
+		cx.$workspace.get() === 'film' ? { label: 'Select Same Skin', onSelect: () => cx.$selection.set(sameSkinBodies(project, marble).map((item) => item.id)) } : null,
+		...(cx.$workspace.get() === 'film' ? blenderItems(cx) : []),
 		...suggestedHitChoices(cx, marble),
 		marble.hits.some((hit) => hit.songId != null) ? { label: tieLabel(null), onSelect: () => cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: tiedToSong(marble.hits, null) }], { label: tieLabel(null) }) } : null,
 		'separator',

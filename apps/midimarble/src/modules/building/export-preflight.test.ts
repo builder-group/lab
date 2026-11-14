@@ -31,7 +31,7 @@ function createTwoMarbleProject(): TProject {
 		place: marbleId != null ? { kind: 'plays', marbleId, hitId, contactAt: 0.5 } : { kind: 'free', position: { x: 0, y: 0 } }
 	});
 	return {
-		$schema: 'marble-project@6',
+		$schema: 'marble-project@7',
 		gravity: 1,
 		id: 'preflight',
 		title: 'Preflight',
@@ -39,6 +39,7 @@ function createTwoMarbleProject(): TProject {
 		format: { width: 9, height: 16 },
 		length: 4,
 		songs: [{ id: 'song', kind: 'midi', path: 'audio/song.mid', name: 'Song', start: 0, backing: [] }],
+		markers: [],
 		marbles: [
 			marble('marble-a', 'Melody', '#3478f6', -0.1, [
 				{ id: 'a1', time: 1 },
@@ -57,8 +58,8 @@ function createTwoMarbleProject(): TProject {
 			],
 			groups: []
 		},
-		film: { theme: { base: 'pegboard' }, wall: {}, lights: { added: [] }, decor: [],
-			decorGroups: [], madeInBlender: [], titles: [], quality: 'final', camera: { auto: true, distance: 0.85, tilt: 1, sway: 1, shots: [] } }
+		film: { theme: { base: 'pegboard' }, wall: {}, lights: { added: [] }, skins: [], decor: [],
+			decorGroups: [], madeInBlender: [], quality: 'final', camera: { auto: true, distance: 0.85, tilt: 1, sway: 1, shots: [] } }
 	};
 }
 

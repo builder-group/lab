@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "long-gap",
 	"title": "Long gap",
 	"revision": 0,
@@ -10,6 +10,7 @@
 	"length": 5.2,
 	"gravity": 0.5,
 	"songs": [],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-1",
@@ -432,17 +433,17 @@
 		"lights": {
 			"added": []
 		},
+		"skins": [],
 		"decor": [],
+		"decorGroups": [],
 		"madeInBlender": [],
-		"titles": [],
 		"quality": "final",
 		"camera": {
 			"auto": true,
 			"distance": 0.48,
-			"sway": 1,
 			"tilt": 0.54,
+			"sway": 1,
 			"shots": []
-		},
-		"decorGroups": []
+		}
 	}
 }

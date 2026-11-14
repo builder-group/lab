@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "jingle-bells",
 	"title": "Jingle Bells",
 	"revision": 287,
@@ -21,6 +21,19 @@
 				"beatsPerBar": 4
 			},
 			"backing": []
+		}
+	],
+	"markers": [
+		{
+			"id": "marker-chorus",
+			"name": "Chorus",
+			"time": 9,
+			"songId": "source-1"
+		},
+		{
+			"id": "marker-outro",
+			"name": "Outro",
+			"time": 25
 		}
 	],
 	"marbles": [
@@ -1660,6 +1673,12 @@
 					"gap": 0.015,
 					"entryDelay": 0.496
 				},
+				"angle": -0.15707963267948966,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-9"
+				},
 				"path": {
 					"points": [
 						{
@@ -1687,13 +1706,7 @@
 							"y": 0
 						}
 					]
-				},
-				"place": {
-					"kind": "follows",
-					"marbleId": "marble-1",
-					"hitId": "hit-1-9"
-				},
-				"angle": -0.15707963267948966
+				}
 			},
 			{
 				"id": "piece-1-10",
@@ -1842,6 +1855,12 @@
 					"gap": 0.015,
 					"entryDelay": 0.492
 				},
+				"angle": -0.15707963267948966,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-14"
+				},
 				"path": {
 					"points": [
 						{
@@ -1869,13 +1888,7 @@
 							"y": 0
 						}
 					]
-				},
-				"place": {
-					"kind": "follows",
-					"marbleId": "marble-1",
-					"hitId": "hit-1-14"
-				},
-				"angle": -0.15707963267948966
+				}
 			},
 			{
 				"id": "piece-1-15",
@@ -2640,6 +2653,12 @@
 					"gap": 0.015,
 					"entryDelay": 0.396
 				},
+				"angle": -0.03490658503988659,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-26"
+				},
 				"path": {
 					"points": [
 						{
@@ -2667,13 +2686,7 @@
 							"y": 0
 						}
 					]
-				},
-				"place": {
-					"kind": "follows",
-					"marbleId": "marble-1",
-					"hitId": "hit-1-26"
-				},
-				"angle": -0.03490658503988659
+				}
 			},
 			{
 				"id": "piece-1-27",
@@ -2911,6 +2924,12 @@
 					"gap": 0.015,
 					"entryDelay": 0.442
 				},
+				"angle": -0.03490658503988659,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-1",
+					"hitId": "hit-1-35"
+				},
 				"path": {
 					"points": [
 						{
@@ -2938,13 +2957,7 @@
 							"y": 0
 						}
 					]
-				},
-				"place": {
-					"kind": "follows",
-					"marbleId": "marble-1",
-					"hitId": "hit-1-35"
-				},
-				"angle": -0.03490658503988659
+				}
 			},
 			{
 				"id": "piece-1-36",
@@ -3686,18 +3699,24 @@
 				"side": -0.26,
 				"height": 0.35,
 				"softness": 0.55,
-				"exposure": 1.25,
-				"bloom": 0.2,
 				"pool": 1,
 				"color": "#fff8f0"
 			},
 			"added": []
 		},
+		"image": {
+			"exposure": 1.25,
+			"bloom": 0.2
+		},
+		"skins": [],
 		"decor": [
 			{
 				"id": "decor-snowfall",
 				"name": "Particles",
 				"source": "decor:snowfall",
+				"follows": {
+					"kind": "camera"
+				},
 				"position": {
 					"x": 0,
 					"y": 0
@@ -4284,16 +4303,6 @@
 				"rotation": 0.1151
 			}
 		],
-		"madeInBlender": [],
-		"titles": [],
-		"quality": "final",
-		"camera": {
-			"auto": true,
-			"distance": 0.48,
-			"tilt": 0.54,
-			"sway": 1,
-			"shots": []
-		},
 		"decorGroups": [
 			{
 				"id": "group-scatter",
@@ -4366,6 +4375,15 @@
 					"seed": 1
 				}
 			}
-		]
+		],
+		"madeInBlender": [],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.48,
+			"tilt": 0.54,
+			"sway": 1,
+			"shots": []
+		}
 	}
 }

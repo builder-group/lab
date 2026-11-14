@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addedPacks, isPackAdded } from '@/modules/library';
-import { BUNDLED_PACKS, bundledPackOf, DEFAULT_ADDED_PACKS, packOrigin, STARTER_PACK, withStarterPack, type TLibraryItem, type TPack } from './pack-data';
+import { packsOnThisMac, hasPack } from '@/modules/library';
+import { BUNDLED_PACKS, bundledPackOf, NOT_ON_THIS_MAC, packOrigin, STARTER_PACK, withBuiltInPacks, type TLibraryItem, type TPack } from './pack-data';
 import { decorItem } from './decor-catalog';
 import { WALL_KINDS } from './scene-layers';
 import { catalogSkins, SKIN_ELEMENTS, themeDefaultSkin } from './skin-catalog';
 import { createProject, type TPackTheme, type TProject } from '@/modules/project';
 import { apply } from '@/modules/project/test-helpers';
 import { createHistory, pushHistory, undoHistory } from '@/modules/project/history';
-import { BUILT_IN_THEMES, packThemeCommands, themeCommands, themeOrigin } from './project-themes';
+import { BUILT_IN_THEMES, packThemeCommands, themeCommands } from './project-themes';
 import { libraryEntries, libraryItemGroup, packContents } from '@/modules/film';
-import { packExport, themeAssetIds, withThemeAssets } from './packs';
+import { lookNotes, ownLookItemIds, packAdditions, packItemsToOffer, packNameProblem, packThemeWearing, themeAssetIds, withThemeAssets } from './packs';
 
 function item(id: string, role: 'skin' | 'decoration', extra: Partial<TLibraryItem> = {}, pack?: string): TLibraryItem {
 	return {
@@ -28,7 +28,7 @@ function item(id: string, role: 'skin' | 'decoration', extra: Partial<TLibraryIt
 const theme: TPackTheme = { id: 'cozy', name: 'Cozy', base: 'studio', parts: { platform: { skin: 'gold-bar' }, rail: { skin: 'rail:chrome' } } };
 
 function pack(items: TLibraryItem[], extra: Partial<TPack> = {}): TPack {
-	return { id: 'christmas', path: '/p', name: 'Christmas', version: '1.0', description: null, author: null, link: null, pictureUrl: null, themes: [], items, builtInDecor: [], ...extra };
+	return { id: 'autumn', path: '/p', name: 'Autumn', version: '1.0', description: null, author: null, link: null, pictureUrl: null, themes: [], items, builtInDecor: [], agentNotes: null, referenceUrls: [], ...extra };
 }
 
 describe('Packs', () => {
@@ -44,31 +44,68 @@ describe('Packs', () => {
 		expect(apply(project, commands).film.theme).toEqual({ base: 'studio', parts: theme.parts, pack: { packId: 'christmas', packName: 'Christmas', version: '1.0', themeId: 'cozy', themeName: 'Cozy' } });
 	});
 
-	it('should export the shown theme and chosen items, with what the theme needs', () => {
+	it('should put the shown look in a Pack as a theme, with the items it wears and the ones asked for', () => {
 		const project = createProject({ title: 'Song' });
 		const withTheme = { ...project, film: { ...project.film, theme: { base: 'studio', parts: theme.parts } } };
-		const [isOk, , exported] = packExport(withTheme, [item('gold-bar', 'skin'), item('bauble', 'decoration'), item('tree', 'decoration')], { name: ' Christmas ', includesTheme: true, assetIds: ['bauble'] });
+		const [isOk, , added] = packAdditions(withTheme, [item('gold-bar', 'skin'), item('bauble', 'decoration'), item('tree', 'decoration')], { themeName: ' Cozy Film ', assetIds: ['bauble'] });
 		expect(isOk).toBe(true);
-		expect(exported?.manifest).toMatchObject({ id: 'christmas', name: 'Christmas', version: '1.0' });
-		expect(exported?.assetIds.sort()).toEqual(['bauble', 'gold-bar']);
-		expect(exported?.manifest.items.map((entry) => entry.kind).sort()).toEqual(['decor', 'skin', 'theme']);
-		const stored = JSON.parse(exported?.themes[0]?.json ?? '{}') as TPackTheme;
-		expect(stored.name).toBe('Christmas');
+		expect(added?.assetIds.sort()).toEqual(['bauble', 'gold-bar']);
+		const stored = JSON.parse(added?.themes[0]?.json ?? '{}') as TPackTheme;
+		expect(stored.name).toBe('Cozy Film');
 		expect(stored.id).not.toBe('cozy');
+		// A built-in theme goes in as a stored theme on its base
+		const [, , plain] = packAdditions(project, [], { themeName: 'Mine' });
+		expect((JSON.parse(plain?.themes[0]?.json ?? '{}') as TPackTheme).base).toBe(project.film.theme.base);
+		// Items alone add no theme
+		expect(packAdditions(project, [item('tree', 'decoration')], { assetIds: ['tree'] })[2]?.themes).toEqual([]);
 	});
 
-	it('should export a built-in theme as a stored theme on its base', () => {
+	it('should refuse an unnamed theme or Pack, a Pack the app comes with, and an item that is not in the project', () => {
 		const project = createProject({ title: 'Song' });
-		const [, , exported] = packExport(project, [], { name: 'Mine', includesTheme: true, assetIds: [] });
-		const stored = JSON.parse(exported?.themes[0]?.json ?? '{}') as TPackTheme;
-		expect(stored.base).toBe(project.film.theme.base);
+		expect(packAdditions(project, [], { themeName: ' ' })[0]).toBe(false);
+		expect(packAdditions(project, [], { assetIds: ['gone'] })[0]).toBe(false);
+		const text = { ...item('caption', 'decoration'), manifest: { ...item('caption', 'decoration').manifest, role: 'text' } } as TLibraryItem;
+		expect(packAdditions(project, [text], { assetIds: ['caption'] })[0]).toBe(false);
+		expect(packNameProblem(' ')).not.toBeNull();
+		expect(packNameProblem('Studio')).toContain('comes with');
+		expect(packNameProblem('My Looks')).toBeNull();
 	});
 
-	it('should refuse an empty or unnamed Pack and an item that is not in the project', () => {
+	it("should take the film's own worn skins and placed Decor into a new Pack, never a Pack's copies", () => {
 		const project = createProject({ title: 'Song' });
-		expect(packExport(project, [], { name: ' ', includesTheme: true, assetIds: [] })[0]).toBe(false);
-		expect(packExport(project, [], { name: 'A', includesTheme: false, assetIds: [] })[0]).toBe(false);
-		expect(packExport(project, [], { name: 'A', includesTheme: false, assetIds: ['gone'] })[0]).toBe(false);
+		const dressed: TProject = {
+			...project,
+			film: {
+				...project.film,
+				skins: [
+					{ target: { kind: 'piece', id: 'p1' }, skin: { assetId: 'gold-copy' } },
+					{ target: { kind: 'piece', id: 'p2' }, skin: { assetId: 'autumn-leaf' } }
+				],
+				decor: [{ id: 'd1', name: 'Lantern', source: 'assets/lantern/asset.blend', position: { x: 0, y: 0 }, scale: 1, rotation: 0 }]
+			}
+		} as TProject;
+		const items = [item('gold-copy', 'skin'), item('autumn-leaf', 'skin', {}, 'Autumn'), item('lantern', 'decoration'), item('unused', 'decoration')];
+		expect(ownLookItemIds(dressed, items)).toEqual(['gold-copy', 'lantern']);
+	});
+
+	it("should offer an own Pack the film's items it doesn't hold, and keep an item a theme wears", () => {
+		const items = [item('zebra', 'decoration'), item('lantern', 'decoration'), item('gold-copy', 'skin'), item('leaf', 'decoration', {}, 'Autumn')];
+		const own = pack([item('lantern', 'decoration')], { themes: [theme] });
+		expect(packItemsToOffer(items, own, 'decoration').map((entry) => entry.id)).toEqual(['zebra']);
+		expect(packItemsToOffer(items, own, 'skin').map((entry) => entry.id)).toEqual(['gold-copy']);
+		expect(packThemeWearing(own, 'gold-bar')).toBe('Cozy');
+		expect(packThemeWearing(own, 'lantern')).toBeNull();
+	});
+
+	it("should start a Pack's AGENTS.md from what the film wears", () => {
+		const project = createProject({ title: 'Snow Day' });
+		const dressed = { ...project, film: { ...project.film, theme: { base: 'studio', parts: { platform: { skin: 'platform:gift' } } }, image: { exposure: 1.25 } } };
+		const notes = lookNotes(dressed);
+		expect(notes.startsWith('# Snow Day\n')).toBe(true);
+		expect(notes).toContain("on Studio's render");
+		expect(notes).toContain('Gift on platforms (`platform:gift`)');
+		expect(notes).toContain('**Image:** Exposure +1.25');
+		expect(notes).toContain('**Mood:**');
 	});
 
 	it('should read Made by Agent for what add_asset adds, Imported for the rest', () => {
@@ -82,18 +119,20 @@ describe('Packs', () => {
 		expect(packOrigin('Christmas')).toBe('Christmas Pack');
 		expect(packOrigin('Starter Pack')).toBe('Starter Pack');
 		expect(packOrigin('Starter')).toBe('Starter');
-		expect(libraryItemGroup(item('a', 'skin', {}, 'Christmas')).title).toBe('Christmas Pack · Not Added');
-		addedPacks.set([pack([])]);
+		// An imported Pack this Mac doesn't have says so; one the app comes with never does
+		expect(libraryItemGroup(item('a', 'skin', {}, 'Autumn')).title).toBe(`Autumn Pack · ${NOT_ON_THIS_MAC}`);
 		expect(libraryItemGroup(item('a', 'skin', {}, 'Christmas')).title).toBe('Christmas Pack');
-		addedPacks.set([...DEFAULT_ADDED_PACKS]);
+		packsOnThisMac.set(withBuiltInPacks([pack([])]));
+		expect(libraryItemGroup(item('a', 'skin', {}, 'Autumn')).title).toBe('Autumn Pack');
+		packsOnThisMac.set(withBuiltInPacks([]));
 		expect(packContents(pack([item('a', 'skin'), item('b', 'decoration')], { themes: [theme], builtInDecor: ['decor:star'] }))).toBe('1 theme, 1 skin, 2 decor items');
 		expect(packContents(pack([]))).toBe('Nothing yet');
 	});
 
 	it('should list a Pack\'s item until the project holds the Pack\'s copy', () => {
-		const inPack = item('a', 'decoration', { scope: 'pack', packId: 'christmas' }, 'Christmas');
+		const inPack = item('a', 'decoration', { scope: 'pack', packId: 'autumn' }, 'Autumn');
 		expect(libraryEntries([], [pack([inPack])])).toEqual([inPack]);
-		const copy = item('a-2', 'decoration', {}, 'Christmas');
+		const copy = item('a-2', 'decoration', {}, 'Autumn');
 		copy.manifest = { ...(copy.manifest as NonNullable<TLibraryItem['manifest']>), label: 'a' };
 		expect(libraryEntries([copy], [pack([inPack])]).map((entry) => entry.id)).toEqual(['a-2']);
 	});
@@ -109,9 +148,10 @@ describe('Packs', () => {
 		expect(walls.map((entry) => entry.source.slice(5)).sort()).toEqual(WALL_KINDS.map((item) => item.kind).sort());
 		expect(STARTER_PACK.builtInDecor).toContain('decor:snowfall');
 		expect(STARTER_PACK.builtInDecor.every((source) => decorItem(source) != null)).toBe(true);
-		expect(packContents(STARTER_PACK)).toBe(`1 theme, ${(STARTER_PACK.builtIn ?? []).length - 1} skins, 4 decor items`);
-		expect(withStarterPack([{ ...pack([]), id: 'starter' }, pack([])]).map((item) => item.id)).toEqual(['starter', pack([]).id]);
-		expect(isPackAdded('starter')).toBe(true);
+		expect(packContents(STARTER_PACK)).toBe(`1 theme, ${(STARTER_PACK.builtIn ?? []).length - 1} skins, 6 decor items`);
+		// Starter first, then by name, whatever an older version left on disk under a built-in ID
+		expect(withBuiltInPacks([{ ...pack([]), id: 'studio' }, pack([])]).map((item) => item.id)).toEqual(['starter', 'autumn', 'christmas', 'neon', 'studio']);
+		expect(hasPack('starter') && hasPack('neon') && hasPack('christmas')).toBe(true);
 	});
 
 	it('should dress each built-in theme with skins of its own Pack or the Starter Pack', () => {
@@ -125,11 +165,8 @@ describe('Packs', () => {
 		}
 	});
 
-	it('should add the Starter and Studio Packs on a fresh Mac, and say where a built-in theme comes from', () => {
-		expect(DEFAULT_ADDED_PACKS.map((item) => item.id)).toEqual(['starter', 'studio']);
-		expect(themeOrigin({ base: 'pegboard' }, () => false)).toBe('Starter');
-		expect(themeOrigin({ base: 'studio' }, isPackAdded)).toBe('Studio Pack');
-		expect(themeOrigin({ base: 'neon' }, isPackAdded)).toBe('Neon Pack · Not Added');
+	it('should always have the Packs the app comes with', () => {
+		expect(packsOnThisMac.get().map((item) => item.id)).toEqual(['starter', 'christmas', 'neon', 'studio']);
 	});
 
 	describe('changing theme with changes on the look', () => {

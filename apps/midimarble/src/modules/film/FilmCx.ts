@@ -1,9 +1,10 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { blender, type TPreviewFrameResult } from '@/modules/blender';
+import { blender, type TAgentScriptReport, type TCopySkinResult, type TPreviewFrameResult } from '@/modules/blender';
 import { buildSceneDescription, rangeFileName, renderFps, type TFilmRange } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
+import type { TProject } from '@/modules/project';
 import type { TCameraAngles } from '@/modules/camera';
 import type { TBlenderObject, TDecorSource } from '@/modules/scene';
 import { clipPlan, renderContactSheet } from './clip-sheet';
@@ -19,6 +20,8 @@ const CLIP_WAIT_MS = 120_000;
 const CLIP_FOLDER = 'agent/clips';
 /** How often an unchanged scene asks Blender what the user added there */
 const INSPECT_EVERY_MS = 2000;
+/** Width of a theme's still in the Theme picker: its peek over Film's preview on a Retina screen */
+const THEME_STILL_WIDTH = 432;
 
 /**
  * Keeps the package's Blender scene in step with Track and renders the current playhead.
@@ -35,14 +38,20 @@ export class FilmCx {
 	readonly $links = createState<Record<string, TFilmLink>>({});
 	/** What the next click on the preview places: a Text, or Decor chosen in Insert */
 	readonly $placing = createState<'text' | TDecorSource | null>(null);
-	/** A title just placed, whose Text field takes focus with its contents selected; the inspector clears it */
-	readonly $editingTitle = createState<string | null>(null);
+	/** A Text just placed, whose Text field takes focus with its contents selected; the inspector clears it */
+	readonly $editingText = createState<string | null>(null);
 	/** Turn and Tilt of a camera drag in the preview, drawn by the app's look until Blender's still has caught up */
 	readonly $orbit = createState<TCameraAngles | null>(null);
 	/** What the worker reported last; empty until the app talks to Blender */
 	readonly $blenderObjects = createState<TBlenderObject[]>([]);
 	/** Background Blender frames for playback, renewed after every scene sync */
 	readonly live: LivePreviewCx;
+	/** The Theme picker's Blender stills of this film at a time, by theme key, for the project they were rendered from */
+	readonly $themeStills = createState<TThemeStills | null>(null);
+	/** The still of the theme hovered in the Theme picker, shown over the preview as Final Cut's viewer shows a skimmed effect */
+	readonly $themePeek = createState<string | null>(null);
+	/** The last run of the agent's `agent/scene.py`, from the sync that ran it */
+	readonly $agentScript = createState<TAgentScriptReport | null>(null);
 
 	private syncedKey: string | null = null;
 	private idPixels: TIdPixels | null = null;
@@ -57,6 +66,10 @@ export class FilmCx {
 	private inspectedAt = 0;
 	/** The render generation when a camera drag ended; the first still rendered after it ends the drag's app look */
 	private orbitEndedAt: number | null = null;
+	/** Counts the Theme picker's requests, so a closed or newer one stops an older one between stills */
+	private themeStillsTurn = 0;
+	/** A skin's own file is open in a Blender window: coming back to the app syncs, so its save shows */
+	private isFileOpen = false;
 
 	constructor(private readonly studio: StudioCx) {
 		this.live = new LivePreviewCx({ getPlayhead: () => studio.$playhead.get(), isPlaying: () => studio.$playing.get() });
@@ -133,15 +146,18 @@ export class FilmCx {
 		else this.requestPreview(0);
 	}
 
-	/** Opens the scene in Blender's window, with `select` the objects to select there */
-	async openInBlender(select: string[] = []): Promise<void> {
+	/**
+	 * Opens the scene in Blender's window with `select` selected and framed there: `names` objects by name (Made in
+	 * Blender), `ids` app layers by selection key (a body's skin, a Decor item)
+	 */
+	async openInBlender(select: { names?: string[]; ids?: string[] } = {}): Promise<void> {
 		const packagePath = this.studio.$path.get();
 		if (packagePath == null) return;
 		await this.enqueue(async () => {
 			await this.sync();
 			const [isShownOk, shownErr] = await blender.show(packagePath);
 			if (!isShownOk) this.fail(shownErr.message);
-			else if (select.length > 0) {
+			else if ((select.names?.length ?? 0) + (select.ids?.length ?? 0) > 0) {
 				const [isSelectedOk, selectedErr] = await blender.selectObjects(packagePath, select);
 				if (!isSelectedOk && import.meta.env.DEV) console.warn('[film] select', selectedErr);
 			}
@@ -149,6 +165,51 @@ export class FilmCx {
 			this.syncedKey = null;
 			this.startedFor = packagePath;
 		});
+	}
+
+	/**
+	 * Opens a package `.blend`, a skin's own file, in a Blender window of its own, as Blender's Asset Browser opens an
+	 * asset's file. Saving there is the way back: on returning to the app the film syncs, and every body wearing it follows.
+	 */
+	async openFile(path: string): Promise<boolean> {
+		const packagePath = this.studio.$path.get();
+		if (packagePath == null || !(await this.detect())) return false;
+		return this.enqueue(async () => {
+			if (!(await this.ensureStarted(packagePath))) return false;
+			const [isOpenedOk, openedErr] = await blender.openFile(packagePath, path);
+			if (!isOpenedOk) {
+				this.studio.notify(`Blender couldn't open the skin: ${openedErr.message}`, 'error');
+				return false;
+			}
+			if (!this.isFileOpen && typeof window !== 'undefined') window.addEventListener('focus', () => this.resyncAfterFile());
+			this.isFileOpen = true;
+			return true;
+		});
+	}
+
+	/** Back from a skin's own file: the worker reloads a file whose save changed it, which rebuilds every skin made from it */
+	private resyncAfterFile(): void {
+		this.syncedKey = null;
+		this.forcedApplies++;
+		this.requestPreview(0);
+	}
+
+	/** Writes the skin `id` wears in Blender as an asset at `path`, once the scene is in step (Make a Copy) */
+	copySkin(args: Parameters<typeof blender.copySkin>[1]): Promise<TResult<TCopySkinResult, Error>> {
+		return this.enqueue(async () => {
+			const packagePath = this.studio.$path.get();
+			if (packagePath == null || !(await this.sync())) return Err(new Error(this.$error.get() ?? "Blender isn't ready. Wait for the film to update, then try again."));
+			const [isCopiedOk, copiedErr, copied] = await blender.copySkin(packagePath, args);
+			return isCopiedOk ? Ok(copied) : Err(new Error(copiedErr.message));
+		});
+	}
+
+	/** Syncs the film and runs `agent/scene.py` with it now, for an agent's `blender.runScript`; null without Blender */
+	async runAgentScript(): Promise<TAgentScriptReport | null> {
+		if (!(await this.detect())) return null;
+		const isSynced = await this.enqueue(() => this.sync({ force: true }));
+		if (isSynced) this.requestPreview(0);
+		return isSynced ? (this.$agentScript.get() ?? { ran: false }) : null;
 	}
 
 	/** Piece ID under a point of the preview, from the object ID image, in 0..1 image coordinates */
@@ -234,6 +295,48 @@ export class FilmCx {
 		});
 	}
 
+	/**
+	 * Blender stills of this film at `time` in other themes, for the Theme picker, like Final Cut's skimming of an effect
+	 * on your own clip: one at a time in the render queue, small and with the preview's lighting, each kept by theme until
+	 * the film or the time changes. The worker shows each theme's scene only while it renders its still, then the film's
+	 * own again; the background job doesn't start meanwhile.
+	 */
+	async renderThemeStills(project: TProject, variants: readonly { key: string; project: TProject }[], time: number): Promise<void> {
+		const turn = ++this.themeStillsTurn;
+		const kept = this.$themeStills.get();
+		if (kept == null || kept.project !== project || kept.time !== time) this.$themeStills.set({ project, time, urls: {} });
+		if (!(await this.detect())) return;
+		await this.enqueue(async () => {
+			const result = this.studio.simulation.$result.get();
+			const packagePath = this.studio.$path.get();
+			if (turn !== this.themeStillsTurn || result == null || packagePath == null || this.studio.project !== project || !(await this.sync())) return;
+			this.live.hold(true);
+			try {
+				for (const variant of variants) {
+					const stills = this.$themeStills.get();
+					if (turn !== this.themeStillsTurn || stills?.project !== project) break;
+					if (stills.urls[variant.key] != null) continue;
+					const [isAppliedOk] = await blender.applyScene(packagePath, buildSceneDescription(variant.project, result, { fps: renderFps(variant.project) }));
+					// The worker shows another scene now; the next sync puts the film's own back
+					this.syncedKey = null;
+					if (!isAppliedOk) break;
+					const [isFrameOk, , frame] = await blender.previewFrame(packagePath, { time, width: THEME_STILL_WIDTH });
+					const current = this.$themeStills.get();
+					if (isFrameOk && current?.project === project) this.$themeStills.set({ ...current, urls: { ...current.urls, [variant.key]: convertFileSrc(frame.path) } });
+				}
+			} finally {
+				if (this.syncedKey == null) await this.sync();
+				this.live.hold(false);
+			}
+		});
+	}
+
+	/** The Theme picker closed: the stills not rendered yet aren't, and the preview shows the film again */
+	stopThemeStills(): void {
+		this.themeStillsTurn++;
+		this.$themePeek.set(null);
+	}
+
 	/** Reads link states of app-owned objects from Blender */
 	async refreshLinks(): Promise<void> {
 		const packagePath = this.startedFor;
@@ -309,7 +412,7 @@ export class FilmCx {
 		return true;
 	}
 
-	private async sync(options: { relink?: string[] } = {}): Promise<boolean> {
+	private async sync(options: { relink?: string[]; force?: boolean } = {}): Promise<boolean> {
 		const project = this.studio.project;
 		const result = this.studio.simulation.$result.get();
 		const packagePath = this.studio.$path.get();
@@ -317,7 +420,7 @@ export class FilmCx {
 		if (!(await this.ensureStarted(packagePath))) return false;
 		const fps = renderFps(project);
 		const key = `${packagePath}:${result.revision}:${fps}`;
-		const isForced = (options.relink?.length ?? 0) > 0;
+		const isForced = (options.relink?.length ?? 0) > 0 || options.force === true;
 		if (this.syncedKey === key && !isForced) {
 			// An object added in Blender since the last look shows up in Layers once the app next talks to Blender
 			if (Date.now() - this.inspectedAt > INSPECT_EVERY_MS) void this.refreshLinks();
@@ -332,6 +435,7 @@ export class FilmCx {
 		}
 		if (import.meta.env.DEV) console.debug('[film] apply_scene', applied);
 		if (applied.camera === 'takenOver') this.leaveCameraToBlender();
+		this.$agentScript.set(applied.agentScript?.ran === true ? applied.agentScript : null);
 		this.syncedKey = key;
 		if (isForced) this.forcedApplies++;
 		this.live.sceneApplied(packagePath, sceneSignature(build, String(this.forcedApplies)), applied);
@@ -409,6 +513,13 @@ export interface TFilmClip {
 	fps: number;
 	/** The fps asked was lowered so the frames fit one sheet */
 	isLowered: boolean;
+}
+
+export interface TThemeStills {
+	project: TProject;
+	time: number;
+	/** Asset URLs by theme key */
+	urls: Record<string, string>;
 }
 
 export interface TOpeningFrameStill {

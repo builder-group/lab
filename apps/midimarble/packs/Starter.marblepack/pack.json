@@ -143,6 +143,18 @@
 			"id": "snowfall",
 			"label": "Particles",
 			"source": "decor:snowfall"
+		},
+		{
+			"kind": "decor",
+			"id": "burst",
+			"label": "Burst",
+			"source": "decor:burst"
+		},
+		{
+			"kind": "decor",
+			"id": "color-wash",
+			"label": "Color Wash",
+			"source": "decor:color-wash"
 		}
 	]
 }

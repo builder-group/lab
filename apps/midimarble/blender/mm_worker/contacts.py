@@ -6,7 +6,7 @@ playback time locally so every hit falls exactly on a frame of the snap grid. Th
 rate is a multiple of 30, so the hit shows at both 30 and 60 fps output; otherwise it is the frame rate. The
 shift is at most half a grid step (17 ms at 30 fps), applied with a triangular blend over a short window that
 never reaches a neighboring hit, so the motion stays continuous and hit sounds stay within 17 ms of their frame.
-Hit values (`mm_hit`) use the same snapped times, so reactions start on the contact frame. Scenery has no hits;
+The app keys Triggers on the same grid (`contactGrid` in triggers.ts), so reactions start on the contact frame. Scenery has no hits;
 windmill blade strikes from `contactTimes` snap the same way.
 
 Tunnels: the marble is hidden while it is fully inside a tunnel; `mm_visible` on the marble holder drives the

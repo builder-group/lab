@@ -2,14 +2,14 @@
 
 Built-in items are procedural and cheap: one mesh per item, shared by every copy, or a text object. Each is modeled in
 the asset frame the library's decorations use: origin at the center of the back face, X right, Y up, +Z out of the wall
-toward the camera. A decoration is one object in `MidiMarble · managed` tagged `mm_role = 'decor'` and the layer's key as
+toward the camera. A decoration is one object under `MidiMarble` tagged `mm_role = 'decor'` and the layer's key as
 `mm_id`, so the preview's ID pass picks it. An asset decoration is an empty with copies of its `MM_ASSET` objects below.
 
 Decor has no physics: the simulation never reads it and nothing here has a collider. App-owned objects follow the same
-rule as titles: re-applying updates one while it still holds what the app last wrote (`mm_written`), one the user edited
-in Blender is left alone, and when its layer goes it moves to `MidiMarble · detached` instead of being deleted.
+rule as Text: re-applying updates one while it still holds what the app last wrote (`mm_written`), one the user edited
+in Blender is left alone, and when its layer goes it moves to `Removed in MidiMarble` instead of being deleted.
 
-Timing is a title's: `walltext.write_timing` keys `mm_visible` and `hide_render`. Hidden layers stay in the file, hidden,
+Timing is a Text's: `walltext.write_timing` keys `mm_visible` and `hide_render`. Hidden layers stay in the file, hidden,
 so an edit made in Blender survives hiding.
 
 Made in Blender: objects in the scene the app doesn't own, by their top-level object. `report_user_objects` names them
@@ -26,21 +26,25 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-from . import anim, assets, decor_effects, themes, walltext
+from . import anim, assets, decor_effects, skins, themes, walltext
 from .util import (
-    DETACHED_COLLECTION,
     MANAGED_COLLECTION,
     OWNER,
-    STUDIO_COLLECTION,
     WorkerError,
     descendants,
+    find_collection,
     finite,
+    is_layer_collection,
     link_only_to,
     parse_color,
     tag,
 )
 
 DECOR_ROLE = 'decor'
+# The constraint a decoration moving with a marble copies its location by
+FOLLOW_CONSTRAINT = 'MM moves with'
+# How far in front of the lens a decoration following the camera stands, as `CAMERA_DECOR_DISTANCE` in the app
+CAMERA_DECOR_DISTANCE = 0.5
 PART_ROLE = 'decor-part'
 # Gap between the back of an item and the wall plane so they never z-fight
 WALL_GAP = 0.0002
@@ -55,7 +59,7 @@ ITEMS = {item['id'][len('decor:'):]: item for item in CATALOG['items']}
 
 
 def item_material(key, color, roughness=0.35, metallic=0.0, emission=0.0, opacity=1.0):
-    """A shared material per look that mixes to transparent by the object's `mm_visible`, like a title"""
+    """A shared material per look that mixes to transparent by the object's `mm_visible`, like a Text"""
     def build(material):
         linear = parse_color(color)
         material.diffuse_color = (*linear[:3], max(opacity, 0.15))
@@ -275,7 +279,7 @@ def parts_of(obj):
 
 def apply_decor(project_dir, entries, managed, detached_collection, asset_cache, fps=30.0, duration=None):
     report = {'created': [], 'updated': [], 'skipped': [], 'removed': [], 'problems': {}}
-    existing = {obj['mm_id']: obj for obj in managed.objects if is_decor(obj)}
+    existing = {obj['mm_id']: obj for obj in managed.all_objects if is_decor(obj)}
     for entry in entries or []:
         mm_id = entry.get('id')
         if not isinstance(mm_id, str) or not mm_id:
@@ -345,20 +349,34 @@ def create_decor(project_dir, entry, managed, asset_cache):
     return root, None
 
 
-def write_decor(obj, entry, fps, duration):
+def follows_of(entry):
+    """What a decoration moves with: `{'kind': 'piece' | 'marble', 'id'}`, `{'kind': 'camera'}`, or None on the wall"""
+    follows = entry.get('follows')
+    return follows if isinstance(follows, dict) and follows.get('kind') in ('piece', 'marble', 'camera') else None
+
+
+def decor_matrix(entry):
+    """Where a decoration stands, in the frame of what it moves with: the wall, its body's holder (from the body's
+    center, turned with a piece) or the camera (from the frame's center, `CAMERA_DECOR_DISTANCE` in front of the lens)"""
     position = entry.get('position') or {'x': 0.0, 'y': 0.0}
-    scale = finite(entry.get('scale', 1.0), 'scale')
+    x, y = finite(position['x'], 'x'), finite(position['y'], 'y')
+    scale = Matrix.Diagonal((finite(entry.get('scale', 1.0), 'scale'),) * 3 + (1.0,))
     rotation = finite(entry.get('rotation', 0.0), 'rotation')
+    follows = follows_of(entry)
+    if follows is not None and follows['kind'] == 'camera':
+        # The camera looks along its -Z with +Y up, so local +Z already points at the lens
+        return Matrix.Translation((x, y, -CAMERA_DECOR_DISTANCE)) @ Matrix.Rotation(rotation, 4, 'Z') @ scale
+    # Local +Z points at the camera (-Y), local +Y up the wall, as a Text's; the wall angle turns it in the wall plane.
+    # On a body it stands at the body's own depth, in its middle
+    depth = 0.0 if follows is not None else -WALL_GAP
+    return Matrix.Translation((x, depth, y)) @ Matrix.Rotation(-rotation, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'X') @ scale
+
+
+def write_decor(obj, entry, fps, duration):
     is_effect = decor_effects.is_effect(obj)
-    # Local +Z points at the camera (-Y), local +Y up the wall, as a title's; the wall angle turns it in the wall plane
-    # An effect hangs from the camera (`decor_effects.attach`); it has no place on the wall
+    # An effect hangs from the camera (`decor_effects.attach`), fitted to its lens; it has no place of its own
     if not is_effect:
-        obj.matrix_basis = (
-            Matrix.Translation((finite(position['x'], 'x'), -WALL_GAP, finite(position['y'], 'y')))
-            @ Matrix.Rotation(-rotation, 4, 'Y')
-            @ Matrix.Rotation(math.pi / 2, 4, 'X')
-            @ Matrix.Diagonal((scale, scale, scale, 1.0))
-        )
+        obj.matrix_basis = decor_matrix(entry)
     label = str(entry.get('name') or '').strip()[:48]
     if label and obj.name != label and not obj.name.startswith(label + '.'):
         obj.name = label
@@ -373,9 +391,74 @@ def write_decor(obj, entry, fps, duration):
     obj['mm_written'] = signature(obj)
 
 
-def attach_effects(entries, managed, camera, scene, fps, duration, theme):
-    """Snowfall: see `decor_effects`"""
-    return decor_effects.attach(entries, managed, camera, scene, fps, duration, theme)
+def attach_effects(entries, managed, camera, scene, fps, duration, theme, marbles=()):
+    """Particles, a Burst and a Color Wash: see `decor_effects`"""
+    return decor_effects.attach(entries, managed, camera, scene, fps, duration, theme, marbles)
+
+
+PULSE_PROPERTY = 'mm_pulse'
+
+
+def write_pulse(obj, entry, holders):
+    """Reacts To on an ordinary decoration: it swells by its Amount on each event of its source and settles within its
+    Decay, through its delta scale, so its own size stays what the layer says. The source is a holder's `Hit · since`
+    or a Marker's `since` on the Scene, read by a simple expression."""
+    pulse = entry.get('pulse') if isinstance(entry.get('pulse'), dict) else None
+    owner = None
+    if pulse is not None:
+        owner = holders.get(pulse.get('holder')) if pulse.get('holder') else bpy.context.scene
+    wanted = json.dumps([pulse, owner.name]) if pulse is not None and owner is not None else None
+    if obj.get(PULSE_PROPERTY) == wanted:
+        return
+    if obj.get(PULSE_PROPERTY) is not None:
+        for index in range(3):
+            obj.driver_remove('delta_scale', index)
+        obj.delta_scale = (1.0, 1.0, 1.0)
+        del obj[PULSE_PROPERTY]
+    if wanted is None:
+        return
+    amount = finite(pulse.get('amount', 0.3), 'amount')
+    tau = max(0.01, finite(pulse.get('decay', 0.25), 'decay') / 5)
+    for index in range(3):
+        skins.drive_expression(obj, 'delta_scale', index, '1 + %.4f*exp(-s/%.4f)' % (amount, tau), [('s', owner, str(pulse['trigger']))])
+    obj[PULSE_PROPERTY] = wanted
+
+
+def attach_followers(entries, managed, camera):
+    """Hangs each decoration on what it moves with, after the holders and the camera are written, like a child in the
+    Outliner: parented to a piece's holder, so it moves and turns with it, or to the camera; a marble's holder rolls, so
+    a decoration on a marble copies only its location. One on the wall again is let go. Returns how many follow."""
+    holders = {obj.get('mm_id'): obj for obj in managed.all_objects if obj.get('mm_owner') == OWNER and obj.get('mm_role') in ('piece', 'marble')}
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if is_decor(obj)}
+    count = 0
+    for entry in entries or []:
+        obj = objects.get(entry.get('id'))
+        if obj is None or decor_effects.is_effect(obj) or link_state(obj) == 'unlinked':
+            continue
+        write_pulse(obj, entry, holders)
+        follows = follows_of(entry)
+        target = None
+        if follows is not None:
+            target = camera if follows['kind'] == 'camera' else holders.get(follows.get('id'))
+        constraint = obj.constraints.get(FOLLOW_CONSTRAINT)
+        if target is not None and follows['kind'] == 'marble':
+            if obj.parent is not None:
+                obj.parent = None
+            if constraint is None:
+                constraint = obj.constraints.new('COPY_LOCATION')
+                constraint.name = FOLLOW_CONSTRAINT
+            constraint.target = target
+            constraint.use_offset = True
+        else:
+            if constraint is not None:
+                obj.constraints.remove(constraint)
+            if obj.parent is not target:
+                basis = obj.matrix_basis.copy()
+                obj.parent = target
+                obj.matrix_parent_inverse.identity()
+                obj.matrix_basis = basis
+        count += target is not None
+    return count
 
 
 def remove_tree(obj):
@@ -412,21 +495,19 @@ def link_state(obj):
 def inspect(managed):
     return [
         {'mmId': obj['mm_id'], 'name': obj.name, 'source': obj.get(SOURCE_PROPERTY), 'link': link_state(obj)}
-        for obj in (managed.objects if managed else []) if is_decor(obj)
+        for obj in (managed.all_objects if managed else []) if is_decor(obj)
     ]
 
 
 # Made in Blender
 
 
-def _app_collections():
-    return {MANAGED_COLLECTION, DETACHED_COLLECTION, STUDIO_COLLECTION}
-
-
 def _is_app_object(obj):
+    """What the app tagged, or what sits in a collection only the app fills: Removed in MidiMarble, Made by Agent. An
+    object a person adds is theirs, in MidiMarble's layers too."""
     if obj.get('mm_owner') == OWNER:
         return True
-    return any(collection.name in _app_collections() or collection.get(OWNER) for collection in obj.users_collection)
+    return any(collection.get(OWNER) and not is_layer_collection(collection) for collection in obj.users_collection)
 
 
 def _has_geometry(obj):
@@ -508,7 +589,7 @@ def write_user_visibility(obj, override, prior, fps, duration):
         obj.hide_render = obj.hide_viewport = True
         return
     obj.hide_render, obj.hide_viewport = prior
-    span = walltext.title_range(override, duration)
+    span = walltext.text_range(override, duration)
     if span is None or prior[0]:
         return
     start, end = span
@@ -524,19 +605,46 @@ def write_user_visibility(obj, override, prior, fps, duration):
             obj.keyframe_insert(data_path=path, frame=seconds * fps)
 
 
-def select_objects(names):
-    """Selects objects by name for the user, in the open Blender window; the scene itself doesn't change"""
+def select_objects(names, ids=()):
+    """Selects objects for the user in the open Blender window and frames them; the scene itself doesn't change.
+
+    `names` are objects by name (Made in Blender), `ids` app layers by ID: a piece's or marble's skin, or a Decor item,
+    each with everything under it, its root the active object."""
     view_layer = bpy.context.view_layer
+    wanted = set(names)
+    active = None
+    for mm_id in ids:
+        root = selectable_root(mm_id)
+        if root is None:
+            continue
+        wanted.update(obj.name for obj in [root, *descendants(root)])
+        active = active or root
     selected = []
     for obj in view_layer.objects:
-        should_select = obj.name in names
+        should_select = obj.name in wanted
         obj.select_set(should_select)
         if should_select:
             selected.append(obj.name)
-            view_layer.objects.active = obj
+            if active is None:
+                view_layer.objects.active = obj
+    if active is not None and active.name in view_layer.objects:
+        view_layer.objects.active = active
     if selected and not bpy.app.background:
         frame_selection()
-    return {'selected': selected}
+    return {'selected': selected, 'active': view_layer.objects.active.name if selected and view_layer.objects.active else None}
+
+
+def selectable_root(mm_id):
+    """What Open in Blender selects for an app layer: a body's skin root (its holder without one), a Decor item's root"""
+    managed = find_collection(MANAGED_COLLECTION)
+    for obj in (managed.all_objects if managed else []):
+        if obj.get('mm_id') != mm_id or obj.get('mm_owner') != OWNER:
+            continue
+        if obj.get('mm_role') in ('piece', 'marble'):
+            return next((child for child in obj.children if child.get('mm_skin')), obj)
+        if obj.get('mm_role') in (DECOR_ROLE, walltext.TEXT_ROLE):
+            return obj
+    return None
 
 
 def frame_selection():

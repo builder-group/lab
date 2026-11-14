@@ -215,9 +215,22 @@ export const blender = {
 		return this.request<TInspectResult>(packagePath, 'inspect');
 	},
 
-	/** Selects objects by name in the open Blender window and frames nothing else; never changes the scene */
-	selectObjects(packagePath: string, names: string[]): Promise<TResult<{ selected: string[] }, BlenderError>> {
-		return this.request(packagePath, 'select_objects', { names });
+	/**
+	 * Selects and frames objects in the open Blender window, never changing the scene: `names` by name (Made in Blender),
+	 * `ids` app layers by selection key, a body's skin or a Decor item with what is under it
+	 */
+	selectObjects(packagePath: string, select: { names?: string[]; ids?: string[] }): Promise<TResult<{ selected: string[]; active: string | null }, BlenderError>> {
+		return this.request(packagePath, 'select_objects', { names: select.names ?? [], ids: select.ids ?? [] });
+	},
+
+	/** Writes the skin a body wears in Blender as an asset at the package-relative `path` (Make a Copy of a built-in skin) */
+	copySkin(packagePath: string, args: { id: string; path: string; layout: 'box' | 'sphere'; thickness: number; reaction: string }): Promise<TResult<TCopySkinResult, BlenderError>> {
+		return this.request(packagePath, 'copy_skin', args);
+	},
+
+	/** Opens a package `.blend`, such as a skin's own `asset.blend`, in a Blender window of its own */
+	openFile(packagePath: string, path: string): Promise<TResult<{ path: string; pid: number }, BlenderError>> {
+		return this.request(packagePath, 'open_file', { path });
 	},
 
 	save(packagePath: string): Promise<TResult<{ path: string; saved: boolean }, BlenderError>> {
@@ -292,12 +305,6 @@ export interface TApplySceneResult {
 	 */
 	camera: 'baked' | 'framed' | 'takenOver' | 'manual' | 'missing';
 	cameraFramed: boolean;
-	/**
-	 * Skin notes per holder: `edited` app skins and `custom` skins belong to the user and were left alone;
-	 * `missingAsset` and `invalidAsset` name a library skin whose `asset.blend` is missing or has no `MM_ASSET`
-	 * collection (the holder keeps its current skin, or gets the theme default)
-	 */
-	skins: Record<string, 'edited' | 'custom' | 'missingAsset' | 'invalidAsset'>;
 	/** Wall texts by piece ID; `skipped` texts were edited in Blender and left alone */
 	texts: { created: string[]; updated: string[]; skipped: string[]; removed: string[] };
 	fps: number;
@@ -305,6 +312,29 @@ export interface TApplySceneResult {
 	frameEnd: number;
 	revision: number;
 	ms: number;
+	/** The run of the agent's `agent/scene.py` after this sync */
+	agentScript?: TAgentScriptReport;
+}
+
+/**
+ * A run of `agent/scene.py` (`agent_script.py`): `ran` false without one. A failed run keeps the last good result and
+ * says why: the error with file, line and traceback, and `changed` app objects it put back or `slowDrivers` it refused.
+ */
+export interface TAgentScriptReport {
+	ran: boolean;
+	ok?: boolean;
+	objects?: number;
+	ms?: number;
+	error?: { file: string; line: number | null; message: string; traceback?: string };
+	changed?: string[];
+	slowDrivers?: string[];
+	moved?: string[];
+}
+
+export interface TCopySkinResult {
+	path: string;
+	parts: number;
+	reactions: { part: string; kind: 'press' | 'wobble' | 'glow' }[];
 }
 
 export interface TPreviewFrameResult {
@@ -330,7 +360,6 @@ export interface TInspectResult {
 		link: 'linked' | 'unlinked';
 		/** Why a holder is unlinked: `marked`, `transform` or `keyframes` */
 		reason: string | null;
-		skins: string[];
 		/** `default`, `asset` or a user value of the skin root's `mm_skin` */
 		skinKind: string | null;
 	}[];

@@ -13,10 +13,10 @@ import { soundsHit, type THitResult, type TResolvedPiece } from '@/modules/simul
 import { commandItem } from './commands';
 import { inspectorTarget } from './inspector-target';
 import { LabelColorInput } from './LabelColorInput';
-import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
+import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu } from './menus';
 import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';
 import { AddLayerButton, addEntry } from './add-layers';
-import { DECOR_PATTERN_ITEM } from './add-menu';
+import { DECOR_ARRAY_ITEM } from './add-menu';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
 /** Full-height sidebar after Paper and Figma, and only Layers, with its + */
@@ -77,7 +77,7 @@ interface TSidebarProps {
  * The project's layers like Figma UI3's layer list. Each layer with a row in the timeline shares its selection
  * with that row. The Scene comes first, like Blender's Scene Collection, and a
  * click on empty space selects it, then the Camera with its shots, the Wall, the Song and the marbles with their pieces;
- * Film adds the Lights, the titles and Decor. Up and Down move the selection, Left and Right
+ * Film adds the Lights and Decor. Up and Down move the selection, Left and Right
  * fold a group.
  */
 const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace }> = (props) => {
@@ -191,7 +191,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 			cx.$trackCx.get()?.revealOnceSimulated(row.group.pieceIds);
 			return;
 		}
-		// A Decor Pattern's item selects its Pattern, as a live Pattern's piece does in Track; a plain Group's item is itself
+		// An Array's or Scatter's item selects it, as a live Pattern's piece does in Track; a plain Group's item is itself
 		const decorPattern = row.kind === 'decor' ? project.film.decorGroups.find((group) => group.pattern != null && group.decorIds.includes(row.decor.id)) : null;
 		if (decorPattern != null) {
 			cx.$selection.set([toGroupKey(decorPattern.id)]);
@@ -244,12 +244,11 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 		else if (row.kind === 'piece' || row.kind === 'patternGroup') openContextMenu(event, pieceMenu(cx));
 		else if (row.kind === 'song') openContextMenu(event, songMenu(cx, row.source));
 		else if (row.kind === 'light') openContextMenu(event, [commandItem(cx, 'light.add'), ...(row.light != null ? [commandItem(cx, 'edit.delete')] : [])]);
-		else if (row.kind === 'title') openContextMenu(event, titleMenu(cx, row.title));
 		else if (row.kind === 'decor') openContextMenu(event, decorMenu(cx, tips?.has(row.id) === true));
 		else if (row.kind === 'decorGroup') openContextMenu(event, decorGroupMenu(cx, row.group));
 		else if (row.kind === 'madeInBlender') openContextMenu(event, [{ label: 'Open in Blender', onSelect: () => revealMadeInBlender(cx, row.name) }]);
 		// What the Add menu adds here, as the Lights and Camera rows offer theirs
-		else if (row.kind === 'group' && row.id === DECOR_KEY) openContextMenu(event, [commandItem(cx, 'decor.add'), addEntry(cx, DECOR_PATTERN_ITEM)]);
+		else if (row.kind === 'group' && row.id === DECOR_KEY) openContextMenu(event, [commandItem(cx, 'decor.add'), addEntry(cx, DECOR_ARRAY_ITEM), commandItem(cx, 'decor.scatter')]);
 		else if (row.kind === 'camera' || row.kind === 'shot') openContextMenu(event, [commandItem(cx, 'camera.addShot'), ...(row.kind === 'shot' ? [commandItem(cx, 'edit.delete')] : [])]);
 		else event.preventDefault();
 	}
@@ -358,10 +357,10 @@ function groupRowBadge(
 }
 
 function canRename(row: TOutlineRow): boolean {
-	return row.kind === 'marble' || row.kind === 'piece' || row.kind === 'title' || row.kind === 'decor' || (row.kind === 'light' && row.light != null) || (row.kind === 'patternGroup' && !isPatternGroup(row.group)) || (row.kind === 'decorGroup' && row.group.pattern == null);
+	return row.kind === 'marble' || row.kind === 'piece' || row.kind === 'decor' || (row.kind === 'light' && row.light != null) || (row.kind === 'patternGroup' && !isPatternGroup(row.group)) || (row.kind === 'decorGroup' && row.group.pattern == null);
 }
 
-/** Every row except pieces: the song, marbles, groups, the wall, lights, the camera, shots and titles */
+/** Every row except pieces: the song, marbles, groups, the wall, lights, the camera and shots */
 const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: StudioCx; isRenaming: boolean; isHidden: boolean; badge?: { status: TBadgeStatus; label: string } | null }) {
 	const { cx, row, isSelected, isInSelection, joinsTop, joinsBottom, isRenaming, isHidden, badge = null, actions } = props;
 	const view = outlineRowView(row);
@@ -372,7 +371,6 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 		if (row.kind === 'marble') cx.execute([{ type: 'updateMarble', marbleId: row.marble.id, patch: { name: value } }]);
 		else if (row.kind === 'patternGroup') cx.execute([{ type: 'addGroup', group: { ...row.group, name: value } }]);
 		else if (row.kind === 'decorGroup' && cx.project != null) cx.execute([{ type: 'updateFilm', film: { decorGroups: cx.project.film.decorGroups.map((group) => (group.id === row.group.id ? { ...group, name: value } : group)) } }]);
-		else if (row.kind === 'title' && cx.project != null) cx.execute([{ type: 'updateFilm', film: { titles: cx.project.film.titles.map((title) => (title.id === row.title.id ? { ...title, name: value } : title)) } }]);
 		else if (row.kind === 'light' && row.light != null && cx.project != null) cx.execute(updateLightCommands(cx.project, row.light.id, { name: value }));
 	}
 
@@ -408,7 +406,7 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 				) : undefined
 			}
 			actions={
-				row.kind === 'marble' || row.kind === 'wall' || row.kind === 'title' ? (
+				row.kind === 'marble' || row.kind === 'wall' ? (
 					<RowToggle label={isHidden ? 'Show' : 'Hide'} isOn={isHidden} onClick={() => cx.toggleHidden(row.id)}>
 						{isHidden ? <EyeOff size={12} strokeWidth={1.8} /> : <Eye size={12} strokeWidth={1.8} />}
 					</RowToggle>
@@ -454,12 +452,10 @@ function outlineRowView(row: TOutlineRow): { icon: React.ReactNode; label: strin
 			return { icon: <Video size={14} strokeWidth={1.75} />, label: 'Camera', isOpen: row.hasChildren ? row.isOpen : undefined };
 		case 'shot':
 			return { icon: <Bookmark size={13} strokeWidth={1.75} />, label: 'Shot', time: row.shot.time };
-		case 'title':
-			return { icon: <Type size={14} strokeWidth={1.75} style={{ color: row.title.labelColor }} />, label: row.title.name ?? row.title.text };
 		case 'piece':
 			return { icon: null, label: row.piece.name ?? '' };
 		case 'decor':
-			return { icon: row.decor.text != null ? <Type size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} /> : <Sparkles size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} />, label: row.decor.name };
+			return { icon: row.decor.text != null ? <Type size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} /> : <Sparkles size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} />, label: row.decor.name, ...(row.decor.text != null ? { title: row.decor.text.screen != null ? 'Text on the Screen' : 'Text on the Wall' } : {}) };
 		case 'madeInBlender':
 			return { icon: <Box size={14} strokeWidth={1.75} />, label: row.name, title: 'Made in Blender' };
 	}
@@ -520,8 +516,6 @@ function rowColorInput(cx: StudioCx, row: TOutlineRow): React.ReactNode {
 	switch (row.kind) {
 		case 'marble':
 			return <LabelColorInput cx={cx} color={row.marble.labelColor} name={row.marble.name} commandsFor={(labelColor) => [{ type: 'updateMarble', marbleId: row.marble.id, patch: { labelColor } }]} />;
-		case 'title':
-			return <LabelColorInput cx={cx} color={row.title.labelColor} name={row.title.name ?? 'Title'} commandsFor={(color) => layerLabelCommands(cx, row.title, color)} />;
 		case 'decor':
 			return (
 				<LabelColorInput

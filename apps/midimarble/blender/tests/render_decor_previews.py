@@ -66,6 +66,10 @@ for item_id, item in decor.ITEMS.items():
     if 'effect' in item:
         # An effect fills the frame it hangs from; a tile is a small frame, so it shows the thing close up
         entry['snowfall'] = {'density': 0.08, 'size': 2.2, 'speed': 1.0, 'color': item['color']}
+        # A Burst a moment after one hit below the tile's middle, its sparks large enough to read; a Color Wash on the wall
+        entry['burst'] = {'count': 18, 'size': 3.5, 'decay': 0.4, 'events': [{'time': 0.0, 'x': 0.0, 'y': -item['halfHeight'] * 0.7, 'marble': -1, 'color': item['color']}]}
+        entry['wash'] = {'color': item['color'], 'intensity': 1.6, 'fade': 0.0}
+        scene.frame_set(6 if item['effect'] == 'burst' else 1)
         decor.attach_effects([entry], collection, camera, scene, 30.0, 1.0, 'pegboard')
     scene.render.filepath = str(out / item['preview'])
     bpy.ops.render.render(write_still=True)

@@ -6,10 +6,14 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 // A Pack is a `.marblepack` folder with any mix of themes, skins and decor:
-//   pack.json                manifest: name, author, items
+//   pack.json                manifest: name, author, items, and `isOwn` for one made on this Mac
+//   AGENTS.md                optional look notes for agents: mood, palette, which skin on what, what to avoid
+//   references/              optional stills of the look, PNG or JPEG
 //   themes/<id>.json         a project theme
 //   assets/<id>/             a library item: manifest.json, asset.blend, preview.png
-// Added Packs live in the app's support folder (`Packs/`); a project copies what it uses, so it stays portable. Each
+// The Packs that ship with the app are always there and the app reads them itself (pack-data.ts); this side keeps the
+// imported Packs and the ones New Pack… makes, in the app's support folder (`Packs/`). Only a Pack made here changes;
+// Import leaves `isOwn` out, so a Pack shared from Finder is read-only on the Mac that imports it. A project copies what it uses, so it stays portable. Each
 // copy records its origin in its manifest, so a project on another Mac still names the Pack. `version` changes nothing
 // in a project yet; it is kept for telling a Pack's updates apart later.
 
@@ -17,10 +21,15 @@ pub const PACKS_FOLDER: &str = "Packs";
 pub const PACK_FILE: &str = "pack.json";
 /// Optional picture of a Pack's card
 const PICTURE_FILE: &str = "picture.png";
-pub const PACK_EXTENSION: &str = "marblepack";
 const PACK_SCHEMA: &str = "marble-pack@1";
 const THEMES_FOLDER: &str = "themes";
 const ASSETS_FOLDER: &str = "assets";
+const AGENTS_FILE: &str = "AGENTS.md";
+const REFERENCES_FOLDER: &str = "references";
+const REFERENCE_EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
+/// The Packs that ship with the app, `BUNDLED_PACKS` in pack-data.ts: always there, so none of these IDs is imported, and
+/// a folder of one an older version added is left out
+pub const BUILT_IN_PACK_IDS: [&str; 4] = ["starter", "studio", "neon", "christmas"];
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +46,9 @@ pub struct PackManifest {
     pub author: Option<String>,
     /// Where to get it, shown when a project has items of a Pack not added on this Mac
     pub link: Option<String>,
+    /// Made on this Mac with New Pack…, so its contents and notes can change
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_own: bool,
     pub items: Vec<PackItem>,
 }
 
@@ -71,12 +83,18 @@ pub struct PackDto {
     pub description: Option<String>,
     pub author: Option<String>,
     pub link: Option<String>,
+    /// Made on this Mac, so it can change
+    pub is_own: bool,
     pub picture_path: Option<String>,
     /// Raw `themes/<id>.json` files, validated by the app
     pub themes_json: Vec<String>,
     pub items: Vec<LibraryItemDto>,
     /// Decor the app draws itself, by source
     pub built_in_decor: Vec<String>,
+    /// The Pack's `AGENTS.md`, its look notes for agents
+    pub agents_md: Option<String>,
+    /// Absolute paths of its `references/` stills, by name
+    pub reference_paths: Vec<String>,
 }
 
 /// A theme to write into a Pack, as JSON the app validated
@@ -91,15 +109,36 @@ pub struct PackThemeDto {
 pub fn import_pack(source: &Path, root: &Path) -> Result<PackDto, String> {
     let manifest = read_manifest(source)?;
     let id = manifest_id(&manifest);
+    if BUILT_IN_PACK_IDS.contains(&id.as_str()) {
+        return Err(format!("{} is one of the Packs MidiMarble comes with, so it's always here. Give yours another name in its pack.json.", manifest.name));
+    }
     fs::create_dir_all(root).map_err(|error| error.to_string())?;
     let staging = root.join(format!(".{}.tmp-{}", id, nanos()));
     let result = (|| -> Result<(), String> {
         fs::create_dir_all(&staging).map_err(|error| error.to_string())?;
-        fs::copy(source.join(PACK_FILE), staging.join(PACK_FILE)).map_err(|error| error.to_string())?;
+        // An imported Pack is never this Mac's own, even one New Pack… made elsewhere
+        let mut raw: Value = serde_json::from_str(&fs::read_to_string(source.join(PACK_FILE)).map_err(|error| error.to_string())?)
+            .map_err(|error| format!("This Pack's pack.json can't be read: {}", error))?;
+        if let Some(fields) = raw.as_object_mut() {
+            fields.remove("isOwn");
+        }
+        fs::write(staging.join(PACK_FILE), pretty(&raw)).map_err(|error| error.to_string())?;
         let picture = source.join(PICTURE_FILE);
         reject_link(&picture)?;
         if picture.is_file() {
             fs::copy(&picture, staging.join(PICTURE_FILE)).map_err(|error| error.to_string())?;
+        }
+        let notes = source.join(AGENTS_FILE);
+        reject_link(&notes)?;
+        if notes.is_file() {
+            fs::copy(&notes, staging.join(AGENTS_FILE)).map_err(|error| error.to_string())?;
+        }
+        for from in reference_files(&source.join(REFERENCES_FOLDER))? {
+            let to = staging.join(REFERENCES_FOLDER);
+            fs::create_dir_all(&to).map_err(|error| error.to_string())?;
+            if let Some(name) = from.file_name() {
+                fs::copy(&from, to.join(name)).map_err(|error| error.to_string())?;
+            }
         }
         for item in &manifest.items {
             if !store::is_valid_id(&item.id) {
@@ -138,7 +177,7 @@ pub fn import_pack(source: &Path, root: &Path) -> Result<PackDto, String> {
     return read_pack(&root.join(&id), &id);
 }
 
-/// The imported Packs by name. A folder that can't be read is left out.
+/// The imported Packs and this Mac's own, by name. A folder that can't be read, or one of a Pack the app comes with, is left out.
 pub fn list_packs(root: &Path) -> Vec<PackDto> {
     let Ok(entries) = fs::read_dir(root) else {
         return Vec::new();
@@ -147,7 +186,7 @@ pub fn list_packs(root: &Path) -> Vec<PackDto> {
         .filter_map(Result::ok)
         .filter_map(|entry| {
             let id = entry.file_name().to_str()?.to_string();
-            if !store::is_valid_id(&id) {
+            if !store::is_valid_id(&id) || BUILT_IN_PACK_IDS.contains(&id.as_str()) {
                 return None;
             }
             return read_pack(&entry.path(), &id).ok();
@@ -157,43 +196,6 @@ pub fn list_packs(root: &Path) -> Vec<PackDto> {
     return packs;
 }
 
-/// The Packs that ship inside the app, none added until a person adds them
-pub fn list_bundled(root: &Path) -> Vec<PackDto> {
-    let Ok(entries) = fs::read_dir(root) else {
-        return Vec::new();
-    };
-    let mut packs: Vec<PackDto> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let manifest = read_manifest(&entry.path()).ok()?;
-            return read_pack(&entry.path(), &manifest_id(&manifest)).ok();
-        })
-        .collect();
-    packs.sort_by(|a, b| a.name.cmp(&b.name));
-    return packs;
-}
-
-/// The bundled Packs a fresh Mac has added besides the Starter Pack, `DEFAULT_PACK_IDS` in pack-data.ts
-pub const DEFAULT_PACKS: [&str; 1] = ["studio"];
-/// Left in the Packs folder once the default Packs are added, so one a person removes stays removed
-const DEFAULTS_MARKER: &str = ".defaults-added";
-
-/// Adds the default bundled Packs once per Mac, like an app's preinstalled asset library: a Pack already added stays as
-/// it is, and after the first time nothing is added again.
-pub fn add_default_packs(bundled: &Path, root: &Path) -> Result<(), String> {
-    let marker = root.join(DEFAULTS_MARKER);
-    if marker.exists() {
-        return Ok(());
-    }
-    fs::create_dir_all(root).map_err(|error| error.to_string())?;
-    for pack in list_bundled(bundled) {
-        if DEFAULT_PACKS.contains(&pack.id.as_str()) && !root.join(&pack.id).exists() {
-            import_pack(Path::new(&pack.path), root)?;
-        }
-    }
-    return fs::write(&marker, "").map_err(|error| error.to_string());
-}
-
 pub fn remove_pack(root: &Path, id: &str) -> Result<(), String> {
     if !store::is_valid_id(id) {
         return Err(format!("Invalid Pack ID {}", id));
@@ -201,44 +203,168 @@ pub fn remove_pack(root: &Path, id: &str) -> Result<(), String> {
     return fs::remove_dir_all(root.join(id)).map_err(|error| error.to_string());
 }
 
-/// Writes a Pack folder at `destination` with the project's items and the given themes. Returns its path.
-pub fn export_pack(
-    package: &Path,
-    destination: &Path,
-    manifest_json: &str,
-    themes: &[PackThemeDto],
-    asset_ids: &[String],
-) -> Result<PathBuf, String> {
-    let manifest: PackManifest =
-        serde_json::from_str(manifest_json).map_err(|error| format!("Invalid Pack: {}", error))?;
-    check_manifest(&manifest)?;
-    let target = pack_path(destination);
-    if target.exists() {
-        return Err(format!("{} already exists", target.display()));
+/// New Pack…: an empty Pack of this Mac's own called `name`, in `root`. Returns its ID.
+pub fn create_pack(root: &Path, name: &str) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("A Pack needs a name".to_string());
     }
-    let result = (|| -> Result<(), String> {
-        fs::create_dir_all(&target).map_err(|error| error.to_string())?;
-        fs::write(target.join(PACK_FILE), format!("{}\n", manifest_json.trim_end())).map_err(|error| error.to_string())?;
-        for theme in themes {
-            if !store::is_valid_id(&theme.id) {
-                return Err(format!("Invalid theme ID {}", theme.id));
-            }
-            let folder = target.join(THEMES_FOLDER);
-            fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-            fs::write(folder.join(format!("{}.json", theme.id)), &theme.json).map_err(|error| error.to_string())?;
-        }
-        for id in asset_ids {
-            let from = package.join(ASSETS_FOLDER).join(id);
-            let tagged = tagged_manifest(&from, id, &manifest)?;
-            store::copy_item(&from, &target.join(ASSETS_FOLDER), id, Some(&tagged)).map_err(|error| error.to_string())?;
-        }
-        return Ok(());
-    })();
-    if result.is_err() {
-        let _ = fs::remove_dir_all(&target);
+    let id = pack_id(name);
+    if BUILT_IN_PACK_IDS.contains(&id.as_str()) {
+        return Err(format!("{} is one of the Packs MidiMarble comes with. Give yours another name.", name));
     }
-    result?;
-    return Ok(target);
+    let dir = root.join(&id);
+    if dir.exists() {
+        return Err(format!("A Pack called {} is already on this Mac. Give yours another name.", name));
+    }
+    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    let manifest = PackManifest {
+        schema: PACK_SCHEMA.to_string(),
+        id: Some(id.clone()),
+        name: name.to_string(),
+        version: None,
+        description: None,
+        author: None,
+        link: None,
+        is_own: true,
+        items: Vec::new(),
+    };
+    if let Err(error) = write_manifest(&dir, &manifest) {
+        let _ = fs::remove_dir_all(&dir);
+        return Err(error);
+    }
+    return Ok(id);
+}
+
+/// Adds themes and items of the project at `package` to a Pack of this Mac's own. An item the Pack already holds by that
+/// ID stays as it is; a theme of the same ID is written again.
+pub fn add_to_pack(root: &Path, id: &str, package: &Path, themes: &[PackThemeDto], asset_ids: &[String]) -> Result<PackDto, String> {
+    let mut manifest = own_manifest(root, id)?;
+    let dir = root.join(id);
+    for theme in themes {
+        if !store::is_valid_id(&theme.id) {
+            return Err(format!("Invalid theme ID {}", theme.id));
+        }
+        let value: Value = serde_json::from_str(&theme.json).map_err(|error| format!("The theme can't be read: {}", error))?;
+        let label = value["name"].as_str().unwrap_or(&theme.id).to_string();
+        let folder = dir.join(THEMES_FOLDER);
+        fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+        fs::write(folder.join(format!("{}.json", theme.id)), &theme.json).map_err(|error| error.to_string())?;
+        manifest.items.retain(|item| item.id != theme.id);
+        manifest.items.push(PackItem { kind: PackItemKind::Theme, id: theme.id.clone(), label, origin: None, source: None });
+    }
+    for asset_id in asset_ids {
+        if manifest.items.iter().any(|item| &item.id == asset_id) {
+            continue;
+        }
+        if !store::is_valid_id(asset_id) {
+            return Err(format!("Invalid item ID {}", asset_id));
+        }
+        let from = package.join(ASSETS_FOLDER).join(asset_id);
+        let item = project_item(&from, asset_id)?;
+        let target = dir.join(ASSETS_FOLDER).join(asset_id);
+        // A folder the manifest doesn't list is left from a copy that stopped
+        if target.exists() {
+            fs::remove_dir_all(&target).map_err(|error| error.to_string())?;
+        }
+        let tagged = tagged_manifest(&from, asset_id, &manifest)?;
+        store::copy_item(&from, &dir.join(ASSETS_FOLDER), asset_id, Some(&tagged)).map_err(|error| error.to_string())?;
+        manifest.items.push(item);
+    }
+    write_manifest(&dir, &manifest)?;
+    return read_pack(&dir, id);
+}
+
+/// Remove from Pack: a theme or item leaves a Pack of this Mac's own, with its file
+pub fn remove_from_pack(root: &Path, id: &str, item_id: &str) -> Result<PackDto, String> {
+    let mut manifest = own_manifest(root, id)?;
+    let dir = root.join(id);
+    let Some(index) = manifest.items.iter().position(|item| item.id == item_id) else {
+        return Err(format!("{} holds nothing with the ID {}", manifest.name, item_id));
+    };
+    let item = manifest.items.remove(index);
+    write_manifest(&dir, &manifest)?;
+    let path = if item.kind == PackItemKind::Theme { dir.join(THEMES_FOLDER).join(format!("{}.json", item.id)) } else { dir.join(ASSETS_FOLDER).join(&item.id) };
+    if path.is_dir() {
+        fs::remove_dir_all(&path).map_err(|error| error.to_string())?;
+    } else if path.is_file() {
+        fs::remove_file(&path).map_err(|error| error.to_string())?;
+    }
+    return read_pack(&dir, id);
+}
+
+/// Renames a theme of a Pack of this Mac's own, in its manifest and its file
+pub fn rename_pack_theme(root: &Path, id: &str, theme_id: &str, name: &str) -> Result<PackDto, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("A theme needs a name".to_string());
+    }
+    let mut manifest = own_manifest(root, id)?;
+    let dir = root.join(id);
+    let Some(item) = manifest.items.iter_mut().find(|item| item.kind == PackItemKind::Theme && item.id == theme_id) else {
+        return Err(format!("{} has no theme with the ID {}", manifest.name, theme_id));
+    };
+    item.label = name.to_string();
+    let path = dir.join(THEMES_FOLDER).join(format!("{}.json", theme_id));
+    let mut theme: Value = serde_json::from_str(&fs::read_to_string(&path).map_err(|error| error.to_string())?)
+        .map_err(|error| format!("The theme can't be read: {}", error))?;
+    theme["name"] = Value::String(name.to_string());
+    fs::write(&path, pretty(&theme)).map_err(|error| error.to_string())?;
+    write_manifest(&dir, &manifest)?;
+    return read_pack(&dir, id);
+}
+
+/// Notes for Agents of a Pack of this Mac's own, its `AGENTS.md`; empty notes remove the file
+pub fn set_pack_notes(root: &Path, id: &str, notes: &str) -> Result<PackDto, String> {
+    own_manifest(root, id)?;
+    let dir = root.join(id);
+    let path = dir.join(AGENTS_FILE);
+    let notes = notes.trim();
+    if notes.is_empty() {
+        if path.is_file() {
+            fs::remove_file(&path).map_err(|error| error.to_string())?;
+        }
+    } else {
+        fs::write(&path, format!("{}\n", notes)).map_err(|error| error.to_string())?;
+    }
+    return read_pack(&dir, id);
+}
+
+/// The manifest of a Pack this Mac made, the only kind that changes
+fn own_manifest(root: &Path, id: &str) -> Result<PackManifest, String> {
+    if !store::is_valid_id(id) {
+        return Err(format!("Invalid Pack ID {}", id));
+    }
+    if BUILT_IN_PACK_IDS.contains(&id) {
+        return Err("This Pack comes with MidiMarble, so it isn't yours to change. New Pack… makes one that is.".to_string());
+    }
+    let dir = root.join(id);
+    if !dir.join(PACK_FILE).is_file() {
+        return Err(format!("No Pack with the ID {} is on this Mac", id));
+    }
+    let manifest = read_manifest(&dir)?;
+    if !manifest.is_own {
+        return Err(format!("{} was imported, so it isn't yours to change. New Pack… makes one that is.", manifest.name));
+    }
+    return Ok(manifest);
+}
+
+fn write_manifest(dir: &Path, manifest: &PackManifest) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(manifest).map_err(|error| error.to_string())?;
+    return fs::write(dir.join(PACK_FILE), format!("{}\n", json)).map_err(|error| error.to_string());
+}
+
+/// A project item as a Pack lists it, by its manifest's role and label
+fn project_item(dir: &Path, id: &str) -> Result<PackItem, String> {
+    let json = fs::read_to_string(dir.join(MANIFEST_FILE)).map_err(|_| format!("{} isn't in this project's library", id))?;
+    let value: Value = serde_json::from_str(&json).map_err(|error| format!("{}'s manifest can't be read: {}", id, error))?;
+    let label = value["label"].as_str().unwrap_or(id).to_string();
+    let kind = match value["role"].as_str() {
+        Some("skin") => PackItemKind::Skin,
+        Some("decoration") => PackItemKind::Decor,
+        _ => return Err(format!("{} isn't a skin or decor item; a Pack holds themes, skins and decor", label)),
+    };
+    return Ok(PackItem { kind, id: id.to_string(), label, origin: value["origin"].as_str().map(str::to_string), source: None });
 }
 
 /// Copies a Pack's item into the project's library. The item already copied from this Pack is reused; another item
@@ -260,16 +386,6 @@ pub fn copy_into_project(source: &Path, assets: &Path, id: &str) -> Result<Libra
     let target = store::copy_item(source, assets, &target_id, Some(&pretty(&value)))
         .map_err(|error| error.to_string())?;
     return Ok(store::item(&target, &target_id, LibraryScope::Project));
-}
-
-/// A folder path with the Pack extension
-fn pack_path(path: &Path) -> PathBuf {
-    if path.extension().is_some_and(|extension| extension == PACK_EXTENSION) {
-        return path.to_path_buf();
-    }
-    let mut name = path.as_os_str().to_os_string();
-    name.push(format!(".{}", PACK_EXTENSION));
-    return PathBuf::from(name);
 }
 
 fn read_pack(dir: &Path, id: &str) -> Result<PackDto, String> {
@@ -300,11 +416,42 @@ fn read_pack(dir: &Path, id: &str) -> Result<PackDto, String> {
         description: manifest.description,
         author: manifest.author,
         link: manifest.link,
+        is_own: manifest.is_own,
         picture_path: dir.join(PICTURE_FILE).is_file().then(|| dir.join(PICTURE_FILE).display().to_string()),
         themes_json,
         items,
         built_in_decor,
+        agents_md: fs::read_to_string(dir.join(AGENTS_FILE)).ok(),
+        reference_paths: reference_files(&dir.join(REFERENCES_FOLDER))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|path| path.display().to_string())
+            .collect(),
     });
+}
+
+/// The stills in a Pack's `references/` folder by name, none without one. A link among them is refused.
+fn reference_files(folder: &Path) -> Result<Vec<PathBuf>, String> {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return Ok(Vec::new());
+    };
+    let mut files = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let is_still = path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| REFERENCE_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str()));
+        if !is_still {
+            continue;
+        }
+        reject_link(&path)?;
+        if path.is_file() {
+            files.push(path);
+        }
+    }
+    files.sort();
+    return Ok(files);
 }
 
 fn read_manifest(dir: &Path) -> Result<PackManifest, String> {
@@ -433,31 +580,38 @@ mod tests {
         .to_string();
     }
 
+    /// A Pack folder as someone shares it, with a theme, a decor item and notes
     fn exported(root: &Path, name: &str) -> PathBuf {
-        let package = root.join(format!("{}.marble", name));
-        write_item(&package.join(ASSETS_FOLDER), "bauble", json!({}));
-        let themes = [PackThemeDto { id: "cozy".to_string(), json: "{\"name\":\"Cozy\"}".to_string() }];
-        return export_pack(&package, &root.join(name), &manifest(name), &themes, &["bauble".to_string()]).unwrap();
+        let pack = root.join(format!("{}.marblepack", name));
+        write_item(&pack.join(ASSETS_FOLDER), "bauble", json!({}));
+        fs::create_dir_all(pack.join(THEMES_FOLDER)).unwrap();
+        fs::write(pack.join("themes/cozy.json"), "{\"name\":\"Cozy\"}").unwrap();
+        fs::write(pack.join(PACK_FILE), manifest(name)).unwrap();
+        fs::write(pack.join(AGENTS_FILE), "Warm and cozy.\n").unwrap();
+        return pack;
     }
 
     #[test]
-    fn exports_imports_and_lists_a_pack() {
+    fn imports_and_lists_a_pack() {
         let root = temporary_root("roundtrip");
-        let pack = exported(&root, "Christmas");
-        assert!(pack.ends_with("Christmas.marblepack"));
-        assert!(pack.join(PACK_FILE).is_file());
-        assert!(pack.join("themes/cozy.json").is_file());
-        assert!(pack.join("assets/bauble/asset.blend").is_file());
+        let pack = exported(&root, "Winter");
+        // A Pack author adds stills by hand; what isn't one stays behind
+        fs::create_dir_all(pack.join(REFERENCES_FOLDER)).unwrap();
+        fs::write(pack.join("references/wide.png"), b"PNG").unwrap();
+        fs::write(pack.join("references/notes.txt"), b"x").unwrap();
 
         let library = root.join(PACKS_FOLDER);
         let imported = import_pack(&pack, &library).unwrap();
-        assert_eq!(imported.id, "christmas");
+        assert_eq!(imported.agents_md.as_deref(), Some("Warm and cozy.\n"));
+        assert_eq!(imported.reference_paths.len(), 1);
+        assert!(imported.reference_paths[0].ends_with("winter/references/wide.png"));
+        assert_eq!(imported.id, "winter");
         assert_eq!(imported.author.as_deref(), Some("Ann"));
         assert_eq!(imported.description.as_deref(), Some("A cozy film"));
         assert_eq!(imported.themes_json, ["{\"name\":\"Cozy\"}"]);
-        assert_eq!(imported.items[0].pack_id.as_deref(), Some("christmas"));
+        assert_eq!(imported.items[0].pack_id.as_deref(), Some("winter"));
         let item: Value = serde_json::from_str(imported.items[0].manifest_json.as_ref().unwrap()).unwrap();
-        assert_eq!(item["pack"], json!({ "packId": "christmas", "packName": "Christmas", "version": "2.1", "author": "Ann", "link": "https://example.com/christmas" }));
+        assert_eq!(item["pack"], json!({ "packId": "winter", "packName": "Winter", "version": "2.1", "author": "Ann", "link": "https://example.com/christmas" }));
         assert_eq!(imported.version, "2.1");
         assert_eq!(imported.link.as_deref(), Some("https://example.com/christmas"));
 
@@ -466,7 +620,7 @@ mod tests {
         import_pack(&second, &library).unwrap();
         import_pack(&pack, &library).unwrap();
         let names: Vec<String> = list_packs(&library).into_iter().map(|pack| pack.name).collect();
-        assert_eq!(names, ["Autumn", "Christmas"]);
+        assert_eq!(names, ["Autumn", "Winter"]);
 
         remove_pack(&library, "autumn").unwrap();
         assert_eq!(list_packs(&library).len(), 1);
@@ -475,39 +629,82 @@ mod tests {
     }
 
     #[test]
-    fn the_bundled_starter_adds_without_asset_folders() {
-        let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs");
-        let packs = list_bundled(&bundled);
-        let starter = packs.iter().find(|pack| pack.name == "Starter").unwrap();
-        assert_eq!(starter.built_in_decor, ["decor:sphere", "decor:ring", "decor:cube", "decor:snowfall"].map(String::from).to_vec());
-        let christmas = packs.iter().find(|pack| pack.name == "Christmas").unwrap();
-        assert!(christmas.built_in_decor.contains(&"decor:bauble-red".to_string()));
-        assert!(starter.items.is_empty());
-        assert!(starter.description.is_some());
-
-        let root = temporary_root("starter");
+    fn makes_and_fills_a_pack_of_its_own() {
+        let root = temporary_root("own");
         let library = root.join(PACKS_FOLDER);
-        let added = import_pack(Path::new(&starter.path), &library).unwrap();
-        assert_eq!(added.id, "starter");
-        assert_eq!(added.built_in_decor.len(), 4);
+        let package = root.join("Film.marble");
+        write_item(&package.join(ASSETS_FOLDER), "gold-copy", json!({ "role": "skin", "label": "Gold Copy", "origin": "copy" }));
+        write_item(&package.join(ASSETS_FOLDER), "lantern", json!({ "label": "Lantern", "origin": "agent" }));
+        write_item(&package.join(ASSETS_FOLDER), "caption", json!({ "role": "text" }));
+
+        let id = create_pack(&library, " My Looks ").unwrap();
+        assert_eq!(id, "my-looks");
+        assert!(create_pack(&library, "My Looks").unwrap_err().contains("already"));
+        assert!(create_pack(&library, "Studio").unwrap_err().contains("comes with"));
+
+        let theme = PackThemeDto { id: "theme-1".to_string(), json: "{\"name\":\"Night\"}".to_string() };
+        let pack = add_to_pack(&library, &id, &package, &[theme], &["gold-copy".to_string(), "lantern".to_string()]).unwrap();
+        assert!(pack.is_own);
+        assert_eq!(pack.themes_json, ["{\"name\":\"Night\"}"]);
+        assert_eq!(pack.items.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(), ["gold-copy", "lantern"]);
+        // A copy names the Pack, as an imported one's items do
+        let copied: Value = serde_json::from_str(pack.items[0].manifest_json.as_ref().unwrap()).unwrap();
+        assert_eq!(copied["pack"]["packName"], "My Looks");
+        // Adding again keeps one of each; a text item isn't a Pack's
+        assert_eq!(add_to_pack(&library, &id, &package, &[], &["lantern".to_string()]).unwrap().items.len(), 2);
+        assert!(add_to_pack(&library, &id, &package, &[], &["caption".to_string()]).unwrap_err().contains("skin or decor"));
+
+        let renamed = rename_pack_theme(&library, &id, "theme-1", "Late Night").unwrap();
+        let theme: Value = serde_json::from_str(&renamed.themes_json[0]).unwrap();
+        assert_eq!(theme["name"], "Late Night");
+        let noted = set_pack_notes(&library, &id, "Dark and warm.").unwrap();
+        assert_eq!(noted.agents_md.as_deref(), Some("Dark and warm.\n"));
+        assert!(set_pack_notes(&library, &id, "  ").unwrap().agents_md.is_none());
+
+        let removed = remove_from_pack(&library, &id, "lantern").unwrap();
+        assert_eq!(removed.items.len(), 1);
+        assert!(!library.join("my-looks/assets/lantern").exists());
+        let removed = remove_from_pack(&library, &id, "theme-1").unwrap();
+        assert!(removed.themes_json.is_empty());
+        assert!(remove_from_pack(&library, &id, "theme-1").is_err());
+        assert_eq!(list_packs(&library).len(), 1);
         fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
-    fn a_fresh_mac_adds_the_studio_pack_once() {
-        let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs");
-        let names: Vec<String> = list_bundled(&bundled).into_iter().map(|pack| pack.name).collect();
-        assert_eq!(names, ["Christmas", "Neon", "Starter", "Studio"]);
-
-        let root = temporary_root("defaults");
+    fn only_a_pack_of_its_own_changes() {
+        let root = temporary_root("not-own");
         let library = root.join(PACKS_FOLDER);
-        add_default_packs(&bundled, &library).unwrap();
-        let added: Vec<String> = list_packs(&library).into_iter().map(|pack| pack.id).collect();
-        assert_eq!(added, ["studio"]);
+        let package = root.join("Film.marble");
+        write_item(&package.join(ASSETS_FOLDER), "lantern", json!({}));
+        let imported = import_pack(&exported(&root, "Winter"), &library).unwrap();
+        assert!(!imported.is_own);
+        let refusal = add_to_pack(&library, "winter", &package, &[], &["lantern".to_string()]).unwrap_err();
+        assert!(refusal.contains("isn't yours"), "{}", refusal);
+        assert!(remove_from_pack(&library, "winter", "bauble").unwrap_err().contains("isn't yours"));
+        assert!(rename_pack_theme(&library, "winter", "cozy", "Warm").unwrap_err().contains("isn't yours"));
+        assert!(set_pack_notes(&library, "winter", "x").unwrap_err().contains("isn't yours"));
+        assert!(set_pack_notes(&library, "studio", "x").unwrap_err().contains("comes with"));
 
-        // Removed by the person, it stays removed
-        remove_pack(&library, "studio").unwrap();
-        add_default_packs(&bundled, &library).unwrap();
+        // A Pack made on another Mac comes in read-only
+        let made = create_pack(&root.join("elsewhere"), "Shared").unwrap();
+        let shared = import_pack(&root.join("elsewhere").join(made), &library).unwrap();
+        assert!(!shared.is_own);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_built_in_packs_are_never_imported_or_listed() {
+        let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs");
+        let root = temporary_root("built-in");
+        let library = root.join(PACKS_FOLDER);
+        for name in ["Starter", "Studio", "Neon", "Christmas"] {
+            let error = import_pack(&bundled.join(format!("{}.marblepack", name)), &library).unwrap_err();
+            assert!(error.contains("comes with"), "{}", error);
+        }
+        // A folder an older version added stays on disk but out of the list
+        fs::create_dir_all(library.join("studio")).unwrap();
+        fs::copy(bundled.join("Studio.marblepack").join(PACK_FILE), library.join("studio").join(PACK_FILE)).unwrap();
         assert!(list_packs(&library).is_empty());
         fs::remove_dir_all(root).unwrap();
     }

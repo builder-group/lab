@@ -10,7 +10,8 @@ A project has any number of songs, and a marble needs none.
 - **Where it lands**: a song's first note, or a recording's first beat, lands at 0.5 s, never before 0, and each marble is released 0.5 s before its own first note. Beside other songs the first note lands at the playhead when it is past 0. A hit's time is the MIDI note's time plus the song's `start` (`get_state.song.songs`).
 - **Line up a recording of the same song**: compare first notes in `get_state.song.songs`, `moveSong` the recording, then `play.range` and ask the person.
 - **Recording** (a video's sound counts): comes in as the song alone. `run_command('song.splitParts', { songId })` splits it into Vocals, Drums, Bass, Guitar, Piano and Other, each with its notes, about 15 s a minute of song; the first split on a Mac also downloads the splitter, 60 MB. It answers when done.
-- **Part notes** are read-only suggestions that stay on the part, never Backing, each played by one marble at most. `run_command('song.giveMarble', { songId, part: 'Bass' })` hands them to a new marble named after the part, at least 180 ms apart, tied to the recording. `from` and `to` (seconds) hand over a stretch; `marbleId` (an id or a name) hands them to that marble, moving a note from another marble with its platform and leaving one too close to its notes; `marbleId: null` frees them. To have a marble play a part instead of its own notes from a time on, first `{ type: 'removeHits', marbleId, from }`. Given again, the new marble takes them over.
+- **Part notes** are read-only suggestions that stay on the part, never Backing, each played by one marble at most. `run_command('song.giveMarble', { songId, part: 'Bass' })` hands them to a new marble named after the part, at least 180 ms apart, tied to the recording.
+- `from` and `to` (seconds) hand over a stretch; `marbleId` (an id or a name) hands them to that marble, moving a note from another marble with its platform and leaving one too close to its notes; `marbleId: null` frees them. To have a marble play a part instead of its own notes from a time on, first `{ type: 'removeHits', marbleId, from }`. Given again, the new marble takes them over.
 - `song.removeParts { songId }` takes the parts away; marbles keep their notes. `get_state.song.songs[].parts` has each part's `notes`, `taken` and `takenBy` per marble.
 - A sung melody comes out about 70 to 80 % right, an instrument about 90 to 95 %: check the notes on the marble's row before building.
 - `songId` may be left out for the selected or only song.
@@ -40,7 +41,7 @@ A Pattern makes a stretch of the track one shape, a live Group, on a song with o
 
 - `from` and `to` are seconds. `width` is meters; `bounce` is the person's **Hop Height**, 0.3 to 0.7, higher for less fall per hit; `maxTilt` is degrees, 40 unless asked.
 - Leave `width` out and the app picks one that fits: a Zigzag starts from the widest its fastest hop allows, 8 cm on 0.21 s hops at Gravity 0.3, 10 cm on 0.235 s hops and slower. A `width` you give is kept or refused, never changed.
-- **`applyPattern` takes its own `project.execute` call**, nothing else in it: send other commands first. Its reply's `group` has the `id` and `pieceIds` it placed; `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call.
+- **`applyPattern` takes its own `project.execute` call**, nothing else in it: send other commands first. Its reply's `group` has the `id` and `pieceIds` it placed; `{ type: 'applySkin', assetId, ids: [group.id] }` dresses the whole Pattern in the next call, and a refit keeps it.
 
 ### Ask first with `dryRun`
 
@@ -129,7 +130,7 @@ Two notes further apart than one bounce holds are a rest: about 0.7 s at the def
 ## A shorter film
 
 - `{ type: 'trimSong', songId, start, end }` sets the part of the file a song plays, in seconds of the file (a timeline time less the song's `start`), `null` for the file's own start or end; at least 0.5 s long. Widening the trim, or `null`, brings back what it hid.
-- **A start trim moves the song** earlier by what it cuts, with its Backing, its tied hits and a marble that plays only it, on a 25 ms grid, so the film still opens on the music. Decor, titles and shots stay at their times: trim before timing them. An end trim moves nothing.
+- **A start trim moves the song** earlier by what it cuts, with its Backing, its tied hits and a marble that plays only it, on a 25 ms grid, so the film still opens on the music. Decor and shots timed in seconds stay at their times; ones timed to a note or a Marker move with the song (film-look, Timing). An end trim moves nothing.
 - `get_state.song.songs[]` then has `trim`, `plays` (where it plays on the timeline) and `notesOutside`. A marble's hits outside the trim stay on it, silent; remove them with `removeHits`, which takes their platforms, ideally before building.
 - **End on a phrase**: `get_state.song.songs[].phrases` lists a MIDI song's 4-bar phrases (`barSeconds`) as `{ from, to, notes }` in timeline seconds. For a film of about N seconds take the phrase `to` nearest before N, then in one `project.execute`: `{ type: 'trimSong', songId, start: null, end }` with `end` that `to` less the song's `start`; `{ type: 'removeHits', marbleId, from }` with that `to`; `{ type: 'updateProject', patch: { length } }` about 1.5 s past it so the last note rings. Or `film.fitToSong` fits the length to the trimmed song. A recording has no phrases: trim at a rest.
 - `{ type: 'moveSong', songId, start }` is the one way to change a song's start: its Backing, its tied hits and a marble that plays only it move along, released before 0 if need be; other hits stay, and only a note before 0 stops a move. A recording can start before 0, which cuts what falls there.
@@ -148,7 +149,7 @@ Two notes further apart than one bounce holds are a rest: about 0.7 s at the def
 **Rules for every command**
 
 - `add…` replaces what has the same id. `update…` changes the fields in `patch`; `null` deletes a field.
-- A skin, a piece's `params` and `place`, a marble's `start` and `build` and a song's `tempo` take only what changes: `params: { length: 0.08 }` leaves the rest, `skin: { glowColor: null }` goes back to the theme's, `start: { velocity: null }` to a plain drop, `place: { contactAt: 0.4 }` slides a platform. A `place` of another `kind` replaces the whole place.
+- A piece's `params` and `place`, a marble's `start` and `build` and a song's `tempo` take only what changes: `params: { length: 0.08 }` leaves the rest, `start: { velocity: null }` to a plain drop, `place: { contactAt: 0.4 }` slides a platform. A `place` of another `kind` replaces the whole place.
 - An unknown field, or a marble, hit, piece, song, file or type that isn't there, is refused.
 - Ids you make are 1 to 64 letters, digits, `-` or `_`, **no dots**.
 
@@ -156,14 +157,14 @@ Two notes further apart than one bounce holds are a rest: about 0.7 s at the def
 
 - `{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle?, params? }`: tied to a hit, like clicking its dot; without `angle` the app picks.
 - `{ type: 'placePiece', pieceType: 'rail', position: { x, y }, path: [{ x, y }, ...] }`: tied to nothing; `paths` adds more paths to the Rail. Types: `platform`, `rail`, `tunnel`, `windmill`, `bowl`.
-- `{ type: 'addPiece', piece }`, `{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }`, `{ type: 'removePieces', pieceIds }`. A piece is `{ id, name?, labelColor?, type, layout?, params, angle, place, path?, skin? }`; `place` is `{ kind: 'free', position: { x, y } }`, `{ kind: 'plays', marbleId, hitId, contactAt }` (a platform) or `{ kind: 'follows', marbleId, hitId, contactAt?, offset? }`.
+- `{ type: 'addPiece', piece }`, `{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }`, `{ type: 'removePieces', pieceIds }`. A piece is `{ id, name?, labelColor?, type, layout?, params, angle, place, path? }`, its skin the film's (film-look, Skins); `place` is `{ kind: 'free', position: { x, y } }`, `{ kind: 'plays', marbleId, hitId, contactAt }` (a platform) or `{ kind: 'follows', marbleId, hitId, contactAt?, offset? }`.
 - Platform params: `length`, `thickness`, `depth`, `bounce`.
-- `{ type: 'applySkin', assetId, pieceType }` or `{ type: 'applySkin', assetId, ids }`: see film-look, Skins.
+- `{ type: 'applySkin', assetId, pieceType }`, `{ type: 'applySkin', assetId, ids }` and `{ type: 'setSkin', target, skin }`: see film-look, Skins.
 - `{ type: 'addGroup', group: { id, name, marbleId?, pieceIds } }`, `{ type: 'updateGroup', groupId, patch }`, `{ type: 'removeGroups', groupIds }`.
 
 **Marbles**
 
-- `{ type: 'addMarble', marble }`, a marble being `{ id, name, labelColor, sound, radius, start: { position: { x, y }, time }, skin?, hits }`. **Its release stays at the `start.time` you give, such as 0, even with hits in the same call**: set it about 0.5 s before the first hit, or let `song.giveMarble` make the marble.
+- `{ type: 'addMarble', marble }`, a marble being `{ id, name, labelColor, sound, radius, start: { position: { x, y }, time }, hits }`. **Its release stays at the `start.time` you give, such as 0, even with hits in the same call**: set it about 0.5 s before the first hit, or let `song.giveMarble` make the marble.
 - `{ type: 'updateMarble', marbleId, patch }`. `start.time` is the **Release**, `start.position` its **Position**. `radius` is meters, 0.012 as usual; changing it moves hits, so read `hits`.
 - `{ type: 'removeMarble', marbleId }` takes its tied pieces and hits; a MIDI song's hits go back to its Backing with their ids.
 
@@ -176,5 +177,6 @@ Two notes further apart than one bounce holds are a rest: about 0.7 s at the def
 **Songs and project**
 
 - `{ type: 'addSong', song: { id, name, kind, path, start, backing: [] } }`, `{ type: 'updateSong', songId, patch: { tempo: { bpm, beatsPerBar }, backingSound } }`, `{ type: 'moveSong', songId, start }`, `{ type: 'trimSong', songId, start, end }`, `{ type: 'removeSong', songId }`. Removing a song takes its Backing; hits a marble plays stay and lose their `songId`.
+- Markers are named moments, such as the Drop: `{ type: 'addMarker', marker: { id, name, time, songId? } }`, `{ type: 'updateMarker', markerId, patch: { name, time, songId } }`, `{ type: 'removeMarker', markerId }`, listed in time order in `get_state.markers`. With a `songId` a Marker moves with the song as its tied notes do; a removed song leaves it untied. Each Marker keys Triggers in Blender from it to the next Marker (film-look, Triggers).
 - `{ type: 'updateProject', patch: { title, length, format: { width, height }, gravity } }`: `length` in seconds, up to an hour, or the song's length when longer (`get_state.project.length`). Set Gravity with `marble.speed` instead.
 - `{ type: 'updateFilm', film: { ... } }`: see film-look.

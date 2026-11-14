@@ -13,7 +13,7 @@ from mathutils import Euler
 
 from . import camera as camera_rig
 from . import themes
-from .util import STUDIO_COLLECTION, ensure_collection, finite, parse_color, tag
+from .util import MANAGED_COLLECTION, STUDIO_COLLECTION, ensure_collection, find_collection, finite, parse_color, tag
 
 STUDIO_VERSION = 1
 PEG_PITCH = 0.025
@@ -70,10 +70,11 @@ def ensure_studio(scene, theme):
 
 
 def studio_object(role):
-    collection = bpy.data.collections.get(STUDIO_COLLECTION)
+    """A studio object by its role, wherever the Outliner shows it: the camera has its own collection"""
+    collection = find_collection(MANAGED_COLLECTION)
     if collection is None:
         return None
-    for obj in collection.objects:
+    for obj in collection.all_objects:
         if obj.get('mm_role') == role and obj.get('mm_owner') == 'midimarble':
             return obj
     return None
@@ -171,7 +172,7 @@ def update_wall(wall, bounds, theme):
 
 def create_sun(collection):
     light = bpy.data.lights.new('MM sun', 'SUN')
-    sun = bpy.data.objects.new('Sun', light)
+    sun = bpy.data.objects.new('Key Light', light)
     sun.location = (-1.0, -1.5, 2.0)
     collection.objects.link(sun)
     tag(sun, 'studio.sun', 'studio.sun')

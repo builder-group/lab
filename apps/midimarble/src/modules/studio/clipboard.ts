@@ -1,19 +1,30 @@
-import { pasteDecorCommands } from '@/modules/scene';
-import { createId, type TDecor, type TPiece, type TProject, type TProjectCommand, type TTitle } from '@/modules/project';
+import { pasteDecorCommands, type TKeptDecorTimes } from '@/modules/scene';
+import { isTimeAnchor, resolveTime, type TDecor, type TPiece, type TProject, type TProjectCommand, type TSkin } from '@/modules/project';
 
-/** What ⌘C kept: free pieces from Track, titles and Decor from Film */
+/** What ⌘C kept: free pieces from Track with their own skins by piece ID, Decor from Film with the seconds its anchored times stood at */
 export interface TClipboard {
 	pieces: TPiece[];
-	titles: TTitle[];
+	skins: Record<string, TSkin>;
 	decor: TDecor[];
+	decorTimes: TKeptDecorTimes;
 }
 
-/** Commands of one Paste in Film, and the copies, for selecting them and for the next Paste to step on from */
-export function pasteFilmCommands(project: TProject, kept: Pick<TClipboard, 'titles' | 'decor'>): { commands: TProjectCommand[]; titles: TTitle[]; decor: TDecor[] } {
-	const decor = pasteDecorCommands(project, kept.decor);
-	// A title's place in the frame is its style's, so a copy differs only by its ID
-	const titles = kept.titles.map((title) => ({ ...title, id: createId('text') }));
+/** The seconds the anchored In and Out of these Decor stand at now, which a Paste falls back to when the note or Marker is gone */
+export function keptDecorTimes(project: TProject, decor: readonly TDecor[]): TKeptDecorTimes {
+	return Object.fromEntries(decor.map((item) => {
+		const at = (time: TDecor['in']): number | null => (isTimeAnchor(time) ? resolveTime(project, time) : null);
+		const start = at(item.in);
+		const end = at(item.out);
+		return [item.id, { ...(start != null ? { in: Math.max(0, start) } : {}), ...(end != null ? { out: Math.max(0, end) } : {}) }];
+	}));
+}
+
+/**
+ * Commands of one Paste in Film, the copies, for selecting them and for the next Paste to step on from, and the names of
+ * the copies that lost what they pointed at
+ */
+export function pasteFilmCommands(project: TProject, kept: Pick<TClipboard, 'decor' | 'decorTimes'>): { commands: TProjectCommand[]; decor: TDecor[]; changed: string[] } {
+	const decor = pasteDecorCommands(project, kept.decor, kept.decorTimes);
 	const pasted = decor.commands.flatMap((command) => (command.type === 'updateFilm' ? (command.film.decor ?? []) : [])).filter((item) => decor.decorIds.includes(item.id));
-	const addTitles: TProjectCommand[] = titles.length > 0 ? [{ type: 'updateFilm', film: { titles: [...project.film.titles, ...titles] } }] : [];
-	return { commands: [...decor.commands, ...addTitles], titles, decor: pasted };
+	return { commands: decor.commands, decor: pasted, changed: decor.changed };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, type TDecor, type TPiece, type TProject, CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, toSongKey, toDecorKey, toHitKey, toLightKey, toShotKey, WALL_KEY } from '@/modules/project';
 import { inspectorTarget, selectionEnteringFilm } from './inspector-target';
-import { buildOutline, isSelectableRow, TITLES_KEY, type TOutlineRow } from './outline';
+import { buildOutline, isSelectableRow, type TOutlineRow } from './outline';
 
 function fullProject(): TProject {
 	const project = createProject({ id: 'project', title: 'Jingle Bells' });
@@ -11,7 +11,7 @@ function fullProject(): TProject {
 	const platform: TPiece = { id: 'platform-1', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId: marble?.id ?? '', hitId: 'hit-1', contactAt: 0.5 } };
 	const free: TPiece = { id: 'rail-1', type: 'rail', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } };
 	project.track.pieces.push(platform, free);
-	project.film.titles = ['title-1', 'title-2'].map((id) => ({ id, name: id, text: id, font: 'sans', size: 0.1, style: 'caption' as const }));
+	project.film.decor = ['title-1', 'title-2'].map((id) => ({ id: id, name: id, source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: id, font: 'Bfont Regular', size: 0.03, screen: { style: 'caption' as const } } }));
 	project.film.camera.shots = [{ id: 'shot-1', time: 2} as TProject['film']['camera']['shots'][number]];
 	return project;
 }
@@ -53,9 +53,9 @@ describe('inspectorTarget function', () => {
 			['rail-1', 'pieces'],
 			['group:lights', 'light'],
 			[KEY_LIGHT_KEY, 'light'],
-			[TITLES_KEY, 'titles'],
-			['title-2', 'title'],
-			['title-1', 'title']
+			['group:decor', 'decorItems'],
+			[toDecorKey('title-2'), 'decor'],
+			[toDecorKey('title-1'), 'decor']
 		]);
 	});
 
@@ -63,17 +63,14 @@ describe('inspectorTarget function', () => {
 		const project = fullProject();
 		const marbleId = project.marbles[0]?.id ?? '';
 		const rows = buildOutline(project).filter(isSelectableRow);
-		// The keys the timeline's row headers and clips select: Song, a marble, Camera, a shot and a title
-		const timelineKeys = [toSongKey('source-1'), marbleId, CAMERA_KEY, toShotKey('shot-1'), 'title-1'];
+		// The keys the timeline's row headers and clips select: Song, a marble, Camera, a shot and a Text on the screen
+		const timelineKeys = [toSongKey('source-1'), marbleId, CAMERA_KEY, toShotKey('shot-1'), toDecorKey('title-1')];
 
 		for (const key of timelineKeys) {
 			const row = rows.find((item) => item.id === key);
 			expect(row, key).toBeDefined();
 			expect(inspectorTarget(project, [key])).toEqual(inspectorTarget(project, rowSelection(row as TOutlineRow)));
 		}
-		// The Titles row header selects every title, as the Titles group in Layers does
-		const group = buildOutline(project).find((row) => row.id === TITLES_KEY);
-		expect(inspectorTarget(project, ['title-1', 'title-2'])).toEqual(inspectorTarget(project, group == null ? [] : rowSelection(group)));
 	});
 
 	it('should show hits before the marble they belong to', () => {
@@ -116,7 +113,7 @@ describe('selectionEnteringFilm function', () => {
 	it('should keep a layer Film is about', () => {
 		const project = fullProject();
 		const marble = project.marbles[0]?.id ?? '';
-		for (const selection of [[WALL_KEY], [CAMERA_KEY], [toShotKey('shot-1')], ['title-1'], [toSongKey('source-1')], [marble], [toLightKey('key')]]) {
+		for (const selection of [[WALL_KEY], [CAMERA_KEY], [toShotKey('shot-1')], [toDecorKey('title-1')], [toSongKey('source-1')], [marble], [toLightKey('key')]]) {
 			expect(selectionEnteringFilm(project, selection)).toEqual(selection);
 		}
 		expect(selectionEnteringFilm(project, [])).toEqual([]);
@@ -129,7 +126,7 @@ describe('buildOutline function in Track', () => {
 
 		expect(buildOutline(project, { workspace: 'track' }).map((row) => row.kind)).toEqual(['scene', 'camera', 'shot', 'wall', 'song', 'marble', 'piece', 'group', 'piece']);
 		expect(buildOutline(project, { workspace: 'film' }).map((row) => row.kind)).toContain('camera');
-		expect(buildOutline(project, { workspace: 'film' }).map((row) => row.kind)).toContain('title');
+		expect(buildOutline(project, { workspace: 'film' }).map((row) => row.kind)).toContain('decor');
 	});
 });
 

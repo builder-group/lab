@@ -12,11 +12,12 @@ import tempfile
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mm_worker import decor, decor_effects, preview  # noqa: E402
+from mm_worker import decor, decor_effects, preview, skins  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MANAGED_COLLECTION  # noqa: E402
 
@@ -100,7 +101,7 @@ def check_effects(worker, root, samples):
     report = apply(worker, root, description(samples, [snow_layer]))
     check(report['decor']['effects'] == ['decor:the-snow'], 'the effect is built')
     managed = bpy.data.collections[MANAGED_COLLECTION]
-    objects = {obj['mm_id']: obj for obj in managed.objects if decor.is_decor(obj)}
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if decor.is_decor(obj)}
     snow = objects['decor:the-snow']
     camera = scene.camera
     check(snow.parent is camera, 'it hangs from the film camera')
@@ -129,7 +130,62 @@ def check_effects(worker, root, samples):
     check(not snow.hide_render, 'and gives them back')
 
     apply(worker, root, description(samples, []))
-    check(bpy.data.objects.get('Snowfall') is None and not [obj for obj in managed.objects if decor_effects.is_effect(obj)], 'deleted effects leave the file')
+    check(bpy.data.objects.get('Snowfall') is None and not [obj for obj in managed.all_objects if decor_effects.is_effect(obj)], 'deleted effects leave the file')
+
+
+def check_following(worker, root, samples):
+    """Decor that moves with a piece turns and moves with its holder; with a marble it moves and doesn't roll; with
+    the camera it stays in frame; back on the wall it is let go; and it goes when its body goes"""
+    piece = {'id': 'bar', 'name': 'Platform 1', 'type': 'platform', 'color': '#3478f6', 'position': {'x': 0.1, 'y': 0.2}, 'angle': 0.5,
+             'params': {'length': 0.06, 'thickness': 0.008, 'depth': 0.03}, 'hitTimes': [], 'motionPath': None, 'sampleCount': 0, 'wallOffset': 0.0}
+    layers = [
+        {'id': 'decor:on-bar', 'name': 'Ring', 'item': 'ring', 'follows': {'kind': 'piece', 'id': 'bar'}, 'position': {'x': 0.02, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0},
+        {'id': 'decor:on-marble', 'name': 'Star', 'item': 'star', 'follows': {'kind': 'marble', 'id': 'marble'}, 'position': {'x': 0.0, 'y': 0.03}, 'scale': 1.0, 'rotation': 0.0},
+        {'id': 'decor:on-camera', 'name': 'Cube', 'item': 'cube', 'follows': {'kind': 'camera'}, 'position': {'x': 0.0, 'y': 0.05}, 'scale': 1.0, 'rotation': 0.0},
+    ]
+    value = {**description(samples, layers), 'pieces': [piece]}
+    report = apply(worker, root, value)
+    check(report['decor']['following'] == 3, 'three decorations move with something')
+    managed = bpy.data.collections[MANAGED_COLLECTION]
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if decor.is_decor(obj)}
+    holders = {obj['mm_id']: obj for obj in managed.all_objects if obj.get('mm_role') in ('piece', 'marble') and obj.type == 'EMPTY'}
+    ring, star, cube = objects['decor:on-bar'], objects['decor:on-marble'], objects['decor:on-camera']
+    check(ring.parent is holders['bar'], 'a Decor moving with a piece is a child of its holder, as in the Outliner')
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+    expected = holders['bar'].matrix_world @ Vector((0.02, 0.0, 0.0))
+    check(np.allclose(ring.matrix_world.translation, expected, atol=1e-6), 'it stands at its offset in the piece frame, turned with the piece')
+    check(star.parent is None and star.constraints.get(decor.FOLLOW_CONSTRAINT) is not None, 'a Decor moving with a marble copies its location only')
+    for frame in (1, 60):
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        marble = holders['marble'].matrix_world.translation
+        check(np.allclose(star.matrix_world.translation, (marble.x, marble.y, marble.z + 0.03), atol=1e-5), 'at frame %d it moves with the marble' % frame)
+    check(abs(star.matrix_world.to_euler().y - star.matrix_basis.to_euler().y) < 1e-6, 'it does not roll with the marble')
+    camera = scene.camera
+    check(cube.parent is camera, 'a Decor moving with the camera is a child of the camera')
+    check(np.allclose(cube.matrix_local.translation, (0.0, 0.05, -decor.CAMERA_DECOR_DISTANCE), atol=1e-6), 'it stands in front of the lens')
+    # A Decor on a holder is no skin: the holder isn't reported as wearing a custom one, and gets its skin again
+    check(report['skins'].get('bar') is None, 'a Decor on a holder is not reported as its skin (%s)' % report['skins'].get('bar'))
+    for child in [child for child in holders['bar'].children if child.get('mm_skin')]:
+        skins.remove_object(child)
+    apply(worker, root, value)
+    check(any(child.get('mm_skin') for child in holders['bar'].children), 'a holder with only a Decor on it gets its skin again')
+    check(ring.parent is holders['bar'], 'and the Decor stays on it')
+    # The piece gone, the app sends neither it nor the Decor that moved with it: both go, and nothing is filed as the person's
+    apply(worker, root, description(samples, layers[1:]))
+    check(not any(obj.get('mm_id') == 'decor:on-bar' for obj in bpy.data.objects), 'a Decor goes with the piece it moved with, and is not kept as removed in MidiMarble')
+    apply(worker, root, value)
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if decor.is_decor(obj)}
+    ring = objects['decor:on-bar']
+    # Back on the wall: let go, at its own spot
+    layers[0] = {key: value for key, value in layers[0].items() if key != 'follows'}
+    apply(worker, root, {**description(samples, layers), 'pieces': [piece]})
+    check(ring.parent is None, 'back on the wall it is nobody\'s child')
+    # The marble gone, the app sends no Decor that followed it, so it goes too
+    apply(worker, root, {**description(samples, [layers[0]]), 'pieces': [piece]})
+    check(not any(obj.get('mm_id') == 'decor:on-marble' for obj in managed.all_objects), 'a Decor goes when it is no longer sent')
 
 
 def main():
@@ -145,7 +201,7 @@ def main():
     report = apply(worker, root, description(samples, layers))
     check(len(report['decor']['created']) == len(layers), 'every built-in decor item is created')
     managed = bpy.data.collections[MANAGED_COLLECTION]
-    objects = {obj['mm_id']: obj for obj in managed.objects if decor.is_decor(obj)}
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if decor.is_decor(obj)}
     check(len(objects) == len(layers), 'one layer, one decor object')
     bpy.context.view_layer.update()
 
@@ -167,7 +223,7 @@ def main():
         reach = max(vertex.co.z for vertex in objects['decor:' + item].data.vertices)
         check(reach < 0.02, '%s stays close to the wall (%.0f mm out)' % (item, reach * 1000))
     check(objects['decor:bauble-red'].data is not objects['decor:bauble-gold'].data, 'baubles have their own colors')
-    holders = [obj for obj in managed.objects if obj.get('mm_role') == 'piece']
+    holders = [obj for obj in managed.all_objects if obj.get('mm_role') == 'piece']
     check(not holders, 'decor adds no pieces')
 
     # Same layers, one timed, one hidden, one moved
@@ -194,7 +250,7 @@ def main():
     gone = [layer for layer in layers if layer['id'] not in ('decor:star', 'decor:snowflake-gold')]
     report = apply(worker, root, description(samples, gone))
     check('decor:star' in report['decor']['removed'] and bpy.data.objects.get('Star') is None, 'a deleted layer leaves the file')
-    check(bpy.data.objects.get('Gold Snowflake') is not None and 'MidiMarble · detached' in [c.name for c in bpy.data.objects['Gold Snowflake'].users_collection], 'an edited one moves to detached')
+    check(bpy.data.objects.get('Gold Snowflake') is not None and 'Removed in MidiMarble' in [c.name for c in bpy.data.objects['Gold Snowflake'].users_collection], 'an edited one moves to detached')
     layers = gone
 
     # A decoration from the Library: an asset's objects, placed by the same rules
@@ -205,7 +261,7 @@ def main():
     with_asset = [*layers, {'id': 'decor:holly', 'name': 'Holly', 'assetPath': 'assets/holly/asset.blend', 'position': {'x': -0.3, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0, 'in': 1.0}]
     report = apply(worker, root, description(samples, with_asset))
     check('decor:holly' in report['decor']['created'] and not report['decor']['problems'], 'a library decoration is placed from its asset')
-    holly = next(obj for obj in managed.objects if obj.get('mm_id') == 'decor:holly')
+    holly = next(obj for obj in managed.all_objects if obj.get('mm_id') == 'decor:holly')
     check(len(holly.children) == 1 and holly.children[0].type == 'MESH', 'its objects sit under one layer')
     bpy.context.view_layer.update()
     corner = decor.wall_bounds(holly)
@@ -253,6 +309,7 @@ def main():
     check(selected['selected'] == ['User Tree'] and tree.select_get(), 'Open in Blender selects it')
 
     check_effects(worker, root, samples)
+    check_following(worker, root, samples)
 
     print('\n'.join(summary))
     print('DECOR OK', len(summary), 'checks,', 'vertices', total_vertices)

@@ -154,13 +154,15 @@ def check_properties():
     check(skins.piece_reaction(piece({'onHit': 'wobble'}), studio)['wobble'] > 0, 'On Hit: Wobble wobbles')
     check(skins.piece_reaction(piece({'onHit': 'none'}), studio)['preset'] == 'none', 'On Hit: None stops the reaction')
     spec = skins.build_spec('piece', piece({'onHit': 'glow'}, 'rail'), studio)
-    check(spec.get('flash', 0) > 0 and all(themes._principled(material).inputs['Emission Strength'].is_linked for material in spec['root'].materials),
+    # A Flash lights through `mm_lit` like a Light Up, so it changes the piece's color instead of bleaching it
+    check(spec.get('lit') and spec['lit']['tau'] > 0 and spec['lit']['root'] and all(material.name.endswith(' lit') for material in spec['root'].materials),
           'On Hit: Glow flashes a piece with no moving part')
     # Glow Color
     spec = skins.build_spec('piece', piece({'onHit': 'glow', 'glowColor': '#00ff88'}), studio)
     bar = spec['parts'][0]['mesh'].materials[0]
-    emission = themes._principled(bar).inputs['Emission Color'].default_value
-    check(all(abs(a - b) < 1e-4 for a, b in zip(emission[:3], parse_color('#00ff88')[:3])) and '#00ff88' in bar.name, 'Glow Color sets the emission on a copy (%s)' % bar.name)
+    # A Flash's Glow Color is the object's, as a Light Up's is, so every color shares the one lit material
+    color = spec['lit']['color']
+    check(all(abs(a - b) < 1e-4 for a, b in zip(color[:3], parse_color('#00ff88')[:3])) and bar.name.endswith(' lit'), 'Glow Color is what a Flash lights in (%s)' % bar.name)
     # Theme parts and the old Color by Note option
     parts = {'platform': {'skin': 'platform:copper', 'onHit': 'wobble'}}
     context = skins.skin_context('neon', RADIUS, parts=parts)
@@ -300,7 +302,57 @@ def check_none():
         check(any(np.allclose(color, label, atol=0.02) for color in tree_colors), 'None marble in %s wears its label color (%s)' % (theme, names))
 
 
+def check_fit():
+    """Fit: Stretch fills a box per axis; Keep Proportions scales it evenly by the smallest ratio, still on the contact face"""
+    context = skins.skin_context('studio', RADIUS)
+    frame = skins.PieceFrame(piece(), context)
+    manifest = {'fittedParams': {'length': 0.03, 'thickness': 0.004, 'depth': 0.02}}
+    stretch = assets.fit_scale(frame, 'box', manifest)
+    keep = assets.fit_scale(frame, 'box', manifest, fit='keep')
+    check(np.allclose([stretch[0][0], stretch[1][1], stretch[2][2]], [2.0, 1.5, 2.0]), 'Stretch fills the platform on every axis')
+    check(np.allclose([keep[0][0], keep[1][1], keep[2][2]], [1.5, 1.5, 1.5]), 'Keep Proportions scales evenly by the smallest ratio')
+    contact = assets.contact_matrix(frame, 'box', manifest, fit='keep')
+    check(np.allclose(contact.translation, (0.0, 0.0, 0.004)), 'Keep Proportions stays centered on the contact face')
+    check(assets.skin_fit({'skin': {'fit': 'keep'}}) == 'keep' and assets.skin_fit({}) == 'stretch', 'Fit reads from the skin, Stretch by default')
+
+
+def check_instancing():
+    """Bodies wearing the same unedited skin at the same size share mesh data; reactions stay per object"""
+    root = Path(tempfile.mkdtemp(prefix='mm-instancing-')) / 'Instancing.marble'
+    (root / '.cache' / 'motion').mkdir(parents=True)
+    np.array([[0.0, 0.0, 0.3, 0.0], [1.0, 0.1, 0.1, 3.0]], dtype='<f4').tofile(root / '.cache' / 'motion' / 'marble-1.bin')
+    worker = Worker(root)
+
+    def bar(mm_id, x, length=0.06, skin=None):
+        return {**piece(skin), 'id': mm_id, 'name': mm_id, 'path': None, 'paths': None, 'position': {'x': x, 'y': 0.0}, 'params': {'length': length, 'thickness': 0.008, 'depth': 0.03},
+                'hitTimes': [0.2 + x], 'motionPath': None, 'sampleCount': 0, 'wallOffset': 0.0}
+
+    pieces = [bar('a', 0.0), bar('b', 0.1), bar('c', 0.2), bar('long', 0.3, length=0.09), bar('silver', 0.4, skin=linked_skin('platform:silver'))]
+    description = {
+        'version': 1, 'projectId': 'instancing', 'revision': 1, 'fps': 30, 'duration': 1.0, 'frame': {'width': 9, 'height': 16}, 'theme': 'studio',
+        'marbles': [{'id': 'marble-1', 'name': 'Marble', 'radius': RADIUS, 'color': '#3478f6', 'motionPath': '.cache/motion/marble-1.bin', 'sampleCount': 2}],
+        'pieces': pieces,
+    }
+    (root / '.cache' / 'scene.json').write_text(json.dumps(description))
+    worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    holders = {obj['mm_id']: obj for obj in bpy.context.scene.objects if obj.get('mm_role') == 'piece' and obj.type == 'EMPTY'}
+    skin = {mm_id: holder.children[0] for mm_id, holder in holders.items()}
+    parts = {mm_id: {part['mm_part']: part for part in obj.children if part.get('mm_part')} for mm_id, obj in skin.items()}
+    check(skin['a'].data is skin['b'].data is skin['c'].data, 'three platforms in the same skin at the same size share one mesh')
+    check(all(parts['a'][role].data is parts['c'][role].data for role in parts['a']), 'and their parts share theirs')
+    check(skin['long'].data is not skin['a'].data and skin['silver'].data is not skin['a'].data, 'another size or skin has its own mesh')
+    reactive = [role for role, part in parts['a'].items() if part.animation_data and part.animation_data.drivers]
+    check(bool(reactive), 'the platform has a reacting part')
+    for mm_id in ('a', 'b'):
+        drivers = parts[mm_id][reactive[0]].animation_data.drivers
+        targets = {variable.targets[0].id for fcurve in drivers for variable in fcurve.driver.variables}
+        check(targets == {holders[mm_id]}, "%s's reaction reads its own holder" % mm_id)
+    shutil.rmtree(root.parent, ignore_errors=True)
+
+
 bpy.ops.wm.read_homefile(use_empty=True)
+check_fit()
+check_instancing()
 check_parity()
 check_none()
 check_gift_candy()

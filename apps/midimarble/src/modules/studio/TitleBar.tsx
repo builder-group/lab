@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { House, PanelBottom, PanelLeft, PanelRight, Sparkles } from 'lucide-react';
+import { House, Package, PanelBottom, PanelLeft, PanelRight, Sparkles } from 'lucide-react';
 import React from 'react';
 import { MenuButton, RenameField, WindowControlsInset, type TMenuEntry } from '@/components';
 import { host } from '@/environment';
@@ -36,6 +36,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 			</div>
 			<DocumentTitle cx={cx} />
 			<div data-tauri-drag-region className="flex h-full items-center justify-end gap-0.5">
+				<PacksButton cx={cx} />
 				<span className="inline-flex" data-quick-help="blender">
 					<BlenderChip cx={cx} />
 				</span>
@@ -57,7 +58,7 @@ interface TTitleBarProps {
 
 const workspaces: { id: TWorkspace; label: string; purpose: string; shortcut: string }[] = [
 	{ id: 'track', label: 'Track', purpose: 'Track: shapes and timing, in 2D, 3D or Camera', shortcut: '⌘1' },
-	{ id: 'film', label: 'Film', purpose: 'Film: skins, camera and titles', shortcut: '⌘2' }
+	{ id: 'film', label: 'Film', purpose: 'Film: skins, camera and Text', shortcut: '⌘2' }
 ];
 
 function problemsLabel(workspace: TWorkspace, count: number): string {
@@ -152,6 +153,19 @@ const DocumentTitle: React.FC<{ cx: StudioCx }> = (props) => {
 				)}
 			</div>
 		</div>
+	);
+};
+
+/** Packs, in Film only, beside Blender: an icon in the same neutral style, pressed while the window is open */
+const PacksButton: React.FC<{ cx: StudioCx }> = (props) => {
+	const { cx } = props;
+	const workspace = useFeatureState(cx.$workspace);
+	const isOpen = useFeatureState(cx.library.$isPacksOpen);
+	if (workspace !== 'film') return null;
+	return (
+		<button className="mm-titlebar-chip" data-icon data-active={isOpen} aria-pressed={isOpen} aria-label="Packs" title="Packs: what this Mac has and what each Pack holds" onClick={() => (isOpen ? cx.library.$isPacksOpen.set(false) : cx.library.openPacks())} type="button">
+			<Package size={15} strokeWidth={1.7} />
+		</button>
 	);
 };
 

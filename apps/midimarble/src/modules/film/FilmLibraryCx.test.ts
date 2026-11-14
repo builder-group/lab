@@ -17,7 +17,6 @@ describe('FilmLibraryCx class', () => {
 		const item = (id: string): TLibraryItem => ({ id }) as unknown as TLibraryItem;
 		vi.spyOn(library, 'isAvailable').mockReturnValue(true);
 		vi.spyOn(library, 'listPacks').mockResolvedValue(Ok([]));
-		vi.spyOn(library, 'listBundledPacks').mockResolvedValue(Ok([]));
 		vi.spyOn(library, 'list').mockImplementation(async (packagePath) => {
 			if (packagePath === '/tmp/A.marble') await new Promise<void>((resolve) => (listedA = resolve));
 			return Ok([item(packagePath)]);

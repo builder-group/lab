@@ -23,23 +23,32 @@ export interface TLibraryItem {
 	packId: string | null;
 }
 
-/** An imported Pack: its themes and items as they stand in the library, copied into a project when used */
+/**
+ * A Pack: one the app comes with, always there, or one imported on this Mac. Its themes and items as they stand in the
+ * library, copied into a project when used.
+ */
 export interface TPack {
 	id: string;
-	/** Absolute folder */
+	/** Absolute folder; empty for one the app comes with, which the app reads itself */
 	path: string;
 	name: string;
 	version: string;
 	description: string | null;
 	author: string | null;
 	link: string | null;
+	/** Made on this Mac with New Pack…: the only Packs whose contents and notes change */
+	isOwn?: boolean;
 	pictureUrl: string | null;
 	themes: TPackTheme[];
 	items: TLibraryItem[];
 	/** Decor the app draws itself, by source such as `decor:bauble-red`, for a bundled Pack without assets yet */
 	builtInDecor: string[];
-	/** Themes and skins the app draws itself, for the Starter Pack */
+	/** Themes and skins the app draws itself, for the Packs the app comes with */
 	builtIn?: readonly TPackBuiltIn[];
+	/** Its `AGENTS.md`: look notes for agents, such as mood, palette, which skin on what and what to avoid */
+	agentNotes: string | null;
+	/** Its `references/` stills, as URLs the window can show */
+	referenceUrls: string[];
 }
 
 export interface TPackBuiltIn {
@@ -51,8 +60,6 @@ export interface TPackBuiltIn {
 export const STARTER_PACK_ID = 'starter';
 /** The origin line of everything in the Starter Pack */
 export const STARTER_ORIGIN = 'Starter';
-/** The Packs a fresh Mac has besides the Starter Pack, `DEFAULT_PACKS` in pack.rs */
-export const DEFAULT_PACK_IDS: readonly string[] = ['studio'];
 
 interface TBundledManifest {
 	id: string;
@@ -63,7 +70,7 @@ interface TBundledManifest {
 	items: readonly { kind: string; id: string; label: string; source: string }[];
 }
 
-/** A Pack that ships inside the app, as its manifest describes it, before it is added */
+/** A Pack that ships inside the app, as its manifest describes it */
 function bundledPack(manifest: TBundledManifest): TPack {
 	return {
 		id: manifest.id,
@@ -77,21 +84,25 @@ function bundledPack(manifest: TBundledManifest): TPack {
 		themes: [],
 		items: [],
 		builtInDecor: manifest.items.filter((item) => item.kind === 'decor').map((item) => item.source),
-		builtIn: manifest.items.flatMap((item) => (item.kind === 'decor' ? [] : [{ kind: item.kind as TPackBuiltIn['kind'], label: item.label, source: item.source }]))
+		builtIn: manifest.items.flatMap((item) => (item.kind === 'decor' ? [] : [{ kind: item.kind as TPackBuiltIn['kind'], label: item.label, source: item.source }])),
+		// Read by `packNotes` in the library, as only Vite reads Markdown in
+		agentNotes: null,
+		referenceUrls: []
 	};
 }
 
-/** Always present and can't be removed: manifest entries for the items the app draws itself */
 export const STARTER_PACK: TPack = bundledPack(starterManifest);
 
 /**
- * The Packs that ship inside the app, Starter first. Their themes and skins are drawn by the app, so they always
- * render; a Pack being added only decides whether Insert and the pickers offer them.
+ * The Packs that ship inside the app, Starter first, like Blender's Essentials library: always there on every Mac, never
+ * added or removed. Their themes and skins are drawn by the app, so they always render. `BUILT_IN_PACK_IDS` in pack.rs.
  */
 export const BUNDLED_PACKS: readonly TPack[] = [STARTER_PACK, ...[studioManifest, neonManifest, christmasManifest].map(bundledPack)];
 
-/** What a fresh Mac has added: the Starter Pack and the default ones */
-export const DEFAULT_ADDED_PACKS: readonly TPack[] = BUNDLED_PACKS.filter((pack) => pack.id === STARTER_PACK_ID || DEFAULT_PACK_IDS.includes(pack.id));
+/** Whether a Pack is one the app comes with */
+export function isBundledPack(packId: string): boolean {
+	return BUNDLED_PACKS.some((pack) => pack.id === packId);
+}
 
 /** The themes and skins a bundled Pack holds that the app draws itself; none for any other Pack */
 export function bundledBuiltIn(packId: string): readonly TPackBuiltIn[] {
@@ -105,9 +116,10 @@ export function bundledPackOf(source: string): TPackOrigin | null {
 	return PACK_OF_SOURCE.get(source) ?? null;
 }
 
-/** The Packs on this Mac with the Starter Pack first, whatever an older version left on disk */
-export function withStarterPack(packs: readonly TPack[]): TPack[] {
-	return [STARTER_PACK, ...packs.filter((pack) => pack.id !== STARTER_PACK_ID)];
+/** Every Pack on this Mac, Starter first and the rest by name, as the pickers head them: the ones the app comes with, whatever an older version left on disk under their IDs, and the imported ones */
+export function withBuiltInPacks(imported: readonly TPack[]): TPack[] {
+	const others = [...BUNDLED_PACKS.filter((pack) => pack.id !== STARTER_PACK_ID), ...imported.filter((pack) => !isBundledPack(pack.id))];
+	return [STARTER_PACK, ...others.sort((a, b) => a.name.localeCompare(b.name))];
 }
 
 /** What a copy of this Pack's items records */
@@ -121,10 +133,8 @@ export function packOrigin(name: string): string {
 	return /\bpack$/i.test(name) ? name : `${name} Pack`;
 }
 
-/** The origin line of what came from a Pack: "Christmas Pack", with "· Not Added" where this Mac doesn't have the Pack */
-export function packOriginLine(origin: Pick<TPackOrigin, 'packId' | 'packName'>, isPackAdded: (packId: string) => boolean): string {
-	return origin.packId === STARTER_PACK_ID || isPackAdded(origin.packId) ? packOrigin(origin.packName) : `${packOrigin(origin.packName)} · Not Added`;
-}
+/** What a Pack's name adds while this Mac doesn't have it, as a tile's badge says */
+export const NOT_ON_THIS_MAC = 'Not on This Mac';
 
 export function parsePackTheme(json: string): TPackTheme | null {
 	try {

@@ -1,21 +1,23 @@
 import { useFeatureState } from 'feature-react/state';
-import { Bookmark, RotateCcw, Type, Video } from 'lucide-react';
+import { Bookmark, Plus, RotateCcw, Sparkles, Video } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel, TextField } from '@/components';
-import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, songDisplayName, titleSpan, withTitleTime, type TSkinned } from '@/modules/scene';
+import { HelpTip, InspectorHeader, LinkRow, MenuButton, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel } from '@/components';
+import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTextColor, SKIN_HELP, skinElement, updateShotCommands, followingDecor, ownSkin, type TSkinned } from '@/modules/scene';
 import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
-import type { TFilm, TProject, TShot } from '@/modules/project';
+import { toDecorKey, type TFilm, type TGroup, type TProject, type TShot, type TTimedShot } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
-import { formatTime, parseTime, type TTitle } from '@/modules/project';
+import { formatTime } from '@/modules/project';
+import { TimeField } from './TimeField';
 import { cameraCommands } from '@/modules/camera';
-import { builtInSkinCommands, commonPieceType, pieceCountLabel, titleStyles, withTitleStyle, type TTitleStyle } from './film-commands';
+import { commonPieceType, pieceCountLabel } from './film-commands';
 import type { TFilmLink } from './FilmCx';
 import { SkinPicker } from './SkinPickers';
+import { addFollowingDecor, followingItems } from './decor-actions';
 import { SkinPropertyRows } from './SkinProperties';
 import { framingProblemAt, type TExportPreflight } from '@/modules/building';
 
-// Inspectors of the Film layers on the inspector grid: a piece's skin, a title, a shot and the
+// Inspectors of the Film layers on the inspector grid: a piece's skin, a Text, a shot and the
 // Camera. The studio's Inspector picks one for the selection.
 
 /** Camera distance in the inspector, in cm: closer than this it stands among the bars, further a marble is under 2 % of the frame */
@@ -86,12 +88,7 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 	}
 
 	return (
-		<>
-		<Panel
-			id="film.camera"
-			title="Camera"
-			accessory={<HelpTip text="Follow Marbles: the camera follows the marbles, shaped by the shots; drag in Track's Camera view or Film's preview to orbit it. Off: the camera stays where it is, and you move and animate it in Blender." />}
-		>
+		<Panel id="film.camera" title="Follow" accessory={<HelpTip text="Follow Marbles keeps the marbles in frame, shaped by the shots; off, you move the camera in Blender." />}>
 			<span className="mm-ifield" data-span="2">
 				<label htmlFor="camera-follow" className="mm-ifield-label">
 					Follow Marbles
@@ -110,17 +107,11 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 					</SubPanel>
 				</>
 			) : (
-				<>
-					<p className="mm-caption" data-span="2">
-						The camera is yours: move it in Blender.
-					</p>
-					<button className="mm-button" data-span="2" disabled={status === 'unavailable' || status === 'missing'} onClick={() => void cx.film.openInBlender()} type="button">
-						Open in Blender
-					</button>
-				</>
+				<button className="mm-button" data-span="2" disabled={status === 'unavailable' || status === 'missing'} onClick={() => void cx.film.openInBlender()} type="button">
+					Open in Blender
+				</button>
 			)}
 		</Panel>
-		</>
 	);
 };
 
@@ -201,24 +192,19 @@ function parseHold(text: string): number | null {
 
 const CUSTOM_SHOT = 'custom';
 
-export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TShot }> = (props) => {
+/** A Shot, with its time in seconds (`timedShots`): when it starts, how it frames and how long it holds */
+export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TTimedShot }> = (props) => {
 	const { cx, project, shot } = props;
 	const preset = shotPresetOf(shot, project.film.camera.distance);
 
-	function set(patch: Partial<Omit<TShot, 'id'>>): void {
-		cx.execute(updateShotCommands(project, shot.id, patch));
+	function set(patch: Partial<Pick<TShot, 'distance' | 'hold'>> & { at?: TShot['time'] }): boolean {
+		return cx.execute(updateShotCommands(project, shot.id, patch));
 	}
 
 	return (
 		<>
 			<InspectorHeader icon={<Bookmark size={16} strokeWidth={1.7} />} title="Shot" subtitle={formatTime(shot.time)} />
-			<Panel
-				id="film.shot"
-				title="Shot"
-				accessory={
-					<HelpTip text="When the shot starts, the camera eases to its distance over 0.8 s. After its hold it eases back to the automatic camera; a hold of 0 keeps the shot until the next one. Drag the shot on the timeline to move it." />
-				}
-			>
+			<Panel id="film.shot" title="Shot" accessory={<HelpTip text="The camera eases to the shot's distance and, after its Hold, back to following the marbles." />}>
 				{/* One framing choice; a distance of the shot's own reads Custom */}
 				<SelectField
 					id="shot-framing"
@@ -230,7 +216,7 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 						if (chosen != null) set({ distance: shotPresetDistance(chosen.scale, project.film.camera.distance) });
 					}}
 				/>
-				<ScrubField id="shot-time" label="Time" name="Time" value={shot.time} unit="" step={0.01} precision={2} min={0} max={project.length} format={formatTime} parse={parseTime} onCommit={(value) => set({ time: value })} />
+				<TimeField cx={cx} project={project} id="shot-time" label="Time" name="Time the shot starts" value={shot.at} seconds={shot.time} onChange={(time) => set({ at: time })} />
 				<ScrubField
 					id="shot-hold"
 					label="Hold"
@@ -246,97 +232,31 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					parse={parseHold}
 					onCommit={(value) => set({ hold: value })}
 				/>
-				<SubPanel id="film.shot.distance" title="Distance">
-					<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} span={2} onCommit={(value) => set({ distance: value / 100 })} />
-				</SubPanel>
+				<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} span={2} onCommit={(value) => set({ distance: value / 100 })} />
 			</Panel>
 		</>
 	);
 };
 
-// MARK: - Title
+// MARK: - Text
 
-/** A title on the screen: its text, Style and Size in the frame, color and Plate, and In and Out */
-export const TitleInspector: React.FC<{ cx: StudioCx; project: TProject; title: TTitle }> = (props) => {
-	const { cx, project, title } = props;
-	const filmEnd = project.length;
-	const [timingKey, setTimingKey] = React.useState(0);
-	useTypeAtOnce(cx, title.id);
-
-	const span = titleSpan(title, filmEnd);
-
-	function write(value: TTitle): void {
-		cx.execute([{ type: 'updateFilm', film: { titles: project.film.titles.map((item) => (item.id === value.id ? value : item)) } }]);
-	}
-
-	function setText(patch: Partial<TTitle>): void {
-		const value = { ...title, ...patch };
-		// The name follows the text so lists and the outliner read the same
-		write({ ...value, name: value.text });
-	}
-
-	/** The title reads in the color that stands apart from the wall, whatever the wall becomes */
-	function clearColor(): void {
-		const { color: _color, ...value } = title;
-		write(value);
-	}
-
-	function setStyle(next: TTitleStyle): void {
-		if (next === title.style) return;
-		const value = withTitleStyle(title, next, { playhead: cx.$playhead.get(), end: filmEnd, songName: songDisplayName(project), aspect: project.format.width / project.format.height });
-		write({ ...value, name: value.text });
-	}
-
-	function setTime(field: 'in' | 'out', typed: string): void {
-		const value = withTitleTime(title, field, typed, filmEnd);
-		if (value == null) {
-			// Not a time, or the title would end before it starts: the field shows the time it had
-			setTimingKey((key) => key + 1);
-			return;
-		}
-		write(value);
-	}
-
-	return (
-		<>
-			<InspectorHeader icon={<Type size={16} strokeWidth={1.7} />} title={title.text || 'Title'} subtitle={titleStyles.find((item) => item.style === title.style)?.label ?? 'Title'} />
-			<Panel
-				id="film.title"
-				title="Text"
-				accessory={<HelpTip text="A title sits on the screen and stays put while the camera moves; its size is a share of the frame height. Song Name opens the film, Caption shows for 3 s from the playhead and End Card covers the last 3 s. For text on the wall, add a Text from Insert's Decor." />}
-			>
-				<TextField id="text-content" label="Text" name="Text" value={title.text} span={2} allowEmpty={false} onCommit={(value) => setText({ text: value })} />
-				<SelectField id="text-style" label="Style" value={title.style} options={titleStyles.map((item) => ({ value: item.style, label: item.label }))} onChange={(value) => setStyle(value as TTitleStyle)} />
-				<ScrubField id="text-size" label="Size" name="Letter height as a share of the frame height" value={title.size * 100} unit="%" step={0.05} precision={1} min={1} max={40} onCommit={(value) => setText({ size: value / 100 })} />
-			</Panel>
-			<Panel id="film.title.appearance" title="Appearance">
-				<TextColorField project={project} color={title.color} onChange={(color) => setText({ color })} onClear={clearColor} />
-				<span className="mm-ifield" data-span="2">
-					<label htmlFor="text-plate" className="mm-ifield-label">
-						Plate
-					</label>
-					<input id="text-plate" type="checkbox" className="mm-checkbox" checked={title.plate === true} onChange={(event) => setText({ plate: event.target.checked ? true : undefined })} title="A soft dark plate and shadow behind the text" />
-				</span>
-			</Panel>
-			<Panel id="film.title.timing" title="Timing">
-				<TextField key={`in-${timingKey}`} id="text-in" label="In" name="Time the title appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
-				<TextField key={`out-${timingKey}`} id="text-out" label="Out" name="Time the title disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
-			</Panel>
-		</>
-	);
-};
-
-/** A title's or a Text's Color: its own, or the color that stands apart from the wall, which follows the wall */
+/** A Text's Color: its own, or the color that stands apart from the wall, which follows the wall */
 export const TextColorField: React.FC<{ project: TProject; color: string | undefined; onChange: (color: string) => void; onClear: () => void }> = (props) => {
 	const { project, color, onChange, onClear } = props;
-	const shown = defaultTitleColor(project.film);
+	const shown = defaultTextColor(project.film);
 	return (
 		<span className="mm-ifield" data-span="2">
 			<label htmlFor="text-color" className="mm-ifield-label">
 				Color
 			</label>
 			<input id="text-color" type="color" className="mm-color" aria-label="Text color" style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }} value={color ?? shown} onChange={(event) => onChange(event.target.value)} />
-			{color != null ? <span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{color}</span> : <span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)]">{themeOriginLabel(project.film)}</span>}
+			{color != null ? (
+				<span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{color}</span>
+			) : (
+				<span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)] uppercase" title="Stands apart from the wall">
+					{shown}
+				</span>
+			)}
 			{color != null && color.toLowerCase() !== shown ? (
 				<button className="mm-icon-button" onClick={onClear} title="Use the color that reads on the wall" aria-label="Reset Color" type="button">
 					<RotateCcw size={12} strokeWidth={1.9} />
@@ -346,12 +266,12 @@ export const TextColorField: React.FC<{ project: TProject; color: string | undef
 	);
 };
 
-/** A title or Text just placed starts in its Text field with the text selected, like Figma's text tool */
+/** A Text just placed starts in its Text field with the text selected, like Figma's text tool */
 export function useTypeAtOnce(cx: StudioCx, key: string): void {
-	const editing = useFeatureState(cx.film.$editingTitle);
+	const editing = useFeatureState(cx.film.$editingText);
 	React.useEffect(() => {
 		if (editing !== key) return;
-		cx.film.$editingTitle.set(null);
+		cx.film.$editingText.set(null);
 		const field = document.getElementById('text-content');
 		if (field instanceof HTMLInputElement) {
 			field.focus();
@@ -364,7 +284,6 @@ export function useTypeAtOnce(cx: StudioCx, key: string): void {
 
 export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSkinned[] }> = (props) => {
 	const { cx, project, pieces } = props;
-	const projectItems = useFeatureState(cx.library.$projectItems);
 	const links = useFeatureState(cx.film.$links);
 
 	const first = pieces[0] as TSkinned;
@@ -375,17 +294,9 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 	const skinned = pieces.filter((piece) => 'type' in piece && piece.type === type);
 	const isMixedTypes = skinned.length < pieces.length;
 	const isSingle = pieces.length === 1;
-	const skinIds = [...new Set(skinned.map((piece) => piece.skin?.assetId ?? ''))];
-	const ownSkin = skinIds.length === 1 && skinIds[0] !== '' ? (skinIds[0] as string) : null;
 	const link = mergedLink(ids.map((id) => links[id]));
 	const unlinked = ids.filter((id) => links[id]?.link === 'unlinked');
 	const name = isSingle ? (first.name ?? typeLabel) : pieceCountLabel(pieces);
-
-	function applyToAll(assetId: string): void {
-		const item = projectItems.find((candidate) => candidate.id === assetId);
-		if (item != null) void cx.library.applySkin(item, { kind: 'pieceType', pieceType: type });
-		else cx.execute(builtInSkinCommands(project, { kind: 'pieceType', pieceType: type }, assetId));
-	}
 
 	return (
 		<>
@@ -395,26 +306,60 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 				subtitle={isSingle ? typeLabel : isMixedTypes ? 'Track Pieces' : `${typeLabel}s`}
 				onRename={isSingle ? (value) => cx.execute(['type' in first ? { type: 'updatePiece', pieceId: first.id, patch: { name: value } } : { type: 'updateMarble', marbleId: first.id, patch: { name: value } }]) : undefined}
 			/>
-			<Panel
-				id="film.skin"
-				title="Appearance"
-				accessory={
-					<HelpTip
-						text={`${SKIN_HELP} A click applies to the selection, ⌥-click to all ${typeLabel.toLowerCase()}s; a skin your agent makes shows here. On Hit moves or lights the skin on every hit; a skin never changes how the marble bounces.${isMixedTypes ? ` With several kinds of piece selected, a skin goes on the ${typeLabel.toLowerCase()}s and the others keep theirs.` : ''}`}
-					/>
-				}
-			>
+			<Panel id="film.skin" title="Appearance" accessory={<HelpTip text={isMixedTypes ? `A skin goes on the selected ${typeLabel.toLowerCase()}s; the other pieces keep theirs.` : SKIN_HELP} />}>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={skinned} selected={pieces} />
 				<SkinPropertyRows cx={cx} project={project} pieces={pieces}>
-					{ownSkin != null ? (
-						<button className="mm-button" data-span="2" onClick={() => applyToAll(ownSkin)} type="button">
-							Apply to All {typeLabel}s
-						</button>
-					) : null}
 					<LinkState cx={cx} link={link} unlinked={unlinked} />
 				</SkinPropertyRows>
 			</Panel>
+			{isSingle ? <FollowingDecor cx={cx} project={project} body={{ kind: 'type' in first ? 'piece' : 'marble', id: first.id }} /> : null}
 		</>
+	);
+};
+
+/**
+ * A Pattern's or plain Group's skin in Film, which its pieces of that kind wear unless they have their own, like a
+ * Figma component's property set on the instance: so a refit that makes new pieces keeps it
+ */
+export const GroupSkin: React.FC<{ cx: StudioCx; project: TProject; group: TGroup }> = (props) => {
+	const { cx, project, group } = props;
+	const members = project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id));
+	const type = commonPieceType(members) ?? 'platform';
+	const typeLabel = getPieceDefinition(type)?.label ?? type;
+	const pieces = members.filter((piece) => piece.type === type);
+	const hasOwn = ownSkin(project.film, { kind: 'group', id: group.id }) != null;
+	return (
+		<>
+			<InspectorHeader icon={<PieceIcon type={type} size={16} />} title={group.name} subtitle={group.pattern != null ? 'Pattern' : 'Group'} />
+			<Panel id="film.group-skin" title="Appearance" accessory={<HelpTip text={`The ${typeLabel.toLowerCase()}s of ${group.name} wear this skin, the ones it makes later too, unless a piece has its own.`} />}>
+				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={pieces} group={group} />
+				{hasOwn ? <SkinPropertyRows cx={cx} project={project} pieces={pieces} group={group} /> : null}
+			</Panel>
+		</>
+	);
+};
+
+/** The Decor that moves with a piece or a marble, each opening its own inspector, and + to add one from what Insert's Decor offers */
+export const FollowingDecor: React.FC<{ cx: StudioCx; project: TProject; body: { kind: 'piece' | 'marble'; id: string } }> = (props) => {
+	const { cx, project, body } = props;
+	const items = followingDecor(project.film, body);
+	const add = (
+		<MenuButton
+			className="mm-icon-button"
+			title="Add Decor that moves with it"
+			label={<Plus size={12} strokeWidth={1.9} />}
+			align="right"
+			items={followingItems(cx).map((source) => ({ label: source.label, onSelect: () => void addFollowingDecor(cx, source, body) }))}
+		/>
+	);
+	return (
+		<Panel id="film.following" title="Decor" accessory={add}>
+			{items.map((decor) => (
+				<LinkRow key={decor.id} icon={<Sparkles size={12} strokeWidth={1.7} />} title={`Select ${decor.name}`} onOpen={() => cx.$selection.set([toDecorKey(decor.id)])}>
+					{decor.name}
+				</LinkRow>
+			))}
+		</Panel>
 	);
 };
 

@@ -5,8 +5,8 @@ import { isEditingTarget } from '@/lib';
 import { currentMix } from '@/modules/music';
 import type { THitResult } from '@/modules/simulation';
 import { addHit } from '../menus';
-import { TITLES_KEY } from '../outline';
-import { CAMERA_KEY, isOutsideSong, parseHitKey, parseShotKey, shownSongs, type TSong, type TSongPart, toHitKey } from '@/modules/project';
+import { TEXT_ROW_KEY } from '../outline';
+import { CAMERA_KEY, isOutsideSong, parseDecorKey, parseHitKey, parseShotKey, shownSongs, type TSong, type TSongPart, toHitKey } from '@/modules/project';
 import { songRowLabel } from '../song-layer';
 import { AddLayerButton } from '../add-layers';
 import type { StudioCx } from '../StudioCx';
@@ -20,7 +20,7 @@ import { PlayheadLine, Ruler, TimeGutter } from './Ruler';
 import { SongTrack, type TSongMove } from './SongTrack';
 import { CAMERA_ROW_HEIGHT, clampZoom, fittedHeight, HEADER_WIDTH, PART_LANE_HEIGHT, playheadScroll, TIME_DEAD_ZONE, TIME_ORIGIN, TRANSPORT_HEIGHT, MIN_HEIGHT, NOTE_ROW_HEIGHT, ROW_HEIGHT, RULER_HEIGHT, selectionSpan, SONG_ROLL_MAX_HEIGHT, SONG_ROW_HEIGHT, songTint, spanScroll } from './timeline-layout';
 import { $expandedSongs } from './timeline-state';
-import { TitlesRow } from './TitlesRow';
+import { TextRow } from './TextRow';
 import { TrackHeader } from './TrackHeader';
 import { flashElement } from '@/modules/canvas';
 import { Transport } from './Transport';
@@ -28,7 +28,7 @@ import { Transport } from './Transport';
 /**
  * What changes over time, as a Blender-style dope sheet in a Logic-style track
  * area: the transport and hit summary in the header, the Camera on top, one row per song, each expandable into
- * every note when it has notes, then one flat row per marble with its hits by timing status, and in Film Titles when
+ * every note when it has notes, then one flat row per marble with its hits by timing status, and in Film Text when
  * there are any. Mute and Solo sit on the song's and each marble's header.
  */
 export const Timeline: React.FC<TTimelineProps> = (props) => {
@@ -127,8 +127,9 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 	React.useEffect(() => {
 		const element = scrollRef.current;
 		if (element == null || first == null) return;
-		// A title and a shot have their clip in a shared row
-		const track = cx.project?.film.titles.some((title) => title.id === first) === true ? TITLES_KEY : parseShotKey(first) != null ? CAMERA_KEY : first;
+		// A Text on the screen and a shot have their clip in a shared row
+		const decorId = parseDecorKey(first);
+		const track = decorId != null && cx.project?.film.decor.some((item) => item.id === decorId && item.text?.screen != null) === true ? TEXT_ROW_KEY : parseShotKey(first) != null ? CAMERA_KEY : first;
 		const header = element.querySelector(`[data-track="${CSS.escape(track)}"]`);
 		if (header == null) return;
 		const view = element.getBoundingClientRect();
@@ -269,7 +270,7 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 
 	if (project == null) return null;
 	const audible = currentMix(project, mix);
-	const showsTitles = workspace === 'film' && project.film.titles.length > 0;
+	const showsText = workspace === 'film' && project.film.decor.some((item) => item.text?.screen != null);
 	const rollOf = (songId: string): TPitchRange | null => (expandedSongs.includes(songId) ? (songRows.get(songId) ?? null) : null);
 	// An open roll fits the rows' view, so its name and disclosure stay on screen
 	const rollRoom = (height > 0 ? height : fittedHeight(Number.POSITIVE_INFINITY)) - TRANSPORT_HEIGHT - RULER_HEIGHT - 20;
@@ -305,9 +306,9 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 							<AddLayerButton cx={cx} workspace={workspace} place="timeline" />
 						</div>
 						<TimeGutter isRuler />
-						<Ruler cx={cx} end={project.length} zoom={zoom} width={trackWidth} timeAt={timeAt} />
+						<Ruler cx={cx} project={project} end={project.length} zoom={zoom} width={trackWidth} timeAt={timeAt} />
 					</div>
-					{/* The same layers as Layers, in the same order: the Camera, the songs, marbles, then in Film Titles */}
+					{/* The same layers as Layers, in the same order: the Camera, the songs, marbles, then in Film Text on the screen */}
 					<CameraRow cx={cx} project={project} zoom={zoom} width={trackWidth} selection={selection} timeAt={timeAt} />
 					{songs.map((song, index) => (
 						<React.Fragment key={song.id}>
@@ -364,7 +365,7 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 							<span className="mm-placeholder-body">Import a MIDI file with ⌘I, drop one on the window or add a marble with +.</span>
 						</div>
 					) : null}
-					{showsTitles ? <TitlesRow cx={cx} project={project} zoom={zoom} width={trackWidth} selection={selection} timeAt={timeAt} /> : null}
+					{showsText ? <TextRow cx={cx} project={project} zoom={zoom} width={trackWidth} selection={selection} timeAt={timeAt} /> : null}
 					{/* The header column continues below the last marble, like Logic's track list */}
 					<div
 						className="flex flex-1"

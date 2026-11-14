@@ -1,5 +1,5 @@
 {
-	"$schema": "marble-project@6",
+	"$schema": "marble-project@7",
 	"id": "christmas",
 	"title": "Christmas",
 	"revision": 0,
@@ -24,6 +24,7 @@
 			"backingSound": 9
 		}
 	],
+	"markers": [],
 	"marbles": [
 		{
 			"id": "marble-mw8dltenuz83s68w",
@@ -6249,17 +6250,23 @@
 			"key": {
 				"strength": 3,
 				"softness": 0.55,
-				"exposure": 1.25,
 				"pool": 1,
 				"color": "#fff8f0"
 			},
 			"added": []
 		},
+		"image": {
+			"exposure": 1.25
+		},
+		"skins": [],
 		"decor": [
 			{
 				"id": "decor-mw8e2alexaqh8e9z",
 				"name": "Particles",
 				"source": "decor:snowfall",
+				"follows": {
+					"kind": "camera"
+				},
 				"position": {
 					"x": 0,
 					"y": 0
@@ -6712,6 +6719,109 @@
 				},
 				"scale": 1.0471,
 				"rotation": 0.267
+			},
+			{
+				"id": "text-mw8e2hwmrgswh08s",
+				"name": "Jingle Bells",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "Jingle Bells",
+					"font": "Bfont Regular",
+					"size": 0.047,
+					"screen": {
+						"style": "songName"
+					}
+				},
+				"out": 3
+			},
+			{
+				"id": "text-mw8e2ibx5em0xakb",
+				"name": "Oh what fun it is to ride",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "Oh what fun it is to ride",
+					"font": "Bfont Regular",
+					"size": 0.023,
+					"screen": {
+						"style": "caption"
+					}
+				},
+				"in": 7.3,
+				"out": 9.6
+			},
+			{
+				"id": "text-mw8e2iwwxaq9inp3",
+				"name": "Jingle bells, jingle bells",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "Jingle bells, jingle bells",
+					"font": "Bfont Regular",
+					"size": 0.022,
+					"screen": {
+						"style": "caption"
+					}
+				},
+				"in": 15.3,
+				"out": 17.6
+			},
+			{
+				"id": "text-mw8e2jhr3swd7v6q",
+				"name": "In a one-horse open sleigh",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "In a one-horse open sleigh",
+					"font": "Bfont Regular",
+					"size": 0.022,
+					"screen": {
+						"style": "caption"
+					}
+				},
+				"in": 23.3,
+				"out": 25.6
+			},
+			{
+				"id": "text-mw8e2k2mb8yh9njj",
+				"name": "Merry Christmas!",
+				"source": "text",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"text": {
+					"body": "Merry Christmas!",
+					"font": "Bfont Regular",
+					"size": 0.035,
+					"screen": {
+						"style": "endCard"
+					}
+				},
+				"in": 31
 			}
 		],
 		"decorGroups": [
@@ -6775,56 +6885,6 @@
 			}
 		],
 		"madeInBlender": [],
-		"titles": [
-			{
-				"id": "text-mw8e2hwmrgswh08s",
-				"name": "Jingle Bells",
-				"text": "Jingle Bells",
-				"font": "Bfont Regular",
-				"size": 0.047,
-				"out": 3,
-				"style": "songName"
-			},
-			{
-				"id": "text-mw8e2ibx5em0xakb",
-				"name": "Oh what fun it is to ride",
-				"text": "Oh what fun it is to ride",
-				"font": "Bfont Regular",
-				"size": 0.023,
-				"in": 7.3,
-				"out": 9.6,
-				"style": "caption"
-			},
-			{
-				"id": "text-mw8e2iwwxaq9inp3",
-				"name": "Jingle bells, jingle bells",
-				"text": "Jingle bells, jingle bells",
-				"font": "Bfont Regular",
-				"size": 0.022,
-				"in": 15.3,
-				"out": 17.6,
-				"style": "caption"
-			},
-			{
-				"id": "text-mw8e2jhr3swd7v6q",
-				"name": "In a one-horse open sleigh",
-				"text": "In a one-horse open sleigh",
-				"font": "Bfont Regular",
-				"size": 0.022,
-				"in": 23.3,
-				"out": 25.6,
-				"style": "caption"
-			},
-			{
-				"id": "text-mw8e2k2mb8yh9njj",
-				"name": "Merry Christmas!",
-				"text": "Merry Christmas!",
-				"font": "Bfont Regular",
-				"size": 0.035,
-				"in": 31,
-				"style": "endCard"
-			}
-		],
 		"quality": "final",
 		"camera": {
 			"auto": true,

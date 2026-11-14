@@ -6,19 +6,18 @@ import { parseDecorKey, parseLightKey, toDecorKey, toLightKey } from './selectio
 // inspector and what it draws differ per layer, so those stay with each layer: "Add a film layer" in docs/architecture.md.
 
 export interface TFilmLayer {
-	kind: 'title' | 'decor' | 'light';
-	/** Its names in Edit > Undo. Null for titles, which are named with the marbles and pieces. */
-	words: { one: string; many: string } | null;
+	kind: 'decor' | 'light';
+	/** Its names in Edit > Undo */
+	words: { one: string; many: string };
 	/** Its items, from a whole film or from the part of one an `updateFilm` names */
 	items: (film: Partial<Omit<TFilm, 'start'>>) => readonly { id: string; position?: unknown }[] | undefined;
 	toKey: (id: string) => string;
-	/** The item a selection key names, or null. A title's ID is its key, so no key is recognizably a title's. */
+	/** The item a selection key names, or null */
 	parseKey: (key: string) => string | null;
 }
 
 /** In this order for a command that names several: its Undo name is the first's */
 export const FILM_LAYERS: readonly TFilmLayer[] = [
-	{ kind: 'title', words: null, items: (film) => film.titles, toKey: (id) => id, parseKey: () => null },
 	{ kind: 'decor', words: { one: 'Decor', many: 'Decor' }, items: (film) => film.decor, toKey: toDecorKey, parseKey: parseDecorKey },
 	{ kind: 'light', words: { one: 'Light', many: 'Lights' }, items: (film) => film.lights?.added, toKey: toLightKey, parseKey: parseLightKey }
 ];

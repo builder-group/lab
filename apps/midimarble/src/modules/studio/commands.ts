@@ -6,15 +6,15 @@ import { $rollHasFocus } from './timeline/timeline-state';
 import type { TMenuItem } from '@/components';
 import { newProjectTitle } from '@/environment';
 import type { TrackCx } from '@/modules/track';
-import { BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
+import { addMarkerCommands, parseMarkerKey, toMarkerKey, BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
-import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands } from '@/modules/scene';
-import { addDecorLine, canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
+import { deleteDecorCommands, duplicateDecorCommands, pastedWithoutNotice, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands, sameSkinBodies, type TSkinned } from '@/modules/scene';
+import { addDecorArray, blenderTarget, canMakeDecorArray, copySelectedSkin, openSelectionInBlender, wornSkin, flattenDecorPattern, groupSelectedDecor, makeDecorArray, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from './suggested-hits';
-import { pasteFilmCommands } from './clipboard';
-import { duplicateClear, freePieces, pasteClear, type TClearDuplicate } from './duplicate';
+import { keptDecorTimes, pasteFilmCommands } from './clipboard';
+import { duplicateClear, freePieces, ownSkins, pasteClear, type TClearDuplicate } from './duplicate';
 import { hasSongLayer, targetSong } from './song-layer';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
@@ -104,6 +104,15 @@ function canRunBlender(cx: StudioCx): boolean {
 	return cx.project != null && status !== 'unavailable' && status !== 'missing';
 }
 
+/** Make a Copy works on bodies that wear one Pack skin; the project's own skin is already its own */
+export function canCopySkin(cx: StudioCx): boolean {
+	const project = cx.project;
+	const target = project != null ? blenderTarget(project, cx.$selection.get()) : null;
+	if (project == null || target?.kind !== 'skin') return false;
+	const source = wornSkin(project, cx.library.$projectItems.get(), target.bodies);
+	return source != null && source.kind !== 'project';
+}
+
 /** Selected pieces that Blender reports as unlinked */
 function unlinkedSelection(cx: StudioCx): string[] {
 	const links = cx.film.$links.get();
@@ -181,17 +190,17 @@ async function duplicateSelection(cx: StudioCx): Promise<void> {
 }
 
 function canCopy(cx: StudioCx): boolean {
-	return hasPieces(cx) || (inFilm(cx) && (selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0));
+	return hasPieces(cx) || (inFilm(cx) && selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0);
 }
 
-/** ⌘C: Track's pieces as free pieces where they are now, Film's titles and Decor. The selection stays */
+/** ⌘C: Track's pieces as free pieces where they are now, Film's Decor. The selection stays */
 function copySelection(cx: StudioCx): void {
 	const project = cx.project;
 	if (project == null) return;
 	if (trackCx(cx) == null) {
 		const decorIds = selectedDecorIds(cx.$selection.get(), cx.project?.film);
-		const titleIds = selectedTitleIds(cx);
-		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], decor: project.film.decor.filter((item) => decorIds.includes(item.id)), titles: project.film.titles.filter((title) => titleIds.includes(title.id)) });
+		const decor = project.film.decor.filter((item) => decorIds.includes(item.id));
+		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], skins: cx.$clipboard.get()?.skins ?? {}, decor, decorTimes: keptDecorTimes(project, decor) });
 		return;
 	}
 	const pieces = freePieces(project, cx.simulation.$result.get(), selectedPieceIds(project, cx.$selection.get()));
@@ -199,19 +208,19 @@ function copySelection(cx: StudioCx): void {
 		cx.notify('These track pieces have no place on the track yet, so there is nothing to copy');
 		return;
 	}
-	cx.$clipboard.set({ pieces, decor: cx.$clipboard.get()?.decor ?? [], titles: cx.$clipboard.get()?.titles ?? [] });
+	cx.$clipboard.set({ pieces, skins: ownSkins(project, pieces.map((piece) => piece.id)), decor: cx.$clipboard.get()?.decor ?? [], decorTimes: cx.$clipboard.get()?.decorTimes ?? {} });
 }
 
-/** Whether what ⌘C kept belongs in this workspace: pieces in Track, titles and Decor in Film */
+/** Whether what ⌘C kept belongs in this workspace: pieces in Track, Decor in Film */
 function canPaste(cx: StudioCx): boolean {
 	const kept = cx.$clipboard.get();
 	if (kept == null || cx.project == null) return false;
-	return trackCx(cx) != null ? kept.pieces.length > 0 : inFilm(cx) && (kept.titles.length > 0 || kept.decor.length > 0);
+	return trackCx(cx) != null ? kept.pieces.length > 0 : inFilm(cx) && kept.decor.length > 0;
 }
 
 /**
  * ⌘V in Track: the kept pieces as free pieces, in the nearest spot clear of the run, as Duplicate finds it. A piece
- * that played a note pastes free, since a note has one platform. In Film: the kept titles and Decor beside where they
+ * that played a note pastes free, since a note has one platform. In Film: the kept Decor beside where it
  * were, and the next ⌘V steps on from these. One Undo step, the copies selected.
  */
 async function pasteClipboard(cx: StudioCx): Promise<void> {
@@ -221,15 +230,17 @@ async function pasteClipboard(cx: StudioCx): Promise<void> {
 	if (trackCx(cx) == null) {
 		const pasted = pasteFilmCommands(project, kept);
 		if (cx.execute(pasted.commands, { label: 'Paste' })) {
-			cx.$clipboard.set({ ...kept, decor: pasted.decor, titles: pasted.titles });
-			cx.$selection.set([...pasted.decor.map((item) => toDecorKey(item.id)), ...pasted.titles.map((piece) => piece.id)]);
+			cx.$clipboard.set({ ...kept, decor: pasted.decor, decorTimes: keptDecorTimes(project, pasted.decor) });
+			cx.$selection.set(pasted.decor.map((item) => toDecorKey(item.id)));
+			const notice = pastedWithoutNotice(pasted.changed);
+			if (notice != null) cx.notifyEdit(notice);
 		}
 		return;
 	}
 	isDuplicating = true;
 	let placed: TClearDuplicate;
 	try {
-		placed = await pasteClear(project, cx.simulation.$result.get(), kept.pieces, clearSimulate(cx), cx.film.$blenderObjects.get());
+		placed = await pasteClear(project, cx.simulation.$result.get(), kept.pieces, kept.skins, clearSimulate(cx), cx.film.$blenderObjects.get());
 	} catch (error) {
 		cx.notifyFailed('Paste stopped, so nothing changed. Copy the pieces again and paste once more.', error);
 		return;
@@ -268,6 +279,10 @@ function hasHits(cx: StudioCx): boolean {
 
 function selectedShotIds(cx: StudioCx): string[] {
 	return cx.$selection.get().flatMap((key) => parseShotKey(key) ?? []);
+}
+
+function selectedMarkerIds(cx: StudioCx): string[] {
+	return cx.$selection.get().flatMap((key) => parseMarkerKey(key) ?? []);
 }
 
 /**
@@ -397,7 +412,7 @@ export const commands: readonly TCommand[] = [
 		section: 'Edit',
 		shortcut: '⌫',
 		keywords: 'remove',
-		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0)) || isSongSelected(cx),
+		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || selectedMarkerIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0)) || isSongSelected(cx),
 		run: (cx) => {
 			// A Song layer alone deletes its file and Backing; the marbles keep their hits
 			const songId = cx.$selection.get().length === 1 ? parseSongKey(cx.$selection.get()[0] ?? '') : null;
@@ -461,6 +476,17 @@ export const commands: readonly TCommand[] = [
 		shortcut: '⌘A',
 		isEnabled: (cx) => trackCx(cx) != null,
 		run: (cx) => cx.$selection.set(cx.project?.track.pieces.map((piece) => piece.id) ?? [])
+	},
+	{
+		id: 'edit.selectSameSkin', workspace: 'film',
+		title: 'Select Same Skin',
+		section: 'Edit',
+		keywords: 'matching skin all pieces marbles wearing look like this',
+		isEnabled: (cx) => selectedBody(cx) != null,
+		run: (cx) => {
+			const body = selectedBody(cx);
+			if (cx.project != null && body != null) cx.$selection.set(sameSkinBodies(cx.project, body).map((item) => item.id));
+		}
 	},
 	{ id: 'edit.deselect', title: 'Deselect', section: 'Edit', keywords: 'select scene none project length speed theme', isEnabled: (cx) => cx.$selection.get().length > 0, run: (cx) => cx.$selection.set([]) },
 	{
@@ -662,7 +688,19 @@ export const commands: readonly TCommand[] = [
 	{ id: 'piece.detach', title: 'Detach', section: 'Track', keywords: 'unlink unanchor untie free none', isEnabled: (cx) => hasPieces(cx) && hasTiedSelection(cx), run: (cx) => detachSelection(cx) },
 
 	// MARK: - Film
-	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene', isEnabled: canRunBlender, run: (cx) => void cx.film.openInBlender() },
+	{
+		id: 'film.packs',
+		title: 'Packs…',
+		section: 'Film',
+		keywords: 'pack library installed imported marblepack contents themes skins decor agents notes remove',
+		isEnabled: hasProject,
+		run: (cx) => {
+			cx.$workspace.set('film');
+			cx.library.openPacks();
+		}
+	},
+	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene skin decor selection', isEnabled: canRunBlender, run: (cx) => openSelectionInBlender(cx) },
+	{ id: 'film.makeSkinCopy', title: 'Make a Copy of Skin', section: 'Film', keywords: 'duplicate edit own pack skin blender', isEnabled: (cx) => canRunBlender(cx) && canCopySkin(cx), run: (cx) => copySelectedSkin(cx) },
 	{ id: 'film.restartBlender', title: 'Restart Blender', section: 'Film', keywords: 'blender reconnect stuck error', isEnabled: canRunBlender, run: (cx) => void cx.film.restart() },
 	{ id: 'film.renderPreview', title: 'Refresh Preview', section: 'Film', keywords: 'render update eevee playhead', isEnabled: hasBlender, run: (cx) => cx.film.requestPreview(0) },
 	{
@@ -677,15 +715,6 @@ export const commands: readonly TCommand[] = [
 			// The next click on the Blender preview or the app's look places the Text, a Decor on the wall
 			cx.film.$placing.set(cx.film.$placing.get() === 'text' ? null : 'text');
 		}
-	},
-	{
-		id: 'film.addTitle',
-		title: 'Add Title',
-		section: 'Film',
-		keywords: 'caption screen overlay subtitle song name end card credits heading',
-		isEnabled: hasProject,
-		// A Caption from the playhead, on the screen like a video editor's title; its Style makes it a Song Name or End Card
-		run: (cx) => cx.addScreenTitle('caption')
 	},
 	{
 		id: 'film.resetToTrack',
@@ -710,22 +739,38 @@ export const commands: readonly TCommand[] = [
 			if (cx.execute(shotCommands)) cx.$selection.set([toShotKey(shotId)]);
 		}
 	},
-	// Add › Decor Pattern ›: Row, Zigzag and Scatter, each a new Pattern, selected so its inspector shows its settings
+	// Final Cut's and Blender's M; in Track the bar's Flip has M while it offers one, as Return goes to the bar while it shows
 	{
-		id: 'decor.row',
-		title: 'Add Decor Row',
-		section: 'Film',
-		keywords: 'decoration bauble pattern line array repeat arrange',
+		id: 'marker.add',
+		workspace: null,
+		title: 'Add Marker',
+		section: 'Playback',
+		shortcut: 'M',
+		keywords: 'marker flag name moment section drop chorus intro',
 		isEnabled: hasProject,
-		run: (cx) => addDecorLine(cx, 'row')
+		run: (cx) => {
+			const project = cx.project;
+			if (project == null) return;
+			const { commands: markerCommands, markerId } = addMarkerCommands(project, cx.$playhead.get());
+			if (cx.execute(markerCommands)) cx.$selection.set([toMarkerKey(markerId)]);
+		}
+	},
+	// Add › Array › Line or Zigzag and Add › Scatter, each live, selected so its inspector shows its settings
+	{
+		id: 'decor.array',
+		title: 'Add Array',
+		section: 'Film',
+		keywords: 'decor decoration bauble pattern line row repeat arrange modifier',
+		isEnabled: hasProject,
+		run: (cx) => addDecorArray(cx, 'line')
 	},
 	{
 		id: 'decor.zigzag',
-		title: 'Add Decor Zigzag',
+		title: 'Add Zigzag Array',
 		section: 'Film',
-		keywords: 'decoration bauble pattern line array repeat arrange',
+		keywords: 'decor decoration bauble pattern line row repeat arrange modifier',
 		isEnabled: hasProject,
-		run: (cx) => addDecorLine(cx, 'zigzag')
+		run: (cx) => addDecorArray(cx, 'zigzag')
 	},
 	{
 		id: 'decor.scatter',
@@ -736,13 +781,13 @@ export const commands: readonly TCommand[] = [
 		run: (cx) => scatterDecor(cx)
 	},
 	{
-		id: 'decor.pattern',
-		title: 'Make Pattern',
+		id: 'decor.makeArray',
+		title: 'Make Array',
 		section: 'Film',
-		keywords: 'decor row zigzag line array repeat arrange scatter',
-		isEnabled: canMakeDecorPattern,
-		// A Row of the selected Decor, like Blender's Array modifier; its Layout makes it a Zigzag or a Scatter
-		run: (cx) => makeDecorPattern(cx)
+		keywords: 'decor row zigzag line pattern repeat arrange modifier',
+		isEnabled: canMakeDecorArray,
+		// An Array of the selected Decor, like Blender's Array modifier; its Layout makes it a Zigzag
+		run: (cx) => makeDecorArray(cx)
 	},
 	{
 		id: 'decor.add',
@@ -796,7 +841,7 @@ export const commands: readonly TCommand[] = [
 		id: 'film.theme',
 		title: 'Theme',
 		section: 'Film',
-		keywords: 'look style dress studio neon pegboard',
+		keywords: 'look style dress studio neon pegboard themes browse change preview',
 		isEnabled: hasProject,
 		run: (cx) => focusSceneField(cx, 'scene-theme')
 	},
@@ -889,10 +934,7 @@ export const commands: readonly TCommand[] = [
 	},
 	{ id: 'help.copyMcpCommand', title: 'Copy Command for Other Apps', section: 'Agent', keywords: 'ai agent connect mcp stdio server clipboard', run: (cx) => void cx.mcp.copyServerCommand() },
 	{ id: 'agent.showFolder', title: 'Show Agent Folder', section: 'Agent', keywords: 'ai references notes runs scratch finder', isEnabled: hasProject, run: (cx) => void cx.showAgentFolder() },
-	{ id: 'film.packs', title: 'Packs…', section: 'File', keywords: 'themes skins decor library browse import export add remove starter community share file look', run: (cx) => cx.library.$isPacksOpen.set(true) },
-	// An agent's ways to the same, with their arguments; a person has Packs…
-	{ id: 'film.addPack', title: 'Add Pack', section: 'File', isForAgents: true, run: (cx) => cx.library.$isPacksOpen.set(true) },
-	{ id: 'film.exportPack', title: 'Export This Look…', section: 'File', isForAgents: true, isEnabled: hasProject, run: (cx) => cx.library.openExportPack() }
+	{ id: 'film.importPack', title: 'Import Pack…', section: 'File', keywords: 'themes skins decor marblepack add file look library', run: (cx) => void cx.library.importPack() }
 ];
 
 export type TCommandId =
@@ -910,17 +952,18 @@ export type TCommandId =
 	| 'song.giveMarble'
 	| 'file.export'
 	| 'film.editInBlender'
+	| 'film.makeSkinCopy'
 	| 'film.restartBlender'
 	| 'film.renderPreview'
 	| 'film.addText'
-	| 'film.addTitle'
 	| 'film.resetToTrack'
 	| 'camera.addShot'
+	| 'marker.add'
 	| 'light.add'
-	| 'decor.row'
+	| 'decor.array'
 	| 'decor.zigzag'
 	| 'decor.scatter'
-	| 'decor.pattern'
+	| 'decor.makeArray'
 	| 'decor.add'
 	| 'film.cancelExport'
 	| 'edit.undo'
@@ -928,6 +971,7 @@ export type TCommandId =
 	| 'edit.rename'
 	| 'edit.delete'
 	| 'edit.selectAll'
+	| 'edit.selectSameSkin'
 	| 'edit.deselect'
 	| 'edit.firstProblem'
 	| 'view.track'
@@ -993,9 +1037,8 @@ export type TCommandId =
 	| 'help.connectCodex'
 	| 'help.copyMcpCommand'
 	| 'agent.showFolder'
-	| 'film.packs'
-	| 'film.addPack'
-	| 'film.exportPack';
+	| 'film.importPack'
+	| 'film.packs';
 
 export function getCommand(id: TCommandId): TCommand {
 	const command = commands.find((item) => item.id === id);
@@ -1065,12 +1108,6 @@ export function commandItem(cx: StudioCx, id: TCommandId): TMenuItem {
 	};
 }
 
-/** Deletes the selected hits, or in Film the selected shots */
-function selectedTitleIds(cx: StudioCx): string[] {
-	const selection = cx.$selection.get();
-	return cx.project?.film.titles.filter((title) => selection.includes(title.id)).map((title) => title.id) ?? [];
-}
-
 /** One piece selected that plays on time and has no problem: Fix has nothing to do for it */
 function isOnlyOnTimePiece(cx: StudioCx): boolean {
 	const project = cx.project;
@@ -1096,15 +1133,15 @@ export function deleteSelectedHits(cx: StudioCx): boolean {
 		if (applied) cx.$selection.set([]);
 		return applied;
 	}
-	const shotIds = selectedShotIds(cx);
-	if (shotIds.length > 0) {
-		const applied = cx.execute(removeShotsCommands(project, shotIds));
+	const markerIds = selectedMarkerIds(cx);
+	if (markerIds.length > 0) {
+		const applied = cx.execute(markerIds.map((markerId) => ({ type: 'removeMarker', markerId })));
 		if (applied) cx.$selection.set([]);
 		return applied;
 	}
-	const titleIds = selectedTitleIds(cx);
-	if (inFilm(cx) && titleIds.length > 0) {
-		const applied = cx.execute([{ type: 'updateFilm', film: { titles: project.film.titles.filter((title) => !titleIds.includes(title.id)) } }]);
+	const shotIds = selectedShotIds(cx);
+	if (shotIds.length > 0) {
+		const applied = cx.execute(removeShotsCommands(project, shotIds));
 		if (applied) cx.$selection.set([]);
 		return applied;
 	}
@@ -1161,3 +1198,11 @@ function focusMarbleSpeed(cx: StudioCx): void {
 	);
 }
 
+/** The first selected piece or marble, whose skin Select Same Skin matches */
+function selectedBody(cx: StudioCx): TSkinned | null {
+	const project = cx.project;
+	if (project == null) return null;
+	const [first] = cx.$selection.get();
+	if (first == null) return null;
+	return project.track.pieces.find((piece) => piece.id === first) ?? project.marbles.find((marble) => marble.id === first) ?? null;
+}

@@ -1,13 +1,14 @@
 import { useFeatureState } from 'feature-react/state';
-import { RotateCcw } from 'lucide-react';
+import { Ellipsis, RotateCcw } from 'lucide-react';
 import React from 'react';
-import type { TMenuEntry } from '@/components';
-import { addedPacks } from '@/modules/library';
-import { type TLibraryItem, isThemeColorByNote, noneWallColor, resolveElementLook, resolveTheme, themeOriginLabel, PLAIN_PIECE_COLOR, pieceMarbleColor, skinnedOf, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
-import type { TProject, TWallSkin } from '@/modules/project';
+import { MenuButton, type TMenuEntry } from '@/components';
+import { packsOnThisMac } from '@/modules/library';
+import { type TLibraryItem, isThemeColorByNote, noneWallColor, ownSkin, resolveElementLook, resolveTheme, skinOf, targetOf, themeOriginLabel, PLAIN_PIECE_COLOR, pieceMarbleColor, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
+import type { TGroup, TProject, TSkin, TSkinTarget, TWallSkin } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
-import { builtInSkinCommands, itemFitsPieceType, resetToThemeCommands, skinAppliedMessage, skinTargetIds, type TSkinTarget } from './film-commands';
+import { builtInSkinCommands, itemFitsPieceType, resetToThemeCommands, skinAppliedMessage, skinScopeTargets, type TSkinScope } from './film-commands';
+import { copyLabel, wornSkin } from './blender-round-trip';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { LIBRARY_DRAG_TYPE } from './FilmInsert';
 import { skinTiles, THEME_DEFAULT_TILE, usedSkinIds, wallTiles } from './skin-tiles';
@@ -34,19 +35,22 @@ const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ theme
 );
 
 /**
- * The skin of the selected marbles or pieces of one type: the theme's, then under a heading per Pack the Starter skins,
- * the added Packs' and what an agent made or was imported. A click applies to the selection, ⌥-click to every one of
- * the type.
+ * The skin of the selected marbles or pieces of one type, or of a Group, which its pieces wear unless they have their
+ * own, in one grid: the theme's, the Starter skins, the other Packs' and what an agent made or was imported. A click
+ * applies to the selection, ⌥-click to every one of the type.
  */
-export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TSkinElement; pieceType: string; pieces: TSkinned[]; selected?: TSkinned[] }> = (props) => {
-	const { cx, project, element, pieceType, pieces, selected = pieces } = props;
+export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TSkinElement; pieceType: string; pieces: TSkinned[]; selected?: TSkinned[]; group?: TGroup }> = (props) => {
+	const { cx, project, element, pieceType, pieces, selected = pieces, group } = props;
 	const projectItems = useFeatureState(cx.library.$projectItems);
-	const packs = useFeatureState(addedPacks);
+	const packs = useFeatureState(packsOnThisMac);
 	const typeLabel = pieceType === 'marble' ? elementLabel('marble') : (getPieceDefinition(pieceType)?.label ?? pieceType);
 	const plural = elementPlural(element);
 	const ids = pieces.map((piece) => piece.id);
 	const items = libraryEntries(projectItems, packs).filter((item) => itemFitsPieceType(item, pieceType));
-	const targetOf = (toAll: boolean): TSkinTarget => (toAll ? { kind: 'pieceType', pieceType } : { kind: 'pieces', skinnedIds: ids });
+	const targets: TSkinTarget[] = group != null ? [{ kind: 'group', id: group.id }] : pieces.map(targetOf);
+	// What the Skin row shows: the Group's own skin, or each body's own over its Group's
+	const worn = group != null ? [ownSkin(project.film, { kind: 'group', id: group.id })] : pieces.map((piece) => skinOf(project, piece));
+	const scopeOf = (toAll: boolean): TSkinScope => (toAll ? { kind: 'pieceType', pieceType } : { kind: 'targets', targets });
 	const tileTitle = (label: string): string => `${label}: click applies to the selection, ⌥-click to all ${plural.toLowerCase()}`;
 
 	function notify(label: string, assetId: string | null): void {
@@ -54,26 +58,26 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 	}
 
 	function apply(id: string, label: string, toAll: boolean): void {
-		const target = targetOf(toAll);
-		const commands = id === THEME_DEFAULT_TILE ? resetToThemeCommands(project, skinTargetIds(project, target)) : builtInSkinCommands(project, target, id);
+		const scope = scopeOf(toAll);
+		const commands = id === THEME_DEFAULT_TILE ? resetToThemeCommands(project, skinScopeTargets(project, scope)) : builtInSkinCommands(project, scope, id);
 		if (commands.length > 0 && cx.execute(commands) && !toAll) notify(label, id === THEME_DEFAULT_TILE ? null : id);
 	}
 
 	async function applyItem(item: TLibraryItem, toAll: boolean): Promise<void> {
-		const isApplied = await cx.library.applySkin(item, targetOf(toAll));
+		const isApplied = await cx.library.applySkin(item, scopeOf(toAll));
 		if (isApplied && !toAll) notify(libraryItemLabel(item), item.id);
 	}
 
 	function menu(run: (toAll: boolean) => void): TMenuEntry[] {
 		return [
-			{ label: ids.length > 1 ? `Apply to ${ids.length} ${plural}` : 'Apply to Selection', onSelect: () => run(false) },
+			{ label: group != null ? `Apply to ${group.name}` : ids.length > 1 ? `Apply to ${ids.length} ${plural}` : 'Apply to Selection', onSelect: () => run(false) },
 			{ label: `Apply to All ${plural}`, shortcut: '⌥ Click', onSelect: () => run(true) }
 		];
 	}
 
-	const lookTiles = skinTiles(project.film, element, pieces, usedSkinIds(project));
+	const lookTiles = skinTiles(project.film, element, worn, pieces[0], usedSkinIds(project));
 	const themeTile = lookTiles.find((tile) => tile.id === THEME_DEFAULT_TILE);
-	const isOwn = themeTile?.isCurrent === false && pieces.some((piece) => piece.skin?.assetId != null);
+	const isOwn = themeTile?.isCurrent === false && targets.some((target) => ownSkin(project.film, target)?.assetId != null);
 	const tiles: TPickerTile[] = [
 		...lookTiles.map((tile) => ({
 			key: tile.id,
@@ -87,11 +91,11 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			onApply: (toAll: boolean) => apply(tile.id, tile.label, toAll),
 			onMenu: () => menu((toAll) => apply(tile.id, tile.label, toAll))
 		})),
-		...items.map((item) => libraryTile(cx, project, item, pieces, tileTitle(libraryItemLabel(item)), (toAll) => void applyItem(item, toAll), () => menu((toAll) => void applyItem(item, toAll))))
+		...items.map((item) => libraryTile(cx, project, item, worn, tileTitle(libraryItemLabel(item)), (toAll) => void applyItem(item, toAll), () => menu((toAll) => void applyItem(item, toAll))))
 	];
 	// A single piece in something the tiles don't list yet, such as a skin of a project still loading its library
-	const worn = new Set(pieces.map((piece) => piece.skin?.assetId));
-	const only = worn.size === 1 ? [...worn][0] : undefined;
+	const wornIds = new Set(worn.map((skin) => skin?.assetId));
+	const only = wornIds.size === 1 ? [...wornIds][0] : undefined;
 	const fallback = only != null ? (catalogSkin(only)?.label ?? only) : 'Mixed';
 
 	return (
@@ -101,33 +105,58 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			current={currentOf(tiles, fallback, { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
 			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
 			tiles={tiles}
-			onAddPack={(group) => (group.missing != null ? void cx.library.addPackOf(group.missing) : undefined)}
-			accessory={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, skinTargetIds(project, targetOf(false))))} /> : null}
+			onImportPack={() => void cx.library.importPack()}
+			onOpenPack={(packId) => cx.library.openPacks(packId)}
+			accessory={
+				<>
+					{isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
+					{group == null ? <SkinMore cx={cx} project={project} bodies={pieces} /> : null}
+				</>
+			}
+		/>
+	);
+};
+
+/**
+ * The Skin row's ⋯, as Figma's More actions beside a component's name: Open in Blender, and Make a Copy for a Pack's
+ * skin, which stays as it is
+ */
+const SkinMore: React.FC<{ cx: StudioCx; project: TProject; bodies: TSkinned[] }> = (props) => {
+	const { cx, project, bodies } = props;
+	const projectItems = useFeatureState(cx.library.$projectItems);
+	const source = wornSkin(project, projectItems, bodies);
+	if (source == null) return null;
+	const isPacks = source.kind !== 'project';
+	return (
+		<MenuButton
+			className="mm-icon-button shrink-0"
+			title="Skin actions"
+			tooltip={`${source.label} · ${isPacks ? source.packName : 'This Project'}`}
+			label={<Ellipsis size={12} strokeWidth={1.9} />}
+			align="right"
+			items={[
+				{ label: 'Open in Blender', title: isPacks ? 'Makes a copy first, as Pack skins stay as they are' : 'Opens its own file; saving there changes every body wearing it. Shape and timing stay MidiMarble\'s', onSelect: () => void cx.library.openSkinInBlender(bodies) },
+				...(isPacks ? [{ label: 'Make a Copy', title: `This project's own ${copyLabel(source.label)}, with the same settings; ${source.packName} updates no longer reach it`, onSelect: () => void cx.library.makeSkinCopy(bodies) }] : [])
+			]}
 		/>
 	);
 };
 
 /** A skin from a Pack, made by an agent or imported, with where it comes from and its star */
-function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, pieces: TSkinned[], title: string, onApply: (toAll: boolean) => void, menu: () => TMenuEntry[]): TPickerTile {
-	const pack = addedPacks.get().find((candidate) => candidate.id === item.packId);
+function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, worn: readonly (TSkin | undefined)[], title: string, onApply: (toAll: boolean) => void, menu: () => TMenuEntry[]): TPickerTile {
 	// Removing an item the film still shows would leave its pieces without a skin
-	const isInUse = skinnedOf(project).some((piece) => piece.skin?.assetId === item.id);
+	const isInUse = project.film.skins.some((entry) => entry.skin.assetId === item.id);
 	return {
 		key: libraryItemKey(item),
 		label: libraryItemLabel(item),
 		...(item.manifestError != null ? { detail: "Can't be read" } : {}),
 		group: libraryItemGroup(item),
 		previewUrl: item.previewUrl,
-		isCurrent: pieces.length > 0 && pieces.every((piece) => piece.skin?.assetId === item.id),
+		isCurrent: worn.length > 0 && worn.every((skin) => skin?.assetId === item.id),
 		title,
 		onApply,
-		onMenu: () => [
-			...menu(),
-			'separator',
-			...(pack != null
-				? [{ label: 'Remove Pack', onSelect: () => void cx.library.removePack(pack) }]
-				: [{ label: 'Remove', disabled: isInUse, onSelect: () => void cx.library.remove(item) }])
-		],
+		// A Pack's skin goes with its Pack, which Packs removes
+		onMenu: () => [...menu(), ...(item.packId != null ? [] : ['separator' as const, { label: 'Remove', disabled: isInUse, onSelect: () => void cx.library.remove(item) }])],
 		onDragStart: (event) => {
 			event.dataTransfer.setData(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }));
 			event.dataTransfer.effectAllowed = 'copy';
@@ -164,6 +193,7 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 			current={currentOf(tiles, 'Mixed', { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
 			title="Choose the wall's skin"
 			tiles={tiles}
+			onOpenPack={(packId) => cx.library.openPacks(packId)}
 			accessory={themeTile?.isCurrent === false ? <SkinReset themeName={resolveTheme(project.film).name} onReset={reset} /> : null}
 		/>
 	);

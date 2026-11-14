@@ -110,7 +110,7 @@ describe('Playback and Piece menus', () => {
 
 	it('should mirror + in Insert by plain nouns, and leave the agent items out of Help', () => {
 		const titles = menuLayout.find((item) => item.title === 'Insert')?.items.filter(isCommandLine).map((line) => line.title);
-		expect(titles).toEqual(['Marble', ...PIECE_TYPES.map((type) => pieceDefinitions[type].label), 'Decor…', 'Text', 'Title', 'Light', 'Shot']);
+		expect(titles).toEqual(['Marble', ...PIECE_TYPES.map((type) => pieceDefinitions[type].label), 'Decor…', 'Scatter', 'Text', 'Light', 'Shot']);
 		expect(section('Help')).toEqual(['help.quickHelp', 'help.resetHints']);
 	});
 

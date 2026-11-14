@@ -3,7 +3,8 @@ import bpy
 import numpy as np
 from bpy_extras import anim_utils
 
-# `KeyframePoint.interpolation` enum value for LINEAR (CONSTANT = 0, LINEAR = 1, BEZIER = 2)
+# `KeyframePoint.interpolation` enum values (CONSTANT = 0, LINEAR = 1, BEZIER = 2)
+INTERPOLATION_CONSTANT = 0
 INTERPOLATION_LINEAR = 1
 
 
@@ -36,8 +37,8 @@ def clear_channels(holder, data_paths):
     return channelbag
 
 
-def write_fcurve(channelbag, data_path, index, frames, values):
-    """Writes one linear F-curve in bulk with `foreach_set`"""
+def write_fcurve(channelbag, data_path, index, frames, values, interpolation=INTERPOLATION_LINEAR):
+    """Writes one F-curve in bulk with `foreach_set`, linear unless asked otherwise"""
     frames = np.asarray(frames, dtype=np.float32)
     values = np.asarray(values, dtype=np.float32)
     fcurve = channelbag.fcurves.find(data_path, index=index)
@@ -53,7 +54,7 @@ def write_fcurve(channelbag, data_path, index, frames, values):
     coordinates[0::2] = frames
     coordinates[1::2] = values
     fcurve.keyframe_points.foreach_set('co', coordinates)
-    fcurve.keyframe_points.foreach_set('interpolation', np.full(count, INTERPOLATION_LINEAR, dtype=np.int32))
+    fcurve.keyframe_points.foreach_set('interpolation', np.full(count, interpolation, dtype=np.int32))
     fcurve.update()
     return fcurve
 

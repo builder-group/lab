@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { buildSceneDescription } from './scene-builder';
+import { applyProjectCommands, createProject, type TProject } from '@/modules/project';
+import { addScreenTextCommands } from '@/modules/film';
+import { defaultTextColor, themeCommands, textColorOnWall } from './project-themes';
+import { previewScreenTextLayout, screenTextClips, screenTextLayout, songDisplayName, textOpacity, TEXT_FADE } from './screen-text';
+
+const TEXT = { text: 'Fin', font: 'Bfont Regular', size: 0.03, color: '#1d1d1f' };
+
+describe('screenTextClips function', () => {
+	it('should list Text on the screen as clips by start and pass the times to the scene description', () => {
+		// Prepare
+		const project: TProject = createProject({ title: 'Titles' });
+		const { commands, decorId } = addScreenTextCommands(project, 'caption', { playhead: 0, end: project.length, songName: null, aspect: 9 / 16 }, { body: 'Fin' });
+		const [isAddedOk, addedErr, added] = applyProjectCommands(project, commands);
+		if (!isAddedOk) throw addedErr;
+		const [isTimedOk, timedErr, timed] = applyProjectCommands(added, [{ type: 'updateFilm', film: { decor: added.film.decor.map((item) => ({ ...item, in: 1, out: 3 })) } }]);
+		if (!isTimedOk) throw timedErr;
+
+		// Act
+		const clips = screenTextClips(timed);
+		const description = buildSceneDescription(timed, { revision: 0, duration: timed.length, marbles: [], pieces: [], hits: [], contacts: [] } as never, { fps: 30 }).description;
+
+		// Assert
+		expect(clips).toEqual([{ decorId, text: 'Fin', start: 1, end: 3 }]);
+		expect(description.wallTexts).toEqual([expect.objectContaining({ id: `decor:${decorId}`, style: 'caption', in: 1, out: 3 })]);
+	});
+});
+
+describe('songDisplayName function', () => {
+	const song = (name: string | null, title = 'Untitled 8') => ({
+		title,
+		songs: name == null ? [] : [{ name, path: `midi/${name}` }]
+	});
+
+	it('should read the song file as words in Title Case', () => {
+		expect(songDisplayName(song('jingle-bells.mid'))).toBe('Jingle Bells');
+		expect(songDisplayName(song('ode_to__joy.mid'))).toBe('Ode To Joy');
+		expect(songDisplayName(song('ABBA-mamma mia.wav'))).toBe('ABBA Mamma Mia');
+	});
+
+	it('should fall back to the project title, never to Untitled', () => {
+		expect(songDisplayName(song(null, 'Morning Run'))).toBe('Morning Run');
+		expect(songDisplayName(song(null, 'Untitled 8'))).toBeNull();
+		expect(songDisplayName(song(null, 'Untitled'))).toBeNull();
+	});
+});
+
+describe('Text color', () => {
+	const DARK = '#1f3a5f';
+	const WHITE = '#ffffff';
+
+	it('should read on the wall: dark on a light wall, white on a dark one', () => {
+		expect(textColorOnWall('#f7f5f0')).toBe(DARK);
+		expect(textColorOnWall('#141a2a')).toBe(WHITE);
+	});
+
+	it('should follow the wall the project shows: its own color, then its theme', () => {
+		const project = createProject({ id: 'p', title: 'T' });
+		expect(defaultTextColor({ ...project.film, theme: { base: 'studio' } })).toBe(WHITE);
+		expect(defaultTextColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#f7f5f0' } })).toBe(DARK);
+		expect(defaultTextColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#101010' } })).toBe(WHITE);
+	});
+
+	it('should give an unset title the default in the scene, and leave one out of a theme switch', () => {
+		const project = createProject({ id: 'p', title: 'T' });
+		project.film.theme = { base: 'pegboard' };
+		const { color: _color, ...unset } = TEXT;
+		project.film.decor.push({ id: 'text-1', name: 'Fin', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: unset.text, font: unset.font, size: unset.size, screen: { style: 'caption' } } });
+		const build = buildSceneDescription(project, { revision: project.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
+		// Pegboard's pale board takes dark Text
+		expect(build.description.wallTexts?.[0]?.color).toBe(DARK);
+		expect(themeCommands(project, 'neon')).toHaveLength(1);
+	});
+});
+
+describe('textOpacity function', () => {
+	it('should show what has no timing for the whole film', () => {
+		expect(textOpacity(0, { start: 0, end: 30 }, 30)).toBe(1);
+		expect(textOpacity(30, { start: 0, end: 30 }, 30)).toBe(1);
+	});
+
+	it('should fade in after In and out before Out, hidden outside the range', () => {
+		const span = { start: 2, end: 6 };
+		expect(textOpacity(1.9, span, 30)).toBe(0);
+		expect(textOpacity(2 + TEXT_FADE / 2, span, 30)).toBeCloseTo(0.5);
+		expect(textOpacity(4, span, 30)).toBe(1);
+		expect(textOpacity(6 - TEXT_FADE / 2, span, 30)).toBeCloseTo(0.5);
+		expect(textOpacity(6, span, 30)).toBe(0);
+	});
+});
+
+describe('screenTextLayout function', () => {
+	it('should place and size screen Text like Blender, scaled to the preview', () => {
+		const film = screenTextLayout('caption', 0.06, { width: 1080, height: 1920 }, 1920);
+		expect(film.center.x).toBe(540);
+		expect(film.center.y).toBeCloseTo(192);
+		expect(film.fontSize).toBeCloseTo(161.28);
+		expect(film.padding).toBeCloseTo(53.76);
+		expect(film.shadow).toBeCloseTo(6.72);
+		const preview = screenTextLayout('caption', 0.06, { width: 270, height: 480 }, 1920);
+		expect(preview.fontSize).toBeCloseTo(film.fontSize / 4);
+		expect(preview.padding).toBeCloseTo(film.padding / 4);
+		expect(screenTextLayout('endCard', 0.08, { width: 270, height: 480 }, 1920).center.y).toBe(240);
+		expect(screenTextLayout('songName', 0.07, { width: 270, height: 480 }, 1920).center.y).toBeCloseTo(168);
+	});
+});
+
+describe('previewScreenTextLayout function', () => {
+	it('should draw a 4.7 % Song Name under 6 % of the preview frame for a 9 by 16 project', () => {
+		// The project frame is an aspect, not pixels: a 4.7 % Text must not grow to Blender's 8 px minimum of a 16 px film
+		const frame = { width: 318, height: 566 };
+		for (const preset of ['draft', 'final'] as const) {
+			const layout = previewScreenTextLayout(
+				'songName',
+				0.047,
+				frame,
+				{ width: 9, height: 16 },
+				preset
+			);
+			const capHeight = layout.fontSize / 1.4;
+			expect(capHeight / frame.height).toBeCloseTo(0.047, 3);
+			expect(capHeight / frame.height).toBeLessThan(0.06);
+			expect(layout.padding).toBeLessThan(frame.height * 0.05);
+		}
+	});
+});

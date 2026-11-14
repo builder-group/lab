@@ -1,4 +1,5 @@
-"""`apply_scene` and `inspect`: app-owned holders, skins, wall text and keyframes from a scene description.
+"""`apply_scene` and `inspect`: app-owned holders, skins, wall text and keyframes from a scene description, laid out in
+the Outliner as the app's Layers (`outliner.py`).
 
 Coordinate mapping: a wall point (x, y) at distance d from the wall becomes Blender (x, -d, y). A wall angle a
 (counter-clockwise as seen from the front) becomes a rotation of -a around Blender +Y, which is a
@@ -11,7 +12,7 @@ import time
 import bpy
 import numpy as np
 
-from . import anim, assets, camera, contacts, decor, skins, studio, themes, walltext
+from . import agent_script, anim, assets, camera, contacts, decor, outliner, screen, skins, studio, themes, triggers, walltext
 from .util import (
     DEFAULT_MARBLE_RADIUS,
     DEFAULT_PIECE_DEPTH,
@@ -22,6 +23,7 @@ from .util import (
     descendants,
     ensure_collection,
     ensure_detached_collection,
+    find_collection,
     finite,
     link_only_to,
     path_depth,
@@ -30,11 +32,9 @@ from .util import (
 )
 
 SCENE_DESCRIPTION_VERSION = 1
-# `mm_hit` rises to 1 at a hit and decays to 0 over HIT_DECAY seconds
-HIT_DECAY = skins.HIT_DECAY
-HIT_TAU = skins.HIT_TAU
 
-KEYED_PATHS = ('location', 'rotation_euler', '["mm_hit"]', '["mm_visible"]')
+# What the app writes of a holder's pose; its Triggers (`triggers.py`) are timing it rewrites, never a person's edit
+KEYED_PATHS = ('location', 'rotation_euler', '["mm_visible"]')
 # Transform channels as [location xyz, rotation xyz, scale xyz]; animated channels are excluded from link checks
 MARBLE_ANIMATED = {0, 2, 4}
 MOVING_PIECE_ANIMATED = {4}
@@ -70,16 +70,17 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     theme = themes.theme_name(description.get('theme'))
     # A project theme: its base in `theme`, its colors here. Every theme lookup of this apply reads them.
     themes.set_overrides(description.get('themeOverrides'))
-    themes.set_scene_look(description.get('wallKind'), description.get('keyLight'))
+    themes.set_scene_look(description.get('wallKind'), description.get('keyLight'), description.get('image'))
     marble_radius = max([float(marble['radius']) for marble in marbles] or [DEFAULT_MARBLE_RADIUS])
-    context = skins.skin_context(theme, marble_radius, description.get('reactions'), description.get('themeParts'))
+    context = skins.skin_context(theme, marble_radius, description.get('reactions'), description.get('themeParts'), description.get('triggers'))
     if marbles:
         context['pathDepth'] = max(path_depth(marble) for marble in marbles)
     context['projectDir'] = project_dir
     context['assets'] = {}
     managed = ensure_collection(MANAGED_COLLECTION)
-    holders = {obj['mm_id']: obj for obj in managed.objects if is_holder(obj)}
+    holders = {obj['mm_id']: obj for obj in managed.all_objects if is_holder(obj)}
     report = {'created': [], 'updated': [], 'skipped': [], 'removed': [], 'keyframes': 0, 'skins': {}}
+    written = {}
     total = max(1, len(marbles) + len(pieces))
 
     for index, marble in enumerate(marbles):
@@ -91,6 +92,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
         report['keyframes'] += write_marble(holder, marble, marble_motion[marble['id']], fps, pieces)
         record_skins(report, marble['id'], ensure_skin(holder, 'marble', marble, managed, context))
         report['created' if created else 'updated'].append(marble['id'])
+        written[marble['id']] = holder
 
     for index, piece in enumerate(pieces):
         progress((len(marbles) + index) / total, 'Writing piece ' + piece.get('name', piece['id']))
@@ -101,9 +103,13 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
         report['keyframes'] += write_piece(holder, piece, piece_motion.get(piece['id']), fps)
         record_skins(report, piece['id'], ensure_skin(holder, 'piece', piece, managed, context))
         report['created' if created else 'updated'].append(piece['id'])
+        written[piece['id']] = holder
+
+    # Timing for reactions and anything a person hooks up, once the skins that copy it are built
+    report['triggers'] = triggers.apply_triggers(description.get('triggers'), written, scene, managed, marbles)
 
     # An older file may hold detached work that still draws
-    if bpy.data.collections.get(DETACHED_COLLECTION) is not None:
+    if find_collection(DETACHED_COLLECTION) is not None:
         ensure_detached_collection()
     for mm_id, holder in holders.items():
         detach(holder, managed)
@@ -129,10 +135,14 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     report['camera'] = studio.update_camera(
         scene, bounds, camera_settings, marbles, marble_motion, fps)
     report['cameraFramed'] = report['camera'] in ('framed', 'baked')
-    # Captions and end cards hang from the film camera, which exists only once the studio is set up
-    report['texts']['screen'] = walltext.attach_screen_texts(managed, studio.studio_object('studio.camera'), scene)
+    # Text on the screen is laid over the film once the studio has set the frame and the film's compositor
+    report['texts']['screen'] = walltext.attach_screen_texts(scene)
     # Snowfall also hangs from it, and fits its lens
-    report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme)
+    report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme, marbles)
+    # Decor that moves with a piece, a marble or the camera hangs on it, once they are all written
+    report['decor']['following'] = decor.attach_followers(description.get('decor') or [], managed, studio.studio_object('studio.camera'))
+    # Each object to its layer in the Outliner, once every one is made and hung on what it moves with
+    report['outliner'] = outliner.arrange(description.get('groups'))
     # What the user added in Blender stays theirs; only its visibility follows the project's In, Out and Hidden
     report['madeInBlender'] = decor.apply_user_decor(description.get('madeInBlender') or [], scene, fps, duration)
     # The wall covers the run and the camera's view, so the film never shows its edge
@@ -140,6 +150,8 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     scene['mm_revision'] = int(description.get('revision', 0))
     scene['mm_project_id'] = str(description.get('projectId', ''))
     scene.frame_set(scene.frame_current)
+    if args.get('agentScript', True):
+        report['agentScript'] = run_agent_script(project_dir, args, progress)
     report.update({
         'fps': fps,
         'frameStart': scene.frame_start,
@@ -150,11 +162,23 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     return report
 
 
+def run_agent_script(project_dir, args, progress=lambda fraction, phase: None):
+    """Runs `agent/scene.py` (`agent_script.py`); when it changed app objects, the sync is applied again over them"""
+    progress(1.0, 'Running scene.py')
+    report = agent_script.run(project_dir)
+    relink = report.pop('relink', [])
+    if relink and args.get('descriptionPath'):
+        # A holder the script moved or keyed is the app's again; what it deleted the apply makes again
+        ids = [mm_id for mm_id in relink if mm_id != '*']
+        apply_scene(project_dir, {**args, 'relink': sorted({*(args.get('relink') or []), *ids}), 'agentScript': False}, progress)
+    return report
+
+
 def inspect():
-    managed = bpy.data.collections.get(MANAGED_COLLECTION)
-    detached = bpy.data.collections.get(DETACHED_COLLECTION)
+    managed = find_collection(MANAGED_COLLECTION)
+    detached = find_collection(DETACHED_COLLECTION)
     holders = []
-    for obj in (managed.objects if managed else []):
+    for obj in (managed.all_objects if managed else []):
         if not is_holder(obj):
             continue
         state, reason = link_state(obj)
@@ -164,10 +188,8 @@ def inspect():
             'name': obj.name,
             'link': state,
             'reason': reason,
-            'skins': [child.name for child in obj.children],
             'skinKind': next((child.get('mm_skin') for child in obj.children if child.get('mm_skin')), None),
         })
-    studio_collection = bpy.data.collections.get(studio.STUDIO_COLLECTION)
     scene = bpy.context.scene
     return {
         'holders': holders,
@@ -177,7 +199,7 @@ def inspect():
         'madeInBlender': decor.report_user_objects(bpy.context.scene),
         'studio': [
             {'name': obj.name, 'role': obj.get('mm_role')}
-            for obj in (studio_collection.objects if studio_collection else [])
+            for obj in (managed.all_objects if managed else []) if str(obj.get('mm_role', '')).startswith('studio.')
         ],
         'revision': scene.get('mm_revision'),
         'frameStart': scene.frame_start,
@@ -237,10 +259,11 @@ def ensure_skin(holder, kind, entity, managed, context):
             skin = skins.create_marble_skin(holder, entity, managed, context) if kind == 'marble' else skins.create_piece_skin(holder, entity, managed, context)
             skins.apply_offset(skin, offset)
 
-    if not holder.children:
+    worn = skin_children(holder)
+    if not worn:
         create()
         return states + ['created']
-    for child in list(holder.children):
+    for child in worn:
         owner = child.get('mm_skin')
         if owner not in (skins.DEFAULT_SKIN, assets.ASSET_SKIN):
             states.append('custom')
@@ -266,9 +289,15 @@ def record_skins(report, mm_id, states):
             report['skins'][mm_id] = state
 
 
+def skin_children(holder):
+    """What a holder wears: its children but the Decor that moves with it, which is a layer of its own"""
+    return [child for child in holder.children if not decor.is_decor(child)]
+
+
 def detach(holder, managed):
-    """Deletes the holder and the skins the app built; a skin changed in Blender moves to the detached collection in place"""
-    for child in list(holder.children):
+    """Deletes the holder and the skins the app built; a skin changed in Blender moves to the detached collection in
+    place. Decor that moved with it stays where it is for `apply_decor`, which takes it away or hangs it elsewhere."""
+    for child in skin_children(holder):
         for obj in [child, *descendants(child)]:
             skins.release_reactions(obj)
         if child.get('mm_skin') in (skins.DEFAULT_SKIN, assets.ASSET_SKIN) and not skins.is_edited(child):
@@ -371,28 +400,8 @@ def write_piece(holder, piece, motion, fps):
         anim.write_fcurve(channelbag, 'rotation_euler', 1, frames, -angle)
         count += len(frames)
         animated = MOVING_PIECE_ANIMATED
-    holder['mm_hit'] = 0.0
-    holder.id_properties_ui('mm_hit').update(min=0.0, max=1.0, soft_min=0.0, soft_max=1.0)
-    grid = contacts.snap_grid(fps)
-    times = reaction_times(piece)
-    hit_frames, hit_values = hit_keys([contacts.snap(value, grid) for value in times], fps)
-    anim.write_fcurve(channelbag, '["mm_hit"]', 0, hit_frames, hit_values)
-    count += len(hit_frames)
-    holder['mm_hit_times'] = times
     remember_written(holder, animated)
     return count
-
-
-def is_musical(piece):
-    """Music pieces sound their hits; scenery (rails, tunnels, windmills) never has hits"""
-    musical = piece.get('musical')
-    return musical if isinstance(musical, bool) else piece.get('type', 'platform') == 'platform'
-
-
-def reaction_times(piece):
-    """Times `mm_hit` fires: the hits of a music piece, the contact starts of scenery"""
-    values = piece.get('hitTimes') if is_musical(piece) else piece.get('contactTimes')
-    return sorted(float(value) for value in values or [] if isinstance(value, (int, float)) and math.isfinite(value))
 
 
 def frames_covering(times, fps):
@@ -403,26 +412,6 @@ def frames_covering(times, fps):
         last = first
     frames = np.arange(first, last + 1, dtype=np.float64)
     return frames, frames / fps
-
-
-def hit_keys(hit_times, fps):
-    """`mm_hit` keys: 0 on the frame before a hit, 1 at the exact hit time, exponential decay to 0 over HIT_DECAY"""
-    if not hit_times:
-        return [0.0], [0.0]
-    hits = np.asarray(sorted(float(value) for value in hit_times), dtype=np.float64)
-    frames = set()
-    for hit in hits:
-        hit_frame = hit * fps
-        frames.add(round(hit_frame, 4))
-        frames.add(float(math.floor(hit_frame - 1e-4)))
-        for frame in range(math.ceil(hit_frame + 1e-4), math.ceil((hit + HIT_DECAY) * fps) + 1):
-            frames.add(float(frame))
-    frames = np.asarray(sorted(frames), dtype=np.float64)
-    times = frames / fps
-    elapsed = times[:, None] - hits[None, :]
-    active = (elapsed >= -1e-6) & (elapsed < HIT_DECAY)
-    values = np.where(active, np.exp(-np.clip(elapsed, 0, None) / HIT_TAU), 0.0).max(axis=1)
-    return frames, values
 
 
 # Files and bounds

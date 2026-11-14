@@ -7,7 +7,7 @@ A song plays; marbles play its notes; you build the track they fall through; the
 1. **Read.** This guide, then the topic you need: `building-a-track`, `film-look`, `assets`, `words` (the names to use with the person). Then `get_state` with `only` (below). `get_state.agentFolder` is the project's agent folder: read its `AGENTS.md` for the goal and rules and `references/` for the look.
 2. **Song.** `run_command('file.importMidi', { path })` adds a MIDI file or a recording; for a recording, `song.splitParts` and `song.giveMarble`. See building-a-track, Songs.
 3. **Track.** `run_command('build.track')` builds it all; poll `build.status` every 15 to 30 s. Or shape a stretch with a Pattern, asked first with `dryRun: true`. Read the hit summary in every reply and fix problems before going on. See building-a-track.
-4. **Look.** Theme, wall, lights, Decor, titles and camera; less Decor is usually better. See film-look.
+4. **Look.** Theme, wall, lights, Decor, Text and camera; less Decor is usually better. See film-look.
 5. **Check moments.** `preview_frame(time)` for a still, `preview_clip({ from, to })` for timing; `run_command('play.range', { from, to })` plays it for the person.
 6. **Draft, then Final.** `run_command('file.export', { quality: 'draft' })` checks the whole film with its full look. `file.export` starts the film at once and answers with `estimate`: tell the person, and `film.cancelExport` stops it if they'd rather not wait. A Final takes about five times a Draft. Poll `export.status` about every minute. See film-look, Export.
 
@@ -25,8 +25,8 @@ A song plays; marbles play its notes; you build the track they fall through; the
 
 All of it is large on a song of hundreds of notes, so name what you need: `get_state({ only: ['problems'] })`.
 
-- `songs` answers as `song` (`song.songs[]`); `layers` holds `titles` and `groups` (Patterns).
-- `problems`: the hit summary, problems and tips. `build`: `building` and `lastBuild`. `marbles`, `songs`, `selection`. `film`: theme, wall, lights, camera, decor, titles, quality. Any top-level field by name, such as `lastBuild`, `gravity` or `patterns`.
+- `songs` answers as `song` (`song.songs[]`); `layers` holds `groups` (Patterns).
+- `problems`: the hit summary, problems and tips. `build`: `building` and `lastBuild`. `marbles`, `songs`, `selection`. `film`: theme, wall, lights, image, camera, decor, quality. Any top-level field by name, such as `lastBuild`, `gravity` or `patterns`.
 - Only when named: `pieces`, every track piece's `id`, `type`, `place` (free, plays or follows), `x`, `y`, `angle`, a platform's `length`, `marbleId`, `hitId`, `time` and `groupId`, to place words or Decor beside platforms; `decorItems`, every Decor item with its `id`.
 - `marbleId`, `from` and `to` (seconds) narrow `hitList` and `pieces` to one marble and a stretch; `offset` and `limit` page each `hitList`, and `hitListPage` says `{ offset, shown, of }`: `get_state({ only: ['marbles'], marbleId, from: 20, to: 30 })`.
 

@@ -181,6 +181,9 @@ def skin_key(piece, template, manifest, context):
         sorted(skins.piece_reaction(piece, context).items()),
         sorted(property_values(piece, manifest).items()),
     ]
+    # Only Keep Proportions joins the key, so skins built before Fit existed stay current
+    if skin_fit(piece) == 'keep':
+        values.append('keep')
     return hashlib.sha1(json.dumps(values).encode()).hexdigest()[:16]
 
 
@@ -216,7 +219,7 @@ def _populate(root, holder, piece, template, manifest, collection, context):
     frame_object['mm_owner'] = OWNER
 
     originals = sorted(template.all_objects, key=lambda obj: obj.name)
-    asset_matrix = contact_matrix(frame, kind, manifest, built_depth(originals))
+    asset_matrix = contact_matrix(frame, kind, manifest, built_depth(originals), skin_fit(piece))
     curve = None
     if kind in ('path', 'tube') and len(frame.path) >= 2:
         curve = path_curve(root, frame, kind, collection)
@@ -247,7 +250,7 @@ def _populate(root, holder, piece, template, manifest, collection, context):
         reaction_kind = original.get('mm_reaction')
         if original.name.startswith(REACT_PREFIX) and reaction_kind in REACTION_KINDS:
             add_part_reaction(copy, original, holder, reaction_kind, reaction, kind)
-    apply_properties(copies.values(), property_values(piece, manifest))
+    apply_properties(copies.values(), property_values(piece, manifest), context.setdefault('propertyMaterials', {}))
     if kind == 'sphere':
         # A marble hides inside a tunnel, whatever it wears
         for copy in copies.values():
@@ -263,9 +266,9 @@ def built_depth(originals):
     return max(ys) - min(ys) if ys else None
 
 
-def contact_matrix(frame, kind, manifest, built_depth=None):
+def contact_matrix(frame, kind, manifest, built_depth=None, fit=None):
     """Asset frame in the holder's local frame: x along the piece, y into the wall, z up from the contact face"""
-    scale = fit_scale(frame, kind, manifest, built_depth)
+    scale = fit_scale(frame, kind, manifest, built_depth, fit)
     if kind == 'sphere':
         return scale
     if kind == 'rotor':
@@ -277,9 +280,12 @@ def contact_matrix(frame, kind, manifest, built_depth=None):
     return Matrix.Translation((0.0, 0.0, thickness / 2)) @ scale
 
 
-def fit_scale(frame, kind, manifest, built_depth=None):
+def fit_scale(frame, kind, manifest, built_depth=None, fit=None):
     """Scales the asset from the parameters it was built for (`fittedParams`) to the piece's own. A skin follows the
-    piece however large; only its contact surface has to match the Hitbox."""
+    piece however large; only its contact surface has to match the Hitbox.
+
+    Fit `keep` (Keep Proportions) scales a box evenly, by the smallest of its three ratios, so the asset keeps its shape
+    and stays centered on the contact face; `stretch`, or none, fills the piece on every axis."""
     fitted = manifest.get('fittedParams') if isinstance(manifest.get('fittedParams'), dict) else {}
 
     def ratio(name):
@@ -301,7 +307,15 @@ def fit_scale(frame, kind, manifest, built_depth=None):
     # Without a fitted depth the asset's measured depth stands for it, so it fills the piece from its origin at mid depth
     if 'depth' not in fitted and built_depth is not None and built_depth > 1e-6:
         depth = frame.depth / built_depth
+    if fit == 'keep':
+        uniform = min(ratio('length'), depth, ratio('thickness'))
+        return Matrix.Diagonal((uniform, uniform, uniform, 1.0))
     return Matrix.Diagonal((ratio('length'), depth, ratio('thickness'), 1.0))
+
+
+def skin_fit(piece):
+    """A piece's Fit: `keep` or `stretch`"""
+    return 'keep' if (piece.get('skin') or {}).get('fit') == 'keep' else 'stretch'
 
 
 def world_corners(obj):
@@ -375,19 +389,25 @@ def property_values(piece, manifest):
     return values
 
 
-def apply_properties(objects, values):
-    """Writes the values into named material inputs, on copies of the materials that have one"""
+def apply_properties(objects, values, shared=None):
+    """Writes the values into named material inputs, on copies of the materials that have one. Bodies with the same
+    values share one copy (`shared`, kept for one apply), so a shared mesh never takes an edit meant for another body."""
     if not values:
         return
+    shared = {} if shared is None else shared
     for obj in objects:
         for slot in obj.material_slots:
             material = slot.material
             if material is None or material.node_tree is None or not any(_named_sockets(material, name) for name in values):
                 continue
-            copy = material.copy()
-            for name, value in values.items():
-                for socket in _named_sockets(copy, name):
-                    _set_socket(socket, value)
+            key = (material.name, json.dumps(sorted(values.items())))
+            copy = shared.get(key)
+            if copy is None:
+                copy = material.copy()
+                for name, value in values.items():
+                    for socket in _named_sockets(copy, name):
+                        _set_socket(socket, value)
+                shared[key] = copy
             slot.link = 'OBJECT'
             slot.material = copy
 
@@ -414,7 +434,7 @@ def _set_socket(socket, value):
 
 
 def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
-    """Drives an `MM_REACT_*` part from the holder's `mm_hit` through its delta transforms.
+    """Drives an `MM_REACT_*` part on each hit of its holder through its delta transforms.
 
     Design preset `none` turns every part off. A preset's params apply to parts of its kind; other parts use the
     default amounts.
@@ -428,7 +448,7 @@ def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
         direction = asset_axis_in_parent(original, Vector((0.0, 0.0, -1.0)))
         for index in range(3):
             if abs(direction[index]) > 1e-6:
-                skins.drive(part, 'delta_location', index, holder, '%.7f*h' % (amount * direction[index]))
+                skins.drive(part, 'delta_location', index, holder, skins.decay('%.7f' % (amount * direction[index])))
     elif kind == 'wobble':
         degrees = reaction['wobble'] if reaction['preset'] == 'wobble' else skins.DEFAULT_WOBBLE_DEGREES
         frequency = reaction['frequency'] if reaction['preset'] == 'wobble' else skins.DEFAULT_WOBBLE_HZ
@@ -440,7 +460,7 @@ def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
     elif kind == 'glow':
         strength = reaction['flash'] if reaction['preset'] == 'glow' else skins.DEFAULT_GLOW
         part['mm_flash'] = 0.0
-        skins.drive(part, '["mm_flash"]', -1, holder, '%.4f*h' % strength)
+        skins.drive(part, '["mm_flash"]', -1, holder, skins.decay('%.4f' % strength))
         for slot in part.material_slots:
             if slot.material is not None:
                 hook_flash(slot.material)

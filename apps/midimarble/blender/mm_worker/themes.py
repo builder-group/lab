@@ -26,7 +26,9 @@ THEMES = {
         'look': 'None',
         'exposure': 0.0,
         'fstop': 32.0,
-        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
+        # `shine` is the light a Light Up or a Flash gives off at Glow 1 and Exposure 0: the Standard view clips early, so
+        # little
+        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0, 'shine': 0.7},
     },
     'studio': {
         'wall': {'kind': 'plaster', 'color': (0.385, 0.34, 0.50)},
@@ -37,7 +39,8 @@ THEMES = {
         'look': 'AgX - Medium High Contrast',
         'exposure': -1.25,
         'fstop': 32.0,
-        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
+        # The pale wall takes no bloom, so the color has to carry it
+        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0, 'shine': 1.3},
     },
     'neon': {
         # Deep navy wall with a faint grid; saturated glossy pieces whose front trim glows and flashes on a hit
@@ -51,7 +54,9 @@ THEMES = {
         'look': 'AgX - Punchy',
         'exposure': 0.0,
         'fstop': 32.0,
-        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 9.0},
+        # A dark wall takes three times the Color Wash to show
+        'wash': 3.0,
+        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 9.0, 'shine': 1.5},
     },
 }
 
@@ -81,8 +86,8 @@ def grid_color(wall):
     return tuple(min(1.0, channel * 2.4 + 0.004) for channel in wall[:3])
 
 
-# The Wall layer's Skin and the Key Light layer's pose on top of the theme: `wallKind` and `keyLight` of the scene
-# description, set for one apply by `set_scene_look`. Grid is the Neon wall's lit grid.
+# The Wall layer's Skin, the Key Light layer's pose and the Scene's Image on top of the theme: `wallKind`, `keyLight` and
+# `image` of the scene description, set for one apply by `set_scene_look`. Grid is the Neon wall's lit grid.
 WALL_KINDS = {'plain': 'plain', 'plaster': 'plaster', 'pegboard': 'pegboard', 'grid': 'neon'}
 # The Key Light's Softness runs from a point sun to this angle in degrees; `softnessOf` in scene-layers.ts reads a theme's
 MAX_SUN_ANGLE = 60.0
@@ -95,16 +100,18 @@ POOL_SUN_SHARE = 0.7
 POOL_WORLD_SHARE = 0.55
 
 
-def set_scene_look(wall_kind, key_light):
-    """The valid `wallKind` and `keyLight` fields of a scene description for the apply that follows"""
+def set_scene_look(wall_kind, key_light, image=None):
+    """The valid `wallKind`, `keyLight` and `image` (Exposure and Bloom) fields of a scene description for the apply
+    that follows"""
     global _scene_look
     look = {}
     if wall_kind in WALL_KINDS:
         look['wallKind'] = wall_kind
-    for field in ('strength', 'side', 'height', 'softness', 'exposure', 'bloom', 'pool'):
-        value = key_light.get(field) if isinstance(key_light, dict) else None
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
-            look[field] = float(value)
+    for source, fields in ((key_light, ('strength', 'side', 'height', 'softness', 'pool')), (image, ('exposure', 'bloom'))):
+        for field in fields:
+            value = source.get(field) if isinstance(source, dict) else None
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                look[field] = float(value)
     _scene_look = look
 
 

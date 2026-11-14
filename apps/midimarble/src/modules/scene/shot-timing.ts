@@ -1,4 +1,4 @@
-import type { TShot } from '@/modules/project';
+import type { TShot, TTimedShot } from '@/modules/project';
 
 /** Seconds a new shot holds before the camera eases back to the rig */
 export const SHOT_HOLD = 2.0;
@@ -12,10 +12,10 @@ export function shotHold(shot: Pick<TShot, 'hold'>): number | null {
 }
 
 /**
- * The time each shot frames, in time order: from its time to its release (time plus length) or the next shot,
+ * The time each shot frames, in time order, from shots with their times in seconds (`timedShots`): from its time to its release (time plus length) or the next shot,
  * whichever comes first, and the last open shot to `end`. `isRelease` marks spans after which the camera eases back.
  */
-export function shotSpans(shots: readonly TShot[], end: number): TShotSpan[] {
+export function shotSpans(shots: readonly Pick<TTimedShot, 'id' | 'time' | 'hold'>[], end: number): TShotSpan[] {
 	const sorted = [...shots].sort((a, b) => a.time - b.time);
 	return sorted.map((shot, index) => {
 		const following = sorted[index + 1]?.time ?? Infinity;

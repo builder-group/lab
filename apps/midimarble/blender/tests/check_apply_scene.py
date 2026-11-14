@@ -17,11 +17,14 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import hand_triggers  # noqa: E402
 
 from mm_worker.bridge import Bridge  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MARBLE_WALL_GAP  # noqa: E402
-from mm_worker import scene as worker_scene  # noqa: E402
+from mm_worker import scene as worker_scene, screen  # noqa: E402
 from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION  # noqa: E402
 
 FPS = 60.0
@@ -99,13 +102,14 @@ def write_package(root, marble_records, hit, platform_position, platform_angle, 
     }
     if camera is not None:
         description['camera'] = camera
+    description['triggers'] = hand_triggers.triggers_for(description['pieces'], description['fps'], description['duration'])
     (root / '.cache' / 'scene.json').write_text(json.dumps(description))
     return windmill
 
 
 def holder(mm_id):
     collection = bpy.data.collections[MANAGED_COLLECTION]
-    return next((obj for obj in collection.objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
+    return next((obj for obj in collection.all_objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
 
 
 def main():
@@ -202,25 +206,26 @@ def main():
         expected = -np.interp(frame / FPS, windmill[:, 0].astype(np.float64), windmill[:, 1].astype(np.float64))
         check(abs(windmill_holder.rotation_euler.y - expected) < 1e-4, 'windmill rotation at frame %d' % frame)
 
-    # Scenery reacts on contact: the windmill's `mm_hit` follows its contact times, never hit times, and flashes it
-    windmill_hit = next(curve for curve in bpy_channelbag(windmill_holder).fcurves if curve.data_path == '["mm_hit"]')
+    # Scenery reacts on contact: the windmill's `Hit · pulse` follows its contact times, never hit times, and flashes it
+    windmill_hit = next(curve for curve in bpy_channelbag(windmill_holder).fcurves if curve.data_path == '["Hit · pulse"]')
     contact = round(WINDMILL_CONTACT * FPS)
-    check(abs(windmill_hit.evaluate(contact) - 1.0) < 1e-5, 'windmill mm_hit is 1 on its contact frame %d' % contact)
-    check(windmill_hit.evaluate(round(WINDMILL_STALE_HIT * FPS)) < 1e-6, 'windmill mm_hit ignores hit times')
+    check(abs(windmill_hit.evaluate(contact) - 1.0) < 1e-5, 'windmill Hit · pulse is 1 on its contact frame %d' % contact)
+    check(windmill_hit.evaluate(round(WINDMILL_STALE_HIT * FPS)) < 1e-6, 'windmill Hit · pulse ignores hit times')
     windmill_skin = next(child for child in windmill_holder.children if child.get('mm_skin') == 'default')
     scene.frame_set(contact)
     check(windmill_skin.get('mm_root_flash') and windmill_skin['mm_flash'] > 1.0,
           'windmill skin flashes on contact (%.2f)' % windmill_skin['mm_flash'])
     scene.frame_set(contact + round(0.3 * FPS))
-    check(windmill_skin['mm_flash'] < 1e-6, 'windmill flash fades after the contact')
+    # exp(-s/τ) has faded to under a percent of the flash 0.3 s on, where the pulse it replaces had cut to 0
+    check(windmill_skin['mm_flash'] < 0.01, 'windmill flash fades after the contact (%.4f)' % windmill_skin['mm_flash'])
 
     # Hit value peaks at the hit
-    fcurve = next(curve for curve in bpy_channelbag(platform).fcurves if curve.data_path == '["mm_hit"]')
-    check(abs(fcurve.evaluate(contact_frame) - 1.0) < 1e-5, 'mm_hit is 1 on the contact frame %d' % contact_frame)
-    check(fcurve.evaluate(contact_frame - 1) < 1e-6, 'mm_hit is 0 before the contact frame')
+    fcurve = next(curve for curve in bpy_channelbag(platform).fcurves if curve.data_path == '["Hit · pulse"]')
+    check(abs(fcurve.evaluate(contact_frame) - 1.0) < 1e-5, 'Hit · pulse is 1 on the contact frame %d' % contact_frame)
+    check(fcurve.evaluate(contact_frame - 1) < 1e-6, 'Hit · pulse is 0 before the contact frame')
     whole = [fcurve.evaluate(frame) for frame in range(scene.frame_end + 1)]
-    check(int(np.argmax(whole)) == contact_frame, 'mm_hit peaks on the contact frame')
-    check(fcurve.evaluate(contact_frame + 0.26 * FPS) < 1e-6, 'mm_hit decays to 0 within 0.25 s')
+    check(int(np.argmax(whole)) == contact_frame, 'Hit · pulse peaks on the contact frame')
+    check(fcurve.evaluate(contact_frame + 0.26 * FPS) < 1e-6, 'Hit · pulse decays to 0 within 0.25 s')
     check(all(point.interpolation == 'LINEAR' for point in fcurve.keyframe_points), 'keys interpolate linearly')
 
     # Preview render and object ID pass
@@ -280,9 +285,10 @@ def main():
     check(report['removed'] == ['windmill-1'] and holder('windmill-1') is None, 'removed piece deletes its holder')
     check(windmill_skin.name in detached.objects and windmill_skin.parent is None, 'removed piece skin moves to detached')
     check(detached.hide_render and detached.hide_viewport, 'detached work is never drawn in a film')
-    check(windmill_skin.name not in bpy.data.collections[MANAGED_COLLECTION].objects, 'detached skin leaves the managed collection')
+    check(windmill_skin.name not in bpy.data.collections[MANAGED_COLLECTION].all_objects, 'detached skin leaves the managed collection')
     check(all(abs(a - b) < 1e-6 for a, b in zip(np.array(windmill_skin.matrix_world).ravel(), np.array(world_before).ravel())), 'detached skin keeps its world transform')
 
+    check_removed_screen_text(worker, root)
     check_themes_camera_and_render(worker, root, marble_records, hit, moved)
 
     untouched_holder = holder('platform-1')
@@ -312,6 +318,27 @@ def main():
     check_readable_camera_and_wall()
     print('\n'.join(summary))
     print('CHECK PASSED: %d assertions' % sum(1 for line in summary if line.startswith('ok')))
+
+
+def check_removed_screen_text(worker, root):
+    """A Text on the screen changed in Blender and then removed in the app leaves the screen, kept for the person like a
+    Text on the wall; an untouched one goes"""
+    path = root / '.cache' / 'scene.json'
+    description = json.loads(path.read_text())
+    text = {'font': 'Bfont Regular', 'size': 0.05, 'color': '#ffffff', 'position': {'x': 0, 'y': 0}, 'angle': 0}
+    texts = [dict(text, id='text-song', text='SONG', style='songName'), dict(text, id='text-end', text='END', style='endCard')]
+    path.write_text(json.dumps(dict(description, wallTexts=texts)))
+    worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    on_screen = {obj['mm_id']: obj for obj in screen.texts()}
+    check(sorted(on_screen) == ['text-end', 'text-song'], 'two Texts are on the screen')
+    mine = on_screen['text-song']
+    mine.data.body = 'MINE'
+    path.write_text(json.dumps(description))
+    report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
+    check(sorted(report['texts']['removed']) == ['text-end', 'text-song'] and screen.texts() == [], 'removed in the app, neither is on the screen any more')
+    check(mine.name in bpy.data.collections[DETACHED_COLLECTION].objects and mine.name not in screen.screen_scene().collection.all_objects
+          and not mine.children and mine.data.body == 'MINE', 'the one changed in Blender is kept in Removed in MidiMarble, without the parts the app built')
+    check(worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})['texts']['removed'] == [], 'and is not removed again')
 
 
 def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
@@ -345,7 +372,7 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
     check(parts['bar'].material_slots[0].material.name == 'MM · brass', 'bar is brass')
     windmill = holder('windmill-1')
     check(windmill.children[0].data.materials[0].name == 'MM · brass', 'windmill skin is rebuilt in brass')
-    wall = next(obj for obj in bpy.data.collections['MidiMarble · studio'].objects if obj.get('mm_role') == 'studio.wall')
+    wall = next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == 'studio.wall')
     check(wall.data.materials[0].name == 'MM · wall plaster', 'untouched wall gets the studio plaster')
 
     # Reactions: the bar dips at the hit and rests otherwise; holder keys and marble motion are unchanged
@@ -431,7 +458,7 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
 
 
 def studio_role(role):
-    return next((obj for obj in bpy.data.collections['MidiMarble · studio'].objects if obj.get('mm_role') == role), None)
+    return next((obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == role), None)
 
 
 def check_neon_theme(worker, root, marble_records, hit, moved, rig):
@@ -743,7 +770,7 @@ def check_readable_camera_and_wall():
     scene = bpy.context.scene
     camera = scene.camera
     managed = bpy.data.collections[MANAGED_COLLECTION]
-    marble = {obj['mm_id']: obj for obj in managed.objects if obj.get('mm_role') == 'marble'}
+    marble = {obj['mm_id']: obj for obj in managed.all_objects if obj.get('mm_role') == 'marble'}
     (min_x, min_y), (max_x, max_y) = report['wall']
     corners = [Vector(corner) for corner in camera.data.view_frame(scene=scene)]
 

@@ -1,15 +1,19 @@
-import { addedBuiltInDecor, addedPacks } from '@/modules/library';
-import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
+import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
+import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, isOnWall, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
-import type { TDecor, TDecorGroup, TDecorPattern, TProject, TProjectCommand, TVec2 } from '@/modules/project';
+import { TEXT_DECOR_SOURCE, type TDecor, type TDecorGroup, type TDecorPattern, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { roundStored, createId, parseDecorKey, toDecorKey, toGroupKey, toMadeInBlenderKey } from '@/modules/project';
 import { DEFAULT_SCATTER_DENSITY } from './decor-scatter';
-import { applyDecorPatternCommands, decorGroupOf, decorPatternPlacements, flattenDecorPatternCommands, groupDecorCommands, newLinePattern, type TDecorPatternContext, ungroupDecorCommands } from './decor-patterns';
+import { applyDecorPatternCommands, decorGroupOf, decorPatternPlacements, flattenDecorPatternCommands, groupDecorCommands, newArrayPattern, type TArrayLayout, type TDecorPatternContext, ungroupDecorCommands } from './decor-patterns';
 import { previewPointToWall } from './film-commands';
 import { imageToWall } from './image-to-wall';
 
 // Decor's edits that need the studio: what the Add menu, Insert, ⌘K and the viewer's drops share.
+
+function isTextSource(source: string): boolean {
+	return source === TEXT_DECOR_SOURCE;
+}
 
 /** A new decoration at a point of the frame in 0..1 image coordinates at the playhead, selected, as one edit */
 export function placeDecor(cx: StudioCx, source: TDecorSource, u = 0.5, v = 0.5): boolean {
@@ -23,9 +27,26 @@ export function placeDecor(cx: StudioCx, source: TDecorSource, u = 0.5, v = 0.5)
 	return true;
 }
 
+/** What a body can carry: the listed items that stand somewhere, then Decor from the Library that is in this project */
+export function followingItems(cx: StudioCx): TDecorSource[] {
+	const assets = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'decoration' ? [assetDecorSource(item.id, item.manifest.label, item.manifest.fittedParams)] : []));
+	const builtIn = listedDecorItems(packsBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => !isFrameEffect({ source: item.id }) && !isTextSource(item.id));
+	return [...builtIn.map((item) => builtInSource(item.id)), ...assets];
+}
+
+/** A new decoration following a piece or a marble, centered on it and selected, as one edit */
+export function addFollowingDecor(cx: StudioCx, source: TDecorSource, body: { kind: 'piece' | 'marble'; id: string }): boolean {
+	const project = cx.project;
+	if (project == null) return false;
+	const { commands, decorId } = addDecorCommands(project, source, { x: 0, y: 0 }, body);
+	if (!cx.execute(commands)) return false;
+	cx.$selection.set([toDecorKey(decorId)]);
+	return true;
+}
+
 /** A library item as a decoration: a built-in one by its id, a project's item by its asset path; null for anything else */
 export function libraryDecorSource(cx: StudioCx, asset: { id: string; scope: string; packId?: string | null }): TDecorSource | null {
-	const items = [...cx.library.$projectItems.get(), ...addedPacks.get().flatMap((pack) => pack.items)];
+	const items = [...cx.library.$projectItems.get(), ...packsOnThisMac.get().flatMap((pack) => pack.items)];
 	const item = items.find((candidate) => candidate.id === asset.id && candidate.scope === asset.scope && candidate.packId === (asset.packId ?? null));
 	if (item?.manifest?.role !== 'decoration') return null;
 	// A drop places at once, so a Pack's item's file arrives in the project right after
@@ -56,7 +77,7 @@ export function moveDecorClearAction(cx: StudioCx, decorId: string): void {
 /** Selects an object in the Blender window, opening it first */
 export function revealMadeInBlender(cx: StudioCx, name: string): void {
 	cx.$selection.set([toMadeInBlenderKey(name)]);
-	void cx.film.openInBlender([name]);
+	void cx.film.openInBlender({ names: [name] });
 }
 
 // MARK: - Patterns
@@ -84,7 +105,7 @@ function rememberScatterChoice(sources: readonly string[]): void {
 /** What a Pattern's items can be: the listed items that scatter, then Decor from the Library that is in this project */
 export function scatterItems(cx: StudioCx): { id: string; label: string }[] {
 	const assets = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'decoration' ? [{ id: assetDecorSource(item.id, item.manifest.label, item.manifest.fittedParams).source, label: item.manifest.label }] : []));
-	return [...listedDecorItems(addedBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => item.scatter), ...assets];
+	return [...listedDecorItems(packsBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => item.scatter), ...assets];
 }
 
 /** The run, camera and items a Pattern places with */
@@ -122,48 +143,48 @@ function selectedPatternItems(cx: StudioCx): TDecor[] {
 	const project = cx.project;
 	if (project == null) return [];
 	const ids = selectedDecorIds(cx.$selection.get());
-	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && !isFrameEffect(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
+	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && isOnWall(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
 }
 
-/** A new Pattern's items: the selected ones, else the items last scattered, else the Starter Pack's; none opens Packs… */
+/** A new Pattern's items: the selected ones, else the items last scattered, else the Starter Pack's; none opens Insert */
 function newPatternSources(cx: StudioCx): string[] | null {
 	const offered = scatterItems(cx).map((item) => item.id);
 	const selected = [...new Set(selectedPatternItems(cx).map((item) => item.source))];
 	const remembered = readScatterChoice().filter((source) => offered.includes(source));
 	const sources = selected.length > 0 ? selected : remembered.length > 0 ? remembered : offered;
 	if (sources.length > 0) return sources;
-	cx.library.$isPacksOpen.set(true);
+	cx.library.$insertOpen.set(true);
 	return null;
 }
 
-/** Scatter Decor: a new Scatter Pattern, selected so its inspector shows its items, Density and Scatter Again */
+/** Scatter Decor: a new Scatter, selected so its inspector shows its items, Density and Scatter Again */
 export function scatterDecor(cx: StudioCx): void {
 	const sources = newPatternSources(cx);
 	if (sources != null) applyDecorPattern(cx, { id: createId('group') }, { kind: 'scatter', sources, density: DEFAULT_SCATTER_DENSITY, seed: 1 });
 }
 
 /**
- * Add › Decor Pattern › Row or Zigzag. Selected Decor becomes the Pattern, as Make Pattern does; with none selected, a new
- * one of the items a Scatter would take starts left of the frame's middle at the playhead, where the person is looking.
+ * Add › Array › Line or Zigzag. Selected Decor becomes the Array, as Make Array does; with none selected, a new one of the
+ * items a Scatter would take starts left of the frame's middle at the playhead, where the person is looking.
  */
-export function addDecorLine(cx: StudioCx, kind: 'row' | 'zigzag'): void {
+export function addDecorArray(cx: StudioCx, kind: TArrayLayout): void {
 	const project = cx.project;
 	if (project == null) return;
 	if (selectedPatternItems(cx).length > 0) {
-		makeDecorPattern(cx, kind);
+		makeDecorArray(cx, kind);
 		return;
 	}
 	const sources = newPatternSources(cx)?.flatMap((source) => resolveDecorSource(cx, source) ?? []) ?? [];
 	if (!sources.length) return;
 	const position = previewPointToWall(project, cx.simulation.$result.get(), cx.$playhead.get(), LINE_START.u, LINE_START.v);
-	applyDecorPattern(cx, { id: createId('group') }, newLinePattern(kind, sources, { position, scale: 1 }));
+	applyDecorPattern(cx, { id: createId('group') }, newArrayPattern(kind, sources, { position, scale: 1 }));
 }
 
-/** Where a new Row or Zigzag starts in the frame, in 0..1 image coordinates: left of center, a third down */
+/** Where a new Array starts in the frame, in 0..1 image coordinates: left of center, a third down */
 export const LINE_START = { u: 0.15, v: 0.35 };
 
-/** Make Pattern: the selected items become a Row of them from the first one's spot, its Layout one click from Zigzag or Scatter */
-export function makeDecorPattern(cx: StudioCx, kind: 'row' | 'zigzag' = 'row'): void {
+/** Make Array: the selected items become an Array of them from the first one's spot, its Layout one click from Zigzag */
+export function makeDecorArray(cx: StudioCx, kind: TArrayLayout = 'line'): void {
 	const project = cx.project;
 	const items = selectedPatternItems(cx);
 	const [first] = items;
@@ -171,25 +192,25 @@ export function makeDecorPattern(cx: StudioCx, kind: 'row' | 'zigzag' = 'row'): 
 	const sources = [...new Set(items.map((item) => item.source))].flatMap((source) => resolveDecorSource(cx, source) ?? []);
 	if (!sources.length) return;
 	const ids = items.map((item) => item.id);
-	// The selected items give way to the Pattern's own, in the same Undo step
+	// The selected items give way to the Array's own, in the same Undo step
 	const without: TProject = {
 		...project,
 		film: { ...project.film, decor: project.film.decor.filter((item) => !ids.includes(item.id)), decorGroups: project.film.decorGroups.flatMap((group) => (group.decorIds.every((id) => ids.includes(id)) ? [] : [{ ...group, decorIds: group.decorIds.filter((id) => !ids.includes(id)) }])) }
 	};
-	applyDecorPattern(cx, { id: createId('group') }, newLinePattern(kind, sources, { position: first.position, scale: first.scale }), { project: without });
+	applyDecorPattern(cx, { id: createId('group') }, newArrayPattern(kind, sources, { position: first.position, scale: first.scale }), { project: without });
 }
 
-export function canMakeDecorPattern(cx: StudioCx): boolean {
+export function canMakeDecorArray(cx: StudioCx): boolean {
 	return cx.$workspace.get() === 'film' && selectedPatternItems(cx).length > 0;
 }
 
-/** The Decor Pattern or Group the selection stands for */
+/** The Array, Scatter or Group the selection stands for */
 export function selectedDecorGroup(cx: StudioCx): TDecorGroup | null {
 	const selection = cx.$selection.get();
 	return cx.project?.film.decorGroups.find((group) => selection.includes(toGroupKey(group.id))) ?? null;
 }
 
-/** Flatten a Decor Pattern: its items stay as they are, in a plain Group with its name, selected */
+/** Flatten an Array or Scatter: its items stay as they are, in a plain Group with its name, selected */
 export function flattenDecorPattern(cx: StudioCx, group: TDecorGroup): void {
 	const project = cx.project;
 	if (project == null) return;
@@ -203,7 +224,7 @@ export function groupSelectedDecor(cx: StudioCx): boolean {
 	if (project == null || !ids.length) return false;
 	const grouped = groupDecorCommands(project, ids);
 	if (grouped == null) {
-		cx.notify('Part of a Pattern. Flatten it to group its items by hand');
+		cx.notify('Part of an Array or a Scatter. Flatten it to group its items by hand');
 		return true;
 	}
 	if (cx.execute(grouped.commands, { label: 'Group' })) cx.$selection.set([toGroupKey(grouped.group.id)]);
@@ -216,7 +237,7 @@ export function ungroupSelectedDecor(cx: StudioCx): boolean {
 	const group = selectedDecorGroup(cx);
 	if (project == null || group == null) return false;
 	if (group.pattern != null) {
-		cx.notify(`${group.name} is a live Pattern. Flatten it first (⌥⌘B)`);
+		cx.notify(`${group.name} is live. Flatten it first (⌥⌘B)`);
 		return true;
 	}
 	if (cx.execute(ungroupDecorCommands(project, [group.id]))) cx.$selection.set(group.decorIds.map(toDecorKey));
@@ -248,7 +269,7 @@ function resolveDecorSource(cx: StudioCx, source: string): TDecorSource | null {
 
 /**
  * Drags a selected decoration on the viewer, or the selected Group it is in: a press on it starts the move, each step lands
- * through the film camera at the playhead and the whole drag is one undo step. A Row or Zigzag moves whole and keeps its
+ * through the film camera at the playhead and the whole drag is one undo step. An Array moves whole and keeps its
  * shape; a Scatter fills the wall where the run is, so it doesn't move. Returns whether the press started a drag, and the
  * click that ends it is the caller's to swallow.
  */
@@ -314,8 +335,8 @@ function movedDecorCommands(project: TProject, origins: ReadonlyMap<string, TVec
 	}) } }];
 }
 
-/** A Row or Zigzag dragged: its start moves and its items follow, as the drag began */
-function movedLineCommands(cx: StudioCx, project: TProject, groupId: string, pattern: Extract<TDecorPattern, { kind: 'row' | 'zigzag' }>, delta: TVec2): TProjectCommand[] {
+/** An Array dragged: its start moves and its items follow, as the drag began */
+function movedLineCommands(cx: StudioCx, project: TProject, groupId: string, pattern: Extract<TDecorPattern, { kind: TArrayLayout }>, delta: TVec2): TProjectCommand[] {
 	const moved = { ...pattern, position: { x: roundStored(pattern.position.x + delta.x), y: roundStored(pattern.position.y + delta.y) } };
 	const placements = decorPatternPlacements(project, moved, decorPatternContext(cx));
 	return placements != null ? applyDecorPatternCommands(project, { id: groupId }, moved, placements).commands : [];

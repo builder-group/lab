@@ -3,7 +3,7 @@ import type { TResult } from 'tuple-result';
 import { isTauri } from '@tauri-apps/api/core';
 import { host, notSongFileMessage, songFileKind, specta, type THostPickedFile, type THostRecentProject } from '@/environment';
 import { audibleProject, createAudioEngine, DEFAULT_PROJECT_END, EMPTY_MIX, endsOnBowl, isAutoEnd, projectSongEnd, type TAudioEngine, type TMix } from '@/modules/music';
-import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, formatTime, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, parsePartNoteKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
+import { amendHistory, applyProjectCommands, timesTurnedPlain, timesTurnedPlainNotice, createHistory, createId, createMarble, createProject, formatTime, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, parsePartNoteKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
 import type { TClipboard } from './clipboard';
 import { editLabel } from './edit-label';
 import { hasUnsavedChanges, saveChangesQuestion, savePanelTitle } from './document';
@@ -25,8 +25,8 @@ import type { TView } from '@/modules/scene';
 import { McpCx } from '@/modules/mcp/McpCx';
 import { commandItem, commands, commandWorkspace, isCommandEnabled, type TCommand, type TCommandId } from './commands';
 import { filmMenu, filmObjectMenu, marbleMenu, noteMenu, pieceMenu } from './menus';
-import { addTextDecorCommands, FilmCx, FilmLibraryCx, FilmExportCx, frameHeightOnWall, newTitle, previewPointToWall, type TTitleStyle } from '@/modules/film';
-import { missingThemeNotice, songDisplayName } from '@/modules/scene';
+import { addTextDecorCommands, FilmCx, FilmLibraryCx, FilmExportCx, frameHeightOnWall, previewPointToWall } from '@/modules/film';
+import { missingThemeNotice } from '@/modules/scene';
 
 export interface TAgentStepNotice {
 	message: string;
@@ -345,22 +345,7 @@ export class StudioCx {
 		const key = toDecorKey(decorId);
 		this.$selection.set([key]);
 		// Typing starts at once, like Figma's text tool: the inspector focuses the Text field with its contents selected
-		this.film.$editingTitle.set(key);
-	}
-
-	/** A new Caption, Song Name or End Card at its default timing, selected, with its text ready to type */
-	addScreenTitle(style: TTitleStyle): void {
-		const project = this.project;
-		if (project == null) return;
-		this.film.$placing.set(null);
-		const playhead = this.$playhead.get();
-		const title = newTitle(style, { playhead, end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height });
-		if (!this.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, title] } }])) return;
-		// Keep the new title in view: a Song Name opens the film and an End Card closes it, wherever the playhead is
-		if (playhead < (title.in ?? 0) || playhead >= (title.out ?? project.length)) this.$playhead.set(title.in ?? 0);
-		this.$workspace.set('film');
-		this.$selection.set([title.id]);
-		this.film.$editingTitle.set(title.id);
+		this.film.$editingText.set(key);
 	}
 
 	/** Film opens on the Scene with its theme in view, unless a layer Film is about stays selected */
@@ -756,6 +741,10 @@ export class StudioCx {
 		}
 		this.$history.set(next);
 		this.scheduleSave();
+		// A time at a note or Marker this edit removed is seconds now: say so, since nothing on the canvas shows it. After
+		// the step is in the history, so the notice belongs to it
+		const plain = timesTurnedPlain(history.present, edited);
+		if (plain.length > 0) this.notifyEdit(timesTurnedPlainNotice(plain, formatTime));
 		return true;
 	}
 
@@ -921,7 +910,7 @@ export class StudioCx {
 		this.$renaming.set(id);
 	}
 
-	/** What Rename… names: the first selected marble, piece, title, Decor layer, added light, or a plain Group selected as a whole. A Pattern's Group is named after it */
+	/** What Rename… names: the first selected marble, piece, Text, Decor layer, added light, or a plain Group selected as a whole. A Pattern's Group is named after it */
 	renameTarget(): string | null {
 		const project = this.project;
 		const id = this.$selection.get()[0];
@@ -1284,9 +1273,9 @@ function projectName(path: string): string {
 	return path.split('/').pop()?.replace(/\.marble$/, '') ?? path;
 }
 
-/** The marbles, pieces and titles, whose IDs are their selection keys */
+/** The marbles and pieces, whose IDs are their selection keys */
 function layerIds(project: TProject): string[] {
-	return [...project.marbles, ...project.track.pieces, ...project.film.titles].map((layer) => layer.id);
+	return [...project.marbles, ...project.track.pieces].map((layer) => layer.id);
 }
 
 function toggleItem(items: string[], item: string): string[] {

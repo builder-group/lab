@@ -78,8 +78,7 @@ function decode(bytes: Uint8Array): number[] {
 describe('buildSceneDescription', () => {
 	it.each(['marble:glass', 'marble:metal', 'marble:magic'])("carries a marble's built-in skin %s, without an asset", (assetId) => {
 		const { project, result, marbleId } = fixture();
-		const marble = project.marbles.find((item) => item.id === marbleId);
-		if (marble != null) marble.skin = { assetId };
+		project.film.skins.push({ target: { kind: 'marble', id: marbleId }, skin: { assetId } });
 		const [described] = buildSceneDescription(project, result, { fps: 30 }).description.marbles;
 		expect(described?.skin?.assetId).toBe(assetId);
 		expect(described?.assetPath).toBeUndefined();
@@ -87,8 +86,7 @@ describe('buildSceneDescription', () => {
 
 	it("carries the asset of a marble's library skin", () => {
 		const { project, result, marbleId } = fixture();
-		const marble = project.marbles.find((item) => item.id === marbleId);
-		if (marble != null) marble.skin = { assetId: 'green-glass' };
+		project.film.skins.push({ target: { kind: 'marble', id: marbleId }, skin: { assetId: 'green-glass' } });
 		expect(buildSceneDescription(project, result, { fps: 30 }).description.marbles[0]?.assetPath).toBe('assets/green-glass/asset.blend');
 	});
 
@@ -207,6 +205,17 @@ describe('buildSceneDescription', () => {
 		});
 		const marbleColor = project.marbles.find((marble) => marble.id === marbleId)?.labelColor;
 		expect(description.pieces[0]?.color).toBe(marbleColor);
+	});
+
+	it('names the Groups of Track and Decor with their members for the Outliner', () => {
+		const { project, result } = fixture();
+		project.track.groups.push({ id: 'group-1', name: 'Zigzag 1', pieceIds: ['piece-1'] }, { id: 'group-2', name: 'Empty', pieceIds: [] });
+		project.film.decorGroups.push({ id: 'group-3', name: 'Array 1', decorIds: ['star'] });
+		const { description } = buildSceneDescription(project, result, { fps: 30 });
+		expect(description.groups).toEqual([
+			{ id: 'group-1', name: 'Zigzag 1', members: ['piece-1'] },
+			{ id: 'group-3', name: 'Array 1', members: ['decor:star'] }
+		]);
 	});
 });
 

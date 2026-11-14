@@ -88,19 +88,22 @@ export const commands = {
 	 *  beside it, with the manifest the app validated
 	 */
 	libraryAddAsset: (packagePath: string, path: string, itemId: string, manifestJson: string) => typedError<LibraryItemDto, string>(__TAURI_INVOKE("library_add_asset", { packagePath, path, itemId, manifestJson })),
-	/**  The added Packs, kept in the app's support folder; a fresh Mac adds the default bundled ones first */
+	/**  The imported Packs, kept in the app's support folder. The ones the app comes with are the app's own (pack-data.ts). */
 	libraryListPacks: () => typedError<PackDto[], string>(__TAURI_INVOKE("library_list_packs")),
-	/**
-	 *  The Packs that ship in the app bundle, for the Add Pack sheet
-	 * 
-	 *  Off the main thread, and always from the app's own resources: a read under a protected folder such as Documents
-	 *  waits for a macOS permission prompt, which would freeze the window behind it.
-	 */
-	libraryListBundledPacks: () => typedError<PackDto[], string>(__TAURI_INVOKE("library_list_bundled_packs")),
-	/**  Adds a bundled Pack or a Pack from a file: it stays on this Mac for every project. Nothing changes in the open project. */
+	/**  Import Pack…: a Pack from a file stays on this Mac for every project. Nothing changes in the open project. */
 	libraryImportPack: (path: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_import_pack", { path })),
-	/**  Export This Look…: writes the Pack folder and returns its path */
-	libraryExportPack: (packagePath: string, destinationPath: string, manifestJson: string, themes: PackThemeDto[], assetIds: string[]) => typedError<string, string>(__TAURI_INVOKE("library_export_pack", { packagePath, destinationPath, manifestJson, themes, assetIds })),
+	/**
+	 *  New Pack…: a Pack of this Mac's own beside the imported ones, filled with the project's themes and items and
+	 *  `agents_md` as its Notes for Agents. A Pack that can't be filled isn't left behind.
+	 */
+	libraryCreatePack: (packagePath: string, name: string, themes: PackThemeDto[], assetIds: string[], agentsMd: string | null) => typedError<PackDto, string>(__TAURI_INVOKE("library_create_pack", { packagePath, name, themes, assetIds, agentsMd })),
+	/**  Adds the project's themes and items to a Pack of this Mac's own */
+	libraryAddToPack: (packagePath: string, packId: string, themes: PackThemeDto[], assetIds: string[]) => typedError<PackDto, string>(__TAURI_INVOKE("library_add_to_pack", { packagePath, packId, themes, assetIds })),
+	/**  Remove from Pack, on a Pack of this Mac's own: a theme or item by ID */
+	libraryRemoveFromPack: (packId: string, itemId: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_remove_from_pack", { packId, itemId })),
+	libraryRenamePackTheme: (packId: string, themeId: string, name: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_rename_pack_theme", { packId, themeId, name })),
+	/**  Notes for Agents of a Pack of this Mac's own, its `AGENTS.md` */
+	librarySetPackNotes: (packId: string, notes: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_set_pack_notes", { packId, notes })),
 	libraryRemovePack: (packId: string) => typedError<null, string>(__TAURI_INVOKE("library_remove_pack", { packId })),
 	/**
 	 *  Splits a recording into parts in the split helper; answers with the job's id at once. A recording split before in
@@ -253,12 +256,18 @@ export type PackDto = {
 	description: string | null,
 	author: string | null,
 	link: string | null,
+	/**  Made on this Mac, so it can change */
+	isOwn: boolean,
 	picturePath: string | null,
 	/**  Raw `themes/<id>.json` files, validated by the app */
 	themesJson: string[],
 	items: LibraryItemDto[],
 	/**  Decor the app draws itself, by source */
 	builtInDecor: string[],
+	/**  The Pack's `AGENTS.md`, its look notes for agents */
+	agentsMd: string | null,
+	/**  Absolute paths of its `references/` stills, by name */
+	referencePaths: string[],
 };
 
 /**  A theme to write into a Pack, as JSON the app validated */

@@ -1,14 +1,14 @@
 import { useFeatureState } from 'feature-react/state';
-import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, RotateCcw, Sparkles, Type } from 'lucide-react';
+import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, RotateCcw, Sparkles } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
-import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
+import { CameraInspector, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
-import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
+import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
 import { moveMarbleStart, withMarbleStart } from './marble-start';
@@ -18,7 +18,7 @@ import type { StudioCx, TWorkspace } from './StudioCx';
 
 /**
  * Properties of the selection, like Figma UI3's properties panel: a header row and sections for the selected layer, or the Scene without one. Each layer owns its settings: the
- * Song its file and Backing, the Camera its frame and rig, a marble, a piece, a hit, a shot or a title their own.
+ * Song its file and Backing, the Camera its frame and rig, a marble, a piece, a hit, a shot or a Decor layer their own.
  */
 export const Inspector: React.FC<TInspectorProps> = (props) => {
 	const { cx } = props;
@@ -52,18 +52,15 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 			const fromPart = selectedPartNotes(project, target.keys);
 			return fromPart != null ? <PartNoteInspector cx={cx} project={project} selected={fromPart} /> : <HitInspector cx={cx} project={project} hitKeys={target.keys} />;
 		}
-		case 'group':
+		case 'group': {
+			const group = project.track.groups.find((item) => item.id === target.id);
+			if (isFilm && group != null) return <GroupSkin cx={cx} project={project} group={group} />;
 			return <GroupInspector cx={cx} project={project} groupId={target.id} />;
+		}
 		case 'patternRange':
 			return <PatternRangeInspector cx={cx} project={project} target={target} />;
-		case 'title': {
-			const title = project.film.titles.find((item) => item.id === target.id);
-			return title == null ? null : <TitleInspector cx={cx} project={project} title={title} />;
-		}
-		case 'titles':
-			return <InspectorHeader icon={<Type size={16} strokeWidth={1.7} />} title={`${target.ids.length} titles`} subtitle="Multiple selection" />;
 		case 'shot': {
-			const shot = project.film.camera.shots.find((item) => item.id === target.id);
+			const shot = timedShots(project).find((item) => item.id === target.id);
 			return shot == null ? null : <ShotInspector cx={cx} project={project} shot={shot} />;
 		}
 		case 'marble': {
@@ -71,8 +68,8 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 			if (marble == null) return null;
 			return (
 				<>
-					<MarbleInspector cx={cx} project={project} marble={marble} isFilm={isFilm} />
-					{isFilm ? <MarbleSkin cx={cx} project={project} marble={marble} /> : null}
+					<MarbleInspector cx={cx} project={project} marble={marble} isFilm={isFilm} appearance={isFilm ? <MarbleSkin cx={cx} project={project} marble={marble} /> : null} />
+					{isFilm ? <FollowingDecor cx={cx} project={project} body={{ kind: 'marble', id: marble.id }} /> : null}
 				</>
 			);
 		}
@@ -111,8 +108,9 @@ interface TInspectorProps {
 
 // MARK: - Marble
 
-const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarble; isFilm: boolean }> = (props) => {
-	const { cx, project, marble, isFilm } = props;
+/** A marble's header and settings; in Film its Appearance comes right after the header, before Sound */
+const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarble; isFilm: boolean; appearance: React.ReactNode }> = (props) => {
+	const { cx, project, marble, isFilm, appearance } = props;
 	const conflicts = findMarbleConflicts(marble).size;
 
 	const release = marble.start;
@@ -124,7 +122,6 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 		cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { start: releaseAt(patch) } }]);
 		cx.simulation.endPreview();
 	}
-
 
 	return (
 		<>
@@ -139,6 +136,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 					) : null
 				}
 			/>
+			{appearance}
 			{marbleSounds(project, marble) ? (
 				<Panel id="marble.sound" title="Sound">
 					<SoundField
@@ -734,11 +732,17 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 		<>
 			<InspectorHeader icon={<Globe size={16} strokeWidth={1.7} />} title="Scene" subtitle={formatTime(project.length)} />
 			{isFilm ? (
-				<Panel id="scene.film" title="Film" accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers. Packs… exports a look as a Pack. Background is the room around the wall: it never shows, but it tints the fill light and reflections. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}>
-					<ThemeRow cx={cx} project={project} />
-					<ThemeBackground cx={cx} project={project} />
-					<FormatField cx={cx} project={project} />
-				</Panel>
+				<>
+					<Panel
+						id="scene.film"
+						title="Film"
+						accessory={<HelpTip text={THEME_HELP} />}
+					>
+						<ThemeRow cx={cx} project={project} />
+						<FormatField cx={cx} project={project} />
+					</Panel>
+					<ImagePanel cx={cx} project={project} />
+				</>
 			) : (
 				<Panel id="scene.track" title="Physics" accessory={<HelpTip text="Gravity: how fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time." />}>
 					<SliderField

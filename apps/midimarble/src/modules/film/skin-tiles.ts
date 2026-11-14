@@ -1,32 +1,29 @@
-import { isPackAdded as isAddedOnThisMac } from '@/modules/library';
-import { marbleColors, type TPackOrigin, type TProject, type TWallKind, type TWallSkin } from '@/modules/project';
-import { appliedColors, themeMarble, resolveTheme, skinnedOf, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, BUNDLED_PACKS } from '@/modules/scene';
+import { hasPack as hasPackOnThisMac } from '@/modules/library';
+import { marbleColors, type TPackOrigin, type TProject, type TSkin, type TWallKind, type TWallSkin } from '@/modules/project';
+import { appliedColors, themeMarble, resolveTheme, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, isBundledPack, NOT_ON_THIS_MAC } from '@/modules/scene';
 
-// What a selection's picker offers, as tiles: the theme's choice first, then the skins of the added Packs under a quiet
-// heading per Pack, Starter first, like Figma's pickers grouped by library, and which one the selection wears. A mixed
-// selection rings none.
+// What a selection's picker offers, as tiles in one grid: the theme's choice first, then the skins of the Packs in
+// their order, Starter first, and which one the selection wears. A mixed selection rings none.
 
-/** A heading of a picker or of Insert: the Pack its tiles come from, or where they come from otherwise */
+/** Where a tile of a picker or of Insert comes from, its Pack or else its origin: it orders the grid and names the tile's box */
 export interface TTileGroup {
 	key: string;
-	/** "Starter", "Studio Pack", "Neon Pack · Not Added", "Made by Agent" */
+	/** "Starter", "Studio Pack", "Autumn Pack · Not on This Mac", "Made by Agent" */
 	title: string;
-	/** Starter, then added Packs by name, then Packs this Mac doesn't have, then the rest */
+	/** Starter, then the Packs on this Mac, then Packs it doesn't have, then the rest */
 	rank: number;
-	/** A Pack this Mac doesn't have, which the heading offers to add */
+	/** An imported Pack this Mac doesn't have, which the tile's box offers to import */
 	missing?: TPackOrigin;
-	/** That Pack ships with the app, so one click adds it */
-	isBundled?: boolean;
 }
 
-export type TIsPackAdded = (packId: string) => boolean;
+export type THasPack = (packId: string) => boolean;
 
-/** The heading of what comes from `pack`, or of what has no Pack, by its origin line */
-export function packGroup(pack: TPackOrigin | null | undefined, origin: string, isPackAdded: TIsPackAdded = isAddedOnThisMac): TTileGroup {
+/** The group of what comes from `pack`, or of what has no Pack, by its origin line */
+export function packGroup(pack: TPackOrigin | null | undefined, origin: string, hasPack: THasPack = hasPackOnThisMac): TTileGroup {
 	if (pack == null) return { key: `origin:${origin}`, title: origin, rank: 3 };
 	if (pack.packId === STARTER_PACK_ID) return { key: `pack:${STARTER_PACK_ID}`, title: packOrigin(STARTER_PACK.name), rank: 0 };
-	if (isPackAdded(pack.packId)) return { key: `pack:${pack.packId}`, title: packOrigin(pack.packName), rank: 1 };
-	return { key: `pack:${pack.packId}`, title: `${packOrigin(pack.packName)} · Not Added`, rank: 2, missing: pack, isBundled: BUNDLED_PACKS.some((item) => item.id === pack.packId) };
+	if (isBundledPack(pack.packId) || hasPack(pack.packId)) return { key: `pack:${pack.packId}`, title: packOrigin(pack.packName), rank: 1 };
+	return { key: `pack:${pack.packId}`, title: `${packOrigin(pack.packName)} · ${NOT_ON_THIS_MAC}`, rank: 2, missing: pack };
 }
 
 /** Items in their groups' order, each group once in the order it ranks, items as they came within it */
@@ -47,9 +44,9 @@ export const THEME_DEFAULT_TILE = 'theme-default';
 export interface TLookTile {
 	id: string;
 	label: string;
-	/** Quiet second line; empty where the heading says where it comes from */
+	/** Quiet second line, for what the tooltip can't say; empty for most tiles */
 	detail: string;
-	/** The heading it sits under; none for the theme's own tile, which comes first */
+	/** Where it comes from, its Pack named by its box; none for the theme's own tile, which comes first */
 	group: TTileGroup | null;
 	/** The skin's own name, which the theme's tile shows after "Theme: " */
 	skinLabel?: string;
@@ -63,20 +60,17 @@ export interface TLookTile {
  * the theme (`builtInSkinCommands`), so it has no second tile. The first tile gives the selection back to its theme,
  * properties too.
  */
-export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TSkinElement, pieces: readonly TSkinned[], usedSkins: ReadonlySet<string> = new Set(), isPackAdded: TIsPackAdded = isAddedOnThisMac): TLookTile[] {
+export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TSkinElement, worn: readonly (TSkin | undefined)[], first: TSkinned | undefined, usedSkins: ReadonlySet<string> = new Set(), hasPack: THasPack = hasPackOnThisMac): TLookTile[] {
 	const theme = resolveTheme(film);
 	const part = theme.parts[element].skin;
-	const owns = pieces.map((piece) => {
-		const assetId = piece.skin?.assetId;
-		return assetId != null ? assetId : null;
-	});
-	const shown = themeSkinShown(film, theme, element, pieces[0]);
-	const hasPieces = pieces.length > 0;
+	const owns = worn.map((skin) => skin?.assetId ?? null);
+	const shown = themeSkinShown(film, theme, element, first);
+	const hasPieces = worn.length > 0;
 	return [
 		{ id: THEME_DEFAULT_TILE, label: themeTileLabel(shown?.label), ...(shown != null ? { skinLabel: shown.label } : {}), detail: '', group: null, previewUrl: shown?.previewUrl ?? null, isCurrent: hasPieces && owns.every((own) => own == null || own === part) },
 		...grouped(
-			catalogSkins(element, usedSkins).filter((skin) => skin.id !== part && (skin.pack == null || skin.pack.packId === STARTER_PACK_ID || isPackAdded(skin.pack.packId) || usedSkins.has(skin.id))),
-			(skin) => packGroup(skin.pack, skin.origin, isPackAdded)
+			catalogSkins(element, usedSkins).filter((skin) => skin.id !== part && (skin.pack == null || isBundledPack(skin.pack.packId) || hasPack(skin.pack.packId) || usedSkins.has(skin.id))),
+			(skin) => packGroup(skin.pack, skin.origin, hasPack)
 		).flatMap(({ group, items }) => items.map((skin) => ({ id: skin.id, label: skin.label, detail: '', group, previewUrl: skin.previewUrl, isCurrent: hasPieces && owns.every((own) => own === skin.id) })))
 	];
 }
@@ -87,7 +81,7 @@ function themeTileLabel(skin: string | undefined): string {
 
 /** Every skin the project wears or its theme names, which keeps a hidden skin on the tiles */
 export function usedSkinIds(project: Pick<TProject, 'track' | 'marbles' | 'film'>): ReadonlySet<string> {
-	const worn = skinnedOf(project).flatMap((piece) => piece.skin?.assetId ?? []);
+	const worn = project.film.skins.flatMap((entry) => entry.skin.assetId ?? []);
 	const named = Object.values(project.film.theme.parts ?? {}).flatMap((part) => part.skin ?? []);
 	return new Set([...worn, ...named]);
 }
@@ -133,7 +127,7 @@ export function showsTileSearch(tiles: readonly unknown[]): boolean {
 	return tiles.length >= TILE_SEARCH_FROM;
 }
 
-/** The tiles whose name, origin or heading holds every typed word */
+/** The tiles whose name, origin or Pack holds every typed word */
 export function filterTiles<GTile extends { label: string; detail?: string; group?: TTileGroup | null }>(tiles: readonly GTile[], query: string): readonly GTile[] {
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 	if (!words.length) return tiles;

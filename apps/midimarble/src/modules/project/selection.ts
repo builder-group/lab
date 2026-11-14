@@ -1,6 +1,6 @@
 import { tieOf, type TPartNote, type TProject } from './schema';
 
-// Selection holds marble, piece and title IDs, hit keys, part note keys, shot marker keys, song keys, the Camera track key and
+// Selection holds marble and piece IDs, Decor keys, hit keys, part note keys, shot marker keys, song keys, the Camera track key and
 // the Wall and light layer keys. Hit keys carry their marble so one list can mix them.
 
 /**
@@ -55,6 +55,14 @@ export function toMadeInBlenderKey(name: string): string {
 
 export function parseMadeInBlenderKey(key: string): string | null {
 	return key.startsWith('blender:') ? key.slice('blender:'.length) : null;
+}
+
+export function toMarkerKey(markerId: string): string {
+	return `marker:${markerId}`;
+}
+
+export function parseMarkerKey(key: string): string | null {
+	return key.startsWith('marker:') ? key.slice('marker:'.length) : null;
 }
 
 export function toShotKey(shotId: string): string {

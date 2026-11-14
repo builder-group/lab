@@ -1,4 +1,5 @@
 import type { TSceneDecorItem } from './decor';
+import type { TSceneTriggers } from './triggers';
 import type { TMadeInBlender, TSkin, TThemeParts } from '@/modules/project';
 
 // Contract between the app and the bundled Blender worker. The app sends a scene description with
@@ -34,6 +35,8 @@ export interface TSceneDescription {
 	wallKind?: TSceneWallKind;
 	/** What the Key Light layer changes on the theme's sun besides its color (`themeOverrides.lightColor`). Optional and additive. */
 	keyLight?: TSceneKeyLight;
+	/** What the Image changes on the theme's: Exposure and Bloom. Optional and additive. */
+	image?: TSceneImage;
 	/** Lights added in Film, created as app-owned suns. Optional and additive; absent has none. */
 	lights?: TSceneLight[];
 	marbles: TSceneMarble[];
@@ -52,6 +55,17 @@ export interface TSceneDescription {
 	decor?: TSceneDecorItem[];
 	/** In, Out and Hidden the project sets on objects added directly in Blender, by name. Additive like `wallTexts`. */
 	madeInBlender?: TMadeInBlender[];
+	/** The film's timing as keyed channels, timeline markers and the Struck Notes object's points (`triggers.ts`). Additive like `wallTexts`. */
+	triggers?: TSceneTriggers;
+	/** Groups and Patterns of Track and Decor, which Blender's Outliner shows as a collection each, as Layers does. Additive like `wallTexts`. */
+	groups?: TSceneGroup[];
+}
+
+/** A Group or Pattern: the description IDs of its pieces or Decor */
+export interface TSceneGroup {
+	id: string;
+	name: string;
+	members: string[];
 }
 
 export interface TSceneCamera {
@@ -157,17 +171,17 @@ export interface TScenePiece {
 	angle: number;
 	/** Distance of the piece from the wall surface */
 	wallOffset: number;
-	/** Hit times on this piece. The worker animates the custom property `mm_hit` of music pieces from them. */
+	/** Times the marble touched this piece for each note it sounds, sorted */
 	hitTimes: number[];
 	/**
 	 * Times a marble starts touching this piece, sorted, starts closer than `CONTACT_MERGE` seconds to the previous
-	 * one merged. Scenery never has hits, so the worker animates `mm_hit` of scenery pieces from these. Optional and
+	 * one merged. Scenery never has hits; its Triggers (`triggers.ts`) follow these. Optional and
 	 * additive.
 	 */
 	contactTimes?: number[];
 	/**
 	 * True for pieces that sound their hits (platforms); their reactions follow `hitTimes`. False for scenery
-	 * (rails, tunnels, windmills), whose reactions follow `contactTimes`. Absent treats platforms as
+	 * (rails, tunnels, windmills), whose Triggers follow `contactTimes`. Absent treats platforms as
 	 * music pieces and every other type as scenery. Optional and additive.
 	 */
 	musical?: boolean;
@@ -203,28 +217,28 @@ export interface TScenePiece {
 	notePitch?: number;
 }
 
-/** Native Blender text object on the wall, from a title */
+/** Native Blender text object from a Text: on the wall, or on the screen with a `style` */
 export interface TSceneWallText {
 	id: string;
 	text: string;
 	font: string;
-	/** Letter height in meters; for a screen title (`caption`, `songName`, `endCard`) a fraction of the frame height */
+	/** Letter height in meters; for a Text on the screen (`caption`, `songName`, `endCard`) a fraction of the frame height */
 	size: number;
 	color: string;
 	position: { x: number; y: number };
 	angle: number;
 	/**
-	 * Seconds when the title fades in and out; absent means the start and the end of the film. The worker hides it
+	 * Seconds when the Text fades in and out; absent means the start and the end of the film. The worker hides it
 	 * outside the range with a quick fade. Optional and additive.
 	 */
 	in?: number;
 	out?: number;
 	/**
-	 * Absent for a Text, which sits on the wall at `position`; a title's `caption` (top of the frame), `songName` (upper
-	 * third) or `endCard` (center) hangs from the film camera, and the film encoder draws it onto the film
+	 * Absent for a Text on the wall at `position`; a Text on the screen sits by its `caption` (top of the frame), `songName`
+	 * (upper third) or `endCard` (center) in the Text on the Screen scene, which `screen.py` lays over each film frame
 	 */
 	style?: 'caption' | 'songName' | 'endCard';
-	/** A screen title's soft dark plate and shadow behind its text; absent is plain text */
+	/** A screen Text's soft dark plate and shadow behind its text; absent is plain text */
 	plate?: boolean;
 }
 
@@ -252,12 +266,16 @@ export interface TSceneKeyLight {
 	height?: number;
 	/** Sun angle as a share of `MAX_SUN_ANGLE` in themes.py */
 	softness?: number;
-	/** Stops on top of the base theme's exposure */
-	exposure?: number;
-	/** Glare over the render, 0 none */
-	bloom?: number;
 	/** Share of the light in a pool that travels with the camera, 0 none */
 	pool?: number;
+}
+
+/** The whole frame after the render */
+export interface TSceneImage {
+	/** Stops on top of the base theme's exposure, Color Management's Exposure in Blender */
+	exposure?: number;
+	/** The compositor's Bloom glare over the render, 0 none */
+	bloom?: number;
 }
 
 export interface TSceneLight {

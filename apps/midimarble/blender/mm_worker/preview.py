@@ -13,13 +13,13 @@ from pathlib import Path
 import bpy
 
 from . import decor_effects
-from .util import MANAGED_COLLECTION, WorkerError, srgb_to_linear
+from .util import MANAGED_COLLECTION, WorkerError, find_collection, srgb_to_linear
 
 KEEP_PREVIEWS = 8
 
 
 def preview_frame(project_dir, args):
-    from . import render  # render imports `temporary` from here
+    from . import render, screen  # render imports `temporary` from here
 
     scene = bpy.context.scene
     if scene.camera is None:
@@ -58,6 +58,7 @@ def preview_frame(project_dir, args):
             *render.no_unseen_shadows(scene),
         ]):
             bpy.ops.render.render(write_still=True)
+            screen.lay_over(scene, image_path)
         render_ms = (time.perf_counter() - began) * 1000
         began = time.perf_counter()
         ids = render_ids(scene, id_path, width, height)
@@ -79,8 +80,8 @@ def preview_frame(project_dir, args):
 
 
 def render_ids(scene, id_path, width, height):
-    managed = bpy.data.collections.get(MANAGED_COLLECTION)
-    holders = [obj for obj in (managed.objects if managed else []) if obj.get('mm_id') is not None and obj.parent is None]
+    managed = find_collection(MANAGED_COLLECTION)
+    holders = [obj for obj in (managed.all_objects if managed else []) if obj.get('mm_id') is not None and obj.parent is None]
     ids, colors = {}, {}
     for index, holder in enumerate(sorted(holders, key=lambda obj: obj['mm_id'])):
         srgb = id_color(index)

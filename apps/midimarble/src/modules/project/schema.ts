@@ -74,6 +74,15 @@ export const SSong = z.strictObject({
 	parts: z.array(SSongPart).optional()
 });
 
+// A named moment of the film, such as "Drop": Blender's, Final Cut's and Logic's marker. Tied to a song by `songId`, it moves
+// with the song as its tied notes do; untied it stays at its time. The simulation never reads it.
+export const SMarker = z.strictObject({
+	id: SId,
+	name: z.string().min(1),
+	time: z.number(),
+	songId: SId.optional()
+});
+
 // Where and when a marble is released. `spin` is radians per second around the wall normal: Fix's release carries on a run
 // that was already rolling
 const SMarbleStart = z.strictObject({
@@ -128,26 +137,44 @@ const SPath = z.strictObject({
 /**
  * A skin's properties, the same names on every skin. Absent fields come from the theme (while the piece shows the
  * theme's skin), else from the skin. `colorSource`: `skin` its own, `marble` its marble's color, `note` the note it plays. `onHit`
- * is the reaction, `glowColor` what a glow shines in, `variant` an id from the skin's variants.
+ * is the reaction: `glow` is the Flash, `lightUp` stays lit, `squash` is a marble's. `glowColor` is what a glow shines in,
+ * `glowFrom: 'marble'` its marble's color instead; without either a Flash and a Light Up shine in the skin's own. The
+ * reaction's settings: `hitStrength` (a Flash's share of the usual, a Light Up's Glow, how far a marble flattens),
+ * `hitDecay` and `hitFadeIn` in seconds, and `litUntil: 'marker'`, which puts a Light Up out at the next Marker. `variant`
+ * is an id from the skin's variants.
  */
 const skinPropertyShape = {
 	colorSource: z.enum(['skin', 'marble', 'note']).optional(),
-	onHit: z.enum(['none', 'press', 'wobble', 'glow']).optional(),
+	onHit: z.enum(['none', 'press', 'wobble', 'glow', 'lightUp', 'squash']).optional(),
 	glowColor: z
 		.string()
 		.regex(/^#[0-9a-fA-F]{6}$/)
 		.optional(),
+	glowFrom: z.enum(['marble']).optional(),
+	hitStrength: z.number().min(0).max(3).optional(),
+	hitDecay: z.number().min(0.05).max(0.6).optional(),
+	hitFadeIn: z.number().min(0).max(1).optional(),
+	litUntil: z.enum(['marker']).optional(),
 	variant: z.string().optional()
 };
 
-const SSkin = z.strictObject({
+export const SSkin = z.strictObject({
 	// A built-in skin such as `platform:copper`, or a library item's ID. Absent shows the theme's skin with the overrides
 	// below
 	assetId: z.string().optional(),
 	...skinPropertyShape,
 	// Values of the extra properties a library skin's manifest declares, by their names
-	properties: z.record(z.string(), z.union([z.number(), z.string()])).optional()
+	properties: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+	// How a library skin takes the body's size: `stretch` fills it on every axis (absent), `keep` scales it evenly to the
+	// body's smallest fitted size, centered on the contact face. A body's size is never a change of its skin.
+	fit: z.enum(['stretch', 'keep']).optional()
 });
+
+/** What wears a skin: a piece, a marble, or a Group (a Pattern's or a plain one), whose pieces wear it unless they have their own */
+export const SSkinTarget = z.strictObject({ kind: z.enum(['piece', 'marble', 'group']), id: SId });
+
+/** One body's or Group's skin in the film, keyed by what wears it; a body without one wears its Group's, else its theme's */
+const SFilmSkin = z.strictObject({ target: SSkinTarget, skin: SSkin });
 
 /** What a theme dresses one element type with: a skin and property defaults; absent fields keep the base's */
 const SThemePart = z.strictObject({ skin: z.string().optional(), ...skinPropertyShape });
@@ -157,40 +184,37 @@ const SThemeParts = z.strictObject(
 	Object.fromEntries(Object.keys(catalog.elements).map((element) => [element, SThemePart.optional()])) as Record<keyof typeof catalog.elements, ReturnType<typeof SThemePart.optional>>
 );
 
-/**
- * A title: text on the screen, over the film, like a video editor's caption. Text on the wall is a Text Decor (`SDecor`'s
- * `text`). Its `style` places it in the frame, and `size` is the letter height as a fraction of the frame height.
- */
-const STitle = z.strictObject({
-	id: SId,
-	name: z.string().optional(),
-	// Organizes Layers; the film never reads it
-	labelColor: z
-		.string()
-		.regex(/^#[0-9a-fA-F]{6}$/)
-		.optional(),
-	text: z.string(),
-	font: z.string(),
-	size: z.number().positive(),
-	// Absent reads in the color that stands apart from the wall (`defaultTitleColor`)
-	color: z.string().optional(),
-	// Film time in seconds when the title appears and disappears; absent means the start and the end of the film
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional(),
-	// `caption` near the top of the frame, `songName` in its upper third, `endCard` centered
-	style: z.enum(['caption', 'songName', 'endCard']),
-	// A soft dark plate and shadow behind plain text; absent is plain text
-	plate: z.boolean().optional()
-});
+/** The styles of a Text on the screen: `caption` near the top of the frame, `songName` in its upper third, `endCard` centered */
+export const SCREEN_TEXT_STYLES = ['caption', 'songName', 'endCard'] as const;
 
-/** A Text Decor's letters: what it says, its font, its letter height in meters at scale 1 and its color */
+/**
+ * A Text Decor's letters: what it says, its font, its size and its color. On the wall (no `screen`) `size` is the letter
+ * height in meters at scale 1 and the letters take the scene's light. On the screen it is flat over the film, where depth of
+ * field, bloom and light don't reach it: `size` is the letter height as a share of the frame height, `screen.style` says
+ * where in the frame it sits, and the Decor's position, scale and rotation aren't read.
+ */
 const SDecorText = z.strictObject({
 	body: z.string(),
 	font: z.string(),
 	size: z.number().positive(),
-	// Absent reads in the color that stands apart from the wall (`defaultTitleColor`)
-	color: z.string().optional()
+	// Absent reads in the color that stands apart from the wall (`defaultTextColor`)
+	color: z.string().optional(),
+	screen: z
+		.strictObject({
+			style: z.enum(SCREEN_TEXT_STYLES),
+			// A soft dark plate and shadow behind plain text; absent is plain text
+			plate: z.boolean().optional()
+		})
+		.optional()
 });
+
+/**
+ * When something timed starts or ends, the same for Decor's In and Out and a Shot: seconds of the film, or `offset` seconds
+ * after a note (`hitId`, unique across the marbles and Backing) or a Marker (`markerId`). An anchored time moves with its
+ * note or Marker, so with the song; it's never stored in seconds, `resolveTime` reads it. When the note or Marker goes it
+ * becomes the seconds it stood at (`applyProjectCommands`).
+ */
+export const STime = z.union([z.number(), z.strictObject({ hitId: SId, offset: z.number().optional() }), z.strictObject({ markerId: SId, offset: z.number().optional() })]);
 
 /**
  * Where a marble is at a note, from which the hop after it runs again to the bit: in the coordinates of the world it ran in,
@@ -227,7 +251,6 @@ const SMarbleBuild = z.strictObject({
 export const SMarble = z.strictObject({
 	id: SId,
 	name: z.string(),
-	// Organizes Layers and colors its pieces in Track; in the film only the skin None wears it
 	// Its one color: the icon, the timeline row, its run, and in the film what Color: Marble shows on it and on the pieces it plays
 	labelColor: z.string(),
 	// General MIDI program used for MIDI playback and the rendered soundtrack
@@ -239,7 +262,6 @@ export const SMarble = z.strictObject({
 	// The line its run stays near; absent is straight down from where it starts. Only the builder reads it, never a run.
 	guide: SGuideLine.optional(),
 	build: SMarbleBuild.optional(),
-	skin: SSkin.optional(),
 	hits: z.array(SHit),
 	handOvers: z.array(SHandOver).optional(),
 	// The hit from which this marble flies free and the pieces wait where its hand-overs have them
@@ -262,13 +284,12 @@ export const SPiece = z.strictObject({
 	angle: z.number(),
 	// Exactly one of free, plays, follows
 	place: SPlace,
-	path: SPath.optional(),
-	skin: SSkin.optional()
+	path: SPath.optional()
 });
 
 const SShot = z.strictObject({
 	id: SId,
-	time: z.number(),
+	time: STime,
 	distance: z.number().positive(),
 	// Seconds the shot holds before the camera eases back to the rig; absent or 0 holds until the next shot
 	hold: z.number().nonnegative().optional()
@@ -296,12 +317,18 @@ const SKeyLightPose = z.strictObject({
 	height: lightPoseShape.height.optional(),
 	// How soft its shadows are: a share of the widest sun, 0 hard and 1 very soft
 	softness: z.number().min(0).max(1).optional(),
-	// The whole film's brightness in stops on top of the base theme, and how much what glows spills light. Here because a
-	// film has one Key Light
-	exposure: z.number().min(-3).max(3).optional(),
-	bloom: z.number().min(0).max(1).optional(),
 	// How much of the light falls in a pool that travels with the camera, instead of evenly on the whole wall; absent is none
 	pool: z.number().min(0).max(1).optional()
+});
+
+/**
+ * The whole frame after the render, like Blender's Color Management Exposure and its compositor's Bloom glare: the
+ * brightness in stops on top of the base theme's, and how much what glows spills light, 0 to 1. Absent fields keep the
+ * theme's.
+ */
+const SImage = z.strictObject({
+	exposure: z.number().min(-3).max(3).optional(),
+	bloom: z.number().min(0).max(1).optional()
 });
 
 /** A light added with Add Light, a layer in Film; a sun like the Key Light */
@@ -349,6 +376,8 @@ const SFilmTheme = z.strictObject({
 	wall: SThemeWall.optional(),
 	// A Pack theme's Key Light and its own lights, which belong to it like a built-in theme's and leave with it
 	lights: SLights.optional(),
+	// A Pack theme's Image, which leaves with it too
+	image: SImage.optional(),
 	pack: SThemePack.optional()
 });
 
@@ -360,16 +389,32 @@ export const SPackTheme = z.strictObject({
 	parts: SThemeParts.optional(),
 	glowColor: SHexColor.optional(),
 	wall: SThemeWall.optional(),
-	lights: SLights.optional()
+	lights: SLights.optional(),
+	image: SImage.optional()
 });
+
+/** How far in front of the lens a Decor following the camera stands, in meters */
+export const CAMERA_DECOR_DISTANCE = 0.5;
 
 /** Where a Text Decor's `source` points: it has no file, its `text` is what it shows */
 export const TEXT_DECOR_SOURCE = 'text';
 
 /**
+ * What a Decor moves with, like a child in Blender's Outliner: a piece (it turns with it), a marble (it moves with it and
+ * doesn't roll), or the camera (it stays in the frame). One level: Decor never follows Decor.
+ */
+const SDecorFollows = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('piece'), id: SId }), z.strictObject({ kind: z.literal('marble'), id: SId }), z.strictObject({ kind: z.literal('camera') })]);
+
+/**
+ * What a reacting Decor reacts to: `body`, the piece or marble it moves with, a marble's notes, or a Marker. Absent, an
+ * ordinary item doesn't react and a Burst follows every marble.
+ */
+const SDecorReactsTo = z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('body') }), z.strictObject({ kind: z.literal('marble'), id: SId }), z.strictObject({ kind: z.literal('marker'), id: SId })]);
+
+/**
  * A decoration of the film, one layer in the Decor group. Decor has no hitbox: the simulation never reads this list, so
  * it can't change a hit. `source` is a built-in item (`decor:bauble-red`), a package asset (`assets/<id>/asset.blend`)
- * or `text`, a Text on the wall with its letters in `text`.
+ * or `text`, a Text with its letters in `text`.
  */
 const SDecor = z.strictObject({
 	id: SId,
@@ -377,28 +422,39 @@ const SDecor = z.strictObject({
 	// Organizes Layers; the film never reads it
 	labelColor: SHexColor.optional(),
 	source: z.string().min(1),
-	// Wall point in meters the item is centered on
+	// What it moves with; absent stays where it is on the wall
+	follows: SDecorFollows.optional(),
+	// Where it is centered, in meters: a wall point; following a body, from the body's center in the body's frame; following
+	// the camera, from the frame's center on a plane `CAMERA_DECOR_DISTANCE` in front of the lens
 	position: SVec2,
-	// A share of the item's own size
+	// A share of the item's own size; following a body it keeps it, never fitted
 	scale: z.number().positive(),
-	// Radians, counter-clockwise as seen from the front
+	// Radians, counter-clockwise as seen from the front; following a piece, on top of the piece's angle
 	rotation: z.number(),
 	// A Snowfall's settings: how many flakes (0..1), their size and fall speed as shares of the usual, and their color
 	snowfall: z.strictObject({ density: z.number().min(0).max(1), size: z.number().positive(), speed: z.number().nonnegative(), color: SHexColor }).optional(),
-	// A Text's letters, lit like the pieces; its letter height on the wall is `text.size` times `scale`
+	// What it reacts to. An ordinary item then pulses: it swells by `amount`, a share of its size, and settles within `decay` seconds
+	reactsTo: SDecorReactsTo.optional(),
+	pulse: z.strictObject({ amount: z.number().min(0).max(1), decay: z.number().min(0.05).max(1) }).optional(),
+	// A Burst's settings: sparks on every `every`th hit of its marbles, `count` of them, their size as a share of the usual,
+	// the seconds they last, and one color for all instead of each marble's
+	burst: z.strictObject({ every: z.number().int().min(1).max(32), count: z.number().int().min(1).max(30), size: z.number().positive().max(5), decay: z.number().min(0.1).max(1), color: SHexColor.optional() }).optional(),
+	// A Color Wash's settings: its color, how strong it is, and the seconds it takes to come and go at its In and Out, 0 a cut
+	wash: z.strictObject({ color: SHexColor, intensity: z.number().min(0).max(5), fade: z.number().min(0).max(5) }).optional(),
+	// A Text's letters, on the wall or on the screen; its letter height on the wall is `text.size` times `scale`
 	text: SDecorText.optional(),
 	// Half width and half height of an asset at scale 1, from its manifest; built-in items know their own
 	footprint: z.strictObject({ x: z.number().positive(), y: z.number().positive() }).optional(),
-	// Film time in seconds it shows, like a title; absent means the start and the end of the film
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional(),
+	// When it shows; absent means the start and the end of the film
+	in: STime.optional(),
+	out: STime.optional(),
 	hidden: z.boolean().optional()
 });
 
-/** The items a Decor Pattern repeats, in turn: built-in items or package assets, as a Decor's `source` */
+/** The items an Array or Scatter repeats, in turn: built-in items or package assets, as a Decor's `source` */
 const SDecorSources = z.array(z.string().min(1)).min(1);
 
-/** Where a Row or Zigzag starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
+/** Where an Array starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
 const decorLineShape = {
 	sources: SDecorSources,
 	position: SVec2,
@@ -409,13 +465,13 @@ const decorLineShape = {
 };
 
 /**
- * What a Decor Pattern arranges, like a Blender modifier on its items: `scatter` fills the free wall the camera shows beside
- * the run (Density 0 to 1, deterministic for a seed); `row` lines items up; `zigzag` lines them up stepping `height` meters
- * to the side and back. Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
+ * What an Array or Scatter arranges, as Blender's words have it: an Array, like its Array modifier, in the Layout `line` (items
+ * in a line) or `zigzag` (a line stepping `height` meters to the side and back), or a `scatter`, which fills the free wall
+ * the camera shows beside the run (Density 0 to 1, deterministic for a seed). Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
  */
 const SDecorPattern = z.discriminatedUnion('kind', [
 	z.strictObject({ kind: z.literal('scatter'), sources: SDecorSources, density: z.number().min(0).max(1), seed: z.number().int().min(0) }),
-	z.strictObject({ kind: z.literal('row'), ...decorLineShape }),
+	z.strictObject({ kind: z.literal('line'), ...decorLineShape }),
 	z.strictObject({ kind: z.literal('zigzag'), ...decorLineShape, height: z.number().positive() })
 ]);
 
@@ -430,8 +486,8 @@ const SDecorGroup = z.strictObject({
 /** What the project sets on an object added directly in Blender, by its Blender name. The app never moves or deletes it. */
 const SMadeInBlender = z.strictObject({
 	name: z.string().min(1),
-	in: z.number().nonnegative().optional(),
-	out: z.number().nonnegative().optional(),
+	in: STime.optional(),
+	out: STime.optional(),
 	hidden: z.boolean().optional()
 });
 
@@ -447,12 +503,14 @@ export const SFilm = z.strictObject({
 	}),
 	// The Key Light's values on top of the base theme, and the added lights
 	lights: SLights,
+	// The Image's values on top of the theme's; absent keeps the theme's
+	image: SImage.optional(),
+	// What bodies and Groups wear over the theme, at most one entry per target; nothing here changes a run
+	skins: z.array(SFilmSkin).refine((skins) => new Set(skins.map((entry) => `${entry.target.kind}:${entry.target.id}`)).size === skins.length, 'A body or Group has one skin entry.'),
 	// The Decor layers, and the Groups and Patterns that hold some of them
 	decor: z.array(SDecor),
 	decorGroups: z.array(SDecorGroup),
 	madeInBlender: z.array(SMadeInBlender),
-	// The titles on the screen, in Layers order
-	titles: z.array(STitle),
 	quality: z.enum(['draft', 'final']),
 	camera: z.strictObject({
 		// Follow Marbles: on, the app moves the camera; off, it's moved in Blender
@@ -502,7 +560,7 @@ export const SGroup = z.strictObject({
 });
 
 export const SProject = z.strictObject({
-	$schema: z.literal('marble-project@6'),
+	$schema: z.literal('marble-project@7'),
 	id: SId,
 	title: z.string(),
 	revision: z.number().int().nonnegative(),
@@ -513,6 +571,8 @@ export const SProject = z.strictObject({
 	// time because pieces are placed where the marble is
 	gravity: z.number().min(0.05).max(2),
 	songs: z.array(SSong),
+	// In time order
+	markers: z.array(SMarker),
 	marbles: z.array(SMarble),
 	track: z.strictObject({ pieces: z.array(SPiece), groups: z.array(SGroup) }),
 	// Nothing in here can change how a marble runs
@@ -521,7 +581,7 @@ export const SProject = z.strictObject({
 
 export const projectDefinition = defineSchema({
 	family: 'marble-project',
-	version: 6,
+	version: 7,
 	schema: SProject
 });
 
@@ -529,6 +589,7 @@ export type TProject = TSchemaValue<typeof projectDefinition>;
 export type TVec2 = z.infer<typeof SVec2>;
 export type THit = z.infer<typeof SHit>;
 export type TSong = z.infer<typeof SSong>;
+export type TMarker = z.infer<typeof SMarker>;
 export type TSongPart = z.infer<typeof SSongPart>;
 export type TPartNote = z.infer<typeof SPartNote>;
 export type TMarble = z.infer<typeof SMarble>;
@@ -537,12 +598,17 @@ export type TPlace = z.infer<typeof SPlace>;
 export type TPlays = z.infer<typeof SPlays>;
 export type TFollows = z.infer<typeof SFollows>;
 export type THandOver = z.infer<typeof SHandOver>;
-export type TTitle = z.infer<typeof STitle>;
+export type TTime = z.infer<typeof STime>;
+export type TTimeAnchor = Exclude<TTime, number>;
+export type TScreenTextStyle = (typeof SCREEN_TEXT_STYLES)[number];
 export type TFilm = z.infer<typeof SFilm>;
 export type TFilmTheme = z.infer<typeof SFilmTheme>;
 export type TPackTheme = z.infer<typeof SPackTheme>;
 export type TPackOrigin = z.infer<typeof SPackOrigin>;
 export type TSkin = z.infer<typeof SSkin>;
+export type TSkinTarget = z.infer<typeof SSkinTarget>;
+export type TFilmSkin = z.infer<typeof SFilmSkin>;
+export type TDecorFollows = z.infer<typeof SDecorFollows>;
 export type TThemePart = z.infer<typeof SThemePart>;
 export type TThemeParts = z.infer<typeof SThemeParts>;
 export type TWallKind = z.infer<typeof SWallKind>;
@@ -551,6 +617,10 @@ export type TWallSkin = TWallKind | 'none';
 export type TLight = z.infer<typeof SLight>;
 export type TDecor = z.infer<typeof SDecor>;
 export type TSnowfall = NonNullable<TDecor['snowfall']>;
+export type TDecorReactsTo = z.infer<typeof SDecorReactsTo>;
+export type TDecorPulse = NonNullable<TDecor['pulse']>;
+export type TDecorBurst = NonNullable<TDecor['burst']>;
+export type TDecorWash = NonNullable<TDecor['wash']>;
 export type TDecorText = z.infer<typeof SDecorText>;
 export type TDecorPattern = z.infer<typeof SDecorPattern>;
 export type TDecorGroup = z.infer<typeof SDecorGroup>;

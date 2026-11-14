@@ -1,8 +1,9 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SPiece, SProject, SSong, tieOf, type TGroup, type THit, type TMarble, type TProject, type TSong } from './schema';
+import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SMarker, SPiece, SProject, SSkin, SSkinTarget, SSong, type TDecor, type TGroup, type THit, tieOf, type TMarble, type TMarker, type TProject, type TSkinTarget, type TSong } from './schema';
 import { roundStored } from './format';
 import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
+import { resolveTime, withTimesKept } from './timing';
 
 // Every edit of a project, an agent's too. One definition per command: its fields here, with an example beside them, and the
 // TypeScript type inferred. `add` replaces what has the same ID, `update` changes the named fields and deletes one with
@@ -25,6 +26,10 @@ const SMoveSong = z.strictObject({ type: z.literal('moveSong'), songId: z.string
 // In seconds of the song's file; null is the file's own start or end
 const STrimSong = z.strictObject({ type: z.literal('trimSong'), songId: z.string(), start: z.number().nonnegative().nullable(), end: z.number().positive().nullable() });
 const SRemoveSong = z.strictObject({ type: z.literal('removeSong'), songId: z.string() });
+// A Marker's time is the film's, 0 or later; tied to a song by `songId` it moves with the song
+const SAddMarker = z.strictObject({ type: z.literal('addMarker'), marker: SMarker });
+const SUpdateMarker = z.strictObject({ type: z.literal('updateMarker'), markerId: z.string(), patch: patchOf(SMarker) });
+const SRemoveMarker = z.strictObject({ type: z.literal('removeMarker'), markerId: z.string() });
 const SAddMarble = z.strictObject({ type: z.literal('addMarble'), marble: SMarble });
 const SUpdateMarble = z.strictObject({ type: z.literal('updateMarble'), marbleId: z.string(), patch: patchOf(SMarble) });
 const SRemoveMarble = z.strictObject({ type: z.literal('removeMarble'), marbleId: z.string() });
@@ -39,8 +44,10 @@ const SAddGroup = z.strictObject({ type: z.literal('addGroup'), group: SGroup })
 const SUpdateGroup = z.strictObject({ type: z.literal('updateGroup'), groupId: z.string(), patch: patchOf(SGroup) });
 const SRemoveGroups = z.strictObject({ type: z.literal('removeGroups'), groupIds: z.array(z.string()) });
 const SUpdateFilm = z.strictObject({ type: z.literal('updateFilm'), film: SFilm.partial() });
+// What a body or Group wears in the film, its entry in `film.skins`; null takes it away, so it wears its Group's or theme's
+const SSetSkin = z.strictObject({ type: z.literal('setSkin'), target: SSkinTarget, skin: SSkin.nullable() });
 
-export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm]);
+export const SProjectCommand = z.discriminatedUnion('type', [SUpdateProject, SAddSong, SUpdateSong, SMoveSong, STrimSong, SRemoveSong, SAddMarker, SUpdateMarker, SRemoveMarker, SAddMarble, SUpdateMarble, SRemoveMarble, SUpsertHits, SRemoveHits, SAssignHits, SAddPiece, SUpdatePiece, SRemovePieces, SAddGroup, SUpdateGroup, SRemoveGroups, SUpdateFilm, SSetSkin]);
 
 export type TProjectCommand = z.infer<typeof SProjectCommand>;
 
@@ -52,6 +59,9 @@ export const PROJECT_COMMAND_EXAMPLES: Record<TProjectCommand['type'], string> =
 	moveSong: "{ type: 'moveSong', songId, start: 2 }",
 	trimSong: "{ type: 'trimSong', songId, start: 12, end: 42 }",
 	removeSong: "{ type: 'removeSong', songId }",
+	addMarker: "{ type: 'addMarker', marker: { id, name: 'Drop', time: 12.5, songId } }",
+	updateMarker: "{ type: 'updateMarker', markerId, patch: { name: 'Chorus', time: 14, songId: null } }",
+	removeMarker: "{ type: 'removeMarker', markerId }",
 	addMarble: "{ type: 'addMarble', marble: { id, name, labelColor: '#3478f6', sound: 9, radius: 0.012, start: { position: { x, y }, time: 0 }, hits: [] } }",
 	updateMarble: "{ type: 'updateMarble', marbleId, patch: { name: 'Melody', start: { position: { x, y }, time: 0 } } }",
 	removeMarble: "{ type: 'removeMarble', marbleId }",
@@ -59,12 +69,13 @@ export const PROJECT_COMMAND_EXAMPLES: Record<TProjectCommand['type'], string> =
 	removeHits: "{ type: 'removeHits', marbleId, hitIds: [] } or { type: 'removeHits', marbleId, from: 20, to: 30 }",
 	assignHits: "{ type: 'assignHits', hitIds: [], marbleId }",
 	addPiece: "{ type: 'addPiece', piece: { id, name, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x, y } } } }",
-	updatePiece: "{ type: 'updatePiece', pieceId, patch: { angle: 0.2, skin: null } }",
+	updatePiece: "{ type: 'updatePiece', pieceId, patch: { angle: 0.2 } }",
 	removePieces: "{ type: 'removePieces', pieceIds: [] }",
 	addGroup: "{ type: 'addGroup', group: { id, name, pieceIds: [] } }",
 	updateGroup: "{ type: 'updateGroup', groupId, patch: { name: 'Bridge', pattern: null } }",
 	removeGroups: "{ type: 'removeGroups', groupIds: [] }",
-	updateFilm: "{ type: 'updateFilm', film: { quality: 'draft' } }"
+	updateFilm: "{ type: 'updateFilm', film: { quality: 'draft' } }",
+	setSkin: "{ type: 'setSkin', target: { kind: 'piece', id }, skin: { assetId: 'platform:gold', fit: 'keep' } } or skin: null"
 };
 
 /**
@@ -78,7 +89,9 @@ export function applyProjectCommands(project: TProject, commands: TProjectComman
 		if (!isApplied) return Err(applyErr);
 		next = applied;
 	}
-	next = { ...next, revision: project.revision + 1 };
+	const [isTimed, timedErr, timed] = withTimesKept(project, withBodiesOnly(next));
+	if (!isTimed) return Err(new Error(`Invalid edit: ${timedErr.message}`));
+	next = { ...timed, revision: project.revision + 1 };
 	const parsed = SProject.safeParse(next);
 	if (!parsed.success) {
 		return Err(new Error(`Invalid edit: ${parsed.error.issues[0]?.message ?? 'unknown issue'}`));
@@ -119,8 +132,24 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 		case 'trimSong':
 			return trimSong(project, command.songId, command.start, command.end);
 		case 'removeSong':
-			// The hits stay; only their tie to the song goes
-			return Ok({ ...project, songs: project.songs.filter((song) => song.id !== command.songId), marbles: project.marbles.map((marble) => untied(marble, command.songId)) });
+			// The hits and Markers stay; only their tie to the song goes
+			return Ok({
+				...project,
+				songs: project.songs.filter((song) => song.id !== command.songId),
+				marbles: project.marbles.map((marble) => untied(marble, command.songId)),
+				markers: project.markers.some((marker) => marker.songId === command.songId) ? project.markers.map((marker) => untiedMarker(marker, command.songId)) : project.markers
+			});
+		case 'addMarker':
+			return withMarker(project, command.marker, true);
+		case 'updateMarker': {
+			const existing = project.markers.find((marker) => marker.id === command.markerId);
+			if (existing == null) return Err(new Error(`Marker ${command.markerId} does not exist`));
+			// A tied Marker a trim cut off may lie before 0, as its notes do; only a new time must be 0 or later
+			return withMarker(project, patched(existing, command.patch), command.patch.time != null);
+		}
+		case 'removeMarker':
+			if (!project.markers.some((marker) => marker.id === command.markerId)) return Err(new Error(`Marker ${command.markerId} does not exist`));
+			return Ok({ ...project, markers: project.markers.filter((marker) => marker.id !== command.markerId) });
 		case 'addMarble':
 			return Ok({ ...project, marbles: upsertById(project.marbles, { ...command.marble, hits: sortHits(command.marble.hits) }) });
 		case 'updateMarble': {
@@ -185,13 +214,68 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			const removed = new Set(command.groupIds);
 			return Ok({ ...project, track: { ...project.track, groups: project.track.groups.filter((group) => !removed.has(group.id)) } });
 		}
+		case 'setSkin': {
+			if (!hasTarget(project, command.target)) return Err(new Error(`${TARGET_NOUNS[command.target.kind]} ${command.target.id} does not exist`));
+			const key = targetKey(command.target);
+			const others = project.film.skins.filter((entry) => targetKey(entry.target) !== key);
+			const skins = command.skin != null ? [...others, { target: command.target, skin: command.skin }] : others;
+			return Ok({ ...project, film: { ...project.film, skins } });
+		}
 		case 'updateFilm': {
 			const film = patched(project.film, command.film);
 			// The follow camera reads shot markers in time order
-			const sorted = command.film.camera != null ? { camera: { ...film.camera, shots: [...film.camera.shots].sort((a, b) => a.time - b.time) } } : {};
+			const at = (shot: TProject['film']['camera']['shots'][number]): number => resolveTime(project, shot.time) ?? 0;
+			const sorted = command.film.camera != null ? { camera: { ...film.camera, shots: [...film.camera.shots].sort((a, b) => at(a) - at(b)) } } : {};
 			return Ok({ ...project, film: { ...film, ...sorted } });
 		}
 	}
+}
+
+const TARGET_NOUNS: Record<TSkinTarget['kind'], string> = { piece: 'Piece', marble: 'Marble', group: 'Group' };
+
+/** A skin target as one string, unique across kinds */
+export function targetKey(target: TSkinTarget): string {
+	return `${target.kind}:${target.id}`;
+}
+
+function hasTarget(project: TProject, target: TSkinTarget): boolean {
+	const list = target.kind === 'piece' ? project.track.pieces : target.kind === 'marble' ? project.marbles : project.track.groups;
+	return list.some((item) => item.id === target.id);
+}
+
+/**
+ * The project without what can't stand without its body: a skin entry whose piece, marble or Group is gone, a Decor
+ * following a piece or marble that is gone, as `remove` takes what depends on what it removes, and a Decor's `reactsTo`
+ * whose marble, Marker or followed body is gone, which then reacts as one that never had it. Run once per batch, so a
+ * batch that takes a piece out and puts it back under its ID keeps its skin. The same project when nothing goes.
+ */
+export function withBodiesOnly(project: TProject): TProject {
+	const { skins, decor } = project.film;
+	if (!skins.length && !decor.some((item) => item.follows != null || item.reactsTo != null)) return project;
+	const ids = { piece: new Set(project.track.pieces.map((piece) => piece.id)), marble: new Set(project.marbles.map((marble) => marble.id)), group: new Set(project.track.groups.map((group) => group.id)) };
+	const markerIds = new Set(project.markers.map((marker) => marker.id));
+	const keptSkins = skins.filter((entry) => ids[entry.target.kind].has(entry.target.id));
+	const gone = new Set(decor.filter((item) => item.follows != null && item.follows.kind !== 'camera' && !ids[item.follows.kind].has(item.follows.id)).map((item) => item.id));
+	const isReacting = (item: TDecor): boolean => {
+		const reactsTo = item.reactsTo;
+		if (reactsTo == null) return true;
+		if (reactsTo.kind === 'marker') return markerIds.has(reactsTo.id);
+		if (reactsTo.kind === 'marble') return ids.marble.has(reactsTo.id);
+		return item.follows != null && item.follows.kind !== 'camera';
+	};
+	const hasUnreacting = decor.some((item) => !gone.has(item.id) && !isReacting(item));
+	if (keptSkins.length === skins.length && gone.size === 0 && !hasUnreacting) return project;
+	const decorGroups = gone.size === 0 ? project.film.decorGroups : project.film.decorGroups.flatMap((group) => {
+		if (!group.decorIds.some((id) => gone.has(id))) return [group];
+		const decorIds = group.decorIds.filter((id) => !gone.has(id));
+		return decorIds.length > 0 ? [{ ...group, decorIds }] : [];
+	});
+	const keptDecor = gone.size === 0 && !hasUnreacting ? decor : decor.filter((item) => !gone.has(item.id)).map((item) => {
+		if (isReacting(item)) return item;
+		const { reactsTo: _reactsTo, ...rest } = item;
+		return rest;
+	});
+	return { ...project, film: { ...project.film, skins: keptSkins.length === skins.length ? skins : keptSkins, decor: keptDecor, decorGroups } };
 }
 
 /** The IDs of the notes `removeHits` takes from `hits`: the ones it names, or those in its range */
@@ -325,6 +409,8 @@ function moveSong(project: TProject, songId: string, start: number): TResult<TPr
 	return Ok({
 		...project,
 		songs: project.songs.map((item) => (item.id === songId ? { ...item, start, backing: item.backing.map(shifted) } : item)),
+		// Markers tied to the song move exactly as its tied notes do
+		markers: project.markers.some((marker) => marker.songId === songId) ? sortByTime(project.markers.map((marker) => (marker.songId === songId ? { ...marker, time: shiftedTime(marker.time, delta, !isOutsideSong(song, marker.time)) } : marker))) : project.markers,
 		marbles: project.marbles.map((marble) => {
 			if (!marble.hits.some((hit) => hit.songId === songId)) return marble;
 			const hits = sortHits(marble.hits.map((hit) => (hit.songId === songId ? shifted(hit) : hit)));
@@ -349,6 +435,19 @@ function trimSong(project: TProject, songId: string, start: number | null, end: 
 	if (end != null) trimmed.trimEnd = end;
 	else delete trimmed.trimEnd;
 	return Ok({ ...project, songs: project.songs.map((item) => (item.id === songId ? trimmed : item)) });
+}
+
+/** The project with a Marker added or replaced by its ID, in time order, tied to a song that exists; a time it is given is 0 or later */
+function withMarker(project: TProject, marker: TMarker, isNewTime: boolean): TResult<TProject, Error> {
+	if (isNewTime && marker.time < -TIME_EPSILON) return Err(new Error(`Marker ${marker.id} would be before 0:00; a Marker's time is 0 or later`));
+	if (marker.songId != null && !project.songs.some((song) => song.id === marker.songId)) return Err(new Error(`Song ${marker.songId} does not exist`));
+	return Ok({ ...project, markers: sortByTime(upsertById(project.markers, isNewTime ? { ...marker, time: Math.max(0, marker.time) } : marker)) });
+}
+
+function untiedMarker(marker: TMarker, songId: string): TMarker {
+	if (marker.songId !== songId) return marker;
+	const { songId: _songId, ...free } = marker;
+	return free;
 }
 
 /** Moves hits from wherever they are to a marble or to Backing (`BACKING_ID`), keeping their IDs */
@@ -478,5 +577,9 @@ function upsertById<GItem extends { id: string }>(items: GItem[], item: GItem): 
 }
 
 function sortHits(hits: THit[]): THit[] {
-	return [...hits].sort((a, b) => a.time - b.time);
+	return sortByTime(hits);
+}
+
+function sortByTime<GItem extends { time: number }>(items: GItem[]): GItem[] {
+	return [...items].sort((a, b) => a.time - b.time);
 }

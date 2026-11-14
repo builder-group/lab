@@ -3,7 +3,7 @@ import { buildSceneDescription } from './scene-builder';
 import { createProject, type TPackOrigin, type TPackTheme, type TPiece, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { themePlatformColor, themeWall } from './display-colors';
-import { appliedColors, baseThemeOf, missingThemeNotice, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
+import { appliedColors, baseThemeOf, missingThemeNotice, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor } from './project-themes';
 import { keyLightLayer, sceneLayers, wallLayer } from './scene-layers';
 import { handChangeCount, resetHandChangesCommands } from '@/modules/film';
 import { apply } from '@/modules/project/test-helpers';
@@ -22,10 +22,6 @@ describe('resolveTheme function', () => {
 		expect(resolveTheme(project.film)).toMatchObject({ id: 'neon', name: 'Neon', base: 'neon' });
 		const worn = apply(project, packThemeCommands(project, GOLDEN, ORIGIN));
 		expect(resolveTheme(worn.film)).toMatchObject({ id: 'theme-golden', name: 'Golden', base: 'neon', glowColor: '#00ff88' });
-		expect(themeOrigin(resolveTheme(worn.film), () => true)).toBe('Christmas Pack');
-		expect(themeOrigin(resolveTheme(worn.film), () => false)).toBe('Christmas Pack · Not Added');
-		expect(themeOrigin(resolveTheme(project.film), () => true)).toBe('Neon Pack');
-		expect(themeOrigin(resolveTheme(withTheme('pegboard').film), () => false)).toBe('Starter');
 	});
 
 	it('should draw an unknown base as Pegboard, as in Blender', () => {
@@ -86,14 +82,14 @@ describe('theme commands', () => {
 		expect(apply(parted, themeCommands(parted, 'neon')).film.theme).toEqual({ base: 'neon' });
 	});
 
-	it("should recolor titles still in the old wall's title color", () => {
+	it("should recolor Text still in the old wall's title color", () => {
 		const project = withTheme('neon');
-		const title = { id: 'text-1', text: 'Hi', font: 'Bfont Regular', size: 0.03, color: '#ffffff', style: 'caption' as const };
-		const withTitle = { ...project, film: { ...project.film, titles: [title] } };
-		const onLight = apply(withTitle, packThemeCommands(withTitle, { id: 'theme-light', name: 'Light', base: 'studio', wall: { color: '#f7f5f0' } }, ORIGIN));
-		expect(onLight.film.titles.find((item) => item.id === 'text-1')?.color).toBe('#1f3a5f');
+		const title = { id: 'text-1', name: 'Hi', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: 'Hi', font: 'Bfont Regular', size: 0.03, color: '#ffffff', screen: { style: 'caption' as const } } };
+		const withText = { ...project, film: { ...project.film, decor: [title] } };
+		const onLight = apply(withText, packThemeCommands(withText, { id: 'theme-light', name: 'Light', base: 'studio', wall: { color: '#f7f5f0' } }, ORIGIN));
+		expect(onLight.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe('#1f3a5f');
 		const back = apply(onLight, themeCommands(onLight, 'neon'));
-		expect(back.film.titles.find((item) => item.id === 'text-1')?.color).toBe('#ffffff');
+		expect(back.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe('#ffffff');
 	});
 });
 
@@ -141,8 +137,10 @@ describe('Theme parts', () => {
 
 	it('should keep the current look as a theme: the look most of a type wear becomes its part', () => {
 		const base = createProject();
-		const platform = (id: string, assetId?: string): TPiece => ({ id, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } }, ...(assetId != null ? { skin: { assetId } } : {}) });
-		const project = { ...base, film: { ...base.film, theme: { base: 'studio' } }, track: { ...base.track, pieces: [...base.track.pieces, platform('a', 'platform:copper'), platform('b', 'platform:copper'), platform('c', 'platform:key'), platform('d', 'library-skin')] } };
+		const platform = (id: string): TPiece => ({ id, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } });
+		const worn = { a: 'platform:copper', b: 'platform:copper', c: 'platform:key', d: 'library-skin' };
+		const skins = Object.entries(worn).map(([id, assetId]) => ({ target: { kind: 'piece' as const, id }, skin: { assetId } }));
+		const project = { ...base, film: { ...base.film, theme: { base: 'studio' }, skins }, track: { ...base.track, pieces: [...base.track.pieces, ...Object.keys(worn).map(platform)] } };
 		const theme = currentLookTheme(project, 'Mine');
 		expect(theme).toMatchObject({ name: 'Mine', base: 'studio', parts: { platform: { skin: 'platform:copper' } } });
 		expect(theme.id).not.toBe('studio');
@@ -151,10 +149,11 @@ describe('Theme parts', () => {
 	it("should keep the project's Wall and Lights in that theme, the Wall's None as plain Pegboard in its color, and leave the label color out", () => {
 		const project = withTheme('studio');
 		const light = { id: 'light-1', name: 'Fill', color: '#ffffff', strength: 2, side: 0.5, height: 0.3 };
-		const look = apply(project, [{ type: 'updateFilm', film: { wall: { kind: 'none', labelColor: '#2f6f8f', backgroundColor: '#112233' }, lights: { key: { color: '#ff8800', exposure: 0.25 }, added: [light] } } }]);
+		const look = apply(project, [{ type: 'updateFilm', film: { wall: { kind: 'none', labelColor: '#2f6f8f', backgroundColor: '#112233' }, lights: { key: { color: '#ff8800' }, added: [light] }, image: { exposure: 0.25 } } }]);
 		const theme = currentLookTheme(look, 'Mine');
 		expect(theme.wall).toEqual({ color: '#2f6f8f', backgroundColor: '#112233', kind: 'pegboard' });
-		expect(theme.lights).toEqual({ key: { color: '#ff8800', exposure: 0.25 }, added: [light] });
+		expect(theme.lights).toEqual({ key: { color: '#ff8800' }, added: [light] });
+		expect(theme.image).toEqual({ exposure: 0.25 });
 		// Worn again it looks the same
 		const before = { colors: sceneThemeOverrides(look.film), layers: sceneLayers(look.film) };
 		const worn = apply(project, packThemeCommands(project, theme, ORIGIN));

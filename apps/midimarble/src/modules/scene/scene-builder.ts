@@ -1,42 +1,48 @@
-import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
+import { resolvedTiming, timedShots, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
 import { PLAIN_PIECE_COLOR, toyColor } from './display-colors';
 import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
-import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
+import { skinOf } from './body-skins';
+import { baseThemeOf, defaultTextColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
 import { skinElement } from './skin-catalog';
 import { sceneDecor } from './decor';
 import { sceneLayers } from './scene-layers';
 import { shotHold } from './shot-timing';
+import { sceneTriggers } from './triggers';
 import { getPieceDefinition, pathDepth, bowlCatch, BOWL_TYPE } from '@/modules/simulation';
 import { lastPlayingMarbles } from '@/modules/music';
 import type { TMarbleSample, TMarbleTrack, TSimulationResult } from '@/modules/simulation';
-import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides, type TSceneWallText } from './scene-description';
+import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneGroup, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides, type TSceneWallText } from './scene-description';
 
 /**
- * Blender's text objects: each Text Decor on the wall, by its Decor key so a pick in Blender selects it, then the titles on
- * the screen. A hidden Text leaves the film.
+ * Blender's text objects: each Text, by its Decor key so a pick in Blender selects it. One on the wall has its place there; one
+ * on the screen has its `style` and goes into the screen overlay. A hidden Text leaves the film.
  */
-function sceneWallTexts(film: Pick<TFilm, 'decor' | 'titles' | 'theme' | 'wall'>): TSceneWallText[] {
-	const color = defaultTitleColor(film);
-	const onWall = film.decor.flatMap((item): TSceneWallText[] => {
+function sceneWallTexts(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers' | 'length'>): TSceneWallText[] {
+	const film = project.film;
+	const color = defaultTextColor(film);
+	return film.decor.flatMap((item): TSceneWallText[] => {
 		if (item.text == null || item.hidden === true) return [];
-		const { body, font, size } = item.text;
+		const { body, font, size, screen } = item.text;
 		return [
 			{
 				id: toDecorKey(item.id),
 				text: body,
 				font,
-				size: size * item.scale,
 				color: item.text.color ?? color,
-				position: { ...item.position },
-				angle: item.rotation,
-				...(item.in != null ? { in: item.in } : {}),
-				...(item.out != null ? { out: item.out } : {})
+				...(screen != null ? { size, position: { x: 0, y: 0 }, angle: 0, style: screen.style, ...(screen.plate === true ? { plate: true } : {}) } : { size: size * item.scale, position: { ...item.position }, angle: item.rotation }),
+				...resolvedTiming(project, item)
 			}
 		];
 	});
-	const onScreen = film.titles.map(({ name: _name, labelColor: _labelColor, ...title }): TSceneWallText => ({ ...title, color: title.color ?? color, position: { x: 0, y: 0 }, angle: 0 }));
-	return [...onWall, ...onScreen];
+}
+
+/** Track's and Decor's Groups and Patterns with what they hold, by description ID, for the Outliner's collections */
+function sceneGroups(project: Pick<TProject, 'track' | 'film'>): TSceneGroup[] {
+	return [
+		...project.track.groups.map((group) => ({ id: group.id, name: group.name, members: [...group.pieceIds] })),
+		...project.film.decorGroups.map((group) => ({ id: group.id, name: group.name, members: group.decorIds.map(toDecorKey) }))
+	].filter((group) => group.members.length > 0);
 }
 
 export const MOTION_FOLDER = '.cache/motion';
@@ -82,6 +88,7 @@ export function buildSceneDescription(
 
 	const marbleFor = (track: TMarbleTrack, id: string, samples: TMarbleSample[]): TSceneMarble => {
 		const marble = project.marbles.find((item) => item.id === track.marbleId);
+		const skin = marble != null ? skinOf(project, marble) : undefined;
 		const motionPath = `${MOTION_FOLDER}/${id}.bin`;
 		const bytes = encodeRecords(
 			samples.map((sample) => [sample.time, sample.position.x, sample.position.y, sample.angle])
@@ -93,8 +100,8 @@ export function buildSceneDescription(
 			radius: track.radius,
 			pathDepth: pathDepth(result.pieces, track.radius),
 			color: marble?.labelColor ?? DEFAULT_PIECE_COLOR,
-			...(marble?.skin != null ? { skin: marble.skin } : {}),
-			...(skinAssetPath(marble?.skin?.assetId) != null ? { assetPath: skinAssetPath(marble?.skin?.assetId) } : {}),
+			...(skin != null ? { skin } : {}),
+			...(skinAssetPath(skin?.assetId) != null ? { assetPath: skinAssetPath(skin?.assetId) } : {}),
 			motionPath,
 			sampleCount: samples.length
 		};
@@ -110,7 +117,8 @@ export function buildSceneDescription(
 	const resolvedPieces: TScenePiece[] = result.pieces.map((item) => {
 		const own = pieces.get(item.pieceId);
 		const column = columns.get(item.pieceId);
-		const piece = own != null && column != null ? { ...own, skin: column } : own;
+		const piece = own;
+		const skin = column ?? (piece != null ? skinOf(project, piece) : undefined);
 		const marbleId = tieOf(piece)?.marbleId;
 		const marbleColor = project.marbles.find((marble) => marble.id === marbleId)?.labelColor;
 		let motionPath: string | null = null;
@@ -136,11 +144,11 @@ export function buildSceneDescription(
 			musical: getPieceDefinition(item.type)?.musical === true,
 			motionPath,
 			sampleCount,
-			skin: piece?.skin != null ? piece.skin : null,
-			assetPath: skinAssetPath(piece?.skin?.assetId),
+			skin: skin ?? null,
+			assetPath: skinAssetPath(skin?.assetId),
 			// The skin None wears its marble's color, or plain wood
 			color:
-				piece != null && resolveElementLook(project.film, skinElement(item.type), piece.skin).skin.endsWith(':none') ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR)
+				piece != null && resolveElementLook(project.film, skinElement(item.type), skin).skin.endsWith(':none') ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR)
 				: (marbleColor ?? DEFAULT_PIECE_COLOR),
 			...(marbleColor != null ? { toyColor: toyColor(marbleColor, item.pieceId, project.marbles.length) } : {}),
 			...notePitchOf(project, piece),
@@ -149,6 +157,7 @@ export function buildSceneDescription(
 		};
 	});
 
+	const triggers = sceneTriggers(project, result, { fps: options.fps, duration: result.duration });
 	return {
 		description: {
 			version: SCENE_DESCRIPTION_VERSION,
@@ -161,16 +170,18 @@ export function buildSceneDescription(
 			...themeOverridesOf(project),
 			...themePartsOf(project),
 			...sceneLayers(project.film),
-			...sceneDecor(project.film),
+			...sceneDecor(project, result, triggers),
 			marbles,
 			pieces: resolvedPieces,
 			camera: {
-				...buildSceneCamera(project.film.camera),
+				...buildSceneCamera(project),
 				descent: descentCurve(result),
 				holdAfter: lastStruckTime(result),
 				holdBowl: heldBowls(project, result)
 			},
-			wallTexts: sceneWallTexts(project.film)
+			wallTexts: sceneWallTexts(project),
+			triggers,
+			groups: sceneGroups(project)
 		},
 		motionFiles
 	};
@@ -210,7 +221,8 @@ function heldBowls(project: TProject, result: TSimulationResult): { x: number; y
 const CAMERA_LEAD = 0.15;
 const CAMERA_SMOOTHING = 0.6;
 
-function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
+function buildSceneCamera(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers'>): TSceneCamera {
+	const camera = project.film.camera;
 	return {
 		mode: camera.auto ? 'rig' : 'manual',
 		distance: camera.distance,
@@ -219,7 +231,7 @@ function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
 		smoothing: CAMERA_SMOOTHING,
 		...(camera.turn != null ? { side: camera.turn } : {}),
 		sway: camera.sway,
-		shots: camera.shots.map((shot) => ({
+		shots: timedShots(project).map((shot) => ({
 			time: shot.time,
 			distance: shot.distance,
 			length: shotHold(shot)

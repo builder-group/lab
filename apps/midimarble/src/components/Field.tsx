@@ -5,11 +5,11 @@ import { PopUpButton, type TSelectOption } from '@/components/Select';
 
 // Inspector fields on the two-column grid of `Panel`, each with its label inside like Figma UI3
 
-/** Pop-up button with its label inside, for choices such as the frame or a skin */
+/** Pop-up button with its label inside, for choices such as the frame or a skin; a value not set here reads gray */
 export const SelectField: React.FC<TSelectFieldProps> = (props) => {
-	const { id, label, value, options, span = 2, onChange } = props;
+	const { id, label, value, options, span = 2, inheritedFrom, onChange } = props;
 	return (
-		<span className="mm-ifield" data-span={span}>
+		<span className="mm-ifield" data-span={span} data-inherited={inheritedFrom != null} title={inheritedFrom}>
 			<label htmlFor={id} className="mm-ifield-label">
 				{label}
 			</label>
@@ -25,6 +25,8 @@ interface TSelectFieldProps {
 	value: string;
 	options: TSelectOption[];
 	span?: 1 | 2;
+	/** Where the value comes from while it isn't set here, such as "From Studio", for its tooltip */
+	inheritedFrom?: string | undefined;
 	onChange: (value: string) => void;
 }
 

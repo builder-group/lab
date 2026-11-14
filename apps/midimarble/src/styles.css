@@ -165,7 +165,7 @@ textarea {
 	background: var(--pressed);
 }
 
-/* A choice that is on, such as an item of a Decor Pattern: the neutral fill of what is on, never the accent */
+/* A choice that is on, such as an item of an Array or Scatter: the neutral fill of what is on, never the accent */
 .mm-button[data-applied='true'] {
 	padding-left: 7px;
 	background: var(--toggle-on);
@@ -1833,7 +1833,7 @@ button.mm-hit-summary:hover,
 	cursor: crosshair;
 }
 
-/* Title clips on the Film timeline's Titles track, like Final Cut's title clips */
+/* A Text's clip on the Film timeline's Text row, like Final Cut's title clips */
 .mm-title-clip {
 	background: color-mix(in srgb, var(--text) 12%, var(--content));
 	color: var(--text);
@@ -2509,7 +2509,7 @@ button.mm-layer-disclosure:hover {
 	color: var(--text-secondary);
 }
 
-/* A Pack's tiles under its quiet heading, as Figma heads a picker's components by library */
+/* A group of tiles in Packs under its section heading */
 .mm-library-grid + .mm-library-group,
 .mm-library-group + .mm-library-group {
 	margin-top: 10px;
@@ -2561,40 +2561,6 @@ button.mm-layer-disclosure:hover {
 	pointer-events: none;
 }
 
-/* A portrait frame with a bar at the size of the title: each style opens at the top of the frame */
-.mm-title-preview {
-	position: relative;
-	display: block;
-	width: 26px;
-	height: 46px;
-	border-radius: 3px;
-	background: var(--content);
-	box-shadow: 0 0 0 0.5px var(--control-border);
-}
-
-.mm-title-preview::after {
-	content: '';
-	position: absolute;
-	top: 7px;
-	left: 6px;
-	right: 6px;
-	height: 3px;
-	border-radius: 2px;
-	background: var(--text-secondary);
-}
-
-.mm-title-preview[data-style='songName']::after {
-	left: 4px;
-	right: 4px;
-	height: 4px;
-}
-
-.mm-title-preview[data-style='endCard']::after {
-	left: 3px;
-	right: 3px;
-	height: 6px;
-}
-
 .mm-library-tile:hover {
 	background: var(--hover);
 }
@@ -2620,8 +2586,14 @@ button.mm-layer-disclosure:hover {
 	box-shadow: inset 0 0 0 0.5px var(--separator);
 }
 
-.mm-library-tile[data-armed='true'] .mm-library-preview {
+/* The current tile's ring, drawn over a preview that fills its well, as a theme's still does */
+.mm-library-tile[data-armed='true'] .mm-library-preview::after {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
 	box-shadow: inset 0 0 0 1.5px var(--accent);
+	content: '';
+	pointer-events: none;
 }
 
 .mm-library-label {
@@ -2631,6 +2603,186 @@ button.mm-layer-disclosure:hover {
 	padding: 0 2px;
 	font-size: var(--text-small);
 	font-weight: 500;
+}
+
+/* Packs: a wide sheet, the Packs on the left and the chosen one's contents on the right */
+.mm-themes-sheet {
+	width: min(820px, calc(100% - 32px));
+	max-height: min(640px, calc(100vh - 80px));
+}
+
+.mm-themes-body {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 18px;
+	min-height: 0;
+}
+
+.mm-themes-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+/* Packs: the Packs on the left as a source list, like Figma's Libraries, the chosen one's contents on the right */
+.mm-packs-list {
+	display: flex;
+	flex: 0 0 180px;
+	flex-direction: column;
+	gap: 2px;
+	overflow-y: auto;
+}
+
+.mm-packs-row {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 5px 8px;
+	border-radius: 6px;
+	text-align: left;
+}
+
+.mm-packs-row:hover {
+	background: var(--hover);
+}
+
+.mm-packs-row[aria-selected='true'] {
+	background: var(--selection);
+}
+
+/* New Pack… under the list, quiet like Figma's "+ New library" */
+.mm-packs-new {
+	margin-top: 4px;
+	color: var(--text-secondary);
+}
+
+.mm-packs-new:disabled {
+	color: var(--text-tertiary);
+	background: none;
+}
+
+.mm-packs-detail {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+	overflow-y: auto;
+}
+
+.mm-packs-tile[data-film] {
+	width: 84px;
+	cursor: default;
+}
+
+.mm-packs-tile .mm-library-preview {
+	height: 60px;
+}
+
+.mm-packs-notes summary {
+	padding: 0 4px;
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: default;
+}
+
+/* The ＋ at the end of a row of your own Pack: an empty well with a dashed edge */
+.mm-packs-add {
+	color: var(--text-tertiary);
+	background: none;
+	box-shadow: none;
+	border: 1px dashed var(--separator);
+}
+
+.mm-library-tile:hover .mm-packs-add {
+	color: var(--text-secondary);
+}
+
+/* A tile's ⋯ in your own Pack, shown on hover as Figma shows a library item's */
+.mm-packs-tile-more {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	background: var(--control);
+	box-shadow: 0 0 0 0.5px var(--control-border);
+	opacity: 0;
+}
+
+.mm-library-tile:hover .mm-packs-tile-more,
+.mm-packs-tile-more:focus-visible {
+	opacity: 1;
+}
+
+.mm-packs-notes-field {
+	margin-top: 4px;
+	height: 160px;
+	padding: 6px 8px;
+	resize: none;
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	line-height: 1.45;
+}
+
+/* A name being typed in Packs is wider than a tile when it needs to be, as Finder's rename grows past its icon */
+.mm-packs-name {
+	position: relative;
+	z-index: 1;
+	width: max(100%, 160px);
+}
+
+/* A tile's Pack, a box in its corner while the tile is hovered: it names the Pack and opens it in Packs */
+.mm-pack-badge {
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	background: var(--content-raised);
+	box-shadow: 0 0 0 0.5px var(--control-border), 0 1px 2px rgb(0 0 0 / 0.12);
+	color: var(--text-secondary);
+	opacity: 0;
+	transition: opacity 0.12s;
+}
+
+.mm-tile-wrap:hover .mm-pack-badge,
+.mm-pack-badge:focus-visible {
+	opacity: 1;
+}
+
+.mm-pack-badge:hover {
+	color: var(--text);
+}
+
+/* A theme's tile fills its well with this film's still, or the theme's own picture */
+.mm-theme-thumb {
+	position: absolute;
+	inset: 0;
+}
+
+.mm-theme-thumb img,
+.mm-theme-thumb svg {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+/* An icon-only title bar button, as Packs beside Blender */
+.mm-titlebar-chip[data-icon] {
+	justify-content: center;
+	width: 28px;
+	padding: 0;
 }
 
 /* Beside the panel, level with its tile: positioned against the panel, so the scrolling body can't clip it */
@@ -2850,6 +3002,52 @@ button.mm-layer-disclosure:hover {
 .mm-repeat-range {
 	background: var(--accent);
 	box-shadow: inset 0 -1px 0 var(--accent-strong);
+}
+
+/* A Marker on the ruler, Logic's named flag: a line down the ruler at its time and its name beside it at the top. Only the
+   name takes a press, so the ruler under the line still scrubs */
+.mm-marker {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 12;
+	display: flex;
+	align-items: flex-start;
+	border-left: 1px solid var(--text-secondary);
+	pointer-events: none;
+}
+
+.mm-marker-name,
+.mm-marker-input {
+	height: 13px;
+	max-width: 140px;
+	padding: 0 4px;
+	overflow: hidden;
+	border: none;
+	border-radius: 0 3px 3px 0;
+	background: color-mix(in srgb, var(--text) 16%, var(--band));
+	color: var(--text);
+	font: inherit;
+	font-size: 10px;
+	line-height: 13px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	pointer-events: auto;
+	cursor: ew-resize;
+}
+
+.mm-marker[data-selected='true'] {
+	border-left-color: var(--accent-strong);
+}
+
+.mm-marker[data-selected='true'] .mm-marker-name {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.mm-marker-input {
+	outline: 1px solid var(--accent);
+	cursor: text;
 }
 
 /* LCD time readout: a recessed display with the playhead time large and the length secondary */

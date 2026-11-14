@@ -11,7 +11,7 @@ describe('FILM_LAYERS', () => {
 	});
 
 	it('should give back the ID its key names, for every layer with a key of its own', () => {
-		for (const layer of FILM_LAYERS.filter((item) => item.kind !== 'title')) expect(layer.parseKey(layer.toKey('item-1'))).toBe('item-1');
+		for (const layer of FILM_LAYERS) expect(layer.parseKey(layer.toKey('item-1'))).toBe('item-1');
 	});
 
 	describe('isFilmLayerKey function', () => {

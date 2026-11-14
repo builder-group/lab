@@ -122,7 +122,7 @@ export class FilmExportCx {
 		const project = this.studio.project;
 		const packagePath = this.studio.$path.get();
 		if (project == null || packagePath == null || this.isRunning) return;
-		// A stretch starts and ends on the frames it renders, so its sound and titles line up with them to the sample
+		// A stretch starts and ends on the frames it renders, so its sound and Text line up with them to the sample
 		const asked = this.$settings.get();
 		const settings = { ...asked, range: snapFilmRange(asked.range, getRenderPreset(asked.preset).fps) };
 		const output = resolveFilmOutput(packagePath, settings);

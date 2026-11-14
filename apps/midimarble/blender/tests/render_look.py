@@ -52,7 +52,7 @@ def marble_view_stats():
     """Where the marbles appear in the camera image over the whole run, as fractions of the frame"""
     from bpy_extras.object_utils import world_to_camera_view
     from mm_worker.util import MANAGED_COLLECTION
-    marbles = [obj for obj in bpy.data.collections[MANAGED_COLLECTION].objects if obj.get('mm_role') == 'marble']
+    marbles = [obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == 'marble']
     xs, ys = [], []
     for frame in range(scene.frame_start, scene.frame_end + 1):
         scene.frame_set(frame)

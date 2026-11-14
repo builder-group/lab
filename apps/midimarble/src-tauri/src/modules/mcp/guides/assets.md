@@ -54,4 +54,4 @@ bpy.ops.wm.save_as_mainfile(filepath='asset.blend')
 
 `add_asset({ path, role: 'skin', name: 'Gold bar', pieceType: 'platform' })`, `path` being a folder with those files or the `.blend` with `manifest.json` beside it. `name`, `role` and `pieceType` override the manifest and can be left out when it has them. It checks the manifest and answers with the item's id and how to use it; nothing changes on screen until you use it.
 
-`pack: 'Christmas'` groups items in a Pack of this project. Then `run_command('film.exportPack', { path, name: 'Christmas', theme: true, items: [ids] })` writes a `.marblepack` others can add. Packs hold themes, skins and decor only.
+`pack: 'Christmas'` groups items in a Pack of this project. To keep items for other projects, `run_command('film.addToPack', { pack, items: [ids] })` copies them into a Pack made on this Mac (`film.newPack` makes one; see the film-look guide). Packs hold themes, skins and decor only.
