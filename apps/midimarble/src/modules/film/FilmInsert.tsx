@@ -5,7 +5,7 @@ import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { openContextMenu, Tile, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
-import { builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
+import { assetDecorSource, builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
 import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions';
 import { PackBadge } from './TilePicker';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
@@ -109,15 +109,20 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 		action();
 	}
 
-	function drag(type: string, data: string): Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> {
+	/** A tile's drag: the viewer reads `data` on the drop, and shows `source`'s ghost under the pointer while it's over */
+	function drag(type: string, data: string, source: TDecorSource): Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> {
 		return {
 			onDragStart: (event) => {
 				event.dataTransfer.setData(type, data);
 				event.dataTransfer.effectAllowed = 'copy';
+				cx.film.$dragging.set(source);
 				// Hidden on the next frame, since the browser ends a drag whose source goes away while it starts
 				requestAnimationFrame(() => setIsDragging(true));
 			},
-			onDragEnd: close
+			onDragEnd: () => {
+				cx.film.$dragging.set(null);
+				close();
+			}
 		};
 	}
 
@@ -134,7 +139,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 					preview={<img alt="" src={item.previewUrl} draggable={false} />}
 					// Particles, a Burst and a Color Wash have no spot to ask for; the rest wait for a click on the wall, as Track's tiles do
 					onAdd={() => add(() => (item.effect != null ? placeDecor(cx, builtInSource(item.id)) : cx.film.$placing.set(builtInSource(item.id))))}
-					{...drag(DECOR_DRAG_TYPE, item.id)}
+					{...drag(DECOR_DRAG_TYPE, item.id, builtInSource(item.id))}
 				/>
 			)
 		})),
@@ -206,7 +211,7 @@ interface TInsertTileProps {
 }
 
 /** A library item: what a Pack brings, an agent made or you imported */
-const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
+const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string, source: TDecorSource) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
 	const { cx, item, onAdd, drag } = props;
 	const label = libraryItemLabel(item);
 	// A Pack's item goes with its Pack, which Packs removes
@@ -219,7 +224,7 @@ const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: 
 				preview={item.previewUrl != null ? <img alt="" src={item.previewUrl} draggable={false} /> : <Box size={22} strokeWidth={1.4} />}
 				onAdd={() => onAdd(() => void armLibraryDecor(cx, item, label))}
 				{...(item.packId == null ? { onContextMenu: (event: React.MouseEvent) => openContextMenu(event, menu()) } : {})}
-				{...drag(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }))}
+				{...drag(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }), assetDecorSource(item.id, label, item.manifest?.fittedParams))}
 			/>
 	);
 };

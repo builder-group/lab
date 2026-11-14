@@ -1,4 +1,4 @@
-import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf, toGroupKey, withMarbleStart } from '@/modules/project';
+import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, parseGroupKey, tieOf, toGroupKey, withMarbleStart } from '@/modules/project';
 import { columnSkins, ownSkin, setSkinCommand } from '@/modules/scene';
 import { type TSimulationResult, type TSimulator, soundsHit } from '@/modules/simulation';
 import { LONG_FALL, touchingPairs } from '../track-problems';
@@ -118,6 +118,14 @@ export function isInsideGroup(group: TGroup, selection: readonly string[]): bool
 export function pickSelection(project: TProject, pieceId: string, isDeep: boolean, selection: readonly string[] = []): string[] {
 	const group = project.track.groups.find((item) => item.pieceIds.includes(pieceId));
 	return group != null && !isDeep && !isInsideGroup(group, selection) ? groupSelection(group) : [pieceId];
+}
+
+/**
+ * The pieces a hover over `pieceId` outlines: what a click there would select, so hover and click never disagree. The
+ * whole Pattern or Group from outside it, the piece alone inside it or with ⌘ held (`isDeep`)
+ */
+export function hoverPieceIds(project: TProject, pieceId: string, isDeep: boolean, selection: readonly string[] = []): string[] {
+	return pickSelection(project, pieceId, isDeep, selection).filter((key) => parseGroupKey(key) == null);
 }
 
 /** What Escape selects, as Figma's: from pieces inside one Pattern or Group, that Group whole; otherwise nothing */

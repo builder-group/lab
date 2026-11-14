@@ -1,15 +1,15 @@
 import { useFeatureState } from 'feature-react/state';
-import { Anchor, Blend, ChevronDown, LocateFixed, Magnet, Music, Unplug } from 'lucide-react';
+import { Anchor, ChevronDown, LocateFixed, Magnet, Music, Unplug } from 'lucide-react';
 import React from 'react';
-import { MenuButton, openContextMenu, type TMenuItem } from '@/components';
+import { MenuButton, openContextMenu } from '@/components';
 import { DEFAULT_MARBLE_RADIUS, type TPathNode, type TProject, type TVec2, formatTime, noteName, parseHitKey, tieOf, toHitKey } from '@/modules/project';
 import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import type { StudioCx, TCommandId } from '@/modules/studio';
+import type { StudioCx, TOverlays } from '@/modules/studio';
 import { formatDegrees, toDegrees } from './angles';
 import type { TPose, TSnap } from '@/modules/building';
-import { mapNodes, nodesPathData, patternOfPiece } from '@/modules/building';
+import { hoverPieceIds, mapNodes, nodesPathData, patternOfPiece } from '@/modules/building';
 import { TrackCx, noteLabel, type TTrackDrag } from './TrackCx';
-import { HitboxPaths, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection, useRunPreflight } from '@/modules/canvas';
+import { HitboxPaths, OverlaysControl, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection, useRunPreflight } from '@/modules/canvas';
 import { pieceWarnings, touchingPieces } from './warnings';
 import { Track3DView, TrackViewSwitch } from './Track3DView';
 import { timingStatus } from './timing-status';
@@ -222,6 +222,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const insertSnap = useFeatureState(trackCx.$insertSnap);
 	const hoverPreview = useFeatureState(trackCx.$hoverPreview);
 	const marbleGhost = useFeatureState(trackCx.$marbleGhost);
+	const isDeepHeld = useFeatureState(trackCx.$deepHeld);
 	// A Pattern dragged in the strip shows as its ghost on the wall: its outlines wait for the release, like the bar
 	const isStripDragging = useFeatureState(cx.$isStripDragging);
 	const { target } = useFeatureState(cx.bar.$state);
@@ -245,7 +246,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const pathHandles = single != null && isPathPiece && frame == null && singleKind !== 'generated' ? trackCx.screenPathHandles(single) : null;
 	const isRotating = drag?.kind === 'rotate';
 	const showArc = grip != null && (isRotating || (hover?.kind === 'rotate' && hover.pieceId === single?.pieceId));
-	const hoveredPiece = hover?.kind === 'piece' ? hover.pieceId : null;
+	// A hover outlines what a click there would select: the whole Pattern or Group, or the piece inside it or with ⌘
+	const hoveredPieces = hover?.kind === 'piece' ? hoverPieceIds(project, hover.pieceId, isDeepHeld, selection) : [];
 	const hoveredDot = hover?.kind === 'dot' ? result.hits.find((hit) => hit.marbleId === hover.marbleId && hit.hitId === hover.hitId) : undefined;
 	const snap = drag?.kind === 'move' ? drag.snap : (insertSnap?.snap ?? null);
 	// A selected note's piece is outlined with it, as Figma outlines everything selected, so a range reads by its pieces
@@ -262,7 +264,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 			<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				{pieces.map((piece) => {
 					const isSelected = selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId);
-					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
+					const isHovered = hoveredPieces.includes(piece.pieceId) && !isSelected;
 					if ((!isSelected && !isHovered) || isStripDragging) return null;
 					// It hugs the piece, like Figma's selection: just clear of its edge, and on its edge once the piece is small on screen
 					// or one of several, so a range reads as its pieces and not as a row of boxes
@@ -899,7 +901,10 @@ const AngleReadout: React.FC<{ position: TVec2; angle: number }> = (props) => {
 
 // MARK: - Canvas chrome
 
-/** What comes before the view switch changes with the view: Snap and Follow in 2D, Follow in 3D, each with the zoom; nothing in Camera */
+/**
+ * What comes before the view switch changes with the view: Snap and Follow in 2D, Follow in 3D, each with the zoom; nothing
+ * in Camera. Overlays sits beside the view switch in 2D, the one view that draws them, as Film's sits beside its shading
+ */
 const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { trackCx } = props;
 	const follow = useFeatureState(trackCx.$follow);
@@ -937,40 +942,22 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 						Keep in View <kbd>{followKey.key}</kbd>
 					</span>
 				</button>
-				{trackView === '2d' ? <OverlaysMenu trackCx={trackCx} /> : null}
 			</div>
 			<span className="mm-corner-divider" aria-hidden />
 			<ZoomMenu trackCx={trackCx} />
 			<span className="mm-corner-divider" aria-hidden />
+			{trackView === '2d' ? (
+				<>
+					<OverlaysControl cx={trackCx.studio} names={TRACK_OVERLAYS} shortcut={overlaysKey.key} />
+					<span className="mm-corner-divider" aria-hidden />
+				</>
+			) : null}
 		</>
 	);
 };
 
-/**
- * Blender's viewport Overlays: what the 2D wall draws over the work, each a check that the View menu has too. Its menu
- * names them short, under its title, as Blender's popover does
- */
-const OverlaysMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
-	const cx = props.trackCx.studio;
-	const overlays = useFeatureState(cx.$overlays);
-	const item = (id: TCommandId, label: string): TMenuItem => ({ ...cx.commands.item(id), label });
-	return (
-		<MenuButton
-			className="mm-tool-button !h-7 !w-7"
-			title="Overlays"
-			// Pressed while any overlay is on, as Blender's Overlays button is, so all off reads at a glance
-			isOn={overlays.guideLines || overlays.runs || overlays.hitboxes}
-			tooltip={
-				<>
-					Overlays <kbd>{overlaysKey.key}</kbd>
-				</>
-			}
-			align="right"
-			label={<Blend size={14} strokeWidth={1.7} />}
-			items={[{ section: 'Overlays' }, item('view.showGuideLines', 'Guide Lines'), item('view.showRuns', 'Runs'), item('view.showHitboxes', 'Hitboxes')]}
-		/>
-	);
-};
+/** What the 2D wall draws over the work, in its Overlays menu's order */
+const TRACK_OVERLAYS: readonly (keyof TOverlays)[] = ['guideLines', 'runs', 'hitboxes'];
 
 /** Figma's zoom menu: the zoom steps, then Zoom to Fit (⇧1) and Zoom to Selection (⇧2) */
 const ZoomMenu: React.FC<{ trackCx: TrackCx }> = (props) => {

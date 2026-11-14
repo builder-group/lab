@@ -288,16 +288,17 @@ export class StudioCx {
 		this.setOverlays({ ...this.$overlays.get(), [name]: !this.$overlays.get()[name] });
 	}
 
-	/** The overlays ⌥⇧Z hid, which it brings back */
-	private hiddenOverlays: TOverlays | null = null;
+	/** The overlays Toggle Overlays hid, which it brings back */
+	private hiddenOverlays: Partial<TOverlays> | null = null;
 
-	/** Blender's Toggle Overlays (⌥⇧Z): hides every overlay that shows, and brings the same ones back */
-	toggleOverlays(): void {
-		const now = this.$overlays.get();
-		const isAnyOn = now.guideLines || now.runs || now.hitboxes;
-		const next = isAnyOn ? { guideLines: false, runs: false, hitboxes: false } : (this.hiddenOverlays ?? DEFAULT_OVERLAYS);
-		this.hiddenOverlays = isAnyOn ? now : null;
-		this.setOverlays(next);
+	/**
+	 * Blender's Toggle Overlays (⌥⇧Z, the corner's Overlays button): hides every overlay of `names` that shows, and
+	 * brings the same ones back. Each view passes the overlays it draws, so Film's button leaves Track's alone
+	 */
+	toggleOverlays(names: readonly (keyof TOverlays)[] = OVERLAY_NAMES): void {
+		const { overlays, hidden } = toggledOverlays(this.$overlays.get(), names, this.hiddenOverlays);
+		this.hiddenOverlays = hidden;
+		this.setOverlays(overlays);
 	}
 
 	private setOverlays(overlays: TOverlays): void {
@@ -1301,6 +1302,31 @@ export interface TOverlays {
 
 const OVERLAYS_KEY = 'midimarble-v4:overlays';
 export const DEFAULT_OVERLAYS: TOverlays = { guideLines: true, runs: true, hitboxes: false };
+const OVERLAY_NAMES: readonly (keyof TOverlays)[] = ['guideLines', 'runs', 'hitboxes'];
+
+/**
+ * Toggle Overlays over `names`: with any of them on, all of them off, remembered in `hidden`; with none on, the ones it
+ * hid come back, else the defaults among them, else all of them, so the button always shows something
+ */
+export function toggledOverlays(now: TOverlays, names: readonly (keyof TOverlays)[], hidden: Partial<TOverlays> | null): { overlays: TOverlays; hidden: Partial<TOverlays> | null } {
+	const overlays = { ...now };
+	const kept = { ...hidden };
+	if (names.some((name) => now[name])) {
+		for (const name of names) {
+			// One hidden earlier, such as by Film's button before Track's, stays remembered
+			kept[name] = now[name] || kept[name] === true;
+			overlays[name] = false;
+		}
+		return { overlays, hidden: kept };
+	}
+	const remembered = names.filter((name) => kept[name] === true);
+	const defaults = names.filter((name) => DEFAULT_OVERLAYS[name]);
+	const shown = remembered.length > 0 ? remembered : defaults.length > 0 ? defaults : names;
+	for (const name of names) overlays[name] = shown.includes(name);
+	// What it brought back is no longer hidden; what another view hid stays remembered
+	const left = Object.fromEntries(Object.entries(kept).filter(([name]) => !names.includes(name as keyof TOverlays))) as Partial<TOverlays>;
+	return { overlays, hidden: Object.keys(left).length > 0 ? left : null };
+}
 
 /** This window's overlays: session storage is the window's own, so two windows keep their own choice */
 function readOverlays(): TOverlays {

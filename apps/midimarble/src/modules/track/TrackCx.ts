@@ -53,6 +53,8 @@ export class TrackCx {
 	readonly $hover = createState<TPick | null>(null);
 	readonly $drag = createState<TTrackDrag | null>(null);
 	readonly $spaceHeld = createState(false);
+	/** ⌘ is held, so a hover outlines the piece alone, as a ⌘-click reaches it inside its Pattern or Group */
+	readonly $deepHeld = createState(false);
 	/** Rail being drawn with the path tool, in world coordinates */
 	readonly $pen = createState<TPen | null>(null);
 	/**
@@ -1283,6 +1285,8 @@ export class TrackCx {
 			return;
 		}
 		if (drag == null) {
+			// ⌘ pressed or let go outside the window is known again at the next move
+			if (this.$deepHeld.get() !== event.metaKey) this.$deepHeld.set(event.metaKey);
 			const tool = this.$tool.get();
 			const hover = this.$spaceHeld.get() || tool === 'hand' || tool === 'path' ? null : this.pickAt(point);
 			if (!isSamePick(hover, this.$hover.get())) this.$hover.set(hover);
@@ -1633,12 +1637,16 @@ export class TrackCx {
 			drag.candidate = null;
 			drag.at = null;
 			this.$insertSnap.set(null);
+			this.$marbleGhost.set(null);
 			return false;
 		}
 		const world = this.toWorld(point);
 		drag.at = world;
-		// A marble is no piece: its tile follows the pointer and the drop releases it there
-		if (drag.item === 'marble') return false;
+		// A marble is no piece: the Marble tool's ghost follows the pointer and the drop releases it there
+		if (drag.item === 'marble') {
+			this.$marbleGhost.set(point);
+			return true;
+		}
 		const pose = { position: world, angle: 0 };
 		// Rails and tunnels get their default run as an explicit path, so switching the type keeps the shape
 		const path = isPathPieceType(drag.item) ? { points: resolvePiecePath(drag.item, undefined).map((item) => ({ ...item })) } : undefined;
@@ -1662,6 +1670,7 @@ export class TrackCx {
 		this.insertDrag = null;
 		this.$inserting.set(null);
 		this.$insertSnap.set(null);
+		this.$marbleGhost.set(null);
 		if (drag == null) return;
 		const candidate = drag.candidate;
 		this.studio.simulation.endPreview();
@@ -1788,7 +1797,8 @@ export class TrackCx {
 		const project = this.project;
 		const result = this.result;
 		const tool = this.$tool.get();
-		this.$marbleGhost.set(tool === 'marble' && hover == null ? point : null);
+		// A marble dragged out of Insert keeps its ghost, which the drag moves
+		if (this.insertDrag == null) this.$marbleGhost.set(tool === 'marble' && hover == null ? point : null);
 		if (project == null || result == null || this.$pen.get() != null) {
 			this.clearHoverPreview();
 			return;
@@ -2362,6 +2372,7 @@ export class TrackCx {
 	// MARK: - Keyboard
 
 	private onKeyDown(event: KeyboardEvent): void {
+		if (event.key === 'Meta') this.$deepHeld.set(true);
 		if (isEditingTarget(event) || this.studio.$workspace.get() !== 'track') return;
 		if (this.studio.bar.handleMenuKey(event)) {
 			event.preventDefault();
@@ -2520,6 +2531,7 @@ export class TrackCx {
 	}
 
 	private onKeyUp(event: KeyboardEvent): void {
+		if (event.key === 'Meta') this.$deepHeld.set(false);
 		if (event.key !== ' ' || !this.$spaceHeld.get()) return;
 		this.$spaceHeld.set(false);
 		if (!this.spacePanned) this.studio.$playing.set(!this.studio.$playing.get());

@@ -12,6 +12,7 @@ import { decorAtWall } from '@/modules/scene';
 import { filmEscapeSelection, placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { insertDropHandlers } from './FilmInsert';
 import { AppLookPreview } from './AppLookPreview';
+import { DecorGhost } from './DecorGhost';
 import { lookupFrame } from './live-preview';
 import { LivePreviewFrame } from './LivePreviewFrame';
 
@@ -29,6 +30,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	const error = useFeatureState(cx.$error);
 	const placing = useFeatureState(cx.$placing);
 	const [dropTarget, setDropTarget] = React.useState(false);
+	const rootRef = React.useRef<HTMLDivElement>(null);
 	const swallowClickRef = React.useRef(false);
 	const isLiveEnabled = useFeatureState(cx.live.$enabled);
 	const isLiveMode = useLiveMode(cx, studio);
@@ -105,6 +107,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 
 	return (
 		<div
+			ref={rootRef}
 			className="relative flex h-full w-full items-center justify-center bg-[var(--canvas)] p-8"
 			data-orbit={canOrbit}
 			onPointerDownCapture={(event) => {
@@ -184,6 +187,8 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					{busy ? <LoaderCircle className="animate-spin" size={22} /> : 'No preview yet'}
 				</div>
 			)}
+
+			<DecorGhost studio={studio} rootRef={rootRef} />
 
 			{placing != null ? (
 				<div className="mm-floating absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-body">

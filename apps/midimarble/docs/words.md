@@ -81,7 +81,7 @@ Skin tiles, Decor items and themes sit in one grid with no headings, in this ord
 | How a piece behaves | **Physics** (Bounce, Brake, Spin) | Advanced, material, restitution | |
 | A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks notes, "Every spot for a copy of Platform 1 would break 3 notes, so nothing changed" | clone, copy (as the command's name) | Figma and Finder; what it makes is a copy |
 | How fast marbles fall | **Gravity**, tooltip "How fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time."; ⌘K finds it by "marble speed" | Marble Speed, physics scale | what it is |
-| What the 2D wall draws over the work | **Overlays**: **Guide Lines**, **Runs**, **Hitboxes**; **Show Guide Lines** and so on in menus | Gizmos, Show Colliders, Debug | Blender's viewport Overlays |
+| What the 2D wall and Film's preview draw over the work | **Overlays**: **Guide Lines**, **Runs**, **Hitboxes** (Film draws Hitboxes); the corner's **Overlays** button and its menu, **Show Guide Lines** and so on in menus | Gizmos, Show Colliders, Debug | Blender's viewport Overlays |
 | Track's views | **2D**, **3D** (D), **Camera** (**Camera View** in menus) | Wall, Orbit, viewport | Blender's front, free and Camera views |
 | Framing the wall | **Zoom to Fit** (⇧1), **Zoom to Selection** (⇧2), **Zoom to 100%** (⌘0) | Fit All, Home, Actual Size | Figma |
 | The wall keeping the marble in sight | **Keep in View** (F); in menus and ⌘K **Keep Marble in View** | Follow, Catch Playhead, autoscroll, lock | says what it does; **Follow** is only the camera's **Follow Marbles**, so one word has one meaning |
