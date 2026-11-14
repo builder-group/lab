@@ -1,6 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SMarker, SPiece, SProject, SSkin, SSkinTarget, SSong, type TGroup, type THit, tieOf, type TMarble, type TMarker, type TProject, type TSkinTarget, type TSong } from './schema';
+import { BACKING_ID, SFilm, SGroup, SHit, SMarble, SMarker, SPiece, SProject, SSkin, SSkinTarget, SSong, type TDecor, type TGroup, type THit, tieOf, type TMarble, type TMarker, type TProject, type TSkinTarget, type TSong } from './schema';
 import { roundStored } from './format';
 import { isOutsideSong, isTrimmed, MIN_SONG_LENGTH } from './song-trim';
 import { resolveTime, withTimesKept } from './timing';
@@ -244,24 +244,38 @@ function hasTarget(project: TProject, target: TSkinTarget): boolean {
 }
 
 /**
- * The project without what can't stand without its body: a skin entry whose piece, marble or Group is gone, and a Decor
- * following a piece or marble that is gone, as `remove` takes what depends on what it removes. Run once per batch, so a
+ * The project without what can't stand without its body: a skin entry whose piece, marble or Group is gone, a Decor
+ * following a piece or marble that is gone, as `remove` takes what depends on what it removes, and a Decor's `reactsTo`
+ * whose marble, Marker or followed body is gone, which then reacts as one that never had it. Run once per batch, so a
  * batch that takes a piece out and puts it back under its ID keeps its skin. The same project when nothing goes.
  */
 export function withBodiesOnly(project: TProject): TProject {
 	const { skins, decor } = project.film;
-	const isFollowing = decor.some((item) => item.follows != null && item.follows.kind !== 'camera');
-	if (!skins.length && !isFollowing) return project;
+	if (!skins.length && !decor.some((item) => item.follows != null || item.reactsTo != null)) return project;
 	const ids = { piece: new Set(project.track.pieces.map((piece) => piece.id)), marble: new Set(project.marbles.map((marble) => marble.id)), group: new Set(project.track.groups.map((group) => group.id)) };
+	const markerIds = new Set(project.markers.map((marker) => marker.id));
 	const keptSkins = skins.filter((entry) => ids[entry.target.kind].has(entry.target.id));
 	const gone = new Set(decor.filter((item) => item.follows != null && item.follows.kind !== 'camera' && !ids[item.follows.kind].has(item.follows.id)).map((item) => item.id));
-	if (keptSkins.length === skins.length && gone.size === 0) return project;
+	const isReacting = (item: TDecor): boolean => {
+		const reactsTo = item.reactsTo;
+		if (reactsTo == null) return true;
+		if (reactsTo.kind === 'marker') return markerIds.has(reactsTo.id);
+		if (reactsTo.kind === 'marble') return ids.marble.has(reactsTo.id);
+		return item.follows != null && item.follows.kind !== 'camera';
+	};
+	const hasUnreacting = decor.some((item) => !gone.has(item.id) && !isReacting(item));
+	if (keptSkins.length === skins.length && gone.size === 0 && !hasUnreacting) return project;
 	const decorGroups = gone.size === 0 ? project.film.decorGroups : project.film.decorGroups.flatMap((group) => {
 		if (!group.decorIds.some((id) => gone.has(id))) return [group];
 		const decorIds = group.decorIds.filter((id) => !gone.has(id));
 		return decorIds.length > 0 ? [{ ...group, decorIds }] : [];
 	});
-	return { ...project, film: { ...project.film, skins: keptSkins.length === skins.length ? skins : keptSkins, ...(gone.size > 0 ? { decor: decor.filter((item) => !gone.has(item.id)), decorGroups } : {}) } };
+	const keptDecor = gone.size === 0 && !hasUnreacting ? decor : decor.filter((item) => !gone.has(item.id)).map((item) => {
+		if (isReacting(item)) return item;
+		const { reactsTo: _reactsTo, ...rest } = item;
+		return rest;
+	});
+	return { ...project, film: { ...project.film, skins: keptSkins.length === skins.length ? skins : keptSkins, decor: keptDecor, decorGroups } };
 }
 
 /** The IDs of the notes `removeHits` takes from `hits`: the ones it names, or those in its range */

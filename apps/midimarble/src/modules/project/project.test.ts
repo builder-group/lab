@@ -148,6 +148,25 @@ describe('commands', () => {
 		expect(isMissing).toBe(false);
 	});
 
+	it('should stop a Decor reacting to a Marker, marble or body that is gone, and keep the Decor', () => {
+		const decor = (id: string, reactsTo: NonNullable<TProject['film']['decor'][number]['reactsTo']>, follows?: { kind: 'piece'; id: string }) => ({ id, name: id, source: 'decor:star', ...(follows != null ? { follows } : {}), reactsTo, position: { x: 0, y: 0 }, scale: 1, rotation: 0 });
+		const project = apply(createProject(), [
+			{ type: 'addMarble', marble: createMarble(1, { x: 0, y: 0 }, 'm') },
+			{ type: 'addMarker', marker: { id: 'drop', name: 'Drop', time: 1 } },
+			{ type: 'addPiece', piece: piece('a') },
+			{ type: 'updateFilm', film: { decor: [decor('to-marker', { kind: 'marker', id: 'drop' }), decor('to-marble', { kind: 'marble', id: 'm' }), decor('to-body', { kind: 'body' }, { kind: 'piece', id: 'a' })] } }
+		]);
+		expect(project.film.decor.every((item) => item.reactsTo != null)).toBe(true);
+		const reacting = (next: TProject): string[] => next.film.decor.filter((item) => item.reactsTo != null).map((item) => item.id);
+		const noMarker = apply(project, [{ type: 'removeMarker', markerId: 'drop' }]);
+		expect(reacting(noMarker)).toEqual(['to-marble', 'to-body']);
+		expect(noMarker.film.decor).toHaveLength(3);
+		expect(reacting(apply(project, [{ type: 'removeMarble', marbleId: 'm' }]))).toEqual(['to-marker', 'to-body']);
+		// Moves With set to nothing leaves no body to react to
+		const { follows: _follows, ...loose } = project.film.decor[2] as TProject['film']['decor'][number];
+		expect(reacting(apply(project, [{ type: 'updateFilm', film: { decor: [...project.film.decor.slice(0, 2), loose] } }]))).toEqual(['to-marker', 'to-marble']);
+	});
+
 	it("should take a body's skin and the Decor following it away with the body, and keep them when a batch puts it back", () => {
 		const decor = (id: string, follows: { kind: 'piece' | 'marble'; id: string } | { kind: 'camera' }) => ({ id, name: id, source: 'decor:star', follows, position: { x: 0.01, y: 0 }, scale: 1, rotation: 0 });
 		const project = apply(createProject(), [
