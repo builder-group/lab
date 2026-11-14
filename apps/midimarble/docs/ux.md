@@ -24,7 +24,7 @@ Names and strings are in [words.md](words.md), how the window looks and the keys
 
 A window holds one project; there are no document tabs. The title bar shows the project title, Home back to the start window, the Track and Film switch, the panel toggles and the project's actions: in Film the Packs button, then the Blender button (Open in Blender, Restart, Show Log), Agent and Export Film….
 
-**Start window:** New Project, Import Song… and Open Project…, then recent projects and the examples as one gallery, like GarageBand's templates; a file dropped anywhere starts a project named after it. The examples are finished projects to play and pull apart, like Logic's demo songs: playgrounds of a few seconds that each teach one thing, then one finished film:
+**Start window:** New Project, Import Song… and Open Project…, then recent projects and the examples as the same compact rows, each example with a small still and its one-line description; a file dropped anywhere starts a project named after it. The examples are finished projects to play and pull apart, like Logic's demo songs: playgrounds of a few seconds that each teach one thing, then one finished film:
 
 - **First Notes:** the first line of Jingle Bells on one marble, built; a selected note shows what the bar offers there.
 - **Zigzag:** twelve fast even notes on one Zigzag; select it to change its Width, or Flatten it.
