@@ -69,6 +69,33 @@ export function lookupFrame(frames: TLivePreviewFrames, time: number, tolerance 
 	return null;
 }
 
+/** What Film's viewer knows when it chooses Blender's pictures over the app's look */
+export interface TFilmCoverState {
+	/** A still from Blender is there, at the playhead or not yet */
+	hasStill: boolean;
+	/** Blender is installed and can run here */
+	canRunBlender: boolean;
+	isFailed: boolean;
+	/** Rendered shading: the View menu's Rendered Preview */
+	isRendered: boolean;
+	/** Playing, or resting where a background frame is rendered but the still is not there yet */
+	isLiveMode: boolean;
+	isOrbiting: boolean;
+	hasHiddenLayer: boolean;
+}
+
+/**
+ * Blender's pictures over the app's look in Film's viewer, under the same overlays: the background frames while they
+ * may show, and the still above them while the playhead rests. Blender's frames hold every layer, so with a layer
+ * hidden only the app's look shows, which leaves it out; a camera orbit is drawn by the app's look until Blender
+ * catches up.
+ */
+export function filmPreviewCover(state: TFilmCoverState): { hasFrames: boolean; hasStill: boolean } {
+	const hasFrames = state.isRendered && state.canRunBlender && !state.hasHiddenLayer && !state.isOrbiting;
+	const hasStill = hasFrames && state.hasStill && !state.isFailed && !state.isLiveMode;
+	return { hasFrames, hasStill };
+}
+
 /** File of a frame, such as `00042.jpg` */
 export function framePath(folder: string, index: number): string {
 	return `${folder}/${String(index).padStart(5, '0')}.jpg`;
