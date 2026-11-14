@@ -203,6 +203,14 @@ input.mm-insp-name {
 	height: 40px;
 }
 
+/* A title reaches into the panel's left margin, where its chevron hangs, so the chevron, the gap and the title hover
+   and click as one, as Figma's section rows do */
+.mm-insp-section-title,
+.mm-insp-subpanel-title {
+	margin-left: calc(-1 * var(--insp-pad));
+	padding-left: var(--insp-pad);
+}
+
 .mm-insp-section-title {
 	position: relative;
 	display: flex;
@@ -222,7 +230,7 @@ input.mm-insp-name {
 .mm-insp-chevron {
 	position: absolute;
 	top: 7px;
-	left: -14px;
+	left: calc(var(--insp-pad) - 14px);
 	display: inline-flex;
 	width: 11px;
 	height: 11px;
