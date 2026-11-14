@@ -134,47 +134,53 @@ export class FilmExportCx {
 		const background = this.studio.film.live.$pace.get();
 		this.$job.set({ ...IDLE_JOB, phase: 'preparing', step: 'Preparing the film…', startedAt, outsidePackage: output.outsidePackage, preset: settings.preset, range: settings.range, estimateSeconds: estimate?.seconds ?? null, estimateBasis: estimate?.basis ?? 'none' });
 
-		const isPrepared = await this.studio.film.prepareRender();
-		// Canceled while preparing: Cancel already said so, and the job may be another export's by now
-		if (abort.signal.aborted) return;
-		if (!isPrepared) {
-			this.fail(this.studio.film.$error.get() ?? "Blender couldn't prepare the film. Export again; if it fails twice, quit and reopen MidiMarble.");
-			return;
-		}
-		this.$job.set({ ...this.$job.get(), step: 'Adding the song…' });
-		const [isRenderedOk, renderedErr, result] = await renderFilm(packagePath, project, {
-			resolveSourceUrl: this.studio.resolveSourceUrl,
-			soundtrack: soundtrackProject(project, this.studio.$mix.get()),
-			preset: settings.preset,
-			range: settings.range,
-			outputPath: output.relativePath,
-			// The worker writes inside the package; a location outside it receives a copy when the film is done
-			destinationPath: output.outsidePackage ? (settings.chosenPath ?? undefined) : undefined,
-			signal: abort.signal,
-			onStarted: (started) => {
-				if (import.meta.env.DEV) console.debug('[export] started', started);
-				this.$job.set({ ...this.$job.get(), phase: 'rendering', step: null, frames: started.frames, frame: 0 });
-			},
-			onProgress: (progress) => {
-				this.$job.set({
-					...this.$job.get(),
-					phase: progress.progress >= 0.95 || progress.phase === 'encoding' ? 'encoding' : 'rendering',
-					frame: progress.frame,
-					frames: progress.frames,
-					msPerFrame: progress.msPerFrame,
-					progress: progress.progress
-				});
+		// Blender renders the film alone: background preview frames at the same time nearly doubled each frame
+		this.studio.film.live.pauseForFilm(true);
+		try {
+			const isPrepared = await this.studio.film.prepareRender();
+			// Canceled while preparing: Cancel already said so, and the job may be another export's by now
+			if (abort.signal.aborted) return;
+			if (!isPrepared) {
+				this.fail(this.studio.film.$error.get() ?? "Blender couldn't prepare the film. Export again; if it fails twice, quit and reopen MidiMarble.");
+				return;
 			}
-		});
-		this.abort = null;
-		if (!isRenderedOk) {
-			if (abort.signal.aborted) this.$job.set({ ...this.$job.get(), phase: 'canceled' });
-			else this.fail(renderedErr.message);
-			return;
+			this.$job.set({ ...this.$job.get(), step: 'Adding the song…' });
+			const [isRenderedOk, renderedErr, result] = await renderFilm(packagePath, project, {
+				resolveSourceUrl: this.studio.resolveSourceUrl,
+				soundtrack: soundtrackProject(project, this.studio.$mix.get()),
+				preset: settings.preset,
+				range: settings.range,
+				outputPath: output.relativePath,
+				// The worker writes inside the package; a location outside it receives a copy when the film is done
+				destinationPath: output.outsidePackage ? (settings.chosenPath ?? undefined) : undefined,
+				signal: abort.signal,
+				onStarted: (started) => {
+					if (import.meta.env.DEV) console.debug('[export] started', started);
+					this.$job.set({ ...this.$job.get(), phase: 'rendering', step: null, frames: started.frames, frame: 0 });
+				},
+				onProgress: (progress) => {
+					this.$job.set({
+						...this.$job.get(),
+						phase: progress.progress >= 0.95 || progress.phase === 'encoding' ? 'encoding' : 'rendering',
+						frame: progress.frame,
+						frames: progress.frames,
+						msPerFrame: progress.msPerFrame,
+						progress: progress.progress
+					});
+				}
+			});
+			this.abort = null;
+			if (!isRenderedOk) {
+				if (abort.signal.aborted) this.$job.set({ ...this.$job.get(), phase: 'canceled' });
+				else this.fail(renderedErr.message);
+				return;
+			}
+			if (import.meta.env.DEV) console.debug('[export] done', result);
+			this.remember(settings.preset, result, background);
+			this.$job.set({ ...this.$job.get(), phase: 'done', progress: 1, result, finishedAt: Date.now() });
+		} finally {
+			this.studio.film.live.pauseForFilm(false);
 		}
-		if (import.meta.env.DEV) console.debug('[export] done', result);
-		this.remember(settings.preset, result, background);
-		this.$job.set({ ...this.$job.get(), phase: 'done', progress: 1, result, finishedAt: Date.now() });
 	}
 
 	cancel(): void {

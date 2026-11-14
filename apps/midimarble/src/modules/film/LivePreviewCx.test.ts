@@ -63,6 +63,21 @@ describe('LivePreviewCx class', () => {
 		live.close();
 	});
 
+	it('should stop its job while a film exports and start again from the playhead after', async () => {
+		const live = open();
+		live.sceneApplied('/p', 's1', SCENE);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(blender.startPreviewRender).toHaveBeenCalledOnce();
+		live.pauseForFilm(true);
+		expect(blender.cancelPreviewRender).toHaveBeenCalledOnce();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(blender.startPreviewRender).toHaveBeenCalledOnce();
+		live.pauseForFilm(false);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(blender.startPreviewRender).toHaveBeenCalledTimes(2);
+		live.close();
+	});
+
 	it('should pause a running job, then point it at the playhead', async () => {
 		const live = open();
 		live.sceneApplied('/p', 's1', SCENE);

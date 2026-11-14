@@ -1038,7 +1038,7 @@ describe('MCP tools', () => {
 			cx.filmExport.$job.set({ ...cx.filmExport.$job.get(), phase: 'rendering', startedAt, frame: 1, frames: 101, msPerFrame: 50_000, preset: 'final', estimateSeconds: 600, estimateBasis: 'measured' });
 			expect(exportStatus(cx)).toMatchObject({ running: true, frame: 1, frames: 101, elapsedSeconds: 100, leftSeconds: 500, leftFrom: 'the estimate' });
 			cx.filmExport.$job.set({ ...cx.filmExport.$job.get(), frame: 51, msPerFrame: 2000 });
-			expect(exportStatus(cx)).toMatchObject({ leftSeconds: 105, left: 'About 2 minutes', leftFrom: "this render's pace" });
+			expect(exportStatus(cx)).toMatchObject({ leftSeconds: 105, left: 'About 2 minutes', leftFrom: "this render's pace", secondsPerFrame: 2 });
 		});
 	});
 

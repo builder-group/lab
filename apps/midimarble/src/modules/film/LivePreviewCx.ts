@@ -41,6 +41,8 @@ export class LivePreviewCx {
 	private isStarting = false;
 	private isWorking = false;
 	private isHeld = false;
+	/** A film is exporting: no background job runs, as Blender's frames for the film are the ones that matter now */
+	private isFilmExporting = false;
 	private lastStartAt = -Infinity;
 	private failedSignature: string | null = null;
 	private pid: number | null = null;
@@ -95,6 +97,16 @@ export class LivePreviewCx {
 	hold(isHeld: boolean): void {
 		this.isHeld = isHeld;
 		if (!isHeld) this.ensureJob(true);
+	}
+
+	/**
+	 * A film export started or ended. While it runs the background job stops, as Blender rendering both at once nearly
+	 * doubled each film frame; an agent's clip still renders when asked. It goes on from the playhead after
+	 */
+	pauseForFilm(isExporting: boolean): void {
+		this.isFilmExporting = isExporting;
+		if (isExporting) this.stopJob();
+		else this.ensureJob(true);
 	}
 
 	/** Frames per second, the time of frame 0 and the frame count of the scene's frames, once a scene is applied */
@@ -188,7 +200,7 @@ export class LivePreviewCx {
 	private ensureJob(force: boolean): void {
 		const timeline = this.timeline;
 		const frames = this.$frames.get();
-		if (!this.canRender() || timeline == null || frames == null || this.isRunning || this.isStarting || this.isWorking || this.isHeld) return;
+		if (!this.canRender() || timeline == null || frames == null || this.isRunning || this.isStarting || this.isWorking || this.isHeld || this.isFilmExporting) return;
 		if (!force && Date.now() - this.lastStartAt < RESTART_MS) return;
 		if (frames.rendered.size >= timeline.total && frames.folder !== '') return;
 		void this.start();
