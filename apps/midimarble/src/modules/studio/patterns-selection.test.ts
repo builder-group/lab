@@ -31,11 +31,13 @@ describe('Pattern selection', () => {
 		expect(inspectorTarget(holding, [toRangeKey('marble', 3, 5)], 'track')).toEqual({ kind: 'pieces', ids: ['r1'] });
 	});
 
-	it('should show a Group in Track and its pieces in Film', () => {
+	it('should show a Group in both workspaces, and its pieces picked one by one as pieces in Film', () => {
 		const selection = groupSelection(group);
 		expect(selection).toEqual([toGroupKey('g1'), 'p1', 'p2']);
 		expect(inspectorTarget(project(), selection, 'track')).toEqual({ kind: 'group', id: 'g1' });
-		expect(inspectorTarget(project(), selection, 'film').kind).toBe('pieces');
+		// In Film the Group selected whole shows its own skin (GroupSkin), which its pieces wear
+		expect(inspectorTarget(project(), selection, 'film')).toEqual({ kind: 'group', id: 'g1' });
+		expect(inspectorTarget(project(), ['p1', 'p2'], 'film').kind).toBe('pieces');
 		expect(inspectorTarget(project(), [toRangeKey('marble', 1, 2)], 'film').kind).toBe('scene');
 	});
 });
