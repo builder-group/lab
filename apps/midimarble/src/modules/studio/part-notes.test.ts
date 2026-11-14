@@ -176,7 +176,7 @@ describe("A part's note menu and inspector", () => {
 		expect(one).not.toContain('<input');
 		expect(several).toContain('3 notes');
 		expect(several).toContain('Bass · Notes 1 to 3');
-		expect(several).toContain('Several');
+		expect(several).toContain('Mixed');
 		expect(several).not.toContain('<input');
 	});
 });

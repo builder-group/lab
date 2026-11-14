@@ -1,5 +1,6 @@
 import type { TVec2 } from '@/modules/project';
 import { clampScale, type TView, type TViewport } from '@/modules/scene';
+import { clamp } from '@/modules/project';
 
 // Smooth view motion for the Wall view: Follow keeps the marble in sight like the film camera, and stepping to a
 // time or a hit glides there instead of jumping. One critically damped spring moves the view's center (and, for
@@ -74,14 +75,10 @@ function halfSize(scale: number, viewport: TViewport): TVec2 {
 	return { x: viewport.width / 2 / scale, y: viewport.height / 2 / scale };
 }
 
-function clamp(value: number, limit: number): number {
-	return Math.max(-limit, Math.min(limit, value));
-}
-
 /** Eases the look-ahead toward `velocity` × `leadTime`, limited to `leadLimit` of the half view per axis */
 export function smoothLead(lead: TVec2, velocity: TVec2, scale: number, viewport: TViewport, dt: number, settings = FOLLOW_SETTINGS): TVec2 {
 	const half = halfSize(scale, viewport);
-	const target = { x: clamp(velocity.x * settings.leadTime, half.x * settings.leadLimit), y: clamp(velocity.y * settings.leadTime, half.y * settings.leadLimit) };
+	const target = { x: clamp(velocity.x * settings.leadTime, -(half.x * settings.leadLimit), half.x * settings.leadLimit), y: clamp(velocity.y * settings.leadTime, -(half.y * settings.leadLimit), half.y * settings.leadLimit) };
 	const blend = 1 - Math.pow(2, -dt / Math.max(1e-3, settings.leadHalfLife));
 	return { x: lead.x + (target.x - lead.x) * blend, y: lead.y + (target.y - lead.y) * blend };
 }

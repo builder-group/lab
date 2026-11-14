@@ -5,6 +5,7 @@ import type { TResolvedPiece, TSimulationResult } from '@/modules/simulation';
 import { pathDepth } from '@/modules/simulation';
 import { createCameraPose, sampleCameraTrack, FilmCameraCache } from '@/modules/camera';
 import type { TrackCx } from './TrackCx';
+import { clamp } from '@/modules/project';
 
 /** The field of view of the free look, wide enough for depth to read */
 const ORBIT_FOV = 30;
@@ -103,8 +104,8 @@ export class Track3DCx {
 	turn(dx: number, dy: number): void {
 		const angles = this.trackCx.studio.$trackAngles.get();
 		this.trackCx.studio.$trackAngles.set({
-			yaw: clamp(angles.yaw - dx * TURN_PER_PIXEL, MAX_ORBIT),
-			pitch: clamp(angles.pitch + dy * TURN_PER_PIXEL, MAX_ORBIT)
+			yaw: clamp(angles.yaw - dx * TURN_PER_PIXEL, -MAX_ORBIT, MAX_ORBIT),
+			pitch: clamp(angles.pitch + dy * TURN_PER_PIXEL, -MAX_ORBIT, MAX_ORBIT)
 		});
 	}
 
@@ -170,10 +171,6 @@ export class Track3DCx {
 }
 
 const TURN_PER_PIXEL = 0.005;
-
-function clamp(value: number, limit: number): number {
-	return Math.max(-limit, Math.min(limit, value));
-}
 
 function easeInOut(share: number): number {
 	return share < 0.5 ? 4 * share ** 3 : 1 - (-2 * share + 2) ** 3 / 2;

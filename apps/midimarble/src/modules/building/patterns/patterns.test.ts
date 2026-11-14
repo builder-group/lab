@@ -28,11 +28,12 @@ function apply(project: TProject, commands: TProjectCommand[]): TProject {
 
 function smallProject(times: number[], id = 'small'): TProject {
 	const project = createProject({ id, title: 'Small' });
-	const marble = project.marbles[0]!;
+	const [marble] = project.marbles;
+	if (marble == null) throw new Error('The project has no marble');
 	return apply(project, [
-		{ type: 'addMarble', marble: { ...marble, id: MARBLE, start: { position: { x: 0, y: 0.6 }, time: times[0]! - 0.35 }, hits: times.map((time, index) => ({ id: `h${index + 1}`, time })) } },
+		{ type: 'addMarble', marble: { ...marble, id: MARBLE, start: { position: { x: 0, y: 0.6 }, time: (times[0] ?? 0) - 0.35 }, hits: times.map((time, index) => ({ id: `h${index + 1}`, time })) } },
 		{ type: 'removeMarble', marbleId: marble.id },
-		{ type: 'updateProject', patch: { length: times.at(-1)! + 0.6 } }
+		{ type: 'updateProject', patch: { length: (times.at(-1) ?? 0) + 0.6 } }
 	]);
 }
 
@@ -97,8 +98,10 @@ describe('fitPattern function', () => {
 		const dots = result.hits.map((hit) => hit.dot?.x ?? 0);
 
 		expect(result.hits.every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
-		expect(Math.abs(dots[1]! - dots[0]!)).toBeCloseTo(fit.width, 2);
-		expect(Math.abs(dots[2]! - dots[1]!)).toBeCloseTo(fit.width, 2);
+		const [a = 0, b = 0, c = 0] = dots;
+		expect(dots.length).toBeGreaterThanOrEqual(3);
+		expect(Math.abs(b - a)).toBeCloseTo(fit.width, 2);
+		expect(Math.abs(c - b)).toBeCloseTo(fit.width, 2);
 	});
 
 	it('should say in words why a hop can not fit, instead of falling back silently', () => {
@@ -207,7 +210,7 @@ describe('runGroupChange function', () => {
 		const first = apply(project, runGroupChange(project, { ...change, to: 1.8 }, { sim }).commands);
 		const firstGroup = first.track.groups?.filter(isPatternGroup)[0];
 		expect(patternOfPiece(first, firstGroup?.pieceIds[0] ?? '')?.id).toBe(firstGroup?.id);
-		const flat = apply(first, flattenCommands(first, firstGroup!));
+		const flat = apply(first, flattenCommands(first, firstGroup as NonNullable<typeof firstGroup>));
 
 		expect(flat.track.groups).toEqual([{ id: firstGroup?.id, name: firstGroup?.name, marbleId: MARBLE, pieceIds: firstGroup?.pieceIds }]);
 		expect(flat.track.pieces).toHaveLength(first.track.pieces.length);

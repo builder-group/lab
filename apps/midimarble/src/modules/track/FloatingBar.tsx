@@ -53,7 +53,7 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 	return (
 		<div className="mm-bar mm-ghost-in" role="toolbar" aria-label="Note" onPointerDown={(event) => event.stopPropagation()}>
 			<div className="mm-bar-row">
-				<button className="mm-bar-arrow" aria-label="Previous Stop" disabled={!hasStopBeside(project, target, -1)} onClick={() => cx.bar.move(-1)} title="Go to the previous note or rest (←)" type="button">
+				<button className="mm-bar-arrow" aria-label="Previous Note or Rest" disabled={!hasStopBeside(project, target, -1)} onClick={() => cx.bar.move(-1)} title="Go to the previous note or rest (←)" type="button">
 					<ChevronLeft size={14} strokeWidth={1.8} />
 				</button>
 				<span className="mm-bar-where mm-tabular" aria-label={whereTitle(target)} title={whereTitle(target)}>
@@ -61,7 +61,7 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 					{/* The widest a marble's note number gets, unseen, so the bar holds its width from note to note */}
 					{target.kind === 'note' ? <span aria-hidden>{`${target.total} / ${target.total}`}</span> : null}
 				</span>
-				<button className="mm-bar-arrow" aria-label="Next Stop" disabled={!hasStopBeside(project, target, 1)} onClick={() => cx.bar.move(1)} title="Go to the next note or rest (→)" type="button">
+				<button className="mm-bar-arrow" aria-label="Next Note or Rest" disabled={!hasStopBeside(project, target, 1)} onClick={() => cx.bar.move(1)} title="Go to the next note or rest (→)" type="button">
 					<ChevronRight size={14} strokeWidth={1.8} />
 				</button>
 				<span className="mm-bar-divider" />
@@ -90,7 +90,7 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 function goToSenderActions(cx: StudioCx, sender: ReturnType<typeof senderOf>): TStatusAction[] {
 	if (sender == null) return [];
 	const name = sender.piece.name ?? 'the piece before';
-	return [{ label: `Go to ${name}`, title: `${name} sends the marble here. Change it there`, run: () => cx.bar.goToStop(sender.stop) }];
+	return [{ label: `Go to ${name}`, title: `${name} sends the marble here. Change it there.`, run: () => cx.bar.goToStop(sender.stop) }];
 }
 
 /**

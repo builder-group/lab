@@ -2,6 +2,7 @@ import type { TPiece, TProject, TVec2 } from '@/modules/project';
 import { gravityOf, platformDefinition, createLinkedPiece, type TSimulator, type TMarbleSample, type TSimulationResult } from '@/modules/simulation';
 import { bounceTakeoff, rollingHits } from '../track-problems';
 import type { TPatternLeaving, TPatternMoment } from './contract';
+import { clamp } from '@/modules/project';
 
 // Zigzag and Staircase: decide the shape first, then solve each bar's tilt, and optionally its bounce, against the real
 // simulator. Promoted from the Patterns experiment (`.local/patterns/zigzag.mts`).
@@ -392,10 +393,6 @@ function bounceModel(incoming: TVelocity, angle: number, bounce: number): TVeloc
 
 function normalOf(angle: number): TVelocity {
 	return { x: -Math.sin(angle), y: Math.cos(angle) };
-}
-
-function clamp(value: number, low: number, high: number): number {
-	return Math.max(low, Math.min(high, value));
 }
 
 export function sampleAt(samples: TMarbleSample[], time: number): TMarbleSample | null {

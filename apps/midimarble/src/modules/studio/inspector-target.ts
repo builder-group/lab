@@ -11,7 +11,12 @@ import type { TWorkspace } from './StudioCx';
  * shows the Scene there.
  */
 export function inspectorTarget(project: TProject, selection: readonly string[], workspace: TWorkspace = 'film'): TInspectorTarget {
-	// Patterns are Track's: in Film a Group's selection is its pieces. In Track a live Pattern's piece shows its Group
+	// In Track a live Pattern's piece shows its Group. In Film a Pattern or Group selected whole, as its Layers row
+	// selects it, shows its own skin, which its pieces wear; its pieces picked one by one show as pieces
+	if (workspace === 'film') {
+		const group = project.track.groups.find((item) => selection.some((key) => parseGroupKey(key) === item.id));
+		if (group != null) return { kind: 'group', id: group.id };
+	}
 	if (workspace === 'track') {
 		const group = project.track.groups.filter(isPatternGroup).find((item) => selection.some((key) => parseGroupKey(key) === item.id || item.pieceIds.includes(key)));
 		if (group != null) return { kind: 'group', id: group.id };

@@ -6,6 +6,7 @@ import type { StudioCx } from '@/modules/studio';
 import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
 import { WallPicker } from './SkinPickers';
 import { wallSkinLabel } from './skin-tiles';
+import { requireProject } from './film-commands';
 
 // Inspectors of the Wall and Lights layers of Film. A value the theme sets reads gray; a value the project sets keeps
 // its reset, like a piece's skin.
@@ -269,9 +270,4 @@ export const ColorWell: React.FC<{
 		</span>
 	);
 };
-
-/** Edits read the latest project, so the commands of a drag fold onto what the drag already changed */
-function requireProject(cx: StudioCx): TProject {
-	return cx.project as TProject;
-}
 

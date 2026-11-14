@@ -3,7 +3,7 @@ import { Bookmark, Plus, RotateCcw, Sparkles, Video } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, LinkRow, MenuButton, Panel, ResetButton, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel } from '@/components';
 import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTextColor, SKIN_HELP, skinElement, updateShotCommands, followingDecor, ownSkin, type TSkinned } from '@/modules/scene';
-import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
+import { GroupIcon, PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
 import { toDecorKey, type TFilm, type TGroup, type TProject, type TShot, type TTimedShot } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
@@ -321,7 +321,7 @@ export const GroupSkin: React.FC<{ cx: StudioCx; project: TProject; group: TGrou
 	const hasOwn = ownSkin(project.film, { kind: 'group', id: group.id }) != null;
 	return (
 		<>
-			<InspectorHeader icon={<PieceIcon type={type} size={16} />} title={group.name} subtitle={group.pattern != null ? 'Pattern' : 'Group'} />
+			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={group.pattern != null ? 'Pattern' : 'Group'} />
 			<Panel id="film.group-skin" title="Appearance" help={`The ${typeLabel.toLowerCase()}s of ${group.name} wear this skin, the ones it makes later too, unless a piece has its own.`}>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={pieces} group={group} />
 				{hasOwn ? <SkinPropertyRows cx={cx} project={project} pieces={pieces} group={group} /> : null}

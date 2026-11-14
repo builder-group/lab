@@ -1,4 +1,5 @@
 import type { TVec2 } from '@/modules/project';
+import { distance } from '@/modules/project';
 
 // Pointer targets are picked in screen space, so hit areas keep a constant size at every zoom level.
 
@@ -218,6 +219,3 @@ function cross(a: TVec2, b: TVec2, c: TVec2): number {
 	return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
-function distance(a: TVec2, b: TVec2): number {
-	return Math.hypot(a.x - b.x, a.y - b.y);
-}

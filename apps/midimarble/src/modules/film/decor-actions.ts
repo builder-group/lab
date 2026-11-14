@@ -68,7 +68,7 @@ export function moveDecorClearAction(cx: StudioCx, decorId: string): void {
 	if (project == null || result == null) return;
 	const fix = moveDecorClear(project, result, decorId);
 	if (fix == null) {
-		cx.notify('No free spot within 40 cm. Move it by hand, or give it In and Out');
+		cx.notify('No free spot within 40 cm. Move it by hand, or give it In and Out.');
 		return;
 	}
 	cx.execute(fix.commands);
@@ -126,7 +126,7 @@ export function applyDecorPattern(cx: StudioCx, group: { id: string; name?: stri
 	const own = project.film.decorGroups.find((item) => item.id === group.id)?.decorIds ?? [];
 	const placements = decorPatternPlacements(project, pattern, decorPatternContext(cx), own);
 	if (placements == null) {
-		cx.notify('The track is still updating. Try the Scatter again in a moment');
+		cx.notify('The track is still updating. Try the Scatter again in a moment.');
 		return false;
 	}
 	const { commands, group: made } = applyDecorPatternCommands(project, group, pattern, placements);
@@ -224,7 +224,7 @@ export function groupSelectedDecor(cx: StudioCx): boolean {
 	if (project == null || !ids.length) return false;
 	const grouped = groupDecorCommands(project, ids);
 	if (grouped == null) {
-		cx.notify('Part of an Array or a Scatter. Flatten it to group its items by hand');
+		cx.notify('Part of an Array or a Scatter. Flatten it to group its items by hand.');
 		return true;
 	}
 	if (cx.execute(grouped.commands, { label: 'Group' })) cx.$selection.set([toGroupKey(grouped.group.id)]);
@@ -237,7 +237,7 @@ export function ungroupSelectedDecor(cx: StudioCx): boolean {
 	const group = selectedDecorGroup(cx);
 	if (project == null || group == null) return false;
 	if (group.pattern != null) {
-		cx.notify(`${group.name} is live. Flatten it first (⌥⌘B)`);
+		cx.notify(`${group.name} is live. Flatten it first (⌥⌘B).`);
 		return true;
 	}
 	if (cx.execute(ungroupDecorCommands(project, [group.id]))) cx.$selection.set(group.decorIds.map(toDecorKey));

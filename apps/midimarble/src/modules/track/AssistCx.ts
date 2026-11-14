@@ -236,7 +236,7 @@ export class AssistCx {
 		const startedAt = performance.now();
 		// A build's first hits come fast and say little about the stuck ones to come
 		const estimate = createEstimate({ minElapsedMs: 10000 });
-		const stop = { label: 'Stop', title: 'Keep the pieces built so far', run: () => (run.isCanceled = true) };
+		const stop = { label: 'Stop', title: 'Stop building; the pieces built so far stay', run: () => (run.isCanceled = true) };
 		// A back-up undoes steps; what the bar and the count show never goes back with it
 		let furthest = { done: 0, fraction: 0 };
 		// Hits a rebuild keeps were done from the start: the rate counts only what this build plays
@@ -341,7 +341,7 @@ export class AssistCx {
 		const total = project.marbles.reduce((sum, marble) => sum + marble.hits.filter((hit) => hit.time <= time).length, 0);
 		const progress: TBuildProgress = { done: 0, total, at: 0, fraction: 0, restarts: 0 };
 		this.$building.set(progress);
-		const noticeId = this.studio.notify(`Building up to here · 0 of ${total} notes`, 'info', { progress: 0, actions: [{ label: 'Stop', title: 'Keep the pieces built so far', run: () => (run.isCanceled = true) }] });
+		const noticeId = this.studio.notify(`Building up to here · 0 of ${total} notes`, 'info', { progress: 0, actions: [{ label: 'Stop', title: 'Stop building; the pieces built so far stay', run: () => (run.isCanceled = true) }] });
 		const land = this.buildStep('Build Up to Here');
 		try {
 			const outcome = await buildTrack(project, {
@@ -536,7 +536,7 @@ export class AssistCx {
 		const deps = this.fixDeps(isCanceled);
 		if (deps == null) return;
 		this.fixRun = run;
-		const stop = { label: 'Stop', title: 'Keep the notes fixed so far', run: () => (run.isCanceled = true) };
+		const stop = { label: 'Stop', title: 'Stop fixing; the notes fixed so far stay', run: () => (run.isCanceled = true) };
 		const progressId = this.studio.notify('Fixing', 'info', { progress: 0, actions: [stop] });
 		const commands: TProjectCommand[] = [];
 		let furthest = 0;

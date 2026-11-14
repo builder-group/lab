@@ -168,7 +168,7 @@ export const menuLayout: readonly TMenuSection[] = [
 	{
 		title: 'Help',
 		role: 'help',
-		items: [{ command: 'help.quickHelp', title: 'MidiMarble Help' }, { command: 'help.resetHints' }]
+		items: [{ command: 'help.quickHelp' }, { command: 'help.resetHints' }]
 	}
 ];
 

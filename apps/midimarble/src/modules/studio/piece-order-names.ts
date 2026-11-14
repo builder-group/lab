@@ -1,5 +1,5 @@
 import { type TPiece, type TProject, tieOf } from '@/modules/project';
-import { getPieceDefinition } from '@/modules/simulation';
+import { pieceLabel } from '@/modules/simulation';
 import { startRailOf } from '@/modules/scene';
 
 /**
@@ -70,6 +70,3 @@ function isDefaultName(name: string | undefined, type: string): boolean {
 	return name.startsWith(`${label} `) && /^\d+$/.test(name.slice(label.length + 1));
 }
 
-function pieceLabel(type: string): string {
-	return getPieceDefinition(type)?.label ?? type;
-}

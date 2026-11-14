@@ -91,7 +91,7 @@ export class McpCx {
 	}
 
 	async setEnabled(isEnabled: boolean): Promise<void> {
-		if (await this.applyEnabled(isEnabled)) this.studio.notify(isEnabled ? 'MCP is on: AI apps on this Mac can use MidiMarble while it is open' : 'MCP is off');
+		if (await this.applyEnabled(isEnabled)) this.studio.notify(isEnabled ? 'MCP is on: agent apps on this Mac can use MidiMarble while it\'s open' : 'MCP is off');
 	}
 
 	private async applyEnabled(isEnabled: boolean): Promise<boolean> {

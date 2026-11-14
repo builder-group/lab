@@ -144,7 +144,7 @@ const RepeatStrip: React.FC<{ cx: StudioCx; end: number; zoom: number; timeAt: (
 		<span
 			className="mm-repeat-range"
 			style={{ left: range.start * zoom, width: (range.end - range.start) * zoom }}
-			title={`Repeats ${formatTime(range.start)} to ${formatTime(range.end)}. Drag it or its edges; the Repeat button removes it (C)`}
+			title={`Repeats ${formatTime(range.start)} to ${formatTime(range.end)}. Drag it or its edges; the Repeat button removes it (C).`}
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={() => (dragRef.current = null)}

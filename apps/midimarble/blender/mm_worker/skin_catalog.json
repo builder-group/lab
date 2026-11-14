@@ -265,42 +265,6 @@
 							"default": "#d9a520"
 						}
 					]
-				},
-				{
-					"id": "platform:dark",
-					"label": "Dark",
-					"colorSource": "skin",
-					"colorSources": [
-						"skin",
-						"marble",
-						"note"
-					],
-					"reacts": "press",
-					"hidden": true
-				},
-				{
-					"id": "platform:device-silver",
-					"label": "Silver Device",
-					"colorSource": "skin",
-					"colorSources": [
-						"skin",
-						"marble",
-						"note"
-					],
-					"reacts": "press",
-					"hidden": true
-				},
-				{
-					"id": "platform:device-dark",
-					"label": "Dark Device",
-					"colorSource": "skin",
-					"colorSources": [
-						"skin",
-						"marble",
-						"note"
-					],
-					"reacts": "press",
-					"hidden": true
 				}
 			]
 		},

@@ -110,7 +110,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 				{/* The same rows as Recent, each with a small still of its run, so the examples stay in reach without taking the window */}
 				<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-2">
 					{examples.map((example) => (
-						<StartRow key={example.id} icon={<ExampleThumbnail id={example.id} />} title={example.title} detail={example.detail} help={example.detail} onClick={() => void openExample(example)} />
+						<StartRow key={example.id} icon={<ExampleThumbnail id={example.id} />} title={example.title} detail={example.detail} onClick={() => void openExample(example)} />
 					))}
 				</div>
 			</main>
@@ -144,7 +144,7 @@ const ExampleThumbnail: React.FC<{ id: string }> = ({ id }) => {
 };
 
 /** A recent project or an example: its icon, name and one quiet line, as Finder lists files */
-const StartRow: React.FC<{ icon: React.ReactNode; title: string; detail: string; help: string; onClick: () => void }> = (props) => {
+const StartRow: React.FC<{ icon: React.ReactNode; title: string; detail: string; help?: string; onClick: () => void }> = (props) => {
 	const { icon, title, detail, help, onClick } = props;
 	return (
 		<button className="mm-row !mx-0 !h-11 min-w-0 shrink-0 text-left" onClick={onClick} title={help} type="button">

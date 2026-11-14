@@ -19,7 +19,7 @@ export function unreachableActions(studio: StudioCx, hit: THitResult, fix: TRele
 	if (restingOn != null) {
 		actions.push({
 			label: `Fix ${restingOn.name}`,
-			title: `Solve ${restingOn.name} again, so the marble goes on from it`,
+			title: `Tilt ${restingOn.name} again so the marble rolls on from it`,
 			run: () => {
 				studio.dismissNotice();
 				void studio.assist.fix(restingOn.id);

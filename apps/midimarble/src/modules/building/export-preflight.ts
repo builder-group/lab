@@ -703,7 +703,7 @@ function fallIssues(project: TProject, result: TSimulationResult, names: TNames)
 				severity: 'info',
 				marbleId: marble.id,
 				title: `${names.marble(marble.id)} falls ${fall < 1 ? `${Math.round(fall * 100)} cm` : `${fall.toFixed(1)} m`} at ${formatClock(from.targetTime)}: a Curved Rail fills that gap`,
-				label: 'Long fall',
+				label: 'Long Fall',
 				time: from.targetTime,
 				target: { ids: [from.pieceId ?? '', marble.id].filter(Boolean), point: from.dot, time: from.targetTime }
 			});

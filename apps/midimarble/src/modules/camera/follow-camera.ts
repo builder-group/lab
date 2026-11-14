@@ -1,4 +1,4 @@
-import { CAMERA_LENS, CAMERA_SENSOR, DEFAULT_CAMERA_TURN } from '@/modules/project';
+import { CAMERA_LENS, CAMERA_SENSOR, DEFAULT_CAMERA_TURN, clamp } from '@/modules/project';
 import type { TMotionFile, TSceneCamera, TSceneDescription } from '@/modules/scene';
 
 /**
@@ -1268,10 +1268,6 @@ export function pyRound(value: number): number {
 
 function radians(degrees: number): number {
 	return (degrees * Math.PI) / 180;
-}
-
-function clamp(value: number, low: number, high: number): number {
-	return Math.min(high, Math.max(low, value));
 }
 
 function lerp(a: number, b: number, t: number): number {

@@ -8,12 +8,12 @@ import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_L
 import { CameraInspector, commonPieceType, skinActionItems, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP, type TSkinned } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
-import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
+import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey, withMarbleStart } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
 import { getCommand, isCommandEnabled } from './commands';
 import { blenderItems } from './menus';
-import { moveMarbleStart, withMarbleStart } from './marble-start';
+import { moveMarbleStart } from './marble-start';
 import { SONG_LAYER_LABEL } from './song-layer';
 import { REMOVE_OUTSIDE_LABEL } from './SourcesCx';
 import type { StudioCx, TWorkspace } from './StudioCx';
@@ -181,7 +181,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.timing" title="Timing" help="Release: when the marble is let go. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own.">
+				<Panel id="marble.timing" title="Timing" help="Release is when the marble is let go; its Song Tie says whether its notes move with a song or stay where they are.">
 					<ScrubField
 						id="marble-start"
 						label="Release"
@@ -217,7 +217,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.release" title="Position" help="Position: where the marble is released on the wall.">
+				<Panel id="marble.release" title="Position">
 					<ScrubField id="release-x" label="X" name="Release Position X" value={round1(release.position.x * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ x: value / 100 })} onCommit={(value) => commitRelease({ x: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 					<ScrubField id="release-y" label="Y" name="Release Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 				</Panel>
@@ -239,11 +239,11 @@ const BuildPanel: React.FC<{ cx: StudioCx; marble: TMarble }> = (props) => {
 			id="marble.build"
 			title="Build"
 			defaultCollapsed
-			help="How Next and Build Entire Track place this marble's pieces. Tolerance: how close a Zigzag or Staircase keeps the marble to its line to be placed. Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed. Variety: 0 places a Zigzag before a Staircase; another number picks between them by that seed."
+			help="How Next and Build Entire Track place this marble's pieces."
 		>
-			<ScrubField id="build-tolerance" label="Tolerance" name="Line Tolerance" value={round1(settings.tolerance * 100)} unit="cm" step={0.1} precision={1} min={1} max={30} onCommit={(value) => commit({ tolerance: value / 100 })} />
-			<ScrubField id="build-ahead" label="Look Ahead" name="Look Ahead" value={settings.lookAhead} unit={settings.lookAhead === 1 ? 'note' : 'notes'} step={0.05} precision={0} min={0} max={8} onCommit={(value) => commit({ lookAhead: Math.round(value) })} />
-			<ScrubField id="build-variety" label="Variety" name="Variety Seed" value={settings.variety} unit="" step={0.05} precision={0} min={0} format={(value) => (value === 0 ? 'Off' : String(value))} parse={(text) => (/^off$/i.test(text.trim()) ? 0 : Number.isFinite(Number(text)) ? Math.max(0, Math.round(Number(text))) : null)} onCommit={(value) => commit({ variety: Math.round(value) })} />
+			<ScrubField id="build-tolerance" label="Tolerance" name="Line Tolerance: how close a Zigzag or Staircase keeps the marble to its line" value={round1(settings.tolerance * 100)} unit="cm" step={0.1} precision={1} min={1} max={30} onCommit={(value) => commit({ tolerance: value / 100 })} />
+			<ScrubField id="build-ahead" label="Look Ahead" name="Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed" value={settings.lookAhead} unit={settings.lookAhead === 1 ? 'note' : 'notes'} step={0.05} precision={0} min={0} max={8} onCommit={(value) => commit({ lookAhead: Math.round(value) })} />
+			<ScrubField id="build-variety" label="Variety" name="Variety Seed: Off places a Zigzag before a Staircase; a number picks between them" value={settings.variety} unit="" step={0.05} precision={0} min={0} format={(value) => (value === 0 ? 'Off' : String(value))} parse={(text) => (/^off$/i.test(text.trim()) ? 0 : Number.isFinite(Number(text)) ? Math.max(0, Math.round(Number(text))) : null)} onCommit={(value) => commit({ variety: Math.round(value) })} />
 		</Panel>
 	);
 };
@@ -585,7 +585,7 @@ const NOTE_PLAYED_BY_HELP = 'The marble that plays the note. With None, a MIDI s
 
 /**
  * Which marble plays the selected notes, the same for a song's notes and a part's: every marble with its number key and
- * None (0), Several while they differ. Choosing one is the hand-over, as Played By on the right-click menu and 1 to 9.
+ * None (0), Mixed while they differ. Choosing one is the hand-over, as Played By on the right-click menu and 1 to 9.
  * `owner` is a marble's id or BACKING_ID for None.
  */
 const MarbleField: React.FC<{ cx: StudioCx; project: TProject; keys: string[]; owner: string | undefined; hasNone: boolean }> = (props) => {
@@ -596,7 +596,7 @@ const MarbleField: React.FC<{ cx: StudioCx; project: TProject; keys: string[]; o
 			label="Marble"
 			value={owner ?? ''}
 			options={[
-				...(owner == null ? [{ value: '', label: 'Several' }] : []),
+				...(owner == null ? [{ value: '', label: 'Mixed' }] : []),
 				...project.marbles.map((marble, index) => ({ value: marble.id, label: marble.name, shortcut: index < 9 ? String(index + 1) : undefined })),
 				...(hasNone ? [{ value: BACKING_ID, label: 'None', shortcut: '0' }] : [])
 			]}
@@ -718,7 +718,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 					</>
 				) : null}
 				{song.path == null ? (
-					<button className="mm-button" data-span="2" onClick={() => void cx.importSong()} title="Choose a MIDI file or recording for these notes" type="button">
+					<button className="mm-button" data-span="2" onClick={() => void cx.importSong()} title="Replace Song…" type="button">
 						Import Song…
 					</button>
 				) : null}
@@ -771,7 +771,7 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 					<ImagePanel cx={cx} project={project} />
 				</>
 			) : (
-				<Panel id="scene.track" title="Physics" help="Gravity: how fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time.">
+				<Panel id="scene.track" title="Physics" help="Gravity sets how fast all marbles fall: lower gives smaller hops and a denser track, and notes stay on time.">
 					<ScrubField
 						id="world-speed"
 						label="Gravity"

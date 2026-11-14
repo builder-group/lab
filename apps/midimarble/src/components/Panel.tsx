@@ -186,30 +186,6 @@ const NameInput: React.FC<{ value: string; onDone: (value: string | null) => voi
 	);
 };
 
-/** Status pill with the details in a tooltip; color always comes with a label */
-export const StatusPill: React.FC<TStatusPillProps> = (props) => {
-	const { tone, label, detail, icon } = props;
-	return (
-		<span className="mm-pill" data-tone={tone} tabIndex={detail != null ? 0 : undefined} aria-label={detail != null ? `${label}. ${detail}` : label}>
-			{icon ?? <span className="mm-dot" data-tone={tone === 'neutral' ? undefined : tone} />}
-			{label}
-			{detail != null ? (
-				<span className="mm-help-bubble" role="tooltip">
-					{detail}
-				</span>
-			) : null}
-		</span>
-	);
-};
-
-interface TStatusPillProps {
-	tone: 'good' | 'warn' | 'bad' | 'neutral';
-	label: string;
-	/** Shown in a tooltip; lines break at newlines */
-	detail?: string;
-	icon?: React.ReactNode;
-}
-
 function readPanelState(): Record<string, boolean> {
 	try {
 		const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');

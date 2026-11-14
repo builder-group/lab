@@ -316,7 +316,7 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece }
 		<Panel
 			id="piece.attach"
 			title={attach.kind === 'linked' ? 'Plays' : 'Moves With'}
-			help="Drop a platform on a note's dot and it plays that note. Drop any piece near the line a marble falls along and it moves with that marble without playing. Detach it, or hold ⌥ while dragging, and it stays where it is, tied to nothing."
+			help="Drop a platform on a note's dot to play it, or any piece near a marble's line to move with it; Detach or ⌥-drag leaves it tied to nothing."
 		>
 			{attach.kind === 'linked' ? (
 				<LinkRow
@@ -478,7 +478,7 @@ const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece
 	return (
 		<>
 			{panels.shape.length > 0 || panels.subPanels.length > 0 || isPath ? (
-				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's size, which skins in Film follow. Depth is how far it stands out of the wall; a marble never feels it. The rest is the hitbox, what a marble touches." names={panels.shape} subPanels={panels.subPanels} isOpen>
+				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's hitbox, what a marble touches and what skins in Film follow; Depth only sets how far it stands out of the wall." names={panels.shape} subPanels={panels.subPanels} isOpen>
 					{isPath ? <PathTypeFields cx={cx} project={project} pieces={pieces} /> : null}
 				</ParamsPanel>
 			) : null}

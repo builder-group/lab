@@ -1,7 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { defineSchema, prepareSchemaValue, type TSchemaValue } from 'versjon';
 import { z } from 'zod';
-import { SPackOrigin } from '@/modules/project';
+import { SPackOrigin, isRecord } from '@/modules/project';
 
 // Library item IDs double as folder names, so they stay short and filesystem-safe
 const SItemId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
@@ -89,10 +89,6 @@ const MANIFEST_KEYS = Object.keys(SAssetManifest.shape);
 // an extra field. versjon rejects schemas that change their input, so this happens before validation.
 function pickKnownKeys(value: Record<string, unknown>): Record<string, unknown> {
 	return Object.fromEntries(Object.entries(value).filter(([key]) => MANIFEST_KEYS.includes(key)));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
 export function serializeAssetManifest(manifest: TAssetManifest): string {

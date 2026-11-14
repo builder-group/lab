@@ -9,7 +9,7 @@ import { commonPieceType, skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TSkinTarget, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TDecorText, tieOf, timedSpan, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecor, type TDecorPattern, backingOf, formatTime, hitsToRemove, longestFilmLength, patched, patchOf, PROJECT_COMMAND_EXAMPLES, songPlayedPart, SFilm, SProjectCommand, TEXT_DECOR_SOURCE, type THit, type TSkinTarget, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TDecorText, tieOf, timedSpan, toHitKey, isRecord } from '@/modules/project';
 import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -172,46 +172,46 @@ export function commandProblem(command: { type: string }): string | null {
  */
 function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCommand {
 	if (command.type === 'updateFilm') {
-		if (!isObject(command.film)) return command;
+		if (!isRecord(command.film)) return command;
 		const { film } = project;
 		const patch = command.film as Record<string, unknown>;
 		const merged = { ...patch };
 		const theme = patch['theme'];
-		if (isObject(theme)) {
+		if (isRecord(theme)) {
 			const parts = theme['parts'];
-			merged['theme'] = withoutNulls({ ...film.theme, ...theme, ...(isObject(parts) ? { parts: withNamedParts(film.theme.parts ?? {}, parts) } : {}) });
+			merged['theme'] = withoutNulls({ ...film.theme, ...theme, ...(isRecord(parts) ? { parts: withNamedParts(film.theme.parts ?? {}, parts) } : {}) });
 		}
 		// A Decor item written without a name keeps the one it has, or is named after what it shows, as Add Decor names it
-		if (Array.isArray(patch['decor'])) merged['decor'] = patch['decor'].map((item: unknown) => (isObject(item) && item['name'] == null ? { ...item, name: film.decor.find((was) => was.id === item['id'])?.name ?? decorLabel(item) } : item));
-		if (isObject(patch['camera'])) merged['camera'] = withoutNulls({ ...film.camera, ...patch['camera'] });
-		if (isObject(patch['wall'])) merged['wall'] = withoutNulls({ ...film.wall, ...patch['wall'] });
-		if (isObject(patch['image'])) merged['image'] = withoutNulls({ ...film.image, ...patch['image'] });
-		if (isObject(patch['lights'])) {
+		if (Array.isArray(patch['decor'])) merged['decor'] = patch['decor'].map((item: unknown) => (isRecord(item) && item['name'] == null ? { ...item, name: film.decor.find((was) => was.id === item['id'])?.name ?? decorLabel(item) } : item));
+		if (isRecord(patch['camera'])) merged['camera'] = withoutNulls({ ...film.camera, ...patch['camera'] });
+		if (isRecord(patch['wall'])) merged['wall'] = withoutNulls({ ...film.wall, ...patch['wall'] });
+		if (isRecord(patch['image'])) merged['image'] = withoutNulls({ ...film.image, ...patch['image'] });
+		if (isRecord(patch['lights'])) {
 			const key = patch['lights']['key'];
-			merged['lights'] = withoutNulls({ ...film.lights, ...patch['lights'], ...(isObject(key) ? { key: { ...film.lights.key, ...key } } : {}) });
+			merged['lights'] = withoutNulls({ ...film.lights, ...patch['lights'], ...(isRecord(key) ? { key: { ...film.lights.key, ...key } } : {}) });
 		}
 		return { ...command, film: merged } as TAgentCommand;
 	}
-	if (command.type === 'updatePiece' && isObject(command.patch)) {
+	if (command.type === 'updatePiece' && isRecord(command.patch)) {
 		const current = project.track.pieces.find((item) => item.id === command.pieceId);
 		const next = command;
 		if (current == null) return next;
 		// A place of another kind replaces the one there; the same kind, or none named, changes only the fields given
 		const place = (next.patch as Record<string, unknown>)['place'];
-		const isSamePlace = isObject(place) && (place['kind'] == null || place['kind'] === current.place.kind);
+		const isSamePlace = isRecord(place) && (place['kind'] == null || place['kind'] === current.place.kind);
 		return { ...next, patch: { ...next.patch, ...withNamedFields(next.patch, 'params', current.params), ...(isSamePlace ? withNamedFields(next.patch, 'place', current.place) : {}) } } as TAgentCommand;
 	}
-	if (command.type === 'updateMarble' && isObject(command.patch)) {
+	if (command.type === 'updateMarble' && isRecord(command.patch)) {
 		const current = project.marbles.find((item) => item.id === command.marbleId);
 		const next = command;
 		if (current == null) return next;
 		return { ...next, patch: { ...next.patch, ...withNamedFields(next.patch, 'start', current.start), ...withNamedFields(next.patch, 'build', current.build) } } as TAgentCommand;
 	}
-	if (command.type === 'updateSong' && isObject(command.patch)) {
+	if (command.type === 'updateSong' && isRecord(command.patch)) {
 		const current = project.songs.find((item) => item.id === command.songId);
 		return current == null ? command : ({ ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'tempo', current.tempo) } } as TAgentCommand);
 	}
-	if (command.type === 'updateDecor' && isObject(command.patch)) {
+	if (command.type === 'updateDecor' && isRecord(command.patch)) {
 		const current = project.film.decor.find((item) => item.id === command.decorId);
 		if (current == null) return command;
 		return { ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'position', current.position), ...withNamedFields(command.patch, 'text', current.text), ...withNamedFields(command.patch, 'snowfall', current.snowfall), ...withNamedFields(command.patch, 'pulse', current.pulse), ...withNamedFields(command.patch, 'burst', current.burst), ...withNamedFields(command.patch, 'wash', current.wash) } } as TAgentCommand;
@@ -222,7 +222,7 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 /** What a Decor item shows, as its name: a Text's words, a built-in item's label, an asset's ID */
 function decorLabel(item: Record<string, unknown>): string {
 	const text = item['text'];
-	if (isObject(text) && typeof text['body'] === 'string' && text['body'].trim() !== '') return text['body'];
+	if (isRecord(text) && typeof text['body'] === 'string' && text['body'].trim() !== '') return text['body'];
 	const source = typeof item['source'] === 'string' ? item['source'] : '';
 	return decorItem(source)?.label ?? /^assets\/(.+)\/asset\.blend$/.exec(source)?.[1] ?? 'Decor';
 }
@@ -230,7 +230,7 @@ function decorLabel(item: Record<string, unknown>): string {
 /** `patch[name]` merged over the current value, field by field, when both are objects; nothing to change otherwise */
 function withNamedFields(patch: object, name: string, current: object | undefined): Record<string, unknown> {
 	const given = (patch as Record<string, unknown>)[name];
-	return isObject(given) && current != null ? { [name]: withoutNulls({ ...current, ...given }) } : {};
+	return isRecord(given) && current != null ? { [name]: withoutNulls({ ...current, ...given }) } : {};
 }
 
 /** A theme's parts with the ones `given` names changed field by field; the parts it doesn't name keep their skins */
@@ -238,7 +238,7 @@ function withNamedParts(current: Record<string, unknown>, given: Record<string, 
 	const parts = { ...current };
 	for (const [element, part] of Object.entries(given)) {
 		const was = parts[element];
-		parts[element] = isObject(part) && isObject(was) ? { ...was, ...part } : part;
+		parts[element] = isRecord(part) && isRecord(was) ? { ...was, ...part } : part;
 	}
 	return parts;
 }
@@ -286,11 +286,7 @@ function misplacedFields(shape: z.ZodObject, issues: readonly { path: PropertyKe
 
 /** A merged value without the fields named `null`, at any depth of its objects, so its schema judges what's left */
 function withoutNulls(value: Record<string, unknown>): Record<string, unknown> {
-	return Object.fromEntries(Object.entries(value).flatMap(([name, field]) => (field === null ? [] : [[name, isObject(field) ? withoutNulls(field) : field]])));
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-	return value != null && typeof value === 'object' && !Array.isArray(value);
+	return Object.fromEntries(Object.entries(value).flatMap(([name, field]) => (field === null ? [] : [[name, isRecord(field) ? withoutNulls(field) : field]])));
 }
 
 /**
