@@ -2460,7 +2460,7 @@ button.mm-layer-disclosure:hover {
 	min-width: 0;
 	height: var(--row);
 	padding: 0 6px 0 3px;
-	border-radius: var(--radius-md);
+	border-radius: 5px;
 	background: var(--field-fill);
 }
 
@@ -2468,10 +2468,6 @@ button.mm-layer-disclosure:hover {
 .mm-picker-row-box:hover .mm-picker-row[data-reset='true'] .mm-picker-row-label,
 .mm-picker-row-box:has(.mm-reset:focus-visible) .mm-picker-row-label {
 	margin-right: 20px;
-}
-
-.mm-picker-row:hover {
-	background: var(--hover);
 }
 
 .mm-picker-row-thumb {
