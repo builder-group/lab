@@ -179,7 +179,7 @@ export const SongRoll: React.FC<TSongRollProps> = (props) => {
 				);
 			})}
 			{box != null ? (
-				<span className="pointer-events-none absolute z-10 rounded-[3px] border border-[var(--accent-strong)] bg-[var(--selection)]" style={boxRect(box)} />
+				<span className="pointer-events-none absolute z-10 rounded-sm border border-[var(--accent-strong)] bg-[var(--selection)]" style={boxRect(box)} />
 			) : null}
 		</div>
 	);

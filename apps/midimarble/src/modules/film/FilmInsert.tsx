@@ -1,13 +1,13 @@
 import { useFeatureState } from 'feature-react/state';
-import { Box, Type } from 'lucide-react';
+import { Box } from 'lucide-react';
 import React from 'react';
 import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
-import { openContextMenu, type TMenuEntry } from '@/components';
+import { openContextMenu, Tile, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
 import { builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
 import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions';
-import { PackBadge, TileDetail } from './TilePicker';
+import { PackBadge } from './TilePicker';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { grouped, packGroup, type TTileGroup } from './skin-tiles';
 
@@ -139,7 +139,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			)
 		})),
 		...items.map((item) => ({ key: libraryItemKey(item), group: libraryItemGroup(item), node: <LibraryTile cx={cx} item={item} onAdd={add} drag={drag} /> })),
-		{ key: 'text', group: starter, node: <InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<Type size={22} strokeWidth={1.4} />} onAdd={() => add(onAddText)} /> }
+		{ key: 'text', group: starter, node: <InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<img alt="" src="/decor/text.png" draggable={false} />} onAdd={() => add(onAddText)} /> }
 	];
 
 	return (
@@ -148,11 +148,10 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			onClose={close}
 			shortcut="⇧I"
 			isHidden={isDragging}
-			isDense
 		>
-			<section className="mm-library-section" aria-label="Decor">
+			<section aria-label="Decor">
 				{/* One grid, by Pack in the pickers' order; each tile's badge names its Pack */}
-				<div className="mm-library-grid">
+				<div className="mm-tile-grid">
 					{grouped(decorTiles, (tile) => tile.group)
 						.flatMap(({ items: tiles }) => tiles)
 						.map((tile) => (
@@ -190,13 +189,7 @@ interface TFilmInsertProps {
 const InsertTile: React.FC<TInsertTileProps> = (props) => {
 	const { label, detail, title, preview, onAdd, onDragStart, onDragEnd, onContextMenu } = props;
 	return (
-		<button className="mm-library-tile" data-film draggable={onDragStart != null} title={title} onClick={onAdd} onDragStart={onDragStart} onDragEnd={onDragEnd} onContextMenu={onContextMenu} type="button">
-			<span className="mm-library-preview">{preview}</span>
-			<span className="mm-library-label">
-				<span className="line-clamp-2 text-center leading-tight">{label}</span>
-			</span>
-			{detail != null ? <TileDetail text={detail} /> : null}
-		</button>
+		<Tile picture={preview} name={label} {...(detail != null ? { detail } : {})} draggable={onDragStart != null} title={title} onClick={onAdd} onDragStart={onDragStart} onDragEnd={onDragEnd} onContextMenu={onContextMenu} />
 	);
 };
 

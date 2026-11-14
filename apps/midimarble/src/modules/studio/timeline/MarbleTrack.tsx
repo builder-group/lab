@@ -25,7 +25,7 @@ const EmptyMarbleHint: React.FC<{ cx: StudioCx; marble: TMarble; top: number }> 
 	useFeatureState(cx.sources.$analysis);
 	const suggested = suggestedHits(cx, marble).length;
 	return (
-		<span className="pointer-events-none absolute left-3 -translate-y-1/2 truncate text-[11px] text-[var(--text-tertiary)]" style={{ top }} data-hint-anchor="tap">
+		<span className="pointer-events-none absolute left-3 -translate-y-1/2 truncate text-small text-[var(--text-tertiary)]" style={{ top }} data-hint-anchor="tap">
 			No notes yet
 			{suggested > 0 ? (
 				<>
@@ -240,7 +240,7 @@ function useMarquee(cx: StudioCx, marble: TMarble, zoom: number, selection: stri
 	const element =
 		range != null ? (
 			<span
-				className="pointer-events-none absolute bottom-1 z-10 rounded-[3px] border border-[var(--accent-strong)] bg-[var(--selection)]"
+				className="pointer-events-none absolute bottom-1 z-10 rounded-sm border border-[var(--accent-strong)] bg-[var(--selection)]"
 				style={{ top: top + 4, left: Math.min(range.from, range.to) * zoom, width: Math.abs(range.to - range.from) * zoom }}
 			/>
 		) : null;

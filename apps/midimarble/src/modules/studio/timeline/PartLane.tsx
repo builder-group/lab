@@ -88,7 +88,7 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col leading-tight">
 					<span className="mm-track-title truncate font-medium">{part.name}</span>
-					<span className="truncate text-[11px] text-[var(--text-secondary)]">{details}</span>
+					<span className="truncate text-small text-[var(--text-secondary)]">{details}</span>
 				</span>
 				<MixToggles cx={cx} id={partMixId(song.id, part.id)} name={part.name} />
 			</div>
@@ -136,7 +136,7 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 				})}
 				{box != null ? (
 					<span
-						className="pointer-events-none absolute top-1 bottom-1 z-10 rounded-[3px] border border-[var(--accent-strong)] bg-[var(--selection)]"
+						className="pointer-events-none absolute top-1 bottom-1 z-10 rounded-sm border border-[var(--accent-strong)] bg-[var(--selection)]"
 						style={{ left: Math.min(box.from, box.to) * zoom, width: Math.abs(box.to - box.from) * zoom }}
 					/>
 				) : null}

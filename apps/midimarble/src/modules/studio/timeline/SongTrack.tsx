@@ -204,7 +204,7 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 					<span className="mm-song-icon">{isAudio ? <AudioLines size={12} strokeWidth={1.75} /> : <Music size={12} strokeWidth={1.75} />}</span>
 					<span className="flex min-w-0 flex-1 flex-col leading-tight">
 						<span className="mm-track-title truncate font-medium">{name}</span>
-						<span className="truncate text-[11px] text-[var(--text-secondary)]">{details.filter(Boolean).join(' · ')}</span>
+						<span className="truncate text-small text-[var(--text-secondary)]">{details.filter(Boolean).join(' · ')}</span>
 					</span>
 					<MixToggles cx={cx} id={song.id} name="Song" />
 				</div>

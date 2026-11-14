@@ -9,3 +9,4 @@ export * from '@/components/ScrubField';
 export * from '@/components/Select';
 export * from '@/components/SliderField';
 export * from '@/components/StatusGlyph';
+export * from '@/components/Tile';

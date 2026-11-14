@@ -1,6 +1,6 @@
 import { BrickWall, Lightbulb, RotateCcw, Sun } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, SliderField } from '@/components';
+import { HelpTip, InspectorHeader, Panel, ScrubField, SliderField } from '@/components';
 import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
@@ -136,7 +136,7 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 					own={key.own.color ?? null}
 					shown={key.color}
 					origin={origin}
-					resetTitle={`Use ${themeName}'s light color again`}
+					hasReset={false}
 					commandsFor={(color) => keyLightCommands(requireProject(cx), { color })}
 				/>
 				<LightStrength idPrefix="key-light" strength={key.strength} onChange={(patch) => cx.execute(keyLightCommands(requireProject(cx), patch))} />
@@ -211,20 +211,20 @@ const LightStrength: React.FC<{ idPrefix: string; strength: number; onChange: (p
 	return <SliderField id={`${idPrefix}-strength`} label="Strength" value={strength} min={0} max={MAX_LIGHT_STRENGTH} step={0.1} format={(value) => value.toFixed(1)} unit="" onCommit={(value) => onChange({ strength: value })} />;
 };
 
-/** The two direction sliders, each committing one edit on release */
+/** Where the light stands, a place rather than an amount, so two fields that scrub from their labels */
 const LightPosition: React.FC<{ idPrefix: string; side: number; height: number; onChange: (patch: { side?: number; height?: number }) => void }> = (props) => {
 	const { idPrefix, side, height, onChange } = props;
-	const asPercent = (value: number): string => String(Math.round(value));
 	return (
 		<>
-			<SliderField id={`${idPrefix}-side`} label="Side" value={side * 100} min={-100} max={100} step={1} format={asPercent} unit="%" onCommit={(value) => onChange({ side: value / 100 })} />
-			<SliderField id={`${idPrefix}-height`} label="Height" value={height * 100} min={-100} max={100} step={1} format={asPercent} unit="%" onCommit={(value) => onChange({ height: value / 100 })} />
+			<ScrubField id={`${idPrefix}-side`} label="Side" name="Side: left to right of the wall" value={Math.round(side * 100)} unit="%" step={1} min={-100} max={100} onCommit={(value) => onChange({ side: value / 100 })} />
+			<ScrubField id={`${idPrefix}-height`} label="Height" name="Height: below to above the wall" value={Math.round(height * 100)} unit="%" step={1} min={-100} max={100} onCommit={(value) => onChange({ height: value / 100 })} />
 		</>
 	);
 };
 
 /**
- * One color well of a layer: its hex, gray while it comes from `origin` (named in its tooltip), and a reset once set.
+ * One color well of a layer: its hex, gray while it comes from `origin` (named in its tooltip), and a reset at the row's end
+ * once set, unless its section resets it.
  * Dragging in the color picker is one undo step: changes fold into the first while it is still the latest edit, until
  * the well loses focus.
  */
@@ -238,9 +238,11 @@ export const ColorWell: React.FC<{
 	shown: string;
 	origin?: string;
 	resetTitle?: string;
+	/** False where the section's own reset gives the color back, as the Key Light's does */
+	hasReset?: boolean;
 	commandsFor: (color: string | null) => TProjectCommand[];
 }> = (props) => {
-	const { cx, id, label, name, own, shown, origin, resetTitle, commandsFor } = props;
+	const { cx, id, label, name, own, shown, origin, resetTitle, hasReset = true, commandsFor } = props;
 	const isInherited = own == null && origin != null;
 	const groupRef = React.useRef<number | null>(null);
 
@@ -255,28 +257,30 @@ export const ColorWell: React.FC<{
 	}
 
 	return (
-		<span className="mm-ifield" data-span="2">
-			<label htmlFor={id} className="mm-ifield-label">
-				{label}
-			</label>
-			<input
-				id={id}
-				type="color"
-				className="mm-color"
-				aria-label={name}
-				// An outline keeps a light color visible on the white panel
-				style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }}
-				value={shown}
-				onChange={(event) => set(event.target.value)}
-				onBlur={() => {
-					groupRef.current = null;
-				}}
-			/>
-			<span className={`mm-ifield-value text-[11px] uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
-				{shown}
+		<span className="mm-insp-action-row" data-span="2">
+			<span className="mm-ifield">
+				<label htmlFor={id} className="mm-ifield-label">
+					{label}
+				</label>
+				<input
+					id={id}
+					type="color"
+					className="mm-color"
+					aria-label={name}
+					// An outline keeps a light color visible on the white panel
+					style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }}
+					value={shown}
+					onChange={(event) => set(event.target.value)}
+					onBlur={() => {
+						groupRef.current = null;
+					}}
+				/>
+				<span className={`mm-ifield-value text-small uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
+					{shown}
+				</span>
 			</span>
-			{own != null && origin != null ? (
-				<button className="mm-icon-button" onClick={() => set(null)} title={resetTitle} aria-label={`Reset ${label}`} type="button">
+			{hasReset && own != null && origin != null ? (
+				<button className="mm-icon-button shrink-0" onClick={() => set(null)} title={resetTitle} aria-label={`Reset ${label}`} type="button">
 					<RotateCcw size={12} strokeWidth={1.9} />
 				</button>
 			) : null}

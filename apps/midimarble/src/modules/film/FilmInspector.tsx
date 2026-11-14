@@ -88,7 +88,7 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 	}
 
 	return (
-		<Panel id="film.camera" title="Follow" accessory={<HelpTip text="Follow Marbles keeps the marbles in frame, shaped by the shots; off, you move the camera in Blender." />}>
+		<Panel id="film.camera" title="Follow" help="Follow Marbles keeps the marbles in frame, shaped by the shots; off, you move the camera in Blender.">
 			<span className="mm-ifield" data-span="2">
 				<label htmlFor="camera-follow" className="mm-ifield-label">
 					Follow Marbles
@@ -204,7 +204,7 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TT
 	return (
 		<>
 			<InspectorHeader icon={<Bookmark size={16} strokeWidth={1.7} />} title="Shot" subtitle={formatTime(shot.time)} />
-			<Panel id="film.shot" title="Shot" accessory={<HelpTip text="The camera eases to the shot's distance and, after its Hold, back to following the marbles." />}>
+			<Panel id="film.shot" title="Shot" help="The camera eases to the shot's distance and, after its Hold, back to following the marbles.">
 				{/* One framing choice; a distance of the shot's own reads Custom */}
 				<SelectField
 					id="shot-framing"
@@ -251,9 +251,9 @@ export const TextColorField: React.FC<{ project: TProject; color: string | undef
 			</label>
 			<input id="text-color" type="color" className="mm-color" aria-label="Text color" style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }} value={color ?? shown} onChange={(event) => onChange(event.target.value)} />
 			{color != null ? (
-				<span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{color}</span>
+				<span className="mm-ifield-value text-small text-[var(--text-secondary)] uppercase">{color}</span>
 			) : (
-				<span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)] uppercase" title="Stands apart from the wall">
+				<span className="mm-ifield-value text-small text-[var(--text-tertiary)] uppercase" title="Stands apart from the wall">
 					{shown}
 				</span>
 			)}
@@ -306,7 +306,7 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 				subtitle={isSingle ? typeLabel : isMixedTypes ? 'Track Pieces' : `${typeLabel}s`}
 				onRename={isSingle ? (value) => cx.execute(['type' in first ? { type: 'updatePiece', pieceId: first.id, patch: { name: value } } : { type: 'updateMarble', marbleId: first.id, patch: { name: value } }]) : undefined}
 			/>
-			<Panel id="film.skin" title="Appearance" accessory={<HelpTip text={isMixedTypes ? `A skin goes on the selected ${typeLabel.toLowerCase()}s; the other pieces keep theirs.` : SKIN_HELP} />}>
+			<Panel id="film.skin" title="Appearance" help={isMixedTypes ? `A skin goes on the selected ${typeLabel.toLowerCase()}s; the other pieces keep theirs.` : SKIN_HELP}>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={skinned} selected={pieces} />
 				<SkinPropertyRows cx={cx} project={project} pieces={pieces}>
 					<LinkState cx={cx} link={link} unlinked={unlinked} />
@@ -331,7 +331,7 @@ export const GroupSkin: React.FC<{ cx: StudioCx; project: TProject; group: TGrou
 	return (
 		<>
 			<InspectorHeader icon={<PieceIcon type={type} size={16} />} title={group.name} subtitle={group.pattern != null ? 'Pattern' : 'Group'} />
-			<Panel id="film.group-skin" title="Appearance" accessory={<HelpTip text={`The ${typeLabel.toLowerCase()}s of ${group.name} wear this skin, the ones it makes later too, unless a piece has its own.`} />}>
+			<Panel id="film.group-skin" title="Appearance" help={`The ${typeLabel.toLowerCase()}s of ${group.name} wear this skin, the ones it makes later too, unless a piece has its own.`}>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={pieces} group={group} />
 				{hasOwn ? <SkinPropertyRows cx={cx} project={project} pieces={pieces} group={group} /> : null}
 			</Panel>

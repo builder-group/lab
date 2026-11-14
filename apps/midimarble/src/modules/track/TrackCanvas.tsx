@@ -157,8 +157,8 @@ const EmptyWall: React.FC<{ cx: StudioCx }> = (props) => {
 	return (
 		<div className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-4">
 			<div className="mm-floating pointer-events-auto flex max-w-[460px] flex-col items-center gap-2 px-5 py-4 text-center" role="group" aria-label="Start the Project">
-				<span className="text-[13px] font-semibold">{hasMarble ? 'No Song Yet' : 'No Marbles Yet'}</span>
-				<span className="text-[12px] leading-snug text-[var(--text-secondary)]">
+				<span className="text-body font-semibold">{hasMarble ? 'No Song Yet' : 'No Marbles Yet'}</span>
+				<span className="text-body leading-snug text-[var(--text-secondary)]">
 					{hasMarble ? 'Import a MIDI file for its notes, or a recording to tap along to.' : 'Add a marble, then import a song for it to play.'}
 				</span>
 				<div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -749,7 +749,7 @@ const PathReadout: React.FC<{ piece: TResolvedPiece; points: TVec2[]; position: 
 	const slope = toDegrees(Math.atan2(entry.y - tip.y, Math.abs(tip.x - entry.x)));
 	return (
 		<div className="absolute z-10" style={{ left: position.x + 12, top: position.y + 10 }}>
-			<span className="mm-tabular rounded-[4px] bg-[var(--accent)] px-1 text-[11px] leading-[16px] text-[var(--on-accent)]">
+			<span className="mm-tabular rounded-sm bg-[var(--accent)] px-1 text-small leading-[16px] text-[var(--on-accent)]">
 				{(run.length * 100).toFixed(1)} cm · {slope >= 0 ? '↘' : '↗'} {Math.abs(slope).toFixed(1)}°
 			</span>
 		</div>
@@ -854,7 +854,7 @@ const CanvasTooltip: React.FC<{ position: TVec2; children: React.ReactNode }> = 
 	const { position, children } = props;
 	return (
 		<div
-			className="pointer-events-none absolute z-10 rounded-[6px] bg-[var(--content-raised)] px-2 py-1 text-[11px] leading-[15px] whitespace-nowrap"
+			className="pointer-events-none absolute z-10 rounded-md bg-[var(--content-raised)] px-2 py-1 text-small leading-[15px] whitespace-nowrap"
 			style={{ left: position.x + 12, top: position.y - 30, boxShadow: 'var(--shadow-popover)' }}
 		>
 			{children}
@@ -891,7 +891,7 @@ const DotTooltip: React.FC<{ trackCx: TrackCx; project: TProject; hit: THitResul
 const AngleReadout: React.FC<{ position: TVec2; angle: number }> = (props) => {
 	const { position, angle } = props;
 	return (
-		<div className="mm-tabular pointer-events-none absolute z-10 rounded-[4px] bg-[var(--accent)] px-1 text-[11px] leading-[16px] text-[var(--on-accent)]" style={{ left: position.x, top: position.y }}>
+		<div className="mm-tabular pointer-events-none absolute z-10 rounded-sm bg-[var(--accent)] px-1 text-small leading-[16px] text-[var(--on-accent)]" style={{ left: position.x, top: position.y }}>
 			{formatDegrees(angle)}
 		</div>
 	);

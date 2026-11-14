@@ -49,7 +49,7 @@ export const Ruler: React.FC<TRulerProps> = (props) => {
 			{labels.map((tick) => (
 				<span key={tick} className="pointer-events-none absolute bottom-0" style={{ left: tick * zoom }}>
 					<span className="absolute bottom-0 h-[9px] w-px bg-[var(--text-tertiary)]" />
-					<span className="mm-tabular absolute bottom-[7px] left-[3px] text-[11px] leading-none whitespace-nowrap text-[var(--text-secondary)]">
+					<span className="mm-tabular absolute bottom-[7px] left-[3px] text-small leading-none whitespace-nowrap text-[var(--text-secondary)]">
 						{formatRulerTime(tick, step)}
 					</span>
 				</span>

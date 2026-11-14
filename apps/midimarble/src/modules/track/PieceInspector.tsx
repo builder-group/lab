@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Anchor, FlipHorizontal2, Unplug } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, LinkRow, Panel, ScrubField, SelectField, SubPanel } from '@/components';
+import { InspectorHeader, LinkRow, Panel, ScrubField, SelectField, SubPanel } from '@/components';
 import { type TPiece, type TPlace, type TProject, type TProjectCommand, type TVec2, formatTime, freePosition, noteName, toHitKey, tieOf } from '@/modules/project';
 import { bowlCatch, getPieceDefinition, isMusicalPiece, isPathPieceType, PIECE_TYPES, RAIL_LAYOUTS, type TPathPieceType, railLayoutInfo, resolvePiecePath, soundsHit, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { unanchorPiece, unlinkPiece, attachState, withPathType, withRailLayout } from '@/modules/building';
@@ -316,7 +316,7 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece }
 		<Panel
 			id="piece.attach"
 			title={attach.kind === 'linked' ? 'Plays' : 'Moves With'}
-			accessory={<HelpTip text="Drop a platform on a note's dot and it plays that note. Drop any piece near the line a marble falls along and it moves with that marble without playing. Detach it, or hold ⌥ while dragging, and it stays where it is, tied to nothing." />}
+			help="Drop a platform on a note's dot and it plays that note. Drop any piece near the line a marble falls along and it moves with that marble without playing. Detach it, or hold ⌥ while dragging, and it stays where it is, tied to nothing."
 		>
 			{attach.kind === 'linked' ? (
 				<LinkRow
@@ -491,7 +491,7 @@ const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece
 const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; subPanels?: TShapeSubPanel[]; isOpen?: boolean; children?: React.ReactNode }> = (props) => {
 	const { cx, project, pieces, type, id, title, help, names, subPanels = [], isOpen = false, children } = props;
 	return (
-		<Panel id={id} title={title} accessory={help != null ? <HelpTip text={help} /> : undefined} defaultCollapsed={!isOpen} isDense>
+		<Panel id={id} title={title} {...(help != null ? { help } : {})} defaultCollapsed={!isOpen} isDense>
 			{children}
 			<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={names} />
 			{subPanels.map((panel) => (

@@ -49,7 +49,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 				<div className="flex flex-col gap-1.5 px-2">
 					<img alt="" src="/app-icon.svg" className="h-14 w-14" draggable={false} />
 					<h1 className="m-0 mt-1 text-[20px] font-semibold tracking-tight">MidiMarble</h1>
-					<p className="m-0 text-[12px] text-[var(--text-secondary)]">Build a marble track that plays a song, then make the film</p>
+					<p className="m-0 text-body text-[var(--text-secondary)]">Build a marble track that plays a song, then make the film</p>
 				</div>
 				<div className="flex flex-col gap-1">
 					<StartAction
@@ -73,7 +73,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 						onClick={() => void cx.openProject()}
 					/>
 				</div>
-				<p className="absolute bottom-3 left-6 m-0 text-[11px] text-[var(--text-tertiary)] tabular-nums select-text" data-testid="build-version">
+				<p className="absolute bottom-3 left-6 m-0 text-small text-[var(--text-tertiary)] tabular-nums select-text" data-testid="build-version">
 					Version {__APP_VERSION__} · {__APP_COMMIT__}
 				</p>
 			</section>
@@ -81,7 +81,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 			<main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--content)] px-5 pt-12 pb-6" aria-label="Recent projects and examples">
 				<div className="mm-section-title">Recent</div>
 				{!recent.length ? (
-					<p className="m-0 px-4 pt-1 pb-2 text-[12px] text-[var(--text-tertiary)]">No recent projects. Open an example below to see how a track is built.</p>
+					<p className="m-0 px-4 pt-1 pb-2 text-small text-[var(--text-tertiary)]">No recent projects. Open an example below to see how a track is built.</p>
 				) : (
 					<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-2">
 					{(showAllRecent ? recent : recent.slice(0, RECENT_LIMIT)).map((item) => (
@@ -99,7 +99,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 				)}
 				{recent.length > RECENT_LIMIT ? (
 					<button
-						className="mm-row !mx-0 !h-7 w-fit shrink-0 text-left text-[12px] text-[var(--text-secondary)]"
+						className="mm-row !mx-0 !h-7 w-fit shrink-0 text-left text-body text-[var(--text-secondary)]"
 						onClick={() => setShowAllRecent(!showAllRecent)}
 						type="button"
 					>
@@ -118,7 +118,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 			{isDropping ? (
 				<div className="mm-start-drop" aria-hidden>
 					<FileMusic size={26} strokeWidth={1.3} />
-					<span className="text-[13px] font-medium">New from Song</span>
+					<span className="text-body font-medium">New from Song</span>
 				</div>
 			) : null}
 		</div>
@@ -137,7 +137,7 @@ interface TStartScreenProps {
 const ExampleThumbnail: React.FC<{ id: string }> = ({ id }) => {
 	const [hasImage, setHasImage] = React.useState(true);
 	return (
-		<span className="flex h-8 w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[3px] bg-[var(--hover)] text-[var(--text-secondary)] shadow-[inset_0_0_0_0.5px_var(--separator)]" aria-hidden>
+		<span className="flex h-8 w-[18px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-[var(--hover)] text-[var(--text-secondary)] shadow-[inset_0_0_0_0.5px_var(--separator)]" aria-hidden>
 			{hasImage ? <img alt="" src={`/examples/${id}.jpg`} loading="lazy" draggable={false} onError={() => setHasImage(false)} className="h-full w-full object-cover" /> : <LayoutTemplate size={14} strokeWidth={1.4} />}
 		</span>
 	);
@@ -151,7 +151,7 @@ const StartRow: React.FC<{ icon: React.ReactNode; title: string; detail: string;
 			{icon}
 			<span className="flex min-w-0 flex-col leading-tight">
 				<span className="truncate font-medium">{title}</span>
-				<span className="truncate text-[11px] text-[var(--text-secondary)]">{detail}</span>
+				<span className="truncate text-small text-[var(--text-secondary)]">{detail}</span>
 			</span>
 		</button>
 	);
@@ -166,7 +166,7 @@ const StartAction: React.FC<TStartActionProps> = (props) => {
 			</span>
 			<span className="flex flex-col leading-tight">
 				<span className="font-medium">{title}</span>
-				<span className="text-[11px] text-[var(--text-secondary)]">{detail}</span>
+				<span className="text-small text-[var(--text-secondary)]">{detail}</span>
 			</span>
 		</button>
 	);

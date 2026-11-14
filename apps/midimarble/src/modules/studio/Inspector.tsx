@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, RotateCcw, Sparkles } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
+import { InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
@@ -150,7 +150,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Release: when the marble is let go. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own." />}>
+				<Panel id="marble.timing" title="Timing" help="Release: when the marble is let go. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own.">
 					<ScrubField
 						id="marble-start"
 						label="Release"
@@ -186,7 +186,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.release" title="Position" accessory={<HelpTip text="Position: where the marble is released on the wall." />}>
+				<Panel id="marble.release" title="Position" help="Position: where the marble is released on the wall.">
 					<ScrubField id="release-x" label="X" name="Release Position X" value={round1(release.position.x * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ x: value / 100 })} onCommit={(value) => commitRelease({ x: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 					<ScrubField id="release-y" label="Y" name="Release Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 				</Panel>
@@ -208,7 +208,7 @@ const BuildPanel: React.FC<{ cx: StudioCx; marble: TMarble }> = (props) => {
 			id="marble.build"
 			title="Build"
 			defaultCollapsed
-			accessory={<HelpTip text="How Next and Build Entire Track place this marble's pieces. Tolerance: how close a Zigzag or Staircase keeps the marble to its line to be placed. Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed. Variety: 0 places a Zigzag before a Staircase; another number picks between them by that seed." />}
+			help="How Next and Build Entire Track place this marble's pieces. Tolerance: how close a Zigzag or Staircase keeps the marble to its line to be placed. Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed. Variety: 0 places a Zigzag before a Staircase; another number picks between them by that seed."
 		>
 			<ScrubField id="build-tolerance" label="Tolerance" name="Line Tolerance" value={round1(settings.tolerance * 100)} unit="cm" step={0.1} precision={1} min={1} max={30} onCommit={(value) => commit({ tolerance: value / 100 })} />
 			<ScrubField id="build-ahead" label="Look Ahead" name="Look Ahead" value={settings.lookAhead} unit={settings.lookAhead === 1 ? 'note' : 'notes'} step={0.05} precision={0} min={0} max={8} onCommit={(value) => commit({ lookAhead: Math.round(value) })} />
@@ -439,7 +439,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 					onCommit={(time) => setHit({ time })}
 				/>
 			</Panel>
-			<Panel id="hit.playedBy" title="Played By" accessory={<HelpTip text={NOTE_PLAYED_BY_HELP} />}>
+			<Panel id="hit.playedBy" title="Played By" help={NOTE_PLAYED_BY_HELP}>
 				{playedBy}
 				<HitSongField cx={cx} project={project} hits={hits} />
 				{!isBacking && piece != null ? (
@@ -494,7 +494,7 @@ const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: T
 	const { song, part, notes } = selected;
 	const keys = useFeatureState(cx.$selection);
 	const takenBy = React.useMemo(() => partNotePlayers(project, song, part).map((players) => players[0] ?? null), [project, song, part]);
-	const help = <HelpTip text="A part's notes are read-only: they stay the part's. Each is played by one marble at most; choosing another marble moves it there, and None frees it." />;
+	const help = "A part's notes are read-only: they stay the part's. Each is played by one marble at most; choosing another marble moves it there, and None frees it.";
 	const ownerIds = new Set(notes.map((item) => takenBy[item.index]?.marble.id ?? BACKING_ID));
 	const marbleField = <MarbleField cx={cx} project={project} keys={keys} owner={ownerIds.size === 1 ? [...ownerIds][0] : undefined} hasNone />;
 	const partField = (
@@ -509,7 +509,7 @@ const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: T
 		return (
 			<>
 				<InspectorHeader icon={<HitGlyph />} title={partCountWords(part, notes.length)} subtitle={isOneRun ? `${part.name} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : part.name} />
-				<Panel id="hit.playedBy" title="Played By" accessory={help}>
+				<Panel id="hit.playedBy" title="Played By" help={help}>
 					{marbleField}
 					{partField}
 				</Panel>
@@ -537,7 +537,7 @@ const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: T
 					</ReadoutField>
 				) : null}
 			</Panel>
-			<Panel id="hit.playedBy" title="Played By" accessory={help}>
+			<Panel id="hit.playedBy" title="Played By" help={help}>
 				{marbleField}
 				{partField}
 				{owner != null ? (
@@ -683,7 +683,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 				{tempo != null ? (
 					<>
 						<ReadoutField label="Tempo" name="Tempo">
-							{Math.round(tempo.bpm * 10) / 10} <span className="mm-insp-secondary text-[11px]">BPM</span>
+							{Math.round(tempo.bpm * 10) / 10} <span className="mm-insp-secondary text-small">BPM</span>
 						</ReadoutField>
 						<ReadoutField label="Meter" name="Beats per bar">
 							{tempo.beatsPerBar}/4
@@ -697,7 +697,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 				) : null}
 			</Panel>
 			{backing.length > 0 ? (
-				<Panel id="song.backing" title="Backing" accessory={<HelpTip text="The notes no marble plays, heard in the film with no platform needed." />}>
+				<Panel id="song.backing" title="Backing" help="The notes no marble plays, heard in the film with no platform needed.">
 					<ReadoutField label="Notes" name="Backing notes">
 						{backing.length}
 					</ReadoutField>
@@ -736,7 +736,7 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 					<Panel
 						id="scene.film"
 						title="Film"
-						accessory={<HelpTip text={THEME_HELP} />}
+						help={THEME_HELP}
 					>
 						<ThemeRow cx={cx} project={project} />
 						<FormatField cx={cx} project={project} />
@@ -744,17 +744,19 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 					<ImagePanel cx={cx} project={project} />
 				</>
 			) : (
-				<Panel id="scene.track" title="Physics" accessory={<HelpTip text="Gravity: how fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time." />}>
-					<SliderField
+				<Panel id="scene.track" title="Physics" help="Gravity: how fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time.">
+					<ScrubField
 						id="world-speed"
 						label="Gravity"
+						name="Gravity"
 						value={speed}
 						min={0.05}
 						max={2}
-						step={0.05}
-						format={(value) => value.toFixed(2)}
-						unit="×"
+						step={0.01}
+						precision={2}
+						unit=""
 						onPreview={(value) => cx.simulation.startPreview(withSpeed(value))}
+						onCancel={() => cx.simulation.endPreview()}
 						onCommit={(value) => {
 							const trackCx = cx.$trackCx.get();
 							if (trackCx != null) void cx.patterns.setGravity(value);

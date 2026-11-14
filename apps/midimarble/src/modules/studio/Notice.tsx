@@ -44,7 +44,7 @@ export const Notice: React.FC<TNoticeProps> = (props) => {
 	if (presence != null && notice?.tone !== 'error') {
 		const doing = presence.isStopping ? 'Stopping' : notice?.progress != null ? notice.message : presence.label;
 		return (
-			<div role="status" data-agent-free className="mm-notice pointer-events-auto w-max max-w-full overflow-hidden rounded-[10px] bg-[var(--content-raised)] text-[13px]" style={{ boxShadow: 'var(--shadow-popover)' }}>
+			<div role="status" data-agent-free className="mm-notice pointer-events-auto w-max max-w-full overflow-hidden rounded-lg bg-[var(--content-raised)] text-body" style={{ boxShadow: 'var(--shadow-popover)' }}>
 				{/* Keyed by the count, so each turned-away press replays the nudge */}
 				<div key={nudges} className="mm-agent-nudge flex items-center gap-3 py-1.5 pr-1.5 pl-4" data-nudged={nudges > 0} style={{ minHeight: 36 }}>
 					<span className="min-w-0 truncate">Agent · {doing}</span>
@@ -67,7 +67,7 @@ export const Notice: React.FC<TNoticeProps> = (props) => {
 	return (
 		<div
 			role="status"
-			className="mm-notice pointer-events-auto w-max max-w-full overflow-hidden rounded-[10px] bg-[var(--content-raised)] text-[13px]"
+			className="mm-notice pointer-events-auto w-max max-w-full overflow-hidden rounded-lg bg-[var(--content-raised)] text-body"
 			style={{ boxShadow: 'var(--shadow-popover)' }}
 			onPointerEnter={() => cx.holdNotice(true)}
 			onPointerLeave={() => {
@@ -129,7 +129,7 @@ export const Notice: React.FC<TNoticeProps> = (props) => {
 				)}
 			</div>
 			{isOpen && notice.details != null ? (
-				<p className="max-h-40 overflow-y-auto px-4 pb-2.5 text-[12px] leading-[1.45] whitespace-pre-line text-[var(--text-secondary)] select-text" style={{ maxWidth: 640 }}>
+				<p className="max-h-40 overflow-y-auto px-4 pb-2.5 text-small leading-[1.45] whitespace-pre-line text-[var(--text-secondary)] select-text" style={{ maxWidth: 640 }}>
 					{notice.details}
 				</p>
 			) : null}

@@ -54,7 +54,7 @@ export const TrackHeader: React.FC<TTrackHeaderProps> = (props) => {
 				) : (
 					<span className="truncate font-medium">{marble.name}</span>
 				)}
-				<span className="flex min-w-0 items-center gap-1.5 text-[11px]" style={{ color: conflicts > 0 ? 'var(--bad)' : 'var(--text-secondary)' }}>
+				<span className="flex min-w-0 items-center gap-1.5 text-small" style={{ color: conflicts > 0 ? 'var(--bad)' : 'var(--text-secondary)' }}>
 					<span className="shrink-0">{details}</span>
 					<SongChip project={project} marble={marble} />
 				</span>

@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
 import { ChevronRight } from 'lucide-react';
 import React from 'react';
+import { HelpTip } from '@/components/HelpTip';
 import './inspector.css';
 
 const STORAGE_KEY = 'midimarble-v4:panel-state';
@@ -17,11 +18,11 @@ $panelState.listen(({ value }) => {
 });
 
 /**
- * Inspector section like Figma UI3's: a flush-left title with a hover chevron that collapses it, small
- * controls on the right, and the fields below on the inspector grid
+ * Inspector section like Figma UI3's and Paper's: a flush-left title with a hover chevron that collapses it, a quiet ?
+ * right after it where the section needs explaining, its actions on the right, and the fields below on the grid
  */
 export const Panel: React.FC<TPanelProps> = (props) => {
-	const { id, title, accessory, defaultCollapsed = false, isGrid = true, isDense = false, isEmpty = false, children } = props;
+	const { id, title, help, accessory, defaultCollapsed = false, isGrid = true, isDense = false, isEmpty = false, children } = props;
 	const stored = useFeatureState($panelState)[id];
 	const isCollapsed = stored == null ? defaultCollapsed : !stored;
 
@@ -38,6 +39,7 @@ export const Panel: React.FC<TPanelProps> = (props) => {
 						<ChevronRight size={11} strokeWidth={2.2} />
 					</span>
 				</button>
+				{help != null ? <HelpTip text={help} /> : null}
 				{accessory != null && !isCollapsed ? <span className="mm-insp-accessory">{accessory}</span> : null}
 			</div>
 			{isCollapsed || isEmpty ? null : isGrid ? <div className="mm-insp-grid" data-dense={isDense}>{children}</div> : children}
@@ -74,7 +76,9 @@ interface TPanelProps {
 	/** Stable id for the remembered open state, such as `piece.physics` */
 	id: string;
 	title: string;
-	/** Small controls on the right of the title, such as a help tip or an add button */
+	/** One sentence on what the section is, behind a small ? after the title */
+	help?: string;
+	/** The section's actions on the right of the title, such as an add button or a reset */
 	accessory?: React.ReactNode;
 	/** Starts closed until the user opens it, for secondary sections */
 	defaultCollapsed?: boolean;

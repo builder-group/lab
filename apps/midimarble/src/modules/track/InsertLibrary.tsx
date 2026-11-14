@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { HelpTip } from '@/components';
+import { Tile } from '@/components';
 import { TRACK_HELP } from '@/modules/scene';
 import type { TrackCx } from './TrackCx';
 import { InsertPopover } from '@/modules/canvas';
@@ -16,19 +16,19 @@ export const InsertLibrary: React.FC<TInsertLibraryProps> = (props) => {
 	const close = React.useCallback(() => trackCx.$libraryOpen.set(false), [trackCx]);
 
 	return (
-		<InsertPopover anchor={anchor} onClose={close} shortcut="⇧I">
+		<InsertPopover anchor={anchor} onClose={close} help={TRACK_HELP} shortcut="⇧I">
 			{insertSections.map((section) => (
-				<section key={section.title} className="mm-library-section" aria-label={section.title}>
-					<div className="mm-library-section-title">
-						{section.title}
-						{section.title === 'Track' ? <HelpTip text={TRACK_HELP} side="right" /> : null}
-					</div>
-					<div className="mm-library-grid">
+				<section key={section.title} aria-label={section.title}>
+					<div className="mm-tile-grid">
 						{section.entries.map((entry) => (
-							<button
+							<Tile
 								key={entry.item}
-								className="mm-library-tile"
-								data-armed={armed === entry.item}
+								picture={<PiecePreview item={entry.item} width={80} height={80} />}
+								name={entry.label}
+								{...(entry.shortcut != null ? { shortcut: entry.shortcut } : {})}
+								isCurrent={armed === entry.item}
+								data-drag
+								title={entry.description}
 								aria-label={`${entry.label}: ${entry.description}`}
 								onPointerDown={(event) => onStartDrag(entry.item, event)}
 								onKeyDown={(event) => {
@@ -36,17 +36,7 @@ export const InsertLibrary: React.FC<TInsertLibraryProps> = (props) => {
 									event.preventDefault();
 									trackCx.armInsert(entry.item);
 								}}
-								type="button"
-							>
-								<span className="mm-library-preview">
-									<PiecePreview item={entry.item} width={112} height={56} />
-								</span>
-								<span className="mm-library-label">
-									<span>{entry.label}</span>
-									{entry.shortcut != null ? <kbd>{entry.shortcut}</kbd> : null}
-								</span>
-								<span className="mm-tooltip">{entry.description}</span>
-							</button>
+							/>
 						))}
 					</div>
 				</section>
@@ -68,7 +58,7 @@ export const InsertDragGhost: React.FC<{ item: TInsertItem; position: { x: numbe
 	const { item, position } = props;
 	return (
 		<div className="mm-library-ghost" style={{ left: position.x, top: position.y }} aria-hidden>
-			<PiecePreview item={item} width={88} height={44} />
+			<PiecePreview item={item} width={56} height={56} />
 		</div>
 	);
 };

@@ -81,7 +81,7 @@ const QuickHelpOverlay: React.FC<{ cx: StudioCx }> = (props) => {
 				style={wall != null ? { bottom: window.innerHeight - wall.bottom + BAR_ROOM, right: window.innerWidth - wall.right + 12 } : { bottom: BAR_ROOM, right: 12 }}
 			>
 				<div className="flex items-center">
-					<span className="flex-1 text-[11px] font-semibold text-[var(--text-secondary)]">Quick Help</span>
+					<span className="flex-1 text-small font-semibold text-[var(--text-secondary)]">Quick Help</span>
 					<button className="mm-icon-button !h-5 !w-5" onClick={() => cx.$quickHelp.set(false)} title="Close Quick Help (Esc)" aria-label="Close Quick Help" type="button">
 						<X size={12} strokeWidth={2} />
 					</button>
@@ -92,10 +92,10 @@ const QuickHelpOverlay: React.FC<{ cx: StudioCx }> = (props) => {
 							<span className="min-w-0 flex-1 font-semibold">{help.title}</span>
 							{help.shortcut != null ? <kbd className="mm-keycap">{help.shortcut}</kbd> : null}
 						</div>
-						{help.detail != null ? <span className="text-[11px] text-[var(--text-secondary)]">{help.detail}</span> : null}
+						{help.detail != null ? <span className="text-small text-[var(--text-secondary)]">{help.detail}</span> : null}
 					</div>
 				) : (
-					<span className="text-[11px] text-[var(--text-secondary)]">Point at a control to see what it does</span>
+					<span className="text-small text-[var(--text-secondary)]">Point at a control to see what it does</span>
 				)}
 			</div>
 		</div>

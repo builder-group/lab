@@ -1,4 +1,5 @@
 import React from 'react';
+import { HelpTip } from '@/components/HelpTip';
 import { popoverFrame } from '@/modules/scene';
 
 /**
@@ -6,7 +7,7 @@ import { popoverFrame } from '@/modules/scene';
  * button, stays inside the window and closes on a press outside.
  */
 export const InsertPopover: React.FC<TInsertPopoverProps> = (props) => {
-	const { anchor, onClose, title = 'Insert', shortcut, head, footer, side = 'start', isHidden = false, isDense = false, children } = props;
+	const { anchor, onClose, title = 'Insert', help, shortcut, head, footer, side = 'start', isHidden = false, children } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const bodyRef = React.useRef<HTMLDivElement>(null);
 	const bounds = useCanvasBounds();
@@ -41,11 +42,13 @@ export const InsertPopover: React.FC<TInsertPopoverProps> = (props) => {
 			className="mm-library"
 			role="dialog"
 			aria-label={title}
-			data-dense={isDense}
 			style={{ left: frame?.left ?? -9999, top: frame?.top ?? 0, maxHeight: frame?.maxHeight, visibility: frame == null || isHidden ? 'hidden' : undefined }}
 		>
 			<div className="mm-library-head">
-				<span className="font-semibold">{title}</span>
+				<span className="flex items-center gap-1 font-semibold">
+					{title}
+					{help != null ? <HelpTip text={help} side="right" /> : null}
+				</span>
 				{shortcut != null ? <kbd>{shortcut}</kbd> : null}
 			</div>
 			{head}
@@ -62,6 +65,8 @@ interface TInsertPopoverProps {
 	anchor: React.RefObject<HTMLButtonElement | null>;
 	onClose: () => void;
 	title?: string;
+	/** One sentence on what it holds, behind a small ? after the title */
+	help?: string;
 	shortcut?: string;
 	/** Stays above the scrolling list, such as a search field */
 	head?: React.ReactNode;
@@ -71,8 +76,6 @@ interface TInsertPopoverProps {
 	side?: 'start' | 'end';
 	/** Out of the way while a tile is dragged out of it */
 	isHidden?: boolean;
-	/** Three columns for a long list */
-	isDense?: boolean;
 	children: React.ReactNode;
 }
 
