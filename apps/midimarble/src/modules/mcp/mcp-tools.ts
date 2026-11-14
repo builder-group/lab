@@ -192,7 +192,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					agentCommand(BUILD_PROPOSE, "What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind. Without a kind it's Next, Build Entire Track's step there", withoutProject ?? withoutNotes),
 					agentCommand(BUILD_ACCEPT, 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId', withoutProject ?? withoutNotes),
 					agentCommand(BUILD_STATUS, 'How Build Entire Track is going, small and at once, even while build.track waits: running, done of total notes and at, the time of the note it works on; once it ends, lastBuild and the hit summary', withoutProject),
-					agentCommand(EXPORT_STATUS, "How the film export is going, small and at once, the person's or an agent's: running, phase, frame of frames, elapsedSeconds, leftSeconds and the estimate it started with; once it ends, the film's path or the error", withoutProject),
+					agentCommand(EXPORT_STATUS, "How the film export is going, small and at once, the person's or an agent's: running, phase, frame of frames, secondsPerFrame, elapsedSeconds, leftSeconds and the estimate it started with; once it ends, the film's path and its secondsPerFrame, or the error", withoutProject),
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
 					agentCommand(NEW_PACK, "New Pack: a Pack of the person's own on this Mac, args.name, with this film's look as a theme of that name, the film's own worn skins and placed Decor, and args.notes as its AGENTS.md (else a start from what the film wears)", withoutProject ?? withoutPackage),
 					agentCommand(ADD_TO_PACK, "Add to a Pack made on this Mac: args.pack, its name, and args.theme, a name for this film's look as a new theme, and/or args.items, project item IDs (skins and Decor)", withoutProject ?? withoutPackage ?? withoutOwnPack),
@@ -503,10 +503,12 @@ export function exportStatus(cx: StudioCx): Record<string, unknown> {
 		...(job.preset != null ? { quality: job.preset } : {}),
 		...(job.range != null ? { from: job.range.from, to: job.range.to } : {}),
 		...(job.frames != null ? { frame: job.frame ?? 0, frames: job.frames } : {}),
+		// The pace so far, so an agent can tell a slow scene from a long film and choose a Draft or a stretch knowingly
+		...(running && job.msPerFrame != null && job.msPerFrame > 0 ? { secondsPerFrame: Math.round(job.msPerFrame / 10) / 100 } : {}),
 		...(elapsed != null ? { elapsedSeconds: Math.round(elapsed) } : {}),
 		...(left != null ? { leftSeconds: Math.round(left.seconds), left: formatEstimate(left.seconds), leftFrom: left.basis === 'pace' ? "this render's pace" : 'the estimate' } : {}),
 		...(job.preset != null ? { estimate } : {}),
-		...(job.result != null ? { result: { path: job.result.path, duration: job.result.duration, width: job.result.width, height: job.result.height, renderSeconds: job.result.renderSeconds } } : {}),
+		...(job.result != null ? { result: { path: job.result.path, duration: job.result.duration, width: job.result.width, height: job.result.height, renderSeconds: job.result.renderSeconds, secondsPerFrame: Math.round(job.result.msPerFrame / 10) / 100 } } : {}),
 		...(job.error != null ? { error: job.error } : {})
 	};
 }

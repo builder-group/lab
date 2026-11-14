@@ -63,6 +63,21 @@ describe('LivePreviewCx class', () => {
 		live.close();
 	});
 
+	it('should stop its job while a film exports and start again from the playhead after', async () => {
+		const live = open();
+		live.sceneApplied('/p', 's1', SCENE);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(blender.startPreviewRender).toHaveBeenCalledOnce();
+		live.pauseForFilm(true);
+		expect(blender.cancelPreviewRender).toHaveBeenCalledOnce();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(blender.startPreviewRender).toHaveBeenCalledOnce();
+		live.pauseForFilm(false);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(blender.startPreviewRender).toHaveBeenCalledTimes(2);
+		live.close();
+	});
+
 	it('should pause a running job, then point it at the playhead', async () => {
 		const live = open();
 		live.sceneApplied('/p', 's1', SCENE);
@@ -120,25 +135,6 @@ describe('LivePreviewCx class', () => {
 		live.setEnabled(true);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(blender.startPreviewRender).toHaveBeenCalledOnce();
-		live.close();
-	});
-
-	it("should render an agent's clip frames first outside Film, then stop", async () => {
-		const live = new LivePreviewCx({ getPlayhead: () => playhead, isPlaying: () => isPlaying });
-		live.sceneApplied('/p', 's1', SCENE);
-		await vi.advanceTimersByTimeAsync(0);
-		// Film isn't open, so nothing renders until the clip asks
-		expect(blender.startPreviewRender).not.toHaveBeenCalled();
-		blender.previewFrames.mockResolvedValueOnce(Ok({ folder: '/f', frames: [], status: null }));
-		blender.previewFrames.mockResolvedValue(Ok({ folder: '/f', frames: [30, 31, 32], status: { pid: 7, state: 'rendering', frameMs: 250, width: 360, height: 640 } }));
-		const clip = live.renderFrames([30, 31, 32], 10_000);
-		await vi.advanceTimersByTimeAsync(1000);
-		const [isOk, , frames] = await clip;
-		expect(isOk).toBe(true);
-		expect(frames?.folder).toBe('/f');
-		// Only the clip's frames, not the playhead's, while Film is closed
-		expect(blender.startPreviewRender.mock.calls[0]?.[1]).toMatchObject({ order: [30, 31, 32], paused: false });
-		expect(blender.cancelPreviewRender).toHaveBeenCalled();
 		live.close();
 	});
 });

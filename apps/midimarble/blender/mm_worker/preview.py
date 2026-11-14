@@ -1,11 +1,19 @@
-"""`preview_frame`: an Eevee frame plus a flat object ID image for picking objects in the app.
+"""`preview_frame`: an Eevee frame plus a flat object ID image for picking objects in the app. `preview_clip`: an
+agent's clip, a few seconds of frames for a contact sheet.
 
 The ID image is a Workbench render with flat object colors and antialiasing off. Every skin of a managed
 holder, and every wall text, gets a unique color for the render only; `ids` maps each `#rrggbb` to its `mm_id`. Pixels of
 other colors belong to unmanaged objects or the background.
+
+A clip renders in this worker, where the scene and its shaders already are, as one animation render, which keeps
+Blender's render scene and Eevee's shadow maps between its frames. It is the film's look at a cheaper tier
+(`CLIP_SAMPLES`, without ray tracing and fast GI): lights, shadows, glow, Bloom, fog, reactions and Text, a little
+grainier. Blender's viewport render (`render.opengl`) would be cheaper still, but it needs a window: background
+Blender has no OpenGL context for it. On Bad Times a 3 s clip, 23 frames at 360 px, takes about 2 s.
 """
 import colorsys
 import math
+import shutil
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,6 +24,13 @@ from . import decor_effects
 from .util import MANAGED_COLLECTION, WorkerError, find_collection, srgb_to_linear
 
 KEEP_PREVIEWS = 8
+# An agent's clip: where its frames go, how many clips stay, its most frames (the app's CLIP_MAX_FRAMES) and its tier.
+# Eevee's time goes mostly by samples, the sun's soft shadow re-rendering its shadow maps for each, not by pixels
+CLIP_FOLDER = '.cache/clip-frames'
+KEEP_CLIPS = 3
+CLIP_MAX_FRAMES = 30
+CLIP_SAMPLES = 4
+CLIP_JPEG_QUALITY = 85
 
 
 def preview_frame(project_dir, args):
@@ -77,6 +92,67 @@ def preview_frame(project_dir, args):
         'renderMs': round(render_ms, 1),
         'idMs': round(id_ms, 1),
     }
+
+
+def preview_clip(project_dir, args):
+    """`preview_clip {times, width}`: the film's frames at `times` (seconds, at most `CLIP_MAX_FRAMES`) as JPEG files,
+    with Text on the screen laid over, each at its scene frame. Frames evenly spaced render as one animation render."""
+    from . import render, screen  # render imports `temporary` from here
+
+    scene = bpy.context.scene
+    if scene.camera is None:
+        raise WorkerError('NO_CAMERA', 'The scene has no active camera')
+    times = args.get('times')
+    if (not isinstance(times, list) or not 1 <= len(times) <= CLIP_MAX_FRAMES
+            or not all(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0 for value in times)):
+        raise WorkerError('INVALID_ARGS', 'preview_clip needs 1 to %d times of 0 seconds or more' % CLIP_MAX_FRAMES)
+    width = int(args.get('width', 360))
+    if not 16 <= width <= 1080:
+        raise WorkerError('INVALID_ARGS', 'Clip width must be between 16 and 1080')
+    height = max(2, round(width * scene.render.resolution_y / scene.render.resolution_x / 2) * 2)
+    fps = scene.render.fps / scene.render.fps_base
+    frames = sorted({round(value * fps) for value in times})
+    root = Path(project_dir) / CLIP_FOLDER
+    folder = root / str(int(time.time() * 1000))
+    folder.mkdir(parents=True, exist_ok=True)
+    settings = render.engine_settings(scene, 'eevee', CLIP_SAMPLES, width, height) + [
+        (scene.render.image_settings, 'file_format', 'JPEG'), (scene.render.image_settings, 'quality', CLIP_JPEG_QUALITY),
+        (scene.eevee, 'use_raytracing', False), (scene.eevee, 'use_fast_gi', False),
+        (scene.render, 'filepath', str(folder / '#####')), (scene.render, 'use_file_extension', True),
+        (scene.render, 'use_overwrite', True), (scene.render, 'use_placeholder', False)]
+    previous = scene.frame_current
+    began = time.perf_counter()
+    try:
+        with temporary(settings):
+            for first, last, step in even_runs(frames):
+                with temporary([(scene, 'frame_start', first), (scene, 'frame_end', last), (scene, 'frame_step', step)]):
+                    bpy.ops.render.render(animation=True)
+            for frame in frames:
+                screen.lay_over(scene, clip_frame(folder, frame), frame)
+    finally:
+        scene.frame_set(previous)
+    render_ms = (time.perf_counter() - began) * 1000
+    for old in sorted((path for path in root.iterdir() if path.is_dir()), key=lambda path: path.name)[:-KEEP_CLIPS]:
+        shutil.rmtree(old, ignore_errors=True)
+    shown = [{'path': str(clip_frame(folder, frame)), 'time': frame / fps} for frame in frames if clip_frame(folder, frame).is_file()]
+    return {'frames': shown, 'width': width, 'height': height, 'renderMs': round(render_ms, 1)}
+
+
+def even_runs(frames):
+    """`(first, last, step)` runs of sorted frames, each evenly spaced"""
+    runs = []
+    for frame in frames:
+        if runs:
+            first, last, step = runs[-1]
+            if first == last or frame - last == step:
+                runs[-1] = (first, frame, frame - last)
+                continue
+        runs.append((frame, frame, 1))
+    return runs
+
+
+def clip_frame(folder, frame):
+    return Path(folder) / ('%05d.jpg' % frame)
 
 
 def render_ids(scene, id_path, width, height):

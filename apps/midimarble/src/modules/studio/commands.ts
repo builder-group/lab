@@ -849,7 +849,7 @@ export const commands: readonly TCommand[] = [
 		id: 'view.renderedPreview',
 		title: 'Rendered Preview',
 		section: 'View',
-		keywords: 'draft app look shading solid render real blender background battery',
+		keywords: 'draft app look shading solid rendered render real blender background battery viewport',
 		isEnabled: canRunBlender,
 		isChecked: (cx) => cx.film.live.$enabled.get(),
 		run: (cx) => cx.film.live.setEnabled(!cx.film.live.$enabled.get())

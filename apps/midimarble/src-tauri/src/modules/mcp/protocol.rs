@@ -234,7 +234,7 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "preview_clip",
-            "A stretch of the film as one image: a contact sheet of Film's background frames, Blender's look small, each with its time, at most 30. With FFmpeg it also writes a silent MP4 of them into the agent folder for the person to watch. Frames already rendered come at once; a few seconds of new ones take seconds.",
+            "A stretch of the film as one image: a contact sheet of Blender frames, the film's look small and quick, each with its time, at most 30. With FFmpeg it also writes a silent MP4 of them into the agent folder for the person to watch. A few seconds take a few seconds.",
             json!({
                 "from": { "type": "number", "description": "Seconds" },
                 "to": { "type": "number", "description": "Seconds" },

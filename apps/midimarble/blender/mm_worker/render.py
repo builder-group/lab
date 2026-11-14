@@ -334,11 +334,11 @@ def engine_settings(scene, engine, samples, width, height):
 
 def shadowless(scene):
     """What casts no shadow in a film or still: the wall, which only receives them, anything the camera doesn't see,
-    and anything whose Shadow visibility is off. That is decided by what an object is, where it is built: the app turns
-    it off for Particles, and an asset's author for mist, fog cards, halos and
-    glows (the assets guide), whose see-through shadow shows as no more than a faint tint while Eevee re-renders the
-    shadow maps it covers every sample, half to two thirds of a Final frame on the test week's films (references.md).
-    A glass marble or a glass Decor item is see-through too and casts its shadow."""
+    and anything whose Shadow visibility is off. Shadow is set where an object is built: the app turns it off for
+    Particles and for the see-through parts of a Decor asset (`decor.write_shadow`), such as mist, fog cards, halos and
+    glows, whose shadow shows as no more than a faint tint while Eevee re-renders the shadow maps it covers every
+    sample, most of a Draft frame and half to two thirds of a Final one (references.md). Skins and solid Decor keep
+    theirs, and a glass marble, though see-through, casts its shadow."""
     return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera
             or not obj.visible_shadow]
 

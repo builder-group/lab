@@ -37,6 +37,8 @@ class Worker:
             return scene.apply_scene(self.project_dir, args, progress)
         if op == 'preview_frame':
             return preview.preview_frame(self.project_dir, args)
+        if op == 'preview_clip':
+            return preview.preview_clip(self.project_dir, args)
         if op == 'render_film':
             return render.start_render_film(self, args)
         if op == 'preview_render':

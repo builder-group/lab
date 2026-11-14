@@ -252,6 +252,20 @@ def main():
     check(picked == 'marble-1', 'ID pass picks the marble under its pixel (got %s at %s)' % (picked, rgb))
     check(scene.render.engine == 'BLENDER_EEVEE' and scene.render.resolution_x == 1080, 'preview restores render settings')
 
+    # An agent's clip: evenly spaced frames, plus one off the beat, each a JPEG at its time, settings and frame put back
+    current, eevee_raytracing = scene.frame_current, scene.eevee.use_raytracing
+    times = [0.1, 0.2, 0.3, 0.4, 0.55]
+    began = time.perf_counter()
+    clip = worker.handle('preview_clip', {'times': times, 'width': 180})
+    frames = clip['frames']
+    check([round(frame['time'], 4) for frame in frames] == [round(round(value * FPS) / FPS, 4) for value in times] and all(Path(frame['path']).is_file() for frame in frames),
+          'preview_clip writes a frame per time, in order: %s' % [round(frame['time'], 3) for frame in frames])
+    image = bpy.data.images.load(frames[0]['path'])
+    check(tuple(image.size) == (180, clip['height']) and clip['height'] == 320, 'its frames are the asked width (%dx%d)' % tuple(image.size))
+    check(scene.frame_current == current and scene.render.resolution_x == 1080 and scene.eevee.use_raytracing == eevee_raytracing and scene.frame_step == 1,
+          'preview_clip puts the frame and render settings back')
+    summary.append('preview_clip %d frames at 180 px: %.0f ms' % (len(frames), (time.perf_counter() - began) * 1000))
+
     # User edits unlink a holder; apply leaves it alone until relinked
     platform.location.z += 0.01
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['holders']}

@@ -6,6 +6,7 @@ export * from './FilmExportCx';
 export * from './FilmInsert';
 export * from './FilmInspector';
 export * from './FilmLibraryCx';
+export * from './FilmShadingSwitch';
 export * from './FilmView';
 export * from './PacksSheet';
 export * from './SceneLayerInspector';

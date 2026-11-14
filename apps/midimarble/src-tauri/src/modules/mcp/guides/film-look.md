@@ -138,8 +138,8 @@ With more than one marble the camera widens beyond `distance` when it must, to a
 ## Judging it
 
 - `preview_frame(time)` shows a Blender frame. Look near the start, at a busy moment and at the end. Can you read the marble against the wall? Does the wall feel like the place the song asks for? Is one thing the brightest in the frame? Is the hook, if there is one, in the first second?
-- **For timing** (a burst on a hit, a Text changing), `preview_clip({ from: 12.2, to: 13.4 })`: one contact sheet of Film's background frames, Blender's look with lights, glow and fog, 360 px wide, each with its time. At most 30 frames, up to every frame at 30 fps: a 1 s stretch shows every other frame, a 6 s one about four a second. A higher `fps` than fits is lowered, and `notes` says so.
-- Rendered frames come at once; new ones take about a quarter second each, longer with fog, and the first call after a change a few seconds more.
+- **For timing** (a burst on a hit, a Text changing), `preview_clip({ from: 12.2, to: 13.4 })`: one contact sheet of Blender frames, the film's look with lights, glow, fog and Text, rendered quick so shadows are a little grainy, 360 px wide, each with its time. At most 30 frames, up to every frame at 30 fps: a 1 s stretch shows every other frame, a 6 s one about four a second. A higher `fps` than fits is lowered, and `notes` says so.
+- Each frame takes about a tenth of a second, longer in a heavy scene, and the first call after a change a second or two more.
 - With FFmpeg it also writes a silent MP4, `movie`, in `agent/clips/`: tell the person its path. A clip of the same stretch replaces the last.
 - Then `run_command('play.range', { from, to })` for the person, and ask them.
 
@@ -149,5 +149,5 @@ With more than one marble the camera widens beyond `distance` when it must, to a
 - `path`, an absolute `.mp4` path, if wanted; else it lands in the project's `renders` folder.
 - **A stretch**: `run_command('file.export', { quality: 'final', from: 12, to: 16 })`, the same frames and sound as the whole film there, named `Song 12-16s.mp4` without `path` so it never replaces the film. Use it to check a moment at full quality before a long Final.
 - **Estimate**: the call answers within seconds with `estimate: { seconds, words: 'About 25 minutes', from }`, from the last film of that quality on this Mac scaled by this scene's background frames, so fog and many Decor items count. Before any film of that quality, `from` says it is a rough guess from one Blender frame; with no frame either it is null. The film has started by then: tell the person the estimate, and `film.cancelExport` stops it if they'd rather not wait.
-- **Progress**: `run_command('export.status')` answers at once: `running`, `phase`, `frame` of `frames`, `elapsedSeconds`, `leftSeconds` and `left` in words; once it ends, `result.path` or `error`. Poll it about every minute. A second `file.export` while one runs is refused; `film.cancelExport` stops it.
+- **Progress**: `run_command('export.status')` answers at once: `running`, `phase`, `frame` of `frames`, `secondsPerFrame`, `elapsedSeconds`, `leftSeconds` and `left` in words; once it ends, `result.path` and its `secondsPerFrame`, or `error`. A Draft much over 1 s a frame means something in the scene is costly, often see-through Decor or many lights. Poll it about every minute. A second `file.export` while one runs is refused; `film.cancelExport` stops it.
 
