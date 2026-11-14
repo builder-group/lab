@@ -143,7 +143,6 @@ const SkinMore: React.FC<{ cx: StudioCx; project: TProject; bodies: TSkinned[] }
 
 /** A skin from a Pack, made by an agent or imported, with where it comes from and its star */
 function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, worn: readonly (TSkin | undefined)[], title: string, onApply: (toAll: boolean) => void, menu: () => TMenuEntry[]): TPickerTile {
-	const pack = packsOnThisMac.get().find((candidate) => candidate.id === item.packId);
 	// Removing an item the film still shows would leave its pieces without a skin
 	const isInUse = project.film.skins.some((entry) => entry.skin.assetId === item.id);
 	return {
@@ -155,13 +154,8 @@ function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, worn: 
 		isCurrent: worn.length > 0 && worn.every((skin) => skin?.assetId === item.id),
 		title,
 		onApply,
-		onMenu: () => [
-			...menu(),
-			'separator',
-			...(pack != null
-				? [{ label: 'Remove Pack', onSelect: () => void cx.library.removePack(pack) }]
-				: [{ label: 'Remove', disabled: isInUse, onSelect: () => void cx.library.remove(item) }])
-		],
+		// A Pack's skin goes with its Pack, which the Themes browser removes
+		onMenu: () => [...menu(), ...(item.packId != null ? [] : ['separator' as const, { label: 'Remove', disabled: isInUse, onSelect: () => void cx.library.remove(item) }])],
 		onDragStart: (event) => {
 			event.dataTransfer.setData(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }));
 			event.dataTransfer.effectAllowed = 'copy';
