@@ -8,7 +8,7 @@ import { BUILT_IN_THEMES, bundledPackOf, isBundledPack, packOrigin, packOriginOf
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { packsOnThisMac, library } from '@/modules/library';
 // Outside the library's index: its Markdown imports only load in Vite, and scripts run through tsx read the library
-import { packNotes } from '@/modules/library/pack-notes';
+import { packNotes, type TPackNotes } from '@/modules/library/pack-notes';
 import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
 import { createProject, formatTime, isPatternGroup, SCREEN_TEXT_STYLES, STime, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
@@ -681,12 +681,12 @@ function addText(cx: StudioCx, args: Record<string, unknown>): string[] {
 
 /**
  * Every Pack on this Mac, the ones the app comes with first, each with its themes, which applyTheme wears by id, and its
- * AGENTS.md, the look notes its author wrote for agents
+ * look notes for agents: `notes` for the app's own, `notesFromPack` for an imported Pack's AGENTS.md
  */
-function themesState(): { pack: string; notes: string | null; themes: { id: string; name: string; description: string | null }[] }[] {
+function themesState(): ({ pack: string; themes: { id: string; name: string; description: string | null }[] } & Partial<TPackNotes>)[] {
 	return packsOnThisMac.get().map((pack) => ({
 		pack: pack.name,
-		notes: packNotes(pack),
+		...packNotes(pack),
 		themes: [
 			...BUILT_IN_THEMES.filter((theme) => bundledPackOf(`theme:${theme.id}`)?.packId === pack.id).map((theme) => ({ id: theme.id, name: theme.label, description: theme.description })),
 			...pack.themes.map((theme) => ({ id: theme.id, name: theme.name, description: pack.description }))

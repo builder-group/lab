@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { PACK_NOTES_LIMIT, packNotes } from '@/modules/library/pack-notes';
 import { createState } from 'feature-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
@@ -594,8 +595,12 @@ describe('MCP tools', () => {
 			expect(state.themes.map((item) => [item.id, item.pack])).toEqual([['pegboard', 'Starter'], ['theme-pack', 'Golden Hour'], ['neon', 'Neon'], ['studio', 'Studio']]);
 			expect(state.packs).toEqual(['Starter', 'Christmas', 'Golden Hour', 'Neon', 'Studio']);
 			// Each Pack's AGENTS.md comes with its themes, the ones the app comes with too
-			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { themes: { pack: string; notes: string | null; themes: { id: string }[] }[] };
-			expect(listed.themes.find((item) => item.pack === 'Golden Hour')).toMatchObject({ notes: 'Keep the wall warm.', themes: [{ id: 'theme-pack', name: 'Golden', description: 'Warm gold' }] });
+			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { themes: { pack: string; notes?: string; notesFromPack?: { author: string | null; text: string; isCut: boolean }; themes: { id: string }[] }[] };
+			// An imported Pack's are someone else's words: under their own name, with the author, never as the app's notes
+			const golden = listed.themes.find((item) => item.pack === 'Golden Hour');
+			expect(golden).toMatchObject({ notesFromPack: { author: null, text: 'Keep the wall warm.', isCut: false }, themes: [{ id: 'theme-pack', name: 'Golden', description: 'Warm gold' }] });
+			expect(golden?.notes).toBeUndefined();
+			expect(packNotes({ id: 'long', author: 'Ada', agentNotes: 'x'.repeat(PACK_NOTES_LIMIT + 500) })).toEqual({ notesFromPack: { author: 'Ada', text: 'x'.repeat(PACK_NOTES_LIMIT), isCut: true } });
 			expect(listed.themes.find((item) => item.pack === 'Studio')?.notes).toContain('# Studio Pack');
 			expect(listed.themes.find((item) => item.pack === 'Christmas')).toMatchObject({ themes: [], notes: expect.stringContaining('Gift') });
 			expect((await execute(cx, { type: 'applyTheme', theme: 'theme-pack' })).isError).toBe(false);
