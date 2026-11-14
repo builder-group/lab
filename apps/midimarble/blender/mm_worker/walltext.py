@@ -88,8 +88,13 @@ def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, dura
         report['created' if created else 'updated'].append(mm_id)
     for mm_id, obj in existing.items():
         if link_state(obj) == 'unlinked':
-            if obj.get(SCREEN_PROPERTY) is None:
-                link_only_to(obj, detached_collection(), remove_from=managed)
+            # Changed in Blender, so it is the person's: kept in Removed in MidiMarble, which no film draws. One on the
+            # screen leaves the screen's scene, where it would show over every frame, and the parts the app built go.
+            if obj.get(SCREEN_PROPERTY) is not None:
+                screen.remove_parts(obj)
+                for other in list(obj.users_collection):
+                    other.objects.unlink(obj)
+            link_only_to(obj, detached_collection(), remove_from=managed)
         else:
             screen.remove_parts(obj)
             data = obj.data
