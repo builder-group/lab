@@ -8,13 +8,13 @@ import { newProjectTitle } from '@/environment';
 import type { TrackCx } from '@/modules/track';
 import { addMarkerCommands, parseMarkerKey, toMarkerKey, BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
-import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands, sameSkinBodies, type TSkinned } from '@/modules/scene';
+import { deleteDecorCommands, duplicateDecorCommands, pastedWithoutNotice, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands, sameSkinBodies, type TSkinned } from '@/modules/scene';
 import { addDecorArray, blenderTarget, canMakeDecorArray, copySelectedSkin, openSelectionInBlender, wornSkin, flattenDecorPattern, groupSelectedDecor, makeDecorArray, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from './suggested-hits';
-import { pasteFilmCommands } from './clipboard';
-import { duplicateClear, freePieces, pasteClear, type TClearDuplicate } from './duplicate';
+import { keptDecorTimes, pasteFilmCommands } from './clipboard';
+import { duplicateClear, freePieces, ownSkins, pasteClear, type TClearDuplicate } from './duplicate';
 import { hasSongLayer, targetSong } from './song-layer';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
@@ -199,7 +199,8 @@ function copySelection(cx: StudioCx): void {
 	if (project == null) return;
 	if (trackCx(cx) == null) {
 		const decorIds = selectedDecorIds(cx.$selection.get(), cx.project?.film);
-		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], decor: project.film.decor.filter((item) => decorIds.includes(item.id)) });
+		const decor = project.film.decor.filter((item) => decorIds.includes(item.id));
+		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], skins: cx.$clipboard.get()?.skins ?? {}, decor, decorTimes: keptDecorTimes(project, decor) });
 		return;
 	}
 	const pieces = freePieces(project, cx.simulation.$result.get(), selectedPieceIds(project, cx.$selection.get()));
@@ -207,7 +208,7 @@ function copySelection(cx: StudioCx): void {
 		cx.notify('These track pieces have no place on the track yet, so there is nothing to copy');
 		return;
 	}
-	cx.$clipboard.set({ pieces, decor: cx.$clipboard.get()?.decor ?? [] });
+	cx.$clipboard.set({ pieces, skins: ownSkins(project, pieces.map((piece) => piece.id)), decor: cx.$clipboard.get()?.decor ?? [], decorTimes: cx.$clipboard.get()?.decorTimes ?? {} });
 }
 
 /** Whether what ⌘C kept belongs in this workspace: pieces in Track, Decor in Film */
@@ -229,15 +230,17 @@ async function pasteClipboard(cx: StudioCx): Promise<void> {
 	if (trackCx(cx) == null) {
 		const pasted = pasteFilmCommands(project, kept);
 		if (cx.execute(pasted.commands, { label: 'Paste' })) {
-			cx.$clipboard.set({ ...kept, decor: pasted.decor });
+			cx.$clipboard.set({ ...kept, decor: pasted.decor, decorTimes: keptDecorTimes(project, pasted.decor) });
 			cx.$selection.set(pasted.decor.map((item) => toDecorKey(item.id)));
+			const notice = pastedWithoutNotice(pasted.changed);
+			if (notice != null) cx.notifyEdit(notice);
 		}
 		return;
 	}
 	isDuplicating = true;
 	let placed: TClearDuplicate;
 	try {
-		placed = await pasteClear(project, cx.simulation.$result.get(), kept.pieces, clearSimulate(cx), cx.film.$blenderObjects.get());
+		placed = await pasteClear(project, cx.simulation.$result.get(), kept.pieces, kept.skins, clearSimulate(cx), cx.film.$blenderObjects.get());
 	} catch (error) {
 		cx.notifyFailed('Paste stopped, so nothing changed. Copy the pieces again and paste once more.', error);
 		return;
