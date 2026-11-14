@@ -44,12 +44,6 @@ export const StudioWindow: React.FC<{ cx: StudioCx }> = (props) => {
 							else if (first != null) cx.$selection.set(selection.includes(first) ? selection.filter((item) => !keys.includes(item)) : [...new Set([...selection, ...keys])]);
 						}}
 						onPlace={(u, v) => cx.placeText(u, v)}
-						onDropAsset={(id, asset) => {
-							const item = cx.library.$projectItems.get().find((candidate) => candidate.id === asset.id && candidate.scope === asset.scope);
-							if (item == null) return;
-							cx.$selection.set([id]);
-							void cx.library.applySkin(item, { kind: 'targets', targets: [{ kind: 'piece', id }] });
-						}}
 					/>
 				)
 			}

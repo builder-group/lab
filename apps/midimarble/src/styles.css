@@ -2550,7 +2550,6 @@ button.mm-layer-disclosure:hover {
 	text-align: left;
 }
 
-.mm-tile[draggable='true'],
 .mm-tile[data-drag='true'] {
 	cursor: grab;
 }

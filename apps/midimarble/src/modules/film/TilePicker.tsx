@@ -3,7 +3,10 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { openContextMenu, Tile, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
+import type { FilmDragCx } from './FilmDragCx';
+import type { TFilmDrag } from './film-drag';
 import { filterTiles, grouped, showsTileSearch, type TTileGroup } from './skin-tiles';
+import { useFilmTileDrag } from './use-film-drag';
 
 /** The Pack a tile's group names, null for one with no Pack such as Made by Agent */
 export function packIdOf(group: TTileGroup | null | undefined): string | null {
@@ -52,7 +55,8 @@ export interface TPickerTile {
 	title: string;
 	onApply: (toAll: boolean) => void;
 	onMenu?: () => TMenuEntry[];
-	onDragStart?: (event: React.DragEvent) => void;
+	/** What a drag of the tile brings to Film's preview, where the picker's `dragCx` drops it */
+	drag?: TFilmDrag;
 	/** The pointer or focus came onto the tile (true) or left it (false), for a preview of the choice elsewhere */
 	onHover?: (isOver: boolean) => void;
 }
@@ -80,8 +84,10 @@ export const TilePicker: React.FC<{
 	onOpenPack?: (packId: string) => void;
 	/** The panel opened (true) or closed (false) */
 	onOpenChange?: (isOpen: boolean) => void;
+	/** Film's preview, where a tile with a `drag` drops */
+	dragCx?: FilmDragCx;
 }> = (props) => {
-	const { id, heading, label, current, title, tiles, reset, onImportPack, onOpenPack, onOpenChange } = props;
+	const { id, heading, label, current, title, tiles, reset, onImportPack, onOpenPack, onOpenChange, dragCx } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const rowRef = React.useRef<HTMLButtonElement>(null);
 	const changeOpen = React.useCallback(
@@ -114,6 +120,7 @@ export const TilePicker: React.FC<{
 							tiles={tiles}
 							onClose={close}
 							onImportPack={onImportPack}
+							dragCx={dragCx}
 							{...(onOpenPack != null
 								? {
 										onOpenPack: (packId: string) => {
@@ -130,10 +137,10 @@ export const TilePicker: React.FC<{
 	);
 };
 
-const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefObject<HTMLButtonElement | null>; tiles: readonly TPickerTile[]; onClose: () => void; onImportPack?: (() => void) | undefined; onOpenPack?: ((packId: string) => void) | undefined }> = (props) => {
-	const { heading, label, anchor, tiles, onClose, onImportPack, onOpenPack } = props;
+const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefObject<HTMLButtonElement | null>; tiles: readonly TPickerTile[]; onClose: () => void; onImportPack?: (() => void) | undefined; onOpenPack?: ((packId: string) => void) | undefined; dragCx?: FilmDragCx | undefined }> = (props) => {
+	const { heading, label, anchor, tiles, onClose, onImportPack, onOpenPack, dragCx } = props;
 	const [query, setQuery] = React.useState('');
-	const [isDragging, setIsDragging] = React.useState(false);
+	const tileDrag = useFilmTileDrag(dragCx, onClose);
 	const shown = filterTiles(tiles, query);
 	// One grid, no headings: the theme's own tile first, then by Pack in the pickers' order; each tile's badge names its Pack
 	const ordered = [
@@ -153,8 +160,7 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 				onClose();
 				tile.onApply(toAll);
 			}}
-			onDragBegin={() => requestAnimationFrame(() => setIsDragging(true))}
-			onDragEnd={onClose}
+			onStartDrag={tileDrag.start}
 		/>
 	);
 
@@ -175,7 +181,7 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 			anchor={anchor}
 			onClose={onClose}
 			title={heading}
-			isHidden={isDragging}
+			isHidden={tileDrag.isDragging}
 			side="end"
 			head={
 				showsTileSearch(tiles) ? (
@@ -194,9 +200,9 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 	);
 };
 
-const PickerTile: React.FC<{ tile: TPickerTile; onPick: (toAll: boolean) => void; onDragBegin: () => void; onDragEnd: () => void; onImportPack?: (() => void) | undefined; onOpenPack?: ((packId: string) => void) | undefined }> = (props) => {
-	const { tile, onPick, onDragBegin, onDragEnd, onImportPack, onOpenPack } = props;
-	const { onDragStart, onMenu, onHover } = tile;
+const PickerTile: React.FC<{ tile: TPickerTile; onPick: (toAll: boolean) => void; onStartDrag: (drag: TFilmDrag, event: React.PointerEvent) => void; onImportPack?: (() => void) | undefined; onOpenPack?: ((packId: string) => void) | undefined }> = (props) => {
+	const { tile, onPick, onStartDrag, onImportPack, onOpenPack } = props;
+	const { drag, onMenu, onHover } = tile;
 	return (
 		<div
 			className="mm-tile-wrap"
@@ -209,19 +215,11 @@ const PickerTile: React.FC<{ tile: TPickerTile; onPick: (toAll: boolean) => void
 				name={tile.label}
 				{...(tile.detail != null ? { detail: tile.detail } : {})}
 				isCurrent={tile.isCurrent}
-				draggable={onDragStart != null}
+				data-drag={drag != null}
 				title={tile.title}
 				onClick={(event) => onPick(event.altKey)}
 				onContextMenu={onMenu != null ? (event) => openContextMenu(event, onMenu()) : undefined}
-				onDragStart={
-					onDragStart != null
-						? (event) => {
-								onDragStart(event);
-								onDragBegin();
-							}
-						: undefined
-				}
-				onDragEnd={onDragStart != null ? onDragEnd : undefined}
+				onPointerDown={drag != null ? (event) => onStartDrag(drag, event) : undefined}
 			/>
 			<PackBadge group={tile.group} onOpenPack={onOpenPack} onImportPack={onImportPack} />
 		</div>

@@ -15,7 +15,7 @@ import { imageToWall, wallFrameMatrix } from './image-to-wall';
  */
 export const DecorGhost: React.FC<TDecorGhostProps> = (props) => {
 	const { studio, rootRef } = props;
-	const dragging = useFeatureState(studio.film.$dragging);
+	const dragging = useFeatureState(studio.film.drag.$ghost);
 	const placing = useFeatureState(studio.film.$placing);
 	const source: TDecorSource | 'text' | null = dragging ?? placing;
 	const svgRef = React.useRef<SVGSVGElement>(null);
@@ -50,7 +50,7 @@ export const DecorGhost: React.FC<TDecorGhostProps> = (props) => {
 			svg?.setAttribute('visibility', 'hidden');
 		}
 
-		function move(event: PointerEvent | DragEvent): void {
+		function move(event: PointerEvent): void {
 			const project = studio.project;
 			const preview = event.target instanceof Element ? event.target.closest('.mm-preview') : null;
 			const camera = cameraPose();
@@ -72,22 +72,16 @@ export const DecorGhost: React.FC<TDecorGhostProps> = (props) => {
 			}
 		}
 
-		function leave(event: PointerEvent | DragEvent): void {
+		function leave(event: PointerEvent): void {
 			if (!(event.relatedTarget instanceof Node) || !root?.contains(event.relatedTarget)) hide();
 		}
 
 		hide();
 		root.addEventListener('pointermove', move);
-		root.addEventListener('dragover', move);
 		root.addEventListener('pointerleave', leave);
-		root.addEventListener('dragleave', leave);
-		root.addEventListener('drop', hide);
 		return () => {
 			root.removeEventListener('pointermove', move);
-			root.removeEventListener('dragover', move);
 			root.removeEventListener('pointerleave', leave);
-			root.removeEventListener('dragleave', leave);
-			root.removeEventListener('drop', hide);
 		};
 	}, [rootRef, studio, cameras, source, hasPlace]);
 
@@ -112,6 +106,6 @@ export const DecorGhost: React.FC<TDecorGhostProps> = (props) => {
 
 interface TDecorGhostProps {
 	studio: StudioCx;
-	/** Film's viewer, around whichever preview shows, whose pointer and drag events move the ghost */
+	/** Film's viewer, around whichever preview shows, whose pointer moves move the ghost */
 	rootRef: React.RefObject<HTMLDivElement | null>;
 }

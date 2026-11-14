@@ -9,22 +9,23 @@ import type { StudioCx } from '@/modules/studio';
 import { startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { AppLookDecorShape } from './AppLookDecorShape';
 import { AppLookEffects } from './AppLookEffects';
-import { insertDropHandlers } from './FilmInsert';
 import { AppLookPreviewCx, type TAppLookText } from './AppLookPreviewCx';
 import { HitboxOverlay } from './HitboxOverlay';
+import { useFilmDropTarget } from './use-film-drag';
 
 /**
  * The film frame in the app's look through the film camera, standing in for Blender's frames while they are not
- * there. Clicks pick pieces and Text or place a Text, library drops skin the piece under the pointer.
+ * there. Clicks pick pieces and Text or place a Text; a Library skin dragged here skins the piece under the pointer.
  */
 export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
-	const { studio, frame, isPlacing, cover, onPick, onPlace, onDropAsset } = props;
+	const { studio, frame, isPlacing, cover, onPick, onPlace } = props;
 	const [look] = React.useState(() => new AppLookPreviewCx(studio));
 	const containerRef = React.useRef<HTMLDivElement>(null);
 	const canvasRef = React.useRef<HTMLCanvasElement>(null);
-	const [dropTarget, setDropTarget] = React.useState(false);
 	const swallowClickRef = React.useRef(false);
 	const hasResult = useFeatureState(studio.simulation.$result) != null;
+	const isDropTarget = useFeatureState(studio.film.drag.$isOver);
+	useFilmDropTarget(studio.film.drag, { element: () => containerRef.current, pieceAt: ({ point }) => look.pick(point, new Map()) });
 
 	React.useEffect(() => {
 		const container = containerRef.current;
@@ -77,7 +78,7 @@ export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 					role="img"
 					aria-label="Film in the app's look at the playhead"
 					data-placing={isPlacing}
-					data-drop-target={dropTarget}
+					data-drop-target={isDropTarget}
 					className="mm-preview absolute inset-0 overflow-hidden rounded-md"
 					style={{ boxShadow: '0 0 0 0.5px rgb(0 0 0 / 0.15), 0 12px 40px rgb(0 0 0 / 0.18)' }}
 					onClick={onClick}
@@ -95,13 +96,6 @@ export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 							swallowClickRef.current = wasDragged;
 						});
 					}}
-					{...insertDropHandlers<HTMLDivElement>({
-						studio,
-						setDropTarget,
-						imagePoint: pointOf,
-						pieceAt: (event) => look.pick(pointOf(event).point, new Map()),
-						onDropAsset
-					})}
 				>
 					<canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 					<AppLookOverlay look={look} />
@@ -130,7 +124,6 @@ interface TAppLookPreviewProps {
 	onPick: (id: string | null, shiftKey: boolean, isDeep?: boolean) => void;
 	/** Click while placing, in 0..1 image coordinates; ⇧-click keeps the tool for another placement */
 	onPlace: (u: number, v: number, keepTool: boolean) => void;
-	onDropAsset: (id: string, asset: { id: string; scope: string }) => void;
 }
 
 /** Film's own layers over the app's look, plainly: Decor on the wall, Blender's own objects as outlines, Text as letters */
