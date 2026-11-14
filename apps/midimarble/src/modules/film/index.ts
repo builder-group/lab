@@ -1,6 +1,5 @@
 export * from './DecorInspector';
 export * from './DecorPatternInspector';
-export * from './ExportPackSheet';
 export * from './ExportSheet';
 export * from './FilmCx';
 export * from './FilmExportCx';

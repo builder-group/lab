@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { ContextMenuHost } from '@/components';
-import { ExportSheet, PacksSheet, ThemesSheet, ExportPackSheet } from '@/modules/film';
+import { ExportSheet, PacksSheet, ThemesSheet } from '@/modules/film';
 import { CommandPalette } from './CommandPalette';
 import { ConfirmAlert } from './ConfirmAlert';
 import { HintLayer } from './HintLayer';
@@ -55,7 +55,6 @@ export const Studio: React.FC<TStudioProps> = (props) => {
 			<ExportSheet cx={cx} />
 			<ThemesSheet cx={cx} />
 			<PacksSheet cx={cx} />
-			<ExportPackSheet cx={cx} />
 			<CommandPalette cx={cx} />
 			<SaveChangesAlert cx={cx} />
 			<ConfirmAlert cx={cx} />

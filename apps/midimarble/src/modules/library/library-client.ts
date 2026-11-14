@@ -57,7 +57,7 @@ export const library = {
 		return Ok(toLibraryItem(result.data));
 	},
 
-	/** The Packs imported on this Mac, in the app's library folder */
+	/** The imported Packs and this Mac's own, in the app's library folder */
 	async listPacks(): Promise<TResult<TPack[], Error>> {
 		if (!isTauri()) return Ok([]);
 		const result = await specta.commands.libraryListPacks();
@@ -72,11 +72,32 @@ export const library = {
 		return Ok(toPack(result.data));
 	},
 
-	async exportPack(packagePath: string, destination: string, manifestJson: string, themes: specta.PackThemeDto[], assetIds: string[], agentNotes: string | null): Promise<TResult<string, Error>> {
+	/** New Pack…: a Pack of this Mac's own beside the imported ones, filled from the project */
+	async createPack(packagePath: string, name: string, themes: specta.PackThemeDto[], assetIds: string[], agentNotes: string | null): Promise<TResult<TPack, Error>> {
 		if (!isTauri()) return Err(unavailable());
-		const result = await specta.commands.libraryExportPack(packagePath, destination, manifestJson, themes, assetIds, agentNotes);
-		if (result.status === 'error') return Err(new Error(result.error));
-		return Ok(result.data);
+		return packResult(await specta.commands.libraryCreatePack(packagePath, name, themes, assetIds, agentNotes));
+	},
+
+	/** The project's themes and items into a Pack of this Mac's own; the others refuse */
+	async addToPack(packagePath: string, packId: string, themes: specta.PackThemeDto[], assetIds: string[]): Promise<TResult<TPack, Error>> {
+		if (!isTauri()) return Err(unavailable());
+		return packResult(await specta.commands.libraryAddToPack(packagePath, packId, themes, assetIds));
+	},
+
+	async removeFromPack(packId: string, itemId: string): Promise<TResult<TPack, Error>> {
+		if (!isTauri()) return Err(unavailable());
+		return packResult(await specta.commands.libraryRemoveFromPack(packId, itemId));
+	},
+
+	async renamePackTheme(packId: string, themeId: string, name: string): Promise<TResult<TPack, Error>> {
+		if (!isTauri()) return Err(unavailable());
+		return packResult(await specta.commands.libraryRenamePackTheme(packId, themeId, name));
+	},
+
+	/** Notes for Agents of a Pack of this Mac's own, its `AGENTS.md` */
+	async setPackNotes(packId: string, notes: string): Promise<TResult<TPack, Error>> {
+		if (!isTauri()) return Err(unavailable());
+		return packResult(await specta.commands.librarySetPackNotes(packId, notes));
 	},
 
 	async removePack(packId: string): Promise<TResult<void, Error>> {
@@ -103,6 +124,10 @@ export function packsBuiltInDecor(): string[] {
 	return packsOnThisMac.get().flatMap((pack) => pack.builtInDecor);
 }
 
+function packResult(result: { status: 'ok'; data: specta.PackDto } | { status: 'error'; error: string }): TResult<TPack, Error> {
+	return result.status === 'error' ? Err(new Error(result.error)) : Ok(toPack(result.data));
+}
+
 function toPack(dto: specta.PackDto): TPack {
 	return {
 		id: dto.id,
@@ -112,6 +137,7 @@ function toPack(dto: specta.PackDto): TPack {
 		description: dto.description,
 		author: dto.author,
 		link: dto.link,
+		...(dto.isOwn ? { isOwn: true } : {}),
 		pictureUrl: dto.picturePath != null ? convertFileSrc(dto.picturePath) : null,
 		builtInDecor: dto.builtInDecor,
 		builtIn: bundledBuiltIn(dto.id),

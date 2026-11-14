@@ -20,10 +20,15 @@ describe('packTiles', () => {
 		expect(packTiles(STARTER_PACK).skins.length).toBeGreaterThan(0);
 	});
 
+	it('should leave out the plain skins, which are the thing undressed', () => {
+		expect(BUNDLED_PACKS.flatMap((pack) => packTiles(pack).skins).filter((tile) => tile.key.endsWith(':none'))).toEqual([]);
+	});
+
 	it('should sort an imported Pack’s items by role', () => {
 		const pack: TPack = { ...STARTER_PACK, id: 'autumn', path: '/packs/Autumn.marblepack', name: 'Autumn', builtIn: [], builtInDecor: [], items: [item('leaf', 'decoration'), item('bark', 'skin'), item('serif', 'text')] };
 		const tiles = packTiles(pack);
 		expect(tiles.skins.map((tile) => tile.label)).toEqual(['BARK']);
+		expect(tiles.skins[0]?.itemId).toBe('bark');
 		expect(tiles.decor.map((tile) => tile.label)).toEqual(['LEAF']);
 		expect(tiles.text.map((tile) => tile.label)).toEqual(['SERIF']);
 	});

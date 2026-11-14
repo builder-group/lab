@@ -84,20 +84,64 @@ pub fn library_import_pack(app: AppHandle, path: String) -> Result<PackDto, Stri
     return pack::import_pack(&PathBuf::from(path), &packs_root(&app)?);
 }
 
-/// Export This Look…: writes the Pack folder, with `agents_md` as its look notes for agents, and returns its path
+/// New Pack…: a Pack of this Mac's own beside the imported ones, filled with the project's themes and items and
+/// `agents_md` as its Notes for Agents. A Pack that can't be filled isn't left behind.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn library_export_pack(
+pub fn library_create_pack(
+    app: AppHandle,
     package_path: String,
-    destination_path: String,
-    manifest_json: String,
+    name: String,
     themes: Vec<PackThemeDto>,
     asset_ids: Vec<String>,
     agents_md: Option<String>,
-) -> Result<String, String> {
+) -> Result<PackDto, String> {
     let package = package(&package_path)?;
-    let target = pack::export_pack(&package, Path::new(&destination_path), &manifest_json, &themes, &asset_ids, agents_md.as_deref())?;
-    return Ok(target.display().to_string());
+    let root = packs_root(&app)?;
+    let id = pack::create_pack(&root, &name)?;
+    let filled = pack::add_to_pack(&root, &id, &package, &themes, &asset_ids)
+        .and_then(|pack| match agents_md.as_deref() {
+            Some(notes) => pack::set_pack_notes(&root, &id, notes),
+            None => Ok(pack),
+        });
+    if filled.is_err() {
+        let _ = pack::remove_pack(&root, &id);
+    }
+    return filled;
+}
+
+/// Adds the project's themes and items to a Pack of this Mac's own
+#[tauri::command(async)]
+#[specta::specta]
+pub fn library_add_to_pack(
+    app: AppHandle,
+    package_path: String,
+    pack_id: String,
+    themes: Vec<PackThemeDto>,
+    asset_ids: Vec<String>,
+) -> Result<PackDto, String> {
+    let package = package(&package_path)?;
+    return pack::add_to_pack(&packs_root(&app)?, &pack_id, &package, &themes, &asset_ids);
+}
+
+/// Remove from Pack, on a Pack of this Mac's own: a theme or item by ID
+#[tauri::command(async)]
+#[specta::specta]
+pub fn library_remove_from_pack(app: AppHandle, pack_id: String, item_id: String) -> Result<PackDto, String> {
+    return pack::remove_from_pack(&packs_root(&app)?, &pack_id, &item_id);
+}
+
+#[tauri::command(async)]
+#[specta::specta]
+pub fn library_rename_pack_theme(app: AppHandle, pack_id: String, theme_id: String, name: String) -> Result<PackDto, String> {
+    return pack::rename_pack_theme(&packs_root(&app)?, &pack_id, &theme_id, &name);
+}
+
+/// Notes for Agents of a Pack of this Mac's own, its `AGENTS.md`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn library_set_pack_notes(app: AppHandle, pack_id: String, notes: String) -> Result<PackDto, String> {
+    return pack::set_pack_notes(&packs_root(&app)?, &pack_id, &notes);
 }
 
 #[tauri::command(async)]

@@ -36,6 +36,8 @@ export interface TPack {
 	description: string | null;
 	author: string | null;
 	link: string | null;
+	/** Made on this Mac with New Pack…: the only Packs whose contents and notes change */
+	isOwn?: boolean;
 	pictureUrl: string | null;
 	themes: TPackTheme[];
 	items: TLibraryItem[];

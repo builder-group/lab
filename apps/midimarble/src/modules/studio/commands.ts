@@ -945,9 +945,7 @@ export const commands: readonly TCommand[] = [
 	},
 	{ id: 'help.copyMcpCommand', title: 'Copy Command for Other Apps', section: 'Agent', keywords: 'ai agent connect mcp stdio server clipboard', run: (cx) => void cx.mcp.copyServerCommand() },
 	{ id: 'agent.showFolder', title: 'Show Agent Folder', section: 'Agent', keywords: 'ai references notes runs scratch finder', isEnabled: hasProject, run: (cx) => void cx.showAgentFolder() },
-	{ id: 'film.importPack', title: 'Import Pack…', section: 'File', keywords: 'themes skins decor marblepack add file look library', run: (cx) => void cx.library.importPack() },
-	// A person exports from Packs' foot; an agent with its arguments
-	{ id: 'film.exportPack', title: 'Export This Look…', section: 'File', isForAgents: true, isEnabled: hasProject, run: (cx) => cx.library.openExportPack() }
+	{ id: 'film.importPack', title: 'Import Pack…', section: 'File', keywords: 'themes skins decor marblepack add file look library', run: (cx) => void cx.library.importPack() }
 ];
 
 export type TCommandId =
@@ -1052,8 +1050,7 @@ export type TCommandId =
 	| 'agent.showFolder'
 	| 'film.importPack'
 	| 'film.themes'
-	| 'film.packs'
-	| 'film.exportPack';
+	| 'film.packs';
 
 export function getCommand(id: TCommandId): TCommand {
 	const command = commands.find((item) => item.id === id);

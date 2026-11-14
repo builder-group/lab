@@ -928,13 +928,33 @@ describe('MCP tools', () => {
 
 		it('should remove an imported Pack by name, never one the app comes with, and say so when it is not here', async () => {
 			const { cx } = studio();
-			const removed = vi.spyOn(cx.library, 'removePack').mockResolvedValue();
+			const removed = vi.spyOn(cx.library, 'removePack').mockResolvedValue(true);
 			packsOnThisMac.set(withBuiltInPacks([{ id: 'autumn', name: 'Autumn', version: '1.0', path: '/p', themes: [], items: [], builtInDecor: [], agentNotes: null, referenceUrls: [] } as unknown as TPack]));
 			expect((await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'autumn' } })).isError).toBe(false);
 			expect(removed).toHaveBeenCalledTimes(1);
 			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'christmas' } }))).toContain('always there');
 			expect(removed).toHaveBeenCalledTimes(1);
 			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'Nope' } }))).toContain('No Pack called Nope');
+			packsOnThisMac.set(withBuiltInPacks([]));
+			vi.restoreAllMocks();
+		});
+
+		it("should change only a Pack made on this Mac, and say plainly when a Pack isn't the person's", async () => {
+			const { cx } = studio();
+			const base = { version: '1.0', path: '/p', description: null, author: null, link: null, pictureUrl: null, themes: [], items: [], builtInDecor: [], agentNotes: null, referenceUrls: [] };
+			const own: TPack = { ...base, id: 'my-looks', name: 'My Looks', isOwn: true };
+			packsOnThisMac.set(withBuiltInPacks([{ ...base, id: 'autumn', name: 'Autumn' }, own]));
+			const added = vi.spyOn(cx.library, 'addToPack').mockResolvedValue(Ok(own));
+			const removed = vi.spyOn(cx.library, 'removeFromPack').mockResolvedValue(Ok(own));
+			expect(textOf(await runTool(cx, 'run_command', { id: 'film.addToPack', args: { pack: 'Autumn', theme: 'Night' } }))).toContain("was imported, so it isn't yours");
+			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removeFromPack', args: { pack: 'Studio', id: 'x' } }))).toContain("comes with MidiMarble, so it isn't yours");
+			expect(added).not.toHaveBeenCalled();
+			expect(textOf(await runTool(cx, 'run_command', { id: 'film.addToPack', args: { pack: 'My Looks' } }))).toContain('needs args.theme');
+			// By its name or as Packs shows it
+			expect((await runTool(cx, 'run_command', { id: 'film.addToPack', args: { pack: 'My Looks Pack', items: ['lantern'] } })).isError).toBe(false);
+			expect(added).toHaveBeenCalledWith(own, { assetIds: ['lantern'] });
+			expect((await runTool(cx, 'run_command', { id: 'film.removeFromPack', args: { pack: 'my looks', id: 'lantern' } })).isError).toBe(false);
+			expect(removed).toHaveBeenCalledWith(own, 'lantern');
 			packsOnThisMac.set(withBuiltInPacks([]));
 			vi.restoreAllMocks();
 		});
