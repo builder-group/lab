@@ -15,8 +15,8 @@ flag, drops its work and answers CANCELED, in well under a second; a job still r
 
 Frames are rendered by time, not by frame number: output frame i shows time i / preset fps, so 30 and 60 fps
 presets work regardless of the frame rate the keyframes were written at. `from` and `to` render a stretch of the film,
-the frames the whole film shows there; the app cuts the soundtrack to it. Text on the screen is in every frame, laid over
-the picture by the compositor (`screen.py`), so the encoder only joins the frames and the soundtrack.
+the frames the whole film shows there; the app cuts the soundtrack to it. Text on the screen is in the frames, laid over
+each one a Text shows in once it is written (`screen.lay_over`), so the encoder only joins the frames and the soundtrack.
 
 Both presets render the film's look with Eevee: lights, shadows, glow, Bloom, transparency, mist and reactions. Draft
 differs only in size and samples, 720p at 8 samples like the background preview frames, so it shows what Final will at
@@ -39,6 +39,7 @@ from pathlib import Path
 
 import bpy
 
+from . import screen
 from .preview import temporary
 from .util import WorkerError, resolve_package_path, write_json_atomic
 
@@ -376,6 +377,7 @@ def render_still(scene, path, seconds, width, engine='eevee', samples=None):
     try:
         with temporary([*engine_settings(scene, engine, samples, width, height), (scene.render, 'filepath', str(path))]):
             bpy.ops.render.render(write_still=True)
+            screen.lay_over(scene, path)
     finally:
         scene.frame_set(previous)
     return str(path)
@@ -456,6 +458,7 @@ def render_job(job, job_dir, outbox):
                 set_time(scene, job['startTime'] + index / fps)
                 scene.render.filepath = str(frames_dir / ('%05d.%s' % (index, extension)))
                 bpy.ops.render.render(write_still=True)
+                screen.lay_over(scene, scene.render.filepath)
                 index += 1
             else:
                 index = render_chunk(scene, frames_dir, extension, steps, index, min(count, index + CHUNK_FRAMES),
@@ -508,8 +511,9 @@ def whole_scene_frames(scene, start_time, fps):
 
 
 def render_chunk(scene, frames_dir, extension, steps, index, end, check=lambda: None):
-    """Renders output frames `index` to `end - 1` as one animation render and names them by output frame; returns `end`.
-    `check` runs after the render, before the frames are named, as an interrupted render leaves some unwritten."""
+    """Renders output frames `index` to `end - 1` as one animation render, names them by output frame and lays the
+    screen over those a Text shows in; returns `end`. `check` runs after the render, before the frames are named, as an
+    interrupted render leaves some unwritten, and after each frame the screen is laid over."""
     first, step = steps
     with temporary([(scene, 'frame_start', first + index * step), (scene, 'frame_end', first + (end - 1) * step),
                     (scene, 'frame_step', step), (scene.render, 'filepath', str(frames_dir / '.chunk-#####')),
@@ -520,6 +524,9 @@ def render_chunk(scene, frames_dir, extension, steps, index, end, check=lambda: 
     for other in range(index, end):
         os.replace(frames_dir / ('.chunk-%05d.%s' % (first + other * step, extension)),
                    frames_dir / ('%05d.%s' % (other, extension)))
+    for other in range(index, end):
+        if screen.lay_over(scene, frames_dir / ('%05d.%s' % (other, extension)), first + other * step):
+            check()
     return end
 
 

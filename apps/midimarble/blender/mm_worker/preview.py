@@ -19,7 +19,7 @@ KEEP_PREVIEWS = 8
 
 
 def preview_frame(project_dir, args):
-    from . import render  # render imports `temporary` from here
+    from . import render, screen  # render imports `temporary` from here
 
     scene = bpy.context.scene
     if scene.camera is None:
@@ -58,6 +58,7 @@ def preview_frame(project_dir, args):
             *render.no_unseen_shadows(scene),
         ]):
             bpy.ops.render.render(write_still=True)
+            screen.lay_over(scene, image_path)
         render_ms = (time.perf_counter() - began) * 1000
         began = time.perf_counter()
         ids = render_ids(scene, id_path, width, height)
