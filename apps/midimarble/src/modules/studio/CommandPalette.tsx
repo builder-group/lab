@@ -96,7 +96,7 @@ const PaletteDialog: React.FC<{ cx: StudioCx; onClose: () => void }> = (props) =
 									aria-selected={index === highlighted}
 									aria-disabled={!enabled}
 									data-highlighted={index === highlighted}
-									className="flex h-8 items-center gap-2 rounded-md px-2.5 data-[highlighted=true]:bg-[var(--accent)] data-[highlighted=true]:text-[var(--on-accent)]"
+									className="flex h-7 items-center gap-2 rounded-md px-2.5 data-[highlighted=true]:bg-[var(--pressed)]"
 									style={{ opacity: !enabled ? 0.4 : opens != null && index !== highlighted ? 0.6 : 1 }}
 									onPointerMove={() => setHighlighted(index)}
 									onClick={() => run(command)}

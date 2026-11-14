@@ -29,7 +29,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 			<div data-tauri-drag-region className="flex h-full items-center gap-0.5">
 				<WindowControlsInset />
 				<PanelToggle cx={cx} panel="sidebar" isOn={panels.sidebar} label="Sidebar" shortcut="⌃⌘S" icon={<PanelLeft size={16} strokeWidth={1.6} />} />
-				<button className="mm-icon-button !h-7 !w-7" onClick={() => void cx.closeProject()} title="Close the project and show the start screen" aria-label="Home" type="button">
+				<button className="mm-icon-button" onClick={() => void cx.closeProject()} title="Close the project and show the start screen" aria-label="Home" type="button">
 					<House size={15} strokeWidth={1.6} />
 				</button>
 				<WorkspaceSwitch cx={cx} />
@@ -341,7 +341,7 @@ const PanelToggle: React.FC<{ cx: StudioCx; panel: TStudioPanel; isOn: boolean; 
 	const { cx, panel, isOn, label, shortcut, icon } = props;
 	return (
 		<button
-			className="mm-icon-button !h-7 !w-7"
+			className="mm-icon-button"
 			data-active={isOn}
 			aria-pressed={isOn}
 			aria-label={label}

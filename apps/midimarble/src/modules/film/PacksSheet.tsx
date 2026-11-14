@@ -90,7 +90,7 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 					</div>
 					{pack != null ? <PackDetail key={pack.id} cx={cx} pack={pack} title={project.title} themes={themeGroups.find((group) => group.pack.id === pack.id)?.choices ?? []} /> : null}
 				</div>
-				<div className="flex items-center gap-2">
+				<div className="-mx-5 flex items-center gap-2 border-t border-[var(--separator)] px-5 pt-3.5">
 					<button className="mm-button mr-auto" data-size="dialog" onClick={() => void cx.library.importPack()} title="Add a .marblepack's themes, skins and decor to this Mac, for every project" type="button">
 						Import Pack…
 					</button>

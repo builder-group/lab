@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Check } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, SliderField } from '@/components';
+import { InspectorHeader, Panel, ScrubField, SelectField, SliderField } from '@/components';
 import { isDecorPatternGroup, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject } from '@/modules/project';
 import { packsOnThisMac } from '@/modules/library';
 import { decorItem } from '@/modules/scene';
@@ -39,7 +39,7 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; group: TDecorPatternGroup }
 
 	return (
 		<>
-			<Panel id="decor.pattern" title={isScatter ? 'Scatter' : 'Array'} accessory={<HelpTip text={help} />}>
+			<Panel id="decor.pattern" title={isScatter ? 'Scatter' : 'Array'} help={help}>
 				{pattern.kind !== 'scatter' ? <SelectField id="decor-pattern-layout" label="Layout" value={pattern.kind} options={ARRAY_LAYOUTS.map((layout) => ({ value: layout.kind, label: layout.label }))} onChange={(value) => set(withArrayLayout(pattern, value as TArrayLayout))} /> : null}
 				<PatternItems cx={cx} pattern={pattern} onChange={(sources) => set({ ...pattern, sources })} />
 				{pattern.kind === 'scatter' ? (

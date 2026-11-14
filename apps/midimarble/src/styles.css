@@ -246,7 +246,7 @@ textarea {
 }
 
 .mm-segmented button {
-	height: 22px;
+	height: calc(var(--row-titlebar) - 4px);
 	padding: 0 14px;
 	border-radius: var(--radius-sm);
 	color: var(--text-secondary);
@@ -1964,7 +1964,7 @@ button.mm-hit-summary:hover,
 	position: relative;
 	display: inline-flex;
 	align-items: center;
-	height: 26px;
+	height: var(--row-titlebar);
 	padding: 0 9px 0 8px;
 	border: 1px solid var(--control-border);
 	border-radius: var(--radius-md);
@@ -1984,7 +1984,7 @@ button.mm-hit-summary:hover,
 }
 
 .mm-titlebar-export {
-	height: 26px;
+	height: var(--row-titlebar);
 	margin-left: 4px;
 	padding: 0 11px;
 	font-variant-numeric: tabular-nums;
@@ -2432,7 +2432,8 @@ button.mm-layer-disclosure:hover {
 	font-size: var(--text-small);
 }
 
-/* A selection's skin or the theme as one row, opening its picker */
+/* A row with its action at the end, outside the field, as Paper's fill rows end in their glyphs: a reset or ⋯ */
+.mm-insp-action-row,
 .mm-picker-row-wrap {
 	display: flex;
 	align-items: center;
@@ -2440,14 +2441,19 @@ button.mm-layer-disclosure:hover {
 	min-width: 0;
 }
 
+.mm-insp-action-row > .mm-ifield {
+	flex: 1;
+}
+
+/* A selection's skin or the theme as one row, opening its picker */
 .mm-picker-row {
 	display: flex;
 	flex: 1;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
 	min-width: 0;
-	height: 32px;
-	padding: 0 8px 0 4px;
+	height: var(--row);
+	padding: 0 6px 0 3px;
 	border-radius: var(--radius-md);
 	background: var(--field-fill);
 }
@@ -2457,17 +2463,17 @@ button.mm-layer-disclosure:hover {
 }
 
 .mm-picker-row-thumb {
+	--preview-marble: #3a3a3c;
 	position: relative;
 	display: flex;
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
-	height: 24px;
+	width: 18px;
+	height: 18px;
 	overflow: hidden;
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-sm);
 	background: var(--preview-backdrop);
-	box-shadow: inset 0 0 0 0.5px var(--separator);
 }
 
 .mm-picker-row-thumb img {
@@ -2648,8 +2654,10 @@ button.mm-layer-disclosure:hover {
 .mm-packs-row {
 	display: flex;
 	flex-direction: column;
+	justify-content: center;
 	gap: 1px;
-	padding: 5px 8px;
+	min-height: var(--row-list);
+	padding: 0 8px;
 	border-radius: var(--radius-md);
 	text-align: left;
 }
@@ -2769,10 +2777,16 @@ button.mm-layer-disclosure:hover {
 	object-fit: cover;
 }
 
+/* Every icon button in the title bar is as tall as its other controls */
+.mm-titlebar .mm-icon-button {
+	width: var(--row-titlebar);
+	height: var(--row-titlebar);
+}
+
 /* An icon-only title bar button, as Packs beside Blender */
 .mm-titlebar-chip[data-icon] {
 	justify-content: center;
-	width: 28px;
+	width: var(--row-titlebar);
 	padding: 0;
 }
 

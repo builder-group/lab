@@ -235,7 +235,7 @@ input.mm-insp-name {
 
 .mm-insp-section-title {
 	display: flex;
-	flex: 1;
+	flex: 0 1 auto;
 	align-items: center;
 	gap: 4px;
 	min-width: 0;
@@ -243,10 +243,6 @@ input.mm-insp-name {
 	font-size: var(--text-small);
 	font-weight: 600;
 	text-align: left;
-}
-
-.mm-insp-section-title[data-collapsed='true'] {
-	color: var(--text-secondary);
 }
 
 /* The chevron appears on hover like Figma's, so open sections stay calm */
@@ -299,8 +295,10 @@ input.mm-insp-name {
 	opacity: 1;
 }
 
+/* The actions keep to the right whatever the title and its ? take */
 .mm-insp-accessory {
 	display: flex;
+	margin-left: auto;
 	align-items: center;
 	gap: 4px;
 }

@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Box, ExternalLink, Sparkles, Type } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StatusPill, SubPanel, TextField } from '@/components';
+import { InspectorHeader, Panel, ScrubField, SelectField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
 import { BURST_DEFAULTS, burstOf, decorReaction, washOf, pulseOf, reactsToOf, reactsToOptions, reactsToValue } from '@/modules/scene';
 import { TimeField } from './TimeField';
 import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace } from './film-commands';
@@ -146,7 +146,7 @@ const TextPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor; text
 	}
 
 	return (
-		<Panel id="film.decor.text" title="Text" accessory={<HelpTip text="On the Wall it stands among the pieces in their light; On the Screen it lies flat over the film, sharp and still while the camera moves." />}>
+		<Panel id="film.decor.text" title="Text" help="On the Wall it stands among the pieces in their light; On the Screen it lies flat over the film, sharp and still while the camera moves.">
 			{/* The name follows the text so Layers reads the same */}
 			<TextField id="text-content" label="Text" name="Text" value={text.body} span={2} allowEmpty={false} onCommit={(body) => write({ body }, { name: body })} />
 			<SelectField id="text-place" label="Place" value={screen != null ? 'screen' : 'wall'} options={textPlaces.map((item) => ({ value: item.place, label: item.label }))} onChange={(value) => setPlace(value as TTextPlace)} />
@@ -179,7 +179,7 @@ const SnowfallPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
 	return (
 		<Panel id="film.decor.snowfall" title="Particles">
 			<ColorWell cx={cx} id="snowfall-color" label="Color" name="Particles color" own={snow.color} shown={snow.color} commandsFor={(color) => commands({ color: color ?? SNOWFALL_DEFAULTS.color })} />
-			<ScrubField id="snowfall-density" label="Density" name="How many particles fill the frame" value={snow.density * 100} unit="%" step={1} min={0} max={100} onCommit={(value) => void cx.execute(commands({ density: value / 100 }))} />
+			<SliderField id="snowfall-density" label="Density" value={snow.density * 100} min={0} max={100} step={1} format={(value) => String(Math.round(value))} unit="%" onCommit={(value) => void cx.execute(commands({ density: value / 100 }))} />
 			<ScrubField id="snowfall-size" label="Size" name="Particle size" value={snow.size * 100} unit="%" step={5} min={25} max={300} onCommit={(value) => void cx.execute(commands({ size: value / 100 }))} />
 			<ScrubField id="snowfall-speed" label="Speed" name="How fast they fall" value={snow.speed * 100} unit="%" step={5} min={0} max={300} onCommit={(value) => void cx.execute(commands({ speed: value / 100 }))} />
 		</Panel>
@@ -216,7 +216,7 @@ const OnHitPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> =
 	const isPulsing = decor.reactsTo != null;
 	const set = (patch: Partial<TDecorPulse>): void => void cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { pulse: { ...pulse, ...patch } }));
 	return (
-		<Panel id="film.decor.onHit" title="On Hit" accessory={<HelpTip text="Pulse: it swells on each note of what it reacts to, or once at a Marker, then settles. The notes set the timing." />}>
+		<Panel id="film.decor.onHit" title="On Hit" help="Pulse: it swells on each note of what it reacts to, or once at a Marker, then settles. The notes set the timing.">
 			<SelectField
 				id="decor-reaction"
 				label="Reaction"
@@ -227,7 +227,7 @@ const OnHitPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> =
 			{isPulsing ? (
 				<>
 					<ReactsToField cx={cx} options={sources} decor={decor} />
-					<ScrubField id="pulse-amount" label="Amount" name="How much it grows on a hit" value={pulse.amount * 100} unit="%" step={1} min={0} max={100} format={(value) => `+${Math.round(value)}`} onCommit={(value) => set({ amount: value / 100 })} />
+					<SliderField id="pulse-amount" label="Amount" value={pulse.amount * 100} min={0} max={100} step={1} format={(value) => `+${Math.round(value)}`} unit="%" onCommit={(value) => set({ amount: value / 100 })} />
 					<ScrubField id="pulse-decay" label="Decay" name="Seconds until it is back to its size" value={pulse.decay} unit="s" step={0.01} precision={2} min={0.05} max={1} onCommit={(value) => set({ decay: value })} />
 				</>
 			) : null}
@@ -242,7 +242,7 @@ const BurstPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> =
 	const commands = (patch: Partial<TDecorBurst>): TProjectCommand[] => updateDecorCommands(requireProject(cx), [decor.id], { burst: { ...burst, ...patch } });
 	const set = (patch: Partial<TDecorBurst>): void => void cx.execute(commands(patch));
 	return (
-		<Panel id="film.decor.burst" title="Burst" accessory={<HelpTip text="Sparks where a marble hits, best kept to accents such as every fourth hit or a Marker." />}>
+		<Panel id="film.decor.burst" title="Burst" help="Sparks where a marble hits, best kept to accents such as every fourth hit or a Marker.">
 			<ReactsToField cx={cx} options={reactsToChoices(project, decor)} decor={decor} />
 			{decor.reactsTo?.kind !== 'marker' ? <ScrubField id="burst-every" label="Every" name="Fires on every so many hits" value={burst.every} unit="hits" step={1} min={1} max={32} onCommit={(value) => set({ every: Math.round(value) })} /> : null}
 			<ScrubField id="burst-count" label="Count" name="Sparks in a burst" value={burst.count} unit="" step={1} min={1} max={30} onCommit={(value) => set({ count: Math.round(value) })} />
@@ -274,7 +274,7 @@ const WashPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
 	const wash = washOf(decor);
 	const commands = (patch: Partial<TDecorWash>): TProjectCommand[] => updateDecorCommands(requireProject(cx), [decor.id], { wash: { ...wash, ...patch } });
 	return (
-		<Panel id="film.decor.wash" title="Color Wash" accessory={<HelpTip text="A colored light over the whole picture from In to Out, such as between two Markers." />}>
+		<Panel id="film.decor.wash" title="Color Wash" help="A colored light over the whole picture from In to Out, such as between two Markers.">
 			<ColorWell cx={cx} id="wash-color" label="Color" name="Wash color" own={wash.color} shown={wash.color} commandsFor={(color) => commands({ color: color ?? wash.color })} />
 			<ScrubField id="wash-intensity" label="Intensity" name="How strongly it colors the picture" value={wash.intensity * 100} unit="%" step={5} min={0} max={300} onCommit={(value) => void cx.execute(commands({ intensity: value / 100 }))} />
 			<ScrubField id="wash-fade" label="Fade" name="Seconds it takes to come and go, 0 for a cut" value={wash.fade} unit="s" step={0.05} precision={2} min={0} max={5} onCommit={(value) => void cx.execute(commands({ fade: value }))} />
@@ -298,7 +298,7 @@ export const MadeInBlenderInspector: React.FC<{ cx: StudioCx; project: TProject;
 		<>
 			<InspectorHeader icon={<Box size={16} strokeWidth={1.7} />} title={name} subtitle="Made in Blender" />
 			{tip != null ? <DecorTip tip={tip} detail="A marble passes over it while it shows. Move it in Blender if that isn't what you want." /> : null}
-			<Panel id="film.madeInBlender" title="Blender" accessory={<HelpTip text="Added in the Blender file, so MidiMarble never moves or deletes it." />}>
+			<Panel id="film.madeInBlender" title="Blender" help="Added in the Blender file, so MidiMarble never moves or deletes it.">
 				<button className="mm-button" data-span="2" onClick={() => revealMadeInBlender(cx, name)} title="Opens Blender with this object selected" type="button">
 					<ExternalLink size={12} strokeWidth={1.8} />
 					Open in Blender
