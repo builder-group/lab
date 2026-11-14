@@ -183,17 +183,23 @@ def release_root_flash(obj):
         del obj['mm_root_flash']
 
 
+# A Marker set on a note and the note's hit land on the same frame or one apart (hits on the 1/30 contact grid, Markers on
+# the film's frame), so a hit up to one contact step before a Marker counts as struck at it
+MARKER_TOLERANCE = 0.05
+
+
 def lit_expression(lit):
     """A Light Up's `mm_lit`: 0 until the first hit (`c` counts them), up to its Glow over Fade In seconds of `s`, and
-    there it stays; with Until: Next Marker, only while the hit is newer than the last Marker (`m0`, `m1`…). A Flash, with
-    a `tau`, is its strength at each hit and gone as `decay` goes."""
+    there it stays; with Until: Next Marker, only while the hit is newer than the last Marker (`m0`, `m1`…), or as new: a
+    hit on the Marker's frame reads the same seconds as the Marker. A Flash, with a `tau`, is its strength at each hit and
+    gone as `decay` goes."""
     if lit.get('tau'):
         return decay('%.4f' % lit['strength'], lit['tau'])
     fade = lit['fadeIn']
     rise = 'min(s/%.4f, 1)' % fade if fade > 1e-4 else '1'
     if lit['markers']:
         newest = 'min(%s)' % ', '.join('m%d' % index for index in range(len(lit['markers']))) if len(lit['markers']) > 1 else 'm0'
-        return '%.4f*(s < %s)*%s' % (lit['strength'], newest, rise)
+        return '%.4f*(c > 0.5)*(s < %s + %.2f)*%s' % (lit['strength'], newest, MARKER_TOLERANCE, rise)
     return '%.4f*(c > 0.5)*(%s if c < 1.5 else 1)' % (lit['strength'], rise)
 
 
