@@ -103,7 +103,7 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 };
 
 /**
- * One Pack: its description, then its contents by kind; the list beside it names it. A Pack of your own adds this film's
+ * One Pack: its name over its description, then its contents by kind. A Pack of your own adds this film's
  * look and items with ＋, takes them out with Remove from Pack and has Notes for Agents you write.
  */
 const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; title: string; themes: TThemeChoice[] }> = (props) => {
@@ -148,9 +148,11 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; title: string; themes: T
 
 	return (
 		<div className="mm-packs-detail" aria-label={packOrigin(pack.name)}>
-			{pack.description != null || isOwn || isRemovable ? (
-				<div className="flex items-center gap-2">
-					<span className="mm-caption min-w-0 flex-1 truncate">{pack.description}</span>
+			<div className="flex items-start gap-2">
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+					<span className="truncate font-semibold">{packOrigin(pack.name)}</span>
+					{pack.description != null ? <span className="mm-caption line-clamp-2">{pack.description}</span> : null}
+				</div>
 					{isOwn ? (
 					<button className="mm-button shrink-0" onClick={() => void cx.library.showPackInFinder(pack)} title="Show this Pack's folder, to share it or back it up" type="button">
 						Show in Finder
@@ -161,8 +163,7 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; title: string; themes: T
 							Remove
 						</button>
 					) : null}
-				</div>
-			) : null}
+			</div>
 			{isOwn || themes.length > 0 ? (
 				<PackSection title="Themes">
 					{themes.map((choice) => {
