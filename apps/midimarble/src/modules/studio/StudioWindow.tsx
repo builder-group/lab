@@ -38,7 +38,7 @@ export const StudioWindow: React.FC<{ cx: StudioCx }> = (props) => {
 						frame={history.present.format}
 						onPick={(picked, shiftKey, isDeep = false) => {
 							const selection = cx.$selection.get();
-							const keys = picked == null ? [] : cx.project != null ? filmPickSelection(cx.project, picked, isDeep) : [picked];
+							const keys = picked == null ? [] : cx.project != null ? filmPickSelection(cx.project, picked, isDeep, selection) : [picked];
 							const [first] = keys;
 							if (!shiftKey) cx.$selection.set(keys);
 							else if (first != null) cx.$selection.set(selection.includes(first) ? selection.filter((item) => !keys.includes(item)) : [...new Set([...selection, ...keys])]);

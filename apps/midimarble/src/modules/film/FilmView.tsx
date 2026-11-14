@@ -9,7 +9,7 @@ import { startCameraOrbit } from '@/modules/canvas';
 import { FilmShadingSwitch } from './FilmShadingSwitch';
 import type { FilmCx } from './FilmCx';
 import { decorAtWall } from '@/modules/scene';
-import { placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
+import { filmEscapeSelection, placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { insertDropHandlers } from './FilmInsert';
 import { AppLookPreview } from './AppLookPreview';
 import { lookupFrame } from './live-preview';
@@ -56,9 +56,11 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	React.useEffect(() => {
 		function onKeyDown(event: KeyboardEvent): void {
 			if (event.key !== 'Escape' || event.defaultPrevented || isEditingTarget(event) || event.metaKey || event.altKey || event.ctrlKey) return;
-			if (!studio.$selection.get().length) return;
+			const selection = studio.$selection.get();
+			if (!selection.length) return;
 			event.preventDefault();
-			studio.$selection.set([]);
+			// One level out at a time, as Figma's: an item or piece inside a Group selects it whole, then nothing
+			studio.$selection.set(studio.project != null ? filmEscapeSelection(studio.project, selection) : []);
 		}
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);

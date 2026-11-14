@@ -10,6 +10,7 @@ import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, 
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
 import { groupSelection, lonePatternPiece, pickSelection, withWholeGroups } from './PatternsCx';
+import { escapeSelection, isInsideGroup } from '@/modules/building';
 import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera, prefersReducedMotion } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
@@ -1182,7 +1183,7 @@ export class TrackCx {
 		if (target != null && 'pieceId' in target) {
 			const group = patternOfPiece(project, target.pieceId);
 			if (group != null) {
-				this.pressLivePiece(group, target.pieceId, target.kind, point, event.shiftKey, target.kind === 'piece' && this.isDeepPress(target.pieceId, event.metaKey));
+				this.pressLivePiece(group, target.pieceId, target.kind, point, event.shiftKey, target.kind === 'piece' && (this.isDeepPress(target.pieceId, event.metaKey) || isInsideGroup(group, this.studio.$selection.get())));
 				return;
 			}
 		}
@@ -1215,7 +1216,7 @@ export class TrackCx {
 				// Like Figma, a click takes the whole Group; ⌘-click or a double click reaches the piece inside
 				const grouped = project.track.groups.find((group) => group.pieceIds.includes(target.pieceId));
 				const isDeep = this.isDeepPress(target.pieceId, event.metaKey);
-				const pressed = pickSelection(project, target.pieceId, isDeep);
+				const pressed = pickSelection(project, target.pieceId, isDeep, selection);
 				if (event.shiftKey) {
 					const has = selection.includes(target.pieceId);
 					this.studio.$selection.set(has ? selection.filter((id) => !pressed.includes(id)) : [...new Set([...selection, ...pressed])]);
@@ -2512,7 +2513,9 @@ export class TrackCx {
 		} else if (this.$tool.get() !== 'select') {
 			this.$tool.set('select');
 		} else {
-			this.studio.$selection.set([]);
+			// One level out at a time, as Figma's: a piece inside a Pattern or Group selects it whole, then nothing
+			const project = this.project;
+			this.studio.$selection.set(project != null ? escapeSelection(project, this.studio.$selection.get()) : []);
 		}
 	}
 
