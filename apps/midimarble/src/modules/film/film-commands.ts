@@ -110,11 +110,6 @@ function publicUrl(path: string): string {
 /** What a skin change covers: bodies or Groups by target, or every piece of a type (`marble` for the marbles) */
 export type TSkinScope = { kind: 'targets'; targets: TSkinTarget[] } | { kind: 'pieceType'; pieceType: string };
 
-/** The scope of these pieces and marbles */
-export function bodiesScope(bodies: readonly TSkinned[]): TSkinScope {
-	return { kind: 'targets', targets: bodies.map(targetOf) };
-}
-
 /** The targets a scope covers */
 export function skinScopeTargets(project: TProject, scope: TSkinScope): TSkinTarget[] {
 	if (scope.kind === 'targets') return scope.targets;

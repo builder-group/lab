@@ -25,8 +25,6 @@ const JUMP = 0.02;
 // Blender's custom property names hold 63 bytes
 const MAX_NAME_BYTES = 63;
 
-export type TTriggerChannelName = 'pulse' | 'since' | 'until' | 'count' | 'velocity' | 'pitch' | 'on' | 'progress';
-
 export interface TTriggerChannel {
 	/** The custom property's name, `Hit · since` */
 	name: string;

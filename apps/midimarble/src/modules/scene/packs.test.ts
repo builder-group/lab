@@ -7,7 +7,7 @@ import { catalogSkins, SKIN_ELEMENTS, themeDefaultSkin } from './skin-catalog';
 import { createProject, type TPackTheme, type TProject } from '@/modules/project';
 import { apply } from '@/modules/project/test-helpers';
 import { createHistory, pushHistory, undoHistory } from '@/modules/project/history';
-import { BUILT_IN_THEMES, packThemeCommands, themeCommands, themeOrigin } from './project-themes';
+import { BUILT_IN_THEMES, packThemeCommands, themeCommands } from './project-themes';
 import { libraryEntries, libraryItemGroup, packContents } from '@/modules/film';
 import { lookNotes, packExport, themeAssetIds, withThemeAssets } from './packs';
 
@@ -141,11 +141,8 @@ describe('Packs', () => {
 		}
 	});
 
-	it('should always have the Packs the app comes with, and say where a built-in theme comes from', () => {
+	it('should always have the Packs the app comes with', () => {
 		expect(packsOnThisMac.get().map((item) => item.id)).toEqual(['starter', 'christmas', 'neon', 'studio']);
-		expect(themeOrigin({ base: 'pegboard' }, () => false)).toBe('Starter');
-		expect(themeOrigin({ base: 'studio' }, () => false)).toBe('Studio Pack');
-		expect(themeOrigin({ base: 'neon' }, hasPack)).toBe('Neon Pack');
 	});
 
 	describe('changing theme with changes on the look', () => {

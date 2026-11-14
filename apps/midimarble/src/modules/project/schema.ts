@@ -606,7 +606,6 @@ export type TFilmTheme = z.infer<typeof SFilmTheme>;
 export type TPackTheme = z.infer<typeof SPackTheme>;
 export type TPackOrigin = z.infer<typeof SPackOrigin>;
 export type TSkin = z.infer<typeof SSkin>;
-export type TSkinFit = NonNullable<TSkin['fit']>;
 export type TSkinTarget = z.infer<typeof SSkinTarget>;
 export type TFilmSkin = z.infer<typeof SFilmSkin>;
 export type TDecorFollows = z.infer<typeof SDecorFollows>;

@@ -3,7 +3,7 @@ import { buildSceneDescription } from './scene-builder';
 import { createProject, type TPackOrigin, type TPackTheme, type TPiece, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { themePlatformColor, themeWall } from './display-colors';
-import { appliedColors, baseThemeOf, missingThemeNotice, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
+import { appliedColors, baseThemeOf, missingThemeNotice, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor } from './project-themes';
 import { keyLightLayer, sceneLayers, wallLayer } from './scene-layers';
 import { handChangeCount, resetHandChangesCommands } from '@/modules/film';
 import { apply } from '@/modules/project/test-helpers';
@@ -22,12 +22,6 @@ describe('resolveTheme function', () => {
 		expect(resolveTheme(project.film)).toMatchObject({ id: 'neon', name: 'Neon', base: 'neon' });
 		const worn = apply(project, packThemeCommands(project, GOLDEN, ORIGIN));
 		expect(resolveTheme(worn.film)).toMatchObject({ id: 'theme-golden', name: 'Golden', base: 'neon', glowColor: '#00ff88' });
-		expect(themeOrigin(resolveTheme(worn.film), () => true)).toBe('Christmas Pack');
-		// The Packs the app comes with are on every Mac; an imported one may not be
-		expect(themeOrigin(resolveTheme(worn.film), () => false)).toBe('Christmas Pack');
-		expect(themeOrigin({ base: 'neon', pack: { packId: 'autumn', packName: 'Autumn', version: '1.0', themeId: 'x', themeName: 'X' } }, () => false)).toBe('Autumn Pack · Not on This Mac');
-		expect(themeOrigin(resolveTheme(project.film), () => true)).toBe('Neon Pack');
-		expect(themeOrigin(resolveTheme(withTheme('pegboard').film), () => false)).toBe('Starter');
 	});
 
 	it('should draw an unknown base as Pegboard, as in Blender', () => {

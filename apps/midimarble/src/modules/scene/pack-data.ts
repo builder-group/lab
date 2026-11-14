@@ -131,11 +131,6 @@ export function packOrigin(name: string): string {
 	return /\bpack$/i.test(name) ? name : `${name} Pack`;
 }
 
-/** The origin line of what came from a Pack: "Autumn Pack", with "· Not on This Mac" for an imported one this Mac doesn't have */
-export function packOriginLine(origin: Pick<TPackOrigin, 'packId' | 'packName'>, hasPack: (packId: string) => boolean): string {
-	return isBundledPack(origin.packId) || hasPack(origin.packId) ? packOrigin(origin.packName) : `${packOrigin(origin.packName)} · ${NOT_ON_THIS_MAC}`;
-}
-
 /** What a Pack's heading adds while this Mac doesn't have it */
 export const NOT_ON_THIS_MAC = 'Not on This Mac';
 

@@ -1,6 +1,6 @@
 import type { TSceneThemeOverrides } from './scene-description';
 import { createId, type TFilm, type TFilmTheme, type TPackOrigin, type TPackTheme, type TProject, type TProjectCommand, type TSkin, type TThemePart, type TThemeParts } from '@/modules/project';
-import { bundledPackOf, packOrigin, packOriginLine, STARTER_ORIGIN } from './pack-data';
+import { bundledPackOf, packOrigin } from './pack-data';
 import { catalogSkin, skinElementOf, resolveSkinLook, SKIN_ELEMENTS, skinnedOf, type TSkinElement, type TSkinLook } from './skin-catalog';
 import { skinOf, type TSkinned } from './body-skins';
 
@@ -301,10 +301,4 @@ function partOf(skin: TSkin | undefined): TThemePart | null {
 /** The Pack a theme comes from: a Pack theme's own, else the bundled Pack of its built-in base such as Studio's */
 export function themePackOf(theme: Pick<TResolvedTheme, 'base' | 'pack'>): TPackOrigin | null {
 	return theme.pack ?? bundledPackOf(`theme:${theme.base}`);
-}
-
-/** Where a theme comes from, as its tile's quiet line: Starter or its Pack, "· Not Added" where this Mac doesn't have it */
-export function themeOrigin(theme: Pick<TResolvedTheme, 'base' | 'pack'>, hasPack: (packId: string) => boolean): string {
-	const pack = themePackOf(theme);
-	return pack != null ? packOriginLine(pack, hasPack) : STARTER_ORIGIN;
 }

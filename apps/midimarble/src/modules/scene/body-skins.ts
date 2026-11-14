@@ -76,8 +76,3 @@ export function setSkinCommand(target: TSkinTarget, skin: TSkin | null): TProjec
 	const isEmpty = skin == null || Object.values(skin).every((value) => value == null);
 	return { type: 'setSkin', target, skin: isEmpty ? null : skin };
 }
-
-/** The edit that gives a piece or a marble its own skin; null takes it away */
-export function skinCommand(body: TSkinned, skin: TSkin | null): TProjectCommand {
-	return setSkinCommand(targetOf(body), skin);
-}
