@@ -417,7 +417,7 @@ def write_pulse(obj, entry, holders):
         del obj[PULSE_PROPERTY]
     if wanted is None:
         return
-    amount = finite(pulse.get('amount', 0.15), 'amount')
+    amount = finite(pulse.get('amount', 0.3), 'amount')
     tau = max(0.01, finite(pulse.get('decay', 0.25), 'decay') / 5)
     for index in range(3):
         skins.drive_expression(obj, 'delta_scale', index, '1 + %.4f*exp(-s/%.4f)' % (amount, tau), [('s', owner, str(pulse['trigger']))])

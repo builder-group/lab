@@ -53,7 +53,7 @@ describe('Decor reactions', () => {
 		expect(pulseSource(project, decor({ reactsTo: { kind: 'body' }, follows: { kind: 'camera' } }))).toBeNull();
 		expect(pulseSource(project, decor({ reactsTo: { kind: 'marble', id: 'gone' } }))).toBeNull();
 		expect(sceneReaction(project, result, { events }, decor({}))).toEqual({});
-		expect(sceneReaction(project, result, { events }, decor({ reactsTo: { kind: 'marble', id: 'm1' } })).pulse).toEqual({ amount: 0.15, decay: 0.25, holder: 'm1', trigger: 'Hit · since' });
+		expect(sceneReaction(project, result, { events }, decor({ reactsTo: { kind: 'marble', id: 'm1' } })).pulse).toEqual({ amount: 0.3, decay: 0.25, holder: 'm1', trigger: 'Hit · since' });
 	});
 
 	it('should fire a Burst only on accents: every fourth hit of each marble, from its first', () => {
