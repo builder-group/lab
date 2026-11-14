@@ -2,9 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import { Box, ExternalLink, Sparkles, Type } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
+import { BURST_DEFAULTS, burstOf, decorReaction, washOf, pulseOf, reactsToOf, reactsToOptions, reactsToValue } from '@/modules/scene';
 import { TimeField } from './TimeField';
 import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace } from './film-commands';
-import type { TDecor, TDecorText, TProject, TProjectCommand, TScreenTextStyle, TSnowfall, TTime } from '@/modules/project';
+import type { TDecor, TDecorBurst, TDecorWash, TDecorPulse, TDecorText, TProject, TProjectCommand, TScreenTextStyle, TSnowfall, TTime } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { timedSpan, toDecorKey, toMadeInBlenderKey, withTimedField } from '@/modules/project';
 import { followCommands, madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, setDecorList, SNOWFALL_DEFAULTS, snowfallOf, songDisplayName } from '@/modules/scene';
@@ -92,6 +93,8 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 			/>
 			{text != null ? <TextPanel cx={cx} project={project} decor={decor} text={text} /> : null}
 			{item?.effect === 'snowfall' ? <SnowfallPanel cx={cx} decor={decor} /> : null}
+			{item?.effect === 'burst' ? <BurstPanel cx={cx} project={project} decor={decor} /> : null}
+			{item?.effect === 'wash' ? <WashPanel cx={cx} decor={decor} /> : null}
 			{tip != null ? (
 				<DecorTip tip={tip} detail="A marble passes over it while it shows. Decor has no hitbox, so every note stays the same.">
 					<button className="mm-fix-it mm-fix-it-label" onClick={() => moveDecorClearAction(cx, decor.id)} title="Moves it the shortest way to a spot clear of every marble's path" type="button">
@@ -111,6 +114,7 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 				</SubPanel>
 			</Panel>
 			) : null}
+			{decorReaction(decor) === 'pulse' ? <PulsePanel cx={cx} project={project} decor={decor} /> : null}
 			<Panel id="film.decor.timing" title="Timing">
 				<TimeField cx={cx} project={project} id="decor-in" label="In" name="Time it appears" value={decor.in} seconds={span.start} onChange={(time) => setTime('in', time)} />
 				<TimeField cx={cx} project={project} id="decor-out" label="Out" name="Time it disappears" value={decor.out} seconds={span.end} onChange={(time) => setTime('out', time)} />
@@ -195,6 +199,95 @@ const SnowfallPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
 				<SliderField id="snowfall-size" label="Size" value={snow.size * 100} min={25} max={300} step={5} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ size: value / 100 }))} />
 				<SliderField id="snowfall-speed" label="Speed" value={snow.speed * 100} min={0} max={300} step={5} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ speed: value / 100 }))} />
 			</SubPanel>
+		</Panel>
+	);
+};
+
+/**
+ * Reacts To, the one row that says what a Decor reacts to: This Body (what it moves with), a marble's notes or a Marker.
+ * A source that is gone reads as none.
+ */
+const ReactsToField: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
+	const { cx, project, decor } = props;
+	const options = reactsToOptions(project, decor);
+	const value = reactsToValue(decor.reactsTo);
+	return (
+		<SelectField
+			id="decor-reacts-to"
+			label="Reacts To"
+			value={options.some((option) => option.value === value) ? value : 'none'}
+			options={options}
+			onChange={(choice) => {
+				const current = requireProject(cx);
+				const { reactsTo: _reactsTo, ...rest } = decor;
+				const reactsTo = reactsToOf(choice);
+				void cx.execute(setDecorList(current.film.decor.map((entry) => (entry.id === decor.id ? { ...rest, ...(reactsTo != null ? { reactsTo } : {}) } : entry))));
+			}}
+		/>
+	);
+};
+
+/** An ordinary Decor's reaction: with a source it swells on each of its hits and settles again */
+const PulsePanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
+	const { cx, project, decor } = props;
+	const pulse = pulseOf(decor);
+	const set = (patch: Partial<TDecorPulse>): void => void cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { pulse: { ...pulse, ...patch } }));
+	return (
+		<Panel id="film.decor.pulse" title="Pulse" accessory={<HelpTip text="Once it reacts to something it pulses: it swells on each note of that marble or piece, or once at that Marker, and settles again. Keep the Amount small." />}>
+			<ReactsToField cx={cx} project={project} decor={decor} />
+			{decor.reactsTo != null ? (
+				<>
+					<ScrubField id="pulse-amount" label="Amount" name="How much it swells" value={pulse.amount * 100} unit="%" step={1} min={0} max={100} onCommit={(value) => set({ amount: value / 100 })} />
+					<ScrubField id="pulse-decay" label="Decay" name="Seconds until it has settled" value={pulse.decay} unit="s" step={0.01} precision={2} min={0.05} max={1} onCommit={(value) => set({ decay: value })} />
+				</>
+			) : null}
+		</Panel>
+	);
+};
+
+/** A Burst's settings: which hits it fires on, and its sparks. It has no place: the sparks start where the marbles hit. */
+const BurstPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
+	const { cx, project, decor } = props;
+	const burst = burstOf(decor);
+	const commands = (patch: Partial<TDecorBurst>): TProjectCommand[] => updateDecorCommands(requireProject(cx), [decor.id], { burst: { ...burst, ...patch } });
+	const set = (patch: Partial<TDecorBurst>): void => void cx.execute(commands(patch));
+	return (
+		<Panel id="film.decor.burst" title="Burst" accessory={<HelpTip text="A few sparks where a marble hits. Keep it to accents, every fourth hit or a Marker: on every hit they fill a fast run." />}>
+			<ReactsToField cx={cx} project={project} decor={decor} />
+			{decor.reactsTo?.kind !== 'marker' ? <ScrubField id="burst-every" label="Every" name="Fires on every so many hits" value={burst.every} unit="hits" step={1} min={1} max={32} onCommit={(value) => set({ every: Math.round(value) })} /> : null}
+			<ScrubField id="burst-count" label="Count" name="Sparks in a burst" value={burst.count} unit="" step={1} min={1} max={30} onCommit={(value) => set({ count: Math.round(value) })} />
+			<ColorWell
+				cx={cx}
+				id="burst-color"
+				label="Color"
+				name="Burst color"
+				own={burst.color ?? null}
+				shown={burst.color ?? BURST_DEFAULTS.color ?? '#ffffff'}
+				origin="Marble"
+				resetTitle="Use each marble's color again"
+				commandsFor={(color) => {
+					const { color: _color, ...rest } = burst;
+					return updateDecorCommands(requireProject(cx), [decor.id], { burst: { ...rest, ...(color != null ? { color } : {}) } });
+				}}
+			/>
+			<SubPanel id="film.decor.burst.sparks" title="Sparks">
+				<SliderField id="burst-size" label="Size" value={burst.size * 100} min={25} max={300} step={5} format={(value) => String(Math.round(value))} unit="%" onCommit={(value) => set({ size: value / 100 })} />
+				<ScrubField id="burst-decay" label="Decay" name="Seconds until a spark is gone" value={burst.decay} unit="s" step={0.05} precision={2} min={0.1} max={1} onCommit={(value) => set({ decay: value })} />
+			</SubPanel>
+		</Panel>
+	);
+};
+
+/** A Color Wash's settings. Its Timing says when: In and Out at two Markers wash the stretch between them. */
+const WashPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
+	const { cx, decor } = props;
+	const wash = washOf(decor);
+	const commands = (patch: Partial<TDecorWash>): TProjectCommand[] => updateDecorCommands(requireProject(cx), [decor.id], { wash: { ...wash, ...patch } });
+	return (
+		<Panel id="film.decor.wash" title="Color Wash" accessory={<HelpTip text="A colored light over the whole picture, from its In to its Out. Set them to two Markers to wash the stretch between them. It shows in the Blender frames." />}>
+			<ColorWell cx={cx} id="wash-color" label="Color" name="Wash color" own={wash.color} shown={wash.color} commandsFor={(color) => commands({ color: color ?? wash.color })} />
+			<SliderField id="wash-intensity" label="Intensity" value={wash.intensity * 100} min={0} max={300} step={5} format={(value) => String(Math.round(value))} unit="%" onCommit={(value) => void cx.execute(commands({ intensity: value / 100 }))} />
+			<ScrubField id="wash-fade" label="Fade" name="Seconds it takes to come and go, 0 for a cut" value={wash.fade} unit="s" step={0.05} precision={2} min={0} max={5} onCommit={(value) => void cx.execute(commands({ fade: value }))} />
 		</Panel>
 	);
 };

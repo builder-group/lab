@@ -11,6 +11,11 @@ from pathlib import Path
 CATALOG = json.loads(Path(__file__).with_name('skin_catalog.json').read_text())
 ELEMENTS = CATALOG['elements']
 THEME_PARTS = CATALOG['themes']
+# What each On Hit's settings are without a value of their own, and the range each holds: `strength` is a Flash's share of
+# the usual glow, a Light Up's Glow, or how far a marble flattens; `decay` and `fadeIn` are seconds
+ON_HIT_DEFAULTS = CATALOG['onHit']
+HIT_LIMITS = {'strength': (0.0, 3.0), 'decay': (0.05, 0.6), 'fadeIn': (0.0, 1.0)}
+HIT_FIELDS = {'strength': 'hitStrength', 'decay': 'hitDecay', 'fadeIn': 'hitFadeIn'}
 _SKINS = {skin['id']: skin for element in ELEMENTS.values() for skin in element['skins']}
 
 
@@ -27,7 +32,9 @@ def resolve_look(base, parts, element, component=None):
     """What a piece of `element` wears: its own skin or the theme's, with each property from its own override, the
     theme's part (only while it shows the theme's skin) or the skin's default.
 
-    Returns skin (id), isThemeSkin, colorSource, onHit (None keeps the theme's reaction), glowColor, variant, properties."""
+    Returns skin (id), isThemeSkin, colorSource, onHit (None keeps the theme's reaction), glowColor, glowFrom ('marble'
+    glows in its marble's color), hit (the On Hit's settings it sets: strength, decay, fadeIn), litUntil ('marker' puts a
+    Light Up out at the next Marker), variant, properties."""
     element = element_of(element)
     theme = THEME_PARTS.get(base) or THEME_PARTS['pegboard']
     part = (parts or {}).get(element) or {}
@@ -55,9 +62,24 @@ def resolve_look(base, parts, element, component=None):
         'colorSource': color_source if color_source in entry['colorSources'] else entry['colorSource'],
         'onHit': on_hit if on_hit in ELEMENTS[element]['onHit'] else None,
         'glowColor': choose('glowColor'),
+        'glowFrom': 'marble' if choose('glowFrom') == 'marble' else None,
+        'hit': {name: _number(choose(field), *HIT_LIMITS[name]) for name, field in HIT_FIELDS.items()},
+        'litUntil': 'marker' if choose('litUntil') == 'marker' else None,
         'variant': variant if variant in variants else entry.get('variant'),
         'properties': dict(component.get('properties') or {}),
     }
+
+
+def hit_setting(look, on_hit, name):
+    """A setting of an On Hit: the look's own, or the reaction's usual"""
+    own = look['hit'].get(name)
+    return own if own is not None else float(ON_HIT_DEFAULTS[on_hit][name])
+
+
+def _number(value, low, high):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        return None
+    return min(high, max(low, float(value)))
 
 
 def _fits(skin_id, element):

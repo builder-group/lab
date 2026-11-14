@@ -1,4 +1,5 @@
-"""Decor that belongs to the frame, not the wall: Snowfall, named Particles in the app. It hangs from the film camera.
+"""Decor that belongs to the film, not a place on the wall: Snowfall, named Particles in the app, which hangs from the
+film camera, and the reacting ones, a Burst and a Color Wash, further down.
 
 The camera turns as it follows the run, so a thing fixed on the wall would cross the frame instead of filling it. An
 item is one flat mesh, a little in front of the camera's near side, and draw as unlit
@@ -18,8 +19,8 @@ import math
 import bpy
 import numpy as np
 
-from . import themes
-from .util import OWNER, finite, parse_color
+from . import anim, themes
+from .util import OWNER, finite, parse_color, path_depth
 
 EFFECT_PROPERTY = 'mm_effect'
 PARAMS_PROPERTY = 'mm_effect_params'
@@ -65,8 +66,13 @@ def effect_objects(collection):
 
 
 def create(name, effect, collection):
-    mesh = bpy.data.meshes.new('MM ' + effect)
-    obj = bpy.data.objects.new(name, mesh)
+    if effect == 'wash':
+        data = bpy.data.lights.new('MM color wash', 'SUN')
+        # A wash, not a second key: it casts no shadow, so it costs a Final frame next to nothing
+        data.use_shadow = False
+    else:
+        data = bpy.data.meshes.new('MM ' + effect)
+    obj = bpy.data.objects.new(name, data)
     collection.objects.link(obj)
     obj[EFFECT_PROPERTY] = effect
     obj.visible_shadow = False
@@ -89,17 +95,24 @@ def signature(obj):
     return hashlib.sha1(json.dumps([obj.get(PARAMS_PROPERTY), obj.data.name if obj.data else None]).encode()).hexdigest()[:16]
 
 
-def attach(entries, managed, camera, scene, fps, duration, theme):
-    """Hangs every effect from the film camera and builds what changed. Runs once the camera is baked, as its lens and
-    path decide how the items fit. Returns the layers it built."""
+def attach(entries, managed, camera, scene, fps, duration, theme, marbles=()):
+    """Builds every effect that changed: Particles hang from the film camera, once it is baked, as its lens and path
+    decide how the items fit; a Burst and a Color Wash stand in the world. Returns the layers it built."""
     built = []
-    if camera is None or camera.type != 'CAMERA':
-        return built
     by_id = {entry.get('id'): entry for entry in entries or []}
     exposure = themes.theme_settings(theme).get('exposure', 0.0)
     for obj in effect_objects(managed):
         entry = by_id.get(obj.get('mm_id'))
         if entry is None:
+            continue
+        if obj[EFFECT_PROPERTY] in REACTING:
+            fingerprint = json.dumps([entry.get(obj[EFFECT_PROPERTY]), entry.get('in'), entry.get('out'), fps, duration, [path_depth(marble) for marble in marbles]])
+            if obj.get(PARAMS_PROPERTY) != fingerprint:
+                REACTING[obj[EFFECT_PROPERTY]](obj, entry, fps, duration, marbles)
+                obj[PARAMS_PROPERTY] = fingerprint
+                built.append(obj['mm_id'])
+            continue
+        if camera is None or camera.type != 'CAMERA':
             continue
         if obj.parent is not camera:
             obj.parent = camera
@@ -299,6 +312,200 @@ def snowfall_group():
     links.new(combine.outputs[0], placed.inputs['Position'])
     links.new(placed.outputs['Geometry'], sink.inputs[0])
     return group
+
+
+# Burst: sparks at chosen hits
+
+BURST_GROUP = 'MM · burst'
+BURST_MODIFIER = 'Burst'
+# A spark's radius at Size 1, meters, and how fast it leaves, meters per second; drag stops it within a few marble widths
+SPARK_RADIUS = 0.0018
+SPARK_SPEED = (0.14, 0.42)
+SPARK_DRAG = 6.0
+SPARK_GRAVITY = 0.9
+# Sparks fan upward from the contact, a little toward the camera
+SPARK_FAN = (math.radians(20), math.radians(160))
+SPARK_GLOW = 2.5
+
+
+def build_burst(obj, entry, fps, duration, marbles):
+    """A Burst's sparks as points: `count` per event, each with the event's time, a way out, a size, a life and a color. The
+    shared group moves each by its age alone, the scene's time less its `time`, so there is no simulation and no cache:
+    same frame, same picture. The app picks the events (`decor-reactions.ts`), so its look draws the same."""
+    burst = entry.get('burst') or {}
+    events = burst.get('events') or []
+    count = max(1, min(30, int(burst.get('count', 12))))
+    size = max(0.05, finite(burst.get('size', 1.0), 'size'))
+    life = max(0.05, finite(burst.get('decay', 0.4), 'decay'))
+    random = np.random.default_rng(seed_of(obj['mm_id']) % (2 ** 32))
+    total = len(events) * count
+    positions = np.zeros((total, 3), dtype=np.float32)
+    velocity = np.zeros((total, 3), dtype=np.float32)
+    times = np.zeros(total, dtype=np.float32)
+    sizes = np.zeros(total, dtype=np.float32)
+    colors = np.zeros((total, 4), dtype=np.float32)
+    depths = [path_depth(marble) for marble in marbles]
+    for index, event in enumerate(events):
+        rows = slice(index * count, (index + 1) * count)
+        marble = int(event.get('marble', -1))
+        depth = depths[marble] if 0 <= marble < len(depths) else 0.0
+        positions[rows] = (float(event['x']), -depth, float(event['y']))
+        angle = random.uniform(SPARK_FAN[0], SPARK_FAN[1], count)
+        speed = random.uniform(SPARK_SPEED[0], SPARK_SPEED[1], count) * math.sqrt(size)
+        velocity[rows] = np.stack([np.cos(angle) * speed, -random.uniform(0.0, 0.12, count), np.sin(angle) * speed], axis=1)
+        times[rows] = float(event['time'])
+        sizes[rows] = SPARK_RADIUS * size * random.uniform(0.55, 1.0, count)
+        colors[rows] = parse_color(str(event.get('color') or '#ffffff'))
+    mesh = obj.data
+    mesh.clear_geometry()
+    mesh.vertices.add(total)
+    if total:
+        mesh.vertices.foreach_set('co', positions.ravel())
+    for name, kind, field, values in (('time', 'FLOAT', 'value', times), ('mm_size', 'FLOAT', 'value', sizes),
+                                      ('mm_life', 'FLOAT', 'value', np.full(total, life, dtype=np.float32)),
+                                      ('mm_velocity', 'FLOAT_VECTOR', 'vector', velocity), ('mm_color', 'FLOAT_COLOR', 'color', colors)):
+        attribute = mesh.attributes.get(name) or mesh.attributes.new(name, kind, 'POINT')
+        if total:
+            attribute.data.foreach_set(field, values.ravel())
+    mesh.update()
+    modifier = obj.modifiers.get(BURST_MODIFIER) or obj.modifiers.new(BURST_MODIFIER, 'NODES')
+    modifier.node_group = burst_group()
+    obj.matrix_basis.identity()
+    obj.visible_shadow = False
+
+
+def burst_material():
+    """A spark gives off its own color, the point's `mm_color`"""
+    def build(material):
+        tree = material.node_tree
+        principled = themes._principled(material)
+        color = tree.nodes.new('ShaderNodeAttribute')
+        color.attribute_type = 'GEOMETRY'
+        color.attribute_name = 'mm_color'
+        tree.links.new(color.outputs['Color'], principled.inputs['Base Color'])
+        tree.links.new(color.outputs['Color'], principled.inputs['Emission Color'])
+        principled.inputs['Emission Strength'].default_value = SPARK_GLOW
+        principled.inputs['Roughness'].default_value = 0.4
+    return themes._shared('MM · decor burst', build)
+
+
+def burst_group():
+    """Each point is a spark: gone before its `time` and `mm_life` seconds after, in between where its `mm_velocity`,
+    drag and gravity put it at its age, shrinking to nothing. One group for every Burst."""
+    group = bpy.data.node_groups.get(BURST_GROUP)
+    if group is not None:
+        return group
+    group = bpy.data.node_groups.new(BURST_GROUP, 'GeometryNodeTree')
+    group[OWNER] = True
+    group.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    group.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    nodes, links = group.nodes, group.links
+    source, sink = nodes.new('NodeGroupInput'), nodes.new('NodeGroupOutput')
+
+    def named(name, kind='FLOAT'):
+        node = nodes.new('GeometryNodeInputNamedAttribute')
+        node.data_type = kind
+        node.inputs['Name'].default_value = name
+        return node.outputs['Attribute']
+
+    def math_node(operation, a, b=None):
+        node = nodes.new('ShaderNodeMath')
+        node.operation = operation
+        for index, value in enumerate((a, b)):
+            if value is None:
+                continue
+            if isinstance(value, (int, float)):
+                node.inputs[index].default_value = value
+            else:
+                links.new(value, node.inputs[index])
+        return node.outputs[0]
+
+    def scaled(vector, factor):
+        node = nodes.new('ShaderNodeVectorMath')
+        node.operation = 'SCALE'
+        links.new(vector, node.inputs[0])
+        links.new(factor, node.inputs['Scale'])
+        return node.outputs[0]
+
+    age = math_node('SUBTRACT', nodes.new('GeometryNodeInputSceneTime').outputs['Seconds'], named('time'))
+    life = named('mm_life')
+    spent = math_node('DIVIDE', age, life)
+    # Not yet struck, or burnt out
+    gone = math_node('ADD', math_node('LESS_THAN', age, 0.0), math_node('GREATER_THAN', spent, 1.0))
+    points = nodes.new('GeometryNodeMeshToPoints')
+    links.new(source.outputs[0], points.inputs['Mesh'])
+    alive = nodes.new('GeometryNodeDeleteGeometry')
+    alive.domain = 'POINT'
+    links.new(points.outputs[0], alive.inputs['Geometry'])
+    links.new(gone, alive.inputs['Selection'])
+    # Where drag leaves it: v × (1 − e^(−k·age)) / k, less the fall
+    reach = math_node('DIVIDE', math_node('SUBTRACT', 1.0, math_node('EXPONENT', math_node('MULTIPLY', age, -SPARK_DRAG))), SPARK_DRAG)
+    fall = nodes.new('ShaderNodeCombineXYZ')
+    links.new(math_node('MULTIPLY', math_node('MULTIPLY', age, age), -SPARK_GRAVITY / 2), fall.inputs['Z'])
+    offset = nodes.new('ShaderNodeVectorMath')
+    offset.operation = 'ADD'
+    links.new(scaled(named('mm_velocity', 'FLOAT_VECTOR'), reach), offset.inputs[0])
+    links.new(fall.outputs[0], offset.inputs[1])
+    moved = nodes.new('GeometryNodeSetPosition')
+    links.new(alive.outputs[0], moved.inputs['Geometry'])
+    links.new(offset.outputs[0], moved.inputs['Offset'])
+    shape = nodes.new('GeometryNodeMeshIcoSphere')
+    shape.inputs['Radius'].default_value = 1.0
+    shape.inputs['Subdivisions'].default_value = 1
+    sparks = nodes.new('GeometryNodeInstanceOnPoints')
+    links.new(moved.outputs[0], sparks.inputs['Points'])
+    links.new(shape.outputs['Mesh'], sparks.inputs['Instance'])
+    # It keeps its size for half its life, then shrinks to nothing
+    shrink = math_node('SUBTRACT', 1.0, math_node('MULTIPLY', spent, spent))
+    links.new(math_node('MULTIPLY', named('mm_size'), shrink), sparks.inputs['Scale'])
+    # Realized, so each spark's color reaches its material as a mesh attribute
+    realized = nodes.new('GeometryNodeRealizeInstances')
+    links.new(sparks.outputs[0], realized.inputs['Geometry'])
+    material = nodes.new('GeometryNodeSetMaterial')
+    material.inputs['Material'].default_value = burst_material()
+    links.new(realized.outputs[0], material.inputs['Geometry'])
+    links.new(material.outputs[0], sink.inputs[0])
+    return group
+
+
+# Color Wash: a colored wash that comes on and goes with its In and Out
+
+# A sun's strength at Intensity 1, and where it comes from: the camera's side, a little from above
+WASH_STRENGTH = 1.4
+WASH_TILT = math.radians(72)
+WASH_CUT = 0.02
+
+
+def build_wash(obj, entry, fps, duration, marbles):
+    """A Color Wash: a shadowless sun washing the wall and the pieces in its Color from its In to its Out, a Marker's
+    section when they are tied to Markers; Fade is the seconds it takes to come and go, 0 a cut"""
+    wash = entry.get('wash') or {}
+    data = obj.data
+    data.color = parse_color(str(wash.get('color') or '#ff4f9a'))[:3]
+    strength = WASH_STRENGTH * max(0.0, finite(wash.get('intensity', 1.0), 'intensity'))
+    obj.matrix_basis.identity()
+    obj.rotation_euler = (WASH_TILT, 0.0, 0.0)
+    start = entry.get('in')
+    end = entry.get('out')
+    start = float(start) if isinstance(start, (int, float)) and start > 0 else None
+    end = float(end) if isinstance(end, (int, float)) and (duration is None or end < duration) else None
+    fade = max(WASH_CUT / fps, finite(wash.get('fade', 0.0), 'fade'))
+    if start is not None and end is not None:
+        fade = min(fade, (end - start) / 2)
+    times, values = [0.0], [0.0 if start is not None else strength]
+    if start is not None:
+        times += [start, start + fade]
+        values += [0.0, strength]
+    if end is not None:
+        times += [end - fade, end]
+        values += [strength, 0.0]
+    channelbag = anim.clear_channels(data, ('energy',)) if data.animation_data is not None else None
+    data.energy = values[0]
+    if len(times) > 1:
+        anim.write_fcurve(channelbag or anim.ensure_channelbag(data, 'MM · %s light' % obj['mm_id']), 'energy', 0, [time * fps for time in times], values)
+
+
+REACTING = {'burst': build_burst, 'wash': build_wash}
 
 
 # What some renders leave out

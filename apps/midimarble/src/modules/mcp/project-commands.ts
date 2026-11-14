@@ -78,7 +78,7 @@ const SDecorItem = SFilm.shape.decor.element;
  * scale and rotation left out are what placeDecor gives, an ID left out a new one
  */
 const SAddDecor = z.strictObject({ type: z.literal('addDecor'), decor: SDecorItem.partial({ id: true, name: true, scale: true, rotation: true }) });
-/** One Decor item's fields; `position`, `text` and `snowfall` change only the fields named */
+/** One Decor item's fields; `position`, `text`, `snowfall`, `pulse`, `burst` and `wash` change only the fields named */
 const SUpdateDecor = z.strictObject({ type: z.literal('updateDecor'), decorId: z.string(), patch: patchOf(SDecorItem) });
 /** Decor items by ID, out of their Groups and Patterns too, as Delete does */
 const SRemoveDecor = z.strictObject({ type: z.literal('removeDecor'), decorIds: z.array(z.string()).min(1) });
@@ -214,7 +214,7 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 	if (command.type === 'updateDecor' && isObject(command.patch)) {
 		const current = project.film.decor.find((item) => item.id === command.decorId);
 		if (current == null) return command;
-		return { ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'position', current.position), ...withNamedFields(command.patch, 'text', current.text), ...withNamedFields(command.patch, 'snowfall', current.snowfall) } } as TAgentCommand;
+		return { ...command, patch: { ...command.patch, ...withNamedFields(command.patch, 'position', current.position), ...withNamedFields(command.patch, 'text', current.text), ...withNamedFields(command.patch, 'snowfall', current.snowfall), ...withNamedFields(command.patch, 'pulse', current.pulse), ...withNamedFields(command.patch, 'burst', current.burst), ...withNamedFields(command.patch, 'wash', current.wash) } } as TAgentCommand;
 	}
 	return command;
 }
@@ -246,7 +246,7 @@ function withNamedParts(current: Record<string, unknown>, given: Record<string, 
 /** What a wrong field of an update looks like when right, by command and field: an error shows this one, not the command's */
 const FIELD_EXAMPLES: Record<string, string> = {
 	'updateMarble.skin': "A body's skin is the film's: { type: 'setSkin', target: { kind: 'marble', id }, skin: { assetId: 'marble:glass', colorSource: 'marble' } }, or applySkin for several",
-	'updatePiece.skin': "A body's skin is the film's: { type: 'setSkin', target: { kind: 'piece', id }, skin: { assetId: 'platform:copper', onHit: 'glow' } }, or applySkin for several. A skin is { assetId?, colorSource?, onHit?, glowColor?, variant?, properties?, fit? }",
+	'updatePiece.skin': "A body's skin is the film's: { type: 'setSkin', target: { kind: 'piece', id }, skin: { assetId: 'platform:copper', onHit: 'glow' } }, or applySkin for several. A skin is { assetId?, colorSource?, onHit?, glowColor?, glowFrom?, hitStrength?, hitDecay?, hitFadeIn?, litUntil?, variant?, properties?, fit? }",
 	'updateMarble.start': "{ type: 'updateMarble', marbleId, patch: { start: { position: { x, y }, time: 0 } } }, naming only what changes",
 	'updateMarble.level': "{ type: 'updateMarble', marbleId, patch: { level: -6 } }, in dB; null is automatic and -120 is silent",
 	'updateMarble.build': "{ type: 'updateMarble', marbleId, patch: { build: { tolerance: 0.05, lookAhead: 4, variety: 3 } } }, naming only what changes",
@@ -439,10 +439,10 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			return missing != null ? `There is no note ${missing} on that marble. ${NO_SUCH_HIT}` : null;
 		}
 		case 'addDecor':
-			return followsProblem(project, command.decor.follows) ?? (command.decor.text != null ? fontProblem(command.decor.text) : null);
+			return followsProblem(project, command.decor.follows) ?? reactsToProblem(project, command.decor.reactsTo) ?? (command.decor.text != null ? fontProblem(command.decor.text) : null);
 		case 'updateDecor': {
 			if (!project.film.decor.some((item) => item.id === command.decorId)) return `There is no Decor item ${command.decorId}. ${NO_SUCH_DECOR}`;
-			return followsProblem(project, command.patch.follows) ?? (command.patch.text != null ? fontProblem(command.patch.text) : null);
+			return followsProblem(project, command.patch.follows) ?? reactsToProblem(project, command.patch.reactsTo) ?? (command.patch.text != null ? fontProblem(command.patch.text) : null);
 		}
 		case 'setSkin': {
 			const element = targetElement(project, command.target);
@@ -735,6 +735,12 @@ function withoutFit(skin: TSkin): TSkin {
 }
 
 /** Why a Decor can't follow what it names: a piece or marble that isn't there */
+function reactsToProblem(project: TProject, reactsTo: TDecor['reactsTo'] | null | undefined): string | null {
+	if (reactsTo == null || reactsTo.kind === 'body') return null;
+	const list = reactsTo.kind === 'marker' ? project.markers : project.marbles;
+	return list.some((item) => item.id === reactsTo.id) ? null : `There is no ${reactsTo.kind} ${reactsTo.id} to react to. ${NOTHING_THERE}`;
+}
+
 function followsProblem(project: TProject, follows: TDecor['follows'] | null | undefined): string | null {
 	if (follows == null || follows.kind === 'camera') return null;
 	const list = follows.kind === 'piece' ? project.track.pieces : project.marbles;

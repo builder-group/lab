@@ -9,6 +9,8 @@
 		{"id": "decor:sphere", "label": "Sphere", "origin": "Starter", "preview": "sphere.png", "halfWidth": 0.013, "halfHeight": 0.013, "color": "#c9c5bd", "scatter": true, "round": true},
 		{"id": "decor:ring", "label": "Ring", "origin": "Starter", "preview": "ring.png", "halfWidth": 0.015, "halfHeight": 0.015, "color": "#c9c5bd", "scatter": true},
 		{"id": "decor:cube", "label": "Cube", "origin": "Starter", "preview": "cube.png", "halfWidth": 0.012, "halfHeight": 0.012, "color": "#c9c5bd", "scatter": true},
-		{ "id": "decor:snowfall", "label": "Particles", "origin": "Starter", "preview": "snowfall.png", "halfWidth": 0.05, "halfHeight": 0.05, "color": "#fff1d6", "scatter": false, "effect": "snowfall" }
+		{ "id": "decor:snowfall", "label": "Particles", "origin": "Starter", "preview": "snowfall.png", "halfWidth": 0.05, "halfHeight": 0.05, "color": "#fff1d6", "scatter": false, "effect": "snowfall" },
+		{ "id": "decor:burst", "label": "Burst", "origin": "Starter", "preview": "burst.png", "halfWidth": 0.05, "halfHeight": 0.05, "color": "#ffd9a0", "scatter": false, "effect": "burst" },
+		{ "id": "decor:color-wash", "label": "Color Wash", "origin": "Starter", "preview": "color-wash.png", "halfWidth": 0.05, "halfHeight": 0.05, "color": "#ff4f9a", "scatter": false, "effect": "wash" }
 	]
 }

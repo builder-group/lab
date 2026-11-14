@@ -15,6 +15,13 @@ import { grouped, packGroup, type TTileGroup } from './skin-tiles';
 export const LIBRARY_DRAG_TYPE = 'application/x-midimarble-asset';
 /** MIME type of a listed Decor item dragged onto the viewer */
 const DECOR_DRAG_TYPE = 'application/x-midimarble-decor';
+
+/** What each item without a place on the wall adds, on its tile */
+const EFFECT_TITLES = {
+	snowfall: 'Snow, dust or sparks in front of everything, over the whole film',
+	burst: "A few sparks where a marble hits, on every fourth hit of each marble or at a Marker",
+	wash: 'A colored light over the whole picture, from its In to its Out: set them to two Markers to wash the stretch between them'
+} as const;
 /** MIME type of a title style dragged onto the viewer */
 
 /** Whether a drag over the viewer brings something Insert offers */
@@ -127,10 +134,10 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			node: (
 				<InsertTile
 					label={item.label}
-					title={item.effect === 'snowfall' ? 'Snow, dust or sparks in front of everything, over the whole film' : `Click the wall where ${item.label} goes, or drag it there`}
+					title={item.effect != null ? EFFECT_TITLES[item.effect] : `Click the wall where ${item.label} goes, or drag it there`}
 					preview={<img alt="" src={item.previewUrl} draggable={false} />}
-					// Particles fill the frame, so they have no spot to ask for; the rest wait for a click on the wall, as Track's tiles do
-					onAdd={() => add(() => (item.effect === 'snowfall' ? placeDecor(cx, builtInSource(item.id)) : cx.film.$placing.set(builtInSource(item.id))))}
+					// Particles, a Burst and a Color Wash have no spot to ask for; the rest wait for a click on the wall, as Track's tiles do
+					onAdd={() => add(() => (item.effect != null ? placeDecor(cx, builtInSource(item.id)) : cx.film.$placing.set(builtInSource(item.id))))}
 					{...drag(DECOR_DRAG_TYPE, item.id)}
 				/>
 			)

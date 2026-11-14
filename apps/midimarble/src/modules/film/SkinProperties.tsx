@@ -5,7 +5,7 @@ import type { TAssetProperty } from '@/modules/scene';
 import type { TGroup, TMarble, TProject, TSkin, TSkinTarget } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { skinPropertyCommands, type TSkinPropertyPatch } from './film-commands';
-import { resolveElementLook, themeOriginLabel, catalogSkin, COLOR_SOURCE_LABELS, ownSkin, skinElementOf, skinOf, targetOf, ON_HIT_LABELS, sharedSkinProperties, type TSkinned } from '@/modules/scene';
+import { resolveElementLook, themeOriginLabel, catalogSkin, COLOR_SOURCE_LABELS, ownSkin, skinElementOf, skinOf, targetOf, ON_HIT_DEFAULTS, ON_HIT_LABELS, sharedSkinProperties, type TSkinLook, type TSkinned } from '@/modules/scene';
 import { SkinPicker } from './SkinPickers';
 import { ColorWell } from './SceneLayerInspector';
 
@@ -16,8 +16,9 @@ const FROM_THEME = '__theme__';
 
 /**
  * Fit, Color, On Hit, Variant and a library skin's extra properties for the selected pieces, or for a Group, which its
- * pieces wear: what their skins share, each with its theme's value as the first choice, then `children` and Glow Color
- * in the Glow sub-panel, which a Pack theme or the skin already sets. Every change is one undo step.
+ * pieces wear: what their skins share, each with its theme's value as the first choice, then `children` and a sub-panel
+ * named for the On Hit with its settings (a Flash's, a Light Up's, a marble's Squash), or Glow with the Glow Color of a
+ * skin that always glows. Every change is one undo step.
  */
 export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; pieces: TSkinned[]; group?: TGroup; children?: React.ReactNode }> = (props) => {
 	const { cx, project, pieces, group, children } = props;
@@ -55,6 +56,9 @@ export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; piece
 	const firstSkin = first != null ? catalogSkin(first.look.skin) : null;
 	// Showing the theme's skin, a value not set here comes from the theme: "From Studio"; on a skin of its own, it is that skin's
 	const origin = first?.look.isThemeSkin === false ? 'Default' : themeOriginLabel(project.film);
+	// What a Flash or a Light Up shines in: the skin's own color, its marble's, or a Glow Color
+	const glowFroms = new Set(looks.map(({ look }) => (look.glowFrom === 'marble' ? 'marble' : look.glowColor != null ? 'custom' : 'skin')));
+	const glowFrom = glowFroms.size > 1 ? MIXED : ([...glowFroms][0] ?? 'skin');
 	// On a marble, Marble means a color of its own, set in the row below
 
 	return (
@@ -133,10 +137,91 @@ export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; piece
 				)
 			)}
 			{children}
-			{shared.glowColor ? (
-				<SubPanel id="skin.glow" title="Glow">
-					<SkinColor cx={cx} id="skin-glow" label="Glow Color" value={sameOf(skins.map((skin) => skin?.glowColor))} fallback={first?.look.glowColor ?? '#ffffff'} origin={origin} patch={(color) => skinPropertyCommands(cx.project ?? project, targets, { glowColor: color })} />
+			{shared.glowColor || shared.settled != null ? (
+				<SubPanel id="skin.glow" title={shared.settled != null ? ON_HIT_LABELS[shared.settled] : 'Glow'}>
+					{shared.glowColor && shared.settled != null ? (
+						<SelectField
+							id="skin-glow-from"
+							label="Glow Color"
+							value={glowFrom}
+							options={[...(glowFrom === MIXED ? [{ value: MIXED, label: 'Mixed' }] : []), { value: 'skin', label: 'Skin' }, { value: 'marble', label: 'Marble' }, { value: 'custom', label: 'Custom' }]}
+							onChange={(value) => {
+								if (value === 'skin') set({ glowFrom: null, glowColor: null });
+								if (value === 'marble') set({ glowFrom: 'marble', glowColor: null });
+								if (value === 'custom') set({ glowFrom: null, glowColor: first?.look.glowColor ?? CUSTOM_GLOW });
+							}}
+						/>
+					) : null}
+					{shared.glowColor && (shared.settled == null || glowFrom === 'custom') ? (
+						<SkinColor
+							cx={cx}
+							id="skin-glow"
+							label={shared.settled != null ? 'Custom' : 'Glow Color'}
+							value={sameOf(skins.map((skin) => skin?.glowColor))}
+							fallback={first?.look.glowColor ?? '#ffffff'}
+							origin={origin}
+							patch={(color) => skinPropertyCommands(cx.project ?? project, targets, { glowColor: color })}
+						/>
+					) : null}
+					{shared.settled != null && first != null ? <HitSettings onHit={shared.settled} look={first.look} set={set} /> : null}
 				</SubPanel>
+			) : null}
+		</>
+	);
+};
+
+/** The Glow Color a Custom starts with, a warm white */
+const CUSTOM_GLOW = '#ffd9a0';
+
+/**
+ * An On Hit's settings, each starting at the reaction's usual: a Flash's Strength and Decay, a Light Up's Glow, Fade In
+ * and Until, a marble's Squash Strength and Decay. A Flash decays in at most 0.4 s, since longer ones blur a fast run.
+ */
+const HitSettings: React.FC<{ onHit: keyof typeof ON_HIT_DEFAULTS; look: TSkinLook; set: (patch: TSkinPropertyPatch) => void }> = (props) => {
+	const { onHit, look, set } = props;
+	const defaults: { strength: number; decay?: number; fadeIn?: number } = ON_HIT_DEFAULTS[onHit];
+	const strength = look.hit.strength ?? defaults.strength;
+	return (
+		<>
+			<ScrubField
+				id="skin-hit-strength"
+				label={onHit === 'lightUp' ? 'Glow' : 'Strength'}
+				name={onHit === 'lightUp' ? 'How brightly it stays lit' : onHit === 'squash' ? 'How far it flattens' : 'How bright the flash is'}
+				value={strength * 100}
+				unit="%"
+				step={5}
+				min={0}
+				max={onHit === 'squash' ? 60 : 300}
+				onCommit={(value) => set({ hitStrength: value / 100 })}
+			/>
+			{defaults.decay != null ? (
+				<ScrubField
+					id="skin-hit-decay"
+					label="Decay"
+					name="Seconds until it is over"
+					value={look.hit.decay ?? defaults.decay}
+					unit="s"
+					step={0.01}
+					precision={2}
+					min={0.05}
+					max={onHit === 'squash' ? 0.6 : 0.4}
+					onCommit={(value) => set({ hitDecay: value })}
+				/>
+			) : null}
+			{defaults.fadeIn != null ? (
+				<>
+					<ScrubField id="skin-hit-fade-in" label="Fade In" name="Seconds it takes to light" value={look.hit.fadeIn ?? defaults.fadeIn} unit="s" step={0.01} precision={2} min={0} max={1} onCommit={(value) => set({ hitFadeIn: value })} />
+					<SelectField
+						id="skin-lit-until"
+						label="Until"
+						value={look.litUntil ?? 'end'}
+						options={[
+							{ value: 'end', label: 'End of Film' },
+							{ value: 'marker', label: 'Next Marker' }
+						]}
+						onChange={(value) => set({ litUntil: value === 'marker' ? 'marker' : null })}
+					/>
+				</>
 			) : null}
 		</>
 	);

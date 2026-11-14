@@ -22,8 +22,11 @@ export interface TDecorItem {
 	scatter: boolean;
 	/** A ball on the wall, which a viewer can take for a marble */
 	round?: boolean;
-	/** Belongs to the frame, not the wall: hangs from the film camera, so it has no place, size or path to overlap */
-	effect?: 'snowfall';
+	/**
+	 * Belongs to the film, not a place on the wall, so it has no place, size or path to overlap: Particles hang from the film
+	 * camera, a Burst throws its sparks where the marbles hit, a Color Wash washes the whole picture
+	 */
+	effect?: 'snowfall' | 'burst' | 'wash';
 }
 
 export const DECOR_ITEMS: readonly TDecorItem[] = catalog.items.map(({ preview, ...item }) => ({ ...item, previewUrl: `/decor/${preview}` }) as TDecorItem);
@@ -51,7 +54,7 @@ export function isRoundDecor(source: string): boolean {
 	return decorItem(source)?.round === true || ROUND_SHAPES.has(source);
 }
 
-/** Whether a source is an effect such as Particles, which fills the frame wherever it stands */
+/** Whether a source is an effect such as Particles or a Burst, which has no place of its own on the wall */
 export function isFrameEffect(decor: Pick<TDecor, 'source'>): boolean {
 	return decorItem(decor.source)?.effect != null;
 }

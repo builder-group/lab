@@ -4,7 +4,7 @@ import { DECOR_ITEMS, listedDecorItems } from './decor-catalog';
 
 describe('Decor catalog', () => {
 	it('should offer the Starter Pack from the start, whatever else is added', () => {
-		expect(listedDecorItems([]).map((item) => item.label)).toEqual(['Sphere', 'Ring', 'Cube', 'Particles']);
+		expect(listedDecorItems([]).map((item) => item.label)).toEqual(['Sphere', 'Ring', 'Cube', 'Particles', 'Burst', 'Color Wash']);
 		expect(listedDecorItems([]).every((item) => item.origin === 'Starter')).toBe(true);
 	});
 

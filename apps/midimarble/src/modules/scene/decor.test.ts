@@ -268,7 +268,7 @@ describe('Decor', () => {
 			for (const placement of dense) counts.set(placement.source.source, (counts.get(placement.source.source) ?? 0) + 1);
 			expect(counts.size).toBe(items.length);
 			expect(Math.max(...counts.values()) - Math.min(...counts.values())).toBeLessThanOrEqual(1);
-			expect(DECOR_ITEMS.filter((item) => !item.scatter).map((item) => item.label)).toEqual(['Particles']);
+			expect(DECOR_ITEMS.filter((item) => !item.scatter).map((item) => item.label)).toEqual(['Particles', 'Burst', 'Color Wash']);
 		});
 
 		it('should replace only its own items, in one edit, and keep clear of the user\'s decor', () => {
@@ -361,7 +361,7 @@ describe('Decor', () => {
 		}
 
 		it('come as Library items with their settings', () => {
-			expect(DECOR_ITEMS.filter((item) => item.effect != null).map((item) => item.label)).toEqual(['Particles']);
+			expect(DECOR_ITEMS.filter((item) => item.effect === 'snowfall').map((item) => item.label)).toEqual(['Particles']);
 			// Particles follow the camera, as an ordinary Decor following something
 			expect(effectDefaults('decor:snowfall')).toEqual({ follows: { kind: 'camera' }, snowfall: { density: 0.5, size: 1, speed: 1, color: '#fff1d6' } });
 			expect(effectDefaults('decor:star')).toEqual({});

@@ -171,7 +171,7 @@ export class AppLookPreviewCx {
 		return decorList(project.film).flatMap((decor): TAppLookEffect[] => {
 			const effect = decorItem(decor.source)?.effect;
 			const opacity = decor.hidden === true ? 0 : titleOpacity(time, timedSpan(project, decor), project.length);
-			if (effect == null || opacity <= 0) return [];
+			if (effect !== 'snowfall' || opacity <= 0) return [];
 			const snow = snowfallOf(decor);
 			const key = `${decor.id} ${snow.density}`;
 			if (this.flakes?.key !== key) this.flakes = { key, flakes: snowFlakes(decor.id, snow.density) };

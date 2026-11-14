@@ -49,17 +49,24 @@ describe('skin catalog', () => {
 		const look = (element: TSkinElement, component?: TSkin) => ({ element, look: resolveSkinLook('studio', null, element, component) });
 		const platforms = sharedSkinProperties([look('platform'), look('platform', { assetId: 'platform:device' })]);
 		expect(platforms.colorSources).toEqual(['skin', 'marble', 'note']);
-		expect(platforms.onHit).toEqual(['none', 'press', 'wobble', 'glow']);
+		expect(platforms.onHit).toEqual(['none', 'press', 'wobble', 'glow', 'lightUp']);
+		// The settings sub-panel is the On Hit's while every selected body has the same one
+		expect(platforms.settled).toBeNull();
+		const lit = sharedSkinProperties([look('platform', { onHit: 'lightUp' }), look('platform', { onHit: 'lightUp', hitStrength: 1 })]);
+		expect([lit.settled, lit.glowColor]).toEqual(['lightUp', true]);
+		expect(sharedSkinProperties([look('platform', { onHit: 'lightUp' }), look('platform', { onHit: 'glow' })]).settled).toBeNull();
+		const squashed = sharedSkinProperties([look('marble', { onHit: 'squash' })]);
+		expect([squashed.onHit, squashed.settled, squashed.glowColor]).toEqual([['none', 'squash'], 'squash', false]);
 		expect(platforms.variants).toEqual([]);
 		const mixed = sharedSkinProperties([look('platform'), look('rail')]);
 		expect(mixed.colorSources).toEqual(['skin', 'marble']);
-		expect(mixed.onHit).toEqual(['none', 'glow']);
+		expect(mixed.onHit).toEqual(['none', 'glow', 'lightUp']);
 		expect(mixed.glowColor).toBe(false);
 		const devices = sharedSkinProperties([look('platform', { assetId: 'platform:device' })]);
 		expect(devices.variants.map((item) => item.label)).toEqual(['Gold', 'Copper', 'Silver', 'Dark']);
 		expect(sharedSkinProperties([look('platform', { onHit: 'glow' })]).glowColor).toBe(true);
 		const marble = sharedSkinProperties([look('marble', { assetId: 'marble:magic' })]);
-		expect(marble.onHit).toEqual([]);
+		expect(marble.onHit).toEqual(['none', 'squash']);
 		expect(marble.glowColor).toBe(true);
 		expect(marble.colorSources).toEqual(['marble', 'skin']);
 	});
