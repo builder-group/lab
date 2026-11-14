@@ -1,8 +1,8 @@
 import React from 'react';
 import type { TAppLookDecor } from './AppLookPreviewCx';
 
-// A decoration in Film's preview in the app's look, plainly: its simple shape in one neutral color, drawn in the
-// item's own meters (x right, y down, centered) through a matrix that keeps it flat on the wall. Blender's frames
+// A decoration in Film's preview in the app's look, plainly: its simple shape in one neutral color, or an asset's
+// outline, drawn in the item's own meters (x right, y down, centered) through a matrix that keeps it flat on the wall. Blender's frames
 // show the real look.
 
 /** Reads on Track's pale board without standing for any theme's color */
@@ -47,7 +47,10 @@ const Shape: React.FC<{ decor: TAppLookDecor }> = (props) => {
 		case 'decor:star':
 			return <polygon points={starPoints(0.016, 0.0068)} fill={FILL} stroke={LINE} strokeWidth={0.0008} strokeLinejoin="round" />;
 		default:
-			// A gift, a cube or an asset: its box
+			// An asset from a Pack or the project, whose shape the app can't know, see-through fog among them: only the
+			// outline of its box, as Blender's Display As Bounds draws one, so it never covers the track
+			if (item == null) return <rect x={-extent.x} y={-extent.y} width={extent.x * 2} height={extent.y * 2} fill="none" stroke={LINE} strokeOpacity={0.7} strokeWidth={0.0008} />;
+			// A gift or a cube: its box
 			return <rect x={-extent.x} y={-extent.y} width={extent.x * 2} height={extent.y * 2} rx={Math.min(extent.x, extent.y) * 0.1} fill={FILL} stroke={LINE} strokeWidth={Math.min(extent.x, extent.y) * 0.06} />;
 	}
 };
