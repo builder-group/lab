@@ -19,8 +19,8 @@ $panelState.listen(({ value }) => {
 
 /**
  * Inspector section like Figma UI3's and Paper's: a flush-left title with a hover chevron before it, in the margin, that
- * collapses it, its actions on
- * the right with a quiet ? last where the section needs explaining, and the fields below on the grid
+ * collapses it, a quiet ? right after the title where the section needs explaining, its actions on the right, and the
+ * fields below on the grid
  */
 export const Panel: React.FC<TPanelProps> = (props) => {
 	const { id, title, help, accessory, defaultCollapsed = false, isGrid = true, isDense = false, isEmpty = false, children } = props;
@@ -40,12 +40,8 @@ export const Panel: React.FC<TPanelProps> = (props) => {
 					</span>
 					<span className="truncate">{title}</span>
 				</button>
-				{(accessory != null && !isCollapsed) || help != null ? (
-					<span className="mm-insp-accessory">
-						{!isCollapsed ? accessory : null}
-						{help != null ? <HelpTip text={help} /> : null}
-					</span>
-				) : null}
+				{help != null ? <HelpTip text={help} /> : null}
+				{accessory != null && !isCollapsed ? <span className="mm-insp-accessory">{accessory}</span> : null}
 			</div>
 			{isCollapsed || isEmpty ? null : isGrid ? <div className="mm-insp-grid" data-dense={isDense}>{children}</div> : children}
 		</section>
