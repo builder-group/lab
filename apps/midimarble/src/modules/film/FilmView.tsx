@@ -6,6 +6,7 @@ import { isEditingTarget } from '@/lib';
 import { CAMERA_KEY } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { startCameraOrbit } from '@/modules/canvas';
+import { FilmShadingSwitch } from './FilmShadingSwitch';
 import type { FilmCx } from './FilmCx';
 import { decorAtWall } from '@/modules/scene';
 import { placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
@@ -113,6 +114,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 				if (event.target === event.currentTarget && !event.shiftKey && placing == null) studio.$selection.set([]);
 			}}
 		>
+			<FilmShadingSwitch cx={studio} canRender={canRunBlender && status !== 'error'} />
 			{themePeek != null ? (
 				// The Theme picker's hovered theme, over whichever preview shows, until the pointer leaves its tile
 				<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-8">

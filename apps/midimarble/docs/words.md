@@ -155,8 +155,8 @@ Skin tiles, Decor items and themes sit in one grid with no headings, in this ord
 | The shape of the film | **Format**: 9:16 Portrait, 1:1 Square, 4:5 Portrait, 16:9 Landscape | Frame, Aspect, Resolution | Blender's Output › Format |
 | The output | **Film**; **Export Film…** | render, video, encode | "render" only in progress text |
 | Render quality | **Draft** and **Final**, with "Draft · 720p", "Final · 1080p" | Eevee, samples | Blender names only in tooltips |
-| The preview | Blender's look, rendered in the background; **View › Rendered Preview**, on by default, shows it, and off Film shows only the app's look, like Blender's Rendered and Solid shading; the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
-| The in-app stand-in | **the app's look** (Track's) through the film's camera until Blender's frames are there, and all of Film with Rendered Preview off | Draft Preview (Draft is only an export quality), proxy, fallback, mock, Solid | the app's look and Blender's look, never a third |
+| The preview | Blender's look, rendered in the background. Film's **shading** switch in the canvas corner, in Blender's words: **Rendered**, on by default, shows it; **Solid** shows only the app's look and renders nothing (View › Rendered Preview toggles the same); the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
+| The in-app stand-in | **the app's look** (Track's) through the film's camera until Blender's frames are there, and all of Film in Solid | Draft Preview (Draft is only an export quality), proxy, fallback, mock | the app's look and Blender's look, never a third |
 | Where the film opens | **0:00** on the timeline, always | Starts, Trim, Lead-In, Offset | a film is its timeline |
 | How long a film is | minutes and seconds ("0:35"), never frames except in render progress; **Fit to Song** | frames, Length row | Logic's end marker |
 | Where an exported film goes | **In the Project**, or the folder chosen with Choose… | Renders folder | Show in Finder finds it |
