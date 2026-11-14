@@ -44,9 +44,7 @@ WALL_GLOW = 1.2
 FADE = 0.25
 VISIBLE_PROPERTY = 'mm_visible'
 TIMING_PATHS = ('["%s"]' % VISIBLE_PROPERTY, 'hide_render')
-SCREEN_STYLES = screen.STYLES
 SCREEN_PROPERTY = screen.STYLE_PROPERTY
-SCREEN_FONT_SCALE = screen.FONT_SCALE
 
 
 def is_text(obj):
