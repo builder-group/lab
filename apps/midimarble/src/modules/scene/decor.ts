@@ -167,7 +167,8 @@ function standingDecor(project: TProject, item: TDecor, seconds: { in?: number; 
 		isChanged = true;
 		const kept = seconds[field];
 		if (kept != null) next[field] = kept;
-		else delete next[field];
+		else if (field === 'in') delete next.in;
+		else delete next.out;
 	}
 	const follows = item.follows;
 	const hasBody = follows == null || follows.kind === 'camera' || (follows.kind === 'piece' ? project.track.pieces : project.marbles).some((body) => body.id === follows.id);

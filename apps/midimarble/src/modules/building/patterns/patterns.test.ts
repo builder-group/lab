@@ -163,12 +163,12 @@ describe('runGroupChange function', () => {
 	it('should keep skins when a Group runs again', () => {
 		const project = smallProject([1, 1.4, 1.8, 2.2]);
 		const made = apply(project, runGroupChange(project, change, { sim }).commands);
-		const group = made.track.groups?.[0];
-		const [bar] = made.track.pieces.filter((piece) => group?.pieceIds.includes(piece.id));
-		const dressed = apply(made, [{ type: 'setSkin', target: { kind: 'piece', id: bar!.id }, skin: { assetId: 'platform:gift' } }]);
-		const again = apply(dressed, runGroupChange(dressed, { ...change, groupId: group!.id, width: 0.16 }, { sim }).commands);
+		const group = made.track.groups[0] as TGroup;
+		const bar = made.track.pieces.find((piece) => group.pieceIds.includes(piece.id)) as TPiece;
+		const dressed = apply(made, [{ type: 'setSkin', target: { kind: 'piece', id: bar.id }, skin: { assetId: 'platform:gift' } }]);
+		const again = apply(dressed, runGroupChange(dressed, { ...change, groupId: group.id, width: 0.16 }, { sim }).commands);
 
-		expect(ownSkin(again.film, { kind: 'piece', id: bar!.id })?.assetId).toBe('platform:gift');
+		expect(ownSkin(again.film, { kind: 'piece', id: bar.id })?.assetId).toBe('platform:gift');
 		expect(again.track.groups?.filter(isPatternGroup)[0]?.pattern.width).toBe(0.16);
 	});
 
@@ -176,14 +176,14 @@ describe('runGroupChange function', () => {
 	it("should dress a refit's new platform in the Group's skin and keep a piece's own", () => {
 		const project = smallProject([1, 1.4, 1.8, 2.2, 2.6]);
 		const made = apply(project, runGroupChange(project, change, { sim }).commands);
-		const group = made.track.groups[0];
-		const [first] = made.track.pieces.filter((piece) => group?.pieceIds.includes(piece.id));
+		const group = made.track.groups[0] as TGroup;
+		const first = made.track.pieces.find((piece) => group.pieceIds.includes(piece.id)) as TPiece;
 		const dressed = apply(made, [
-			{ type: 'setSkin', target: { kind: 'group', id: group!.id }, skin: { assetId: 'platform:gift' } },
-			{ type: 'setSkin', target: { kind: 'piece', id: first!.id }, skin: { assetId: 'platform:copper' } }
+			{ type: 'setSkin', target: { kind: 'group', id: group.id }, skin: { assetId: 'platform:gift' } },
+			{ type: 'setSkin', target: { kind: 'piece', id: first.id }, skin: { assetId: 'platform:copper' } }
 		]);
 
-		const again = apply(dressed, runGroupChange(dressed, { ...change, groupId: group!.id, to: 2.6 }, { sim }).commands);
+		const again = apply(dressed, runGroupChange(dressed, { ...change, groupId: group.id, to: 2.6 }, { sim }).commands);
 		const skins = again.track.pieces.filter((piece) => piece.type === 'platform').map((piece) => [piece.place.kind === 'plays' ? piece.place.hitId : '', skinOf(again, piece)?.assetId]);
 
 		expect(skins).toEqual([['h1', 'platform:copper'], ['h2', 'platform:gift'], ['h3', 'platform:gift'], ['h4', 'platform:gift'], ['h5', 'platform:gift']]);

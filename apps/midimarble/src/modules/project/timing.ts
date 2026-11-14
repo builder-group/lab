@@ -97,7 +97,8 @@ export function withTimedField<GTimed extends TTimed>(project: TTimedProject & P
 	const next = { ...item };
 	if (isTimeAnchor(time)) next[field] = time;
 	else if (field === 'in' ? seconds > 0 : seconds < project.length) next[field] = seconds;
-	else delete next[field];
+	else if (field === 'in') delete next.in;
+	else delete next.out;
 	return next;
 }
 
@@ -117,7 +118,8 @@ export function withTimesKept(before: TProject, next: TProject): TResult<TProjec
 	const timed = <GItem extends TTimed>(item: GItem): GItem => {
 		const start = item.in != null ? kept(item.in) : undefined;
 		const end = item.out != null ? kept(item.out) : undefined;
-		return start === item.in && end === item.out ? item : { ...item, in: start, out: end };
+		if (start === item.in && end === item.out) return item;
+		return { ...item, ...(start != null ? { in: start } : {}), ...(end != null ? { out: end } : {}) };
 	};
 	const film = next.film;
 	const decor = mapKept(film.decor, timed);

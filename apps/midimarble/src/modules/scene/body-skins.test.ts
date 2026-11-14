@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMarble, createProject, type TPiece, type TProject } from '@/modules/project';
+import { createMarble, createProject, type TDecor, type TMarble, type TPiece, type TProject } from '@/modules/project';
 import { apply } from '@/modules/project/test-helpers';
 import type { TSimulationResult } from '@/modules/simulation';
 import { skinOf } from './body-skins';
@@ -51,7 +51,7 @@ describe('what a body wears', () => {
 		expect(sameSkinBodies(dressed, piece(dressed, 'b')).map((body) => body.id)).toEqual(['b', 'c', 'd']);
 		expect(sameSkinBodies(dressed, piece(dressed, 'a')).map((body) => body.id)).toEqual(['a']);
 		// Marbles wear the theme's marble, so they match each other and no piece
-		expect(sameSkinBodies(dressed, dressed.marbles[0]!).map((body) => body.id)).toEqual(dressed.marbles.map((marble) => marble.id));
+		expect(sameSkinBodies(dressed, dressed.marbles[0] as TMarble).map((body) => body.id)).toEqual(dressed.marbles.map((marble) => marble.id));
 	});
 });
 
@@ -66,7 +66,7 @@ describe('Decor following a body', () => {
 	it('should keep its spot on the wall when it starts following, and then move and turn with its piece', () => {
 		const base = apply(project(), [{ type: 'updateFilm', film: { decor: [star] } }]);
 		const following = apply(base, followCommands(base, result(0, { x: 0, y: 0 }), 0, ['s'], { kind: 'piece', id: 'd' }));
-		const decor = following.film.decor[0]!;
+		const decor = following.film.decor[0] as TDecor;
 		expect(decor.follows).toEqual({ kind: 'piece', id: 'd' });
 		expect(decor.position).toEqual({ x: 0.05, y: 0 });
 		expect(decorWallPose(decor, result(0, { x: 0, y: 0 }), 0)?.position).toEqual({ x: 0.25, y: 0.1 });
@@ -83,7 +83,7 @@ describe('Decor following a body', () => {
 		expect(decorWallPose(onMarble, run, 0)?.position).toEqual({ x: 0.5, y: 0.03 });
 		expect(decorWallPose(onMarble, run, 0)?.rotation).toBe(0);
 		const base = apply(project(), [{ type: 'updateFilm', film: { decor: [onMarble] } }]);
-		const freed = apply(base, followCommands(base, run, 0, ['s'], null)).film.decor[0]!;
+		const freed = apply(base, followCommands(base, run, 0, ['s'], null)).film.decor[0] as TDecor;
 		expect(freed.follows).toBeUndefined();
 		expect(freed.position).toEqual({ x: 0.5, y: 0.03 });
 		// Following the camera it has no spot on the wall

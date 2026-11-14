@@ -420,7 +420,7 @@ describe('MCP tools', () => {
 	}
 
 	function marbleSkinOf(cx: StudioCx) {
-		return ownSkin(cx.project!.film, { kind: 'marble', id: marbleOf(cx).id });
+		return ownSkin((cx.project as TProject).film, { kind: 'marble', id: marbleOf(cx).id });
 	}
 
 	function skinItem(id: string, pieceType: string): TLibraryItem {
@@ -1270,7 +1270,7 @@ describe('MCP tools', () => {
 			const reply = await execute(cx, { type: 'applySkin', assetId: 'platform:copper', ids: ['zigzag-1'], fit: 'keep' });
 			expect(reply.isError).toBe(false);
 			expect(cx.project?.film.skins).toEqual([{ target: { kind: 'group', id: 'zigzag-1' }, skin: { assetId: 'platform:copper', fit: 'keep' } }]);
-			expect(skinOf(cx.project!, cx.project!.track.pieces[0]!)?.assetId).toBe('platform:copper');
+			expect(skinOf(cx.project as TProject, cx.project?.track.pieces[0] as TPiece)?.assetId).toBe('platform:copper');
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', { only: ['layers', 'skins'] }))) as { layers: { groups: { skin?: string }[]; pieces: { skin?: string }[] }; skins: unknown[] };
 			expect(state.layers.groups[0]?.skin).toBe('platform:copper');
 			expect(state.layers.pieces[0]?.skin).toBe('platform:copper');
