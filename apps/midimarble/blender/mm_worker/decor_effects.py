@@ -100,15 +100,18 @@ def attach(entries, managed, camera, scene, fps, duration, theme, marbles=()):
     decide how the items fit; a Burst and a Color Wash stand in the world. Returns the layers it built."""
     built = []
     by_id = {entry.get('id'): entry for entry in entries or []}
-    exposure = themes.theme_settings(theme).get('exposure', 0.0)
+    settings = themes.theme_settings(theme)
+    exposure = settings.get('exposure', 0.0)
+    # What a Color Wash takes to show here: more at a low exposure and on a dark wall
+    wash_gain = round(2.0 ** -exposure * settings.get('wash', 1.0), 4)
     for obj in effect_objects(managed):
         entry = by_id.get(obj.get('mm_id'))
         if entry is None:
             continue
         if obj[EFFECT_PROPERTY] in REACTING:
-            fingerprint = json.dumps([entry.get(obj[EFFECT_PROPERTY]), entry.get('in'), entry.get('out'), fps, duration, [path_depth(marble) for marble in marbles]])
+            fingerprint = json.dumps([entry.get(obj[EFFECT_PROPERTY]), entry.get('in'), entry.get('out'), fps, duration, [path_depth(marble) for marble in marbles], wash_gain])
             if obj.get(PARAMS_PROPERTY) != fingerprint:
-                REACTING[obj[EFFECT_PROPERTY]](obj, entry, fps, duration, marbles)
+                REACTING[obj[EFFECT_PROPERTY]](obj, entry, fps, duration, marbles, wash_gain)
                 obj[PARAMS_PROPERTY] = fingerprint
                 built.append(obj['mm_id'])
             continue
@@ -318,17 +321,19 @@ def snowfall_group():
 
 BURST_GROUP = 'MM · burst'
 BURST_MODIFIER = 'Burst'
-# A spark's radius at Size 1, meters, and how fast it leaves, meters per second; drag stops it within a few marble widths
-SPARK_RADIUS = 0.0018
-SPARK_SPEED = (0.14, 0.42)
+# A spark's radius at Size 1, meters, near half a marble's, so it reads on a phone, and how fast it leaves, meters per
+# second; drag stops it within a few marble widths
+SPARK_RADIUS = 0.0055
+SPARK_SPEED = (0.3, 0.75)
 SPARK_DRAG = 6.0
 SPARK_GRAVITY = 0.9
 # Sparks fan upward from the contact, a little toward the camera
 SPARK_FAN = (math.radians(20), math.radians(160))
-SPARK_GLOW = 2.5
+# A spark gives off its color at full brightness, a little: more bleaches it on a pale wall
+SPARK_GLOW = 1.2
 
 
-def build_burst(obj, entry, fps, duration, marbles):
+def build_burst(obj, entry, fps, duration, marbles, wash_gain=1.0):
     """A Burst's sparks as points: `count` per event, each with the event's time, a way out, a size, a life and a color. The
     shared group moves each by its age alone, the scene's time less its `time`, so there is no simulation and no cache:
     same frame, same picture. The app picks the events (`decor-reactions.ts`), so its look draws the same."""
@@ -355,7 +360,7 @@ def build_burst(obj, entry, fps, duration, marbles):
         velocity[rows] = np.stack([np.cos(angle) * speed, -random.uniform(0.0, 0.12, count), np.sin(angle) * speed], axis=1)
         times[rows] = float(event['time'])
         sizes[rows] = SPARK_RADIUS * size * random.uniform(0.55, 1.0, count)
-        colors[rows] = parse_color(str(event.get('color') or '#ffffff'))
+        colors[rows] = _full(parse_color(str(event.get('color') or '#ffffff')))
     mesh = obj.data
     mesh.clear_geometry()
     mesh.vertices.add(total)
@@ -372,6 +377,12 @@ def build_burst(obj, entry, fps, duration, marbles):
     modifier.node_group = burst_group()
     obj.matrix_basis.identity()
     obj.visible_shadow = False
+
+
+def _full(color):
+    """A color at full brightness, so a dark marble's sparks show as well as a pale one's"""
+    top = max(max(color[:3]), 1e-3)
+    return (*(value / top for value in color[:3]), 1.0)
 
 
 def burst_material():
@@ -451,7 +462,7 @@ def burst_group():
     links.new(offset.outputs[0], moved.inputs['Offset'])
     shape = nodes.new('GeometryNodeMeshIcoSphere')
     shape.inputs['Radius'].default_value = 1.0
-    shape.inputs['Subdivisions'].default_value = 1
+    shape.inputs['Subdivisions'].default_value = 2
     sparks = nodes.new('GeometryNodeInstanceOnPoints')
     links.new(moved.outputs[0], sparks.inputs['Points'])
     links.new(shape.outputs['Mesh'], sparks.inputs['Instance'])
@@ -476,13 +487,14 @@ WASH_TILT = math.radians(72)
 WASH_CUT = 0.02
 
 
-def build_wash(obj, entry, fps, duration, marbles):
+def build_wash(obj, entry, fps, duration, marbles, wash_gain=1.0):
     """A Color Wash: a shadowless sun washing the wall and the pieces in its Color from its In to its Out, a Marker's
-    section when they are tied to Markers; Fade is the seconds it takes to come and go, 0 a cut"""
+    section when they are tied to Markers; Fade is the seconds it takes to come and go, 0 a cut. `wash_gain` makes
+    up for the theme's exposure and wall, so an Intensity washes about as much in every theme."""
     wash = entry.get('wash') or {}
     data = obj.data
     data.color = parse_color(str(wash.get('color') or '#ff4f9a'))[:3]
-    strength = WASH_STRENGTH * max(0.0, finite(wash.get('intensity', 1.0), 'intensity'))
+    strength = WASH_STRENGTH * wash_gain * max(0.0, finite(wash.get('intensity', 1.0), 'intensity'))
     obj.matrix_basis.identity()
     obj.rotation_euler = (WASH_TILT, 0.0, 0.0)
     start = entry.get('in')

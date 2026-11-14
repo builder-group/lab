@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mm_worker import skins  # noqa: E402
+from mm_worker import decor_effects, skins, themes  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MANAGED_COLLECTION  # noqa: E402
 
@@ -114,6 +114,12 @@ def main():
     check(part['mm_lit_tint'] == 1.0 and max(part['mm_lit_color']) > 0, 'Glow Color: Marble gives the object its marble\'s color')
     material = next(slot.material for slot in part.material_slots if slot.material)
     check(material.name.endswith(' lit'), 'its material reads the object\'s mm_lit (%s)' % material.name)
+    # A lit piece changes color: light added to its own color bleaches it on a pale wall
+    principled = themes._principled(material)
+    check(principled.inputs['Base Color'].is_linked and principled.inputs['Emission Color'].is_linked, 'lit, it turns to its light\'s color and gives it off')
+    settings = themes.theme_settings(description['theme'])
+    shine = settings['reactions']['shine'] * 2 ** -settings.get('exposure', 0.0)
+    check(shine > 0 and abs(part['mm_lit_gain'] - shine) < 1e-3, 'it gives off the theme\'s shine at the film\'s exposure (%.2f)' % part['mm_lit_gain'])
 
     # Bodies that share a mesh and its materials light on their own
     by_mesh = {}
@@ -126,14 +132,16 @@ def main():
     check(lit.data == dark.data and lit['mm_lit'] > 0 and dark['mm_lit'] == 0, 'of two platforms sharing a mesh and its materials the struck one is lit and the other dark (%d of %d meshes shared)'
           % (sum(len(group) > 1 for group in by_mesh.values()), len(by_mesh)))
 
-    # Flash: its Strength at the hit, gone after its Decay
+    # Flash: its Strength at the hit, gone after its Decay. It lights through `mm_lit` like a Light Up, so the piece
+    # changes color for the flash instead of bleaching, and its own `mm_flash` stays dark
     hit = hit_frames(triggers, flashing['id'])[0]
-    flash = next(obj for obj in managed.all_objects if 'mm_flash' in obj and obj.animation_data and (obj.parent == holders[flashing['id']] or (obj.parent and obj.parent.parent == holders[flashing['id']]))
-                 and any(curve.data_path == '["mm_flash"]' for curve in obj.animation_data.drivers))
+    flash = lit_part(managed, holders[flashing['id']])
     scene.frame_set(hit)
-    at_hit = flash['mm_flash']
+    at_hit = flash['mm_lit']
     scene.frame_set(hit + round(FLASH_DECAY * fps))
-    check(abs(at_hit - skins.DEFAULT_GLOW * FLASH) < 1e-3 and flash['mm_flash'] < at_hit * 0.01, 'a Flash has its Strength at the hit (%.2f) and is gone after its Decay (%.4f)' % (at_hit, flash['mm_flash']))
+    check(abs(at_hit - skins.FLASH_GLOW * FLASH) < 1e-3 and flash['mm_lit'] < at_hit * 0.01, 'a Flash has its Strength at the hit (%.2f) and is gone after its Decay (%.4f)' % (at_hit, flash['mm_lit']))
+    scene.frame_set(hit)
+    check(flash.get('mm_flash', 0.0) == 0, 'its own flash stays dark')
 
     # Squash: the marble is flatter at a hit by its Strength, upright whatever its roll, and round again later
     marble_holder = holders[marble['id']]
@@ -164,6 +172,10 @@ def main():
     # Burst: sparks only after an accent, never between
     burst = decor['decor:burst']
     check(len(burst.data.vertices) == len(accents) * COUNT, 'a Burst holds %d sparks for %d accents of %d hits' % (len(burst.data.vertices), len(accents), len(events)))
+    # Sparks a fifth to half a marble's radius read on a phone; smaller ones were specks
+    sizes = np.zeros(len(burst.data.vertices), dtype=np.float32)
+    burst.data.attributes['mm_size'].data.foreach_get('value', sizes)
+    check(sizes.min() > 0.2 * marble['radius'] and sizes.max() <= 0.5 * marble['radius'], 'a spark is %.0f to %.0f %% of its marble\'s radius' % (sizes.min() / marble['radius'] * 100, sizes.max() / marble['radius'] * 100))
     accent = round(accents[1]['time'] * fps)
     plain = round(events[2]['time'] * fps)
     scene.frame_set(accent + 2)
@@ -181,7 +193,9 @@ def main():
     for name, frame in (('before', chorus - 1), ('up', chorus + round(WASH['fade'] * fps) + 1), ('out', outro + 1)):
         scene.frame_set(frame)
         energy[name] = wash.energy
-    check(energy['before'] == 0 and energy['up'] > 0.5 and energy['out'] == 0, 'a Color Wash is off before its In, on after its Fade (%.2f) and off after its Out' % energy['up'])
+    # Its strength makes up for the theme's exposure and wall, so it shows as much in Studio's low exposure as in Pegboard
+    full = decor_effects.WASH_STRENGTH * WASH['intensity'] * 2 ** -settings.get('exposure', 0.0) * settings.get('wash', 1.0)
+    check(energy['before'] == 0 and abs(energy['up'] - full) < 1e-3 and energy['out'] == 0, 'a Color Wash is off before its In, on after its Fade (%.2f) and off after its Out' % energy['up'])
     check(not wash.use_shadow, 'it casts no shadow')
 
     # Without the reactions nothing of them stays

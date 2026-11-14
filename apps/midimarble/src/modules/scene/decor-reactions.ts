@@ -8,8 +8,8 @@ import { markerNames, type TSceneEvent, type TSceneTriggers } from './triggers';
 // The app picks every event here, so the Blender worker (`decor.py`, `decor_effects.py`) only draws them and the app's
 // look can draw the same.
 
-/** A Pulse swells by 15 % and is over within a quarter second, the length of `Hit · pulse` */
-export const PULSE_DEFAULTS: TDecorPulse = { amount: 0.15, decay: 0.25 };
+/** A Pulse swells by 30 %, enough to see on a phone, and is over within a quarter second, the length of `Hit · pulse` */
+export const PULSE_DEFAULTS: TDecorPulse = { amount: 0.3, decay: 0.25 };
 /** A Burst on every fourth hit: twelve sparks, gone within 0.4 s. Longer or on every hit, they fill a fast run. */
 export const BURST_DEFAULTS: TDecorBurst = { every: 4, count: 12, size: 1, decay: 0.4 };
 export const WASH_DEFAULTS: TDecorWash = { color: '#ff4f9a', intensity: 1, fade: 0.5 };

@@ -47,8 +47,10 @@ REACTION_SOURCE = 'Hit · since'
 HIT_COUNT = 'Hit · count'
 HIT_UNTIL = 'Hit · until'
 # Light Up: the object's `mm_lit` runs 0 to its Glow and stays, read by its materials (`skin_materials.lit_ready`) with
-# `mm_lit_color` and `mm_lit_tint`, which say what it lights in
+# `mm_lit_color` and `mm_lit_tint`, which say what it lights in, and `mm_lit_gain`, the theme's `shine`. A Flash is the
+# same light gone after its Decay: FLASH_GLOW at Strength 1, brighter than a Light Up's usual Glow, as it is short
 LIT_PATH = '["mm_lit"]'
+FLASH_GLOW = 1.5
 # Squash: a marble flattens on the wall's vertical at a hit and springs back through a stretch, about its lowest point
 SQUASH_MODIFIER = 'MM squash'
 SQUASH_GROUP = 'MM · squash'
@@ -63,6 +65,8 @@ def skin_context(theme, marble_radius=DEFAULT_MARBLE_RADIUS, reactions=None, par
     for name, value in (reactions or {}).items():
         if name in merged and isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
             merged[name] = float(value)
+    # A Light Up's and a Flash's light keeps its look as the film's Exposure moves
+    merged['shine'] = merged.get('shine', 1.0) * 2 ** -settings.get('exposure', 0.0)
     parts = skin_catalog.clean_parts(parts)
     context = {'theme': themes.theme_name(theme), 'marbleRadius': float(marble_radius), 'reactions': merged, 'parts': parts}
     # Each Marker's `since` on the Scene, which puts out a Light Up that lasts until the next Marker
@@ -181,7 +185,10 @@ def release_root_flash(obj):
 
 def lit_expression(lit):
     """A Light Up's `mm_lit`: 0 until the first hit (`c` counts them), up to its Glow over Fade In seconds of `s`, and
-    there it stays; with Until: Next Marker, only while the hit is newer than the last Marker (`m0`, `m1`…)"""
+    there it stays; with Until: Next Marker, only while the hit is newer than the last Marker (`m0`, `m1`…). A Flash, with
+    a `tau`, is its strength at each hit and gone as `decay` goes."""
+    if lit.get('tau'):
+        return decay('%.4f' % lit['strength'], lit['tau'])
     fade = lit['fadeIn']
     rise = 'min(s/%.4f, 1)' % fade if fade > 1e-4 else '1'
     if lit['markers']:
@@ -198,8 +205,11 @@ def add_lit(obj, holder, lit):
     obj['mm_lit'] = 0.0
     obj['mm_lit_color'] = [float(value) for value in (color or (1.0, 1.0, 1.0))[:3]]
     obj['mm_lit_tint'] = 1.0 if color else 0.0
+    obj['mm_lit_gain'] = float(lit['gain'])
     scene = bpy.context.scene
-    variables = [('s', holder, REACTION_SOURCE), ('c', holder, HIT_COUNT), *(('m%d' % index, scene, name) for index, name in enumerate(lit['markers']))]
+    variables = [('s', holder, REACTION_SOURCE)]
+    if not lit.get('tau'):
+        variables += [('c', holder, HIT_COUNT), *(('m%d' % index, scene, name) for index, name in enumerate(lit['markers']))]
     drive_expression(obj, LIT_PATH, -1, lit_expression(lit), variables)
     obj['mm_lit_driver'] = True
 
@@ -342,7 +352,8 @@ def piece_reaction(piece, context):
 
     `press` (meters along the contact normal) and `dip` (degrees of tilt) for presses, `wobble` (degrees) and
     `frequency` (Hz) for a decaying wobble, `flash` for the emission strength of a glow and `tau` for how fast it goes,
-    `lit` for a Light Up: its Glow, Fade In seconds and the Markers that put it out.
+    `lit` for a Light Up: its Glow, Fade In seconds and the Markers that put it out, or for a Flash: its glow at the hit,
+    no Fade In, no Markers and its `tau`; `shine` is how much light either takes in this theme at this Exposure. A Flash keeps `flash` for a skin from a file, which glows through `mm_flash`.
     """
     theme = context['reactions']
     look = piece_look(piece, context)
@@ -365,10 +376,14 @@ def piece_reaction(piece, context):
         reaction.update(wobble=DEFAULT_WOBBLE_DEGREES, frequency=DEFAULT_WOBBLE_HZ)
     elif preset == 'glow':
         # A Flash is gone after its Decay, as `Hit · pulse` is after `HIT_DECAY`
-        reaction.update(flash=DEFAULT_GLOW * skin_catalog.hit_setting(look, 'glow', 'strength'), tau=skin_catalog.hit_setting(look, 'glow', 'decay') / 5)
+        strength = skin_catalog.hit_setting(look, 'glow', 'strength')
+        reaction.update(flash=DEFAULT_GLOW * strength, tau=skin_catalog.hit_setting(look, 'glow', 'decay') / 5)
+        reaction['lit'] = [FLASH_GLOW * strength, 0.0, [], reaction['tau']]
+        reaction['shine'] = round(theme.get('shine', 1.0), 4)
     elif preset == 'lightUp':
         reaction['lit'] = [skin_catalog.hit_setting(look, 'lightUp', 'strength'), skin_catalog.hit_setting(look, 'lightUp', 'fadeIn'),
                            list(context.get('markers') or []) if look['litUntil'] == 'marker' else []]
+        reaction['shine'] = round(theme.get('shine', 1.0), 4)
     return reaction
 
 
@@ -535,11 +550,13 @@ def _add_part(skin, holder, spec, collection, entity, context):
 
 
 def lit_of(piece, context, reaction):
-    """A Light Up as `add_lit` takes it: what it lights in is the skin's own color (None), its marble's, or a Glow Color"""
+    """A Light Up or a Flash as `add_lit` takes it: what it lights in is the skin's own color (None), its marble's, or a
+    Glow Color, and `gain` is how much light that takes in this theme"""
     look = piece_look(piece, context)
     color = piece.get('color') if look['glowFrom'] == 'marble' else look['glowColor']
-    strength, fade_in, markers = reaction['lit']
-    return {'strength': strength, 'fadeIn': fade_in, 'markers': markers, 'color': parse_color(color) if color else None}
+    strength, fade_in, markers, *tau = reaction['lit']
+    return {'strength': strength, 'fadeIn': fade_in, 'markers': markers, 'tau': tau[0] if tau else None,
+            'color': parse_color(color) if color else None, 'gain': reaction['shine']}
 
 
 def add_reaction(part, holder, angle, reaction):
@@ -552,7 +569,9 @@ def add_reaction(part, holder, angle, reaction):
     wobble = wobble_expression(reaction.get('wobble', 0.0), reaction.get('frequency', DEFAULT_WOBBLE_HZ))
     if wobble:
         rotation.append(wobble)
-    expressions = (decay('-%.6f' % reaction.get('press', 0.0)), ' + '.join(rotation), decay('%.4f' % reaction.get('flash', 0.0), reaction.get('tau', HIT_TAU)))
+    # A Light Up and a Flash shine through `mm_lit`, so the part's own flash stays dark
+    flash = 0.0 if reaction.get('lit') else reaction.get('flash', 0.0)
+    expressions = (decay('-%.6f' % reaction.get('press', 0.0)), ' + '.join(rotation), decay('%.4f' % flash, reaction.get('tau', HIT_TAU)))
     for (path, index), expression in zip(REACTION_PATHS, expressions):
         drive(part, path, index, holder, expression)
 
@@ -585,18 +604,13 @@ def build_spec(kind, entity, context):
     spec = builder(frame, entity)
     meshes = [spec['root'], *(part['mesh'] for part in spec['parts'])]
     reaction = piece_reaction(entity, context)
-    # On Hit: Glow on a piece without a moving part flashes the whole skin, like a windmill
-    if reaction['preset'] == 'glow' and not spec['parts']:
-        spec['flash'] = reaction['flash']
-        spec['tau'] = reaction['tau']
-        _swap_materials(meshes, skin_materials.flash_ready)
-    # On Hit: Light Up lights the part that takes the hit, or the whole of a skin without one
+    # On Hit: Light Up and Flash light the part that takes the hit, or the whole of a skin without one
     if reaction.get('lit'):
         reactive = [part['mesh'] for part in spec['parts'] if part.get('reactive')]
         spec['lit'] = {**lit_of(entity, context, reaction), 'root': not reactive}
         _swap_materials(reactive or meshes, skin_materials.lit_ready)
-    # Glow Color, or the marble's color with Glow Color: Marble, for what glows by itself or flashes; a Light Up has it
-    # per object
+    # Glow Color, or the marble's color with Glow Color: Marble, for what glows by itself; a Light Up and a Flash have
+    # it per object
     glow = entity.get('color') if frame.look['glowFrom'] == 'marble' else frame.look['glowColor']
     if glow and not reaction.get('lit'):
         _swap_materials(meshes, lambda material: skin_materials.glow_tinted(material, glow))
@@ -1642,7 +1656,8 @@ def windmill_spec(frame, piece):
         rotated_blade(builder, reach, blade_length, blade_thickness, depth, center_y, 2 * math.pi * index / count)
     # A windmill has no moving parts of its own: its holder turns, and a strike flashes the whole skin
     reaction = piece_reaction(piece, frame.context)
-    flash = reaction['flash'] if reaction['preset'] in ('theme', 'glow') else 0.0
+    # On Hit: Flash lights it through `mm_lit` instead
+    flash = reaction['flash'] if reaction['preset'] == 'theme' else 0.0
     return {'root': builder.to_mesh('MM windmill', materials), 'parts': [], 'flash': flash}
 
 
