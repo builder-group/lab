@@ -8,12 +8,12 @@ import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_L
 import { CameraInspector, commonPieceType, skinActionItems, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP, type TSkinned } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
-import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
+import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey, withMarbleStart } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
 import { getCommand, isCommandEnabled } from './commands';
 import { blenderItems } from './menus';
-import { moveMarbleStart, withMarbleStart } from './marble-start';
+import { moveMarbleStart } from './marble-start';
 import { SONG_LAYER_LABEL } from './song-layer';
 import { REMOVE_OUTSIDE_LABEL } from './SourcesCx';
 import type { StudioCx, TWorkspace } from './StudioCx';

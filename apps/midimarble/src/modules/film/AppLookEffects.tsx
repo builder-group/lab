@@ -2,13 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flakeAt, type TFlake } from '@/modules/scene';
 import type { AppLookPreviewCx, TAppLookEffect } from './AppLookPreviewCx';
+import { prefersReducedMotion } from '@/modules/canvas';
 
 // Particles in the app's look: a cheap stand-in for what Blender builds, over the frame. One canvas, a soft
 // sprite per flake, redrawn when the playhead moves. Reduce Motion stops the snow where it is.
-
-function reducesMotion(): boolean {
-	return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 export const AppLookEffects: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const { look } = props;
@@ -34,7 +31,7 @@ function draw(canvas: HTMLCanvasElement, effects: readonly TAppLookEffect[], tim
 	context.clearRect(0, 0, width, height);
 	for (const effect of effects) {
 		context.globalAlpha = effect.opacity;
-		drawSnow(context, effect.flakes, effect.color, effect.size, effect.speed, reducesMotion() ? 0 : time, width, height);
+		drawSnow(context, effect.flakes, effect.color, effect.size, effect.speed, prefersReducedMotion() ? 0 : time, width, height);
 	}
 	context.globalAlpha = 1;
 }

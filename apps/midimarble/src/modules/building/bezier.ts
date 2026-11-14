@@ -1,4 +1,5 @@
 import type { TPathNode, TVec2 } from '@/modules/project';
+import { distance } from '@/modules/project';
 
 // Rails drawn with the path tool are cubic Bézier curves like a Figma vector path. Each node keeps its
 // handles as offsets from its point, so moving a node carries its handles. The engine gets the curve
@@ -100,6 +101,3 @@ function length(vector: TVec2): number {
 	return Math.hypot(vector.x, vector.y);
 }
 
-function distance(a: TVec2, b: TVec2): number {
-	return Math.hypot(a.x - b.x, a.y - b.y);
-}

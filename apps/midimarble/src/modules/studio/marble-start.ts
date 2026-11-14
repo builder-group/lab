@@ -1,10 +1,5 @@
-import type { TMarble, TProject } from '@/modules/project';
+import type { TMarble } from '@/modules/project';
 import type { StudioCx } from './StudioCx';
-
-/** The project with a marble starting at `time`, for a what-if while its start is dragged */
-export function withMarbleStart(project: TProject, marbleId: string, time: number): TProject {
-	return { ...project, marbles: project.marbles.map((marble) => (marble.id === marbleId ? { ...marble, start: { ...marble.start, time } } : marble)) };
-}
 
 /** How many of a marble's first hits a start at `time` leaves behind */
 export function hitsBeforeStart(marble: Pick<TMarble, 'hits'>, time: number): number {

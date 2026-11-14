@@ -4,6 +4,7 @@ export * from './film-layers';
 export * from './format';
 export * from './history';
 export * from './markers';
+export * from './math';
 export * from './parse-time';
 export * from './project-file';
 export * from './schema';

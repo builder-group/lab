@@ -4,6 +4,7 @@ import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
 import { BUILT_IN_THEMES, groupSkinOf, isColumnLook, newDecor, ownSkin, resolveTheme, resetKeyLightCommands, imageCommands, setDecorList, setSkinCommand, targetOf, wallCommands, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
+import type { StudioCx } from '@/modules/studio';
 
 
 // Project edits made from the Film workspace. Each function returns the commands of one undoable edit.
@@ -365,4 +366,9 @@ export function previewPointToWall(
 	const width = band.halfWidth * 2;
 	const height = width * (project.format.height / project.format.width);
 	return { x: band.centerX + (u - 0.5) * width, y: focus.y - (v - 0.5) * height };
+}
+
+/** Edits read the latest project, so the commands of a drag fold onto what the drag already changed */
+export function requireProject(cx: StudioCx): TProject {
+	return cx.project as TProject;
 }

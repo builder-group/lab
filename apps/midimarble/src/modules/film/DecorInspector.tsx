@@ -4,7 +4,7 @@ import React from 'react';
 import { InspectorHeader, InspectorStatus, Panel, ScrubField, SelectField, SliderField, SubPanel, TextField, type TMarkStatus, type TStatusAction } from '@/components';
 import { BURST_DEFAULTS, burstOf, decorReaction, washOf, pulseOf, reactsToOf, reactsToOptions, reactsToValue } from '@/modules/scene';
 import { TimeField } from './TimeField';
-import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace } from './film-commands';
+import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace, requireProject } from './film-commands';
 import type { TDecor, TDecorBurst, TDecorWash, TDecorPulse, TDecorReactsTo, TDecorText, TProject, TProjectCommand, TScreenTextStyle, TSnowfall, TTime } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { timedSpan, toDecorKey, toMadeInBlenderKey, withTimedField } from '@/modules/project';
@@ -316,6 +316,3 @@ function tipStatus(tip: string, words: string, actions: TStatusAction[]): TMarkS
 	return { tone: 'warn', label: tip, words, actions, hasDetails: true, isTip: true };
 }
 
-function requireProject(cx: StudioCx): TProject {
-	return cx.project as TProject;
-}

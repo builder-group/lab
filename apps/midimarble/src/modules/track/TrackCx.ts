@@ -10,7 +10,7 @@ import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, 
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
 import { groupSelection, withLivePatterns, withWholeGroups } from './PatternsCx';
-import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
+import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera, prefersReducedMotion } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
 import { pieceAngle, pieceAngleCommands, selectedPieceIds, withPieceAngles } from './step-loop';
@@ -2809,10 +2809,6 @@ function isSamePick(a: TPick | null, b: TPick | null): boolean {
 const NUDGE_FOLD_MS = 700;
 
 const FOLLOW_KEY = 'midimarble-v4:follow';
-
-function prefersReducedMotion(): boolean {
-	return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /** Follow is view state: remembered per project on this device, never saved in the project file */
 function readFollow(projectId: string): boolean {

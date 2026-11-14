@@ -1,4 +1,4 @@
-import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
+import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf, withMarbleStart } from '@/modules/project';
 import { columnSkins, ownSkin, setSkinCommand } from '@/modules/scene';
 import { type TSimulationResult, type TSimulator, soundsHit } from '@/modules/simulation';
 import { LONG_FALL, touchingPairs } from '../track-problems';
@@ -293,11 +293,11 @@ export function runGroupChange(project: TProject, change: TGroupChange, options:
 	let working = withoutPieces(project, [...(existing?.pieceIds ?? []), ...freed]);
 	const firstHit = marble.hits.find((hit) => hit.id === target.hitIds[0]);
 	const hits = target.hitIds.flatMap((id) => marble.hits.find((hit) => hit.id === id) ?? []);
-	if (takesSilence(change.kind) && target.hitIds.length === 1 && railHolding(sim, project, marble.id, hits) == null) working = withReleaseAt(working, marble.id, target.from);
+	if (takesSilence(change.kind) && target.hitIds.length === 1 && railHolding(sim, project, marble.id, hits) == null) working = withMarbleStart(working, marble.id, target.from);
 	// A marble with nothing to play before these notes starts just above them: the notes before wait until someone builds them
 	if (!takesSilence(change.kind) && firstHit != null && !hasPiecesBefore(project, marble, firstHit.time, own)) {
 		const release = startFor(sim, working, marble, firstHit);
-		if (release != null) working = withReleaseAt(working, marble.id, release);
+		if (release != null) working = withMarbleStart(working, marble.id, release);
 	}
 	const steps = 1 + later.length;
 	const askFit = (hitIds: string[], item: TPatternAsk, step: number, label: string, pieceIds: readonly string[]): TFitPatternResult =>
@@ -403,11 +403,6 @@ export function runGroupChange(project: TProject, change: TGroupChange, options:
 		madePieces: fit.pieces,
 		project: working
 	};
-}
-
-/** The marble released at this time, staying where it is */
-function withReleaseAt(project: TProject, marbleId: string, time: number): TProject {
-	return { ...project, marbles: project.marbles.map((marble) => (marble.id === marbleId ? { ...marble, start: { ...marble.start, time } } : marble)) };
 }
 
 /**

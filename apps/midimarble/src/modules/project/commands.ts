@@ -583,3 +583,8 @@ function sortHits(hits: THit[]): THit[] {
 function sortByTime<GItem extends { time: number }>(items: GItem[]): GItem[] {
 	return [...items].sort((a, b) => a.time - b.time);
 }
+
+/** The project with a marble released at `time`, staying where it is: a what-if while its start is dragged, and a fit's release */
+export function withMarbleStart(project: TProject, marbleId: string, time: number): TProject {
+	return { ...project, marbles: project.marbles.map((marble) => (marble.id === marbleId ? { ...marble, start: { ...marble.start, time } } : marble)) };
+}

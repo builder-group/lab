@@ -2,10 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import { newlyBroken } from '@/modules/building';
-import { formatTime, type TMarble } from '@/modules/project';
+import { formatTime, type TMarble, withMarbleStart } from '@/modules/project';
 import type { THitResult } from '@/modules/simulation';
 import { marbleMenu } from '../menus';
-import { hitsBeforeStartWords, moveMarbleStart, withMarbleStart } from '../marble-start';
+import { hitsBeforeStartWords, moveMarbleStart } from '../marble-start';
 import type { StudioCx } from '../StudioCx';
 import { TIME_DEAD_ZONE } from './timeline-layout';
 
