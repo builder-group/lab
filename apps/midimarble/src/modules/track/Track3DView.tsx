@@ -3,12 +3,11 @@ import { type LucideIcon, Video } from 'lucide-react';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import type { TVec2 } from '@/modules/project';
-import { patternOfPiece } from '@/modules/building';
 import { startCameraOrbit, toPoints } from '@/modules/canvas';
 import { CAMERA_KEY } from '@/modules/project';
 import type { StudioCx, TTrackView } from '@/modules/studio';
 import type { TrackCx } from './TrackCx';
-import { groupSelection } from './PatternsCx';
+import { pickSelection } from './PatternsCx';
 import { canvasMenu } from './menus';
 import { Track3DCx } from './Track3DCx';
 
@@ -70,6 +69,8 @@ export const Track3DView: React.FC<{ trackCx: TrackCx }> = (props) => {
 };
 
 const CLICK_SLOP = 4;
+/** Two clicks on one piece within this are a double click, which reaches it inside its Group */
+const DOUBLE_PICK_MS = 400;
 
 const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boolean; onFlat: () => void }> = (props) => {
 	const { trackCx, view, startsIn3d, onFlat } = props;
@@ -86,6 +87,7 @@ const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boole
 	const tool = useFeatureState(trackCx.$tool);
 	const [hover, setHover] = React.useState<string | null>(null);
 	const dragRef = React.useRef<{ kind: 'turn' | 'pan' | 'still'; last: TVec2; moved: number } | null>(null);
+	const lastPickRef = React.useRef<{ id: string; at: number } | null>(null);
 	const [isDragging, setIsDragging] = React.useState(false);
 	const selection = useFeatureState(cx.$selection);
 	const isCameraAuto = useFeatureState(cx.$history)?.present.film.camera.auto;
@@ -112,10 +114,12 @@ const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boole
 		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 	}
 
-	function select(id: string | null, shiftKey: boolean): void {
-		// A live Pattern's bar selects its Group, as in 2D
-		const group = id != null && cx.project != null ? patternOfPiece(cx.project, id) : null;
-		const keys = group != null ? groupSelection(group) : id != null ? [id] : [];
+	function select(id: string | null, shiftKey: boolean, isMeta = false): void {
+		// As in 2D, a piece selects its Pattern or Group, and ⌘ or a second click reaches the piece itself
+		const now = performance.now();
+		const isDeep = isMeta || (id != null && lastPickRef.current?.id === id && now - lastPickRef.current.at < DOUBLE_PICK_MS);
+		lastPickRef.current = id != null ? { id, at: now } : null;
+		const keys = id == null ? [] : cx.project != null ? pickSelection(cx.project, id, isDeep) : [id];
 		const current = cx.$selection.get();
 		if (!shiftKey) cx.$selection.set(keys);
 		else if (keys.length > 0) cx.$selection.set(keys.every((key) => current.includes(key)) ? current.filter((item) => !keys.includes(item)) : [...new Set([...current, ...keys])]);
@@ -152,7 +156,7 @@ const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boole
 			}}
 			onPointerUp={(event) => {
 				const drag = dragRef.current;
-				if (drag != null && drag.moved < CLICK_SLOP && drag.kind !== 'pan') select(track.pick(pointOf(event)), event.shiftKey);
+				if (drag != null && drag.moved < CLICK_SLOP && drag.kind !== 'pan') select(track.pick(pointOf(event)), event.shiftKey, event.metaKey);
 				dragRef.current = null;
 				setIsDragging(false);
 			}}

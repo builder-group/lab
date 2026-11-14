@@ -1,10 +1,13 @@
 import { createState } from 'feature-state';
-import { acceptProposal, addedProblemWords, createEstimate, createPatternClient, flattenCommands, groupsOfMarble, hitKey, hitsInRange, isPatternKind, MOVE_PATTERN, patternLabel, patternOfPiece, patternSpan, PATTERNS, PatternCanceledError, playingNotes, propose, type TGroupRunProgress, type TPatternAsk, type TPatternClient, type TPatternKind, type TProposal, type TProposeDeps, isSuperseded } from '@/modules/building';
+import { acceptProposal, addedProblemWords, createEstimate, createPatternClient, flattenCommands, groupSelection, groupsOfMarble, hitKey, hitsInRange, isPatternKind, MOVE_PATTERN, patternLabel, patternOfPiece, patternSpan, PATTERNS, PatternCanceledError, playingNotes, propose, type TGroupRunProgress, type TPatternAsk, type TPatternClient, type TPatternKind, type TProposal, type TProposeDeps, isSuperseded } from '@/modules/building';
 import { type TPatternAnswer } from '@/modules/building/patterns/pattern.worker';
 import { type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import type { TGroup, TPatternGroup, TProject, TProjectHistory, TVec2 } from '@/modules/project';
+import type { TPatternGroup, TProject, TProjectHistory, TVec2 } from '@/modules/project';
 import { toGroupKey, toHitKey, toRangeKey } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
+
+// Track's canvas, Layers and timeline select Groups as Film's preview does, from one place
+export { groupSelection, pickSelection } from '@/modules/building';
 
 /** A second try on a locked piece within this is the same try, and says nothing new */
 const LOCK_NOTICE_MS = 3000;
@@ -155,10 +158,13 @@ export class PatternsCx {
 	private toldAt = 0;
 	private toldGroup: string | null = null;
 
-	/** Says once per try that a live Pattern's piece doesn't edit, with Flatten beside it: a held key or a long drag is one try */
-	tellLocked(group: TPatternGroup, pieceId?: string): void {
+	/**
+	 * Says once per try that a live Pattern's piece doesn't edit, with Flatten beside it: a held key or a long drag is one
+	 * try. `isAlways` says it while the bar shows too, for a try the bar doesn't answer, such as Delete or a locked field
+	 */
+	tellLocked(group: TPatternGroup, pieceId?: string, options: { isAlways?: boolean } = {}): void {
 		// The bar already says it on a note
-		if (this.studio.bar.isShown) return;
+		if (this.studio.bar.isShown && options.isAlways !== true) return;
 		const now = performance.now();
 		if (this.toldGroup === group.id && now - this.toldAt < LOCK_NOTICE_MS) {
 			this.toldAt = now;
@@ -434,30 +440,22 @@ export function moveGhost(proposal: TProposal, dragged: readonly TResolvedPiece[
 	return { shape, misfits: named.size > 0 ? named : new Set(shape.map((piece) => piece.pieceId)) };
 }
 
-export function withWholePatterns(project: TProject, selection: readonly string[]): string[] {
-	const groups = new Set(selection.flatMap((key) => patternOfPiece(project, key) ?? []));
-	return [...new Set([...selection, ...[...groups].flatMap(groupSelection)])];
-}
-
 /** A selection with every piece of any Group standing for that Group, as a marquee finds Figma's groups */
 export function withWholeGroups(project: TProject, selection: readonly string[]): string[] {
 	const groups = project.track.groups.filter((group) => group.pieceIds.some((id) => selection.includes(id)));
 	return [...new Set([...selection, ...groups.flatMap(groupSelection)])];
 }
 
-/** Selecting a Group selects its pieces with it, so the wall and the hits show them and Delete takes them */
-export function groupSelection(group: TGroup): string[] {
-	return [toGroupKey(group.id), ...group.pieceIds];
-}
-
 /**
- * The selection with the whole Group of each live Pattern a piece of it is in, like Figma's click on a group's child,
- * so Layers, the wall's outline, the inspector and the bar agree; the same array when nothing is missing. The Group's
- * key leads, as a click on the Group selects it, so the bar reads the Pattern whole whichever piece was chosen
+ * The first selected piece of a live Pattern selected without its Pattern, as a deep click or its Layers row selects
+ * one. Like a Figma instance's child it keeps its shape, place and existence the Pattern's: only its look changes
  */
-export function withLivePatterns(project: TProject, selection: string[]): string[] {
-	const missing = [...new Set(selection.flatMap((id) => patternOfPiece(project, id) ?? []))].filter((group) => !selection.includes(toGroupKey(group.id)));
-	return missing.length > 0 ? [...new Set([...missing.flatMap(groupSelection), ...selection])] : selection;
+export function lonePatternPiece(project: TProject, selection: readonly string[]): { group: TPatternGroup; pieceId: string } | null {
+	for (const key of selection) {
+		const group = patternOfPiece(project, key);
+		if (group != null && !selection.includes(toGroupKey(group.id))) return { group, pieceId: key };
+	}
+	return null;
 }
 
 /** What Flatten does, in its tooltip wherever it's offered */

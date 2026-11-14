@@ -11,6 +11,7 @@ import { timedSpan, toDecorKey, toMadeInBlenderKey, withTimedField } from '@/mod
 import { followCommands, madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, setDecorList, SNOWFALL_DEFAULTS, snowfallOf, songDisplayName } from '@/modules/scene';
 import { getPieceDefinition } from '@/modules/simulation';
 import { moveDecorClearAction } from './decor-actions';
+import { decorGroupOf } from './decor-patterns';
 import { ColorWell } from './SceneLayerInspector';
 import { TextColorField, useTypeAtOnce } from './FilmInspector';
 import { decorTips } from '@/modules/building';
@@ -84,6 +85,18 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 	const subtitle = text != null ? (isOnScreen ? 'Text on the Screen' : 'Text on the Wall') : followed != null ? `Moves with ${followed}` : !decor.name.startsWith(kind) ? kind : 'Decor';
 	// A Text's name is its words, so renaming it rewrites them, as its Text field renames it
 	const rename = (name: string): void => update(text != null ? { name, text: { ...text, body: name } } : { name });
+	// An Array's or Scatter's item reached inside it is made again by every change of its Pattern, so it reads only, like a live Pattern's piece
+	const holder = decorGroupOf(project, decor.id);
+	if (holder?.pattern != null) {
+		return (
+			<InspectorHeader
+				icon={<Sparkles size={16} strokeWidth={1.7} />}
+				title={decor.name}
+				subtitle={`Part of ${holder.name}`}
+				subtitleHelp={`${holder.name} makes its items again with every change. Flatten (⌥⌘B) keeps them to edit one by one.`}
+			/>
+		);
+	}
 	return (
 		<>
 			<InspectorHeader
