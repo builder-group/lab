@@ -2,7 +2,7 @@
 
 An asset holds one collection `MM_ASSET`. Its origin is the center of the contact surface and +Z points away from
 the contact face; a marble's asset has its origin at the marble's center and scales evenly to the marble's radius. Optional reaction parts are objects named `MM_REACT_<Name>` with `mm_reaction` = `press`,
-`wobble` or `glow`.
+`wobble` or `glow`; under On Hit: Light Up a `glow` part lights up and stays lit as a built-in skin's part does.
 
 Appended, not linked: the worker appends `MM_ASSET` once per asset file into a template collection that is not
 in the scene (`MM asset · <path>`, kept with a fake user) and packs its images. Skins are object copies of the
@@ -31,7 +31,7 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
-from . import skins
+from . import skin_materials, skins
 from .util import OWNER, WorkerError, descendants, parse_color, resolve_package_path
 
 ASSET_COLLECTION = 'MM_ASSET'
@@ -140,6 +140,49 @@ def stamp(template):
     return template.get('mm_asset_stamp')
 
 
+# A share of light let through below this is a solid surface
+SEE_THROUGH_SHARE = 0.001
+
+
+def is_see_through(material):
+    """Whether a material draws a see-through surface in Eevee: its Render Method is Blended, or its surface lets a fixed
+    share of light through, from a Principled BSDF's Alpha below 1 or a Transparent BSDF mixed or added in by a factor
+    that no texture or attribute drives. Transparency a link drives under Dithered is a cutout, such as a leaf or a
+    letter, and counts as solid, as does a node group."""
+    if material is None:
+        return False
+    if getattr(material, 'surface_render_method', None) == 'BLENDED':
+        return True
+    if not material.use_nodes or material.node_tree is None:
+        return False
+    outputs = [node for node in material.node_tree.nodes if node.type == 'OUTPUT_MATERIAL' and node.target in ('ALL', 'EEVEE')]
+    output = next((node for node in outputs if node.is_active_output), outputs[0] if outputs else None)
+    surface = output.inputs.get('Surface') if output is not None else None
+    return surface is not None and _through(surface, 0) > SEE_THROUGH_SHARE
+
+
+def _through(socket, depth):
+    """The share of light the shader feeding `socket` lets through"""
+    if not socket.is_linked or depth > 16:
+        return 0.0
+    node = socket.links[0].from_node
+    if node.type == 'BSDF_TRANSPARENT':
+        return 1.0
+    if node.type == 'BSDF_PRINCIPLED':
+        alpha = node.inputs.get('Alpha')
+        return 1.0 - alpha.default_value if alpha is not None and not alpha.is_linked else 0.0
+    if node.type == 'MIX_SHADER':
+        factor = node.inputs[0]
+        if factor.is_linked:
+            return 0.0
+        return (1.0 - factor.default_value) * _through(node.inputs[1], depth + 1) + factor.default_value * _through(node.inputs[2], depth + 1)
+    if node.type == 'ADD_SHADER':
+        return max(_through(node.inputs[0], depth + 1), _through(node.inputs[1], depth + 1))
+    if node.type == 'REROUTE':
+        return _through(node.inputs[0], depth + 1)
+    return 0.0
+
+
 # Skins
 
 
@@ -170,6 +213,7 @@ def refresh_asset_skin(skin, piece, template, manifest, context, collection):
 
 
 def skin_key(piece, template, manifest, context):
+    reaction = skins.piece_reaction(piece, context)
     values = [
         'asset', template.get('mm_asset_path'), stamp(template), piece.get('type', 'platform'),
         sorted((name, round(float(value), 6)) for name, value in (piece.get('params') or {}).items()),
@@ -178,12 +222,15 @@ def skin_key(piece, template, manifest, context):
         [[round(float(point['x']), 5), round(float(point['y']), 5)] for point in (piece.get('path') or [])],
         [round(float(piece['position']['x']), 6), round(float(piece['position']['y']), 6), round(float(piece.get('angle', 0.0)), 6)]
         if layout(piece.get('type')) in ('path', 'tube') else None,
-        sorted(skins.piece_reaction(piece, context).items()),
+        sorted(reaction.items()),
         sorted(property_values(piece, manifest).items()),
     ]
     # Only Keep Proportions joins the key, so skins built before Fit existed stay current
     if skin_fit(piece) == 'keep':
         values.append('keep')
+    # A Light Up lights the glow parts through `mm_lit` and their lit materials
+    if reaction['preset'] == 'lightUp':
+        values.append('lit')
     return hashlib.sha1(json.dumps(values).encode()).hexdigest()[:16]
 
 
@@ -246,10 +293,11 @@ def _populate(root, holder, piece, template, manifest, collection, context):
         if curve is not None and copy.type == 'MESH' and original.parent not in copies:
             bend_along(copy, curve)
     reaction = skins.piece_reaction(piece, context)
+    lit = skins.lit_of(piece, context, reaction) if reaction['preset'] == 'lightUp' else None
     for original, copy in copies.items():
         reaction_kind = original.get('mm_reaction')
         if original.name.startswith(REACT_PREFIX) and reaction_kind in REACTION_KINDS:
-            add_part_reaction(copy, original, holder, reaction_kind, reaction, kind)
+            add_part_reaction(copy, original, holder, reaction_kind, reaction, kind, lit)
     apply_properties(copies.values(), property_values(piece, manifest), context.setdefault('propertyMaterials', {}))
     if kind == 'sphere':
         # A marble hides inside a tunnel, whatever it wears
@@ -433,11 +481,13 @@ def _set_socket(socket, value):
 # Reactions
 
 
-def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
+def add_part_reaction(part, original, holder, kind, reaction, piece_layout, lit=None):
     """Drives an `MM_REACT_*` part on each hit of its holder through its delta transforms.
 
     Design preset `none` turns every part off. A preset's params apply to parts of its kind; other parts use the
-    default amounts.
+    default amounts. Under a Light Up (`lit`, from `skins.lit_of`) a `glow` part lights up as a built-in skin's part
+    does: `skins.add_lit` drives its `mm_lit` with the Glow, Fade In and Until, and it wears its materials'
+    `skin_materials.lit_ready` copies, linked to the object so the asset's other copies keep theirs.
     """
     if reaction['preset'] == 'none':
         return
@@ -457,6 +507,13 @@ def add_part_reaction(part, original, holder, kind, reaction, piece_layout):
         index = max(range(3), key=lambda item: abs(axis[item]))
         expression = skins.wobble_expression(degrees * math.copysign(1.0, axis[index]), frequency)
         skins.drive(part, 'delta_rotation_euler', index, holder, expression)
+    elif kind == 'glow' and lit is not None:
+        skins.add_lit(part, holder, lit)
+        for slot in part.material_slots:
+            if slot.material is not None:
+                lit_material = skin_materials.lit_ready(slot.material)
+                slot.link = 'OBJECT'
+                slot.material = lit_material
     elif kind == 'glow':
         strength = reaction['flash'] if reaction['preset'] == 'glow' else skins.DEFAULT_GLOW
         part['mm_flash'] = 0.0

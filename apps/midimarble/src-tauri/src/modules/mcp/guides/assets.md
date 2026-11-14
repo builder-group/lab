@@ -9,7 +9,7 @@ Exactly one collection named `MM_ASSET` holds the model. Model in meters. Pack e
 - **Skin**: origin at the center of the contact surface; the face the marble touches lies at z = 0 and the body extends toward -Z. The app orients it on the piece. Fit the piece's `params`, such as a platform's `length` (`get_state({ only: ['pieces'] })`).
 - **Marble skin** (`pieceType: 'marble'`): a sphere with its origin at the marble's center, scaled from `fittedParams.radius`, the radius you built it at, to the marble's (`get_state.marbles[].radius`). Often `marble:glass` in the marble's color is all you need.
 - **Decor**: origin at the center of the back face, flat on the wall, +Z toward the camera. Keep the geometry cheap, since it repeats.
-- **Mist, fog cards, halos and glows**: turn their Shadow off (`obj.visible_shadow = False` on each): a see-through card's shadow is barely seen yet can take half of a Final frame's time. Glass keeps its shadow.
+- **Mist, fog cards, halos and glows**: draw them see-through (Render Method Blended, or a constant Alpha below 1). In Decor, a part whose materials are all see-through casts no shadow on its own: such a shadow is barely seen yet can take most of a frame's time. A skin keeps every shadow, so turn Shadow off on a see-through skin part yourself (`obj.visible_shadow = False`).
 - **Reaction parts**, optional: child objects named `MM_REACT_<Name>` with a custom property `mm_reaction` set to `press`, `wobble` or `glow`, animated on hits. Keep presses small.
 
 Build it from a script, starting from an empty file:

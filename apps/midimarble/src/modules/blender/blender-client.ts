@@ -127,6 +127,11 @@ export const blender = {
 		);
 	},
 
+	/** An agent's clip: the film's frames at `times` from the worker itself, at the clip's cheaper tier, as JPEG files */
+	previewClip(packagePath: string, options: { times: number[]; width: number; timeoutMs: number }): Promise<TResult<TPreviewClipResult, BlenderError>> {
+		return this.request<TPreviewClipResult>(packagePath, 'preview_clip', { times: options.times, width: options.width }, { timeoutMs: options.timeoutMs });
+	},
+
 	/**
 	 * Starts a film render in a separate Blender process and answers right away with the job. Follow it with
 	 * `pollJob` and stop it with `cancelJob`.
@@ -350,6 +355,14 @@ export interface TPreviewFrameResult {
 	frame: number;
 	renderMs: number;
 	idMs: number;
+}
+
+export interface TPreviewClipResult {
+	/** Absolute paths of the frames in time order, each with its time in seconds */
+	frames: { path: string; time: number }[];
+	width: number;
+	height: number;
+	renderMs: number;
 }
 
 export interface TInspectResult {

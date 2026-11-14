@@ -138,8 +138,8 @@ With more than one marble the camera widens beyond `distance` when it must, to a
 ## Judging it
 
 - `preview_frame(time)` shows a Blender frame. Look near the start, at a busy moment and at the end. Can you read the marble against the wall? Does the wall feel like the place the song asks for? Is one thing the brightest in the frame? Is the hook, if there is one, in the first second?
-- **For timing** (a burst on a hit, a Text changing), `preview_clip({ from: 12.2, to: 13.4 })`: one contact sheet of Film's background frames, Blender's look with lights, glow and fog, 360 px wide, each with its time. At most 30 frames, up to every frame at 30 fps: a 1 s stretch shows every other frame, a 6 s one about four a second. A higher `fps` than fits is lowered, and `notes` says so.
-- Rendered frames come at once; new ones take about a quarter second each, longer with fog, and the first call after a change a few seconds more.
+- **For timing** (a burst on a hit, a Text changing), `preview_clip({ from: 12.2, to: 13.4 })`: one contact sheet of Blender frames, the film's look with lights, glow, fog and Text, rendered quick so shadows are a little grainy, 360 px wide, each with its time. At most 30 frames, up to every frame at 30 fps: a 1 s stretch shows every other frame, a 6 s one about four a second. A higher `fps` than fits is lowered, and `notes` says so.
+- Each frame takes about a tenth of a second, longer in a heavy scene, and the first call after a change a second or two more.
 - With FFmpeg it also writes a silent MP4, `movie`, in `agent/clips/`: tell the person its path. A clip of the same stretch replaces the last.
 - Then `run_command('play.range', { from, to })` for the person, and ask them.
 
