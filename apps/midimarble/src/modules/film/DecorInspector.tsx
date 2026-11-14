@@ -5,7 +5,7 @@ import { HelpTip, InspectorHeader, Panel, ReadoutField, ScrubField, SelectField,
 import { BURST_DEFAULTS, burstOf, decorReaction, washOf, pulseOf, reactsToOf, reactsToOptions, reactsToValue } from '@/modules/scene';
 import { TimeField } from './TimeField';
 import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace } from './film-commands';
-import type { TDecor, TDecorBurst, TDecorWash, TDecorPulse, TDecorText, TProject, TProjectCommand, TScreenTextStyle, TSnowfall, TTime } from '@/modules/project';
+import type { TDecor, TDecorBurst, TDecorWash, TDecorPulse, TDecorReactsTo, TDecorText, TProject, TProjectCommand, TScreenTextStyle, TSnowfall, TTime } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { timedSpan, toDecorKey, toMadeInBlenderKey, withTimedField } from '@/modules/project';
 import { followCommands, madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, setDecorList, SNOWFALL_DEFAULTS, snowfallOf, songDisplayName } from '@/modules/scene';
@@ -109,12 +109,10 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 				<ScrubField id="decor-y" label="Y" name="Y" value={decor.position.y * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => update({ position: { ...decor.position, y: value / 100 } })} />
 				{/* A Text's size is its letter height, under Text */}
 				{text == null ? <ScrubField id="decor-scale" label="Scale" name="Scale" value={decor.scale * 100} unit="%" step={1} min={10} max={1000} onCommit={(value) => update({ scale: value / 100 })} /> : null}
-				<SubPanel id="film.decor.rotation" title="Rotation">
-					<ScrubField id="decor-rotation" label="Rotation" name="Rotation" value={(decor.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => update({ rotation: (value * Math.PI) / 180 })} />
-				</SubPanel>
+				<ScrubField id="decor-rotation" label="Rotation" name="Rotation" value={(decor.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => update({ rotation: (value * Math.PI) / 180 })} />
 			</Panel>
 			) : null}
-			{decorReaction(decor) === 'pulse' ? <PulsePanel cx={cx} project={project} decor={decor} /> : null}
+			{decorReaction(decor) === 'pulse' ? <OnHitPanel cx={cx} project={project} decor={decor} /> : null}
 			<Panel id="film.decor.timing" title="Timing">
 				<TimeField cx={cx} project={project} id="decor-in" label="In" name="Time it appears" value={decor.in} seconds={span.start} onChange={(time) => setTime('in', time)} />
 				<TimeField cx={cx} project={project} id="decor-out" label="Out" name="Time it disappears" value={decor.out} seconds={span.end} onChange={(time) => setTime('out', time)} />
@@ -203,42 +201,49 @@ const SnowfallPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
 	);
 };
 
-/**
- * Reacts To, the one row that says what a Decor reacts to: This Body (what it moves with), a marble's notes or a Marker.
- * A source that is gone reads as none.
- */
-const ReactsToField: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
-	const { cx, project, decor } = props;
-	const options = reactsToOptions(project, decor);
+/** What a Decor reacts to, its source by name: the piece or marble it moves with, a marble's notes or a Marker */
+function reactsToChoices(project: TProject, decor: TDecor): { value: string; label: string }[] {
+	return reactsToOptions(project, decor).map((option) => (option.value === 'body' ? { ...option, label: followsName(project, decor) ?? option.label } : option));
+}
+
+/** Sets or clears what a Decor reacts to, keeping the rest of it */
+function setReactsTo(cx: StudioCx, decor: TDecor, reactsTo: TDecorReactsTo | undefined): void {
+	const current = requireProject(cx);
+	const { reactsTo: _reactsTo, ...rest } = decor;
+	void cx.execute(setDecorList(current.film.decor.map((entry) => (entry.id === decor.id ? { ...rest, ...(reactsTo != null ? { reactsTo } : {}) } : entry))));
+}
+
+/** Reacts To, the row that says what a Decor reacts to. A source that is gone reads as the first choice. */
+const ReactsToField: React.FC<{ cx: StudioCx; options: { value: string; label: string }[]; decor: TDecor }> = (props) => {
+	const { cx, options, decor } = props;
 	const value = reactsToValue(decor.reactsTo);
-	return (
-		<SelectField
-			id="decor-reacts-to"
-			label="Reacts To"
-			value={options.some((option) => option.value === value) ? value : 'none'}
-			options={options}
-			onChange={(choice) => {
-				const current = requireProject(cx);
-				const { reactsTo: _reactsTo, ...rest } = decor;
-				const reactsTo = reactsToOf(choice);
-				void cx.execute(setDecorList(current.film.decor.map((entry) => (entry.id === decor.id ? { ...rest, ...(reactsTo != null ? { reactsTo } : {}) } : entry))));
-			}}
-		/>
-	);
+	return <SelectField id="decor-reacts-to" label="Reacts To" value={options.some((option) => option.value === value) ? value : (options[0]?.value ?? 'none')} options={options} onChange={(choice) => setReactsTo(cx, decor, reactsToOf(choice))} />;
 };
 
-/** An ordinary Decor's reaction: with a source it swells on each of its hits and settles again */
-const PulsePanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
+/**
+ * An ordinary Decor's On Hit, as a skin's: its Reaction first, None or Pulse, then what it reacts to, which starts at what
+ * it moves with. The notes time it: it swells on each hit of its source, or once at a Marker, and settles over Decay.
+ */
+const OnHitPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> = (props) => {
 	const { cx, project, decor } = props;
 	const pulse = pulseOf(decor);
+	const sources = reactsToChoices(project, decor).filter((option) => option.value !== 'none');
+	const isPulsing = decor.reactsTo != null;
 	const set = (patch: Partial<TDecorPulse>): void => void cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { pulse: { ...pulse, ...patch } }));
 	return (
-		<Panel id="film.decor.pulse" title="Pulse" accessory={<HelpTip text="Once it reacts to something it pulses: it swells on each note of that marble or piece, or once at that Marker, and settles again. Keep the Amount small." />}>
-			<ReactsToField cx={cx} project={project} decor={decor} />
-			{decor.reactsTo != null ? (
+		<Panel id="film.decor.onHit" title="On Hit" accessory={<HelpTip text="Pulse: it swells on each note of what it reacts to, or once at a Marker, then settles. The notes set the timing." />}>
+			<SelectField
+				id="decor-reaction"
+				label="Reaction"
+				value={isPulsing ? 'pulse' : 'none'}
+				options={[{ value: 'none', label: 'None' }, ...(sources.length > 0 ? [{ value: 'pulse', label: 'Pulse' }] : [])]}
+				onChange={(choice) => setReactsTo(cx, decor, choice === 'pulse' ? reactsToOf(sources[0]?.value ?? '') : undefined)}
+			/>
+			{isPulsing ? (
 				<>
-					<ScrubField id="pulse-amount" label="Amount" name="How much it swells" value={pulse.amount * 100} unit="%" step={1} min={0} max={100} onCommit={(value) => set({ amount: value / 100 })} />
-					<ScrubField id="pulse-decay" label="Decay" name="Seconds until it has settled" value={pulse.decay} unit="s" step={0.01} precision={2} min={0.05} max={1} onCommit={(value) => set({ decay: value })} />
+					<ReactsToField cx={cx} options={sources} decor={decor} />
+					<ScrubField id="pulse-amount" label="Amount" name="How much it grows on a hit" value={pulse.amount * 100} unit="%" step={1} min={0} max={100} format={(value) => `+${Math.round(value)}`} onCommit={(value) => set({ amount: value / 100 })} />
+					<ScrubField id="pulse-decay" label="Decay" name="Seconds until it is back to its size" value={pulse.decay} unit="s" step={0.01} precision={2} min={0.05} max={1} onCommit={(value) => set({ decay: value })} />
 				</>
 			) : null}
 		</Panel>
@@ -252,8 +257,8 @@ const BurstPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> =
 	const commands = (patch: Partial<TDecorBurst>): TProjectCommand[] => updateDecorCommands(requireProject(cx), [decor.id], { burst: { ...burst, ...patch } });
 	const set = (patch: Partial<TDecorBurst>): void => void cx.execute(commands(patch));
 	return (
-		<Panel id="film.decor.burst" title="Burst" accessory={<HelpTip text="A few sparks where a marble hits. Keep it to accents, every fourth hit or a Marker: on every hit they fill a fast run." />}>
-			<ReactsToField cx={cx} project={project} decor={decor} />
+		<Panel id="film.decor.burst" title="On Hit" accessory={<HelpTip text="A Burst: a few sparks where a marble hits. Keep it to accents, every fourth hit or a Marker: on every hit they fill a fast run." />}>
+			<ReactsToField cx={cx} options={reactsToChoices(project, decor)} decor={decor} />
 			{decor.reactsTo?.kind !== 'marker' ? <ScrubField id="burst-every" label="Every" name="Fires on every so many hits" value={burst.every} unit="hits" step={1} min={1} max={32} onCommit={(value) => set({ every: Math.round(value) })} /> : null}
 			<ScrubField id="burst-count" label="Count" name="Sparks in a burst" value={burst.count} unit="" step={1} min={1} max={30} onCommit={(value) => set({ count: Math.round(value) })} />
 			<ColorWell

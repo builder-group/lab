@@ -5,7 +5,7 @@ import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, Scru
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
-import { CameraInspector, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
+import { CameraInspector, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
 import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
@@ -736,10 +736,9 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 					<Panel
 						id="scene.film"
 						title="Film"
-						accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers; the Theme row shows every theme on this film, and Packs in the title bar what each Pack holds. Background is the room around the wall: it never shows, but it tints the fill light and reflections. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}
+						accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers; the Theme row shows every theme on this film, and Packs in the title bar what each Pack holds. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}
 					>
 						<ThemeRow cx={cx} project={project} />
-						<ThemeBackground cx={cx} project={project} />
 						<FormatField cx={cx} project={project} />
 					</Panel>
 					<ImagePanel cx={cx} project={project} />

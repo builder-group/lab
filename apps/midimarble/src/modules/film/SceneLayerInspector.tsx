@@ -69,7 +69,7 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 };
 
 /**
- * The Scene's Background, under its Theme: Blender's world color, the room around the wall. It never shows behind the
+ * The Scene's Background, first in Image: Blender's world color, the room around the wall. It never shows behind the
  * wall but tints the fill light and reflections, so it belongs to the film's look, not the Wall. The project keeps it
  * with the Wall's values.
  */
@@ -150,9 +150,10 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 		<Panel
 			id="scene.image"
 			title="Image"
+			defaultCollapsed
 			accessory={
 				<>
-					<HelpTip text="Exposure brightens or darkens the whole frame, in stops on top of the theme's. Bloom lets what glows spill soft light around it. Both show in the Blender preview." />
+					<HelpTip text="Background is the room around the wall: it never shows, but tints the fill light and reflections. Exposure brightens or darkens the whole frame, in stops on top of the theme's. Bloom lets what glows spill soft light around it." />
 					{isOwn ? (
 						<button className="mm-icon-button" onClick={() => cx.execute(imageCommands(requireProject(cx), { exposure: null, bloom: null }))} title={`Use ${themeName}'s Exposure and Bloom again`} aria-label="Use the theme's Exposure and Bloom" type="button">
 							<RotateCcw size={12} strokeWidth={1.9} />
@@ -161,6 +162,7 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 				</>
 			}
 		>
+			<ThemeBackground cx={cx} project={project} />
 			<SliderField id="image-exposure" label="Exposure" value={image.exposure} min={-3} max={3} step={0.05} format={signed} unit="" onCommit={(value) => cx.execute(imageCommands(requireProject(cx), { exposure: value }))} />
 			<SliderField id="image-bloom" label="Bloom" value={image.bloom * 100} min={0} max={100} step={1} format={(value) => String(Math.round(value))} unit="%" onCommit={(value) => cx.execute(imageCommands(requireProject(cx), { bloom: Math.round(value) / 100 }))} />
 		</Panel>
