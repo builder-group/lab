@@ -104,12 +104,26 @@ export function groupSelection(group: TGroup): string[] {
 }
 
 /**
- * What a click on a piece on the canvas selects, in Track and Film, as Figma's: its Pattern or Group whole, or with
- * `isDeep`, a ⌘-click or a double click, the piece itself
+ * Whether the selection is inside `group`, as after a deep click or a Layers row: some of its pieces selected without the
+ * Group itself. A click on a sibling then stays at that level, as in Figma
  */
-export function pickSelection(project: TProject, pieceId: string, isDeep: boolean): string[] {
-	const group = isDeep ? null : project.track.groups.find((item) => item.pieceIds.includes(pieceId));
-	return group != null ? groupSelection(group) : [pieceId];
+export function isInsideGroup(group: TGroup, selection: readonly string[]): boolean {
+	return !selection.includes(toGroupKey(group.id)) && selection.some((id) => group.pieceIds.includes(id));
+}
+
+/**
+ * What a click on a piece on the canvas selects, in Track and Film, as Figma's: its Pattern or Group whole, or the piece
+ * itself with `isDeep` (a ⌘-click or a double click) or while the selection is already inside that Group
+ */
+export function pickSelection(project: TProject, pieceId: string, isDeep: boolean, selection: readonly string[] = []): string[] {
+	const group = project.track.groups.find((item) => item.pieceIds.includes(pieceId));
+	return group != null && !isDeep && !isInsideGroup(group, selection) ? groupSelection(group) : [pieceId];
+}
+
+/** What Escape selects, as Figma's: from pieces inside one Pattern or Group, that Group whole; otherwise nothing */
+export function escapeSelection(project: TProject, selection: readonly string[]): string[] {
+	const group = project.track.groups.find((item) => isInsideGroup(item, selection) && selection.every((id) => item.pieceIds.includes(id)));
+	return group != null ? groupSelection(group) : [];
 }
 
 /** What a person or an agent is told trying to edit a piece of a live Pattern */

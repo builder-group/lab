@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupSelection, pickSelection, rangeSelection } from '@/modules/track';
-import { filmPickSelection, loneDecorPatternItem } from '@/modules/film';
+import { filmEscapeSelection, filmPickSelection, loneDecorPatternItem } from '@/modules/film';
+import { escapeSelection } from '@/modules/building';
 import { createProject, type TGroup, type TProject, parseRangeKey, toDecorKey, toGroupKey, toHitKey, toRangeKey } from '@/modules/project';
 import { inspectorTarget } from './inspector-target';
 import { buildOutline, defaultCollapsed, rowSelection } from './outline';
@@ -110,5 +111,21 @@ describe("Figma's selection rule, the same in Track and Film", () => {
 		expect(loneDecorPatternItem(dressed(), [toDecorKey('d1')])?.id).toBe('a1');
 		expect(loneDecorPatternItem(dressed(), [toGroupKey('a1'), toDecorKey('d1')])).toBeNull();
 		expect(loneDecorPatternItem(dressed(), [toDecorKey('d3')])).toBeNull();
+	});
+	it('should stay inside a Pattern once a piece is reached, so a click on a sibling selects that sibling', () => {
+		expect(pickSelection(project(), 'p2', false, ['p1'])).toEqual(['p2']);
+		// From the Pattern whole, or from outside it, a click takes the Pattern again
+		expect(pickSelection(project(), 'p2', false, groupSelection(group))).toEqual(groupSelection(group));
+		expect(pickSelection(project(), 'p2', false, ['p3'])).toEqual(groupSelection(group));
+		expect(filmPickSelection(dressed(), toDecorKey('d2'), false, [toDecorKey('d1')])).toEqual([toDecorKey('d2')]);
+		expect(filmPickSelection(dressed(), 'p2', false, ['p1'])).toEqual(['p2']);
+	});
+
+	it('should step out one level on Escape: from a piece to its Pattern, then to nothing', () => {
+		expect(escapeSelection(project(), ['p1', 'p2'])).toEqual(groupSelection(group));
+		expect(escapeSelection(project(), groupSelection(group))).toEqual([]);
+		expect(escapeSelection(project(), ['p1', 'p3'])).toEqual([]);
+		expect(filmEscapeSelection(dressed(), [toDecorKey('d1')])).toEqual([toGroupKey('a1')]);
+		expect(filmEscapeSelection(dressed(), ['p1'])).toEqual(groupSelection(group));
 	});
 });

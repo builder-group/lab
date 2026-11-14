@@ -119,7 +119,7 @@ const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boole
 		const now = performance.now();
 		const isDeep = isMeta || (id != null && lastPickRef.current?.id === id && now - lastPickRef.current.at < DOUBLE_PICK_MS);
 		lastPickRef.current = id != null ? { id, at: now } : null;
-		const keys = id == null ? [] : cx.project != null ? pickSelection(cx.project, id, isDeep) : [id];
+		const keys = id == null ? [] : cx.project != null ? pickSelection(cx.project, id, isDeep, cx.$selection.get()) : [id];
 		const current = cx.$selection.get();
 		if (!shiftKey) cx.$selection.set(keys);
 		else if (keys.length > 0) cx.$selection.set(keys.every((key) => current.includes(key)) ? current.filter((item) => !keys.includes(item)) : [...new Set([...current, ...keys])]);

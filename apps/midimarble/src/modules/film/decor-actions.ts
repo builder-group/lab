@@ -1,4 +1,4 @@
-import { pickSelection } from '@/modules/building';
+import { escapeSelection, pickSelection } from '@/modules/building';
 import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, isOnWall, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
@@ -274,11 +274,22 @@ export function withDecorGroupItems(project: TProject | null, selection: readonl
  * What a click in the preview selects, as Figma's: a piece's Pattern or Group whole, a Decor item's Array, Scatter or
  * Group whole, or with `isDeep`, a ⌘-click or a double click, the piece or item itself
  */
-export function filmPickSelection(project: TProject, key: string, isDeep: boolean): string[] {
+export function filmPickSelection(project: TProject, key: string, isDeep: boolean, selection: readonly string[] = []): string[] {
 	const decorId = parseDecorKey(key);
 	const holder = decorId != null && !isDeep ? decorGroupOf(project, decorId) : null;
-	if (holder != null) return [toGroupKey(holder.id)];
-	return project.track.pieces.some((piece) => piece.id === key) ? pickSelection(project, key, isDeep) : [key];
+	if (holder != null && !isInsideDecorGroup(holder, selection)) return [toGroupKey(holder.id)];
+	return project.track.pieces.some((piece) => piece.id === key) ? pickSelection(project, key, isDeep, selection) : [key];
+}
+
+/** What Escape selects in Film, as Figma's: from items inside one Array, Scatter or Group, or pieces inside one Pattern, that whole; otherwise nothing */
+export function filmEscapeSelection(project: TProject, selection: readonly string[]): string[] {
+	const holder = project.film.decorGroups.find((group) => isInsideDecorGroup(group, selection) && selection.every((key) => group.decorIds.includes(parseDecorKey(key) ?? '')));
+	return holder != null ? [toGroupKey(holder.id)] : escapeSelection(project, selection);
+}
+
+/** Some of a Decor Group's items selected without the Group itself, so a click on a sibling stays at that level */
+function isInsideDecorGroup(group: TDecorGroup, selection: readonly string[]): boolean {
+	return !selection.includes(toGroupKey(group.id)) && selection.some((key) => group.decorIds.includes(parseDecorKey(key) ?? ''));
 }
 
 function resolveDecorSource(cx: StudioCx, source: string): TDecorSource | null {
