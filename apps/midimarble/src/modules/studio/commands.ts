@@ -689,17 +689,6 @@ export const commands: readonly TCommand[] = [
 
 	// MARK: - Film
 	{
-		id: 'film.themes',
-		title: 'Themes…',
-		section: 'Film',
-		keywords: 'theme look style browse starter studio neon christmas change preview',
-		isEnabled: hasProject,
-		run: (cx) => {
-			cx.$workspace.set('film');
-			cx.library.$isThemesOpen.set(true);
-		}
-	},
-	{
 		id: 'film.packs',
 		title: 'Packs…',
 		section: 'Film',
@@ -852,7 +841,7 @@ export const commands: readonly TCommand[] = [
 		id: 'film.theme',
 		title: 'Theme',
 		section: 'Film',
-		keywords: 'look style dress studio neon pegboard',
+		keywords: 'look style dress studio neon pegboard themes browse change preview',
 		isEnabled: hasProject,
 		run: (cx) => focusSceneField(cx, 'scene-theme')
 	},
@@ -1051,7 +1040,6 @@ export type TCommandId =
 	| 'help.copyMcpCommand'
 	| 'agent.showFolder'
 	| 'film.importPack'
-	| 'film.themes'
 	| 'film.packs'
 	| 'film.exportPack';
 

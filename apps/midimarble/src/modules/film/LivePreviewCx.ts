@@ -89,7 +89,7 @@ export class LivePreviewCx {
 	}
 
 	/**
-	 * The worker shows another scene for a while, such as a theme's still for the Themes browser: no job starts, so none
+	 * The worker shows another scene for a while, such as a theme's still for the Theme picker: no job starts, so none
 	 * copies that scene under this one's signature. A running job keeps its own copy and goes on
 	 */
 	hold(isHeld: boolean): void {

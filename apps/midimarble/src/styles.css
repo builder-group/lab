@@ -2599,7 +2599,7 @@ button.mm-layer-disclosure:hover {
 	font-weight: 500;
 }
 
-/* Themes: a wide sheet, like Keynote's theme chooser, with the hovered theme large on the left as Final Cut's viewer shows a skimmed effect */
+/* Packs: a wide sheet, the Packs on the left and the chosen one's contents on the right */
 .mm-themes-sheet {
 	width: min(820px, calc(100% - 32px));
 	max-height: min(640px, calc(100vh - 80px));
@@ -2612,27 +2612,8 @@ button.mm-layer-disclosure:hover {
 	min-height: 0;
 }
 
-.mm-themes-preview {
-	display: flex;
-	flex: 0 0 220px;
-	flex-direction: column;
-	gap: 8px;
-	margin: 0;
-}
 
-.mm-themes-frame {
-	position: relative;
-	display: flex;
-	overflow: hidden;
-	width: 100%;
-	max-height: 400px;
-	border-radius: 8px;
-	background: var(--preview-well);
-	box-shadow: inset 0 0 0 0.5px var(--separator);
-}
 
-.mm-themes-frame img,
-.mm-themes-frame svg,
 .mm-themes-tile .mm-library-preview img,
 .mm-themes-tile .mm-library-preview svg {
 	position: absolute;
@@ -2641,22 +2622,6 @@ button.mm-layer-disclosure:hover {
 	height: 100%;
 	border-radius: 0;
 	object-fit: cover;
-}
-
-/* The Packs flow side by side like Keynote's theme grid, each under its quiet heading */
-.mm-themes-list {
-	display: flex;
-	flex: 1;
-	flex-wrap: wrap;
-	align-content: flex-start;
-	gap: 14px 10px;
-	min-width: 0;
-	overflow-y: auto;
-}
-
-.mm-themes-list > .mm-library-group {
-	flex: 0 0 auto;
-	max-width: 100%;
 }
 
 .mm-themes-grid {
@@ -2758,6 +2723,48 @@ button.mm-layer-disclosure:hover {
 	background: var(--preview-well);
 	font-size: var(--text-small);
 	white-space: pre-wrap;
+}
+
+/* A tile's Pack, a box in its corner while the tile is hovered: it names the Pack and opens it in Packs */
+.mm-pack-badge {
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	background: var(--content-raised);
+	box-shadow: 0 0 0 0.5px var(--control-border), 0 1px 2px rgb(0 0 0 / 0.12);
+	color: var(--text-secondary);
+	opacity: 0;
+	transition: opacity 0.12s;
+}
+
+.mm-tile-wrap:hover .mm-pack-badge,
+.mm-pack-badge:focus-visible {
+	opacity: 1;
+}
+
+.mm-pack-badge:hover {
+	color: var(--text);
+}
+
+/* A theme's tile fills its well with this film's still, or the theme's own picture */
+.mm-theme-thumb {
+	position: absolute;
+	inset: 0;
+}
+
+.mm-theme-thumb img,
+.mm-theme-thumb svg {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border-radius: 0;
+	object-fit: cover;
 }
 
 /* An icon-only title bar button, as Packs beside Blender */

@@ -65,6 +65,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 
 	const canRunBlender = status !== 'unavailable' && status !== 'missing';
 	// Blender's frames hold every layer, so with a layer hidden the view is the app's look, which leaves it out
+	const themePeek = useFeatureState(cx.$themePeek);
 	const hasHiddenLayer = useFeatureState(studio.$hidden).length > 0;
 	const isAppLook = preview == null || !canRunBlender || status === 'error' || !isLiveEnabled || isLiveMode || orbit != null || hasHiddenLayer;
 	const canShowLive = isLiveEnabled && canRunBlender && !hasHiddenLayer;
@@ -112,6 +113,12 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 				if (event.target === event.currentTarget && !event.shiftKey && placing == null) studio.$selection.set([]);
 			}}
 		>
+			{themePeek != null ? (
+				// The Theme picker's hovered theme, over whichever preview shows, until the pointer leaves its tile
+				<div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-8">
+					<img alt="" src={themePeek} draggable={false} className="h-full max-h-full max-w-full rounded-[6px] object-contain" />
+				</div>
+			) : null}
 			{isAppLook ? (
 				<AppLookPreview
 					studio={studio}

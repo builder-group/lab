@@ -1,52 +1,110 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronRight, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import React from 'react';
 import { packsOnThisMac } from '@/modules/library';
 import { applyProjectCommands, type TFilm, type TProject, type TProjectCommand } from '@/modules/project';
-import { appliedColors, isBundledPack, packOriginOf, packThemeCommands, resolveTheme, THEME_COLOR_FIELDS, themeAssetIds, themeCommands, themeMarble, themePackOf, themePlatformColor, themeWall, type TPack, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
+import { appliedColors, isBundledPack, packOrigin, packOriginOf, packThemeCommands, resolveTheme, THEME_COLOR_FIELDS, themeAssetIds, themeCommands, themeMarble, themePackOf, themePlatformColor, themeWall, type TPack, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import { handChangeCount, resetHandChangesCommands, themePresets } from './film-commands';
+import { packGroup } from './skin-tiles';
+import { TilePicker, type TPickerTile } from './TilePicker';
 
 /**
- * The Scene inspector's Theme in Film: one row, the theme's picture and name, which opens the Themes browser, as
- * Keynote's Change Theme sits in its Document inspector. A theme has nothing to edit: changes are made on the layers, and the row
- * counts them with a Reset that clears them.
+ * The Scene inspector's Theme in Film, as Keynote's Change Theme sits in its Document inspector: the same picker as a
+ * skin's, each tile this film at the playhead in that theme, its badge naming its Pack. Blender's stills arrive one by one
+ * while it's open; hovering a tile shows its still over Film's preview, as Final Cut's viewer shows a skimmed effect, and
+ * a click wears it as one Undo step. A theme has nothing to edit: changes are made on the layers, and the row counts them
+ * with a Reset that clears them.
  */
 export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 	const { cx, project } = props;
 	const theme = resolveTheme(project.film);
 	const changes = handChangeCount(project);
+	const groups = useThemeChoices(project);
+	const stills = useFeatureState(cx.film.$themeStills);
+	const preview = useFeatureState(cx.film.$preview);
+	const [openedAt, setOpenedAt] = React.useState<number | null>(null);
+	const time = openedAt ?? cx.$playhead.get();
+
+	// Blender's stills of the themes not worn while the picker is open, after each edit too, as the film changed
+	React.useEffect(() => {
+		if (openedAt == null) return;
+		const variants = groups.flatMap((group) => group.choices.flatMap((choice) => (!choice.isCurrent && choice.preview != null ? [{ key: choice.key, project: choice.preview }] : [])));
+		void cx.film.renderThemeStills(project, variants, openedAt);
+	}, [cx, openedAt, project, groups]);
 
 	function resetChanges(): void {
 		if (cx.execute(resetHandChangesCommands(project))) cx.notifyEdit(`${changesLabel(changes)} cleared`);
 	}
 
+	// The worn theme's still is Film's own preview at that time
+	const stillOf = (choice: TThemeChoice): string | null => (choice.isCurrent ? (preview != null && Math.abs(preview.time - time) < 0.05 ? preview.url : null) : stills?.project === project && stills.time === time ? (stills.urls[choice.key] ?? null) : null);
+	const tiles: TPickerTile[] = groups.flatMap(({ pack, choices }) =>
+		choices.map((choice) => {
+			const url = stillOf(choice);
+			return {
+				key: choice.key,
+				label: choice.name,
+				group: packGroup(packOriginOf(pack), packOrigin(pack.name)),
+				previewUrl: null,
+				thumb: <ThemeThumb choice={choice} url={url} />,
+				isCurrent: choice.isCurrent,
+				title: choice.description != null ? `${choice.name}: ${choice.description}` : choice.name,
+				onApply: () => choice.apply(cx),
+				onHover: (isOver: boolean) => cx.film.$themePeek.set(isOver && !choice.isCurrent ? url : null)
+			};
+		})
+	);
+
 	return (
-		<div className="mm-picker-row-wrap" data-span="2">
-			<button id="scene-theme" className="mm-picker-row" aria-haspopup="dialog" title="Every theme, shown on this film" onClick={() => cx.library.$isThemesOpen.set(true)} type="button">
-				<span className="mm-picker-row-thumb">
-					<ThemePicture theme={theme} colors={appliedColors(project.film)} />
-				</span>
-				<span className="min-w-0 flex-1 truncate text-left font-medium">
-					{theme.name}
-					{changes > 0 ? <span className="font-normal text-[var(--text-tertiary)]"> · {changesLabel(changes)}</span> : null}
-				</span>
-				<ChevronRight size={12} strokeWidth={2} className="shrink-0 text-[var(--text-tertiary)]" />
-			</button>
-			{changes > 0 ? (
-				<button className="mm-icon-button shrink-0" onClick={resetChanges} title={`Clear ${changesLabel(changes)} and show ${theme.name} as it is`} aria-label={`Reset ${changesLabel(changes)}`} type="button">
-					<RotateCcw size={12} strokeWidth={1.9} />
-				</button>
-			) : null}
-		</div>
+		<TilePicker
+			id="scene-theme"
+			heading="Theme"
+			label="Themes"
+			current={{ label: theme.name, ...(changes > 0 ? { detail: changesLabel(changes) } : {}), previewUrl: null, thumb: <ThemePicture theme={theme} colors={appliedColors(project.film)} /> }}
+			title="Every theme, shown on this film"
+			tiles={tiles}
+			onImportPack={() => void cx.library.importPack()}
+			onOpenPack={(packId) => cx.library.openPacks(packId)}
+			onOpenChange={(isOpen) => {
+				if (isOpen) {
+					void cx.library.refresh();
+					setOpenedAt(cx.$playhead.get());
+				} else {
+					cx.film.stopThemeStills();
+					setOpenedAt(null);
+				}
+			}}
+			accessory={
+				changes > 0 ? (
+					<button className="mm-icon-button shrink-0" onClick={resetChanges} title={`Clear ${changesLabel(changes)} and show ${theme.name} as it is`} aria-label={`Reset ${changesLabel(changes)}`} type="button">
+						<RotateCcw size={12} strokeWidth={1.9} />
+					</button>
+				) : null
+			}
+		/>
 	);
 };
+
+/** Blender's still of this film in the theme once it's there, else the theme's own picture with its colors */
+const ThemeThumb: React.FC<{ choice: TThemeChoice; url: string | null }> = ({ choice, url }) => (
+	<span className="mm-theme-thumb">
+		{url != null ? (
+			<img alt="" src={url} draggable={false} />
+		) : (
+			<>
+				<ThemePicture theme={choice.resolved} colors={choice.colors} />
+				<ThemeSwatches colors={choice.colors} />
+			</>
+		)}
+	</span>
+);
 
 function changesLabel(count: number): string {
 	return `${count} ${count === 1 ? 'change' : 'changes'}`;
 }
 
-/** One theme the Themes browser offers, under its Pack */
+/** One theme the Theme picker offers, with its Pack */
 export interface TThemeChoice {
 	/** Stable across edits: `theme:studio` or `<packId>:<themeId>` */
 	key: string;

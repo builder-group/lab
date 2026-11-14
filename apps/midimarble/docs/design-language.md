@@ -202,7 +202,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 
 ## Film workspace
 
-- **Pickers** follow Figma's Assets panel and Final Cut's browser: tiles of rendered previews with a name under their Pack's heading, the current one ringed; a quiet second line only for what the heading doesn't say, such as "Can't be read"
+- **Pickers** follow Figma's Assets panel and Final Cut's browser: one grid of rendered previews with a name, no headings, the current one ringed; a box in a hovered tile's corner names its Pack and opens it in Packs; a quiet second line only for what the tooltip can't say, such as "Can't be read". Themes, skins and Insert share it
 - The Film inspector has no prose. Blender's link is one state row with a dot (Changed in Blender with a reset)
 - Placing a Text uses a crosshair and a hint with an esc keycap, and returns to Move like Figma's Text tool (⇧-click keeps it)
 

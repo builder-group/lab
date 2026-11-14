@@ -7,7 +7,7 @@ import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
 import { builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, DECOR_HELP, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
 import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions';
-import { TileDetail, TileGroupHeading } from './TilePicker';
+import { PackBadge, TileDetail } from './TilePicker';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { grouped, packGroup, type TTileGroup } from './skin-tiles';
 
@@ -157,16 +157,24 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 					Decor
 					<HelpTip text={DECOR_HELP} side="right" />
 				</div>
-				{grouped(decorTiles, (tile) => tile.group).map(({ group, items: tiles }) => (
-					<div key={group.key} role="group" aria-label={group.title} className="mm-library-group">
-						<TileGroupHeading group={group} onImportPack={() => void cx.library.importPack()} />
-						<div className="mm-library-grid">
-							{tiles.map((tile) => (
-								<React.Fragment key={tile.key}>{tile.node}</React.Fragment>
-							))}
-						</div>
-					</div>
-				))}
+				{/* One grid, by Pack in the pickers' order; each tile's badge names its Pack */}
+				<div className="mm-library-grid">
+					{grouped(decorTiles, (tile) => tile.group)
+						.flatMap(({ items: tiles }) => tiles)
+						.map((tile) => (
+							<div key={tile.key} className="mm-tile-wrap">
+								{tile.node}
+								<PackBadge
+									group={tile.group}
+									onOpenPack={(packId) => {
+										close();
+										cx.library.openPacks(packId);
+									}}
+									onImportPack={() => void cx.library.importPack()}
+								/>
+							</div>
+						))}
+				</div>
 			</section>
 			{status === 'error' && error != null ? (
 				<p role="alert" className="mm-caption px-1 pt-2 !text-[var(--bad)]">
@@ -219,8 +227,7 @@ const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: 
 	// A Pack's item goes with its Pack, which Packs removes
 	const menu = (): TMenuEntry[] => [{ label: 'Remove', onSelect: () => void cx.library.remove(item) }];
 	return (
-		<div className="mm-tile-wrap">
-			<InsertTile
+		<InsertTile
 				label={label}
 				{...(item.manifestError != null ? { detail: "Can't be read" } : {})}
 				title={`Click the wall where ${label} goes, or drag it there`}
@@ -229,6 +236,5 @@ const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: 
 				{...(item.packId == null ? { onContextMenu: (event: React.MouseEvent) => openContextMenu(event, menu()) } : {})}
 				{...drag(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }))}
 			/>
-		</div>
 	);
 };

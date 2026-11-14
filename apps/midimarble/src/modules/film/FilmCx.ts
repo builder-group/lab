@@ -20,7 +20,7 @@ const CLIP_WAIT_MS = 120_000;
 const CLIP_FOLDER = 'agent/clips';
 /** How often an unchanged scene asks Blender what the user added there */
 const INSPECT_EVERY_MS = 2000;
-/** Width of a theme's still in the Themes browser: its large preview on a Retina screen */
+/** Width of a theme's still in the Theme picker: its peek over Film's preview on a Retina screen */
 const THEME_STILL_WIDTH = 432;
 
 /**
@@ -46,8 +46,10 @@ export class FilmCx {
 	readonly $blenderObjects = createState<TBlenderObject[]>([]);
 	/** Background Blender frames for playback, renewed after every scene sync */
 	readonly live: LivePreviewCx;
-	/** The Themes browser's Blender stills of this film at a time, by theme key, for the project they were rendered from */
+	/** The Theme picker's Blender stills of this film at a time, by theme key, for the project they were rendered from */
 	readonly $themeStills = createState<TThemeStills | null>(null);
+	/** The still of the theme hovered in the Theme picker, shown over the preview as Final Cut's viewer shows a skimmed effect */
+	readonly $themePeek = createState<string | null>(null);
 	/** The last run of the agent's `agent/scene.py`, from the sync that ran it */
 	readonly $agentScript = createState<TAgentScriptReport | null>(null);
 
@@ -64,7 +66,7 @@ export class FilmCx {
 	private inspectedAt = 0;
 	/** The render generation when a camera drag ended; the first still rendered after it ends the drag's app look */
 	private orbitEndedAt: number | null = null;
-	/** Counts the Themes browser's requests, so a closed or newer one stops an older one between stills */
+	/** Counts the Theme picker's requests, so a closed or newer one stops an older one between stills */
 	private themeStillsTurn = 0;
 	/** A skin's own file is open in a Blender window: coming back to the app syncs, so its save shows */
 	private isFileOpen = false;
@@ -294,7 +296,7 @@ export class FilmCx {
 	}
 
 	/**
-	 * Blender stills of this film at `time` in other themes, for the Themes browser, like Final Cut's skimming of an effect
+	 * Blender stills of this film at `time` in other themes, for the Theme picker, like Final Cut's skimming of an effect
 	 * on your own clip: one at a time in the render queue, small and with the preview's lighting, each kept by theme until
 	 * the film or the time changes. The worker shows each theme's scene only while it renders its still, then the film's
 	 * own again; the background job doesn't start meanwhile.
@@ -329,9 +331,10 @@ export class FilmCx {
 		});
 	}
 
-	/** The Themes browser closed: the stills not rendered yet aren't */
+	/** The Theme picker closed: the stills not rendered yet aren't, and the preview shows the film again */
 	stopThemeStills(): void {
 		this.themeStillsTurn++;
+		this.$themePeek.set(null);
 	}
 
 	/** Reads link states of app-owned objects from Blender */

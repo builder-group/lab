@@ -12,14 +12,12 @@ import { skinCommands, type TSkinScope } from './film-commands';
 import { packGroup, type TTileGroup } from './skin-tiles';
 
 /**
- * The library behind Film's Insert, the inspector's skin pickers, the Themes browser and Packs. An item lives in the project's
+ * The library behind Film's Insert, the inspector's skin and theme pickers and Packs. An item lives in the project's
  * library or in a Pack; the UI shows one list. Applying a Pack's item copies it into the project first so the package stays
  * portable.
  */
 export class FilmLibraryCx {
 	readonly $projectItems = createState<TLibraryItem[]>([]);
-	/** The Themes browser is open */
-	readonly $isThemesOpen = createState(false);
 	/** Packs, what this Mac has and what each holds, is open */
 	readonly $isPacksOpen = createState(false);
 	/** The Pack Packs shows, null for the first */
@@ -40,7 +38,7 @@ export class FilmLibraryCx {
 	/** Loads the project's library and the Packs; `force` reloads even when the package did not change */
 	async refresh(force = true): Promise<void> {
 		if (!library.isAvailable()) {
-			// The browser surface has the Packs the app comes with, so Insert, the pickers, Themes and Packs read as on a Mac
+			// The browser surface has the Packs the app comes with, so Insert, the pickers and Packs read as on a Mac
 			packsOnThisMac.set(withBuiltInPacks([]));
 			this.$status.set('unavailable');
 			return;

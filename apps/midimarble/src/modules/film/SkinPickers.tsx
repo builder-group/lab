@@ -106,6 +106,7 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
 			tiles={tiles}
 			onImportPack={() => void cx.library.importPack()}
+			onOpenPack={(packId) => cx.library.openPacks(packId)}
 			accessory={
 				<>
 					{isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
@@ -154,7 +155,7 @@ function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, worn: 
 		isCurrent: worn.length > 0 && worn.every((skin) => skin?.assetId === item.id),
 		title,
 		onApply,
-		// A Pack's skin goes with its Pack, which the Themes browser removes
+		// A Pack's skin goes with its Pack, which Packs removes
 		onMenu: () => [...menu(), ...(item.packId != null ? [] : ['separator' as const, { label: 'Remove', disabled: isInUse, onSelect: () => void cx.library.remove(item) }])],
 		onDragStart: (event) => {
 			event.dataTransfer.setData(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }));
@@ -192,6 +193,7 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 			current={currentOf(tiles, 'Mixed', { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
 			title="Choose the wall's skin"
 			tiles={tiles}
+			onOpenPack={(packId) => cx.library.openPacks(packId)}
 			accessory={themeTile?.isCurrent === false ? <SkinReset themeName={resolveTheme(project.film).name} onReset={reset} /> : null}
 		/>
 	);
