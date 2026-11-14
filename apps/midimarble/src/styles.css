@@ -241,6 +241,19 @@ textarea {
 	background: none;
 }
 
+/* Two smaller sizes, used the same way everywhere: medium beside a row or in a toolbar strip, small inside a field or a
+   section's header, the ? included */
+.mm-icon-button[data-size='medium'] {
+	width: 24px;
+	height: 24px;
+}
+
+.mm-icon-button[data-size='small'] {
+	width: 20px;
+	height: 20px;
+	border-radius: var(--radius-sm);
+}
+
 .mm-segmented {
 	display: inline-flex;
 	padding: 2px;
@@ -2434,8 +2447,7 @@ button.mm-layer-disclosure:hover {
 	font-size: var(--text-small);
 }
 
-/* A row with its action at the end, outside the field, as Paper's fill rows end in their glyphs: a reset or ⋯ */
-.mm-insp-action-row,
+/* A selection's skin or the theme as one row, opening its picker; its actions are in the inspector header's ⋯ */
 .mm-picker-row-wrap {
 	display: flex;
 	align-items: center;
@@ -2443,8 +2455,19 @@ button.mm-layer-disclosure:hover {
 	min-width: 0;
 }
 
-.mm-insp-action-row > .mm-ifield {
+/* The picker row and its reset, which sits inside the row's right end */
+.mm-picker-row-box {
+	position: relative;
+	display: flex;
 	flex: 1;
+	min-width: 0;
+}
+
+/* The reset shows left of the chevron, which keeps the row's edge */
+.mm-picker-row-box > .mm-reset {
+	position: absolute;
+	top: 2px;
+	right: 22px;
 }
 
 /* A selection's skin or the theme as one row, opening its picker */
@@ -2458,6 +2481,12 @@ button.mm-layer-disclosure:hover {
 	padding: 0 6px 0 3px;
 	border-radius: var(--radius-md);
 	background: var(--field-fill);
+}
+
+/* While the reset shows, the name ends before it; at rest the row looks like every other */
+.mm-picker-row-box:hover .mm-picker-row[data-reset='true'] .mm-picker-row-label,
+.mm-picker-row-box:has(.mm-reset:focus-visible) .mm-picker-row-label {
+	margin-right: 20px;
 }
 
 .mm-picker-row:hover {
@@ -2837,30 +2866,28 @@ button.mm-layer-disclosure:hover {
 }
 
 /* Question mark that explains a control, with the explanation in a bubble */
+/* The ?: the small icon button, quiet until hovered, its one sentence in a bubble (components/HelpTip.tsx) */
 .mm-help {
-	position: relative;
 	display: inline-flex;
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
-	height: 24px;
-	border-radius: var(--radius-md);
+	width: 20px;
+	height: 20px;
+	border-radius: var(--radius-sm);
 	color: var(--text-tertiary);
 	cursor: help;
 }
 
-/* Hovered like an icon button beside it, so the header's controls read as one set */
 .mm-help:hover,
 .mm-help:focus-visible {
 	background: var(--hover);
 	color: var(--text);
 }
 
-.mm-help-bubble {
-	position: absolute;
-	top: calc(100% + 6px);
-	right: -6px;
+/* A status pill's detail, in the bubble's look, hanging under the pill */
+.mm-help-bubble,
+.mm-help-tip {
 	z-index: 60;
 	width: 220px;
 	padding: 6px 8px;
@@ -2877,27 +2904,20 @@ button.mm-layer-disclosure:hover {
 	transition: opacity 0.12s;
 }
 
-.mm-help[data-side='right'] .mm-help-bubble {
-	right: auto;
-	left: -6px;
+.mm-help-bubble {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: -6px;
 }
 
-/* In a scrolling Insert panel the bubble hangs off the panel, not its list, so the list neither clips nor scrolls it */
-.mm-library .mm-help {
-	position: static;
+/* The ?'s bubble is placed over everything and kept inside the window, so no panel edge cuts it */
+.mm-help-tip {
+	position: fixed;
+	z-index: 200;
+	box-shadow: var(--shadow-popover);
 }
 
-.mm-library .mm-help .mm-help-bubble,
-.mm-library .mm-help[data-side='right'] .mm-help-bubble {
-	top: auto;
-	right: auto;
-	left: 8px;
-	width: min(220px, calc(100% - 16px));
-	margin-top: 24px;
-}
-
-.mm-help:hover .mm-help-bubble,
-.mm-help:focus-visible .mm-help-bubble {
+.mm-help-tip[data-open='true'] {
 	opacity: 1;
 	transition-delay: 0.2s;
 }

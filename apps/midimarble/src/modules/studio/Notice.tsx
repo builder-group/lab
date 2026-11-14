@@ -119,7 +119,7 @@ export const Notice: React.FC<TNoticeProps> = (props) => {
 							</button>
 						))}
 						{hasDetails ? (
-							<button className="mm-icon-button !h-6 !w-6" aria-label="Close" onClick={() => cx.dismissNotice(notice.id)} title="Close" type="button">
+							<button className="mm-icon-button" data-size="medium" aria-label="Close" onClick={() => cx.dismissNotice(notice.id)} title="Close" type="button">
 								<X size={13} strokeWidth={2} />
 							</button>
 						) : null}

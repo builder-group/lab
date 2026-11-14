@@ -99,7 +99,7 @@ const ExportSettings: React.FC<{ cx: StudioCx }> = (props) => {
 						<Monitor size={16} strokeWidth={1.6} className="mt-0.5 shrink-0 text-[var(--text-secondary)]" />
 						<div className="flex items-center gap-1.5 font-semibold">
 							Export Runs in the Desktop App
-							<HelpTip side="right" text="Blender makes the film and can't start from the browser. Open MidiMarble on your Mac to export." />
+							<HelpTip text="Blender makes the film and can't start from the browser. Open MidiMarble on your Mac to export." />
 						</div>
 					</div>
 				</div>

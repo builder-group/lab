@@ -111,6 +111,23 @@
 	margin-right: -6px;
 }
 
+/* The header's ⋯, the medium icon button at the right end, after the status mark when there is one */
+.mm-insp-menu {
+	display: flex;
+	flex-shrink: 0;
+	margin-left: auto;
+	margin-right: -4px;
+}
+
+.mm-insp-status + .mm-insp-menu {
+	margin-left: 0;
+}
+
+.mm-insp-menu .mm-icon-button {
+	width: var(--row);
+	height: var(--row);
+}
+
 /* The name renames in place like Figma's layer name; the hover fill shows that it can be edited */
 .mm-insp-name {
 	height: 20px;
@@ -287,23 +304,14 @@ input.mm-insp-name {
 	align-items: center;
 	gap: 4px;
 	height: 24px;
-	margin: 0 -4px;
-	padding: 0 4px;
-	border-radius: 5px;
 	font-size: var(--text-small);
 	color: var(--text-secondary);
 	text-align: left;
 }
 
-/* A light fill under the whole row on hover, as a Layers row takes, so the row reads as one thing to click */
+/* No fill on hover, as a section's title takes none: the chevron shows and the title comes forward */
 .mm-insp-subpanel-title:hover {
-	background: var(--hover);
 	color: var(--text);
-}
-
-/* The row's own 4px inset puts its title 4px in, so its chevron hangs 4px less to stay in the same column as a section's */
-.mm-insp-subpanel-title .mm-insp-chevron {
-	left: -10px;
 }
 
 .mm-insp-subpanel-title:hover .mm-insp-chevron,
@@ -319,9 +327,11 @@ input.mm-insp-name {
 	gap: 4px;
 }
 
+/* A section's actions are the small icon button, as the ? beside its title is */
 .mm-insp-accessory .mm-icon-button {
-	width: 24px;
-	height: 24px;
+	width: 20px;
+	height: 20px;
+	border-radius: var(--radius-sm);
 }
 
 /* MARK: - Field grid */
@@ -606,13 +616,26 @@ input.mm-insp-name {
 	border-radius: 4px;
 }
 
-/* A button inside a field, such as a time's anchor, fits within its 24px with the same inset on every side */
+/* A button inside a field, such as a time's anchor or a reset, is the small icon button: it fits within the field's
+   24px with the same inset on every side */
 .mm-ifield .mm-icon-button {
 	flex-shrink: 0;
 	width: 20px;
 	height: 20px;
 	margin-right: 2px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
+}
+
+/* A reset inside a field or picker row shows while its row is hovered or it has focus, keeping its place either way */
+.mm-ifield .mm-reset,
+.mm-picker-row-box .mm-reset {
+	opacity: 0;
+}
+
+.mm-ifield:hover .mm-reset,
+.mm-picker-row-box:hover .mm-reset,
+.mm-reset:focus-visible {
+	opacity: 1;
 }
 
 .mm-insp-secondary {

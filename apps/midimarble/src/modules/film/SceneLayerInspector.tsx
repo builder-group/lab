@@ -1,6 +1,6 @@
-import { BrickWall, Lightbulb, RotateCcw, Sun } from 'lucide-react';
+import { BrickWall, Lightbulb, Sun } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SliderField } from '@/components';
+import { InspectorHeader, Panel, ResetButton, ScrubField, SliderField } from '@/components';
 import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
@@ -109,9 +109,7 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 				title="Position"
 				accessory={
 					isOwnPosition ? (
-						<button className="mm-icon-button" onClick={() => cx.execute(keyLightCommands(requireProject(cx), { side: null, height: null }))} title={`Use ${themeName}'s Key Light position again`} aria-label="Reset Position" type="button">
-							<RotateCcw size={12} strokeWidth={1.9} />
-						</button>
+						<ResetButton label="Position" title={`Use ${themeName}'s Key Light position again`} onReset={() => cx.execute(keyLightCommands(requireProject(cx), { side: null, height: null }))} />
 					) : null
 				}
 			>
@@ -122,9 +120,7 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 				title="Appearance"
 				accessory={
 					ownLook.length > 0 ? (
-						<button className="mm-icon-button" onClick={() => cx.execute(keyLightCommands(requireProject(cx), Object.fromEntries(ownLook.map((name) => [name, null]))))} title={`Use ${themeName}'s Key Light color and strength again`} aria-label="Reset Appearance" type="button">
-							<RotateCcw size={12} strokeWidth={1.9} />
-						</button>
+						<ResetButton label="Appearance" title={`Use ${themeName}'s Key Light color and strength again`} onReset={() => cx.execute(keyLightCommands(requireProject(cx), Object.fromEntries(ownLook.map((name) => [name, null]))))} />
 					) : null
 				}
 			>
@@ -160,16 +156,8 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 			id="scene.image"
 			title="Image"
 			defaultCollapsed
-			accessory={
-				<>
-					<HelpTip text="Background is the room around the wall: it never shows, but tints the light and reflections." />
-					{isOwn ? (
-						<button className="mm-icon-button" onClick={() => cx.execute(resetImageCommands(requireProject(cx)))} title={`Use ${themeName}'s Background, Exposure and Bloom again`} aria-label="Reset Image" type="button">
-							<RotateCcw size={12} strokeWidth={1.9} />
-						</button>
-					) : null}
-				</>
-			}
+			help="Background is the room around the wall: it never shows, but tints the light and reflections."
+			accessory={isOwn ? <ResetButton label="Image" title={`Use ${themeName}'s Background, Exposure and Bloom again`} onReset={() => cx.execute(resetImageCommands(requireProject(cx)))} /> : null}
 		>
 			<ThemeBackground cx={cx} project={project} />
 			<SliderField id="image-exposure" label="Exposure" value={image.exposure} min={-3} max={3} step={0.05} format={signed} unit="" onCommit={(value) => cx.execute(imageCommands(requireProject(cx), { exposure: value }))} />
@@ -223,8 +211,8 @@ const LightPosition: React.FC<{ idPrefix: string; side: number; height: number; 
 };
 
 /**
- * One color well of a layer: its hex, gray while it comes from `origin` (named in its tooltip), and a reset at the row's end
- * once set, unless its section resets it.
+ * One color well of a layer: its hex, gray while it comes from `origin` (named in its tooltip), and a reset inside its
+ * end once set, unless its section resets it.
  * Dragging in the color picker is one undo step: changes fold into the first while it is still the latest edit, until
  * the well loses focus.
  */
@@ -257,33 +245,27 @@ export const ColorWell: React.FC<{
 	}
 
 	return (
-		<span className="mm-insp-action-row" data-span="2">
-			<span className="mm-ifield">
-				<label htmlFor={id} className="mm-ifield-label">
-					{label}
-				</label>
-				<input
-					id={id}
-					type="color"
-					className="mm-color"
-					aria-label={name}
-					// An outline keeps a light color visible on the white panel
-					style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }}
-					value={shown}
-					onChange={(event) => set(event.target.value)}
-					onBlur={() => {
-						groupRef.current = null;
-					}}
-				/>
-				<span className={`mm-ifield-value text-small uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
-					{shown}
-				</span>
+		<span className="mm-ifield" data-span="2">
+			<label htmlFor={id} className="mm-ifield-label">
+				{label}
+			</label>
+			<input
+				id={id}
+				type="color"
+				className="mm-color"
+				aria-label={name}
+				// An outline keeps a light color visible on the white panel
+				style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }}
+				value={shown}
+				onChange={(event) => set(event.target.value)}
+				onBlur={() => {
+					groupRef.current = null;
+				}}
+			/>
+			<span className={`mm-ifield-value text-small uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
+				{shown}
 			</span>
-			{hasReset && own != null && origin != null ? (
-				<button className="mm-icon-button shrink-0" onClick={() => set(null)} title={resetTitle} aria-label={`Reset ${label}`} type="button">
-					<RotateCcw size={12} strokeWidth={1.9} />
-				</button>
-			) : null}
+			{hasReset && own != null && origin != null ? <ResetButton label={label} title={resetTitle ?? `Use ${origin}'s ${label.toLowerCase()} again`} onReset={() => set(null)} /> : null}
 		</span>
 	);
 };

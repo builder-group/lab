@@ -145,7 +145,7 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 					/>
 				) : null}
 				{isSingle && barTarget?.kind === 'note' && barTarget.piece?.id === first.id && cx.bar.canFlip ? (
-					<button className="mm-icon-button self-center" aria-label="Flip" onClick={() => cx.bar.flip()} title="Flip: tilt it the other way, as a hint in the bar (M)" type="button">
+					<button className="mm-icon-button self-center" data-size="medium" aria-label="Flip" onClick={() => cx.bar.flip()} title="Flip: tilt it the other way, as a hint in the bar (M)" type="button">
 						<FlipHorizontal2 size={14} strokeWidth={1.7} />
 					</button>
 				) : null}

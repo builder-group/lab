@@ -1,16 +1,18 @@
 import { useFeatureState } from 'feature-react/state';
-import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, RotateCcw, Sparkles } from 'lucide-react';
+import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SubPanel, TextField } from '@/components';
+import { InspectorHeader, InspectorMenuContext, FileField, LinkRow, Panel, ReadoutField, ResetButton, ScrubField, SelectField, SubPanel, TextField, type TMenuEntry } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
-import { CameraInspector, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
-import { THEME_HELP } from '@/modules/scene';
+import { CameraInspector, commonPieceType, skinActionItems, FollowingDecor, FormatField, ImagePanel, GroupSkin, PieceSkin, ShotInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
+import { THEME_HELP, type TSkinned } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
 import { BACKING_ID, timedShots, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, isTrimmed, marbleSong, MIN_SONG_LENGTH, shownSongs, songFileSpan, songPlayedPart, tiedToSong, tieLabel, tieOf, toSongKey } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
+import { getCommand, isCommandEnabled } from './commands';
+import { blenderItems } from './menus';
 import { moveMarbleStart, withMarbleStart } from './marble-start';
 import { SONG_LAYER_LABEL } from './song-layer';
 import { REMOVE_OUTSIDE_LABEL } from './SourcesCx';
@@ -32,7 +34,9 @@ export const Inspector: React.FC<TInspectorProps> = (props) => {
 	return (
 		<aside className="mm-inspector" aria-label="Inspector" data-quick-help="inspector">
 			<div className="mm-insp-scroll">
-				<TargetInspector cx={cx} project={project} target={target} workspace={workspace} />
+				<InspectorMenuContext value={workspace === 'film' ? headerMenu(cx, project, target) : null}>
+					<TargetInspector cx={cx} project={project} target={target} workspace={workspace} />
+				</InspectorMenuContext>
 			</div>
 		</aside>
 	);
@@ -104,6 +108,33 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 
 interface TInspectorProps {
 	cx: StudioCx;
+}
+
+/**
+ * The header ⋯ in Film, one place for what opens in Blender, as Paper and Figma keep a layer's actions in its header:
+ * a body's or Pattern's skin with Make a Copy for a Pack's, and Decor, a Made in Blender object or the Camera in the
+ * scene, the same as their right-click. The Scene, the wall, lights and the song have none.
+ */
+function headerMenu(cx: StudioCx, project: TProject, target: TInspectorTarget): TMenuEntry[] | null {
+	const skinItems = (bodies: readonly TSkinned[]): TMenuEntry[] => skinActionItems(cx, project, bodies, isCommandEnabled(cx, getCommand('film.editInBlender')));
+	switch (target.kind) {
+		case 'pieces':
+			return skinItems(project.track.pieces.filter((piece) => target.ids.includes(piece.id)));
+		case 'marble':
+			return skinItems(project.marbles.filter((marble) => marble.id === target.marbleId));
+		case 'group': {
+			const members = project.track.pieces.filter((piece) => project.track.groups.find((group) => group.id === target.id)?.pieceIds.includes(piece.id) === true);
+			const type = commonPieceType(members) ?? 'platform';
+			return skinItems(members.filter((piece) => piece.type === type));
+		}
+		case 'decor':
+		case 'decorItems':
+		case 'madeInBlender':
+		case 'camera':
+			return blenderItems(cx);
+		default:
+			return null;
+	}
 }
 
 // MARK: - Marble
@@ -620,11 +651,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 				id="song.file"
 				title="Song"
 				accessory={
-					isTrimmed(song) ? (
-						<button className="mm-icon-button shrink-0" onClick={() => void cx.sources.trimSong(song.id, { start: null, end: null })} title="Play the whole file again" aria-label="Reset Trim" type="button">
-							<RotateCcw size={12} strokeWidth={1.9} />
-						</button>
-					) : null
+					isTrimmed(song) ? <ResetButton label="Trim" title="Play the whole file again" onReset={() => void cx.sources.trimSong(song.id, { start: null, end: null })} /> : null
 				}
 			>
 				{song.path != null ? (

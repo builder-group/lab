@@ -82,7 +82,7 @@ const QuickHelpOverlay: React.FC<{ cx: StudioCx }> = (props) => {
 			>
 				<div className="flex items-center">
 					<span className="flex-1 text-small font-semibold text-[var(--text-secondary)]">Quick Help</span>
-					<button className="mm-icon-button !h-5 !w-5" onClick={() => cx.$quickHelp.set(false)} title="Close Quick Help (Esc)" aria-label="Close Quick Help" type="button">
+					<button className="mm-icon-button" data-size="small" onClick={() => cx.$quickHelp.set(false)} title="Close Quick Help (Esc)" aria-label="Close Quick Help" type="button">
 						<X size={12} strokeWidth={2} />
 					</button>
 				</div>

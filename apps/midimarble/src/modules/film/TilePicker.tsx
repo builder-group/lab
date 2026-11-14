@@ -72,8 +72,8 @@ export const TilePicker: React.FC<{
 	/** The row's tooltip */
 	title: string;
 	tiles: readonly TPickerTile[];
-	/** Beside the row, such as Reset */
-	accessory?: React.ReactNode;
+	/** Inside the row at its right end, shown while the row is hovered: a `ResetButton` while the choice is the layer's own */
+	reset?: React.ReactNode;
 	/** A badge's import, for an imported Pack this Mac doesn't have */
 	onImportPack?: () => void;
 	/** A badge's click: Packs on that Pack */
@@ -81,7 +81,7 @@ export const TilePicker: React.FC<{
 	/** The panel opened (true) or closed (false) */
 	onOpenChange?: (isOpen: boolean) => void;
 }> = (props) => {
-	const { id, heading, label, current, title, tiles, accessory, onImportPack, onOpenPack, onOpenChange } = props;
+	const { id, heading, label, current, title, tiles, reset, onImportPack, onOpenPack, onOpenChange } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const rowRef = React.useRef<HTMLButtonElement>(null);
 	const changeOpen = React.useCallback(
@@ -94,15 +94,17 @@ export const TilePicker: React.FC<{
 	const close = React.useCallback(() => changeOpen(false), [changeOpen]);
 	return (
 		<div className="mm-picker-row-wrap" data-span="2">
-			<button ref={rowRef} {...(id != null ? { id } : {})} className="mm-picker-row" aria-haspopup="dialog" aria-expanded={isOpen} title={title} onClick={() => changeOpen(!isOpen)} type="button">
+			<span className="mm-picker-row-box">
+			<button ref={rowRef} {...(id != null ? { id } : {})} className="mm-picker-row" data-reset={reset != null} aria-haspopup="dialog" aria-expanded={isOpen} title={title} onClick={() => changeOpen(!isOpen)} type="button">
 				<span className="mm-picker-row-thumb">{current.thumb ?? (current.previewUrl != null ? <img alt="" src={current.previewUrl} draggable={false} /> : <Box size={14} strokeWidth={1.4} className="text-[var(--text-tertiary)]" />)}</span>
-				<span className="min-w-0 flex-1 truncate text-left font-medium">
+				<span className="mm-picker-row-label min-w-0 flex-1 truncate text-left font-medium">
 					{current.label}
 					{current.detail != null && current.detail !== '' ? <span className="font-normal text-[var(--text-tertiary)]"> · {current.detail}</span> : null}
 				</span>
 				<ChevronDown size={12} strokeWidth={2} className="shrink-0 text-[var(--text-tertiary)]" />
 			</button>
-			{accessory}
+			{reset}
+			</span>
 			{isOpen
 				? createPortal(
 						<PickerPanel

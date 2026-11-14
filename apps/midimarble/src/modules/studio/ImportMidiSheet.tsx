@@ -56,7 +56,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 				className="mm-sheet w-[480px] !gap-4"
 			>
 				<div className="flex items-center gap-1.5">
-					<div className="flex-1 font-semibold">Import “{pending.file.name}”</div>
+					<div className="min-w-0 truncate font-semibold">Import “{pending.file.name}”</div>
 					<HelpTip text="One marble plays the melody; check another instrument and it gets a marble of its own. A marble plays one note at a time, at least 180 ms apart. Every other note plays as Backing: heard in the film, no platform needed. Drums are left out." />
 				</div>
 
@@ -96,7 +96,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 						<div className="flex items-center gap-1.5">
 							<span className="text-[var(--text-secondary)]">Up to</span>
 							<button
-								className="mm-icon-button !h-6 !w-6"
+								className="mm-icon-button" data-size="medium"
 								disabled={maxMarbles <= 1}
 								onClick={() => cx.sources.updateMidiImport({ options: { ...pending.options, maxMarbles: maxMarbles - 1 } })}
 								title="Fewer marbles"
@@ -106,7 +106,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 							</button>
 							<span className="mm-tabular w-5 text-center">{maxMarbles}</span>
 							<button
-								className="mm-icon-button !h-6 !w-6"
+								className="mm-icon-button" data-size="medium"
 								disabled={maxMarbles >= 6}
 								onClick={() => cx.sources.updateMidiImport({ options: { ...pending.options, maxMarbles: maxMarbles + 1 } })}
 								title="More marbles"
