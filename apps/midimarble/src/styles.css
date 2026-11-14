@@ -2447,7 +2447,7 @@ button.mm-layer-disclosure:hover {
 	font-size: var(--text-small);
 }
 
-/* A picker row with an action on the whole choice beside it, such as the Skin row's ⋯ */
+/* A selection's skin or the theme as one row, opening its picker; its actions are in the inspector header's ⋯ */
 .mm-picker-row-wrap {
 	display: flex;
 	align-items: center;
@@ -2461,13 +2461,6 @@ button.mm-layer-disclosure:hover {
 	display: flex;
 	flex: 1;
 	min-width: 0;
-}
-
-/* An action beside the row, as the Skin row's ⋯, is as tall as the row */
-.mm-picker-row-wrap > :not(.mm-picker-row-box) > .mm-icon-button,
-.mm-picker-row-wrap > .mm-icon-button {
-	width: var(--row);
-	height: var(--row);
 }
 
 /* The reset shows left of the chevron, which keeps the row's edge */

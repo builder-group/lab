@@ -114,8 +114,11 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	]);
 }
 
-/** Open in Blender for the selection, and Make a Copy where it wears a Pack's skin, as Final Cut offers "Open a copy in Motion" */
-function blenderItems(cx: StudioCx): TMenuEntry[] {
+/**
+ * Open in Blender for the selection, and Make a Copy where it wears a Pack's skin, as Final Cut offers "Open a copy in
+ * Motion": the right-click menus' and the Film inspector header's ⋯
+ */
+export function blenderItems(cx: StudioCx): TMenuEntry[] {
 	return [commandItem(cx, 'film.editInBlender'), ...(canCopySkin(cx) ? [commandItem(cx, 'film.makeSkinCopy')] : [])];
 }
 

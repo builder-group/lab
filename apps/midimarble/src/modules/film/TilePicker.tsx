@@ -74,8 +74,6 @@ export const TilePicker: React.FC<{
 	tiles: readonly TPickerTile[];
 	/** Inside the row at its right end, shown while the row is hovered: a `ResetButton` while the choice is the layer's own */
 	reset?: React.ReactNode;
-	/** Beside the row, for actions on the whole choice, such as the Skin row's ⋯ */
-	accessory?: React.ReactNode;
 	/** A badge's import, for an imported Pack this Mac doesn't have */
 	onImportPack?: () => void;
 	/** A badge's click: Packs on that Pack */
@@ -83,7 +81,7 @@ export const TilePicker: React.FC<{
 	/** The panel opened (true) or closed (false) */
 	onOpenChange?: (isOpen: boolean) => void;
 }> = (props) => {
-	const { id, heading, label, current, title, tiles, reset, accessory, onImportPack, onOpenPack, onOpenChange } = props;
+	const { id, heading, label, current, title, tiles, reset, onImportPack, onOpenPack, onOpenChange } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const rowRef = React.useRef<HTMLButtonElement>(null);
 	const changeOpen = React.useCallback(
@@ -107,7 +105,6 @@ export const TilePicker: React.FC<{
 			</button>
 			{reset}
 			</span>
-			{accessory}
 			{isOpen
 				? createPortal(
 						<PickerPanel

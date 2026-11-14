@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { Box, ExternalLink, Sparkles, Type } from 'lucide-react';
+import { Box, Sparkles, Type } from 'lucide-react';
 import React from 'react';
 import { InspectorHeader, Panel, ScrubField, SelectField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
 import { BURST_DEFAULTS, burstOf, decorReaction, washOf, pulseOf, reactsToOf, reactsToOptions, reactsToValue } from '@/modules/scene';
@@ -10,7 +10,7 @@ import type { StudioCx } from '@/modules/studio';
 import { timedSpan, toDecorKey, toMadeInBlenderKey, withTimedField } from '@/modules/project';
 import { followCommands, madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, setDecorList, SNOWFALL_DEFAULTS, snowfallOf, songDisplayName } from '@/modules/scene';
 import { getPieceDefinition } from '@/modules/simulation';
-import { moveDecorClearAction, revealMadeInBlender } from './decor-actions';
+import { moveDecorClearAction } from './decor-actions';
 import { ColorWell } from './SceneLayerInspector';
 import { TextColorField, useTypeAtOnce } from './FilmInspector';
 import { decorTips } from '@/modules/building';
@@ -296,14 +296,8 @@ export const MadeInBlenderInspector: React.FC<{ cx: StudioCx; project: TProject;
 
 	return (
 		<>
-			<InspectorHeader icon={<Box size={16} strokeWidth={1.7} />} title={name} subtitle="Made in Blender" />
+			<InspectorHeader icon={<Box size={16} strokeWidth={1.7} />} title={name} subtitle="Made in Blender" subtitleHelp="Added in the Blender file, so MidiMarble never moves or deletes it. Its ⋯ opens it in Blender." />
 			{tip != null ? <DecorTip tip={tip} detail="A marble passes over it while it shows. Move it in Blender if that isn't what you want." /> : null}
-			<Panel id="film.madeInBlender" title="Blender" help="Added in the Blender file, so MidiMarble never moves or deletes it.">
-				<button className="mm-button" data-span="2" onClick={() => revealMadeInBlender(cx, name)} title="Opens Blender with this object selected" type="button">
-					<ExternalLink size={12} strokeWidth={1.8} />
-					Open in Blender
-				</button>
-			</Panel>
 			<Panel id="film.madeInBlender.timing" title="Timing">
 				<TimeField cx={cx} project={project} id="blender-in" label="In" name="Time it appears" value={layer.in} seconds={span.start} onChange={(time) => setTime('in', time)} />
 				<TimeField cx={cx} project={project} id="blender-out" label="Out" name="Time it disappears" value={layer.out} seconds={span.end} onChange={(time) => setTime('out', time)} />

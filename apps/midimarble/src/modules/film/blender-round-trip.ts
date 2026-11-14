@@ -1,5 +1,6 @@
 import { catalogSkin, bundledPackOf, packOrigin, toItemId, uniqueItemId, wornSkinId, type TAssetManifest, type TLibraryItem, type TSkinned } from '@/modules/scene';
 import { parseDecorKey, parseMadeInBlenderKey, toDecorKey, type TProject } from '@/modules/project';
+import type { TMenuEntry } from '@/components';
 import type { StudioCx } from '@/modules/studio';
 
 /**
@@ -23,6 +24,22 @@ export function openSelectionInBlender(cx: StudioCx): void {
 	if (target.kind === 'skin') void cx.library.openSkinInBlender(target.bodies);
 	else if (target.kind === 'objects') void cx.film.openInBlender({ ids: target.ids, names: target.names });
 	else void cx.film.openInBlender();
+}
+
+/**
+ * What the inspector header's ⋯ offers for bodies wearing one skin, as Figma's More actions beside a component's name:
+ * Open in Blender, waiting for Blender as the right-click's does, and Make a Copy for a Pack's skin, which stays as it
+ * is. None while they wear different skins.
+ */
+export function skinActionItems(cx: StudioCx, project: TProject, bodies: readonly TSkinned[], canOpen: boolean): TMenuEntry[] {
+	const source = wornSkin(project, cx.library.$projectItems.get(), bodies);
+	if (source == null) return [];
+	const isPacks = source.kind !== 'project';
+	const list = [...bodies];
+	return [
+		{ label: 'Open in Blender', disabled: !canOpen, title: isPacks ? 'Makes a copy first, as Pack skins stay as they are' : "Opens its own file; saving there changes every body wearing it. Shape and timing stay MidiMarble's", onSelect: () => void cx.library.openSkinInBlender(list) },
+		...(isPacks ? [{ label: 'Make a Copy', title: `This project's own ${copyLabel(source.label)}, with the same settings; ${source.packName} updates no longer reach it`, onSelect: () => void cx.library.makeSkinCopy(list) }] : [])
+	];
 }
 
 /** Make a Copy for the selected bodies' skin */

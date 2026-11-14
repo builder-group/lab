@@ -1,8 +1,10 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Ellipsis } from 'lucide-react';
 import React from 'react';
 import { HelpTip } from '@/components/HelpTip';
+import type { TMenuEntry } from '@/components/Menu';
+import { MenuButton } from '@/components/MenuButton';
 import './inspector.css';
 
 const STORAGE_KEY = 'midimarble-v4:panel-state';
@@ -92,14 +94,18 @@ interface TPanelProps {
 	children: React.ReactNode;
 }
 
+/** The header ⋯'s items for what the inspector shows, set once by the inspector so every layer's header offers them */
+export const InspectorMenuContext = React.createContext<TMenuEntry[] | null>(null);
+
 /**
- * Header row of the inspector like Figma UI3's: an icon tile, the name that renames in place, the type
- * below and a small status mark on the right, whose popover holds the details and the fixes. The name wraps
- * to a second line rather than cut off in the 260 px panel; the subtitle is one short line, never an
- * explanation, ending in "…" when too long.
+ * Header row of the inspector like Figma UI3's and Paper's: an icon tile, the name that renames in place, the type
+ * below, a small status mark on the right, whose popover holds the details and the fixes, and the ⋯ with what can be
+ * done to the selection as a whole, such as Open in Blender. The name wraps to a second line rather than cut off in
+ * the 260 px panel; the subtitle is one short line, never an explanation, ending in "…" when too long.
  */
 export const InspectorHeader: React.FC<TInspectorHeaderProps> = (props) => {
 	const { icon, title, subtitle, subtitleHelp, status, onRename } = props;
+	const menu = React.use(InspectorMenuContext);
 	const [isRenaming, setIsRenaming] = React.useState(false);
 
 	return (
@@ -130,6 +136,11 @@ export const InspectorHeader: React.FC<TInspectorHeaderProps> = (props) => {
 				) : null}
 			</span>
 			{status != null ? <span className="mm-insp-status">{status}</span> : null}
+			{menu != null && menu.length > 0 ? (
+				<span className="mm-insp-menu">
+					<MenuButton className="mm-icon-button" title={`${title} Actions`} label={<Ellipsis size={12} strokeWidth={1.9} />} align="right" items={menu} />
+				</span>
+			) : null}
 		</div>
 	);
 };

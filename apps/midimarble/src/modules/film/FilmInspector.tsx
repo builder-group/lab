@@ -79,7 +79,6 @@ function degreesToRadians(degrees: number): number {
 const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 	const { cx, project } = props;
 	const camera = project.film.camera;
-	const status = useFeatureState(cx.film.$status);
 	// A drag in the preview shows here as it goes
 	const angles = useFeatureState(cx.film.$orbit) ?? cameraAngles(camera);
 
@@ -106,11 +105,7 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 						<ScrubField id="camera-sway" label="Sway" name="How much the view turns and rolls on its own; 0 holds the Turn and keeps the wall upright" value={Math.round(camera.sway * 100)} unit="%" step={1} min={0} max={100} onCommit={(value) => set({ sway: value / 100 })} />
 					</SubPanel>
 				</>
-			) : (
-				<button className="mm-button" data-span="2" disabled={status === 'unavailable' || status === 'missing'} onClick={() => void cx.film.openInBlender()} type="button">
-					Open in Blender
-				</button>
-			)}
+			) : null}
 		</Panel>
 	);
 };

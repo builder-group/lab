@@ -46,7 +46,7 @@ Nobody has looked at round 3 in the native window. Unless a line says otherwise,
 - **Image:** on Neon, Bloom at 0 changes the picture little; whether Bloom should matter more there isn't judged.
 - **Text and timing:** the Text inspector's Place, the anchor menu on In, Out and a Shot's Time, the Text row's drags, the notice for a removed Marker, and a whole Final film with Text on the screen.
 - **Themes:** the sheet's Blender stills from the worker, and the film's scene put back after them. Import Pack…, New Pack…, its ＋ and Remove from Pack, and Remove are covered by `cargo test` and unit tests, not run through the app.
-- **Blender round trip:** Open in Blender on a skin's file in a second Blender window, the sync on coming back, the alert and the Skin row's ⋯. A script that edits app data in place (a shared mesh, a material's nodes) isn't caught.
+- **Blender round trip:** Open in Blender on a skin's file in a second Blender window, the sync on coming back, the alert and the inspector header's ⋯. A script that edits app data in place (a shared mesh, a material's nodes) isn't caught.
 - **Triggers** in a Final film and with motion blur, and an Attribute node reading an animated Trigger in Cycles.
 - **Older:** the bar, Fix and `build.propose` in the window; Split into Parts there (the helper from the menu, a real download address, an MP4's sound, WebKit playing a soloed part in step); export through the sheet, the unsaved-example save panel and a covered window; a whole Final film at the default camera.
 - **The opening push-in in motion:** Jingle Bells eases from about 0.79 m to 0.65 m by 7 s, judged from numbers and stills. If it reads too fast, lengthen `OPENING_ZOOM_EASE`.
