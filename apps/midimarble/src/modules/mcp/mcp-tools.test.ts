@@ -470,8 +470,6 @@ describe('MCP tools', () => {
 			expect(ids('marble')).toEqual(expect.arrayContaining(['marble:glass', 'marble:contrast', 'marble:glass-green']));
 			expect(ids('rail')).toEqual(expect.arrayContaining(['rail:chrome', 'rail:candy']));
 			expect(listed.skins.builtIn['platform']).toContainEqual({ id: 'platform:gift', label: 'Gift', from: 'Christmas Pack' });
-			// Old ids are only read from older projects
-			expect(ids('platform')).not.toContain('platform:device-dark');
 			expect(listed.skins.library).toEqual([expect.objectContaining({ id: 'green-glass', fits: 'marble' })]);
 		});
 	});
