@@ -15,8 +15,13 @@ export function useFileDropped(onFile: (file: THostPickedFile) => void): boolean
 			let disposed = false;
 			let unlisten: (() => void) | null = null;
 			void import('@tauri-apps/api/webview').then(async ({ getCurrentWebview }) => {
+				// The native window reports every drag over it, a tile dragged from Insert too; only one that brings files is a
+				// file drop, and its paths come with the enter
+				let isFileDrag = false;
 				const stop = await getCurrentWebview().onDragDropEvent((event) => {
-					setIsOver(event.payload.type === 'enter' || event.payload.type === 'over');
+					if (event.payload.type === 'enter') isFileDrag = event.payload.paths.length > 0;
+					setIsOver(isFileDrag && (event.payload.type === 'enter' || event.payload.type === 'over'));
+					if (event.payload.type === 'leave' || event.payload.type === 'drop') isFileDrag = false;
 					if (event.payload.type !== 'drop') return;
 					const path = event.payload.paths[0];
 					if (path != null) onFileRef.current({ name: path.split('/').pop() ?? path, path });

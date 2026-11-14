@@ -9,6 +9,7 @@ import type { TCameraAngles } from '@/modules/camera';
 import type { TBlenderObject, TDecorSource } from '@/modules/scene';
 import { clipPlan, renderContactSheet, type TClipPlan } from './clip-sheet';
 import { LIVE_PREVIEW_WIDTH, sceneSignature } from './live-preview';
+import { FilmDragCx } from './FilmDragCx';
 import { LivePreviewCx } from './LivePreviewCx';
 
 const PREVIEW_DEBOUNCE_MS = 220;
@@ -38,8 +39,6 @@ export class FilmCx {
 	readonly $links = createState<Record<string, TFilmLink>>({});
 	/** What the next click on the preview places: a Text, or Decor chosen in Insert */
 	readonly $placing = createState<'text' | TDecorSource | null>(null);
-	/** Decor dragged out of Insert, whose ghost follows the pointer over the preview until the drop */
-	readonly $dragging = createState<TDecorSource | null>(null);
 	/** A Text just placed, whose Text field takes focus with its contents selected; the inspector clears it */
 	readonly $editingText = createState<string | null>(null);
 	/** Turn and Tilt of a camera drag in the preview, drawn by the app's look until Blender's still has caught up */
@@ -48,6 +47,8 @@ export class FilmCx {
 	readonly $blenderObjects = createState<TBlenderObject[]>([]);
 	/** Background Blender frames for playback, renewed after every scene sync */
 	readonly live: LivePreviewCx;
+	/** A tile dragged out of Insert or a skin picker onto the preview */
+	readonly drag: FilmDragCx;
 	/** The Theme picker's Blender stills of this film at a time, by theme key, for the project they were rendered from */
 	readonly $themeStills = createState<TThemeStills | null>(null);
 	/** The still of the theme hovered in the Theme picker, shown over the preview as Final Cut's viewer shows a skimmed effect */
@@ -74,6 +75,7 @@ export class FilmCx {
 	private isFileOpen = false;
 
 	constructor(private readonly studio: StudioCx) {
+		this.drag = new FilmDragCx(studio);
 		this.live = new LivePreviewCx({ getPlayhead: () => studio.$playhead.get(), isPlaying: () => studio.$playing.get() });
 	}
 

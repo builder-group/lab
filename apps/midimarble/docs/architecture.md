@@ -314,6 +314,8 @@ The app's look is one renderer: `canvas/TrackRenderer.ts` filled by `canvas/app-
 
 `FilmView` draws the app's look with `LivePreviewFrame` over it and `SelectionOverlay` above, following `$playhead` outside React. A camera drag (`camera-orbit.ts`) re-bakes the Draft's camera on each move with no history or sync; release makes the one edit.
 
+A tile dragged out of Film's Insert or a skin picker follows the pointer (`use-film-drag.ts`, `FilmDragCx`), as Track's Insert does, rather than the web's drag and drop: the Mac app's window takes those drags for files from Finder (`use-song-drop.ts`) and never hands them to the page. The previews register as drop targets; a release over one places Decor at that point or skins the piece under it (`filmDropAction`), and `DecorGhost` follows `FilmDragCx.$ghost`.
+
 ## MCP
 
 `midimarble mcp` is the app binary as a local stdio MCP server (`src-tauri/src/modules/mcp`). `main.rs` branches before Tauri starts, so there is no window and no second app. JSON-RPC is hand-written (`protocol.rs`), newline-delimited, stdout only protocol. The process answers `initialize`, `tools/list` and `get_guide` itself (the guides in `mcp/guides/` are built into the binary) and forwards every other tool, one connection per call, over a Unix socket to the running app.

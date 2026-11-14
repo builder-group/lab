@@ -5,16 +5,13 @@ import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { openContextMenu, Tile, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
-import { assetDecorSource, builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
-import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions';
+import { assetDecorSource, builtInSource, bundledPackOf, type TLibraryItem, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
+import { armLibraryDecor, placeDecor } from './decor-actions';
+import type { TFilmDrag } from './film-drag';
+import { useFilmTileDrag } from './use-film-drag';
 import { PackBadge } from './TilePicker';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { grouped, packGroup, type TTileGroup } from './skin-tiles';
-
-/** MIME type of a library item dragged onto the preview or the inspector */
-export const LIBRARY_DRAG_TYPE = 'application/x-midimarble-asset';
-/** MIME type of a listed Decor item dragged onto the viewer */
-const DECOR_DRAG_TYPE = 'application/x-midimarble-decor';
 
 /** What each item without a place on the wall adds, on its tile */
 const EFFECT_TITLES = {
@@ -22,58 +19,6 @@ const EFFECT_TITLES = {
 	burst: "A few sparks where a marble hits, on every fourth hit of each marble or at a Marker",
 	wash: 'A colored light over the whole picture, from its In to its Out: set them to two Markers to wash the stretch between them'
 } as const;
-/** Whether a drag over the viewer brings something Insert offers */
-function isInsertDrag(event: React.DragEvent): boolean {
-	const { types } = event.dataTransfer;
-	return types.includes(LIBRARY_DRAG_TYPE) || types.includes(DECOR_DRAG_TYPE);
-}
-
-/** The decoration a drop on the viewer brings: a built-in item, or a library item whose role is decoration */
-function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSource | null {
-	const builtIn = event.dataTransfer.getData(DECOR_DRAG_TYPE);
-	if (builtIn !== '') return builtInSource(builtIn);
-	const data = event.dataTransfer.getData(LIBRARY_DRAG_TYPE);
-	return data !== '' ? libraryDecorSource(cx, JSON.parse(data) as { id: string; scope: string; packId?: string | null }) : null;
-}
-
-/**
- * What a film preview does with a drag from Film's Insert: a Text or Decor lands where it is dropped, a Library skin
- * on the piece under the pointer
- */
-export function insertDropHandlers<E extends Element>(options: {
-	studio: StudioCx;
-	setDropTarget: (isTarget: boolean) => void;
-	imagePoint: (event: React.DragEvent<E>) => { u: number; v: number };
-	pieceAt: (event: React.DragEvent<E>) => string | null | Promise<string | null>;
-	onDropAsset: (id: string, asset: { id: string; scope: string }) => void;
-}): Pick<React.DOMAttributes<E>, 'onDragOver' | 'onDragLeave' | 'onDrop'> {
-	const { studio, setDropTarget, imagePoint, pieceAt, onDropAsset } = options;
-	return {
-		onDragOver: (event) => {
-			if (!isInsertDrag(event)) return;
-			event.preventDefault();
-			event.dataTransfer.dropEffect = 'copy';
-			setDropTarget(true);
-		},
-		onDragLeave: () => setDropTarget(false),
-		onDrop: (event) => {
-			setDropTarget(false);
-			const decor = readDecorDrop(event, studio);
-			if (decor != null) {
-				event.preventDefault();
-				const { u, v } = imagePoint(event);
-				placeDecor(studio, decor, u, v);
-				return;
-			}
-			const data = event.dataTransfer.getData(LIBRARY_DRAG_TYPE);
-			if (!data) return;
-			event.preventDefault();
-			void Promise.resolve(pieceAt(event)).then((id) => {
-				if (id != null) onDropAsset(id, JSON.parse(data) as { id: string; scope: string });
-			});
-		}
-	};
-}
 
 /**
  * Film's Insert popover, only what Film is for: Decor in one grid by Pack, Starter first with Text, then what an agent
@@ -87,8 +32,8 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 	const projectItems = useFeatureState(cx.library.$projectItems);
 	const packs = useFeatureState(packsOnThisMac);
 	const history = useFeatureState(cx.$history);
-	const [isDragging, setIsDragging] = React.useState(false);
 	const close = React.useCallback(() => cx.library.$insertOpen.set(false), [cx]);
+	const tileDrag = useFilmTileDrag(cx.film.drag, close);
 	const items = React.useMemo(() => libraryEntries(projectItems, packs).filter((item) => item.manifest?.role === 'decoration'), [projectItems, packs]);
 
 	// Escape closes it before it reaches the studio shortcuts
@@ -109,23 +54,6 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 		action();
 	}
 
-	/** A tile's drag: the viewer reads `data` on the drop, and shows `source`'s ghost under the pointer while it's over */
-	function drag(type: string, data: string, source: TDecorSource): Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> {
-		return {
-			onDragStart: (event) => {
-				event.dataTransfer.setData(type, data);
-				event.dataTransfer.effectAllowed = 'copy';
-				cx.film.$dragging.set(source);
-				// Hidden on the next frame, since the browser ends a drag whose source goes away while it starts
-				requestAnimationFrame(() => setIsDragging(true));
-			},
-			onDragEnd: () => {
-				cx.film.$dragging.set(null);
-				close();
-			}
-		};
-	}
-
 	// Every Decor item with its Pack for the order and the badge: the built-in ones, then the library's, and Text last in Starter's
 	const starter = packGroup(bundledPackOf('decor:sphere'), STARTER_ORIGIN);
 	const decorTiles: { key: string; group: TTileGroup; node: React.ReactNode }[] = [
@@ -139,11 +67,11 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 					preview={<img alt="" src={item.previewUrl} draggable={false} />}
 					// Particles, a Burst and a Color Wash have no spot to ask for; the rest wait for a click on the wall, as Track's tiles do
 					onAdd={() => add(() => (item.effect != null ? placeDecor(cx, builtInSource(item.id)) : cx.film.$placing.set(builtInSource(item.id))))}
-					{...drag(DECOR_DRAG_TYPE, item.id, builtInSource(item.id))}
+					onStartDrag={(event) => tileDrag.start({ kind: 'builtIn', source: builtInSource(item.id) }, event)}
 				/>
 			)
 		})),
-		...items.map((item) => ({ key: libraryItemKey(item), group: libraryItemGroup(item), node: <LibraryTile cx={cx} item={item} onAdd={add} drag={drag} /> })),
+		...items.map((item) => ({ key: libraryItemKey(item), group: libraryItemGroup(item), node: <LibraryTile cx={cx} item={item} onAdd={add} onStartDrag={tileDrag.start} /> })),
 		{ key: 'text', group: starter, node: <InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<img alt="" src="/decor/text.png" draggable={false} />} onAdd={() => add(onAddText)} /> }
 	];
 
@@ -152,7 +80,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			anchor={anchor}
 			onClose={close}
 			shortcut="⇧I"
-			isHidden={isDragging}
+			isHidden={tileDrag.isDragging}
 		>
 			<section aria-label="Decor">
 				{/* One grid, by Pack in the pickers' order; each tile's badge names its Pack */}
@@ -192,9 +120,18 @@ interface TFilmInsertProps {
 }
 
 const InsertTile: React.FC<TInsertTileProps> = (props) => {
-	const { label, detail, title, preview, onAdd, onDragStart, onDragEnd, onContextMenu } = props;
+	const { label, detail, title, preview, onAdd, onStartDrag, onContextMenu } = props;
 	return (
-		<Tile picture={preview} name={label} {...(detail != null ? { detail } : {})} draggable={onDragStart != null} title={title} onClick={onAdd} onDragStart={onDragStart} onDragEnd={onDragEnd} onContextMenu={onContextMenu} />
+		<Tile
+			picture={preview}
+			name={label}
+			{...(detail != null ? { detail } : {})}
+			data-drag={onStartDrag != null}
+			title={title}
+			onClick={onAdd}
+			onPointerDown={onStartDrag}
+			onContextMenu={onContextMenu}
+		/>
 	);
 };
 
@@ -205,14 +142,14 @@ interface TInsertTileProps {
 	title: string;
 	preview: React.ReactNode;
 	onAdd: () => void;
-	onDragStart?: (event: React.DragEvent) => void;
-	onDragEnd?: () => void;
+	/** A press that may become a drag onto the preview; a release in place is the click */
+	onStartDrag?: (event: React.PointerEvent) => void;
 	onContextMenu?: (event: React.MouseEvent) => void;
 }
 
 /** A library item: what a Pack brings, an agent made or you imported */
-const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string, source: TDecorSource) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
-	const { cx, item, onAdd, drag } = props;
+const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; onStartDrag: (drag: TFilmDrag, event: React.PointerEvent) => void }> = (props) => {
+	const { cx, item, onAdd, onStartDrag } = props;
 	const label = libraryItemLabel(item);
 	// A Pack's item goes with its Pack, which Packs removes
 	const menu = (): TMenuEntry[] => [{ label: 'Remove', onSelect: () => void cx.library.remove(item) }];
@@ -224,7 +161,7 @@ const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: 
 				preview={item.previewUrl != null ? <img alt="" src={item.previewUrl} draggable={false} /> : <Box size={22} strokeWidth={1.4} />}
 				onAdd={() => onAdd(() => void armLibraryDecor(cx, item, label))}
 				{...(item.packId == null ? { onContextMenu: (event: React.MouseEvent) => openContextMenu(event, menu()) } : {})}
-				{...drag(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }), assetDecorSource(item.id, label, item.manifest?.fittedParams))}
+				onStartDrag={(event) => onStartDrag({ kind: 'library', asset: { id: item.id, scope: item.scope, packId: item.packId }, ghost: assetDecorSource(item.id, label, item.manifest?.fittedParams) }, event)}
 			/>
 	);
 };

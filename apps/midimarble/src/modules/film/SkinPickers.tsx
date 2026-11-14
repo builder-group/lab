@@ -8,7 +8,6 @@ import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { builtInSkinCommands, itemFitsPieceType, resetToThemeCommands, skinAppliedMessage, skinScopeTargets, type TSkinScope } from './film-commands';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
-import { LIBRARY_DRAG_TYPE } from './FilmInsert';
 import { skinTiles, THEME_DEFAULT_TILE, usedSkinIds, wallTiles } from './skin-tiles';
 import { TilePicker, type TPickerTile } from './TilePicker';
 
@@ -99,6 +98,7 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			current={currentOf(tiles, fallback, { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
 			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
 			tiles={tiles}
+			dragCx={cx.film.drag}
 			onImportPack={() => void cx.library.importPack()}
 			onOpenPack={(packId) => cx.library.openPacks(packId)}
 			reset={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
@@ -121,10 +121,8 @@ function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, worn: 
 		onApply,
 		// A Pack's skin goes with its Pack, which Packs removes
 		onMenu: () => [...menu(), ...(item.packId != null ? [] : ['separator' as const, { label: 'Remove', disabled: isInUse, onSelect: () => void cx.library.remove(item) }])],
-		onDragStart: (event) => {
-			event.dataTransfer.setData(LIBRARY_DRAG_TYPE, JSON.stringify({ id: item.id, scope: item.scope, packId: item.packId }));
-			event.dataTransfer.effectAllowed = 'copy';
-		}
+		// Dragged onto a piece in Film's preview, it skins that piece
+		drag: { kind: 'library', asset: { id: item.id, scope: item.scope, packId: item.packId }, ghost: null }
 	};
 }
 

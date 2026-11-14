@@ -10,9 +10,9 @@ import { FilmShadingSwitch } from './FilmShadingSwitch';
 import type { FilmCx } from './FilmCx';
 import { decorAtWall } from '@/modules/scene';
 import { filmEscapeSelection, placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
-import { insertDropHandlers } from './FilmInsert';
 import { AppLookPreview } from './AppLookPreview';
 import { DecorGhost } from './DecorGhost';
+import { useFilmDropTarget } from './use-film-drag';
 import { lookupFrame } from './live-preview';
 import { LivePreviewFrame } from './LivePreviewFrame';
 
@@ -24,13 +24,14 @@ import { LivePreviewFrame } from './LivePreviewFrame';
  * With the Camera selected, a drag orbits it, drawn by the app's look until Blender catches up.
  */
 export const FilmView: React.FC<TFilmViewProps> = (props) => {
-	const { cx, studio, frame, onPick, onPlace, onDropAsset } = props;
+	const { cx, studio, frame, onPick, onPlace } = props;
 	const status = useFeatureState(cx.$status);
 	const preview = useFeatureState(cx.$preview);
 	const error = useFeatureState(cx.$error);
 	const placing = useFeatureState(cx.$placing);
-	const [dropTarget, setDropTarget] = React.useState(false);
 	const rootRef = React.useRef<HTMLDivElement>(null);
+	const stillRef = React.useRef<HTMLImageElement>(null);
+	const isDropTarget = useFeatureState(cx.drag.$isOver);
 	const swallowClickRef = React.useRef(false);
 	const isLiveEnabled = useFeatureState(cx.live.$enabled);
 	const isLiveMode = useLiveMode(cx, studio);
@@ -74,6 +75,8 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	const hasHiddenLayer = useFeatureState(studio.$hidden).length > 0;
 	const isAppLook = preview == null || !canRunBlender || status === 'error' || !isLiveEnabled || isLiveMode || orbit != null || hasHiddenLayer;
 	const canShowLive = isLiveEnabled && canRunBlender && !hasHiddenLayer;
+	// Blender's still takes a tile's drop while it shows, the app's look otherwise
+	useFilmDropTarget(cx.drag, { element: () => stillRef.current, pieceAt: ({ u, v }) => cx.pick(u, v) });
 
 	function toImage(event: React.MouseEvent<HTMLElement>): { u: number; v: number } {
 		const rect = event.currentTarget.getBoundingClientRect();
@@ -136,10 +139,10 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					cover={canShowLive && orbit == null ? <LivePreviewFrame live={cx.live} studio={studio} /> : null}
 					onPick={onPick}
 					onPlace={placeAt}
-					onDropAsset={onDropAsset}
 				/>
 			) : preview != null ? (
 				<img
+					ref={stillRef}
 					alt="Blender preview at the playhead"
 					style={{
 						aspectRatio: `${frame.width} / ${frame.height}`,
@@ -149,7 +152,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					draggable={false}
 					src={preview.url}
 					data-placing={placing != null}
-					data-drop-target={dropTarget}
+					data-drop-target={isDropTarget}
 					className="mm-preview max-h-full max-w-full rounded-md object-contain"
 					onClick={(event) => void onClick(event)}
 					onContextMenu={(event) => {
@@ -168,16 +171,6 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 							swallowClickRef.current = wasDragged;
 						});
 					}}
-					{...insertDropHandlers<HTMLImageElement>({
-						studio,
-						setDropTarget,
-						imagePoint: toImage,
-						pieceAt: (event) => {
-							const { u, v } = toImage(event);
-							return cx.pick(u, v);
-						},
-						onDropAsset
-					})}
 				/>
 			) : (
 				<div
@@ -248,6 +241,4 @@ interface TFilmViewProps {
 	onPick: (id: string | null, shiftKey: boolean, isDeep?: boolean) => void;
 	/** Click while placing, in 0..1 image coordinates */
 	onPlace: (u: number, v: number) => void;
-	/** A library item dropped on a piece of the preview */
-	onDropAsset: (id: string, asset: { id: string; scope: string }) => void;
 }
