@@ -348,13 +348,13 @@ def main():
     report = apply(worker)
     text = text_object('text-1')
     check(sorted(report['texts']['created']) == ['text-1', 'text-2'] and text is not None, 'wall texts are created')
-    check(text.data.body == 'MIDI' and abs(text.data.size - 0.04) < 1e-9 and abs(text.data.extrude - walltext.TITLE_RELIEF / 2) < 1e-9, 'text body, size and relief')
+    check(text.data.body == 'MIDI' and abs(text.data.size - 0.04) < 1e-9 and abs(text.data.extrude - walltext.TEXT_RELIEF / 2) < 1e-9, 'text body, size and relief')
     check(text.name in bpy.data.collections[MANAGED_COLLECTION].all_objects, 'wall text lives under MidiMarble')
     toward_camera = (text.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
     reading = (text.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
     check((toward_camera - Vector((0, -1, 0))).length < 1e-6, 'wall text faces the camera side')
     check((reading - Vector((math.cos(0.1), 0, math.sin(0.1)))).length < 1e-6, 'wall angle turns the text counter-clockwise')
-    check(abs(text.location.x) < 1e-6 and abs(text.location.z - 0.23) < 1e-6 and abs(text.location.y + walltext.TITLE_RELIEF / 2 + walltext.WALL_GAP) < 1e-6,
+    check(abs(text.location.x) < 1e-6 and abs(text.location.z - 0.23) < 1e-6 and abs(text.location.y + walltext.TEXT_RELIEF / 2 + walltext.WALL_GAP) < 1e-6,
           'wall text sits on the wall at its position, raised by its relief')
     check(text.data.materials[0].diffuse_color[0] > 0.9, 'wall text gets its color material')
     write_package(root, records, hit, asset=True, texts=[dict(title, text='MARBLE', color='#c9a227'), second])
@@ -395,9 +395,9 @@ def main():
     check(visible_at(timed_obj, 0.5)[1], 'a timed title is hidden after its Out time')
     check(visible_at(whole_obj, 0.0) == (1.0, False) and visible_at(whole_obj, 0.5) == (1.0, False),
           'a title without timing shows for the whole film')
-    title_tree = timed_obj.data.materials[0].node_tree
-    check(any(node.type == 'ATTRIBUTE' and node.attribute_name == 'mm_visible' for node in title_tree.nodes)
-          and any(node.type == 'BSDF_TRANSPARENT' for node in title_tree.nodes), 'the title material fades by mm_visible')
+    text_tree = timed_obj.data.materials[0].node_tree
+    check(any(node.type == 'ATTRIBUTE' and node.attribute_name == 'mm_visible' for node in text_tree.nodes)
+          and any(node.type == 'BSDF_TRANSPARENT' for node in text_tree.nodes), 'the Text material fades by mm_visible')
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['texts']}
     check(states == {'text-timed': 'linked', 'text-whole': 'linked'}, 'timing keys do not detach a title')
     def id_pixels_of(preview, mm_id):
@@ -579,8 +579,8 @@ def main():
     report = apply(worker)
     check(report['themed'] and studio('studio.wall').data.materials[0].name == 'MM · wall plaster', 'the built-in theme brings its own wall back')
 
-    title_text = dict(title, text='MIDI MARBLE', size=0.026, color='#b8892b', position={'x': 0.0, 'y': 0.215}, angle=0.0)
-    write_package(root, records, hit, asset=True, texts=[title_text, caption])
+    wall_text = dict(title, text='MIDI MARBLE', size=0.026, color='#b8892b', position={'x': 0.0, 'y': 0.215}, angle=0.0)
+    write_package(root, records, hit, asset=True, texts=[wall_text, caption])
     apply(worker)
     out = Path(os.environ.get('MM_CHECK_OUT') or APP_DIR / '.local' / 'design')
     out.mkdir(parents=True, exist_ok=True)
@@ -591,7 +591,7 @@ def main():
     check('text-1' in preview['ids'].values(), 'the ID pass picks wall text')
 
     # A short film still renders from the saved scene copy with appended assets and text
-    write_package(root, records, hit, asset=True, texts=[title_text], duration=0.2)
+    write_package(root, records, hit, asset=True, texts=[wall_text], duration=0.2)
     apply(worker)
     started = worker.handle('render_film', {'preset': 'final', 'outputPath': 'renders/design.mp4', 'jobId': 'job-design'})
     envelope = render.wait_for_job(root, 'job-design', timeout=600)

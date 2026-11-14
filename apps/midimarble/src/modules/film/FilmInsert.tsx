@@ -22,8 +22,6 @@ const EFFECT_TITLES = {
 	burst: "A few sparks where a marble hits, on every fourth hit of each marble or at a Marker",
 	wash: 'A colored light over the whole picture, from its In to its Out: set them to two Markers to wash the stretch between them'
 } as const;
-/** MIME type of a title style dragged onto the viewer */
-
 /** Whether a drag over the viewer brings something Insert offers */
 function isInsertDrag(event: React.DragEvent): boolean {
 	const { types } = event.dataTransfer;
@@ -42,11 +40,11 @@ function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSource | nul
 
 /**
  * Film's Insert popover, only what Film is for: Decor under a heading per Pack, Starter first, then what an agent made or
- * you imported, and titles. Marbles and pieces are Track's. A click adds the item, a drag onto
+ * you imported, and Text. Marbles and pieces are Track's. A click adds the item, a drag onto
  * the viewer places it. How the selection looks, its skins and the theme, is in the inspector.
  */
 /**
- * What a film preview does with a drag from Film's Insert: a title or Decor lands where it is dropped, a Library skin
+ * What a film preview does with a drag from Film's Insert: a Text or Decor lands where it is dropped, a Library skin
  * on the piece under the pointer
  */
 export function insertDropHandlers<E extends Element>(options: {

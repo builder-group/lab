@@ -17,7 +17,7 @@ import { addFollowingDecor, followingItems } from './decor-actions';
 import { SkinPropertyRows } from './SkinProperties';
 import { framingProblemAt, type TExportPreflight } from '@/modules/building';
 
-// Inspectors of the Film layers on the inspector grid: a piece's skin, a title, a shot and the
+// Inspectors of the Film layers on the inspector grid: a piece's skin, a Text, a shot and the
 // Camera. The studio's Inspector picks one for the selection.
 
 /** Camera distance in the inspector, in cm: closer than this it stands among the bars, further a marble is under 2 % of the frame */
@@ -281,10 +281,10 @@ export const TextColorField: React.FC<{ project: TProject; color: string | undef
 
 /** A Text just placed starts in its Text field with the text selected, like Figma's text tool */
 export function useTypeAtOnce(cx: StudioCx, key: string): void {
-	const editing = useFeatureState(cx.film.$editingTitle);
+	const editing = useFeatureState(cx.film.$editingText);
 	React.useEffect(() => {
 		if (editing !== key) return;
-		cx.film.$editingTitle.set(null);
+		cx.film.$editingText.set(null);
 		const field = document.getElementById('text-content');
 		if (field instanceof HTMLInputElement) {
 			field.focus();

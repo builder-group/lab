@@ -40,7 +40,7 @@ export function checkRun(project: TProject, result: TSimulationResult, blenderOb
 	const names = createNames(project);
 	const issues: TPreflightIssue[] = withoutBehindBreak(project, result, [
 		...(known ?? runIssues(project, result)),
-		...titleIssues(project),
+		...screenTextIssues(project),
 		...decorIssues(project, result, names, blenderObjects),
 		...songIssues(project),
 		...outsideIssues(project),
@@ -154,7 +154,7 @@ function recordingIssues(project: TProject, missingRecordings: readonly string[]
 
 export type TProblemWorkspace = 'track' | 'film';
 
-/** Where a problem gets fixed: camera framing, titles and Decor in Film, everything about the run in Track */
+/** Where a problem gets fixed: camera framing, Text and Decor in Film, everything about the run in Track */
 export function problemWorkspace(issue: TPreflightIssue): TProblemWorkspace {
 	return issue.kind === 'framing' || issue.kind === 'opening' || issue.kind === 'title' || issue.kind === 'decor' ? 'film' : 'track';
 }
@@ -849,13 +849,13 @@ function measureFraming(project: TProject, result: TSimulationResult, track: TCa
 	return { stretches, followed };
 }
 
-// MARK: - Titles
+// MARK: - Text
 
-/** A letter's width over its height in the film's built-in font, about; a title wider than the frame by this is cut off whatever the font */
+/** A letter's width over its height in the film's built-in font, about; a Text wider than the frame by this is cut off whatever the font */
 const LETTER_WIDTH = 0.55;
 
 /** A Text on the screen wider than the frame on any of its lines. One on the wall is cut off only by where the camera looks, which a person sees */
-function titleIssues(project: TProject): TPreflightIssue[] {
+function screenTextIssues(project: TProject): TPreflightIssue[] {
 	const aspect = project.format.width / project.format.height;
 	return project.film.decor.flatMap((item) => {
 		if (!isScreenText(item) || item.hidden === true) return [];

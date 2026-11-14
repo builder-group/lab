@@ -345,7 +345,7 @@ export class StudioCx {
 		const key = toDecorKey(decorId);
 		this.$selection.set([key]);
 		// Typing starts at once, like Figma's text tool: the inspector focuses the Text field with its contents selected
-		this.film.$editingTitle.set(key);
+		this.film.$editingText.set(key);
 	}
 
 	/** Film opens on the Scene with its theme in view, unless a layer Film is about stays selected */
@@ -910,7 +910,7 @@ export class StudioCx {
 		this.$renaming.set(id);
 	}
 
-	/** What Rename… names: the first selected marble, piece, title, Decor layer, added light, or a plain Group selected as a whole. A Pattern's Group is named after it */
+	/** What Rename… names: the first selected marble, piece, Text, Decor layer, added light, or a plain Group selected as a whole. A Pattern's Group is named after it */
 	renameTarget(): string | null {
 		const project = this.project;
 		const id = this.$selection.get()[0];

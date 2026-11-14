@@ -6,10 +6,10 @@ toward the camera. A decoration is one object under `MidiMarble` tagged `mm_role
 `mm_id`, so the preview's ID pass picks it. An asset decoration is an empty with copies of its `MM_ASSET` objects below.
 
 Decor has no physics: the simulation never reads it and nothing here has a collider. App-owned objects follow the same
-rule as titles: re-applying updates one while it still holds what the app last wrote (`mm_written`), one the user edited
+rule as Text: re-applying updates one while it still holds what the app last wrote (`mm_written`), one the user edited
 in Blender is left alone, and when its layer goes it moves to `Removed in MidiMarble` instead of being deleted.
 
-Timing is a title's: `walltext.write_timing` keys `mm_visible` and `hide_render`. Hidden layers stay in the file, hidden,
+Timing is a Text's: `walltext.write_timing` keys `mm_visible` and `hide_render`. Hidden layers stay in the file, hidden,
 so an edit made in Blender survives hiding.
 
 Made in Blender: objects in the scene the app doesn't own, by their top-level object. `report_user_objects` names them
@@ -59,7 +59,7 @@ ITEMS = {item['id'][len('decor:'):]: item for item in CATALOG['items']}
 
 
 def item_material(key, color, roughness=0.35, metallic=0.0, emission=0.0, opacity=1.0):
-    """A shared material per look that mixes to transparent by the object's `mm_visible`, like a title"""
+    """A shared material per look that mixes to transparent by the object's `mm_visible`, like a Text"""
     def build(material):
         linear = parse_color(color)
         material.diffuse_color = (*linear[:3], max(opacity, 0.15))
@@ -366,7 +366,7 @@ def decor_matrix(entry):
     if follows is not None and follows['kind'] == 'camera':
         # The camera looks along its -Z with +Y up, so local +Z already points at the lens
         return Matrix.Translation((x, y, -CAMERA_DECOR_DISTANCE)) @ Matrix.Rotation(rotation, 4, 'Z') @ scale
-    # Local +Z points at the camera (-Y), local +Y up the wall, as a title's; the wall angle turns it in the wall plane.
+    # Local +Z points at the camera (-Y), local +Y up the wall, as a Text's; the wall angle turns it in the wall plane.
     # On a body it stands at the body's own depth, in its middle
     depth = 0.0 if follows is not None else -WALL_GAP
     return Matrix.Translation((x, depth, y)) @ Matrix.Rotation(-rotation, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'X') @ scale
@@ -589,7 +589,7 @@ def write_user_visibility(obj, override, prior, fps, duration):
         obj.hide_render = obj.hide_viewport = True
         return
     obj.hide_render, obj.hide_viewport = prior
-    span = walltext.title_range(override, duration)
+    span = walltext.text_range(override, duration)
     if span is None or prior[0]:
         return
     start, end = span

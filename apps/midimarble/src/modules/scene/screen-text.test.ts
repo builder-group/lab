@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildSceneDescription } from './scene-builder';
 import { applyProjectCommands, createProject, type TProject } from '@/modules/project';
 import { addScreenTextCommands } from '@/modules/film';
-import { defaultTextColor, themeCommands, titleColorOnWall } from './project-themes';
-import { previewScreenTitleLayout, screenTextClips, screenTitleLayout, songDisplayName, textOpacity, TEXT_FADE } from './screen-text';
+import { defaultTextColor, themeCommands, textColorOnWall } from './project-themes';
+import { previewScreenTextLayout, screenTextClips, screenTextLayout, songDisplayName, textOpacity, TEXT_FADE } from './screen-text';
 
 const TEXT = { text: 'Fin', font: 'Bfont Regular', size: 0.03, color: '#1d1d1f' };
 
@@ -46,13 +46,13 @@ describe('songDisplayName function', () => {
 	});
 });
 
-describe('title color', () => {
+describe('Text color', () => {
 	const DARK = '#1f3a5f';
 	const WHITE = '#ffffff';
 
 	it('should read on the wall: dark on a light wall, white on a dark one', () => {
-		expect(titleColorOnWall('#f7f5f0')).toBe(DARK);
-		expect(titleColorOnWall('#141a2a')).toBe(WHITE);
+		expect(textColorOnWall('#f7f5f0')).toBe(DARK);
+		expect(textColorOnWall('#141a2a')).toBe(WHITE);
 	});
 
 	it('should follow the wall the project shows: its own color, then its theme', () => {
@@ -68,7 +68,7 @@ describe('title color', () => {
 		const { color: _color, ...unset } = TEXT;
 		project.film.decor.push({ id: 'text-1', name: 'Fin', source: 'text', position: { x: 0, y: 0 }, scale: 1, rotation: 0, text: { body: unset.text, font: unset.font, size: unset.size, screen: { style: 'caption' } } });
 		const build = buildSceneDescription(project, { revision: project.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
-		// Pegboard's pale board takes dark titles
+		// Pegboard's pale board takes dark Text
 		expect(build.description.wallTexts?.[0]?.color).toBe(DARK);
 		expect(themeCommands(project, 'neon')).toHaveLength(1);
 	});
@@ -90,28 +90,28 @@ describe('textOpacity function', () => {
 	});
 });
 
-describe('screenTitleLayout function', () => {
-	it('should place and size screen titles like the film encoder, scaled to the preview', () => {
-		const film = screenTitleLayout('caption', 0.06, { width: 1080, height: 1920 }, 1920);
+describe('screenTextLayout function', () => {
+	it('should place and size screen Text like Blender, scaled to the preview', () => {
+		const film = screenTextLayout('caption', 0.06, { width: 1080, height: 1920 }, 1920);
 		expect(film.center.x).toBe(540);
 		expect(film.center.y).toBeCloseTo(192);
 		expect(film.fontSize).toBeCloseTo(161.28);
 		expect(film.padding).toBeCloseTo(53.76);
 		expect(film.shadow).toBeCloseTo(6.72);
-		const preview = screenTitleLayout('caption', 0.06, { width: 270, height: 480 }, 1920);
+		const preview = screenTextLayout('caption', 0.06, { width: 270, height: 480 }, 1920);
 		expect(preview.fontSize).toBeCloseTo(film.fontSize / 4);
 		expect(preview.padding).toBeCloseTo(film.padding / 4);
-		expect(screenTitleLayout('endCard', 0.08, { width: 270, height: 480 }, 1920).center.y).toBe(240);
-		expect(screenTitleLayout('songName', 0.07, { width: 270, height: 480 }, 1920).center.y).toBeCloseTo(168);
+		expect(screenTextLayout('endCard', 0.08, { width: 270, height: 480 }, 1920).center.y).toBe(240);
+		expect(screenTextLayout('songName', 0.07, { width: 270, height: 480 }, 1920).center.y).toBeCloseTo(168);
 	});
 });
 
-describe('previewScreenTitleLayout function', () => {
+describe('previewScreenTextLayout function', () => {
 	it('should draw a 4.7 % Song Name under 6 % of the preview frame for a 9 by 16 project', () => {
-		// The project frame is an aspect, not pixels: a 4.7 % title must not grow to the encoder's 8 px minimum of a 16 px film
+		// The project frame is an aspect, not pixels: a 4.7 % Text must not grow to Blender's 8 px minimum of a 16 px film
 		const frame = { width: 318, height: 566 };
 		for (const preset of ['draft', 'final'] as const) {
-			const layout = previewScreenTitleLayout(
+			const layout = previewScreenTextLayout(
 				'songName',
 				0.047,
 				frame,

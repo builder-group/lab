@@ -217,28 +217,28 @@ export interface TScenePiece {
 	notePitch?: number;
 }
 
-/** Native Blender text object on the wall, from a title */
+/** Native Blender text object from a Text: on the wall, or on the screen with a `style` */
 export interface TSceneWallText {
 	id: string;
 	text: string;
 	font: string;
-	/** Letter height in meters; for a screen title (`caption`, `songName`, `endCard`) a fraction of the frame height */
+	/** Letter height in meters; for a Text on the screen (`caption`, `songName`, `endCard`) a fraction of the frame height */
 	size: number;
 	color: string;
 	position: { x: number; y: number };
 	angle: number;
 	/**
-	 * Seconds when the title fades in and out; absent means the start and the end of the film. The worker hides it
+	 * Seconds when the Text fades in and out; absent means the start and the end of the film. The worker hides it
 	 * outside the range with a quick fade. Optional and additive.
 	 */
 	in?: number;
 	out?: number;
 	/**
-	 * Absent for a Text, which sits on the wall at `position`; a title's `caption` (top of the frame), `songName` (upper
-	 * third) or `endCard` (center) hangs from the film camera, and the film encoder draws it onto the film
+	 * Absent for a Text on the wall at `position`; a Text on the screen sits by its `caption` (top of the frame), `songName`
+	 * (upper third) or `endCard` (center) in the Text on the Screen scene, which `screen.py` lays over each film frame
 	 */
 	style?: 'caption' | 'songName' | 'endCard';
-	/** A screen title's soft dark plate and shadow behind its text; absent is plain text */
+	/** A screen Text's soft dark plate and shadow behind its text; absent is plain text */
 	plate?: boolean;
 }
 

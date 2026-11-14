@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import { toPoints } from '@/modules/canvas';
-import { SCREEN_TITLE_BACKING, SCREEN_TITLE_FONT, SCREEN_TITLE_OUTLINE_COLOR, SCREEN_TITLE_SHADOW, type TScreenTitleLayout } from '@/modules/scene';
+import { SCREEN_TEXT_BACKING, SCREEN_TEXT_FONT, SCREEN_TEXT_OUTLINE_COLOR, SCREEN_TEXT_SHADOW, type TScreenTextLayout } from '@/modules/scene';
 import type { TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { startDecorDrag, withDecorGroupItems } from './decor-actions';
@@ -15,7 +15,7 @@ import { HitboxOverlay } from './HitboxOverlay';
 
 /**
  * The film frame in the app's look through the film camera, standing in for Blender's frames while they are not
- * there. Clicks pick pieces and titles or place a title, library drops skin the piece under the pointer.
+ * there. Clicks pick pieces and Text or place a Text, library drops skin the piece under the pointer.
  */
 export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 	const { studio, frame, isPlacing, cover, onPick, onPlace, onDropAsset } = props;
@@ -132,11 +132,11 @@ interface TAppLookPreviewProps {
 	onDropAsset: (id: string, asset: { id: string; scope: string }) => void;
 }
 
-/** Film's own layers over the app's look, plainly: Decor on the wall, Blender's own objects as outlines, titles as text */
+/** Film's own layers over the app's look, plainly: Decor on the wall, Blender's own objects as outlines, Text as letters */
 const AppLookOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const { look } = props;
 	useFeatureState(look.$frame);
-	const titles = look.texts();
+	const texts = look.texts();
 
 	return (
 		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
@@ -147,7 +147,7 @@ const AppLookOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 			{look.blenderOutlines().map((outline) => (
 				<polygon key={outline.key} points={toPoints(outline.points)} fill="none" stroke="currentColor" strokeOpacity={0.35 * outline.opacity} strokeWidth={1} strokeDasharray="4 3" />
 			))}
-			{titles.map((title) => (title.screen != null ? <ScreenTitle key={title.titleId} title={title} screen={title.screen} /> : <WallTitle key={title.titleId} title={title} />))}
+			{texts.map((item) => (item.screen != null ? <ScreenText key={item.key} item={item} screen={item.screen} /> : <WallText key={item.key} item={item} />))}
 		</svg>
 	);
 };
@@ -163,8 +163,8 @@ const SelectionOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	// A selected Group or Pattern outlines its items
 	const selection = withDecorGroupItems(look.studio.project, selected);
 	if (!selection.length) return null;
-	const titles = look.texts();
-	const boxes = textBoxes(titles);
+	const texts = look.texts();
+	const boxes = textBoxes(texts);
 
 	return (
 		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
@@ -181,12 +181,12 @@ const SelectionOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 						</g>
 					);
 				})}
-			{titles
-				// A title outside its In and Out shows no outline, so no stray box crosses the frame
-				.filter((title) => selection.includes(title.titleId) && title.opacity > 0)
-				.map((title) => {
-					const box = boxes.get(title.titleId);
-					return box == null ? null : <polygon key={title.titleId} points={toPoints(box)} fill="none" stroke="var(--accent-strong)" strokeWidth={1.75} />;
+			{texts
+				// A Text outside its In and Out shows no outline, so no stray box crosses the frame
+				.filter((item) => selection.includes(item.key) && item.opacity > 0)
+				.map((item) => {
+					const box = boxes.get(item.key);
+					return box == null ? null : <polygon key={item.key} points={toPoints(box)} fill="none" stroke="var(--accent-strong)" strokeWidth={1.75} />;
 				})}
 			{selection.flatMap((key) => {
 				// Text Decor has its outline round its words above, so it's never drawn twice
@@ -221,62 +221,62 @@ const AgentTouchedOutlines: React.FC<{ look: AppLookPreviewCx; touched: readonly
 };
 
 /** A Text Decor in the frame, turned with the wall */
-const WallTitle: React.FC<{ title: TAppLookText }> = (props) => {
-	const { title } = props;
+const WallText: React.FC<{ item: TAppLookText }> = (props) => {
+	const { item } = props;
 	return (
 		<text
-			x={title.center.x}
-			y={title.center.y}
-			fill={title.color}
-			opacity={title.opacity}
-			fontSize={title.fontSize}
+			x={item.center.x}
+			y={item.center.y}
+			fill={item.color}
+			opacity={item.opacity}
+			fontSize={item.fontSize}
 			fontWeight={700}
 			textAnchor="middle"
 			dominantBaseline="central"
-			transform={`rotate(${title.angle} ${title.center.x} ${title.center.y})`}
+			transform={`rotate(${item.angle} ${item.center.x} ${item.center.y})`}
 			style={{ fontFamily: '-apple-system, "Helvetica Neue", sans-serif', textShadow: '0 1px 3px rgb(0 0 0 / 0.4)' }}
 		>
-			{title.text}
+			{item.text}
 		</text>
 	);
 };
 
 /**
- * A Caption, Song Name or End Card as the encoded film draws it: bold and centered, on a soft dark plate with a shadow
+ * A Caption, Song Name or End Card as Blender lays it over the film: bold and centered, on a soft dark plate with a shadow
  * if it asks for one, otherwise with a thin dark outline and a soft shadow
  */
-const ScreenTitle: React.FC<{ title: TAppLookText; screen: TScreenTitleLayout }> = (props) => {
-	const { title, screen } = props;
-	const hasPlate = title.hasPlate === true;
-	const width = textWidth(title.text, screen.fontSize);
-	// FFmpeg's text height is about the font's ascent and descent
+const ScreenText: React.FC<{ item: TAppLookText; screen: TScreenTextLayout }> = (props) => {
+	const { item, screen } = props;
+	const hasPlate = item.hasPlate === true;
+	const width = textWidth(item.text, screen.fontSize);
+	// A line of text is about the font's ascent and descent high
 	const height = screen.fontSize * 1.1;
 	return (
-		<g opacity={title.opacity}>
+		<g opacity={item.opacity}>
 			{hasPlate ? (
 				<rect
 					x={screen.center.x - width / 2 - screen.padding}
 					y={screen.center.y - height / 2 - screen.padding}
 					width={width + screen.padding * 2}
 					height={height + screen.padding * 2}
-					fill={SCREEN_TITLE_BACKING}
+					fill={SCREEN_TEXT_BACKING}
 				/>
 			) : null}
 			<text
 				x={screen.center.x}
 				y={screen.center.y}
-				fill={title.color}
+				fill={item.color}
 				fontSize={screen.fontSize}
 				fontWeight={700}
 				textAnchor="middle"
 				dominantBaseline="central"
-				stroke={hasPlate ? undefined : SCREEN_TITLE_OUTLINE_COLOR}
+				stroke={hasPlate ? undefined : SCREEN_TEXT_OUTLINE_COLOR}
 				strokeWidth={hasPlate ? undefined : screen.outline * 2}
 				paintOrder="stroke"
 				strokeLinejoin="round"
-				style={{ fontFamily: SCREEN_TITLE_FONT, textShadow: `0 ${hasPlate ? screen.shadow : screen.drop}px 0 ${SCREEN_TITLE_SHADOW}` }}
+				style={{ fontFamily: SCREEN_TEXT_FONT, textShadow: `0 ${hasPlate ? screen.shadow : screen.drop}px 0 ${SCREEN_TEXT_SHADOW}` }}
 			>
-				{title.text}
+				{item.text}
 			</text>
 		</g>
 	);
@@ -284,33 +284,33 @@ const ScreenTitle: React.FC<{ title: TAppLookText; screen: TScreenTitleLayout }>
 
 let measureContext: CanvasRenderingContext2D | null | undefined;
 
-/** Width of a screen title's text in CSS pixels, measured in the encoder's font, estimated without a canvas */
+/** Width of a screen Text's letters in CSS pixels, measured in Blender's font, estimated without a canvas */
 function textWidth(text: string, fontSize: number): number {
 	if (measureContext === undefined) measureContext = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
 	if (measureContext == null) return text.length * fontSize * 0.6;
-	measureContext.font = `700 ${fontSize}px ${SCREEN_TITLE_FONT}`;
+	measureContext.font = `700 ${fontSize}px ${SCREEN_TEXT_FONT}`;
 	return measureContext.measureText(text).width;
 }
 
-/** Picking boxes of titles: the text's approximate extent around its center, turned with it, plus a small margin */
-function textBoxes(titles: TAppLookText[]): Map<string, TVec2[]> {
+/** Picking boxes of Texts: the letters' approximate extent around its center, turned with it, plus a small margin */
+function textBoxes(texts: TAppLookText[]): Map<string, TVec2[]> {
 	const boxes = new Map<string, TVec2[]>();
-	for (const title of titles) {
-		// Screen titles pick on their backing
-		const screen = title.screen;
-		const halfWidth = screen != null ? textWidth(title.text, screen.fontSize) / 2 + screen.padding : (Math.max(1, title.text.length) * title.fontSize * 0.58) / 2 + 4;
-		const halfHeight = screen != null ? (screen.fontSize * 1.1) / 2 + screen.padding : (title.fontSize * 0.8) / 2 + 4;
-		const radians = (title.angle * Math.PI) / 180;
+	for (const item of texts) {
+		// Screen Texts pick on their plate's box
+		const screen = item.screen;
+		const halfWidth = screen != null ? textWidth(item.text, screen.fontSize) / 2 + screen.padding : (Math.max(1, item.text.length) * item.fontSize * 0.58) / 2 + 4;
+		const halfHeight = screen != null ? (screen.fontSize * 1.1) / 2 + screen.padding : (item.fontSize * 0.8) / 2 + 4;
+		const radians = (item.angle * Math.PI) / 180;
 		const cos = Math.cos(radians);
 		const sin = Math.sin(radians);
 		boxes.set(
-			title.titleId,
+			item.key,
 			[
 				[-halfWidth, -halfHeight],
 				[halfWidth, -halfHeight],
 				[halfWidth, halfHeight],
 				[-halfWidth, halfHeight]
-			].map(([x = 0, y = 0]) => ({ x: title.center.x + x * cos - y * sin, y: title.center.y + x * sin + y * cos }))
+			].map(([x = 0, y = 0]) => ({ x: item.center.x + x * cos - y * sin, y: item.center.y + x * sin + y * cos }))
 		);
 	}
 	return boxes;

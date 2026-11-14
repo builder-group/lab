@@ -9,9 +9,9 @@ the app, one on the wall moves to `Removed in MidiMarble` and one on the screen 
 Fonts: `font` names a loaded Blender font (the built-in one is `Bfont Regular`) or a font file, package-relative
 or absolute. Font files are packed so the scene keeps them.
 
-Timing: optional `in` and `out` seconds show a title only inside its range. The object property `mm_visible` fades
-from 0 to 1 over `FADE` seconds after `in` and back to 0 over the `FADE` seconds before `out`; the title material
-mixes to transparent by it, and `hide_render` keeps the title out of renders and the ID pass while it is hidden.
+Timing: optional `in` and `out` seconds show a Text only inside its range. The object property `mm_visible` fades
+from 0 to 1 over `FADE` seconds after `in` and back to 0 over the `FADE` seconds before `out`; the Text material
+mixes to transparent by it, and `hide_render` keeps the Text out of renders and the ID pass while it is hidden.
 
 Place: a Text without a `style` is on the wall, as above. One with a style (`caption`, `songName`, `endCard`) is on the
 screen: it lives in the screen scene and the compositor lays it over the film (`screen.py`). Its `size` is the letter
@@ -30,17 +30,17 @@ from .util import OWNER, TEXT_COLLECTION, WorkerError, ensure_collection, finite
 
 TEXT_ROLE = 'text'
 BUILTIN_FONT = 'Bfont Regular'
-# The built-in font is thin and reads faint on the wall, so a title without its own font draws in a bold rounded one,
+# The built-in font is thin and reads faint on the wall, so a Text without its own font draws in a bold rounded one,
 # the app's look frame's too; with none of them on the machine the built-in letters are thickened by `BOLD_OFFSET` of their size
 BOLD_FONTS = ('/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf')
 BOLD_OFFSET = 0.03
 # Gap between the back of the letters and the wall plane so they never z-fight with it
 WALL_GAP = 0.0002
 # How far a Text stands out of the wall, in meters; a bevel on it catches the light and the relief casts its soft shadow
-TITLE_RELIEF = 0.004
-# Glow of a Text on the wall on top of the light it takes: the themes darken the film, and a white title would read gray
+TEXT_RELIEF = 0.004
+# Glow of a Text on the wall on top of the light it takes: the themes darken the film, and a white Text would read gray
 WALL_GLOW = 1.2
-# Seconds a timed title takes to fade in after its `in` time and out before its `out` time
+# Seconds a timed Text takes to fade in after its `in` time and out before its `out` time
 FADE = 0.25
 VISIBLE_PROPERTY = 'mm_visible'
 TIMING_PATHS = ('["%s"]' % VISIBLE_PROPERTY, 'hide_render')
@@ -120,8 +120,8 @@ def write_text(project_dir, obj, entry):
     else:
         data.size = max(size, 1e-4)
         # Extrusion grows both ways from the text plane, so half the relief each way
-        data.extrude = TITLE_RELIEF / 2
-        data.bevel_depth = min(TITLE_RELIEF * 0.12, size * 0.01)
+        data.extrude = TEXT_RELIEF / 2
+        data.bevel_depth = min(TEXT_RELIEF * 0.12, size * 0.01)
         leave_screen(obj)
     data.bevel_resolution = 2
     data.align_x = 'CENTER'
@@ -143,7 +143,7 @@ def write_text(project_dir, obj, entry):
     if style is None:
         # Text local +Z points at the camera (-Y), local +Y up the wall; the wall angle turns it in the wall plane
         obj.matrix_basis = (
-            Matrix.Translation((finite(position['x'], 'x'), -(TITLE_RELIEF / 2 + WALL_GAP), finite(position['y'], 'y')))
+            Matrix.Translation((finite(position['x'], 'x'), -(TEXT_RELIEF / 2 + WALL_GAP), finite(position['y'], 'y')))
             @ Matrix.Rotation(-angle, 4, 'Y')
             @ Matrix.Rotation(math.pi / 2, 4, 'X')
         )
@@ -201,8 +201,8 @@ def wall_text_material(color):
     return themes._shared('MM · title ' + color, build)
 
 
-def title_range(entry, duration):
-    """`(start, end)` seconds of a timed title, or None when it shows for the whole film"""
+def text_range(entry, duration):
+    """`(start, end)` seconds of a timed Text, or None when it shows for the whole film"""
     start = entry.get('in')
     end = entry.get('out')
     start = max(0.0, finite(start, 'in')) if start is not None else 0.0
@@ -215,11 +215,11 @@ def title_range(entry, duration):
 
 
 def write_timing(obj, entry, fps, duration):
-    """Keys `mm_visible` and `hide_render` for a timed title, or clears them for a title shown throughout"""
+    """Keys `mm_visible` and `hide_render` for a timed Text, or clears them for a Text shown throughout"""
     anim.clear_channels(obj, TIMING_PATHS)
     obj[VISIBLE_PROPERTY] = 1.0
     obj.hide_render = False
-    span = title_range(entry, duration)
+    span = text_range(entry, duration)
     if span is None:
         return
     start, end = span
@@ -233,7 +233,7 @@ def write_timing(obj, entry, fps, duration):
         values += [1.0, 0.0]
     channelbag = anim.ensure_channelbag(obj)
     anim.write_fcurve(channelbag, TIMING_PATHS[0], 0, [time * fps for time in times], values)
-    # Hidden before `in` and from `out` on, so the ID pass cannot pick a title the film does not show
+    # Hidden before `in` and from `out` on, so the ID pass cannot pick a Text the film does not show
     hidden_times, hidden_values = [0.0], [1.0 if start > 0.0 else 0.0]
     if start > 0.0:
         hidden_times.append(start)

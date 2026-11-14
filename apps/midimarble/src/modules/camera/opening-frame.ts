@@ -35,7 +35,7 @@ export interface TOpeningFrame {
 	lookAlike: string | null;
 	piecesInFrame: number;
 	beginsBare: boolean;
-	/** What vital sits in the bottom of the frame: a marble's name, "The first piece" or a title's name */
+	/** What vital sits in the bottom of the frame: a marble's name, "The first piece" or a Text's words */
 	underButtons: string[];
 }
 
@@ -87,7 +87,7 @@ export function measureOpeningFrame(project: TProject, result: TSimulationResult
 	}
 	const firstHit = result.hits.reduce<(typeof result.hits)[number] | null>((first, hit) => (hit.dot != null && (first == null || hit.targetTime < first.targetTime) ? hit : first), null);
 	if (firstHit?.dot != null && isUnderButtons(projectToFrame(track, frame, firstHit.dot.x, firstHit.dot.y, 0))) underButtons.push('The first piece');
-	// A Text on the wall can drift under the buttons as the camera moves; a title sits where its style puts it
+	// A Text on the wall can drift under the buttons as the camera moves; one on the screen sits where its style puts it
 	for (const decor of project.film.decor) {
 		if (decor.text == null || decor.text.screen != null || decor.hidden === true || !isShownAt(decor)) continue;
 		if (isUnderButtons(projectToFrame(track, frame, decor.position.x, decor.position.y, 0))) underButtons.push(decor.name);

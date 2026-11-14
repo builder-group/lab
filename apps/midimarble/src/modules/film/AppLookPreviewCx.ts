@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { createCameraPose, sampleCameraTrack, type TCameraPose, FilmCameraCache, type TFilmCamera } from '@/modules/camera';
 import { AppLookScene, TrackRenderer, MARBLE_Z, pickPiece, pieceScreenOutline, hitboxOutlines } from '@/modules/canvas';
-import { isPointInPolygon, isRoundDecor, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, decorWallPose, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, defaultTextColor, previewScreenTitleLayout, textOpacity, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
+import { isPointInPolygon, isRoundDecor, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, decorWallPose, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, defaultTextColor, previewScreenTextLayout, textOpacity, type TScreenTextLayout, pieceOutline, pieceKind } from '@/modules/scene';
 import { timedSpan, type TVec2, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { shownDepth, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
@@ -10,10 +10,10 @@ import { imageToWall } from './image-to-wall';
 /**
  * Film app's look: the scene in the app's look, as Track's Camera view draws it, through the film's follow camera at
  * the playhead, for wherever Blender's frames aren't there (browser, not installed, starting, not rendered yet). Film's
- * own layers lie over it plainly: titles, Decor and wall Text. The canvas is exactly the film frame.
+ * own layers lie over it plainly: Decor and Text. The canvas is exactly the film frame.
  */
 export class AppLookPreviewCx {
-	/** Bumps after every draw, so the overlay of titles, Decor and selection reprojects */
+	/** Bumps after every draw, so the overlay of Text, Decor and selection reprojects */
 	readonly $frame = createState(0);
 	private flakes: { key: string; flakes: TFlake[] } | null = null;
 	/** The project's camera is manual, so the app's look follows the automatic camera */
@@ -108,7 +108,7 @@ export class AppLookPreviewCx {
 		return right >= -FRAME_MARGIN && left <= this.size.width + FRAME_MARGIN && bottom >= -FRAME_MARGIN && top <= this.size.height + FRAME_MARGIN;
 	}
 
-	/** Titles with their frame position, on-screen size and angle and their opacity at the playhead */
+	/** Texts with their frame position, on-screen size and angle and their opacity at the playhead */
 	texts(): TAppLookText[] {
 		const project = this.studio.project;
 		if (project == null || this.pose == null) return [];
@@ -120,8 +120,8 @@ export class AppLookPreviewCx {
 			const opacity = textOpacity(time, timedSpan(project, decor), project.length);
 			// On the screen: a fixed place and size in the frame, plain unless it asks for a plate
 			if (decor.text.screen != null) {
-				const screen = previewScreenTitleLayout(decor.text.screen.style, decor.text.size, this.size, project.format, project.film.quality);
-				return [{ titleId: toDecorKey(decor.id), text: decor.text.body, color: decor.text.color ?? shownColor, center: screen.center, fontSize: screen.fontSize, angle: 0, opacity, screen, hasPlate: decor.text.screen.plate === true }];
+				const screen = previewScreenTextLayout(decor.text.screen.style, decor.text.size, this.size, project.format, project.film.quality);
+				return [{ key: toDecorKey(decor.id), text: decor.text.body, color: decor.text.color ?? shownColor, center: screen.center, fontSize: screen.fontSize, angle: 0, opacity, screen, hasPlate: decor.text.screen.plate === true }];
 			}
 			const center = this.toScreen(decor.position, 0);
 			const step = 0.01;
@@ -130,7 +130,7 @@ export class AppLookPreviewCx {
 			if (!Number.isFinite(pixelsPerMeter) || !Number.isFinite(center.x)) return [];
 			return [
 				{
-					titleId: toDecorKey(decor.id),
+					key: toDecorKey(decor.id),
 					text: decor.text.body,
 					color: decor.text.color ?? shownColor,
 					center,
@@ -153,7 +153,7 @@ export class AppLookPreviewCx {
 		const result = this.studio.simulation.$result.get();
 		return decorList(project.film).flatMap((decor) => {
 			const opacity = decor.hidden === true ? 0 : textOpacity(time, timedSpan(project, decor), project.length);
-			// A Text draws with the titles, as letters; what follows the camera draws over the frame
+			// A Text draws in `texts()`, as letters; what follows the camera draws over the frame
 			const pose = decorWallPose(decor, result, time);
 			if (opacity <= 0 || pose == null || decor.text != null) return [];
 			const extent = decorExtent(decor);
@@ -292,11 +292,11 @@ export class AppLookPreviewCx {
 		return hitboxOutlines(piece, time).map((outline) => outline.map((corner) => this.toScreen(corner, this.pathZ())));
 	}
 
-	/** Title or piece under a CSS pixel point of the frame, titles first like the Blender ID pass shows them on top */
+	/** Text or piece under a CSS pixel point of the frame, Text first like the Blender ID pass shows them on top */
 	pick(point: TVec2, textBoxes: Map<string, TVec2[]>): string | null {
-		for (const title of this.texts()) {
-			const box = textBoxes.get(title.titleId);
-			if (title.opacity > 0 && box != null && isPointInPolygon(point, box)) return title.titleId;
+		for (const text of this.texts()) {
+			const box = textBoxes.get(text.key);
+			if (text.opacity > 0 && box != null && isPointInPolygon(point, box)) return text.key;
 		}
 		const piece = pickPiece(this.pieces(), point, (at, z) => this.toScreen(at, z), this.pathZ());
 		if (piece != null) return piece;
@@ -374,7 +374,7 @@ export interface TAppLookDecor {
 }
 
 export interface TAppLookText {
-	titleId: string;
+	key: string;
 	text: string;
 	color: string;
 	center: TVec2;
@@ -383,8 +383,8 @@ export interface TAppLookText {
 	/** Screen angle in degrees, clockwise */
 	angle: number;
 	opacity: number;
-	/** Caption, Song Name and End Card: their place and size as the encoder draws them */
-	screen?: TScreenTitleLayout;
-	/** A screen title with the encoder's soft dark plate and shadow */
+	/** Caption, Song Name and End Card: their place and size as Blender draws them */
+	screen?: TScreenTextLayout;
+	/** A screen Text on a soft dark plate with a shadow */
 	hasPlate?: boolean;
 }

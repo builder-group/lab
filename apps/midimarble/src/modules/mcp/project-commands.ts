@@ -515,7 +515,7 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		const problem = commandProblem(command) ?? valueProblem(running, items, packThemes, command);
 		if (problem != null) return Err(new Error(problem));
 		// The run answers the batch's starting project, and stays right for a later command while the earlier ones left
-		// it as it was, as the look, colors, skins, Decor and titles do
+		// it as it was, as the look, colors, skins, Decor and Text do
 		const currentRun = command.type === 'decorScatter' && result != null && result.revision === project.revision && runsAlike(project, running) ? result : null;
 		const [isExpandedOk, expandedErr, expanded] = expandOne(running, result, currentRun, items, packThemes, blenderObjects, songDurations, command);
 		if (!isExpandedOk) return Err(expandedErr);

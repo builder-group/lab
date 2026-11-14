@@ -75,10 +75,10 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	}
 
 	/**
-	 * Places a title and returns to Move like Figma's Text tool, so the next click selects instead of stacking a
-	 * second title; ⇧-click keeps the Title tool for another one
+	 * Places a Text or Decor and returns to Move like Figma's Text tool, so the next click selects instead of stacking a
+	 * second one; ⇧-click keeps the tool for another one
 	 */
-	function placeTitle(u: number, v: number, keepTool: boolean): void {
+	function placeAt(u: number, v: number, keepTool: boolean): void {
 		if (placing != null && placing !== 'text') placeDecor(studio, placing, u, v);
 		else onPlace(u, v);
 		if (!keepTool) cx.$placing.set(null);
@@ -91,7 +91,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 		}
 		const { u, v } = toImage(event);
 		if (placing != null) {
-			placeTitle(u, v, event.shiftKey);
+			placeAt(u, v, event.shiftKey);
 			return;
 		}
 		onPick(await cx.pick(u, v), event.shiftKey);
@@ -119,7 +119,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					isPlacing={placing != null}
 					cover={canShowLive && orbit == null ? <LivePreviewFrame live={cx.live} studio={studio} /> : null}
 					onPick={onPick}
-					onPlace={placeTitle}
+					onPlace={placeAt}
 					onDropAsset={onDropAsset}
 				/>
 			) : preview != null ? (

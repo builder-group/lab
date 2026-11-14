@@ -246,9 +246,9 @@ describe('itemFitsPieceType function', () => {
 		const custom = { ...title, id: 'text-2', text: { ...title.text, color: '#ff0000' } };
 		const { decor } = addTextDecorCommands(project, { x: 0, y: 0 }, { frameHeight: 0.5 });
 		const text = { ...decor, text: { ...decor.text, color: defaultTextColor(project.film) } };
-		const withTitles = apply(project, [{ type: 'updateFilm', film: { decor: [text, title, custom] } }]);
-		const other = withTitles.film.theme.base === 'studio' ? 'pegboard' : 'studio';
-		const next = apply(withTitles, themeCommands(withTitles, other));
+		const withTexts = apply(project, [{ type: 'updateFilm', film: { decor: [text, title, custom] } }]);
+		const other = withTexts.film.theme.base === 'studio' ? 'pegboard' : 'studio';
+		const next = apply(withTexts, themeCommands(withTexts, other));
 		expect(next.film.decor.find((item) => item.id === 'text-1')?.text?.color).toBe(defaultTextColor(next.film));
 		expect(next.film.decor.find((item) => item.id === 'text-2')?.text?.color).toBe('#ff0000');
 		expect(next.film.decor[0]?.text?.color).toBe(defaultTextColor(next.film));

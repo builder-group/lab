@@ -1,6 +1,6 @@
 import { tieOf, type TPartNote, type TProject } from './schema';
 
-// Selection holds marble, piece and title IDs, hit keys, part note keys, shot marker keys, song keys, the Camera track key and
+// Selection holds marble and piece IDs, Decor keys, hit keys, part note keys, shot marker keys, song keys, the Camera track key and
 // the Wall and light layer keys. Hit keys carry their marble so one list can mix them.
 
 /**

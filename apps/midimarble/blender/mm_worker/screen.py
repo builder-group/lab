@@ -36,7 +36,7 @@ SIZE_PROPERTY = 'mm_screen_size'
 PART_ROLE = 'text-part'
 VISIBLE_PROPERTY = 'mm_visible'
 # Height of a Text's center above the frame center, as a share of the half frame height; the app's look frame draws them at
-# the same heights (`SCREEN_TITLE_HEIGHT`). A caption sits a tenth of the frame from its top, as the reference's section titles do
+# the same heights (`SCREEN_TEXT_HEIGHT`). A caption sits a tenth of the frame from its top, as the reference's section titles do
 HEIGHTS = {'caption': 0.8, 'songName': 0.3, 'endCard': 0.0}
 # Font size over letter height, the same in the app's look frame
 FONT_SCALE = 1.4

@@ -127,7 +127,7 @@ export function isThemeColorByNote(film: Pick<TFilm, 'theme'>): boolean {
 	return resolveTheme(film).parts.platform.colorSource === 'note';
 }
 
-/** Built-in theme the film's look starts from: skins, reactions, title color and render look follow it */
+/** Built-in theme the film's look starts from: skins, reactions, Text color and render look follow it */
 export function baseThemeOf(film: Pick<TFilm, 'theme'>): string {
 	return resolveTheme(film).base;
 }
@@ -187,11 +187,11 @@ function linearToHex(linear: readonly number[]): string {
 
 // MARK: - Commands
 
-/** The relative luminance above which a wall takes dark titles: Pegboard's pale board does, Studio's lavender plaster doesn't */
+/** The relative luminance above which a wall takes dark Text: Pegboard's pale board does, Studio's lavender plaster doesn't */
 const LIGHT_WALL_LUMINANCE = 0.7;
 
-/** The title color that reads on a wall: white with its soft shadow, navy only on a wall too light for white */
-export function titleColorOnWall(wall: string): string {
+/** The Text color that reads on a wall: white with its soft shadow, navy only on a wall too light for white */
+export function textColorOnWall(wall: string): string {
 	const channel = (start: number): number => {
 		const value = Number.parseInt(wall.slice(start, start + 2), 16) / 255;
 		return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -199,14 +199,14 @@ export function titleColorOnWall(wall: string): string {
 	return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5) > LIGHT_WALL_LUMINANCE ? '#1f3a5f' : '#ffffff';
 }
 
-/** What a title reads in when its own color is unset, and the color a new one starts with: it stands apart from the wall the project shows */
+/** What a Text reads in when its own color is unset, and the color a new one starts with: it stands apart from the wall the project shows */
 export function defaultTextColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
-	return titleColorOnWall(filmWallColor(film) ?? themeDefaultColor(resolveTheme(film).base, 'wallColor') ?? '#ffffff');
+	return textColorOnWall(filmWallColor(film) ?? themeDefaultColor(resolveTheme(film).base, 'wallColor') ?? '#ffffff');
 }
 
 /**
  * Wears a theme as one edit. The Wall and Lights changes stay on top of it, whichever theme it is; Text still in the
- * old look's title color takes the new one's. A marble's color stays: it tells marbles apart
+ * old look's Text color takes the new one's. A marble's color stays: it tells marbles apart
  */
 function lookCommands(project: TProject, theme: TFilm['theme']): TProjectCommand[] {
 	const oldColor = defaultTextColor(project.film);

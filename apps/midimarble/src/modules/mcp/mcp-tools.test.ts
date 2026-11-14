@@ -304,11 +304,11 @@ describe('MCP tools', () => {
 	it('should select a marble by its ID and a Text by its key', async () => {
 		const { cx, marbleId } = studio();
 		await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Hello', place: 'screen' } });
-		const titleId = `decor:${cx.project?.film.decor[0]?.id ?? ''}`;
-		const reply = await runTool(cx, 'run_command', { id: 'edit.select', args: { select: [marbleId, titleId] } });
+		const textKey = `decor:${cx.project?.film.decor[0]?.id ?? ''}`;
+		const reply = await runTool(cx, 'run_command', { id: 'edit.select', args: { select: [marbleId, textKey] } });
 		expect(reply.isError).toBe(false);
 		const state = JSON.parse(textOf(await runTool(cx, 'get_state', {})));
-		expect(state.selection).toMatchObject([{ kind: 'marble', id: marbleId }, { kind: 'decor', key: titleId }]);
+		expect(state.selection).toMatchObject([{ kind: 'marble', id: marbleId }, { kind: 'decor', key: textKey }]);
 	});
 
 	it("should refuse a command's wrong fields, naming them, with no Undo step", async () => {
