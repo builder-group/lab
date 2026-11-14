@@ -202,7 +202,9 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 
 ## Film workspace
 
-- **Pickers** follow Figma's Assets panel and Final Cut's browser: one grid of rendered previews with a name, no headings, the current one ringed; a box in a hovered tile's corner names its Pack and opens it in Packs; a quiet second line only for what the tooltip can't say, such as "Can't be read". Themes, skins and Insert share it
+- **Tiles** follow Paper's Shaders panel: the picture is the tile, square and full-bleed with a small radius, its name under it on one line in 11 px, the full name in the tooltip; no card, no well, no line around the picture. Hover fills the whole tile softly, the current one has the accent ring around its picture, a tile that adds to the grid is an empty dashed picture. One component (`components/Tile.tsx`) and one grid of three columns in every 288 px panel serve Track's and Film's Insert, the skin, wall and theme pickers and Packs, which keeps the same tile size in its wider sheet. A box in a hovered tile's corner names its Pack and opens it in Packs; a quiet second line only for what the tooltip can't say, such as "Can't be read"; Track's tiles end their name in their key. Groups of tiles, as in Packs, take a quiet 11 px title and a hairline between them.
+- **Previews** are one set, as Paper shows every shader on the same photo: every skin and Decor item is rendered by one script (`blender/tests/render_previews.py`) with one light rig, one camera rule, its own colors and one opaque backdrop, `--preview-backdrop`, the same image in light and dark. Drawn pictures, such as Track's pieces, a wall's kind or None, sit on the same backdrop. Themes show this film or the theme's still, filling the tile.
+- **Pickers** are a row in the inspector that opens one grid of tiles, no headings, the theme's own tile first
 - The Film inspector has no prose. Blender's link is one state row with a dot (Changed in Blender with a reset)
 - Placing a Text uses a crosshair and a hint with an esc keycap, and returns to Move like Figma's Text tool (⇧-click keeps it)
 
@@ -216,7 +218,8 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 ## Visual style
 
 - System font (`-apple-system`), compact density like Finder and Logic
-- Type scale: 13 px for body, rows, fields, panel headers (semibold), menus and buttons; 11 px for secondary text, captions, units, section headers and ruler labels. The palette's search field and the LCD time are the only larger sizes. Numbers use the system font's tabular figures, never a monospaced font
+- Type scale, as tokens in `styles.css` (`--text-body`, `--text-small`, `--text-micro`, `--text-large`, also Tailwind's `text-*`): 13 px for what is read, body, rows, fields, panel headers (semibold), menus, buttons and sentences such as an empty state's; 11 px for captions, figures, units, section and group titles, tile names and ruler labels; 10 px only inside the timeline's fixed strips (Pattern blocks, Marker chips, title clips, piano keys) and badges. The palette's search field and the LCD time are 15 px and the start window's name 20 px. Numbers use the system font's tabular figures, never a monospaced font
+- Radii are three tokens: 4 px for small things (keycaps, swatches, tile pictures, segments), 6 px for controls, rows and tiles, 10 px for every floating surface (menus, popovers, Insert, the floating bar, sheets). Row heights: 24 px for every field, button, menu row and picker row, 28 px for list rows such as Layers, 26 px for every title bar control. Spacing keeps to 2, 4, 8, 12, 16 and 24 px
 - Brand yellow from the logo (`#FDE200`) is the accent, used like the highlight yellow in Photos and Final Cut, with dark text on it. **Yellow belongs in exactly two places:**
   1. **The one primary action of a surface:** the bar's accept, a sheet's default button, a popover's first action (Fix)
   2. **The selection:** the active row, selected notes, clips, shots and blocks, a selected range, the focus ring, the armed Insert tile, a dot that links on a drop

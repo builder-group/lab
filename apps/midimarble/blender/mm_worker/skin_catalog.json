@@ -569,6 +569,7 @@
 						"marble"
 					],
 					"reacts": "none",
+					"preview": "marble-contrast.png",
 					"hidden": true
 				},
 				{
@@ -658,7 +659,7 @@
 						"marble"
 					],
 					"reacts": "none",
-					"preview": "marble-deep-glass.png"
+					"preview": "marble-deep.png"
 				}
 			]
 		}
