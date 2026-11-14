@@ -436,6 +436,9 @@ def main():
     check(parts(caption_obj) == ['outline', 'shadow'] and parts(end_obj) == ['plate', 'shadow'],
           'plain letters get an outline and a shadow, a plate a box and a shadow')
     check(all(child.data == caption_obj.data for child in caption_obj.children), "a Text's parts share its letters")
+    shadow = next(child for child in caption_obj.children if child.get('mm_part') == 'shadow')
+    check(shadow.material_slots[0].link == 'OBJECT' and shadow.material_slots[0].material.name == 'MM · screen shadow'
+          and caption_obj.material_slots[0].material.name == 'MM · screen text #ffffff', "a new Text's shadow is dark, not the Text's color")
     group = scene.compositing_node_group
     check(group is None or group.nodes.get(screen.OVER_NODE) is None, "the film's compositor has no screen in it")
     still = Path(tempfile.gettempdir()) / 'mm-design-screen.png'

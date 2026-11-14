@@ -171,11 +171,7 @@ def write_parts(obj, plate):
         for modifier in list(part.modifiers):
             part.modifiers.remove(modifier)
         if kind == 'shadow':
-            # Its own material on the object, since the letters are the Text's
-            slot = part.material_slots[0] if len(part.material_slots) else None
-            if slot is not None:
-                slot.link = 'OBJECT'
-                slot.material = dark_material('shadow', SHADOW_ALPHA)
+            darken(part)
         else:
             modifier = part.modifiers.new('Screen', 'NODES')
             modifier.node_group = outline_group() if kind == 'outline' else plate_group()
@@ -183,6 +179,15 @@ def write_parts(obj, plate):
     for part in parts.values():
         bpy.data.objects.remove(part)
     return kept
+
+
+def darken(shadow):
+    """A shadow's own material on the object, since its letters are the Text's. Letters without a color yet have no
+    slot to hold it: `attach` darkens the shadow once the Text is painted."""
+    if len(shadow.material_slots):
+        slot = shadow.material_slots[0]
+        slot.link = 'OBJECT'
+        slot.material = dark_material('shadow', SHADOW_ALPHA)
 
 
 def remove_parts(obj):
@@ -296,6 +301,9 @@ def attach(scene, placed):
                 obj.data.materials[0] = paint
             else:
                 obj.data.materials.append(paint)
+            for child in obj.children:
+                if child.get('mm_part') == 'shadow':
+                    darken(child)
     return len(shown)
 
 
