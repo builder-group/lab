@@ -7,7 +7,7 @@ import type { StudioCx, TOverlays } from '@/modules/studio';
 /**
  * Film's shading, as Blender's viewport header has it: Solid, the app's own drawing, instant for timing and layout, or
  * Rendered, Blender's frames filling in from the playhead. In the canvas corner as Track's view switch is, with Overlays
- * beside it as in Blender's header: Film draws only Hitboxes, so its menu holds that one
+ * beside it as in Blender's header: Film draws the selection and Hitboxes
  */
 export const FilmShadingSwitch: React.FC<{ cx: StudioCx; canRender: boolean }> = (props) => {
 	const { cx, canRender } = props;
@@ -42,5 +42,5 @@ export const FilmShadingSwitch: React.FC<{ cx: StudioCx; canRender: boolean }> =
 	);
 };
 
-/** What Film draws over the frame */
-const FILM_OVERLAYS: readonly (keyof TOverlays)[] = ['hitboxes'];
+/** What Film draws over the frame, in its Overlays menu's order */
+const FILM_OVERLAYS: readonly (keyof TOverlays)[] = ['selection', 'hitboxes'];

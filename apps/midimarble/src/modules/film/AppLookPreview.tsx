@@ -151,10 +151,14 @@ interface TAppLookPreviewProps {
 	onPlace: (u: number, v: number, keepTool: boolean) => void;
 }
 
-/** Film's own layers over the app's look, plainly: Decor on the wall, Blender's own objects as outlines, Text as letters */
+/**
+ * Film's own layers over the app's look, plainly: Decor on the wall, Blender's own objects as outlines with the
+ * Selection overlay, Text as letters
+ */
 const AppLookOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const { look } = props;
 	useFeatureState(look.$frame);
+	const { selection: isOutlined } = useFeatureState(look.studio.$overlays);
 	const texts = look.texts();
 
 	return (
@@ -163,7 +167,7 @@ const AppLookOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 			{look.decor().map((decor) => (
 				<AppLookDecorShape key={decor.key} decor={decor} />
 			))}
-			{look.blenderOutlines().map((outline) => (
+			{(isOutlined ? look.blenderOutlines() : []).map((outline) => (
 				<polygon key={outline.key} points={toPoints(outline.points)} fill="none" stroke="currentColor" strokeOpacity={0.35 * outline.opacity} strokeWidth={1} strokeDasharray="4 3" />
 			))}
 			{texts.map((item) => (item.screen != null ? <ScreenText key={item.key} item={item} screen={item.screen} /> : <WallText key={item.key} item={item} />))}
@@ -172,16 +176,17 @@ const AppLookOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 };
 
 /**
- * The selection's outlines, through the film camera. They lie above the cover too, so a selected piece stays marked
- * over Blender's preview frames, which follow the same camera.
+ * The selection's outlines, through the film camera, with the Selection overlay. They lie above the cover too, so a
+ * selected piece stays marked over Blender's pictures, which follow the same camera.
  */
 const SelectionOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const { look } = props;
 	useFeatureState(look.$frame);
 	const selected = useFeatureState(look.studio.$selection);
+	const { selection: isOutlined } = useFeatureState(look.studio.$overlays);
 	// A selected Group or Pattern outlines its items
 	const selection = withDecorGroupItems(look.studio.project, selected);
-	if (!selection.length) return null;
+	if (!isOutlined || !selection.length) return null;
 	const texts = look.texts();
 	const boxes = textBoxes(texts);
 
@@ -216,12 +221,13 @@ const SelectionOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	);
 };
 
-/** What an agent's edit just changed, drawn like the selection and fading in about a second */
+/** What an agent's edit just changed, drawn like the selection, with the Selection overlay, and fading in about a second */
 const AgentTouchedOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const { look } = props;
 	const touched = useFeatureState(look.studio.mcp.presence.$touched);
+	const { selection: isOutlined } = useFeatureState(look.studio.$overlays);
 	// Only a mark that shows follows the frames
-	return touched.length > 0 ? <AgentTouchedOutlines look={look} touched={touched} /> : null;
+	return isOutlined && touched.length > 0 ? <AgentTouchedOutlines look={look} touched={touched} /> : null;
 };
 
 const AgentTouchedOutlines: React.FC<{ look: AppLookPreviewCx; touched: readonly { key: string; stamp: number }[] }> = (props) => {
