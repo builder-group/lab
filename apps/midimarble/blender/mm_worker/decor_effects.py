@@ -62,7 +62,7 @@ def is_effect(obj):
 
 
 def effect_objects(collection):
-    return [obj for obj in (collection.objects if collection else []) if is_effect(obj)]
+    return [obj for obj in (collection.all_objects if collection else []) if is_effect(obj)]
 
 
 def create(name, effect, collection):

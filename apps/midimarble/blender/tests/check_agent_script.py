@@ -79,7 +79,7 @@ def agent_objects():
 
 
 def holder(mm_id):
-    return next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY')
+    return next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY')
 
 
 def main():
@@ -97,7 +97,7 @@ def main():
     write_script(root, RING)
     report = worker.handle('apply_scene', apply)['agentScript']
     check(report.get('ok') is True and report['objects'] == 1, 'scene.py runs after the sync: %s' % report)
-    check(agent_objects() == ['Hit Ring'], 'the ring is in MidiMarble · agent: %s' % agent_objects())
+    check(agent_objects() == ['Hit Ring'], 'the ring is in Made by Agent: %s' % agent_objects())
     ring = bpy.data.objects['Hit Ring']
     drivers = ring.animation_data.drivers
     check(len(drivers) == 3 and all(fcurve.driver.is_simple_expression and fcurve.driver.is_valid for fcurve in drivers), 'its drivers are simple and valid')

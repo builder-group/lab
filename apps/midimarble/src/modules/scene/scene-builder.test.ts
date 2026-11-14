@@ -206,6 +206,17 @@ describe('buildSceneDescription', () => {
 		const marbleColor = project.marbles.find((marble) => marble.id === marbleId)?.labelColor;
 		expect(description.pieces[0]?.color).toBe(marbleColor);
 	});
+
+	it('names the Groups of Track and Decor with their members for the Outliner', () => {
+		const { project, result } = fixture();
+		project.track.groups.push({ id: 'group-1', name: 'Zigzag 1', pieceIds: ['piece-1'] }, { id: 'group-2', name: 'Empty', pieceIds: [] });
+		project.film.decorGroups.push({ id: 'group-3', name: 'Array 1', decorIds: ['star'] });
+		const { description } = buildSceneDescription(project, result, { fps: 30 });
+		expect(description.groups).toEqual([
+			{ id: 'group-1', name: 'Zigzag 1', members: ['piece-1'] },
+			{ id: 'group-3', name: 'Array 1', members: ['decor:star'] }
+		]);
+	});
 });
 
 describe('buildSceneDescription with moving and path pieces', () => {

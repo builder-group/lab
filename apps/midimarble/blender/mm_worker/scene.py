@@ -1,4 +1,5 @@
-"""`apply_scene` and `inspect`: app-owned holders, skins, wall text and keyframes from a scene description.
+"""`apply_scene` and `inspect`: app-owned holders, skins, wall text and keyframes from a scene description, laid out in
+the Outliner as the app's Layers (`outliner.py`).
 
 Coordinate mapping: a wall point (x, y) at distance d from the wall becomes Blender (x, -d, y). A wall angle a
 (counter-clockwise as seen from the front) becomes a rotation of -a around Blender +Y, which is a
@@ -11,7 +12,7 @@ import time
 import bpy
 import numpy as np
 
-from . import agent_script, anim, assets, camera, contacts, decor, screen, skins, studio, themes, triggers, walltext
+from . import agent_script, anim, assets, camera, contacts, decor, outliner, screen, skins, studio, themes, triggers, walltext
 from .util import (
     DEFAULT_MARBLE_RADIUS,
     DEFAULT_PIECE_DEPTH,
@@ -22,6 +23,7 @@ from .util import (
     descendants,
     ensure_collection,
     ensure_detached_collection,
+    find_collection,
     finite,
     link_only_to,
     path_depth,
@@ -76,7 +78,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     context['projectDir'] = project_dir
     context['assets'] = {}
     managed = ensure_collection(MANAGED_COLLECTION)
-    holders = {obj['mm_id']: obj for obj in managed.objects if is_holder(obj)}
+    holders = {obj['mm_id']: obj for obj in managed.all_objects if is_holder(obj)}
     report = {'created': [], 'updated': [], 'skipped': [], 'removed': [], 'keyframes': 0, 'skins': {}}
     written = {}
     total = max(1, len(marbles) + len(pieces))
@@ -107,7 +109,7 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     report['triggers'] = triggers.apply_triggers(description.get('triggers'), written, scene, managed, marbles)
 
     # An older file may hold detached work that still draws
-    if bpy.data.collections.get(DETACHED_COLLECTION) is not None:
+    if find_collection(DETACHED_COLLECTION) is not None:
         ensure_detached_collection()
     for mm_id, holder in holders.items():
         detach(holder, managed)
@@ -139,6 +141,8 @@ def apply_scene(project_dir, args, progress=lambda fraction, phase: None):
     report['decor']['effects'] = decor.attach_effects(description.get('decor') or [], managed, studio.studio_object('studio.camera'), scene, fps, duration, theme, marbles)
     # Decor that moves with a piece, a marble or the camera hangs on it, once they are all written
     report['decor']['following'] = decor.attach_followers(description.get('decor') or [], managed, studio.studio_object('studio.camera'))
+    # Each object to its layer in the Outliner, once every one is made and hung on what it moves with
+    report['outliner'] = outliner.arrange(description.get('groups'))
     # What the user added in Blender stays theirs; only its visibility follows the project's In, Out and Hidden
     report['madeInBlender'] = decor.apply_user_decor(description.get('madeInBlender') or [], scene, fps, duration)
     # The wall covers the run and the camera's view, so the film never shows its edge
@@ -171,10 +175,10 @@ def run_agent_script(project_dir, args, progress=lambda fraction, phase: None):
 
 
 def inspect():
-    managed = bpy.data.collections.get(MANAGED_COLLECTION)
-    detached = bpy.data.collections.get(DETACHED_COLLECTION)
+    managed = find_collection(MANAGED_COLLECTION)
+    detached = find_collection(DETACHED_COLLECTION)
     holders = []
-    for obj in (managed.objects if managed else []):
+    for obj in (managed.all_objects if managed else []):
         if not is_holder(obj):
             continue
         state, reason = link_state(obj)
@@ -187,7 +191,6 @@ def inspect():
             'skins': [child.name for child in obj.children],
             'skinKind': next((child.get('mm_skin') for child in obj.children if child.get('mm_skin')), None),
         })
-    studio_collection = bpy.data.collections.get(studio.STUDIO_COLLECTION)
     scene = bpy.context.scene
     return {
         'holders': holders,
@@ -197,7 +200,7 @@ def inspect():
         'madeInBlender': decor.report_user_objects(bpy.context.scene),
         'studio': [
             {'name': obj.name, 'role': obj.get('mm_role')}
-            for obj in (studio_collection.objects if studio_collection else [])
+            for obj in (managed.all_objects if managed else []) if str(obj.get('mm_role', '')).startswith('studio.')
         ],
         'revision': scene.get('mm_revision'),
         'frameStart': scene.frame_start,

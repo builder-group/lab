@@ -2,12 +2,12 @@
 
 Built-in items are procedural and cheap: one mesh per item, shared by every copy, or a text object. Each is modeled in
 the asset frame the library's decorations use: origin at the center of the back face, X right, Y up, +Z out of the wall
-toward the camera. A decoration is one object in `MidiMarble · managed` tagged `mm_role = 'decor'` and the layer's key as
+toward the camera. A decoration is one object under `MidiMarble` tagged `mm_role = 'decor'` and the layer's key as
 `mm_id`, so the preview's ID pass picks it. An asset decoration is an empty with copies of its `MM_ASSET` objects below.
 
 Decor has no physics: the simulation never reads it and nothing here has a collider. App-owned objects follow the same
 rule as titles: re-applying updates one while it still holds what the app last wrote (`mm_written`), one the user edited
-in Blender is left alone, and when its layer goes it moves to `MidiMarble · detached` instead of being deleted.
+in Blender is left alone, and when its layer goes it moves to `Removed in MidiMarble` instead of being deleted.
 
 Timing is a title's: `walltext.write_timing` keys `mm_visible` and `hide_render`. Hidden layers stay in the file, hidden,
 so an edit made in Blender survives hiding.
@@ -28,13 +28,13 @@ from mathutils import Matrix, Vector
 
 from . import anim, assets, decor_effects, skins, themes, walltext
 from .util import (
-    DETACHED_COLLECTION,
     MANAGED_COLLECTION,
     OWNER,
-    STUDIO_COLLECTION,
     WorkerError,
     descendants,
+    find_collection,
     finite,
+    is_layer_collection,
     link_only_to,
     parse_color,
     tag,
@@ -279,7 +279,7 @@ def parts_of(obj):
 
 def apply_decor(project_dir, entries, managed, detached_collection, asset_cache, fps=30.0, duration=None):
     report = {'created': [], 'updated': [], 'skipped': [], 'removed': [], 'problems': {}}
-    existing = {obj['mm_id']: obj for obj in managed.objects if is_decor(obj)}
+    existing = {obj['mm_id']: obj for obj in managed.all_objects if is_decor(obj)}
     for entry in entries or []:
         mm_id = entry.get('id')
         if not isinstance(mm_id, str) or not mm_id:
@@ -428,8 +428,8 @@ def attach_followers(entries, managed, camera):
     """Hangs each decoration on what it moves with, after the holders and the camera are written, like a child in the
     Outliner: parented to a piece's holder, so it moves and turns with it, or to the camera; a marble's holder rolls, so
     a decoration on a marble copies only its location. One on the wall again is let go. Returns how many follow."""
-    holders = {obj.get('mm_id'): obj for obj in managed.objects if obj.get('mm_owner') == OWNER and obj.get('mm_role') in ('piece', 'marble')}
-    objects = {obj['mm_id']: obj for obj in managed.objects if is_decor(obj)}
+    holders = {obj.get('mm_id'): obj for obj in managed.all_objects if obj.get('mm_owner') == OWNER and obj.get('mm_role') in ('piece', 'marble')}
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if is_decor(obj)}
     count = 0
     for entry in entries or []:
         obj = objects.get(entry.get('id'))
@@ -495,21 +495,19 @@ def link_state(obj):
 def inspect(managed):
     return [
         {'mmId': obj['mm_id'], 'name': obj.name, 'source': obj.get(SOURCE_PROPERTY), 'link': link_state(obj)}
-        for obj in (managed.objects if managed else []) if is_decor(obj)
+        for obj in (managed.all_objects if managed else []) if is_decor(obj)
     ]
 
 
 # Made in Blender
 
 
-def _app_collections():
-    return {MANAGED_COLLECTION, DETACHED_COLLECTION, STUDIO_COLLECTION}
-
-
 def _is_app_object(obj):
+    """What the app tagged, or what sits in a collection only the app fills: Removed in MidiMarble, Made by Agent. An
+    object a person adds is theirs, in MidiMarble's layers too."""
     if obj.get('mm_owner') == OWNER:
         return True
-    return any(collection.name in _app_collections() or collection.get(OWNER) for collection in obj.users_collection)
+    return any(collection.get(OWNER) and not is_layer_collection(collection) for collection in obj.users_collection)
 
 
 def _has_geometry(obj):
@@ -638,8 +636,8 @@ def select_objects(names, ids=()):
 
 def selectable_root(mm_id):
     """What Open in Blender selects for an app layer: a body's skin root (its holder without one), a Decor item's root"""
-    managed = bpy.data.collections.get(MANAGED_COLLECTION)
-    for obj in (managed.objects if managed else []):
+    managed = find_collection(MANAGED_COLLECTION)
+    for obj in (managed.all_objects if managed else []):
         if obj.get('mm_id') != mm_id or obj.get('mm_owner') != OWNER:
             continue
         if obj.get('mm_role') in ('piece', 'marble'):

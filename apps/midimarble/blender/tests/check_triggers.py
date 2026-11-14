@@ -56,7 +56,7 @@ def main():
     report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
     scene = bpy.context.scene
     managed = bpy.data.collections[MANAGED_COLLECTION]
-    holders = {obj['mm_id']: obj for obj in managed.objects if obj.get('mm_role') in ('piece', 'marble')}
+    holders = {obj['mm_id']: obj for obj in managed.all_objects if obj.get('mm_role') in ('piece', 'marble')}
 
     check(report['triggers']['keys'] > 0, 'apply writes Trigger keys (%d)' % report['triggers']['keys'])
     check(report['triggers']['slowDrivers'] == [], 'every app-made driver is a simple expression: %s' % report['triggers']['slowDrivers'][:3])
@@ -115,10 +115,10 @@ def main():
 
     # A second apply rewrites in place: the same objects, one timeline marker each, the person's marker kept
     scene.timeline_markers.new('Mine', frame=12)
-    events = next(obj for obj in managed.objects if obj.get('mm_role') == 'events')
+    events = next(obj for obj in managed.all_objects if obj.get('mm_role') == 'events')
     pointers = (holder.as_pointer(), events.as_pointer(), scene.as_pointer())
     worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
-    events_again = next(obj for obj in managed.objects if obj.get('mm_role') == 'events')
+    events_again = next(obj for obj in managed.all_objects if obj.get('mm_role') == 'events')
     check((holders[platform_id].as_pointer(), events_again.as_pointer(), bpy.context.scene.as_pointer()) == pointers, 'Trigger sources stay the same objects across syncs')
     check(sorted(marker.name for marker in scene.timeline_markers) == ['Chorus', 'Mine', 'Outro'], 'timeline markers are made again, the person\'s stays')
     mesh = events_again.data

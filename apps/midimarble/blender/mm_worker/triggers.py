@@ -9,7 +9,7 @@ Every sync rewrites them in place, on objects that stay the same, so a person's 
   tempo `Bar · pulse`, `since`, `until`, `count` and `progress`. Any material reads them with an Attribute node of type
   View Layer, and a driver with a Single Property of the Scene.
 - a Blender timeline marker per Marker, on its frame
-- `MidiMarble · Events`: a mesh with a point per struck note at the marble, attributes `time`, `pitch`, `velocity`,
+- Struck Notes, in Marbles: a mesh with a point per struck note at the marble, attributes `time`, `pitch`, `velocity`,
   `marble` and `piece`, for Geometry Nodes effects that work from each point's age
 
 Only simple-expression drivers read them, which Blender runs without Python; `slow_drivers` lists any that isn't.
@@ -21,9 +21,9 @@ import numpy as np
 from bpy_extras import anim_utils
 
 from . import anim, skins
-from .util import OWNER, path_depth
+from .util import MANAGED_COLLECTION, OWNER, find_collection, path_depth
 
-EVENTS_NAME = 'MidiMarble · Events'
+EVENTS_NAME = 'Struck Notes'
 SCENE_ACTION = 'MM · Scene'
 INTERPOLATION = {'linear': anim.INTERPOLATION_LINEAR, 'constant': anim.INTERPOLATION_CONSTANT}
 TOOLTIP = 'MidiMarble Trigger, rewritten on every sync. Shape a reaction in the driver or material that reads it.'
@@ -136,9 +136,15 @@ def write_markers(scene, markers):
     return len(now)
 
 
+def events_object():
+    """Struck Notes, found by its tag: nodes and drivers point at the object, so it is kept, never made again"""
+    managed = find_collection(MANAGED_COLLECTION)
+    return next((item for item in (managed.all_objects if managed else []) if item.get('mm_role') == 'events' and item.get('mm_owner') == OWNER), None)
+
+
 def write_events(managed, events, marbles):
-    """The Events object's points, rebuilt in place: one per struck note, where its marble is at that moment"""
-    obj = next((item for item in managed.objects if item.get('mm_role') == 'events' and item.get('mm_owner') == OWNER), None)
+    """Struck Notes' points, rebuilt in place: one per struck note, where its marble is at that moment"""
+    obj = events_object()
     if obj is None:
         obj = bpy.data.objects.new(EVENTS_NAME, bpy.data.meshes.new(EVENTS_NAME))
         obj['mm_owner'] = OWNER

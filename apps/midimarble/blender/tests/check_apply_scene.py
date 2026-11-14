@@ -109,7 +109,7 @@ def write_package(root, marble_records, hit, platform_position, platform_angle, 
 
 def holder(mm_id):
     collection = bpy.data.collections[MANAGED_COLLECTION]
-    return next((obj for obj in collection.objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
+    return next((obj for obj in collection.all_objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
 
 
 def main():
@@ -285,7 +285,7 @@ def main():
     check(report['removed'] == ['windmill-1'] and holder('windmill-1') is None, 'removed piece deletes its holder')
     check(windmill_skin.name in detached.objects and windmill_skin.parent is None, 'removed piece skin moves to detached')
     check(detached.hide_render and detached.hide_viewport, 'detached work is never drawn in a film')
-    check(windmill_skin.name not in bpy.data.collections[MANAGED_COLLECTION].objects, 'detached skin leaves the managed collection')
+    check(windmill_skin.name not in bpy.data.collections[MANAGED_COLLECTION].all_objects, 'detached skin leaves the managed collection')
     check(all(abs(a - b) < 1e-6 for a, b in zip(np.array(windmill_skin.matrix_world).ravel(), np.array(world_before).ravel())), 'detached skin keeps its world transform')
 
     check_themes_camera_and_render(worker, root, marble_records, hit, moved)
@@ -350,7 +350,7 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
     check(parts['bar'].material_slots[0].material.name == 'MM · brass', 'bar is brass')
     windmill = holder('windmill-1')
     check(windmill.children[0].data.materials[0].name == 'MM · brass', 'windmill skin is rebuilt in brass')
-    wall = next(obj for obj in bpy.data.collections['MidiMarble · studio'].objects if obj.get('mm_role') == 'studio.wall')
+    wall = next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == 'studio.wall')
     check(wall.data.materials[0].name == 'MM · wall plaster', 'untouched wall gets the studio plaster')
 
     # Reactions: the bar dips at the hit and rests otherwise; holder keys and marble motion are unchanged
@@ -436,7 +436,7 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
 
 
 def studio_role(role):
-    return next((obj for obj in bpy.data.collections['MidiMarble · studio'].objects if obj.get('mm_role') == role), None)
+    return next((obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == role), None)
 
 
 def check_neon_theme(worker, root, marble_records, hit, moved, rig):
@@ -748,7 +748,7 @@ def check_readable_camera_and_wall():
     scene = bpy.context.scene
     camera = scene.camera
     managed = bpy.data.collections[MANAGED_COLLECTION]
-    marble = {obj['mm_id']: obj for obj in managed.objects if obj.get('mm_role') == 'marble'}
+    marble = {obj['mm_id']: obj for obj in managed.all_objects if obj.get('mm_role') == 'marble'}
     (min_x, min_y), (max_x, max_y) = report['wall']
     corners = [Vector(corner) for corner in camera.data.view_frame(scene=scene)]
 

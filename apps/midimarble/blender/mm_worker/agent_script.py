@@ -3,10 +3,10 @@
 Contract (the film-look guide says it for agents):
 
 - The script runs with `bpy` and `mm` after each `apply_scene`, and with `run_agent_script` on `blender.runScript`.
-  What it makes goes into `MidiMarble · agent`, emptied and made again on every run, so the script describes the
+  What it makes goes into `Made by Agent`, emptied and made again on every run, so the script describes the
   result rather than changing it step by step. An object it leaves elsewhere is moved there and named in `moved`.
-- It reads anything: holders, skins, the Scene's and holders' Triggers, Markers, the Events object. It changes only what
-  it made. A change to an app object (anything in the managed or studio collections, or the Scene's frame range, frame
+- It reads anything: holders, skins, the Scene's and holders' Triggers, Markers, Struck Notes. It changes only what
+  it made. A change to an app object (anything under MidiMarble, or the Scene's frame range, frame
   rate, size, camera and world) fails the run: what can be put back is put back, the sync is applied again for the rest,
   and `changed` names each one.
 - Every driver it makes must be a simple expression, which Blender runs without Python, so the film plays what the
@@ -27,10 +27,10 @@ from pathlib import Path
 import bpy
 
 from . import studio, triggers
-from .util import MANAGED_COLLECTION, OWNER, STUDIO_COLLECTION
+from .util import APP_COLOR, MANAGED_COLLECTION, OWNER, find_collection
 
-AGENT_COLLECTION = 'MidiMarble · agent'
-STAGING_COLLECTION = 'MidiMarble · agent · next'
+AGENT_COLLECTION = 'Made by Agent'
+STAGING_COLLECTION = 'Made by Agent · next run'
 SCRIPT = 'agent/scene.py'
 AGENT_TAG = 'mm_agent'
 # What a run may make, removed again before the next run makes it anew
@@ -70,6 +70,7 @@ def run(project_dir):
     staging = bpy.data.collections.new(STAGING_COLLECTION)
     scene.collection.children.link(staging)
     staging[OWNER] = True
+    staging.color_tag = APP_COLOR
     error = None
     try:
         namespace = {'bpy': bpy, 'mm': Api(project_dir, scene, staging), '__name__': '__agent_scene__', '__file__': str(path)}
@@ -113,8 +114,8 @@ class Api:
         self.scene = scene
         # Where everything the script makes goes
         self.collection = collection
-        managed = bpy.data.collections.get(MANAGED_COLLECTION)
-        self._managed = list(managed.objects) if managed is not None else []
+        managed = find_collection(MANAGED_COLLECTION)
+        self._managed = list(managed.all_objects) if managed is not None else []
 
     def add(self, obj):
         """Puts an object the script made into its collection, only there, and returns it"""
@@ -144,8 +145,8 @@ class Api:
 
     @property
     def events(self):
-        """`MidiMarble · Events`: a point per struck note with `time`, `pitch`, `velocity`, `marble` and `piece`"""
-        return bpy.data.objects.get(triggers.EVENTS_NAME)
+        """Struck Notes: a point per struck note with `time`, `pitch`, `velocity`, `marble` and `piece`"""
+        return triggers.events_object()
 
     @property
     def camera(self):
@@ -338,8 +339,8 @@ def remove_datablock(item):
 
 
 def app_objects(scene):
-    collections = [bpy.data.collections.get(name) for name in (MANAGED_COLLECTION, STUDIO_COLLECTION)]
-    objects = {obj for collection in collections if collection is not None for obj in collection.all_objects}
+    managed = find_collection(MANAGED_COLLECTION)
+    objects = set(managed.all_objects) if managed is not None else set()
     objects.update(obj for obj in bpy.data.objects if obj.get('mm_owner') == OWNER)
     return objects
 

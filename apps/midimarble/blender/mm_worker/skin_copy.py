@@ -14,7 +14,7 @@ import subprocess
 import bpy
 from mathutils import Matrix
 
-from .util import MANAGED_COLLECTION, OWNER, WorkerError, descendants, resolve_package_path
+from .util import MANAGED_COLLECTION, OWNER, WorkerError, descendants, find_collection, resolve_package_path
 
 ASSET_COLLECTION = 'MM_ASSET'
 LAYOUTS = ('box', 'sphere')
@@ -84,8 +84,8 @@ def copy_skin(project_dir, args):
 
 
 def find_holder(mm_id):
-    managed = bpy.data.collections.get(MANAGED_COLLECTION)
-    holder = next((obj for obj in (managed.objects if managed else []) if obj.get('mm_id') == mm_id and obj.get('mm_owner') == OWNER and obj.get('mm_role') in ('piece', 'marble')), None)
+    managed = find_collection(MANAGED_COLLECTION)
+    holder = next((obj for obj in (managed.all_objects if managed else []) if obj.get('mm_id') == mm_id and obj.get('mm_owner') == OWNER and obj.get('mm_role') in ('piece', 'marble')), None)
     if holder is None:
         raise WorkerError('NOT_FOUND', 'No body %s in Blender. Wait for the film to update, then try again.' % mm_id)
     return holder

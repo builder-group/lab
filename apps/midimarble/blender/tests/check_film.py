@@ -424,7 +424,7 @@ def main():
     report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
     check(report['theme'] == 'studio' and report['camera'] == 'baked', 'studio scene applies with a baked follow camera')
     scene = bpy.context.scene
-    marble = next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].objects if obj.get('mm_role') == 'marble')
+    marble = next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == 'marble')
     views = []
     for frame in range(scene.frame_start, scene.frame_end + 1):
         scene.frame_set(frame)

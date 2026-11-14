@@ -55,8 +55,17 @@ export interface TSceneDescription {
 	decor?: TSceneDecorItem[];
 	/** In, Out and Hidden the project sets on objects added directly in Blender, by name. Additive like `wallTexts`. */
 	madeInBlender?: TMadeInBlender[];
-	/** The film's timing as keyed channels, timeline markers and the Events object's points (`triggers.ts`). Additive like `wallTexts`. */
+	/** The film's timing as keyed channels, timeline markers and the Struck Notes object's points (`triggers.ts`). Additive like `wallTexts`. */
 	triggers?: TSceneTriggers;
+	/** Groups and Patterns of Track and Decor, which Blender's Outliner shows as a collection each, as Layers does. Additive like `wallTexts`. */
+	groups?: TSceneGroup[];
+}
+
+/** A Group or Pattern: the description IDs of its pieces or Decor */
+export interface TSceneGroup {
+	id: string;
+	name: string;
+	members: string[];
 }
 
 export interface TSceneCamera {

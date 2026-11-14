@@ -29,7 +29,7 @@ import hand_triggers  # noqa: E402
 
 from mm_worker import assets, render, screen, themes, walltext  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
-from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION, STUDIO_COLLECTION, parse_color  # noqa: E402
+from mm_worker.util import DETACHED_COLLECTION, MANAGED_COLLECTION, parse_color  # noqa: E402
 
 APP_DIR = Path(__file__).resolve().parents[2]
 FPS = 30.0
@@ -175,7 +175,7 @@ def build_asset(folder):
 
 def holder(mm_id):
     collection = bpy.data.collections[MANAGED_COLLECTION]
-    return next((obj for obj in collection.objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
+    return next((obj for obj in collection.all_objects if obj.get('mm_id') == mm_id and obj.type == 'EMPTY'), None)
 
 
 def text_object(mm_id):
@@ -293,7 +293,7 @@ def main():
     platform = holder('platform-1')
     check(len(platform.children) == 1 and platform.children[0].get('mm_skin') == 'default', 'no assetPath restores the default skin')
     check(close(platform.children[0].location, (0.001, 0.0, 0.002)), 'the default skin takes over the asset skin offset')
-    check(not any(obj.get('mm_asset_part') for obj in bpy.data.collections[MANAGED_COLLECTION].objects), 'the asset copies are removed')
+    check(not any(obj.get('mm_asset_part') for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects), 'the asset copies are removed')
 
     # Bar reactions per On Hit
     write_package(root, records, hit, on_hit='wobble')
@@ -346,7 +346,7 @@ def main():
     text = text_object('text-1')
     check(sorted(report['texts']['created']) == ['text-1', 'text-2'] and text is not None, 'wall texts are created')
     check(text.data.body == 'MIDI' and abs(text.data.size - 0.04) < 1e-9 and abs(text.data.extrude - walltext.TITLE_RELIEF / 2) < 1e-9, 'text body, size and relief')
-    check(text.name in bpy.data.collections[MANAGED_COLLECTION].objects, 'wall text lives in the managed collection')
+    check(text.name in bpy.data.collections[MANAGED_COLLECTION].all_objects, 'wall text lives under MidiMarble')
     toward_camera = (text.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
     reading = (text.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
     check((toward_camera - Vector((0, -1, 0))).length < 1e-6, 'wall text faces the camera side')
@@ -423,7 +423,7 @@ def main():
     overlay = screen.screen_scene()
     check(report['texts']['screen'] == 3 and overlay is not None, 'apply puts the caption, song name and end card on the screen')
     caption_obj, end_obj, song_obj = text_object('text-caption'), text_object('text-end'), text_object('text-song')
-    check(all(obj.name in overlay.collection.objects and obj.name not in bpy.data.collections[MANAGED_COLLECTION].objects
+    check(all(obj.name in overlay.collection.objects and obj.name not in bpy.data.collections[MANAGED_COLLECTION].all_objects
               for obj in (caption_obj, end_obj, song_obj)), 'Text on the screen lives in the screen scene, not in the film')
     check(overlay.camera.data.type == 'ORTHO' and not overlay.camera.data.dof.use_dof and overlay.render.film_transparent,
           'the screen has an orthographic camera without depth of field over a transparent film')
@@ -452,14 +452,14 @@ def main():
     write_package(root, records, hit, asset=True, texts=[dict(caption, style='wall')])
     report = apply(worker)
     onto_wall = text_object('text-caption')
-    check(onto_wall.name in bpy.data.collections[MANAGED_COLLECTION].objects and not onto_wall.children and report['texts']['screen'] == 0,
+    check(onto_wall.name in bpy.data.collections[MANAGED_COLLECTION].all_objects and not onto_wall.children and report['texts']['screen'] == 0,
           'a caption switched to the wall joins the film and loses its parts')
     check(not screen.lay_over(scene, still), 'with no Text on the screen no frame gets the screen laid over')
     scene.frame_set(0)
 
     # Project themes: a base theme with a few colors on top. The wall, the key light and Neon's glowing edges follow
     def studio(role):
-        return next(obj for obj in bpy.data.collections[STUDIO_COLLECTION].objects if obj.get('mm_role') == role)
+        return next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_role') == role)
 
     def near(color, hex_color):
         return all(abs(a - b) < 1e-3 for a, b in zip(color[:3], parse_color(hex_color)[:3]))
@@ -507,7 +507,7 @@ def main():
     check(near(bpy.context.scene.world.color, '#102030'), 'the Background color reaches the world')
 
     def added_light(light_id):
-        return next((obj for obj in bpy.data.collections[STUDIO_COLLECTION].objects if obj.get('mm_light_id') == light_id), None)
+        return next((obj for obj in bpy.data.collections[MANAGED_COLLECTION].all_objects if obj.get('mm_light_id') == light_id), None)
 
     light = added_light('light-1')
     check(light is not None and light.type == 'LIGHT' and light.data.type == 'SUN' and light.get('mm_owner') == 'midimarble' and report['lights']['created'] == ['light-1'],

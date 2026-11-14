@@ -1,10 +1,10 @@
 """Text: native Blender text objects from `TSceneDescription.wallTexts`, on the wall or on the screen.
 
 Each Text is a FONT object tagged `mm_role = 'text'` and its Decor key as `mm_id`. On the wall it is in
-`MidiMarble · managed`, centered on its wall position, raised toward the camera by its extrusion and turned by its wall
+MidiMarble's Text collection, centered on its wall position, raised toward the camera by its extrusion and turned by its wall
 angle. The text is app-owned: re-applying updates it while it still holds what the app last wrote (`mm_written`). A
 text the user edited or moved in Blender, or marked `mm_link = 'unlinked'`, is left alone; when its Text is removed in
-the app, one on the wall moves to `MidiMarble · detached` and one on the screen stays there, instead of being deleted.
+the app, one on the wall moves to `Removed in MidiMarble` and one on the screen stays there, instead of being deleted.
 
 Fonts: `font` names a loaded Blender font (the built-in one is `Bfont Regular`) or a font file, package-relative
 or absolute. Font files are packed so the scene keeps them.
@@ -26,7 +26,7 @@ import bpy
 from mathutils import Matrix
 
 from . import anim, screen, themes
-from .util import OWNER, WorkerError, finite, link_only_to, parse_color, resolve_package_path, tag
+from .util import OWNER, TEXT_COLLECTION, WorkerError, ensure_collection, finite, link_only_to, parse_color, resolve_package_path, tag
 
 TEXT_ROLE = 'text'
 BUILTIN_FONT = 'Bfont Regular'
@@ -54,8 +54,8 @@ def is_text(obj):
 
 
 def text_objects(managed):
-    """Every Text the app wrote: the ones on the wall in `managed` and the ones on the screen"""
-    return [obj for obj in (managed.objects if managed else []) if is_text(obj)] + screen.texts()
+    """Every Text the app wrote: the ones on the wall under `managed` and the ones on the screen"""
+    return [obj for obj in (managed.all_objects if managed else []) if is_text(obj)] + screen.texts()
 
 
 def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, duration=None):
@@ -71,7 +71,7 @@ def apply_texts(project_dir, texts, managed, detached_collection, fps=30.0, dura
             continue
         created = obj is None
         # On the wall it is in the film's scene, on the screen in the screen's
-        home = screen.collection(True) if screen.is_screen_entry(entry) else managed
+        home = screen.collection(True) if screen.is_screen_entry(entry) else ensure_collection(TEXT_COLLECTION)
         if created:
             data = bpy.data.curves.new(entry.get('text') or mm_id, 'FONT')
             obj = bpy.data.objects.new(entry.get('text') or mm_id, data)

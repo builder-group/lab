@@ -12,7 +12,7 @@ import { sceneTriggers } from './triggers';
 import { getPieceDefinition, pathDepth, bowlCatch, BOWL_TYPE } from '@/modules/simulation';
 import { lastPlayingMarbles } from '@/modules/music';
 import type { TMarbleSample, TMarbleTrack, TSimulationResult } from '@/modules/simulation';
-import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides, type TSceneWallText } from './scene-description';
+import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneGroup, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides, type TSceneWallText } from './scene-description';
 
 /**
  * Blender's text objects: each Text, by its Decor key so a pick in Blender selects it. One on the wall has its place there; one
@@ -35,6 +35,14 @@ function sceneWallTexts(project: Pick<TProject, 'film' | 'marbles' | 'songs' | '
 			}
 		];
 	});
+}
+
+/** Track's and Decor's Groups and Patterns with what they hold, by description ID, for the Outliner's collections */
+function sceneGroups(project: Pick<TProject, 'track' | 'film'>): TSceneGroup[] {
+	return [
+		...project.track.groups.map((group) => ({ id: group.id, name: group.name, members: [...group.pieceIds] })),
+		...project.film.decorGroups.map((group) => ({ id: group.id, name: group.name, members: group.decorIds.map(toDecorKey) }))
+	].filter((group) => group.members.length > 0);
 }
 
 export const MOTION_FOLDER = '.cache/motion';
@@ -172,7 +180,8 @@ export function buildSceneDescription(
 				holdBowl: heldBowls(project, result)
 			},
 			wallTexts: sceneWallTexts(project),
-			triggers
+			triggers,
+			groups: sceneGroups(project)
 		},
 		motionFiles
 	};

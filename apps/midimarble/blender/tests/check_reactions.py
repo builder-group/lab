@@ -95,8 +95,8 @@ def main():
     report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene-reactions.json'})
     scene = bpy.context.scene
     managed = bpy.data.collections[MANAGED_COLLECTION]
-    holders = {obj['mm_id']: obj for obj in managed.objects if obj.get('mm_role') in ('piece', 'marble')}
-    decor = {obj['mm_id']: obj for obj in managed.objects if obj.get('mm_role') == 'decor'}
+    holders = {obj['mm_id']: obj for obj in managed.all_objects if obj.get('mm_role') in ('piece', 'marble')}
+    decor = {obj['mm_id']: obj for obj in managed.all_objects if obj.get('mm_role') == 'decor'}
     check(report['decor']['problems'] == {}, 'the reacting Decor applies: %s' % report['decor']['problems'])
     drivers = [fcurve.driver for obj in managed.all_objects if obj.animation_data for fcurve in obj.animation_data.drivers]
     check(drivers and all(driver.is_simple_expression for driver in drivers), '%d drivers with the reactions, all simple expressions' % len(drivers))
@@ -191,9 +191,9 @@ def main():
     (PACKAGE / '.cache' / 'scene-reactions.json').write_text(json.dumps(description))
     worker.handle('apply_scene', {'descriptionPath': '.cache/scene-reactions.json'})
     left = [obj.name for obj in managed.all_objects if obj.get('mm_lit_driver') or (obj.type == 'MESH' and obj.modifiers.get(skins.SQUASH_MODIFIER))]
-    ring = next(obj for obj in managed.objects if obj.get('mm_id') == 'decor:ring')
+    ring = next(obj for obj in managed.all_objects if obj.get('mm_id') == 'decor:ring')
     check(not left and tuple(ring.delta_scale) == (1.0, 1.0, 1.0) and not (ring.animation_data and ring.animation_data.drivers), 'taking the reactions away leaves no Light Up, Squash or Pulse: %s' % left[:3])
-    check(not any(obj.get('mm_id') in ('decor:burst', 'decor:wash') for obj in managed.objects), 'and no Burst or Color Wash')
+    check(not any(obj.get('mm_id') in ('decor:burst', 'decor:wash') for obj in managed.all_objects), 'and no Burst or Color Wash')
 
     if FAILURES:
         raise SystemExit('%d reaction checks failed' % len(FAILURES))

@@ -1,6 +1,6 @@
 """The screen: Text that lies flat over the film, like Unity's Screen Space - Overlay canvas.
 
-Text on the screen lives in its own scene, `MidiMarble · screen`, under an orthographic camera with no depth of field, no
+Text on the screen lives in its own scene, Text on the Screen, under an orthographic camera with no depth of field, no
 light and no world: ordinary Blender Text objects a person can edit and a Trigger can drive. The film renders without it.
 Whenever a film frame is written and a Text shows at that time, `lay_over` renders the screen scene on top of it: the
 scene's compositor reads the finished frame, lays the Texts over it with an Alpha Over and writes it back. So depth of
@@ -28,8 +28,8 @@ import bpy
 from . import themes
 from .util import OWNER, parse_color
 
-SCENE = 'MidiMarble · screen'
-CAMERA = 'MidiMarble · screen camera'
+SCENE = 'Text on the Screen'
+CAMERA = 'Screen Camera'
 STYLES = ('caption', 'songName', 'endCard')
 STYLE_PROPERTY = 'mm_screen'
 SIZE_PROPERTY = 'mm_screen_size'

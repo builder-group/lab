@@ -6,9 +6,25 @@ from pathlib import Path
 
 import bpy
 
-MANAGED_COLLECTION = 'MidiMarble · managed'
-DETACHED_COLLECTION = 'MidiMarble · detached'
-STUDIO_COLLECTION = 'MidiMarble · studio'
+# The Outliner shows the film as the app's Layers do (`studio/outline.ts`): everything the app builds sits in one
+# collection, MidiMarble, a collection per layer in it, and Groups and Patterns one level further (`outliner.py`)
+MANAGED_COLLECTION = 'MidiMarble'
+TRACK_COLLECTION = 'Track'
+MARBLES_COLLECTION = 'Marbles'
+DECOR_COLLECTION = 'Decor'
+TEXT_COLLECTION = 'Text'
+CAMERA_COLLECTION = 'Camera'
+STUDIO_COLLECTION = 'Studio'
+LAYER_COLLECTIONS = (TRACK_COLLECTION, MARBLES_COLLECTION, DECOR_COLLECTION, TEXT_COLLECTION, CAMERA_COLLECTION, STUDIO_COLLECTION)
+# Beside it: Blender work whose layer the app removed, kept for the person and never drawn
+DETACHED_COLLECTION = 'Removed in MidiMarble'
+# Which of the app's collections one is, so a person may rename it
+COLLECTION_PROPERTY = 'mm_collection'
+# The Group or Pattern a collection in Track or Decor holds, by its ID
+GROUP_PROPERTY = 'mm_group'
+# Blender's color tags mark the app's collections in the Outliner
+APP_COLOR = 'COLOR_05'
+DETACHED_COLOR = 'COLOR_01'
 OWNER = 'midimarble'
 # Space between a marble and the wall so its skin never intersects the wall plane
 MARBLE_WALL_GAP = 0.0005
@@ -69,13 +85,35 @@ def parse_color(value, fallback=(0.8, 0.8, 0.8)):
 
 
 def ensure_collection(name):
+    """The app's collection `name`: MidiMarble, one of its layers, or one beside it. Asking for any of MidiMarble's makes
+    them all, in the order Layers lists them, so the Outliner always reads the same."""
     scene = bpy.context.scene
-    collection = bpy.data.collections.get(name)
+    if name != MANAGED_COLLECTION and name not in LAYER_COLLECTIONS:
+        return _app_collection(name, scene.collection)
+    root = _app_collection(MANAGED_COLLECTION, scene.collection)
+    layers = {layer: _app_collection(layer, root) for layer in LAYER_COLLECTIONS}
+    return layers.get(name, root)
+
+
+def find_collection(name):
+    """The app's collection `name` when the file has it, whatever a person renamed it to"""
+    return next((collection for collection in bpy.data.collections if collection.get(COLLECTION_PROPERTY) == name), None)
+
+
+def is_layer_collection(collection):
+    """MidiMarble, a layer or a Group's collection in one: what a person adds there is still theirs"""
+    return collection.get(GROUP_PROPERTY) is not None or collection.get(COLLECTION_PROPERTY) in (MANAGED_COLLECTION, *LAYER_COLLECTIONS)
+
+
+def _app_collection(name, parent):
+    collection = find_collection(name)
     if collection is None:
         collection = bpy.data.collections.new(name)
-    if collection.name not in scene.collection.children:
-        scene.collection.children.link(collection)
-    collection[OWNER] = True
+        collection[COLLECTION_PROPERTY] = name
+        collection[OWNER] = True
+        collection.color_tag = DETACHED_COLOR if name == DETACHED_COLLECTION else APP_COLOR
+    if collection.name not in parent.children:
+        parent.children.link(collection)
     return collection
 
 
@@ -88,11 +126,14 @@ def ensure_detached_collection():
 
 
 def link_only_to(obj, collection, remove_from=None):
-    """Links `obj` to `collection`, unlinking it from `remove_from` when given"""
+    """Links `obj` to `collection`, unlinking it from `remove_from` and the collections in it when given"""
     if obj.name not in collection.objects:
         collection.objects.link(obj)
-    if remove_from is not None and obj.name in remove_from.objects:
-        remove_from.objects.unlink(obj)
+    if remove_from is None:
+        return
+    for other in (remove_from, *remove_from.children_recursive):
+        if other != collection and obj.name in other.objects:
+            other.objects.unlink(obj)
 
 
 def descendants(obj):
