@@ -20,6 +20,8 @@ export const AppLookDecorShape: React.FC<{ decor: TAppLookDecor }> = (props) => 
 
 const Shape: React.FC<{ decor: TAppLookDecor }> = (props) => {
 	const { item, extent } = props.decor;
+	// A Burst or a Color Wash has no place on the wall: Blender draws it where the marbles hit or over the whole frame
+	if (item?.effect != null) return null;
 	switch (item?.id) {
 		case 'decor:bauble-red':
 		case 'decor:bauble-gold':
