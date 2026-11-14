@@ -2509,7 +2509,7 @@ button.mm-layer-disclosure:hover {
 	color: var(--text-secondary);
 }
 
-/* A Pack's tiles under its quiet heading, as Figma heads a picker's components by library */
+/* A group of tiles in Packs under its section heading */
 .mm-library-grid + .mm-library-group,
 .mm-library-group + .mm-library-group {
 	margin-top: 10px;

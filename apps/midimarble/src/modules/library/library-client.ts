@@ -110,7 +110,7 @@ export const library = {
 
 /**
  * Every Pack on this Mac, for every project, like Blender's asset libraries: the ones the app comes with, always, then
- * the imported ones. Insert, the pickers and the Themes browser read this list.
+ * the imported ones. Insert, the pickers and Packs read this list.
  */
 export const packsOnThisMac = createState<TPack[]>(withBuiltInPacks([]));
 

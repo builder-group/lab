@@ -3,7 +3,7 @@ import { trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { decorItem } from './decor-catalog';
 import { markerNames, type TSceneEvent, type TSceneTriggers } from './triggers';
 
-// Decor that reacts: a Reacts To row names its source, This Body (what it moves with), a marble or a Marker. An ordinary
+// Decor that reacts: a Reacts To row names its source, what it moves with (shown by its name), a marble or a Marker. An ordinary
 // item then pulses; a Burst throws sparks at chosen hits; a Color Wash needs no source, its In and Out are its timing.
 // The app picks every event here, so the Blender worker (`decor.py`, `decor_effects.py`) only draws them and the app's
 // look can draw the same.

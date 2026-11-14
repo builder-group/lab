@@ -123,7 +123,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 		};
 	}
 
-	// Every Decor item under its Pack's heading: the built-in ones, then the library's, and Text last in the Starter Pack's
+	// Every Decor item with its Pack for the order and the badge: the built-in ones, then the library's, and Text last in Starter's
 	const starter = packGroup(bundledPackOf('decor:sphere'), STARTER_ORIGIN);
 	const decorTiles: { key: string; group: TTileGroup; node: React.ReactNode }[] = [
 		...listedDecorItems(packsBuiltInDecor(), usedDecorSources(history?.present.film)).map((item) => ({

@@ -133,7 +133,7 @@ export function packOrigin(name: string): string {
 	return /\bpack$/i.test(name) ? name : `${name} Pack`;
 }
 
-/** What a Pack's heading adds while this Mac doesn't have it */
+/** What a Pack's name adds while this Mac doesn't have it, as a tile's badge says */
 export const NOT_ON_THIS_MAC = 'Not on This Mac';
 
 export function parsePackTheme(json: string): TPackTheme | null {
