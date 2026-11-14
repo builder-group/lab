@@ -264,21 +264,21 @@ input.mm-insp-name {
 }
 
 /* The chevron hangs in the margin before the title, as Figma's does, and appears on hover, so open sections stay calm
-   and the title keeps its place */
+   and the title keeps its place. It sits on whole pixels (7 px down a 24 px row, not centered at 6.5) and keeps its own
+   layer, so WebKit doesn't snap it sideways once its fade ends */
 .mm-insp-chevron {
 	position: absolute;
-	top: 0;
-	bottom: 0;
+	top: 7px;
 	left: -14px;
 	display: inline-flex;
-	align-items: center;
+	width: 11px;
 	height: 11px;
-	margin: auto 0;
 	color: var(--text-tertiary);
 	opacity: 0;
 	transition:
 		opacity 0.12s,
 		transform 0.12s;
+	will-change: opacity, transform;
 }
 
 .mm-insp-chevron[data-open='true'] {
