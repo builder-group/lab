@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
-import { Ellipsis, RotateCcw } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import React from 'react';
-import { MenuButton, type TMenuEntry } from '@/components';
+import { MenuButton, ResetButton, type TMenuEntry } from '@/components';
 import { packsOnThisMac } from '@/modules/library';
 import { type TLibraryItem, isThemeColorByNote, noneWallColor, ownSkin, resolveElementLook, resolveTheme, skinOf, targetOf, themeOriginLabel, PLAIN_PIECE_COLOR, pieceMarbleColor, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
 import type { TGroup, TProject, TSkin, TSkinTarget, TWallSkin } from '@/modules/project';
@@ -27,12 +27,8 @@ function currentOf(tiles: readonly TPickerTile[], fallback: string, theme: { ski
 	return { label: isTheme ? (theme.skinLabel ?? tile.label) : tile.label, ...(isTheme ? { detail: theme.origin } : {}), previewUrl: tile.previewUrl, ...(tile.thumb != null ? { thumb: tile.thumb } : {}) };
 }
 
-/** Beside a skin of its own, as beside every value set on a layer: back to the theme's skin, with its colors and properties */
-const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ themeName, onReset }) => (
-	<button className="mm-icon-button shrink-0" onClick={onReset} title={`Use ${themeName}'s skin again, with its colors and properties`} aria-label="Reset Skin" type="button">
-		<RotateCcw size={12} strokeWidth={1.9} />
-	</button>
-);
+/** In the row of a skin of its own, as in every value set on a layer: back to the theme's skin, with its colors and properties */
+const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ themeName, onReset }) => <ResetButton label="Skin" title={`Use ${themeName}'s skin again, with its colors and properties`} onReset={onReset} />;
 
 /**
  * The skin of the selected marbles or pieces of one type, or of a Group, which its pieces wear unless they have their
@@ -107,12 +103,8 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			tiles={tiles}
 			onImportPack={() => void cx.library.importPack()}
 			onOpenPack={(packId) => cx.library.openPacks(packId)}
-			accessory={
-				<>
-					{isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
-					{group == null ? <SkinMore cx={cx} project={project} bodies={pieces} /> : null}
-				</>
-			}
+			reset={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, targets))} /> : null}
+			accessory={group == null ? <SkinMore cx={cx} project={project} bodies={pieces} /> : null}
 		/>
 	);
 };
@@ -194,7 +186,7 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 			title="Choose the wall's skin"
 			tiles={tiles}
 			onOpenPack={(packId) => cx.library.openPacks(packId)}
-			accessory={themeTile?.isCurrent === false ? <SkinReset themeName={resolveTheme(project.film).name} onReset={reset} /> : null}
+			reset={themeTile?.isCurrent === false ? <SkinReset themeName={resolveTheme(project.film).name} onReset={reset} /> : null}
 		/>
 	);
 };

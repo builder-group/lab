@@ -5,6 +5,7 @@ export * from '@/components/Menu';
 export * from '@/components/MenuButton';
 export * from '@/components/Panel';
 export * from '@/components/RenameField';
+export * from '@/components/ResetButton';
 export * from '@/components/ScrubField';
 export * from '@/components/Select';
 export * from '@/components/SliderField';

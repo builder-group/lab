@@ -248,7 +248,7 @@ const ZoomControl: React.FC<{ cx: StudioCx; zoom: number; onZoom: (zoom: number)
 	return (
 		<div className="flex items-center gap-1" role="group" aria-label="Timeline zoom">
 			<span className="mm-zoom-range flex items-center gap-1">
-			<button className="mm-icon-button !h-6 !w-6" onClick={() => onZoom(zoom / 1.5)} title="Zoom Out (⌘ Scroll)" aria-label="Zoom Out" type="button">
+			<button className="mm-icon-button" data-size="medium" onClick={() => onZoom(zoom / 1.5)} title="Zoom Out (⌘ Scroll)" aria-label="Zoom Out" type="button">
 				<Minus size={13} strokeWidth={1.75} />
 			</button>
 			<input
@@ -262,13 +262,13 @@ const ZoomControl: React.FC<{ cx: StudioCx; zoom: number; onZoom: (zoom: number)
 				aria-label="Zoom"
 				title="Zoom (pinch or ⌘ Scroll)"
 			/>
-			<button className="mm-icon-button !h-6 !w-6" onClick={() => onZoom(zoom * 1.5)} title="Zoom In (⌘ Scroll)" aria-label="Zoom In" type="button">
+			<button className="mm-icon-button" data-size="medium" onClick={() => onZoom(zoom * 1.5)} title="Zoom In (⌘ Scroll)" aria-label="Zoom In" type="button">
 				<Plus size={13} strokeWidth={1.75} />
 			</button>
 			<span className="mx-1 h-4 w-px bg-[var(--separator)]" />
 			</span>
 			<button
-				className="mm-icon-button !h-6 !w-6"
+				className="mm-icon-button" data-size="medium"
 				onClick={(event) => openContextMenu(event, [{ ...commandItem(cx, 'view.timelineFit'), label: 'Zoom to Fit' }, commandItem(cx, 'film.fitToSong'), commandItem(cx, 'marker.add'), commandItem(cx, 'view.audioScrubbing'), commandItem(cx, 'view.partNotes')])}
 				title="Timeline Options"
 				aria-label="Timeline Options"

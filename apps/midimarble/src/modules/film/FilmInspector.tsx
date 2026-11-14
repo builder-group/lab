@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Bookmark, Plus, RotateCcw, Sparkles, Video } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, LinkRow, MenuButton, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel } from '@/components';
+import { HelpTip, InspectorHeader, LinkRow, MenuButton, Panel, ResetButton, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel } from '@/components';
 import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTextColor, SKIN_HELP, skinElement, updateShotCommands, followingDecor, ownSkin, type TSkinned } from '@/modules/scene';
 import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
 import { toDecorKey, type TFilm, type TGroup, type TProject, type TShot, type TTimedShot } from '@/modules/project';
@@ -257,11 +257,7 @@ export const TextColorField: React.FC<{ project: TProject; color: string | undef
 					{shown}
 				</span>
 			)}
-			{color != null && color.toLowerCase() !== shown ? (
-				<button className="mm-icon-button" onClick={onClear} title="Use the color that reads on the wall" aria-label="Reset Color" type="button">
-					<RotateCcw size={12} strokeWidth={1.9} />
-				</button>
-			) : null}
+			{color != null && color.toLowerCase() !== shown ? <ResetButton label="Color" title="Use the color that reads on the wall" onReset={onClear} /> : null}
 		</span>
 	);
 };

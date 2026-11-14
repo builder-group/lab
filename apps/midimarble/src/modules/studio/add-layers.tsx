@@ -30,7 +30,7 @@ export const AddLayerButton: React.FC<{ cx: StudioCx; workspace: TWorkspace; pla
 	const { cx, workspace, place } = props;
 	return (
 		<button
-			className="mm-icon-button !h-5 !w-5"
+			className="mm-icon-button" data-size="small"
 			onClick={(event) => openContextMenu(event, addLayerEntries(cx, workspace, place))}
 			title="Add a Layer"
 			aria-label="Add a Layer"

@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
-import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, RotateCcw, Sparkles } from 'lucide-react';
+import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SubPanel, TextField } from '@/components';
+import { InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ResetButton, ScrubField, SelectField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, OUTSIDE_SONG_LABEL, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
@@ -620,11 +620,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 				id="song.file"
 				title="Song"
 				accessory={
-					isTrimmed(song) ? (
-						<button className="mm-icon-button shrink-0" onClick={() => void cx.sources.trimSong(song.id, { start: null, end: null })} title="Play the whole file again" aria-label="Reset Trim" type="button">
-							<RotateCcw size={12} strokeWidth={1.9} />
-						</button>
-					) : null
+					isTrimmed(song) ? <ResetButton label="Trim" title="Play the whole file again" onReset={() => void cx.sources.trimSong(song.id, { start: null, end: null })} /> : null
 				}
 			>
 				{song.path != null ? (

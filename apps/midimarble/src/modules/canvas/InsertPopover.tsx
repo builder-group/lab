@@ -47,7 +47,7 @@ export const InsertPopover: React.FC<TInsertPopoverProps> = (props) => {
 			<div className="mm-library-head">
 				<span className="flex items-center gap-1 font-semibold">
 					{title}
-					{help != null ? <HelpTip text={help} side="right" /> : null}
+					{help != null ? <HelpTip text={help} /> : null}
 				</span>
 				{shortcut != null ? <kbd>{shortcut}</kbd> : null}
 			</div>
