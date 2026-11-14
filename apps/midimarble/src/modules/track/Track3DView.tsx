@@ -7,6 +7,7 @@ import { startCameraOrbit, toPoints } from '@/modules/canvas';
 import { CAMERA_KEY } from '@/modules/project';
 import type { StudioCx, TTrackView } from '@/modules/studio';
 import type { TrackCx } from './TrackCx';
+import { hoverPieceIds } from '@/modules/building';
 import { pickSelection } from './PatternsCx';
 import { canvasMenu } from './menus';
 import { Track3DCx } from './Track3DCx';
@@ -143,6 +144,7 @@ const Viewport: React.FC<{ trackCx: TrackCx; view: TTrackView; startsIn3d: boole
 				const point = pointOf(event);
 				const drag = dragRef.current;
 				if (drag == null) {
+					if (trackCx.$deepHeld.get() !== event.metaKey) trackCx.$deepHeld.set(event.metaKey);
 					setHover(isPanTool ? null : track.pick(point));
 					return;
 				}
@@ -196,11 +198,15 @@ const Outlines: React.FC<{ track: Track3DCx; hover: string | null }> = (props) =
 	const { track, hover } = props;
 	useFeatureState(track.$frame);
 	const selection = useFeatureState(track.trackCx.studio.$selection);
+	const isDeepHeld = useFeatureState(track.trackCx.$deepHeld);
+	const project = useFeatureState(track.trackCx.studio.$history)?.present;
 	const pieces = track.pieces();
+	// What a click there would select, as in 2D: the whole Pattern or Group, or the piece inside it or with ⌘
+	const hovered = hover == null ? [] : project != null ? hoverPieceIds(project, hover, isDeepHeld, selection) : [hover];
 	return (
 		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
 			{pieces
-				.filter((piece) => piece.pieceId === hover && !selection.includes(piece.pieceId))
+				.filter((piece) => hovered.includes(piece.pieceId) && !selection.includes(piece.pieceId))
 				.map((piece) => (
 					<polygon key={piece.pieceId} points={toPoints(track.outline(piece))} fill="none" stroke="var(--accent-strong)" strokeOpacity={0.6} strokeWidth={1.25} strokeLinejoin="round" />
 				))}

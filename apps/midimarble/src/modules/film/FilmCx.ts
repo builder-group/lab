@@ -38,6 +38,8 @@ export class FilmCx {
 	readonly $links = createState<Record<string, TFilmLink>>({});
 	/** What the next click on the preview places: a Text, or Decor chosen in Insert */
 	readonly $placing = createState<'text' | TDecorSource | null>(null);
+	/** Decor dragged out of Insert, whose ghost follows the pointer over the preview until the drop */
+	readonly $dragging = createState<TDecorSource | null>(null);
 	/** A Text just placed, whose Text field takes focus with its contents selected; the inspector clears it */
 	readonly $editingText = createState<string | null>(null);
 	/** Turn and Tilt of a camera drag in the preview, drawn by the app's look until Blender's still has caught up */

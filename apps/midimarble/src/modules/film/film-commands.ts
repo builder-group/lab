@@ -340,7 +340,7 @@ function roundTime(time: number): number {
 }
 
 /** A Text's letter height on the wall in meters, rounded to half a centimeter, between 1 cm and 50 cm like the Size field */
-function textSize(frameHeight: number): number {
+export function textSize(frameHeight: number): number {
 	return Math.min(0.5, Math.max(0.01, Math.round((TEXT_HEIGHT * frameHeight) / 0.005) * 0.005));
 }
 

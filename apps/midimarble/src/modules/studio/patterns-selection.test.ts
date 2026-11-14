@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupSelection, pickSelection, rangeSelection } from '@/modules/track';
 import { filmEscapeSelection, filmPickSelection, loneDecorPatternItem } from '@/modules/film';
-import { escapeSelection } from '@/modules/building';
+import { escapeSelection, hoverPieceIds } from '@/modules/building';
 import { createProject, type TGroup, type TProject, parseRangeKey, toDecorKey, toGroupKey, toHitKey, toRangeKey } from '@/modules/project';
 import { inspectorTarget } from './inspector-target';
 import { buildOutline, defaultCollapsed, rowSelection } from './outline';
@@ -80,6 +80,15 @@ describe("Figma's selection rule, the same in Track and Film", () => {
 		expect(pickSelection(dressed(), 'p3', true)).toEqual(['p3']);
 		expect(filmPickSelection(dressed(), 'p1', true)).toEqual(['p1']);
 		expect(filmPickSelection(dressed(), toDecorKey('d2'), true)).toEqual([toDecorKey('d2')]);
+	});
+
+	it('should outline on hover what a click would select: the whole Group from outside, the piece inside it or with ⌘', () => {
+		expect(hoverPieceIds(dressed(), 'p1', false)).toEqual(['p1', 'p2']);
+		expect(hoverPieceIds(dressed(), 'p3', false)).toEqual(['p3']);
+		expect(hoverPieceIds(dressed(), 'p2', true)).toEqual(['p2']);
+		// Inside the Zigzag after a double click on p1 its sibling is one piece; with the Zigzag selected whole it stays whole
+		expect(hoverPieceIds(dressed(), 'p2', false, ['p1'])).toEqual(['p2']);
+		expect(hoverPieceIds(dressed(), 'p1', false, groupSelection(group))).toEqual(['p1', 'p2']);
 	});
 
 	it('should leave what has no Group as it was picked', () => {

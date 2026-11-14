@@ -5,6 +5,7 @@ export * from './hit-flash';
 export * from './hitbox-outline';
 export * from './HitboxPaths';
 export * from './InsertPopover';
+export * from './OverlaysControl';
 export * from './piece-icons';
 export * from './PieceShapes';
 export * from './reduced-motion';
