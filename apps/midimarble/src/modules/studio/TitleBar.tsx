@@ -163,7 +163,7 @@ const PacksButton: React.FC<{ cx: StudioCx }> = (props) => {
 	const isOpen = useFeatureState(cx.library.$isPacksOpen);
 	if (workspace !== 'film') return null;
 	return (
-		<button className="mm-titlebar-chip" data-icon data-active={isOpen} aria-pressed={isOpen} aria-label="Packs" title="Packs: what this Mac has and what each Pack holds" onClick={() => cx.library.$isPacksOpen.set(!isOpen)} type="button">
+		<button className="mm-titlebar-chip" data-icon data-active={isOpen} aria-pressed={isOpen} aria-label="Packs" title="Packs: what this Mac has and what each Pack holds" onClick={() => (isOpen ? cx.library.$isPacksOpen.set(false) : cx.library.openPacks())} type="button">
 			<Package size={15} strokeWidth={1.7} />
 		</button>
 	);

@@ -22,6 +22,8 @@ export class FilmLibraryCx {
 	readonly $isThemesOpen = createState(false);
 	/** Packs, what this Mac has and what each holds, is open */
 	readonly $isPacksOpen = createState(false);
+	/** The Pack Packs shows, null for the first */
+	readonly $packsFocus = createState<string | null>(null);
 	/** Export This Look…'s sheet while it is open */
 	readonly $exportPack = createState<TPackExportOptions | null>(null);
 	readonly $status = createState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>('idle');
@@ -213,6 +215,12 @@ export class FilmLibraryCx {
 	}
 
 	/** Export This Look…'s sheet for the current look, with the library skins the project wears already ticked */
+	/** Opens Packs, on `packId`'s Pack when given, as a tile's Pack badge does */
+	openPacks(packId?: string): void {
+		if (packId != null) this.$packsFocus.set(packId);
+		this.$isPacksOpen.set(true);
+	}
+
 	openExportPack(): void {
 		const project = this.studio.project;
 		if (project == null) return;

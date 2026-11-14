@@ -21,7 +21,7 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 	const project = useFeatureState(cx.$history)?.present ?? null;
 	const packs = useFeatureState(packsOnThisMac);
 	const themeGroups = useThemeChoices(isOpen ? project : null);
-	const [chosenId, setChosenId] = React.useState<string | null>(null);
+	const chosenId = useFeatureState(cx.library.$packsFocus);
 	const isShown = isOpen && !isExporting && project != null;
 
 	const close = React.useCallback(() => cx.library.$isPacksOpen.set(false), [cx]);
@@ -54,7 +54,7 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 				<div className="mm-themes-body">
 					<div className="mm-packs-list" role="listbox" aria-label="Packs">
 						{packs.map((item) => (
-							<button key={item.id} role="option" aria-selected={item.id === pack?.id} className="mm-packs-row" onClick={() => setChosenId(item.id)} type="button">
+							<button key={item.id} role="option" aria-selected={item.id === pack?.id} className="mm-packs-row" onClick={() => cx.library.$packsFocus.set(item.id)} type="button">
 								<span className="truncate font-medium">{packOrigin(item.name)}</span>
 								<span className="mm-caption truncate">{isBundledPack(item.id) ? 'Comes with MidiMarble' : 'Imported'}</span>
 							</button>

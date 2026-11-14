@@ -707,7 +707,7 @@ export const commands: readonly TCommand[] = [
 		isEnabled: hasProject,
 		run: (cx) => {
 			cx.$workspace.set('film');
-			cx.library.$isPacksOpen.set(true);
+			cx.library.openPacks();
 		}
 	},
 	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene skin decor selection', isEnabled: canRunBlender, run: (cx) => openSelectionInBlender(cx) },
