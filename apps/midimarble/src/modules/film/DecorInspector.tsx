@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Box, Sparkles, Type } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, Panel, ScrubField, SelectField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
+import { InspectorHeader, InspectorStatus, Panel, ScrubField, SelectField, SliderField, SubPanel, TextField, type TMarkStatus, type TStatusAction } from '@/components';
 import { BURST_DEFAULTS, burstOf, decorReaction, washOf, pulseOf, reactsToOf, reactsToOptions, reactsToValue } from '@/modules/scene';
 import { TimeField } from './TimeField';
 import { frameHeightOnWall, previewPointToWall, screenTextContext, screenTextStyles, textPlaces, withScreenStyle, withTextPlace, type TTextDecor, type TTextPlace } from './film-commands';
@@ -86,18 +86,24 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 	const rename = (name: string): void => update(text != null ? { name, text: { ...text, body: name } } : { name });
 	return (
 		<>
-			<InspectorHeader icon={text != null ? <Type size={16} strokeWidth={1.7} /> : <Sparkles size={16} strokeWidth={1.7} />} title={decor.name} subtitle={subtitle} onRename={rename} />
+			<InspectorHeader
+				icon={text != null ? <Type size={16} strokeWidth={1.7} /> : <Sparkles size={16} strokeWidth={1.7} />}
+				title={decor.name}
+				subtitle={subtitle}
+				onRename={rename}
+				status={
+					tip != null ? (
+						<InspectorStatus
+							subject={decor.id}
+							status={tipStatus(tip, 'A marble passes over it while it shows. Decor has no hitbox, so every note stays the same.', [{ label: 'Move Clear', title: 'Moves it the shortest way to a spot clear of every marble\'s path', run: () => moveDecorClearAction(cx, decor.id) }])}
+						/>
+					) : null
+				}
+			/>
 			{text != null ? <TextPanel cx={cx} project={project} decor={decor} text={text} /> : null}
 			{item?.effect === 'snowfall' ? <SnowfallPanel cx={cx} decor={decor} /> : null}
 			{item?.effect === 'burst' ? <BurstPanel cx={cx} project={project} decor={decor} /> : null}
 			{item?.effect === 'wash' ? <WashPanel cx={cx} decor={decor} /> : null}
-			{tip != null ? (
-				<DecorTip tip={tip} detail="A marble passes over it while it shows. Decor has no hitbox, so every note stays the same.">
-					<button className="mm-fix-it mm-fix-it-label" onClick={() => moveDecorClearAction(cx, decor.id)} title="Moves it the shortest way to a spot clear of every marble's path" type="button">
-						Move Clear
-					</button>
-				</DecorTip>
-			) : null}
 			{item?.effect == null && !isOnScreen ? (
 			<Panel id="film.decor.place" title="Position">
 				{text == null ? <FollowsField cx={cx} project={project} decor={decor} /> : null}
@@ -296,8 +302,7 @@ export const MadeInBlenderInspector: React.FC<{ cx: StudioCx; project: TProject;
 
 	return (
 		<>
-			<InspectorHeader icon={<Box size={16} strokeWidth={1.7} />} title={name} subtitle="Made in Blender" subtitleHelp="Added in the Blender file, so MidiMarble never moves or deletes it. Its ⋯ opens it in Blender." />
-			{tip != null ? <DecorTip tip={tip} detail="A marble passes over it while it shows. Move it in Blender if that isn't what you want." /> : null}
+			<InspectorHeader icon={<Box size={16} strokeWidth={1.7} />} title={name} subtitle="Made in Blender" subtitleHelp="Added in the Blender file, so MidiMarble never moves or deletes it. Its ⋯ opens it in Blender." status={tip != null ? <InspectorStatus subject={name} status={tipStatus(tip, "A marble passes over it while it shows. Move it in Blender if that isn't what you want.", [])} /> : null} />
 			<Panel id="film.madeInBlender.timing" title="Timing">
 				<TimeField cx={cx} project={project} id="blender-in" label="In" name="Time it appears" value={layer.in} seconds={span.start} onChange={(time) => setTime('in', time)} />
 				<TimeField cx={cx} project={project} id="blender-out" label="Out" name="Time it disappears" value={layer.out} seconds={span.end} onChange={(time) => setTime('out', time)} />
@@ -306,16 +311,10 @@ export const MadeInBlenderInspector: React.FC<{ cx: StudioCx; project: TProject;
 	);
 };
 
-/** The amber words on a layer a marble's path crosses, on their own line: they run longer than a name */
-const DecorTip: React.FC<{ tip: string; detail: string; children?: React.ReactNode }> = (props) => {
-	const { tip, detail, children } = props;
-	return (
-		<div className="flex flex-wrap items-center gap-1.5 px-3 pb-2" role="status">
-			<StatusPill tone="warn" label={tip} detail={detail} />
-			{children}
-		</div>
-	);
-};
+/** A layer a marble's path crosses, as the header's status mark shows it: Xcode's amber triangle, the reason and what to do in its popover */
+function tipStatus(tip: string, words: string, actions: TStatusAction[]): TMarkStatus {
+	return { tone: 'warn', label: tip, words, actions, hasDetails: true, isTip: true };
+}
 
 function requireProject(cx: StudioCx): TProject {
 	return cx.project as TProject;

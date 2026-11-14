@@ -1,0 +1,180 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { StatusGlyph, toneColor, type TStatusTone } from '@/components/StatusGlyph';
+
+/** An action in a status popover, such as Fix or Move Release Earlier */
+export interface TStatusAction {
+	label: string;
+	title?: string;
+	run: () => void;
+}
+
+/** What a status mark says: its tone and name, what's wrong and why in a sentence, and what to do about it */
+export interface TMarkStatus {
+	tone: TStatusTone;
+	label: string;
+	words: string | null;
+	actions: TStatusAction[];
+	/** Whether the mark opens a popover: only when there's more to say than its color, so On Time is just the mark */
+	hasDetails: boolean;
+	/** A tip, drawn as the amber triangle Layers shows for the same tip */
+	isTip?: boolean | undefined;
+}
+
+/**
+ * The status mark, one look wherever it sits: the bar's end and the inspector header. The shapes and colors of the notes
+ * in the timeline; a click opens what's wrong
+ */
+export const StatusMark: React.FC<TStatusMarkProps> = (props) => {
+	const { status, isOpen, onToggle, pulsedAt = 0, markRef } = props;
+	// A new problem anywhere: a ring in the problem colors goes out from the mark once, whatever this note's own status
+	const isPulsing = pulsedAt > 0;
+	const title = status.words != null ? `${status.label}: ${status.words}` : status.label;
+	// Nothing more to say than its color: just the mark, its words in the tooltip
+	if (!status.hasDetails) {
+		return (
+			<span key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-pulse={isPulsing} role="img" aria-label={title} title={title}>
+				<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
+			</span>
+		);
+	}
+	return (
+		<button ref={markRef} key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-open={isOpen} data-pulse={isPulsing} aria-label={title} aria-haspopup="dialog" aria-expanded={isOpen} onClick={onToggle} title={isOpen ? undefined : title} type="button">
+			<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
+		</button>
+	);
+};
+
+interface TStatusMarkProps {
+	status: TMarkStatus;
+	isOpen: boolean;
+	onToggle: () => void;
+	/** When the bar last pulsed for a new problem, 0 for never */
+	pulsedAt?: number;
+	markRef?: React.Ref<HTMLButtonElement>;
+}
+
+/**
+ * The status mark's popover: what's wrong, why, and what to do, like Blender's report popover, its arrow on the mark like
+ * a macOS popover's. Where it sits is its host's: above the bar's end, below the inspector header's mark
+ */
+export const StatusDetails: React.FC<TStatusDetailsProps> = (props) => {
+	const { status, onAction, side = 'above', style, ref } = props;
+	return (
+		<div ref={ref} className="mm-menu mm-bar-details" data-side={side} style={style} role="dialog" aria-label={status.label}>
+			<span className="mm-bar-details-arrow" aria-hidden />
+			<div className="mm-bar-details-title" style={{ color: status.tone === 'neutral' ? undefined : toneColor(status.tone) }}>
+				<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
+				{status.label}
+			</div>
+			{status.words != null ? <p className="mm-bar-details-words">{status.words}</p> : null}
+			{status.actions.length > 0 ? (
+				<div className="mm-bar-details-actions">
+					{status.actions.map((action, index) => (
+						<button
+							key={action.label}
+							className="mm-notice-action"
+							// What to do first, like a dialog's default button; the rest go elsewhere
+							data-variant={index === 0 && status.tone !== 'neutral' ? 'primary' : undefined}
+							onClick={() => {
+								onAction();
+								action.run();
+							}}
+							title={action.title}
+							type="button"
+						>
+							{action.label}
+						</button>
+					))}
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+interface TStatusDetailsProps {
+	ref?: React.Ref<HTMLDivElement>;
+	status: TMarkStatus;
+	/** Called before an action runs, to close the popover */
+	onAction: () => void;
+	/** Which side of the mark it opens on; its arrow points back at the mark */
+	side?: 'above' | 'below';
+	style?: React.CSSProperties;
+}
+
+/**
+ * The status in the inspector header: the bar's mark, small on the header's right, whose click opens the same popover
+ * below it. It replaces a status pill and a Fix wand, as a status light does in macOS: Fix and the other fixes are
+ * the popover's actions. The popover floats over the window, so the inspector's scrolling never clips it
+ */
+export const InspectorStatus: React.FC<TInspectorStatusProps> = (props) => {
+	const { status, subject } = props;
+	// Open for one subject only, so selecting something else closes it
+	const [openFor, setOpenFor] = React.useState<string | null>(null);
+	const [anchor, setAnchor] = React.useState<{ center: number; top: number } | null>(null);
+	const markRef = React.useRef<HTMLButtonElement>(null);
+	const popoverRef = React.useRef<HTMLDivElement>(null);
+	const isOpen = openFor === subject && status.hasDetails;
+	const close = React.useCallback(() => setOpenFor(null), []);
+
+	function toggle(): void {
+		const rect = markRef.current?.getBoundingClientRect();
+		if (isOpen || rect == null) {
+			close();
+			return;
+		}
+		setAnchor({ center: rect.left + rect.width / 2, top: rect.bottom });
+		setOpenFor(subject);
+	}
+
+	// A press anywhere else or Escape closes it, as a macOS popover does
+	React.useEffect(() => {
+		if (!isOpen) return;
+		function onPointerDown(event: PointerEvent): void {
+			const target = event.target as Node | null;
+			if (target != null && (popoverRef.current?.contains(target) === true || markRef.current?.contains(target) === true)) return;
+			close();
+		}
+		function onKeyDown(event: KeyboardEvent): void {
+			if (event.key !== 'Escape') return;
+			event.stopPropagation();
+			close();
+		}
+		// It floats where the mark was, so scrolling the inspector or resizing the window closes it rather than leave it behind
+		window.addEventListener('pointerdown', onPointerDown, true);
+		window.addEventListener('keydown', onKeyDown, true);
+		window.addEventListener('scroll', close, true);
+		window.addEventListener('resize', close);
+		return () => {
+			window.removeEventListener('pointerdown', onPointerDown, true);
+			window.removeEventListener('keydown', onKeyDown, true);
+			window.removeEventListener('scroll', close, true);
+			window.removeEventListener('resize', close);
+		};
+	}, [isOpen, close]);
+
+	// Its arrow on the mark's middle, 18 px in from its right edge as on the bar, unless that brings it nearer the window's
+	// edge than a macOS popover comes: then it stays clear and the arrow moves over to the mark
+	const right = anchor != null ? Math.max(POPOVER_EDGE, window.innerWidth - anchor.center - 18) : 0;
+	const arrowRight = anchor != null ? window.innerWidth - anchor.center - right - 5 : 13;
+	return (
+		<>
+			<StatusMark status={status} isOpen={isOpen} onToggle={toggle} markRef={markRef} />
+			{isOpen && anchor != null
+				? createPortal(
+						<StatusDetails ref={popoverRef} status={status} side="below" onAction={close} style={{ position: 'fixed', top: anchor.top + 10, left: 'auto', bottom: 'auto', right, '--arrow-right': `${arrowRight}px` } as React.CSSProperties} />,
+						document.body
+					)
+				: null}
+		</>
+	);
+};
+
+/** Pixels a popover keeps from the window's edge */
+const POPOVER_EDGE = 12;
+
+interface TInspectorStatusProps {
+	status: TMarkStatus;
+	/** What the status is about, such as a piece id: the popover stays open only while it is the same */
+	subject: string;
+}
