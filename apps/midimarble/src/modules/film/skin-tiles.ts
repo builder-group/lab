@@ -2,24 +2,23 @@ import { hasPack as hasPackOnThisMac } from '@/modules/library';
 import { marbleColors, type TPackOrigin, type TProject, type TSkin, type TWallKind, type TWallSkin } from '@/modules/project';
 import { appliedColors, themeMarble, resolveTheme, type TResolvedTheme, type TSkinned, wallLayer, WALL_KINDS, catalogSkin, catalogSkins, type TSkinElement, STARTER_ORIGIN, STARTER_PACK, STARTER_PACK_ID, packOrigin, isBundledPack, NOT_ON_THIS_MAC } from '@/modules/scene';
 
-// What a selection's picker offers, as tiles: the theme's choice first, then the skins of the added Packs under a quiet
-// heading per Pack, Starter first, like Figma's pickers grouped by library, and which one the selection wears. A mixed
-// selection rings none.
+// What a selection's picker offers, as tiles in one grid: the theme's choice first, then the skins of the Packs in
+// their order, Starter first, and which one the selection wears. A mixed selection rings none.
 
-/** A heading of a picker or of Insert: the Pack its tiles come from, or where they come from otherwise */
+/** Where a tile of a picker or of Insert comes from, its Pack or else its origin: it orders the grid and names the tile's box */
 export interface TTileGroup {
 	key: string;
 	/** "Starter", "Studio Pack", "Autumn Pack · Not on This Mac", "Made by Agent" */
 	title: string;
 	/** Starter, then the Packs on this Mac, then Packs it doesn't have, then the rest */
 	rank: number;
-	/** An imported Pack this Mac doesn't have, which the heading offers to import */
+	/** An imported Pack this Mac doesn't have, which the tile's box offers to import */
 	missing?: TPackOrigin;
 }
 
 export type THasPack = (packId: string) => boolean;
 
-/** The heading of what comes from `pack`, or of what has no Pack, by its origin line */
+/** The group of what comes from `pack`, or of what has no Pack, by its origin line */
 export function packGroup(pack: TPackOrigin | null | undefined, origin: string, hasPack: THasPack = hasPackOnThisMac): TTileGroup {
 	if (pack == null) return { key: `origin:${origin}`, title: origin, rank: 3 };
 	if (pack.packId === STARTER_PACK_ID) return { key: `pack:${STARTER_PACK_ID}`, title: packOrigin(STARTER_PACK.name), rank: 0 };
@@ -45,9 +44,9 @@ export const THEME_DEFAULT_TILE = 'theme-default';
 export interface TLookTile {
 	id: string;
 	label: string;
-	/** Quiet second line; empty where the heading says where it comes from */
+	/** Quiet second line, for what the tooltip can't say; empty for most tiles */
 	detail: string;
-	/** The heading it sits under; none for the theme's own tile, which comes first */
+	/** Where it comes from, its Pack named by its box; none for the theme's own tile, which comes first */
 	group: TTileGroup | null;
 	/** The skin's own name, which the theme's tile shows after "Theme: " */
 	skinLabel?: string;
@@ -128,7 +127,7 @@ export function showsTileSearch(tiles: readonly unknown[]): boolean {
 	return tiles.length >= TILE_SEARCH_FROM;
 }
 
-/** The tiles whose name, origin or heading holds every typed word */
+/** The tiles whose name, origin or Pack holds every typed word */
 export function filterTiles<GTile extends { label: string; detail?: string; group?: TTileGroup | null }>(tiles: readonly GTile[], query: string): readonly GTile[] {
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 	if (!words.length) return tiles;

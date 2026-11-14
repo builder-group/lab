@@ -36,8 +36,8 @@ const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ theme
 
 /**
  * The skin of the selected marbles or pieces of one type, or of a Group, which its pieces wear unless they have their
- * own: the theme's, then under a heading per Pack the Starter skins, the added Packs' and what an agent made or was
- * imported. A click applies to the selection, ⌥-click to every one of the type.
+ * own, in one grid: the theme's, the Starter skins, the other Packs' and what an agent made or was imported. A click
+ * applies to the selection, ⌥-click to every one of the type.
  */
 export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TSkinElement; pieceType: string; pieces: TSkinned[]; selected?: TSkinned[]; group?: TGroup }> = (props) => {
 	const { cx, project, element, pieceType, pieces, selected = pieces, group } = props;

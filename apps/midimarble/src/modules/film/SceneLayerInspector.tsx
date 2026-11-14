@@ -3,16 +3,15 @@ import React from 'react';
 import { HelpTip, InspectorHeader, Panel, SliderField } from '@/components';
 import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
-import { parseHexColor } from '@/modules/project';
+import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
 import { WallPicker } from './SkinPickers';
 import { wallSkinLabel } from './skin-tiles';
 
+// Inspectors of the Wall and Lights layers of Film. A value the theme sets reads gray; a value the project sets keeps
+// its reset, like a piece's skin.
+
 /** What Track draws as the wall, and what the Skin None shows in Film */
 const PLAIN_PEGBOARD = 'Plain Pegboard';
-import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, resetKeyLightCommands, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
-
-// Inspectors of the Wall and Lights layers of Film. Values the theme sets read "From Studio"; a value the project sets
-// keeps its reset, like a piece's skin.
 
 /**
  * The Wall layer. Track draws the plain Pegboard and shows only what it is; in Film its Skin, which under None takes the
@@ -33,7 +32,7 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 			name="Wall color"
 			own={wall.own.labelColor ?? null}
 			shown={noneWallColor(wall.own.labelColor)}
-			origin="Pegboard"
+			origin={`From ${PLAIN_PEGBOARD}`}
 			resetTitle="Use the plain Pegboard color again"
 			commandsFor={(labelColor) => wallCommands(requireProject(cx), { labelColor })}
 		/>
@@ -46,7 +45,7 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 		<>
 			{/* Its skin, as Track's header says what Track draws; where it comes from reads on the Skin row */}
 			<InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle={wall.kind === 'none' ? PLAIN_PEGBOARD : wallSkinLabel(wall.kind)} />
-			<Panel id="film.wall" title="Appearance" accessory={<HelpTip text="The wall always fills the frame. Its Skin and color follow the theme until you set them here." />}>
+			<Panel id="film.wall" title="Appearance">
 				<WallPicker cx={cx} project={project} />
 				{wall.own.kind === 'none' ? (
 					labelWell
@@ -54,7 +53,7 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 					<ColorWell
 						cx={cx}
 						id="wall-color"
-						label="Wall"
+						label="Color"
 						name="Wall color"
 						own={wall.own.color ?? null}
 						shown={wall.color}
@@ -98,7 +97,9 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 	const key = keyLightLayer(film);
 	const origin = themeOriginLabel(film);
 	const themeName = resolveTheme(film).name;
-	const isOwn = Object.keys(key.own).length > 0;
+	// Each section's reset gives back the theme's values in it; Position holds Side and Height, Appearance the rest
+	const isOwnPosition = key.own.side != null || key.own.height != null;
+	const ownLook = Object.keys(key.own).filter((name) => name !== 'side' && name !== 'height');
 
 	return (
 		<>
@@ -107,18 +108,26 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 				id="film.keyLight.position"
 				title="Position"
 				accessory={
-					<>
-						{isOwn ? (
-							<button className="mm-icon-button" onClick={() => cx.execute(resetKeyLightCommands(requireProject(cx)))} title={`Use ${themeName}'s Key Light again`} aria-label="Use the theme's Key Light" type="button">
-								<RotateCcw size={12} strokeWidth={1.9} />
-							</button>
-						) : null}
-					</>
+					isOwnPosition ? (
+						<button className="mm-icon-button" onClick={() => cx.execute(keyLightCommands(requireProject(cx), { side: null, height: null }))} title={`Use ${themeName}'s Key Light position again`} aria-label="Reset Position" type="button">
+							<RotateCcw size={12} strokeWidth={1.9} />
+						</button>
+					) : null
 				}
 			>
 				<LightPosition idPrefix="key-light" side={key.side} height={key.height} onChange={(patch) => cx.execute(keyLightCommands(requireProject(cx), patch))} />
 			</Panel>
-			<Panel id="film.keyLight" title="Appearance">
+			<Panel
+				id="film.keyLight"
+				title="Appearance"
+				accessory={
+					ownLook.length > 0 ? (
+						<button className="mm-icon-button" onClick={() => cx.execute(keyLightCommands(requireProject(cx), Object.fromEntries(ownLook.map((name) => [name, null]))))} title={`Use ${themeName}'s Key Light color and strength again`} aria-label="Reset Appearance" type="button">
+							<RotateCcw size={12} strokeWidth={1.9} />
+						</button>
+					) : null
+				}
+			>
 				<ColorWell
 					cx={cx}
 					id="key-light-color"
@@ -144,7 +153,7 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 	const { cx, project } = props;
 	const image = imageLayer(project.film);
 	const themeName = resolveTheme(project.film).name;
-	const isOwn = Object.keys(image.own).length > 0;
+	const isOwn = Object.keys(image.own).length > 0 || project.film.wall.backgroundColor != null;
 	const signed = (value: number): string => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}`;
 	return (
 		<Panel
@@ -153,9 +162,9 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 			defaultCollapsed
 			accessory={
 				<>
-					<HelpTip text="Background is the room around the wall: it never shows, but tints the fill light and reflections. Exposure brightens or darkens the whole frame, in stops on top of the theme's. Bloom lets what glows spill soft light around it." />
+					<HelpTip text="Background is the room around the wall: it never shows, but tints the light and reflections." />
 					{isOwn ? (
-						<button className="mm-icon-button" onClick={() => cx.execute(imageCommands(requireProject(cx), { exposure: null, bloom: null }))} title={`Use ${themeName}'s Exposure and Bloom again`} aria-label="Use the theme's Exposure and Bloom" type="button">
+						<button className="mm-icon-button" onClick={() => cx.execute(resetImageCommands(requireProject(cx)))} title={`Use ${themeName}'s Background, Exposure and Bloom again`} aria-label="Reset Image" type="button">
 							<RotateCcw size={12} strokeWidth={1.9} />
 						</button>
 					) : null}
@@ -168,6 +177,11 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 		</Panel>
 	);
 };
+
+/** Background, Exposure and Bloom back to the theme's, as one edit */
+function resetImageCommands(project: TProject): TProjectCommand[] {
+	return [...wallCommands(project, { backgroundColor: null }), ...imageCommands(project, { exposure: null, bloom: null })];
+}
 
 /** A light added through Insert */
 export const LightInspector: React.FC<{ cx: StudioCx; project: TProject; light: TLight }> = (props) => {
@@ -209,36 +223,8 @@ const LightPosition: React.FC<{ idPrefix: string; side: number; height: number; 
 	);
 };
 
-/** A hex color typed by hand; what isn't one stays out of the project and goes back to the color on leaving */
-const HexInput: React.FC<{ name: string; value: string; onCommit: (color: string) => void }> = (props) => {
-	const { name, value, onCommit } = props;
-	const [draft, setDraft] = React.useState(value.toUpperCase());
-	const parsed = parseHexColor(draft);
-
-	function leave(): void {
-		if (parsed == null) setDraft(value.toUpperCase());
-		else if (parsed !== value.toLowerCase()) onCommit(parsed);
-	}
-
-	return (
-		<input
-			className="mm-ifield-value text-[11px] uppercase"
-			aria-label={name}
-			aria-invalid={parsed == null}
-			title={parsed == null ? 'A color has six hex digits, like #3478F6' : undefined}
-			spellCheck={false}
-			value={draft}
-			onChange={(event) => setDraft(event.target.value)}
-			onBlur={leave}
-			onKeyDown={(event) => {
-				if (event.key === 'Enter') event.currentTarget.blur();
-			}}
-		/>
-	);
-};
-
 /**
- * One color well of a layer. An inherited color names where it comes from, a set one shows its hex with a reset.
+ * One color well of a layer: its hex, gray while it comes from `origin` (named in its tooltip), and a reset once set.
  * Dragging in the color picker is one undo step: changes fold into the first while it is still the latest edit, until
  * the well loses focus.
  */
@@ -247,16 +233,15 @@ export const ColorWell: React.FC<{
 	id: string;
 	label: string;
 	name: string;
-	/** The color the project set; null reads as `origin` */
+	/** The color the project set; null comes from `origin` */
 	own: string | null;
 	shown: string;
 	origin?: string;
 	resetTitle?: string;
-	/** The hex can be typed, not only read */
-	isHexEditable?: boolean;
 	commandsFor: (color: string | null) => TProjectCommand[];
 }> = (props) => {
-	const { cx, id, label, name, own, shown, origin, resetTitle, isHexEditable = false, commandsFor } = props;
+	const { cx, id, label, name, own, shown, origin, resetTitle, commandsFor } = props;
+	const isInherited = own == null && origin != null;
 	const groupRef = React.useRef<number | null>(null);
 
 	function set(color: string | null): void {
@@ -287,7 +272,9 @@ export const ColorWell: React.FC<{
 					groupRef.current = null;
 				}}
 			/>
-			{isHexEditable ? <HexInput key={shown} name={`${name} in hex`} value={shown} onCommit={set} /> : own != null || origin == null ? <span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{shown}</span> : <span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)]">{origin}</span>}
+			<span className={`mm-ifield-value text-[11px] uppercase ${isInherited ? 'text-[var(--text-tertiary)]' : 'text-[var(--text-secondary)]'}`} title={isInherited ? origin : undefined}>
+				{shown}
+			</span>
 			{own != null && origin != null ? (
 				<button className="mm-icon-button" onClick={() => set(null)} title={resetTitle} aria-label={`Reset ${label}`} type="button">
 					<RotateCcw size={12} strokeWidth={1.9} />

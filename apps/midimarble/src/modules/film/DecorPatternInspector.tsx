@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Check } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, SliderField, SubPanel } from '@/components';
+import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, SliderField } from '@/components';
 import { isDecorPatternGroup, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject } from '@/modules/project';
 import { packsOnThisMac } from '@/modules/library';
 import { decorItem } from '@/modules/scene';
@@ -35,7 +35,7 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; group: TDecorPatternGroup }
 	const { pattern } = group;
 	const set = (next: TDecorPattern): void => void applyDecorPattern(cx, group, next);
 	const isScatter = pattern.kind === 'scatter';
-	const help = isScatter ? 'Fills the free wall the camera shows beside the run with its items, clear of every path and piece. A change places them again; Flatten (⌥⌘B) keeps them as they are to edit one by one.' : "Repeats its items in a line, like Blender's Array modifier. A change places them again; Flatten (⌥⌘B) keeps them as they are to edit one by one.";
+	const help = isScatter ? 'Fills the free wall beside the run with its items, clear of every path and piece.' : "Repeats its items in a line, like Blender's Array modifier.";
 
 	return (
 		<>
@@ -54,7 +54,6 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; group: TDecorPatternGroup }
 						<ScrubField id="decor-pattern-count" label="Count" name="How many items" value={pattern.count} unit="" step={1} precision={0} min={2} max={60} onCommit={(value) => set({ ...pattern, count: Math.round(value) })} />
 						<ScrubField id="decor-pattern-width" label="Width" name="Width: item centers apart" value={pattern.width * 100} unit="cm" step={0.1} precision={1} min={0.5} max={100} onCommit={(value) => set({ ...pattern, width: value / 100 })} />
 						{pattern.kind === 'zigzag' ? <ScrubField id="decor-pattern-height" label="Height" name="Height: the step to the side and back" value={pattern.height * 100} unit="cm" step={0.1} precision={1} min={0.5} max={100} onCommit={(value) => set({ ...pattern, height: value / 100 })} /> : null}
-						<ScrubField id="decor-pattern-scale" label="Scale" name="Scale of every item" value={pattern.scale * 100} unit="%" step={1} min={10} max={1000} onCommit={(value) => set({ ...pattern, scale: value / 100 })} />
 					</>
 				)}
 			</Panel>
@@ -62,9 +61,9 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; group: TDecorPatternGroup }
 				<Panel id="decor.pattern.place" title="Position">
 					<ScrubField id="decor-pattern-x" label="X" name="Where it starts: X" value={pattern.position.x * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => set({ ...pattern, position: { ...pattern.position, x: value / 100 } })} />
 					<ScrubField id="decor-pattern-y" label="Y" name="Where it starts: Y" value={pattern.position.y * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => set({ ...pattern, position: { ...pattern.position, y: value / 100 } })} />
-					<SubPanel id="decor.pattern.rotation" title="Rotation">
-						<ScrubField id="decor-pattern-rotation" label="Rotation" name="Which way it runs" value={(pattern.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => set({ ...pattern, rotation: (value * Math.PI) / 180 })} />
-					</SubPanel>
+					{/* Scale and Rotation side by side, as a plain Decor's */}
+					<ScrubField id="decor-pattern-scale" label="Scale" name="Scale of every item" value={pattern.scale * 100} unit="%" step={1} min={10} max={1000} onCommit={(value) => set({ ...pattern, scale: value / 100 })} />
+					<ScrubField id="decor-pattern-rotation" label="Rotation" name="Which way it runs" value={(pattern.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => set({ ...pattern, rotation: (value * Math.PI) / 180 })} />
 				</Panel>
 			) : null}
 		</>

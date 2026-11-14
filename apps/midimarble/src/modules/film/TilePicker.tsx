@@ -5,22 +5,8 @@ import { openContextMenu, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import { filterTiles, grouped, showsTileSearch, type TTileGroup } from './skin-tiles';
 
-/** A tile's quiet second line; with `onClick` a link inside the tile, as a tile is one big button */
-export const TileDetail: React.FC<{ text: string; onClick?: (() => void) | undefined }> = ({ text, onClick }) => (
-	<span
-		className={onClick != null ? 'mm-tile-secondary underline' : 'mm-tile-secondary'}
-		onClick={
-			onClick != null
-				? (event) => {
-						event.stopPropagation();
-						onClick();
-					}
-				: undefined
-		}
-	>
-		{text}
-	</span>
-);
+/** A tile's quiet second line, for what its tooltip can't say, such as "Can't be read" */
+export const TileDetail: React.FC<{ text: string }> = ({ text }) => <span className="mm-tile-secondary">{text}</span>;
 
 /** The Pack a tile's group names, null for one with no Pack such as Made by Agent */
 export function packIdOf(group: TTileGroup | null | undefined): string | null {
@@ -58,12 +44,10 @@ export const PackBadge: React.FC<{ group: TTileGroup | null | undefined; onOpenP
 export interface TPickerTile {
 	key: string;
 	label: string;
-	/** Quiet second line, for what the heading doesn't say, such as "Can't be read" */
+	/** Quiet second line, for what the tooltip can't say, such as "Can't be read" */
 	detail?: string;
 	/** Where it comes from, its Pack named by the tile's badge; none for the theme's own tile, which comes first */
 	group?: TTileGroup | null;
-	/** Clicking the origin line, for one that opens its Pack's card */
-	onDetail?: (() => void) | undefined;
 	previewUrl: string | null;
 	/** Drawn in place of a rendered preview */
 	thumb?: React.ReactNode;
@@ -245,7 +229,7 @@ const PickerTile: React.FC<{ tile: TPickerTile; onPick: (toAll: boolean) => void
 				<span className="mm-library-label">
 					<span className="line-clamp-2">{tile.label}</span>
 				</span>
-				{tile.detail != null && tile.detail !== '' ? <TileDetail text={tile.detail} onClick={tile.onDetail} /> : null}
+				{tile.detail != null && tile.detail !== '' ? <TileDetail text={tile.detail} /> : null}
 			</button>
 			<PackBadge group={tile.group} onOpenPack={onOpenPack} onImportPack={onImportPack} />
 		</div>

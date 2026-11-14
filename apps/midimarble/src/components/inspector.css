@@ -448,6 +448,10 @@ input.mm-insp-name {
 	text-align: left;
 }
 
+.mm-ifield[data-inherited='true'] .mm-ifield-popup {
+	color: var(--text-secondary);
+}
+
 .mm-ifield-unit {
 	flex-shrink: 0;
 	padding-right: 8px;

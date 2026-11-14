@@ -33,13 +33,14 @@ describe('Decor reactions', () => {
 		expect(decorReaction(decor({ source: 'text', text: { body: 'Hi', font: 'default', size: 0.02 } }))).toBeNull();
 	});
 
-	it('should offer This Body only to Decor that moves with one, and every marble and Marker', () => {
-		expect(reactsToOptions(project, decor({})).map((option) => option.label)).toEqual(['None', 'Melody', 'Bass', 'Drop', 'Drop']);
-		expect(reactsToOptions(project, decor({ follows: { kind: 'piece', id: 'p1' } })).map((option) => option.value)).toEqual(['none', 'body', 'marble:m1', 'marble:m2', 'marker:k1', 'marker:k2']);
-		expect(reactsToOptions(project, decor({ follows: { kind: 'camera' } })).map((option) => option.value)).not.toContain('body');
+	it('should offer the body only to Decor that moves with one, by its name, and every marble and Marker', () => {
+		expect(reactsToOptions(project, decor({}), 'Platform 1').map((option) => option.label)).toEqual(['None', 'Melody', 'Bass', 'Drop', 'Drop']);
+		expect(reactsToOptions(project, decor({ follows: { kind: 'piece', id: 'p1' } }), 'Platform 1').map((option) => option.value)).toEqual(['none', 'body', 'marble:m1', 'marble:m2', 'marker:k1', 'marker:k2']);
+		expect(reactsToOptions(project, decor({ follows: { kind: 'piece', id: 'p1' } }), 'Platform 1')[1]).toEqual({ value: 'body', label: 'Platform 1' });
+		expect(reactsToOptions(project, decor({ follows: { kind: 'camera' } }), 'the Camera').map((option) => option.value)).not.toContain('body');
 		// A Burst without a source follows every marble, and a Color Wash is timed by its In and Out
-		expect(reactsToOptions(project, decor({ source: 'decor:burst' }))[0]).toEqual({ value: 'none', label: 'All Marbles' });
-		expect(reactsToOptions(project, decor({ source: 'decor:color-wash' }))).toEqual([]);
+		expect(reactsToOptions(project, decor({ source: 'decor:burst' }), 'Platform 1')[0]).toEqual({ value: 'none', label: 'All Marbles' });
+		expect(reactsToOptions(project, decor({ source: 'decor:color-wash' }), 'Platform 1')).toEqual([]);
 		for (const reactsTo of [{ kind: 'body' }, { kind: 'marble', id: 'm1' }, { kind: 'marker', id: 'k:2' }] as const) expect(reactsToOf(reactsToValue(reactsTo))).toEqual(reactsTo);
 		expect(reactsToOf('none')).toBeUndefined();
 	});

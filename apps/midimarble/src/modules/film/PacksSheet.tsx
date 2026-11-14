@@ -1,19 +1,18 @@
 import { useFeatureState } from 'feature-react/state';
-import { Box, Check, Ellipsis, Plus } from 'lucide-react';
+import { Box, Ellipsis, Plus } from 'lucide-react';
 import React from 'react';
 import { openContextMenu, useIsContextMenuOpen, type TMenuEntry } from '@/components/Menu';
 import { packsOnThisMac } from '@/modules/library';
-import { packNotes } from '@/modules/library/pack-notes';
-import { packItemsToOffer, packOrigin, type TPack } from '@/modules/scene';
+import { isBundledPack, packItemsToOffer, packOrigin, type TPack } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import { libraryItemLabel } from './FilmLibraryCx';
 import { packTiles, type TPackTile } from './pack-tiles';
-import { isRemovablePack, ThemePicture, ThemeSwatches, useThemeChoices, type TThemeChoice } from './ThemePanel';
+import { ThemeThumb, useThemeChoices, type TThemeChoice } from './ThemePanel';
 
 /**
  * Packs, from Film's title bar: what this Mac has and what each Pack holds, like Figma's Libraries and Blender's Asset
- * Browser. The Packs on the left with New Pack… under them, the chosen one's Themes, Skins, Decor and Text on the right
- * with its notes for agents. It shows and manages; things are worn and placed where they're used: the Theme row, a skin
+ * Browser. The Packs on the left with New Pack… under them, the chosen one's Themes, Skins, Decor and Text on the right,
+ * and on a Pack of your own its Notes for Agents. It shows and manages; things are worn and placed where they're used: the Theme row, a skin
  * picker, Insert. A Pack made here with New Pack… is yours to fill from this film; the others are read-only.
  */
 export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
@@ -50,7 +49,6 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 	if (!isShown) return null;
 	// The chosen Pack, else the first, as a removed one falls back
 	const pack = packs.find((item) => item.id === chosenId) ?? packs[0] ?? null;
-	const aspect = project.format.width / project.format.height;
 
 	async function createPack(name: string): Promise<void> {
 		const [isMadeOk] = await cx.library.newPack(name);
@@ -89,7 +87,7 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 							</button>
 						)}
 					</div>
-					{pack != null ? <PackDetail key={pack.id} cx={cx} pack={pack} aspect={aspect} title={project.title} themes={themeGroups.find((group) => group.pack.id === pack.id)?.choices ?? []} /> : null}
+					{pack != null ? <PackDetail key={pack.id} cx={cx} pack={pack} title={project.title} themes={themeGroups.find((group) => group.pack.id === pack.id)?.choices ?? []} /> : null}
 				</div>
 				<div className="flex items-center gap-2">
 					<button className="mm-button mr-auto" data-size="dialog" onClick={() => void cx.library.importPack()} title="Add a .marblepack's themes, skins and decor to this Mac, for every project" type="button">
@@ -105,15 +103,15 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 };
 
 /**
- * One Pack: its name and description, then its contents by kind and its notes for agents. A Pack of your own adds this
- * film's look and items with ＋, takes them out with Remove from Pack and has notes you write.
+ * One Pack: its description, then its contents by kind; the list beside it names it. A Pack of your own adds this film's
+ * look and items with ＋, takes them out with Remove from Pack and has Notes for Agents you write.
  */
-const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; aspect: number; title: string; themes: TThemeChoice[] }> = (props) => {
-	const { cx, pack, aspect, title, themes } = props;
+const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; title: string; themes: TThemeChoice[] }> = (props) => {
+	const { cx, pack, title, themes } = props;
 	const projectItems = useFeatureState(cx.library.$projectItems);
 	const tiles = React.useMemo(() => packTiles(pack), [pack]);
 	const isOwn = pack.isOwn === true;
-	const notes = packNotes(pack);
+	const isRemovable = isRemovablePack(pack);
 	// The theme being named: a new one from this film's look, or one being renamed
 	const [naming, setNaming] = React.useState<{ themeId: string | null } | null>(null);
 
@@ -150,37 +148,30 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; aspect: number; title: s
 
 	return (
 		<div className="mm-packs-detail" aria-label={packOrigin(pack.name)}>
-			<div className="flex items-center gap-2">
-				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-					<span className="truncate font-semibold">{packOrigin(pack.name)}</span>
-					{pack.description != null ? <span className="mm-caption truncate">{pack.description}</span> : null}
-				</div>
-				{isOwn ? (
+			{pack.description != null || isOwn || isRemovable ? (
+				<div className="flex items-center gap-2">
+					<span className="mm-caption min-w-0 flex-1 truncate">{pack.description}</span>
+					{isOwn ? (
 					<button className="mm-button shrink-0" onClick={() => void cx.library.showPackInFinder(pack)} title="Show this Pack's folder, to share it or back it up" type="button">
 						Show in Finder
 					</button>
 				) : null}
-				{isRemovablePack(pack) ? (
-					<button className="mm-button shrink-0" onClick={() => void cx.library.removePack(pack)} title="Take this Pack off this Mac. Projects keep what they use from it." type="button">
-						Remove
-					</button>
-				) : null}
-			</div>
+					{isRemovable ? (
+						<button className="mm-button shrink-0" onClick={() => void cx.library.removePack(pack)} title="Take this Pack off this Mac. Projects keep what they use from it." type="button">
+							Remove
+						</button>
+					) : null}
+				</div>
+			) : null}
 			{isOwn || themes.length > 0 ? (
 				<PackSection title="Themes">
 					{themes.map((choice) => {
 						const themeId = choice.key.slice(pack.id.length + 1);
 						const isRenaming = naming?.themeId === themeId;
 						return (
-							<div key={choice.key} className="mm-library-tile mm-themes-tile" data-film data-armed={choice.isCurrent} title={choice.isCurrent ? `${choice.name}, the film's theme` : choice.name} onContextMenu={(event) => themeMenu(event, themeId)}>
-								<span className="mm-library-preview relative" style={{ aspectRatio: aspect }}>
-									<ThemePicture theme={choice.resolved} colors={choice.colors} />
-									<ThemeSwatches colors={choice.colors} />
-									{choice.isCurrent ? (
-										<span className="mm-themes-current" aria-hidden>
-											<Check size={10} strokeWidth={3} />
-										</span>
-									) : null}
+							<div key={choice.key} className="mm-library-tile mm-packs-tile" data-film data-armed={choice.isCurrent} title={choice.isCurrent ? `${choice.name}, the film's theme` : choice.name} onContextMenu={(event) => themeMenu(event, themeId)}>
+								<span className="mm-library-preview">
+									<ThemeThumb choice={choice} url={null} />
 									{isOwn ? <TileMenuButton label={`${choice.name} actions`} onOpen={(event) => themeMenu(event, themeId)} /> : null}
 								</span>
 								<span className="mm-library-label">{isRenaming ? <NameField initial={choice.name} label="Theme name" isCommittedOnBlur onCommit={(name) => void renameTheme(themeId, name)} onCancel={() => setNaming(null)} /> : <span className="line-clamp-2">{choice.name}</span>}</span>
@@ -189,8 +180,8 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; aspect: number; title: s
 					})}
 					{isOwn ? (
 						naming?.themeId === null ? (
-							<div className="mm-library-tile mm-themes-tile" data-film>
-								<span className="mm-library-preview mm-packs-add" style={{ aspectRatio: aspect }}>
+							<div className="mm-library-tile mm-packs-tile" data-film>
+								<span className="mm-library-preview mm-packs-add">
 									<Plus size={18} strokeWidth={1.5} aria-hidden />
 								</span>
 								<span className="mm-library-label">
@@ -198,8 +189,8 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; aspect: number; title: s
 								</span>
 							</div>
 						) : (
-							<button className="mm-library-tile mm-themes-tile" data-film onClick={() => setNaming({ themeId: null })} title="Add this film's look to the Pack as a theme" type="button">
-								<span className="mm-library-preview mm-packs-add" style={{ aspectRatio: aspect }}>
+							<button className="mm-library-tile mm-packs-tile" data-film onClick={() => setNaming({ themeId: null })} title="Add this film's look to the Pack as a theme" type="button">
+								<span className="mm-library-preview mm-packs-add">
 									<Plus size={18} strokeWidth={1.5} aria-hidden />
 								</span>
 								<span className="mm-library-label">
@@ -210,8 +201,8 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; aspect: number; title: s
 					) : null}
 				</PackSection>
 			) : null}
-			<PackTileSection title="Skins" tiles={tiles.skins} isOwn={isOwn} onAdd={(event) => offerItems(event, 'skin')} onTileMenu={itemMenu} />
-			<PackTileSection title="Decor" tiles={tiles.decor} isOwn={isOwn} onAdd={(event) => offerItems(event, 'decoration')} onTileMenu={itemMenu} />
+			<PackTileSection title="Skins" addLabel="This Film's Skins" tiles={tiles.skins} isOwn={isOwn} onAdd={(event) => offerItems(event, 'skin')} onTileMenu={itemMenu} />
+			<PackTileSection title="Decor" addLabel="This Film's Decor" tiles={tiles.decor} isOwn={isOwn} onAdd={(event) => offerItems(event, 'decoration')} onTileMenu={itemMenu} />
 			<PackTileSection title="Text" tiles={tiles.text} isOwn={false} onTileMenu={itemMenu} />
 			{isOwn ? (
 				<details className="mm-packs-notes">
@@ -225,11 +216,6 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; aspect: number; title: s
 						onBlur={(event) => void cx.library.setPackNotes(pack, event.target.value)}
 						onKeyDown={(event) => event.stopPropagation()}
 					/>
-				</details>
-			) : notes != null ? (
-				<details className="mm-packs-notes">
-					<summary>Notes for Agents</summary>
-					<pre>{'notes' in notes ? notes.notes : notes.notesFromPack.text}</pre>
 				</details>
 			) : null}
 		</div>
@@ -245,9 +231,9 @@ const PackSection: React.FC<{ title: string; children: React.ReactNode }> = ({ t
 	</section>
 );
 
-/** Skins, Decor or Text: shown when the Pack holds some, and always on a Pack of your own, whose ＋ adds this film's */
-const PackTileSection: React.FC<{ title: string; tiles: TPackTile[]; isOwn: boolean; onAdd?: (event: React.MouseEvent) => void; onTileMenu: (event: React.MouseEvent, tile: TPackTile) => void }> = (props) => {
-	const { title, tiles, isOwn, onAdd, onTileMenu } = props;
+/** Skins, Decor or Text: shown when the Pack holds some, and always on a Pack of your own, whose ＋ tile adds this film's */
+const PackTileSection: React.FC<{ title: string; addLabel?: string; tiles: TPackTile[]; isOwn: boolean; onAdd?: (event: React.MouseEvent) => void; onTileMenu: (event: React.MouseEvent, tile: TPackTile) => void }> = (props) => {
+	const { title, addLabel, tiles, isOwn, onAdd, onTileMenu } = props;
 	if (tiles.length === 0 && !(isOwn && onAdd != null)) return null;
 	return (
 		<PackSection title={title}>
@@ -266,6 +252,9 @@ const PackTileSection: React.FC<{ title: string; tiles: TPackTile[]; isOwn: bool
 				<button className="mm-library-tile mm-packs-tile" data-film onClick={onAdd} title={`Add ${title === 'Skins' ? 'a skin' : 'Decor'} of this film's own to the Pack`} type="button">
 					<span className="mm-library-preview mm-packs-add">
 						<Plus size={18} strokeWidth={1.5} aria-hidden />
+					</span>
+					<span className="mm-library-label">
+						<span className="line-clamp-2">{addLabel}</span>
 					</span>
 				</button>
 			) : null}
@@ -316,6 +305,11 @@ const NameField: React.FC<{ initial: string; label: string; placeholder?: string
 
 	return <input className="mm-input" autoFocus aria-label={label} placeholder={placeholder} defaultValue={initial} onFocus={(event) => event.currentTarget.select()} onBlur={onBlur} onKeyDown={onKeyDown} />;
 };
+
+/** Only a Pack imported or made on this Mac can be removed; the ones the app comes with are always there */
+function isRemovablePack(pack: TPack): boolean {
+	return !isBundledPack(pack.id) && pack.path !== '';
+}
 
 function isTextField(target: EventTarget | null): boolean {
 	return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;

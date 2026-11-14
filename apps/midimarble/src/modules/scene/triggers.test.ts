@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, type TMarker, type TProject } from '@/modules/project';
 import type { THitResult, TSimulationResult } from '@/modules/simulation';
-import { channelAt, HIT_TAU, markerNames, NEVER, sceneTriggers, type TSceneTriggers, type TTriggerChannel } from './triggers';
+import { HIT_TAU, markerNames, NEVER, sceneTriggers, type TSceneTriggers, type TTriggerChannel } from './triggers';
 
 const FPS = 30;
 
@@ -130,3 +130,20 @@ describe('markerNames function', () => {
 		expect(names).toEqual(['Drop', 'Drop 2', 'The Big Drop']);
 	});
 });
+
+/** A channel's value at a frame, as Blender evaluates its F-curve: linear or held between keys, held outside them */
+function channelAt(channel: TTriggerChannel, frame: number): number {
+	const { keys } = channel;
+	if (keys.length < 2) return 0;
+	if (frame <= (keys[0] ?? 0)) return keys[1] ?? 0;
+	for (let index = 2; index < keys.length; index += 2) {
+		const at = keys[index] ?? 0;
+		if (frame < at) {
+			const before = keys[index - 2] ?? 0;
+			const value = keys[index - 1] ?? 0;
+			if (channel.interpolation === 'constant') return value;
+			return value + ((keys[index + 1] ?? 0) - value) * ((frame - before) / (at - before));
+		}
+	}
+	return keys[keys.length - 1] ?? 0;
+}

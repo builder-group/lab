@@ -2,10 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import { Box, Type } from 'lucide-react';
 import React from 'react';
 import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
-import { HelpTip, openContextMenu, type TMenuEntry } from '@/components';
+import { openContextMenu, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
-import { builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, DECOR_HELP, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
+import { builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
 import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions';
 import { PackBadge, TileDetail } from './TilePicker';
 import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
@@ -36,13 +36,6 @@ function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSource | nul
 	return data !== '' ? libraryDecorSource(cx, JSON.parse(data) as { id: string; scope: string; packId?: string | null }) : null;
 }
 
-
-
-/**
- * Film's Insert popover, only what Film is for: Decor under a heading per Pack, Starter first, then what an agent made or
- * you imported, and Text. Marbles and pieces are Track's. A click adds the item, a drag onto
- * the viewer places it. How the selection looks, its skins and the theme, is in the inspector.
- */
 /**
  * What a film preview does with a drag from Film's Insert: a Text or Decor lands where it is dropped, a Library skin
  * on the piece under the pointer
@@ -82,6 +75,11 @@ export function insertDropHandlers<E extends Element>(options: {
 	};
 }
 
+/**
+ * Film's Insert popover, only what Film is for: Decor in one grid by Pack, Starter first with Text, then what an agent
+ * made or you imported. Marbles and pieces are Track's. A click adds the item, a drag onto the viewer places it. How the
+ * selection looks, its skins and the theme, is in the inspector.
+ */
 export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 	const { cx, anchor, onAddText } = props;
 	const status = useFeatureState(cx.library.$status);
@@ -153,10 +151,6 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			isDense
 		>
 			<section className="mm-library-section" aria-label="Decor">
-				<div className="mm-library-section-title">
-					Decor
-					<HelpTip text={DECOR_HELP} side="right" />
-				</div>
 				{/* One grid, by Pack in the pickers' order; each tile's badge names its Pack */}
 				<div className="mm-library-grid">
 					{grouped(decorTiles, (tile) => tile.group)
@@ -194,24 +188,22 @@ interface TFilmInsertProps {
 }
 
 const InsertTile: React.FC<TInsertTileProps> = (props) => {
-	const { label, detail, onDetail, title, preview, onAdd, onDragStart, onDragEnd, onContextMenu } = props;
+	const { label, detail, title, preview, onAdd, onDragStart, onDragEnd, onContextMenu } = props;
 	return (
 		<button className="mm-library-tile" data-film draggable={onDragStart != null} title={title} onClick={onAdd} onDragStart={onDragStart} onDragEnd={onDragEnd} onContextMenu={onContextMenu} type="button">
 			<span className="mm-library-preview">{preview}</span>
 			<span className="mm-library-label">
 				<span className="line-clamp-2 text-center leading-tight">{label}</span>
 			</span>
-			{detail != null ? <TileDetail text={detail} onClick={onDetail} /> : null}
+			{detail != null ? <TileDetail text={detail} /> : null}
 		</button>
 	);
 };
 
 interface TInsertTileProps {
 	label: string;
-	/** Quiet origin line: Starter, a Pack's name, Made by Agent or Imported */
+	/** Quiet second line, for what the tooltip can't say, such as "Can't be read" */
 	detail?: string;
-	/** Clicking the detail line, for an origin that opens its Pack's card */
-	onDetail?: (() => void) | undefined;
 	title: string;
 	preview: React.ReactNode;
 	onAdd: () => void;
@@ -220,7 +212,7 @@ interface TInsertTileProps {
 	onContextMenu?: (event: React.MouseEvent) => void;
 }
 
-/** A library item: what a Pack brings, an agent made or you imported, under its heading */
+/** A library item: what a Pack brings, an agent made or you imported */
 const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
 	const { cx, item, onAdd, drag } = props;
 	const label = libraryItemLabel(item);

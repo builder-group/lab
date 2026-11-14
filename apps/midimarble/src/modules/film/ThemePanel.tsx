@@ -3,7 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import React from 'react';
 import { packsOnThisMac } from '@/modules/library';
 import { applyProjectCommands, type TFilm, type TProject, type TProjectCommand } from '@/modules/project';
-import { appliedColors, isBundledPack, packOrigin, packOriginOf, packThemeCommands, resolveTheme, THEME_COLOR_FIELDS, themeAssetIds, themeCommands, themeMarble, themePackOf, themePlatformColor, themeWall, type TPack, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
+import { appliedColors, packOrigin, packOriginOf, packThemeCommands, resolveTheme, THEME_COLOR_FIELDS, themeAssetIds, themeCommands, themeMarble, themePackOf, themePlatformColor, themeWall, type TPack, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
 import { handChangeCount, resetHandChangesCommands, themePresets } from './film-commands';
 import { packGroup } from './skin-tiles';
@@ -86,8 +86,8 @@ export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) =
 	);
 };
 
-/** Blender's still of this film in the theme once it's there, else the theme's own picture with its colors */
-const ThemeThumb: React.FC<{ choice: TThemeChoice; url: string | null }> = ({ choice, url }) => (
+/** Blender's still of this film in the theme once it's there, else the theme's own picture with its colors, filling its tile's well */
+export const ThemeThumb: React.FC<{ choice: TThemeChoice; url: string | null }> = ({ choice, url }) => (
 	<span className="mm-theme-thumb">
 		{url != null ? (
 			<img alt="" src={url} draggable={false} />
@@ -173,11 +173,6 @@ export function themeChoices(project: TProject, packs: readonly TPack[]): TTheme
 export function useThemeChoices(project: TProject | null): TThemeGroup[] {
 	const packs = useFeatureState(packsOnThisMac);
 	return React.useMemo(() => (project != null ? themeChoices(project, packs) : []), [project, packs]);
-}
-
-/** Only an imported Pack on this Mac can be removed; the ones the app comes with are always there */
-export function isRemovablePack(pack: TPack): boolean {
-	return !isBundledPack(pack.id) && pack.path !== '';
 }
 
 /** The colors a Pack's theme changes, as dots in a tile's corner */

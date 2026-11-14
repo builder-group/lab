@@ -54,16 +54,16 @@ export function reactsToOf(value: string): TDecorReactsTo | undefined {
 }
 
 /**
- * The Reacts To choices of a decoration: This Body when it moves with a piece or a marble, each marble and each Marker.
- * Without a source an ordinary item doesn't react (None) and a Burst follows every marble (All Marbles).
+ * The Reacts To choices of a decoration: the piece or marble it moves with, by `bodyName`, then each marble and each
+ * Marker. Without a source an ordinary item doesn't react (None) and a Burst follows every marble (All Marbles).
  */
-export function reactsToOptions(project: Pick<TProject, 'marbles' | 'markers'>, decor: Pick<TDecor, 'source' | 'text' | 'follows'>): { value: string; label: string }[] {
+export function reactsToOptions(project: Pick<TProject, 'marbles' | 'markers'>, decor: Pick<TDecor, 'source' | 'text' | 'follows'>, bodyName: string): { value: string; label: string }[] {
 	const reaction = decorReaction(decor);
 	if (reaction == null || reaction === 'wash') return [];
 	const follows = decor.follows;
 	return [
 		{ value: 'none', label: reaction === 'burst' ? 'All Marbles' : 'None' },
-		...(reaction === 'pulse' && follows != null && follows.kind !== 'camera' ? [{ value: 'body', label: 'This Body' }] : []),
+		...(reaction === 'pulse' && follows != null && follows.kind !== 'camera' ? [{ value: 'body', label: bodyName }] : []),
 		...project.marbles.map((marble) => ({ value: `marble:${marble.id}`, label: marble.name })),
 		...project.markers.map((marker) => ({ value: `marker:${marker.id}`, label: marker.name }))
 	];

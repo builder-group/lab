@@ -68,8 +68,7 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 			if (marble == null) return null;
 			return (
 				<>
-					<MarbleInspector cx={cx} project={project} marble={marble} isFilm={isFilm} />
-					{isFilm ? <MarbleSkin cx={cx} project={project} marble={marble} /> : null}
+					<MarbleInspector cx={cx} project={project} marble={marble} isFilm={isFilm} appearance={isFilm ? <MarbleSkin cx={cx} project={project} marble={marble} /> : null} />
 					{isFilm ? <FollowingDecor cx={cx} project={project} body={{ kind: 'marble', id: marble.id }} /> : null}
 				</>
 			);
@@ -109,8 +108,9 @@ interface TInspectorProps {
 
 // MARK: - Marble
 
-const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarble; isFilm: boolean }> = (props) => {
-	const { cx, project, marble, isFilm } = props;
+/** A marble's header and settings; in Film its Appearance comes right after the header, before Sound */
+const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarble; isFilm: boolean; appearance: React.ReactNode }> = (props) => {
+	const { cx, project, marble, isFilm, appearance } = props;
 	const conflicts = findMarbleConflicts(marble).size;
 
 	const release = marble.start;
@@ -122,7 +122,6 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 		cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { start: releaseAt(patch) } }]);
 		cx.simulation.endPreview();
 	}
-
 
 	return (
 		<>
@@ -137,6 +136,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 					) : null
 				}
 			/>
+			{appearance}
 			{marbleSounds(project, marble) ? (
 				<Panel id="marble.sound" title="Sound">
 					<SoundField
@@ -736,7 +736,7 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 					<Panel
 						id="scene.film"
 						title="Film"
-						accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers; the Theme row shows every theme on this film, and Packs in the title bar what each Pack holds. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}
+						accessory={<HelpTip text={THEME_HELP} />}
 					>
 						<ThemeRow cx={cx} project={project} />
 						<FormatField cx={cx} project={project} />
