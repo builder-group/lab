@@ -287,23 +287,14 @@ input.mm-insp-name {
 	align-items: center;
 	gap: 4px;
 	height: 24px;
-	margin: 0 -4px;
-	padding: 0 4px;
-	border-radius: 5px;
 	font-size: var(--text-small);
 	color: var(--text-secondary);
 	text-align: left;
 }
 
-/* A light fill under the whole row on hover, as a Layers row takes, so the row reads as one thing to click */
+/* No fill on hover, as a section's title takes none: the chevron shows and the title comes forward */
 .mm-insp-subpanel-title:hover {
-	background: var(--hover);
 	color: var(--text);
-}
-
-/* The row's own 4px inset puts its title 4px in, so its chevron hangs 4px less to stay in the same column as a section's */
-.mm-insp-subpanel-title .mm-insp-chevron {
-	left: -10px;
 }
 
 .mm-insp-subpanel-title:hover .mm-insp-chevron,
