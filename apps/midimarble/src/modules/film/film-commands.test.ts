@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneDescription, catalogSkin, ownSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
+import { buildSceneDescription, catalogSkin, ownSkin, resolveElementLook, skinOf, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
 import type { TLibraryItem } from '@/modules/scene';
-import { toDecorKey, type TProject, type TSkinTarget } from '@/modules/project';
+import { toDecorKey, type TPiece, type TProject, type TSkinTarget } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { cameraCommands } from '@/modules/camera';
 import { addScreenTextCommands, addTextDecorCommands, handChangeCount, resetHandChangesCommands, builtInSkinCommands, itemFitsPieceType, previewPointToWall, resetToThemeCommands, skinPropertyCommands, skinScopeTargets, skinCommands, pieceCountLabel, skinAppliedMessage, screenStyleTiming, withScreenStyle, withTextPlace, type TTextDecor } from './film-commands';
@@ -31,6 +31,21 @@ describe('film commands', () => {
 		expect(pieceSkin(linked, first)?.assetId).toBe('platform:copper');
 		const cleared = apply(linked, builtInSkinCommands(linked, scopeOf([first]), 'platform:gold'));
 		expect(pieceSkin(cleared, first)).toBeUndefined();
+	});
+
+	it('should show the theme\'s skin on one piece of a Group that wears another', () => {
+		const base = { ...createStaircaseProject(), film: { ...createStaircaseProject().film, theme: { base: 'studio' } } };
+		const [first, second] = pieceIds(base);
+		if (first == null || second == null) throw new Error('fixture');
+		const project = apply(base, [
+			{ type: 'addGroup', group: { id: 'steps', name: 'Steps', pieceIds: [first, second] } },
+			{ type: 'setSkin', target: { kind: 'group', id: 'steps' }, skin: { assetId: 'platform:copper' } }
+		]);
+		const worn = (from: TProject, id: string) => skinOf(from, from.track.pieces.find((piece) => piece.id === id) as TPiece)?.assetId;
+		expect(worn(project, first)).toBe('platform:copper');
+		const picked = apply(project, builtInSkinCommands(project, scopeOf([first]), 'platform:gold'));
+		expect(worn(picked, first)).toBe('platform:gold');
+		expect(worn(picked, second)).toBe('platform:copper');
 	});
 
 	it('should write property overrides as one edit, keep them through a skin change and reset to the theme', () => {

@@ -3,7 +3,7 @@ import { isTimeAnchor, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TPr
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
-import { BUILT_IN_THEMES, isColumnLook, newDecor, ownSkin, resolveTheme, resetKeyLightCommands, imageCommands, setDecorList, setSkinCommand, targetOf, wallCommands, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
+import { BUILT_IN_THEMES, groupSkinOf, isColumnLook, newDecor, ownSkin, resolveTheme, resetKeyLightCommands, imageCommands, setDecorList, setSkinCommand, targetOf, wallCommands, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
 
 
 // Project edits made from the Film workspace. Each function returns the commands of one undoable edit.
@@ -26,13 +26,19 @@ export const themePresets: readonly TThemePreset[] = BUILT_IN_THEMES.map((theme)
  */
 export function builtInSkinCommands(project: TProject, scope: TSkinScope, skinId: string): TProjectCommand[] {
 	const element = skinId.split(':')[0] as TSkinElement;
-	return resolveTheme(project.film).parts[element]?.skin !== skinId ? skinCommands(project, scope, skinId) : followThemeSkinCommands(project, skinScopeTargets(project, scope));
+	return resolveTheme(project.film).parts[element]?.skin !== skinId ? skinCommands(project, scope, skinId) : followThemeSkinCommands(project, skinScopeTargets(project, scope), skinId);
 }
 
-/** They show the theme's skin again and keep their property overrides */
-function followThemeSkinCommands(project: TProject, targets: readonly TSkinTarget[]): TProjectCommand[] {
+/**
+ * They show the theme's skin `themeSkinId` again and keep their property overrides. A piece whose Group wears another
+ * skin would show the Group's without a skin of its own, so it names the theme's.
+ */
+function followThemeSkinCommands(project: TProject, targets: readonly TSkinTarget[], themeSkinId: string): TProjectCommand[] {
 	return targets.flatMap((target) => {
 		const skin = ownSkin(project.film, target);
+		const piece = target.kind === 'piece' ? project.track.pieces.find((item) => item.id === target.id) : undefined;
+		const groupSkinId = piece != null ? groupSkinOf(project, piece)?.assetId : undefined;
+		if (groupSkinId != null && groupSkinId !== themeSkinId) return [setSkinCommand(target, { ...skin, assetId: themeSkinId })];
 		if (skin == null) return [];
 		const { assetId: _assetId, ...rest } = skin;
 		return [setSkinCommand(target, rest)];

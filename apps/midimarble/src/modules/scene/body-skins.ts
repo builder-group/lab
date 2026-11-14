@@ -47,9 +47,14 @@ export function groupOfPiece(track: Pick<TProject['track'], 'groups'>, pieceId: 
 export function skinOf(project: Pick<TProject, 'film' | 'track'>, body: TSkinned): TSkin | undefined {
 	const own = ownSkin(project.film, targetOf(body));
 	if (!('type' in body)) return own;
-	const group = groupOfPiece(project.track, body.id);
+	return layeredSkin(groupSkinOf(project, body), own);
+}
+
+/** What a piece's Group gives it to wear: the Group's entry when it dresses pieces of this kind */
+export function groupSkinOf(project: Pick<TProject, 'film' | 'track'>, piece: TPiece): TSkin | undefined {
+	const group = groupOfPiece(project.track, piece.id);
 	const groupSkin = group != null ? ownSkin(project.film, { kind: 'group', id: group.id }) : undefined;
-	return layeredSkin(groupSkin != null && dresses(groupSkin, skinElementOf(body)) ? groupSkin : undefined, own);
+	return groupSkin != null && dresses(groupSkin, skinElementOf(piece)) ? groupSkin : undefined;
 }
 
 /** A body's own skin over its Group's */
