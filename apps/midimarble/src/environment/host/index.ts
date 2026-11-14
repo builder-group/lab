@@ -222,13 +222,6 @@ export const host = {
 		return typeof path === 'string' ? path : null;
 	},
 
-	/** Save panel for a Pack; null when canceled */
-	async choosePackPath(name: string): Promise<string | null> {
-		if (!isTauri()) return null;
-		const { save } = await import('@tauri-apps/plugin-dialog');
-		return save({ title: 'Export This Look', defaultPath: `${name}.marblepack` });
-	},
-
 	/** Opens a web link in the browser; anything but http and https is refused */
 	async openLink(url: string): Promise<TResult<void, Error>> {
 		if (!/^https?:\/\//i.test(url)) return Err(new Error(`${url} isn't a web link`));

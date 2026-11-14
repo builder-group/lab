@@ -2681,6 +2681,17 @@ button.mm-layer-disclosure:hover {
 	background: var(--selection);
 }
 
+/* New Pack… under the list, quiet like Figma's "+ New library" */
+.mm-packs-new {
+	margin-top: 4px;
+	color: var(--text-secondary);
+}
+
+.mm-packs-new:disabled {
+	color: var(--text-tertiary);
+	background: none;
+}
+
 .mm-packs-detail {
 	display: flex;
 	flex: 1;
@@ -2711,8 +2722,51 @@ button.mm-layer-disclosure:hover {
 	cursor: default;
 }
 
-.mm-packs-notes p {
-	padding: 4px 4px 6px;
+/* The ＋ at the end of a row of your own Pack: an empty well with a dashed edge */
+.mm-packs-add {
+	color: var(--text-tertiary);
+	background: none;
+	box-shadow: none;
+	border: 1px dashed var(--separator);
+}
+
+.mm-library-tile:hover .mm-packs-add {
+	color: var(--text-secondary);
+}
+
+/* A tile's ⋯ in your own Pack, shown on hover as Figma shows a library item's */
+.mm-packs-tile-more {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	background: var(--control);
+	box-shadow: 0 0 0 0.5px var(--control-border);
+	opacity: 0;
+}
+
+.mm-library-tile:hover .mm-packs-tile-more,
+.mm-packs-tile-more:focus-visible {
+	opacity: 1;
+}
+
+.mm-packs-notes pre,
+.mm-packs-notes-field {
+	margin-top: 4px;
+}
+
+.mm-packs-notes-field {
+	height: 160px;
+	padding: 6px 8px;
+	resize: none;
+	font-family: var(--font-mono);
+	font-size: var(--text-small);
+	line-height: 1.45;
 }
 
 .mm-packs-notes pre {

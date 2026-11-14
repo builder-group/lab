@@ -92,8 +92,18 @@ export const commands = {
 	libraryListPacks: () => typedError<PackDto[], string>(__TAURI_INVOKE("library_list_packs")),
 	/**  Import Pack…: a Pack from a file stays on this Mac for every project. Nothing changes in the open project. */
 	libraryImportPack: (path: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_import_pack", { path })),
-	/**  Export This Look…: writes the Pack folder, with `agents_md` as its look notes for agents, and returns its path */
-	libraryExportPack: (packagePath: string, destinationPath: string, manifestJson: string, themes: PackThemeDto[], assetIds: string[], agentsMd: string | null) => typedError<string, string>(__TAURI_INVOKE("library_export_pack", { packagePath, destinationPath, manifestJson, themes, assetIds, agentsMd })),
+	/**
+	 *  New Pack…: a Pack of this Mac's own beside the imported ones, filled with the project's themes and items and
+	 *  `agents_md` as its Notes for Agents. A Pack that can't be filled isn't left behind.
+	 */
+	libraryCreatePack: (packagePath: string, name: string, themes: PackThemeDto[], assetIds: string[], agentsMd: string | null) => typedError<PackDto, string>(__TAURI_INVOKE("library_create_pack", { packagePath, name, themes, assetIds, agentsMd })),
+	/**  Adds the project's themes and items to a Pack of this Mac's own */
+	libraryAddToPack: (packagePath: string, packId: string, themes: PackThemeDto[], assetIds: string[]) => typedError<PackDto, string>(__TAURI_INVOKE("library_add_to_pack", { packagePath, packId, themes, assetIds })),
+	/**  Remove from Pack, on a Pack of this Mac's own: a theme or item by ID */
+	libraryRemoveFromPack: (packId: string, itemId: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_remove_from_pack", { packId, itemId })),
+	libraryRenamePackTheme: (packId: string, themeId: string, name: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_rename_pack_theme", { packId, themeId, name })),
+	/**  Notes for Agents of a Pack of this Mac's own, its `AGENTS.md` */
+	librarySetPackNotes: (packId: string, notes: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_set_pack_notes", { packId, notes })),
 	libraryRemovePack: (packId: string) => typedError<null, string>(__TAURI_INVOKE("library_remove_pack", { packId })),
 	/**
 	 *  Splits a recording into parts in the split helper; answers with the job's id at once. A recording split before in
@@ -246,6 +256,8 @@ export type PackDto = {
 	description: string | null,
 	author: string | null,
 	link: string | null,
+	/**  Made on this Mac, so it can change */
+	isOwn: boolean,
 	picturePath: string | null,
 	/**  Raw `themes/<id>.json` files, validated by the app */
 	themesJson: string[],

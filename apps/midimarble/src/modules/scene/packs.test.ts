@@ -9,7 +9,7 @@ import { apply } from '@/modules/project/test-helpers';
 import { createHistory, pushHistory, undoHistory } from '@/modules/project/history';
 import { BUILT_IN_THEMES, packThemeCommands, themeCommands } from './project-themes';
 import { libraryEntries, libraryItemGroup, packContents } from '@/modules/film';
-import { lookNotes, packExport, themeAssetIds, withThemeAssets } from './packs';
+import { lookNotes, ownLookItemIds, packAdditions, packItemsToOffer, packNameProblem, packThemeWearing, themeAssetIds, withThemeAssets } from './packs';
 
 function item(id: string, role: 'skin' | 'decoration', extra: Partial<TLibraryItem> = {}, pack?: string): TLibraryItem {
 	return {
@@ -44,33 +44,57 @@ describe('Packs', () => {
 		expect(apply(project, commands).film.theme).toEqual({ base: 'studio', parts: theme.parts, pack: { packId: 'christmas', packName: 'Christmas', version: '1.0', themeId: 'cozy', themeName: 'Cozy' } });
 	});
 
-	it('should export the shown theme and chosen items, with what the theme needs', () => {
+	it('should put the shown look in a Pack as a theme, with the items it wears and the ones asked for', () => {
 		const project = createProject({ title: 'Song' });
 		const withTheme = { ...project, film: { ...project.film, theme: { base: 'studio', parts: theme.parts } } };
-		const [isOk, , exported] = packExport(withTheme, [item('gold-bar', 'skin'), item('bauble', 'decoration'), item('tree', 'decoration')], { name: ' Cozy Film ', includesTheme: true, assetIds: ['bauble'] });
+		const [isOk, , added] = packAdditions(withTheme, [item('gold-bar', 'skin'), item('bauble', 'decoration'), item('tree', 'decoration')], { themeName: ' Cozy Film ', assetIds: ['bauble'] });
 		expect(isOk).toBe(true);
-		expect(exported?.manifest).toMatchObject({ id: 'cozy-film', name: 'Cozy Film', version: '1.0' });
-		expect(exported?.assetIds.sort()).toEqual(['bauble', 'gold-bar']);
-		expect(exported?.manifest.items.map((entry) => entry.kind).sort()).toEqual(['decor', 'skin', 'theme']);
-		const stored = JSON.parse(exported?.themes[0]?.json ?? '{}') as TPackTheme;
+		expect(added?.assetIds.sort()).toEqual(['bauble', 'gold-bar']);
+		const stored = JSON.parse(added?.themes[0]?.json ?? '{}') as TPackTheme;
 		expect(stored.name).toBe('Cozy Film');
 		expect(stored.id).not.toBe('cozy');
+		// A built-in theme goes in as a stored theme on its base
+		const [, , plain] = packAdditions(project, [], { themeName: 'Mine' });
+		expect((JSON.parse(plain?.themes[0]?.json ?? '{}') as TPackTheme).base).toBe(project.film.theme.base);
+		// Items alone add no theme
+		expect(packAdditions(project, [item('tree', 'decoration')], { assetIds: ['tree'] })[2]?.themes).toEqual([]);
 	});
 
-	it('should export a built-in theme as a stored theme on its base', () => {
+	it('should refuse an unnamed theme or Pack, a Pack the app comes with, and an item that is not in the project', () => {
 		const project = createProject({ title: 'Song' });
-		const [, , exported] = packExport(project, [], { name: 'Mine', includesTheme: true, assetIds: [] });
-		const stored = JSON.parse(exported?.themes[0]?.json ?? '{}') as TPackTheme;
-		expect(stored.base).toBe(project.film.theme.base);
+		expect(packAdditions(project, [], { themeName: ' ' })[0]).toBe(false);
+		expect(packAdditions(project, [], { assetIds: ['gone'] })[0]).toBe(false);
+		const text = { ...item('caption', 'decoration'), manifest: { ...item('caption', 'decoration').manifest, role: 'text' } } as TLibraryItem;
+		expect(packAdditions(project, [text], { assetIds: ['caption'] })[0]).toBe(false);
+		expect(packNameProblem(' ')).not.toBeNull();
+		expect(packNameProblem('Studio')).toContain('comes with');
+		expect(packNameProblem('My Looks')).toBeNull();
 	});
 
-	it('should refuse an empty or unnamed Pack and an item that is not in the project', () => {
+	it("should take the film's own worn skins and placed Decor into a new Pack, never a Pack's copies", () => {
 		const project = createProject({ title: 'Song' });
-		expect(packExport(project, [], { name: ' ', includesTheme: true, assetIds: [] })[0]).toBe(false);
-		expect(packExport(project, [], { name: 'A', includesTheme: false, assetIds: [] })[0]).toBe(false);
-		expect(packExport(project, [], { name: 'A', includesTheme: false, assetIds: ['gone'] })[0]).toBe(false);
-		// A Pack the app comes with keeps its name
-		expect(packExport(project, [], { name: 'Studio', includesTheme: true, assetIds: [] })[2]).toBeUndefined();
+		const dressed: TProject = {
+			...project,
+			film: {
+				...project.film,
+				skins: [
+					{ target: { kind: 'piece', id: 'p1' }, skin: { assetId: 'gold-copy' } },
+					{ target: { kind: 'piece', id: 'p2' }, skin: { assetId: 'autumn-leaf' } }
+				],
+				decor: [{ id: 'd1', name: 'Lantern', source: 'assets/lantern/asset.blend', position: { x: 0, y: 0 }, scale: 1, rotation: 0 }]
+			}
+		} as TProject;
+		const items = [item('gold-copy', 'skin'), item('autumn-leaf', 'skin', {}, 'Autumn'), item('lantern', 'decoration'), item('unused', 'decoration')];
+		expect(ownLookItemIds(dressed, items)).toEqual(['gold-copy', 'lantern']);
+	});
+
+	it("should offer an own Pack the film's items it doesn't hold, and keep an item a theme wears", () => {
+		const items = [item('zebra', 'decoration'), item('lantern', 'decoration'), item('gold-copy', 'skin'), item('leaf', 'decoration', {}, 'Autumn')];
+		const own = pack([item('lantern', 'decoration')], { themes: [theme] });
+		expect(packItemsToOffer(items, own, 'decoration').map((entry) => entry.id)).toEqual(['zebra']);
+		expect(packItemsToOffer(items, own, 'skin').map((entry) => entry.id)).toEqual(['gold-copy']);
+		expect(packThemeWearing(own, 'gold-bar')).toBe('Cozy');
+		expect(packThemeWearing(own, 'lantern')).toBeNull();
 	});
 
 	it("should start a Pack's AGENTS.md from what the film wears", () => {

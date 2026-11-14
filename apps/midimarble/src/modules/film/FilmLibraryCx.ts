@@ -3,8 +3,8 @@ import type { StudioCx } from '@/modules/studio';
 import { host } from '@/environment';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { packsOnThisMac, library } from '@/modules/library';
-import { packOriginOf, isBundledPack, withBuiltInPacks, type TLibraryItem, type TPack, packImportedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, lookNotes } from '@/modules/scene';
-import { type TPackTheme } from '@/modules/project';
+import { packOriginOf, isBundledPack, withBuiltInPacks, type TLibraryItem, type TPack, packImportedNotice, packAdditions, packNameProblem, packThemeCommands, packThemeWearing, themeAssetIds, withThemeAssets, ownLookItemIds, packOrigin, lookNotes } from '@/modules/scene';
+import { type TPackTheme, type TProject } from '@/modules/project';
 import { blender } from '@/modules/blender';
 import { catalogSkin, resolveElementLook, serializeAssetManifest, skinElementOf, skinOf, targetOf, type TAssetManifest, type TSkinned } from '@/modules/scene';
 import { copiedNotice, copyLayout, copyManifest, copyStagingPath, wornSkin } from './blender-round-trip';
@@ -22,8 +22,6 @@ export class FilmLibraryCx {
 	readonly $isPacksOpen = createState(false);
 	/** The Pack Packs shows, null for the first */
 	readonly $packsFocus = createState<string | null>(null);
-	/** Export This Look…'s sheet while it is open */
-	readonly $exportPack = createState<TPackExportOptions | null>(null);
 	readonly $status = createState<'idle' | 'loading' | 'ready' | 'unavailable' | 'error'>('idle');
 	readonly $error = createState<string | null>(null);
 	/** Film's Insert popover is open */
@@ -212,59 +210,110 @@ export class FilmLibraryCx {
 		return Ok(pack);
 	}
 
-	/** Export This Look…'s sheet for the current look, with the library skins the project wears already ticked */
 	/** Opens Packs, on `packId`'s Pack when given, as a tile's Pack badge does */
 	openPacks(packId?: string): void {
 		if (packId != null) this.$packsFocus.set(packId);
 		this.$isPacksOpen.set(true);
 	}
 
-	openExportPack(): void {
-		const project = this.studio.project;
-		if (project == null) return;
-		const worn = new Set(project.film.skins.flatMap((entry) => entry.skin.assetId ?? []));
-		const assetIds = this.$projectItems.get().flatMap((item) => (worn.has(item.id) ? [item.id] : []));
-		// Named after the project, as the theme it keeps is this film's: a built-in theme's name is its own Pack's
-		this.$exportPack.set({ name: project.title, includesTheme: true, assetIds, agentNotes: lookNotes(project) });
+	/**
+	 * New Pack…: a Pack of this Mac's own called `name`, beside the imported ones, with this film's look as a theme of the
+	 * same name, the film's own skins and Decor, and Notes for Agents started from what it wears (or `notes`). Packs then
+	 * shows it.
+	 */
+	async newPack(name: string, notes?: string): Promise<TResult<TPack, Error>> {
+		const refusal = packNameProblem(name);
+		if (refusal != null) return this.refuse(refusal);
+		const ready = this.packageAndProject();
+		if (ready == null) return this.refuse('Save the project first: a Pack is filled from its package.');
+		const items = this.$projectItems.get();
+		const [isAddedOk, addedErr, added] = packAdditions(ready.project, items, { themeName: name, assetIds: ownLookItemIds(ready.project, items) });
+		if (!isAddedOk) return this.refuse(addedErr.message);
+		const [isMadeOk, madeErr, pack] = await library.createPack(ready.packagePath, name.trim(), added.themes, added.assetIds, notes ?? lookNotes(ready.project));
+		if (!isMadeOk) return this.refuse(`The Pack couldn't be made: ${madeErr.message}`);
+		await this.refresh();
+		this.$packsFocus.set(pack.id);
+		this.studio.notify(`Made ${packOrigin(pack.name)} with ${packContents(pack)}`);
+		return Ok(pack);
 	}
 
-	/** Export This Look…: writes the Pack; `destination` skips the save panel. Ok(null) when canceled. */
-	async exportPack(options: TPackExportOptions, destination?: string): Promise<TResult<string | null, Error>> {
-		const project = this.studio.project;
-		const packagePath = this.studio.$path.get();
-		if (project == null || packagePath == null) return Err(new Error('Open a project, then export a Pack.'));
-		let plan: ReturnType<typeof packExport>;
-		try {
-			plan = packExport(project, this.$projectItems.get(), options);
-		} catch (error) {
-			return Err(error as Error);
-		}
-		const [isPlanOk, planErr, exported] = plan;
-		if (!isPlanOk) {
-			this.studio.notify(planErr.message, 'error');
-			return Err(planErr);
-		}
-		const path = destination ?? (await host.choosePackPath(exported.manifest.name));
-		if (path == null) return Ok(null);
-		const [isWrittenOk, writtenErr, written] = await library.exportPack(packagePath, path, JSON.stringify(exported.manifest, null, '\t'), exported.themes, exported.assetIds, options.agentNotes?.trim() || null);
-		if (!isWrittenOk) {
-			this.studio.notify(`The Pack couldn't be exported: ${writtenErr.message}`, 'error');
-			return Err(writtenErr);
-		}
-		this.studio.notify(`${packOrigin(exported.manifest.name)} exported`);
-		return Ok(written);
+	/** ＋ This Film's Look, or ＋ on Skins or Decor: the look as a theme called `themeName`, or project items, into an own Pack */
+	async addToPack(pack: TPack, options: { themeName?: string; assetIds?: readonly string[] }): Promise<TResult<TPack, Error>> {
+		const refusal = notOwnRefusal(pack);
+		if (refusal != null) return this.refuse(refusal);
+		const ready = this.packageAndProject();
+		if (ready == null) return this.refuse('Save the project first: a Pack is filled from its package.');
+		const [isAddedOk, addedErr, added] = packAdditions(ready.project, this.$projectItems.get(), options);
+		if (!isAddedOk) return this.refuse(addedErr.message);
+		const [isFilledOk, filledErr, filled] = await library.addToPack(ready.packagePath, pack.id, added.themes, added.assetIds);
+		if (!isFilledOk) return this.refuse(filledErr.message);
+		await this.refresh();
+		return Ok(filled);
 	}
 
-	/** Remove in an imported Pack's heading; the Packs the app comes with are always there */
-	async removePack(pack: TPack): Promise<void> {
-		if (isBundledPack(pack.id)) return;
-		const [isRemovedOk, removedErr] = await library.removePack(pack.id);
-		if (!isRemovedOk) {
-			this.studio.notify(removedErr.message, 'error');
+	/** Remove from Pack: a theme or item leaves an own Pack. An item one of its themes wears stays until that theme goes. */
+	async removeFromPack(pack: TPack, itemId: string): Promise<TResult<TPack, Error>> {
+		const refusal = notOwnRefusal(pack);
+		if (refusal != null) return this.refuse(refusal);
+		const wearer = packThemeWearing(pack, itemId);
+		const item = pack.items.find((candidate) => candidate.id === itemId);
+		if (wearer != null && item != null) return this.refuse(`${wearer} wears ${label(item)}, so it stays in the Pack. Remove ${wearer} first.`);
+		const [isRemovedOk, removedErr, removed] = await library.removeFromPack(pack.id, itemId);
+		if (!isRemovedOk) return this.refuse(removedErr.message);
+		await this.refresh();
+		return Ok(removed);
+	}
+
+	async renamePackTheme(pack: TPack, themeId: string, name: string): Promise<TResult<TPack, Error>> {
+		const refusal = notOwnRefusal(pack);
+		if (refusal != null) return this.refuse(refusal);
+		const [isRenamedOk, renamedErr, renamed] = await library.renamePackTheme(pack.id, themeId, name);
+		if (!isRenamedOk) return this.refuse(renamedErr.message);
+		await this.refresh();
+		return Ok(renamed);
+	}
+
+	/** Notes for Agents of an own Pack, its `AGENTS.md`; unchanged notes write nothing */
+	async setPackNotes(pack: TPack, notes: string): Promise<void> {
+		if (notOwnRefusal(pack) != null || notes.trim() === (pack.agentNotes ?? '').trim()) return;
+		const [isSavedOk, savedErr] = await library.setPackNotes(pack.id, notes);
+		if (!isSavedOk) {
+			this.studio.notify(savedErr.message, 'error');
 			return;
 		}
 		await this.refresh();
+	}
+
+	/** Show in Finder on a Pack's folder: how a Pack is shared */
+	async showPackInFinder(pack: TPack): Promise<void> {
+		const [isShownOk, shownErr] = await host.revealInFinder(pack.path);
+		if (!isShownOk) this.studio.notify(shownErr.message, 'error');
+	}
+
+	private packageAndProject(): { project: TProject; packagePath: string } | null {
+		const project = this.studio.project;
+		const packagePath = this.studio.$path.get();
+		return project != null && packagePath != null ? { project, packagePath } : null;
+	}
+
+	private refuse(message: string): TResult<never, Error> {
+		this.studio.notify(message, 'error');
+		return Err(new Error(message));
+	}
+
+	/** Remove in an imported or own Pack's heading; the Packs the app comes with are always there */
+	async removePack(pack: TPack): Promise<boolean> {
+		if (isBundledPack(pack.id)) return false;
+		// An imported Pack can come back from its file; this Mac's own has no other copy
+		if (pack.isOwn === true && !(await this.studio.confirm({ question: `Remove ${packOrigin(pack.name)}?`, detail: 'It was made on this Mac, so nothing can bring it back. Projects keep what they use from it.', action: 'Remove' }))) return false;
+		const [isRemovedOk, removedErr] = await library.removePack(pack.id);
+		if (!isRemovedOk) {
+			this.studio.notify(removedErr.message, 'error');
+			return false;
+		}
+		await this.refresh();
 		this.studio.notify(`${packOrigin(pack.name)} removed. Projects keep what they use from it.`);
+		return true;
 	}
 
 	/** Wears a Pack's theme: the items it needs are copied in, then its look goes on the film, as one edit */
@@ -321,6 +370,13 @@ export function libraryItemGroup(item: TLibraryItem): TTileGroup {
 	return packGroup(item.manifest?.pack, origin === 'copy' ? 'This Project' : origin === 'agent' ? 'Made by Agent' : 'Imported');
 }
 
+
+/** Why a Pack can't change, or null for one made on this Mac */
+export function notOwnRefusal(pack: Pick<TPack, 'id' | 'name' | 'isOwn'>): string | null {
+	if (pack.isOwn === true) return null;
+	const how = isBundledPack(pack.id) ? 'comes with MidiMarble' : 'was imported';
+	return `${packOrigin(pack.name)} ${how}, so it isn't yours to change. New Pack… makes one that is.`;
+}
 
 /** How many themes, skins and decor items a Pack holds, its own and the ones the app draws */
 function packCounts(pack: Pick<TPack, 'themes' | 'items' | 'builtInDecor' | 'builtIn'>): { themes: number; skins: number; decor: number } {
