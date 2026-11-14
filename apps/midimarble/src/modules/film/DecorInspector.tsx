@@ -222,7 +222,7 @@ const OnHitPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> =
 	const isPulsing = decor.reactsTo != null;
 	const set = (patch: Partial<TDecorPulse>): void => void cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { pulse: { ...pulse, ...patch } }));
 	return (
-		<Panel id="film.decor.onHit" title="On Hit" help="Pulse: it swells on each note of what it reacts to, or once at a Marker, then settles. The notes set the timing.">
+		<Panel id="film.decor.onHit" title="On Hit" help="Pulse swells it on each note of what it reacts to, or once at a Marker, then settles.">
 			<SelectField
 				id="decor-reaction"
 				label="Reaction"

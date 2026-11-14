@@ -57,7 +57,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 			>
 				<div className="flex items-center gap-1.5">
 					<div className="min-w-0 truncate font-semibold">Import “{pending.file.name}”</div>
-					<HelpTip text="One marble plays the melody; check another instrument and it gets a marble of its own. A marble plays one note at a time, at least 180 ms apart. Every other note plays as Backing: heard in the film, no platform needed. Drums are left out." />
+					<HelpTip text="Each checked instrument gets a marble of its own, one note at a time; every other note plays as Backing, heard with no platform, and drums are left out." />
 				</div>
 
 				<div className="flex max-h-[180px] flex-col overflow-y-auto rounded-lg border border-[var(--separator)] bg-[var(--content)]">

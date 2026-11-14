@@ -60,7 +60,8 @@ describe('menu item ids', () => {
 
 	it('should find the text command of Undo', () => {
 		expect(findCommandLine('edit.undo')?.text).toBe('undo');
-		expect(findCommandLine('help.quickHelp')?.title).toBe('MidiMarble Help');
+		// The Help menu names Quick Help as the command does, with no title of its own
+		expect(findCommandLine('help.quickHelp')).toEqual({ command: 'help.quickHelp' });
 	});
 });
 

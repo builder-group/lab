@@ -29,7 +29,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 			<div data-tauri-drag-region className="flex h-full items-center gap-1.5">
 				<WindowControlsInset />
 				<PanelToggle cx={cx} panel="sidebar" isOn={panels.sidebar} label="Sidebar" shortcut="⌃⌘S" icon={<PanelLeft size={16} strokeWidth={1.6} />} />
-				<button className="mm-icon-button" onClick={() => void cx.closeProject()} title="Close the project and show the start screen" aria-label="Home" type="button">
+				<button className="mm-icon-button" onClick={() => void cx.closeProject()} title="Close Project (⌘W)" aria-label="Home" type="button">
 					<House size={15} strokeWidth={1.6} />
 				</button>
 				<WorkspaceSwitch cx={cx} />
@@ -163,7 +163,7 @@ const PacksButton: React.FC<{ cx: StudioCx }> = (props) => {
 	const isOpen = useFeatureState(cx.library.$isPacksOpen);
 	if (workspace !== 'film') return null;
 	return (
-		<button className="mm-titlebar-chip" data-icon data-active={isOpen} aria-pressed={isOpen} aria-label="Packs" title="Packs: what this Mac has and what each Pack holds" onClick={() => (isOpen ? cx.library.$isPacksOpen.set(false) : cx.library.openPacks())} type="button">
+		<button className="mm-titlebar-chip" data-icon data-active={isOpen} aria-pressed={isOpen} aria-label="Packs" title="Packs" onClick={() => (isOpen ? cx.library.$isPacksOpen.set(false) : cx.library.openPacks())} type="button">
 			<Package size={15} strokeWidth={1.7} />
 		</button>
 	);

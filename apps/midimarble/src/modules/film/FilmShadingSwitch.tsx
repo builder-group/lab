@@ -11,7 +11,7 @@ export const FilmShadingSwitch: React.FC<{ cx: StudioCx; canRender: boolean }> =
 	const { cx, canRender } = props;
 	const isRendered = useFeatureState(cx.film.live.$enabled) && canRender;
 	const choices = [
-		{ id: 'solid', label: 'Solid', Icon: Box, tooltip: "Solid: the app's own drawing, instant", isOn: !isRendered, isEnabled: true },
+		{ id: 'solid', label: 'Solid', Icon: Box, tooltip: "Solid: the app's look, instant", isOn: !isRendered, isEnabled: true },
 		{ id: 'rendered', label: 'Rendered', Icon: Sparkles, tooltip: canRender ? "Rendered: Blender's frames, filling in from the playhead" : 'Rendered needs Blender', isOn: isRendered, isEnabled: canRender }
 	];
 	return (

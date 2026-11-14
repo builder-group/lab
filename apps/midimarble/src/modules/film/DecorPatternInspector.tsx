@@ -45,7 +45,7 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; group: TDecorPatternGroup }
 				{pattern.kind === 'scatter' ? (
 					<>
 						<SliderField id="decor-pattern-density" label="Density" value={pattern.density * 100} min={0} max={100} step={5} format={(value) => String(Math.round(value))} unit="%" onCommit={(value) => set({ ...pattern, density: value / 100 })} />
-						<button className="mm-button" data-span="2" onClick={() => set({ ...pattern, seed: pattern.seed + 1 })} title="The same items and density in new places" type="button">
+						<button className="mm-button" data-span="2" onClick={() => set({ ...pattern, seed: pattern.seed + 1 })} title="Scatter the same items again in new places" type="button">
 							Scatter Again
 						</button>
 					</>

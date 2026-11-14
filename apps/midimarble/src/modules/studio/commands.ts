@@ -758,7 +758,7 @@ export const commands: readonly TCommand[] = [
 	// Add › Array › Line or Zigzag and Add › Scatter, each live, selected so its inspector shows its settings
 	{
 		id: 'decor.array',
-		title: 'Add Array',
+		title: 'Add Line Array',
 		section: 'Film',
 		keywords: 'decor decoration bauble pattern line row repeat arrange modifier',
 		isEnabled: hasProject,

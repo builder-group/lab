@@ -218,7 +218,7 @@ export const host = {
 	async choosePackToImport(): Promise<string | null> {
 		if (!isTauri()) return null;
 		const { open } = await import('@tauri-apps/plugin-dialog');
-		const path = await open({ title: 'Import from File', directory: true, multiple: false });
+		const path = await open({ title: 'Import Pack', directory: true, multiple: false });
 		return typeof path === 'string' ? path : null;
 	},
 

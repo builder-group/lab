@@ -618,7 +618,7 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		const { path } = z.object({ path: SPath }).parse(args);
 		const [isAddedOk, addedErr, pack] = await cx.library.importPack(path);
 		if (!isAddedOk) throw addedErr;
-		if (pack != null && pack.themes.length > 0) cx.notify(`Its themes are ${pack.themes.map((theme) => `${theme.name} (${theme.id})`).join(', ')}. Wear one with { type: 'applyTheme', theme: id }; list_commands.themes has its notes.`);
+		if (pack != null && pack.themes.length > 0) cx.notify(`Its themes: ${pack.themes.map((theme) => theme.name).join(', ')}.`);
 	},
 	'film.restartBlender': async (cx) => {
 		await cx.film.restart();
