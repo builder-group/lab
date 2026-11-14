@@ -135,9 +135,9 @@ def write_text(project_dir, obj, entry):
         # The screen paints it once the film's look is set (`screen.attach`)
         obj[screen.COLOR_PROPERTY] = color
     elif len(data.materials):
-        data.materials[0] = title_material(color)
+        data.materials[0] = wall_text_material(color)
     else:
-        data.materials.append(title_material(color))
+        data.materials.append(wall_text_material(color))
     position = entry.get('position') or {'x': 0.0, 'y': 0.0}
     angle = finite(entry.get('angle', 0.0), 'angle')
     if style is None:
@@ -177,7 +177,7 @@ def attach_screen_texts(scene):
     return count
 
 
-def title_material(color):
+def wall_text_material(color):
     """A wall Text's color, lit like the pieces, that mixes to transparent by the object's `mm_visible`; shared per color"""
     def build(material):
         linear = parse_color(color)

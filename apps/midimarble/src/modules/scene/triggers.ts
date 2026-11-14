@@ -201,7 +201,7 @@ function barChannels(project: TProject, fps: number, duration: number): TTrigger
 	return [...eventChannels('Bar', events, fps, duration), { name: 'Bar · progress', interpolation: 'linear', keys: progress }];
 }
 
-/** `mm_hit`'s shape: 0 on the frame before an event, 1 at it, exp(-t / HIT_TAU) on each frame to HIT_DECAY after */
+/** A pulse's shape: 0 on the frame before an event, 1 at it, exp(-t / HIT_TAU) on each frame to HIT_DECAY after */
 function pulseKeys(frames: readonly number[], fps: number): number[] {
 	if (!frames.length) return [0, 0];
 	const keyed = new Set<number>();

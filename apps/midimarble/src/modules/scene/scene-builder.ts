@@ -3,7 +3,7 @@ import { PLAIN_PIECE_COLOR, toyColor } from './display-colors';
 import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
 import { skinOf } from './body-skins';
-import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
+import { baseThemeOf, defaultTextColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
 import { skinElement } from './skin-catalog';
 import { sceneDecor } from './decor';
 import { sceneLayers } from './scene-layers';
@@ -20,7 +20,7 @@ import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TScen
  */
 function sceneWallTexts(project: Pick<TProject, 'film' | 'marbles' | 'songs' | 'markers' | 'length'>): TSceneWallText[] {
 	const film = project.film;
-	const color = defaultTitleColor(film);
+	const color = defaultTextColor(film);
 	return film.decor.flatMap((item): TSceneWallText[] => {
 		if (item.text == null || item.hidden === true) return [];
 		const { body, font, size, screen } = item.text;

@@ -41,7 +41,7 @@ function prettifyName(name: string): string {
 }
 
 /** Seconds a timed Text or Decor takes to fade, the same as `FADE` in walltext.py */
-export const TITLE_FADE = 0.25;
+export const TEXT_FADE = 0.25;
 
 /** Height of a screen Text's center above the frame center, as a fraction of the half frame height: `HEIGHTS` in screen.py */
 export const SCREEN_TITLE_HEIGHT: Record<TScreenTextStyle, number> = { caption: 0.8, songName: 0.3, endCard: 0 };
@@ -105,14 +105,14 @@ export const SCREEN_TITLE_OUTLINE_COLOR = 'rgb(0 0 0 / 0.55)';
 
 /**
  * Opacity at `time` of something that shows from `start` to `end` seconds (`timedSpan`) in a film of `length`, fading
- * like the Blender worker: up over `TITLE_FADE` after a start past 0, down over the `TITLE_FADE` before an end ahead of
+ * like the Blender worker: up over `TEXT_FADE` after a start past 0, down over the `TEXT_FADE` before an end ahead of
  * the film's
  */
-export function titleOpacity(time: number, span: { start: number; end: number }, length: number): number {
+export function textOpacity(time: number, span: { start: number; end: number }, length: number): number {
 	const { start, end } = span;
 	const isEnding = end < length;
 	if (time < start || (isEnding && time >= end)) return 0;
-	const fade = isEnding ? Math.min(TITLE_FADE, (end - start) / 2) : TITLE_FADE;
+	const fade = isEnding ? Math.min(TEXT_FADE, (end - start) / 2) : TEXT_FADE;
 	let opacity = 1;
 	if (start > 0) opacity = Math.min(opacity, (time - start) / fade);
 	if (isEnding) opacity = Math.min(opacity, (end - time) / fade);

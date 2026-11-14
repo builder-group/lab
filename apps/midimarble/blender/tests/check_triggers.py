@@ -1,5 +1,5 @@
 """Triggers as the app writes them, on the exported Jingle Bells package (two Markers, a tempo): a piece's channels at frames
-around a hit, the reactions reading `Hit · since` exactly as they read `mm_hit` before, the copies on a skin, a Marker's
+around a hit, the reactions reading `Hit · since`, the copies on a skin, a Marker's
 `on` and `progress`, the timeline markers, the Events object, that every app-made driver is a simple expression, that
 re-applying keeps every source the same object, and that an Attribute node reads a name of this scheme.
 

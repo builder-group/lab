@@ -10,7 +10,7 @@ import { startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { AppLookDecorShape } from './AppLookDecorShape';
 import { AppLookEffects } from './AppLookEffects';
 import { insertDropHandlers } from './FilmInsert';
-import { AppLookPreviewCx, type TAppLookTitle } from './AppLookPreviewCx';
+import { AppLookPreviewCx, type TAppLookText } from './AppLookPreviewCx';
 import { HitboxOverlay } from './HitboxOverlay';
 
 /**
@@ -58,7 +58,7 @@ export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 			onPlace(u, v, event.shiftKey);
 			return;
 		}
-		onPick(look.pick(point, titleBoxes(look.titles())), event.shiftKey);
+		onPick(look.pick(point, textBoxes(look.texts())), event.shiftKey);
 	}
 
 	// Letterboxed: the frame keeps the film's aspect at the largest size the pane fits, however narrow it is
@@ -82,7 +82,7 @@ export const AppLookPreview: React.FC<TAppLookPreviewProps> = (props) => {
 					onClick={onClick}
 					onContextMenu={(event) => {
 						// Over nothing the menu of Film's empty space opens, on the view around it
-						const id = look.pick(pointOf(event).point, titleBoxes(look.titles()));
+						const id = look.pick(pointOf(event).point, textBoxes(look.texts()));
 						if (id == null) return;
 						if (!studio.$selection.get().includes(id)) onPick(id, false);
 						const menu = studio.menus.filmObject(id);
@@ -136,7 +136,7 @@ interface TAppLookPreviewProps {
 const AppLookOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	const { look } = props;
 	useFeatureState(look.$frame);
-	const titles = look.titles();
+	const titles = look.texts();
 
 	return (
 		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
@@ -163,8 +163,8 @@ const SelectionOverlay: React.FC<{ look: AppLookPreviewCx }> = (props) => {
 	// A selected Group or Pattern outlines its items
 	const selection = withDecorGroupItems(look.studio.project, selected);
 	if (!selection.length) return null;
-	const titles = look.titles();
-	const boxes = titleBoxes(titles);
+	const titles = look.texts();
+	const boxes = textBoxes(titles);
 
 	return (
 		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
@@ -221,7 +221,7 @@ const AgentTouchedOutlines: React.FC<{ look: AppLookPreviewCx; touched: readonly
 };
 
 /** A Text Decor in the frame, turned with the wall */
-const WallTitle: React.FC<{ title: TAppLookTitle }> = (props) => {
+const WallTitle: React.FC<{ title: TAppLookText }> = (props) => {
 	const { title } = props;
 	return (
 		<text
@@ -245,7 +245,7 @@ const WallTitle: React.FC<{ title: TAppLookTitle }> = (props) => {
  * A Caption, Song Name or End Card as the encoded film draws it: bold and centered, on a soft dark plate with a shadow
  * if it asks for one, otherwise with a thin dark outline and a soft shadow
  */
-const ScreenTitle: React.FC<{ title: TAppLookTitle; screen: TScreenTitleLayout }> = (props) => {
+const ScreenTitle: React.FC<{ title: TAppLookText; screen: TScreenTitleLayout }> = (props) => {
 	const { title, screen } = props;
 	const hasPlate = title.hasPlate === true;
 	const width = textWidth(title.text, screen.fontSize);
@@ -293,7 +293,7 @@ function textWidth(text: string, fontSize: number): number {
 }
 
 /** Picking boxes of titles: the text's approximate extent around its center, turned with it, plus a small margin */
-function titleBoxes(titles: TAppLookTitle[]): Map<string, TVec2[]> {
+function textBoxes(titles: TAppLookText[]): Map<string, TVec2[]> {
 	const boxes = new Map<string, TVec2[]>();
 	for (const title of titles) {
 		// Screen titles pick on their backing

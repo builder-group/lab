@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildSceneDescription } from './scene-builder';
 import { applyProjectCommands, createProject, type TProject } from '@/modules/project';
 import { addScreenTextCommands } from '@/modules/film';
-import { defaultTitleColor, themeCommands, titleColorOnWall } from './project-themes';
-import { previewScreenTitleLayout, screenTextClips, screenTitleLayout, songDisplayName, titleOpacity, TITLE_FADE } from './screen-text';
+import { defaultTextColor, themeCommands, titleColorOnWall } from './project-themes';
+import { previewScreenTitleLayout, screenTextClips, screenTitleLayout, songDisplayName, textOpacity, TEXT_FADE } from './screen-text';
 
 const TEXT = { text: 'Fin', font: 'Bfont Regular', size: 0.03, color: '#1d1d1f' };
 
@@ -57,9 +57,9 @@ describe('title color', () => {
 
 	it('should follow the wall the project shows: its own color, then its theme', () => {
 		const project = createProject({ id: 'p', title: 'T' });
-		expect(defaultTitleColor({ ...project.film, theme: { base: 'studio' } })).toBe(WHITE);
-		expect(defaultTitleColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#f7f5f0' } })).toBe(DARK);
-		expect(defaultTitleColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#101010' } })).toBe(WHITE);
+		expect(defaultTextColor({ ...project.film, theme: { base: 'studio' } })).toBe(WHITE);
+		expect(defaultTextColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#f7f5f0' } })).toBe(DARK);
+		expect(defaultTextColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#101010' } })).toBe(WHITE);
 	});
 
 	it('should give an unset title the default in the scene, and leave one out of a theme switch', () => {
@@ -74,19 +74,19 @@ describe('title color', () => {
 	});
 });
 
-describe('titleOpacity function', () => {
+describe('textOpacity function', () => {
 	it('should show what has no timing for the whole film', () => {
-		expect(titleOpacity(0, { start: 0, end: 30 }, 30)).toBe(1);
-		expect(titleOpacity(30, { start: 0, end: 30 }, 30)).toBe(1);
+		expect(textOpacity(0, { start: 0, end: 30 }, 30)).toBe(1);
+		expect(textOpacity(30, { start: 0, end: 30 }, 30)).toBe(1);
 	});
 
 	it('should fade in after In and out before Out, hidden outside the range', () => {
 		const span = { start: 2, end: 6 };
-		expect(titleOpacity(1.9, span, 30)).toBe(0);
-		expect(titleOpacity(2 + TITLE_FADE / 2, span, 30)).toBeCloseTo(0.5);
-		expect(titleOpacity(4, span, 30)).toBe(1);
-		expect(titleOpacity(6 - TITLE_FADE / 2, span, 30)).toBeCloseTo(0.5);
-		expect(titleOpacity(6, span, 30)).toBe(0);
+		expect(textOpacity(1.9, span, 30)).toBe(0);
+		expect(textOpacity(2 + TEXT_FADE / 2, span, 30)).toBeCloseTo(0.5);
+		expect(textOpacity(4, span, 30)).toBe(1);
+		expect(textOpacity(6 - TEXT_FADE / 2, span, 30)).toBeCloseTo(0.5);
+		expect(textOpacity(6, span, 30)).toBe(0);
 	});
 });
 
