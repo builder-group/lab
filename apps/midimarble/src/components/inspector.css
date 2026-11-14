@@ -277,6 +277,7 @@ input.mm-insp-name {
 	align-items: center;
 	gap: 4px;
 	height: 24px;
+	margin: 0 -4px;
 	padding: 0 4px;
 	border-radius: 5px;
 	font-size: var(--text-small);
@@ -322,6 +323,21 @@ input.mm-insp-name {
 
 .mm-insp-grid > [data-span='2'] {
 	grid-column: span 2;
+}
+
+/* Buttons in the inspector are filled and borderless like its fields, as Paper's Add flex */
+.mm-insp-grid .mm-button {
+	border-color: transparent;
+	background: var(--field-fill);
+	box-shadow: none;
+}
+
+.mm-insp-grid .mm-button[data-applied='true'] {
+	background: var(--toggle-on);
+}
+
+.mm-insp-grid .mm-button[data-applied='false'] {
+	background: transparent;
 }
 
 .mm-insp-grid > .mm-button {

@@ -26,7 +26,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 
 	return (
 		<header data-tauri-drag-region className="mm-titlebar h-[38px] shrink-0 pr-2 pl-3 select-none">
-			<div data-tauri-drag-region className="flex h-full items-center gap-0.5">
+			<div data-tauri-drag-region className="flex h-full items-center gap-1.5">
 				<WindowControlsInset />
 				<PanelToggle cx={cx} panel="sidebar" isOn={panels.sidebar} label="Sidebar" shortcut="⌃⌘S" icon={<PanelLeft size={16} strokeWidth={1.6} />} />
 				<button className="mm-icon-button" onClick={() => void cx.closeProject()} title="Close the project and show the start screen" aria-label="Home" type="button">
@@ -35,7 +35,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 				<WorkspaceSwitch cx={cx} />
 			</div>
 			<DocumentTitle cx={cx} />
-			<div data-tauri-drag-region className="flex h-full items-center justify-end gap-0.5">
+			<div data-tauri-drag-region className="flex h-full items-center justify-end gap-1.5">
 				<PacksButton cx={cx} />
 				<span className="inline-flex" data-quick-help="blender">
 					<BlenderChip cx={cx} />

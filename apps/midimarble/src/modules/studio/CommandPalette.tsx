@@ -172,7 +172,10 @@ function searchCommands(cx: StudioCx, query: string): TCommand[] {
 		const tokens = haystack.split(/[\s.…°]+/);
 		const matches = words.every((word) => tokens.some((token) => token.startsWith(word)) || haystack.includes(word));
 		if (!matches) return [];
-		const score = (title.startsWith(words[0] ?? '') ? 0 : 1) + (words.every((word) => title.includes(word)) ? 0 : 1) + (opensWorkspace(cx, command) != null ? 10 : 0);
+		// A word that starts a word of the title ranks above letters found inside one, as Linear and Raycast rank
+		const titleTokens = title.split(/[\s.…°]+/);
+		const atWordStart = words.every((word) => titleTokens.some((token) => token.startsWith(word)));
+		const score = (title.startsWith(words[0] ?? '') ? 0 : 1) + (atWordStart ? 0 : 2) + (words.every((word) => title.includes(word)) ? 0 : 1) + (opensWorkspace(cx, command) != null ? 10 : 0);
 		return [{ command, score }];
 	});
 	return scored.sort((a, b) => a.score - b.score).map((item) => item.command);

@@ -98,7 +98,7 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 			{camera.auto ? (
 				<>
 					{cx.$workspace.get() === 'film' ? <FramingProblem cx={cx} /> : null}
-					<ScrubField id="camera-distance" label="Distance" name="Distance" value={camera.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} span={2} onCommit={(value) => set({ distance: value / 100 })} />
+					<ScrubField id="camera-distance" label="Distance" name="Distance" value={camera.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
 					{/* As in Blender, dragging the preview orbits; the numbers stay one click away */}
 					<SubPanel id="film.camera.orbit" title="Orbit">
 						<ScrubField id="camera-turn" label="Turn" name="How far around the marbles the camera stands; drag in the preview to orbit" value={radiansToDegrees(angles.turn)} unit="°" step={0.5} min={0} max={360} onCommit={(value) => set({ turn: degreesToRadians(value) })} />
@@ -232,7 +232,7 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TT
 					parse={parseHold}
 					onCommit={(value) => set({ hold: value })}
 				/>
-				<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} span={2} onCommit={(value) => set({ distance: value / 100 })} />
+				<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
 			</Panel>
 		</>
 	);

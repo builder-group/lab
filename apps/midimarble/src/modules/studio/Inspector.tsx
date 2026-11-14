@@ -754,7 +754,7 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 						max={2}
 						step={0.01}
 						precision={2}
-						unit="×"
+						unit=""
 						onPreview={(value) => cx.simulation.startPreview(withSpeed(value))}
 						onCancel={() => cx.simulation.endPreview()}
 						onCommit={(value) => {

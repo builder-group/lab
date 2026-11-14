@@ -67,6 +67,8 @@
 	/* What is on or checked, never the accent: yellow is only the main action and the selection */
 	--toggle-on: rgb(0 0 0 / 0.1);
 	--check-fill: #3a3a3c;
+	/* A slider's filled part, pale like Paper's */
+	--slider-fill: rgb(0 0 0 / 0.28);
 	--check-mark: #ffffff;
 	/* Every field, button, menu row and picker row; list rows such as Layers; every title bar control */
 	--row: 24px;
@@ -112,6 +114,7 @@
 		--menu: rgb(40 40 42 / 0.86);
 		--toggle-on: rgb(255 255 255 / 0.17);
 		--check-fill: #d8d8da;
+		--slider-fill: rgb(255 255 255 / 0.5);
 		--check-mark: #1d1d1f;
 	}
 }
@@ -229,7 +232,7 @@ textarea {
 
 .mm-icon-button:active,
 .mm-icon-button[data-active='true'] {
-	background: var(--pressed);
+	background: var(--toggle-on);
 	color: var(--text);
 }
 
@@ -1985,7 +1988,6 @@ button.mm-hit-summary:hover,
 
 .mm-titlebar-export {
 	height: var(--row-titlebar);
-	margin-left: 4px;
 	padding: 0 11px;
 	font-variant-numeric: tabular-nums;
 }
@@ -2503,7 +2505,7 @@ button.mm-layer-disclosure:hover {
 .mm-tile-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 2px;
+	gap: 4px;
 }
 
 /* Packs' wider panel keeps the tile's size */
@@ -2552,17 +2554,20 @@ button.mm-layer-disclosure:hover {
 	color: var(--text);
 }
 
-.mm-tile:hover {
-	background: var(--hover);
-}
-
-.mm-tile:active {
+/* As strong as Paper's, so a hovered tile reads as one thing to pick */
+.mm-tile:hover,
+.mm-tile:focus-visible {
 	background: var(--pressed);
 }
 
+.mm-tile:active {
+	background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+/* Focus is the hover fill and a faint ring, so it never reads as a second current tile */
 .mm-tile:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
+	outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+	outline-offset: -1px;
 }
 
 .mm-tile-picture {
@@ -2900,7 +2905,7 @@ button.mm-layer-disclosure:hover {
 	-webkit-appearance: none;
 	height: 4px;
 	border-radius: 2px;
-	background: linear-gradient(to right, var(--check-fill) var(--fill, 50%), var(--pressed) var(--fill, 50%));
+	background: linear-gradient(to right, var(--slider-fill) var(--fill, 50%), var(--pressed) var(--fill, 50%));
 	outline: none;
 }
 

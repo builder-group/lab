@@ -87,7 +87,7 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			previewUrl: tile.previewUrl,
 			...(tile.label === 'None' ? { thumb: <NoneThumb isMarble={element === 'marble'} color={noneColor(project, pieces[0])} /> } : {}),
 			isCurrent: tile.isCurrent,
-			title: tile.id === THEME_DEFAULT_TILE ? `Back to the theme, with its colors and properties: click for the selection, ⌥-click for all ${plural.toLowerCase()}` : tileTitle(tile.group != null ? `${tile.label} (${tile.group.title})` : tile.label),
+			title: tile.id === THEME_DEFAULT_TILE ? `${tile.label}, back to the theme with its colors and properties: click for the selection, ⌥-click for all ${plural.toLowerCase()}` : tileTitle(tile.group != null ? `${tile.label} (${tile.group.title})` : tile.label),
 			onApply: (toAll: boolean) => apply(tile.id, tile.label, toAll),
 			onMenu: () => menu((toAll) => apply(tile.id, tile.label, toAll))
 		})),
@@ -179,7 +179,7 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 		previewUrl: null,
 		thumb: <WallThumb kind={tile.shownKind} color={tile.kind === 'none' ? noneWallColor(project.film.wall.labelColor) : color} />,
 		isCurrent: tile.isCurrent,
-		title: tile.kind == null ? "Back to the theme's wall, with its colors" : tile.kind === 'none' ? 'The plain Pegboard wall in the color Track gives it' : `A ${tile.label} wall`,
+		title: tile.kind == null ? `${tile.label}, back to the theme's wall with its colors` : tile.kind === 'none' ? 'The plain Pegboard wall in the color Track gives it' : `A ${tile.label} wall`,
 		onApply: () => {
 			// The Background is the Scene's, under its Theme, so the theme's tile leaves it be
 			if (tile.kind == null) reset();
@@ -219,6 +219,7 @@ const WallThumb: React.FC<{ kind: TWallSkin; color: string }> = ({ kind, color }
 	const looks: Partial<Record<TWallSkin, React.CSSProperties>> = {
 		pegboard: holes,
 		none: holes,
+		plaster: { backgroundImage: 'radial-gradient(circle at 30% 35%, rgb(255 255 255 / 0.22), transparent 40%), radial-gradient(circle at 70% 70%, rgb(0 0 0 / 0.1), transparent 45%), radial-gradient(circle at 80% 20%, rgb(0 0 0 / 0.06), transparent 30%)' },
 		grid: { backgroundImage: `linear-gradient(${dark} 1px, transparent 1px), linear-gradient(90deg, ${dark} 1px, transparent 1px)`, backgroundSize: '12px 12px' }
 	};
 	return <span className="absolute inset-0" style={{ backgroundColor: color, ...looks[kind] }} />;

@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { HelpTip, Tile } from '@/components';
+import { Tile } from '@/components';
 import { TRACK_HELP } from '@/modules/scene';
 import type { TrackCx } from './TrackCx';
 import { InsertPopover } from '@/modules/canvas';
@@ -16,13 +16,9 @@ export const InsertLibrary: React.FC<TInsertLibraryProps> = (props) => {
 	const close = React.useCallback(() => trackCx.$libraryOpen.set(false), [trackCx]);
 
 	return (
-		<InsertPopover anchor={anchor} onClose={close} shortcut="⇧I">
+		<InsertPopover anchor={anchor} onClose={close} help={TRACK_HELP} shortcut="⇧I">
 			{insertSections.map((section) => (
-				<section key={section.title} className="mm-tile-group" aria-label={section.title}>
-					<div className="mm-tile-group-title">
-						{section.title}
-						{section.title === 'Track' ? <HelpTip text={TRACK_HELP} side="right" /> : null}
-					</div>
+				<section key={section.title} aria-label={section.title}>
 					<div className="mm-tile-grid">
 						{section.entries.map((entry) => (
 							<Tile

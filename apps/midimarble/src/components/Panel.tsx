@@ -39,7 +39,7 @@ export const Panel: React.FC<TPanelProps> = (props) => {
 						<ChevronRight size={11} strokeWidth={2.2} />
 					</span>
 				</button>
-				{help != null ? <HelpTip text={help} side="right" /> : null}
+				{help != null ? <HelpTip text={help} /> : null}
 				{accessory != null && !isCollapsed ? <span className="mm-insp-accessory">{accessory}</span> : null}
 			</div>
 			{isCollapsed || isEmpty ? null : isGrid ? <div className="mm-insp-grid" data-dense={isDense}>{children}</div> : children}

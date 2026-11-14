@@ -4,9 +4,10 @@ with no theme. Skins wear their own colors where they have them; Particles, Burs
 the backdrop. Pillow, through `python3`, quantizes each PNG.
 
 Run: Blender --background --factory-startup --python-exit-code 1 --python blender/tests/render_previews.py --
-     [--out public] [--only platform:gold,decor:star] [--size 320] [--samples 64]
+     [--out public] [--only platform:gold,decor:star,text] [--size 320] [--samples 64]
 
-Writes `<out>/skins/<element>-<name>.png`, such as `platform-device-dark.png`, and `<out>/decor/<preview>`.
+Writes `<out>/skins/<element>-<name>.png`, such as `platform-device-dark.png`, `<out>/decor/<preview>`, and `<out>/decor/text.png` for Insert's Text
+tile.
 """
 import argparse
 import math
@@ -21,7 +22,8 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mm_worker import decor, skin_catalog, skins, themes  # noqa: E402
+from mm_worker import decor, skin_catalog, skins, themes, walltext  # noqa: E402
+from mm_worker.util import parse_color  # noqa: E402
 
 APP_DIR = Path(__file__).resolve().parents[2]
 BACKDROP = (0xD6, 0xD4, 0xD0)
@@ -42,9 +44,11 @@ FILL_LIGHT = {'energy': 0.5, 'angle': 30.0, 'direction': (-0.7, 0.7, -0.15), 'sh
 RIM = {'energy': 2.0, 'angle': 10.0, 'direction': (-0.25, -0.55, -0.8), 'shadow': False}
 WORLD = {'color': (0.62, 0.61, 0.6), 'strength': 0.45, 'studio': True}
 EFFECT_THEME = 'pegboard'
-# A Color Wash at a modest Intensity on a wall in shade, so its color stays saturated in the AgX view
-WASH_INTENSITY = 1.2
-WASH_RIG = 0.2
+# A Color Wash as a soft pool of its color on the backdrop, from a spot in front and above: power (W) and cone (degrees)
+WASH_POWER = 5.0
+WASH_CONE = 45.0
+# Insert's Text tile: two letters as a Text stands on the wall, in warm white
+TEXT = {'text': 'Aa', 'size': 0.03, 'color': '#fbf5ea'}
 FPS = 30.0
 
 parser = argparse.ArgumentParser()
@@ -119,14 +123,9 @@ def add_sun(name, settings):
     return sun
 
 
-SUNS = {add_sun('MM preview ' + name, settings): settings['energy'] for name, settings in (('key', KEY), ('fill', FILL_LIGHT), ('rim', RIM))}
+for name, settings in (('key', KEY), ('fill', FILL_LIGHT), ('rim', RIM)):
+    add_sun('MM preview ' + name, settings)
 
-
-def dim_rig(share):
-    """Scales the rig's light; a Color Wash shows on a wall in shade, as it does most on a dark wall in a film"""
-    for sun, energy in SUNS.items():
-        sun.data.energy = energy * share
-    world.node_tree.nodes['Background'].inputs['Strength'].default_value = WORLD['strength'] * share
 
 camera_data = bpy.data.cameras.new('MM preview camera')
 camera_data.type = 'ORTHO'
@@ -155,7 +154,7 @@ def frame(points):
 def mesh_points(objects):
     points = []
     for obj in objects:
-        if obj.type != 'MESH' or obj.hide_render:
+        if obj.type not in {'MESH', 'FONT'} or obj.hide_render:
             continue
         evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
         mesh = evaluated.to_mesh()
@@ -299,9 +298,28 @@ def render_skin(skin_id):
 # Decor
 
 
+def wash_pool(item):
+    """A Color Wash: its color washed over the backdrop as a soft pool from a spot in front and above, the rig unchanged"""
+    data = bpy.data.lights.new('MM preview wash', 'SPOT')
+    data.color = parse_color(item['color'])[:3]
+    data.energy = WASH_POWER
+    data.spot_size = math.radians(WASH_CONE)
+    data.spot_blend = 1.0
+    data.shadow_soft_size = 0.05
+    data.use_shadow = False
+    spot = bpy.data.objects.new('MM preview wash', data)
+    subject.objects.link(spot)
+    spot.location = (-0.03, -0.2, 0.06)
+    spot.rotation_euler = (Vector((0.01, 0.0, -0.008)) - spot.location).to_track_quat('-Z', 'Y').to_euler()
+
+
 def render_decor(item_id, item):
     clear_subject()
     entry = {'id': 'decor:' + item_id, 'name': item['label'], 'item': item_id, 'position': {'x': 0.0, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0}
+    if item.get('effect') == 'wash':
+        frame([Vector((x, 0.0, z)) for x in (-item['halfWidth'], item['halfWidth']) for z in (-item['halfHeight'], item['halfHeight'])])
+        wash_pool(item)
+        return render_tile(out / 'decor' / item['preview'])
     obj, problem = decor.create_decor(str(work), entry, subject, {})
     if obj is None:
         raise RuntimeError(problem)
@@ -315,16 +333,30 @@ def render_decor(item_id, item):
         entry['snowfall'] = {'density': 0.25, 'size': 5.0, 'speed': 1.0, 'color': item['color']}
         # A Burst a moment after a hit in the middle, its sparks spread out and large enough to read
         entry['burst'] = {'count': 24, 'size': 1.5, 'decay': 0.4, 'events': [{'time': 0.0, 'x': 0.0, 'y': -half_height * 0.2, 'marble': -1, 'color': item['color']}]}
-        entry['wash'] = {'color': item['color'], 'intensity': WASH_INTENSITY, 'fade': 0.0}
-        dim_rig(WASH_RIG if item['effect'] == 'wash' else 1.0)
         scene.frame_set(3 if item['effect'] == 'burst' else 1)
         decor.attach_effects([entry], subject, camera, scene, FPS, 1.0, EFFECT_THEME)
     else:
         bpy.context.view_layer.update()
         frame(mesh_points([obj, *decor.parts_of(obj)]))
-    path = out / 'decor' / item['preview']
+    return render_tile(out / 'decor' / item['preview'])
+
+
+def render_text():
+    """Insert's Text tile: a Text on the wall as the worker builds one, in its bold rounded font"""
+    clear_subject()
+    data = bpy.data.curves.new('MM preview text', 'FONT')
+    obj = bpy.data.objects.new('MM preview text', data)
+    subject.objects.link(obj)
+    entry = {'id': 'text', **TEXT}
+    walltext.write_text(str(work), obj, entry)
+    walltext.write_timing(obj, entry, FPS, 1.0)
+    bpy.context.view_layer.update()
+    frame(mesh_points([obj]))
+    return render_tile(out / 'decor' / 'text.png')
+
+
+def render_tile(path):
     render(path)
-    dim_rig(1.0)
     scene.frame_set(1)
     print('PREVIEW', path.name)
     return path
@@ -371,6 +403,8 @@ for item_id, item in decor.ITEMS.items():
     if only and 'decor:' + item_id not in only:
         continue
     written.append(render_decor(item_id, item))
+if not only or 'text' in only:
+    written.append(render_text())
 quantize(written)
 shutil.rmtree(work, ignore_errors=True)
 print('PREVIEWS', len(written))

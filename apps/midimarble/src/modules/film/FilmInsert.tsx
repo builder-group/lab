@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { Box, Type } from 'lucide-react';
+import { Box } from 'lucide-react';
 import React from 'react';
 import { packsBuiltInDecor, packsOnThisMac } from '@/modules/library';
 import { openContextMenu, Tile, type TMenuEntry } from '@/components';
@@ -139,7 +139,7 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 			)
 		})),
 		...items.map((item) => ({ key: libraryItemKey(item), group: libraryItemGroup(item), node: <LibraryTile cx={cx} item={item} onAdd={add} drag={drag} /> })),
-		{ key: 'text', group: starter, node: <InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<Type size={22} strokeWidth={1.4} />} onAdd={() => add(onAddText)} /> }
+		{ key: 'text', group: starter, node: <InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<img alt="" src="/decor/text.png" draggable={false} />} onAdd={() => add(onAddText)} /> }
 	];
 
 	return (

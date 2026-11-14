@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextField } from '@/components/Field';
+import { ScrubField } from '@/components/ScrubField';
 
 /** A slider with a typeable value field beside it, previewing while dragged and committing once on release */
 export const SliderField: React.FC<TSliderFieldProps> = (props) => {
@@ -33,24 +33,41 @@ export const SliderField: React.FC<TSliderFieldProps> = (props) => {
 					onBlur={commit}
 				/>
 			</div>
-			{/* The value also takes typing, for exact values the short slider cannot reach */}
-			<TextField
+			{/* The value also takes typing and scrubs from its label, as every number does, and tightens in a narrow column */}
+			<ScrubField
 				id={`${id}-value`}
 				label={label}
 				name={label}
-				value={format(shown)}
+				value={shown}
 				unit={unit}
-				allowEmpty={false}
-				onCommit={(text) => {
-					const typed = Number.parseFloat(text.replace(',', '.'));
-					if (!Number.isFinite(typed)) return;
-					const next = Math.min(max, Math.max(min, Math.round(typed / step) * step));
+				step={step}
+				precision={decimalsOf(step)}
+				min={min}
+				max={max}
+				format={format}
+				parse={(text) => {
+					const typed = Number.parseFloat(text.replace(',', '.').replace(/[^\d.+-]/g, ''));
+					return Number.isFinite(typed) ? Math.round(typed / step) * step : null;
+				}}
+				onPreview={(next) => {
+					setDraft(next);
+					onPreview?.(next);
+				}}
+				onCancel={() => setDraft(null)}
+				onCommit={(next) => {
+					setDraft(null);
 					if (next !== value) onCommit(Number(next.toFixed(6)));
 				}}
 			/>
 		</>
 	);
 };
+
+/** The decimal places a step keeps, such as 2 for 0.05 */
+function decimalsOf(step: number): number {
+	const text = String(step);
+	return text.includes('.') ? text.length - text.indexOf('.') - 1 : 0;
+}
 
 interface TSliderFieldProps {
 	id: string;
