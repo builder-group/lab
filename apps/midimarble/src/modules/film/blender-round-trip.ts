@@ -1,4 +1,4 @@
-import { catalogSkin, bundledPackOf, packOrigin, resolveElementLook, skinElementOf, skinOf, toItemId, uniqueItemId, type TAssetManifest, type TLibraryItem, type TSkinned } from '@/modules/scene';
+import { catalogSkin, bundledPackOf, packOrigin, toItemId, uniqueItemId, wornSkinId, type TAssetManifest, type TLibraryItem, type TSkinned } from '@/modules/scene';
 import { parseDecorKey, parseMadeInBlenderKey, toDecorKey, type TProject } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 
@@ -56,13 +56,6 @@ export function wornSkin(project: TProject, items: readonly TLibraryItem[], bodi
 	const label = item.manifest?.label ?? item.id;
 	const pack = item.manifest?.pack;
 	return pack != null ? { kind: 'packItem', label, item, packName: packOrigin(pack.packName) } : { kind: 'project', label, item };
-}
-
-/** A body's skin id: its library skin, else the built-in skin its look shows */
-function wornSkinId(project: TProject, body: TSkinned): string {
-	const own = skinOf(project, body);
-	if (own?.assetId != null && catalogSkin(own.assetId) == null) return own.assetId;
-	return resolveElementLook(project.film, skinElementOf(body), own).skin;
 }
 
 /** "Gold Plate Copy", as Finder and Final Cut name a copy */
