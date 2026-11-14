@@ -216,7 +216,7 @@ interface TInsertTileProps {
 const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
 	const { cx, item, onAdd, drag } = props;
 	const label = libraryItemLabel(item);
-	// A Pack's item goes with its Pack, which the Themes browser removes
+	// A Pack's item goes with its Pack, which Packs removes
 	const menu = (): TMenuEntry[] => [{ label: 'Remove', onSelect: () => void cx.library.remove(item) }];
 	return (
 		<div className="mm-tile-wrap">

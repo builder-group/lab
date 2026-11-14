@@ -4,25 +4,24 @@ import React from 'react';
 import { formatTime } from '@/modules/project';
 import { packOrigin } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
-import { isRemovablePack, ThemePicture, ThemeSwatches, useThemeChoices, type TThemeChoice } from './ThemePanel';
+import { ThemePicture, ThemeSwatches, useThemeChoices, type TThemeChoice } from './ThemePanel';
 
 /**
  * Themes, like Keynote's theme chooser and Final Cut's effects browser skimmed on your own clip: every theme of every
  * Pack, by Pack, each tile showing this film at the playhead in that theme. Blender's stills arrive one by one in the
  * background, each theme's still image standing in until then. Hovering a tile shows it large on the left; a click wears
- * it as one Undo step and the browser stays, so another can be tried; Esc or Done closes. Its foot is the only place for
- * Import Pack… and Export This Look…; an imported Pack's heading has Remove.
+ * it as one Undo step and the browser stays, so another can be tried; Esc or Done closes. It opens from the Scene's Theme
+ * row, as Keynote's Change Theme does; Packs manages where the themes come from.
  */
 export const ThemesSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 	const isOpen = useFeatureState(cx.library.$isThemesOpen);
-	const isExporting = useFeatureState(cx.library.$exportPack) != null;
 	const project = useFeatureState(cx.$history)?.present ?? null;
 	const playhead = useFeatureState(cx.$playhead);
 	const stills = useFeatureState(cx.film.$themeStills);
 	const preview = useFeatureState(cx.film.$preview);
 	const groups = useThemeChoices(project);
 	const [hovered, setHovered] = React.useState<string | null>(null);
-	const isShown = isOpen && !isExporting && project != null;
+	const isShown = isOpen && project != null;
 	// The playhead's time when the browser opened, so the tiles stay comparable while it's open
 	const [openedAt, setOpenedAt] = React.useState<number | null>(null);
 	if (isShown && openedAt == null) setOpenedAt(playhead);
@@ -86,11 +85,6 @@ export const ThemesSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 							<section key={pack.id} role="group" aria-label={packOrigin(pack.name)} className="mm-library-group">
 								<div className="mm-library-group-title">
 									<span className="min-w-0 truncate">{packOrigin(pack.name)}</span>
-									{isRemovablePack(pack) ? (
-										<button className="mm-link shrink-0" onClick={() => void cx.library.removePack(pack)} title="Take this Pack off this Mac. Projects keep what they use from it." type="button">
-											Remove
-										</button>
-									) : null}
 								</div>
 								<div className="mm-themes-grid">
 									{packChoices.map((choice) => (
@@ -127,13 +121,7 @@ export const ThemesSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 						))}
 					</div>
 				</div>
-				<div className="flex items-center gap-2">
-					<button className="mm-button" data-size="dialog" onClick={() => void cx.library.importPack()} title="Add a .marblepack's themes, skins and decor to this Mac, for every project" type="button">
-						Import Pack…
-					</button>
-					<button className="mm-button mr-auto" data-size="dialog" onClick={() => cx.library.openExportPack()} title="Keep this film's look as a theme in a Pack, with chosen skins and decor" type="button">
-						Export This Look…
-					</button>
+				<div className="flex items-center justify-end gap-2">
 					<button className="mm-button" data-size="dialog" data-variant="primary" onClick={close} title="Close (Esc)" type="button">
 						Done
 					</button>

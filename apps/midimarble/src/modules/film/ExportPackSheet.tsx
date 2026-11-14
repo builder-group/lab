@@ -4,7 +4,7 @@ import type { StudioCx } from '@/modules/studio';
 import { libraryItemLabel } from './FilmLibraryCx';
 
 /**
- * Export This Look…, from Themes: a name, then the current look always goes in as a theme under that name, with any
+ * Export This Look…, from Packs: a name, then the current look always goes in as a theme under that name, with any
  * skins and decor ticked, and Notes for Agents, the Pack's `AGENTS.md`, started from what the film wears
  */
 export const ExportPackSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {

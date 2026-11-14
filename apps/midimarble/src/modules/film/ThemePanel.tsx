@@ -8,8 +8,8 @@ import type { StudioCx } from '@/modules/studio';
 import { handChangeCount, resetHandChangesCommands, themePresets } from './film-commands';
 
 /**
- * The Scene inspector's Theme in Film: one row, the theme's picture and name, which opens the Themes browser, the same
- * one the title bar's Themes button opens. A theme has nothing to edit: changes are made on the layers, and the row
+ * The Scene inspector's Theme in Film: one row, the theme's picture and name, which opens the Themes browser, as
+ * Keynote's Change Theme sits in its Document inspector. A theme has nothing to edit: changes are made on the layers, and the row
  * counts them with a Reset that clears them.
  */
 export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {

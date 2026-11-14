@@ -692,11 +692,22 @@ export const commands: readonly TCommand[] = [
 		id: 'film.themes',
 		title: 'Themes…',
 		section: 'Film',
-		keywords: 'theme look style browse pack starter studio neon christmas change preview',
+		keywords: 'theme look style browse starter studio neon christmas change preview',
 		isEnabled: hasProject,
 		run: (cx) => {
 			cx.$workspace.set('film');
 			cx.library.$isThemesOpen.set(true);
+		}
+	},
+	{
+		id: 'film.packs',
+		title: 'Packs…',
+		section: 'Film',
+		keywords: 'pack library installed imported marblepack contents themes skins decor agents notes remove',
+		isEnabled: hasProject,
+		run: (cx) => {
+			cx.$workspace.set('film');
+			cx.library.$isPacksOpen.set(true);
 		}
 	},
 	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene skin decor selection', isEnabled: canRunBlender, run: (cx) => openSelectionInBlender(cx) },
@@ -935,7 +946,7 @@ export const commands: readonly TCommand[] = [
 	{ id: 'help.copyMcpCommand', title: 'Copy Command for Other Apps', section: 'Agent', keywords: 'ai agent connect mcp stdio server clipboard', run: (cx) => void cx.mcp.copyServerCommand() },
 	{ id: 'agent.showFolder', title: 'Show Agent Folder', section: 'Agent', keywords: 'ai references notes runs scratch finder', isEnabled: hasProject, run: (cx) => void cx.showAgentFolder() },
 	{ id: 'film.importPack', title: 'Import Pack…', section: 'File', keywords: 'themes skins decor marblepack add file look library', run: (cx) => void cx.library.importPack() },
-	// A person exports from Themes' foot; an agent with its arguments
+	// A person exports from Packs' foot; an agent with its arguments
 	{ id: 'film.exportPack', title: 'Export This Look…', section: 'File', isForAgents: true, isEnabled: hasProject, run: (cx) => cx.library.openExportPack() }
 ];
 
@@ -1041,6 +1052,7 @@ export type TCommandId =
 	| 'agent.showFolder'
 	| 'film.importPack'
 	| 'film.themes'
+	| 'film.packs'
 	| 'film.exportPack';
 
 export function getCommand(id: TCommandId): TCommand {

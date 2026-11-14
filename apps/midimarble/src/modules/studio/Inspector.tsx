@@ -736,7 +736,7 @@ const SceneInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolea
 					<Panel
 						id="scene.film"
 						title="Film"
-						accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers; Themes in the title bar shows them all on this film. Background is the room around the wall: it never shows, but it tints the fill light and reflections. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}
+						accessory={<HelpTip text={`${THEME_HELP} Picking a theme keeps your changes on the layers; the Theme row shows every theme on this film, and Packs in the title bar what each Pack holds. Background is the room around the wall: it never shows, but it tints the fill light and reflections. Format is the shape of the film: Portrait suits phones and Shorts; the camera frames the marbles for it.`} />}
 					>
 						<ThemeRow cx={cx} project={project} />
 						<ThemeBackground cx={cx} project={project} />

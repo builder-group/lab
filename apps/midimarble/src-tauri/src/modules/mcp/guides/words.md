@@ -31,7 +31,7 @@ Use these with the person. One word per thing.
 | Rail, Tunnel, Windmill, Bowl | scenery | The other pieces. A Rail's Layout is Drawn, Curve, C, Chain or Switchback |
 | On Time, 12 ms Early, 12 ms Late, Missed, Rolls, Blocked, Waiting, Open, Can't Reach | | A note's status. Early and Late carry the milliseconds |
 | Track, Film | Compose, Design | The two workspaces |
-| Theme | style, preset, look | Dresses the whole film; one per project, chosen in Themes from the title bar |
+| Theme | style, preset, look | Dresses the whole film; one per project, chosen from the Scene's Theme row |
 | Gravity | Marble Speed | How fast all marbles fall; the command stays `marble.speed` |
 | Format | Frame, aspect | The shape of the film |
 | Tilt | Pitch | The camera's downward angle, `camera.tilt`, in radians |

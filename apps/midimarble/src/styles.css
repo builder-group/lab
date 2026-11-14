@@ -2690,7 +2690,77 @@ button.mm-layer-disclosure:hover {
 	color: white;
 }
 
-/* An icon-only title bar button, as Themes beside Blender */
+/* Packs: the Packs on the left as a source list, like Figma's Libraries, the chosen one's contents on the right */
+.mm-packs-list {
+	display: flex;
+	flex: 0 0 180px;
+	flex-direction: column;
+	gap: 2px;
+	overflow-y: auto;
+}
+
+.mm-packs-row {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 5px 8px;
+	border-radius: 6px;
+	text-align: left;
+}
+
+.mm-packs-row:hover {
+	background: var(--hover);
+}
+
+.mm-packs-row[aria-selected='true'] {
+	background: var(--selection);
+}
+
+.mm-packs-detail {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+	overflow-y: auto;
+}
+
+.mm-packs-tile[data-film] {
+	width: 84px;
+	cursor: default;
+}
+
+.mm-packs-tile .mm-library-preview {
+	height: 60px;
+}
+
+/* A theme's tile in Packs is a contents tile, so it keeps the others' width */
+.mm-packs-detail .mm-themes-tile[data-film] {
+	width: 84px;
+}
+
+.mm-packs-notes summary {
+	padding: 0 4px;
+	font-size: var(--text-small);
+	font-weight: 500;
+	cursor: default;
+}
+
+.mm-packs-notes p {
+	padding: 4px 4px 6px;
+}
+
+.mm-packs-notes pre {
+	max-height: 220px;
+	overflow: auto;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: var(--preview-well);
+	font-size: var(--text-small);
+	white-space: pre-wrap;
+}
+
+/* An icon-only title bar button, as Packs beside Blender */
 .mm-titlebar-chip[data-icon] {
 	justify-content: center;
 	width: 28px;
