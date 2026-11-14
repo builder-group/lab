@@ -26,7 +26,7 @@ Use these with the person. One word per thing.
 | Outside the Song | cut off, dropped | The tip on a song whose trim leaves a marble's notes outside it, "3 of Melody's notes are outside the song"; the person's fix is Remove Notes Outside the Song |
 | Track Piece | object, prop, asset | One of any kind of thing the marbles run on, when the kind doesn't matter; after the first mention, piece |
 | Platform | bar, pad, peg | The piece that plays a note |
-| Plays, Moves With | linked, anchored, follows | A piece's tie: a platform **Plays** its note (`place.kind: 'plays'`); any piece **Moves With** a moment of a marble's run (`place.kind: 'follows'`). **Follow** is only the camera's Follow Marbles |
+| Plays, Moves With | linked, anchored, follows, parented, attached | A platform **Plays** its note (`place.kind: 'plays'`); a piece **Moves With** a moment of a marble's run (`place.kind: 'follows'`); Decor **Moves With** a piece, a marble or the camera (`follows`), under it in Layers. **Follow** is only the camera's Follow Marbles |
 | Hop Height | Bounce (for a Pattern) | A Zigzag's or Staircase's `bounce`: how high the marble hops between platforms. **Bounce** is a piece's own, under Physics |
 | Rail, Tunnel, Windmill, Bowl | scenery | The other pieces. A Rail's Layout is Drawn, Curve, C, Chain or Switchback |
 | On Time, 12 ms Early, 12 ms Late, Missed, Rolls, Blocked, Waiting, Open, Can't Reach | | A note's status. Early and Late carry the milliseconds |
@@ -38,7 +38,9 @@ Use these with the person. One word per thing.
 | Skin | material, asset, prefab | How one piece or marble looks, the film's (`film.skins`): its own, else its Group's, else the theme's |
 | Fit | | How a library skin takes a platform's size: **Stretch** or **Keep Proportions** (`fit: 'keep'`) |
 | Decor | prop | Things on the wall; no hitbox |
-| Moves With | Follows, parented, attached | Decor that moves with a piece, a marble or the camera (`follows`), under it in Layers |
+| Reacts To | Section Light | What a Decor item pulses on: its body, a marble or a Marker (`reactsTo`) |
+| Text | Screen Title, Wall Title, label | Words in the film, a Decor item **On the Wall** or **On the Screen**; Caption, Song Name and End Card are its Styles |
+| Marker | Cue, Section | A named moment such as the Drop, a flag on the ruler; times and reactions can hang on it |
 | Pack | bundle, plugin, Installed, added | The file that brings themes, skins and decor, with an AGENTS.md of look notes. Starter, Studio, Neon and Christmas are always there; others are imported once per Mac, for every project |
 | Array, Scatter | Decor Pattern, Row | Decor repeated in a Line or Zigzag, or scattered over the free wall; both live until Flatten |
 | Image | Post, Grade | The Scene's Exposure and Bloom: the whole frame after the render |
