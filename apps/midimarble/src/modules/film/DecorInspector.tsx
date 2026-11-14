@@ -233,7 +233,7 @@ const PulsePanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor }> =
 	const pulse = pulseOf(decor);
 	const set = (patch: Partial<TDecorPulse>): void => void cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { pulse: { ...pulse, ...patch } }));
 	return (
-		<Panel id="film.decor.pulse" title="Pulse" accessory={<HelpTip text="With a source, it pulses: it swells on each note of that marble or piece, or once at that Marker, and settles again. Keep the Amount small." />}>
+		<Panel id="film.decor.pulse" title="Pulse" accessory={<HelpTip text="Once it reacts to something it pulses: it swells on each note of that marble or piece, or once at that Marker, and settles again. Keep the Amount small." />}>
 			<ReactsToField cx={cx} project={project} decor={decor} />
 			{decor.reactsTo != null ? (
 				<>
