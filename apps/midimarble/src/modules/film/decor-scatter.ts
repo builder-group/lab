@@ -4,7 +4,7 @@ import { roundStored } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { blenderObjectBox, decorBox, decorList, type TBlenderObject, type TDecorSource, decorExtent, isFrameEffect, isOnWall, cachedObstacleField, isBoxClear, nearestRunPoint, type TWallBox } from '@/modules/scene';
 
-// Scatter, a Decor Pattern's layout: fills the free wall the film camera shows, in the frame's side bands, beside the run and
+// Scatter, Decor's Pattern beside the Array: fills the free wall the film camera shows, in the frame's side bands, beside the run and
 // clear of every marble's swept path, of the pieces and of the other Decor. Deterministic for a seed, so a re-scatter at the
 // same settings lands in the same places.
 

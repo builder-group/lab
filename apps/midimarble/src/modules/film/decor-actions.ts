@@ -204,13 +204,13 @@ export function canMakeDecorArray(cx: StudioCx): boolean {
 	return cx.$workspace.get() === 'film' && selectedPatternItems(cx).length > 0;
 }
 
-/** The Decor Pattern or Group the selection stands for */
+/** The Array, Scatter or Group the selection stands for */
 export function selectedDecorGroup(cx: StudioCx): TDecorGroup | null {
 	const selection = cx.$selection.get();
 	return cx.project?.film.decorGroups.find((group) => selection.includes(toGroupKey(group.id))) ?? null;
 }
 
-/** Flatten a Decor Pattern: its items stay as they are, in a plain Group with its name, selected */
+/** Flatten an Array or Scatter: its items stay as they are, in a plain Group with its name, selected */
 export function flattenDecorPattern(cx: StudioCx, group: TDecorGroup): void {
 	const project = cx.project;
 	if (project == null) return;

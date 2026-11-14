@@ -4,7 +4,7 @@ import type { TSimulationResult } from '@/modules/simulation';
 import { decorExtent, isFrameEffect, newDecor, type TBlenderObject, type TDecorSource } from '@/modules/scene';
 import { MAX_SCATTER_ITEMS, scatterPlacements, type TScatterPlacement } from './decor-scatter';
 
-// Decor Patterns: an Array, like Blender's Array modifier, or a Scatter, an arrangement of ordinary Decor items that stays
+// Decor's Patterns: an Array, like Blender's Array modifier, or a Scatter, an arrangement of ordinary Decor items that stays
 // live as one thing, as Track's Patterns do. Its settings make its items again, one Undo step each, as a Blender modifier
 // does; Flatten keeps the items as they are in a plain Group.
 // Decor has no hitbox, so nothing here can change a run.
@@ -45,7 +45,7 @@ export interface TDecorPatternContext {
 }
 
 /**
- * Where a Pattern's items go, in order, or null when a Scatter has no run or camera to fill yet. A Row starts at its
+ * Where a Pattern's items go, in order, or null when a Scatter has no run or camera to fill yet. An Array starts at its
  * position and runs along its rotation; a Zigzag steps to the side on every other item.
  */
 export function decorPatternPlacements(project: TProject, pattern: TDecorPattern, context: TDecorPatternContext, ownIds: readonly string[] = []): TScatterPlacement[] | null {
@@ -148,7 +148,7 @@ export function decorGroupOf(project: TProject, decorId: string): TDecorGroup | 
 	return project.film.decorGroups.find((group) => group.decorIds.includes(decorId)) ?? null;
 }
 
-/** "Row", then "Row 2" */
+/** "Array", then "Array 2" */
 function nextDecorGroupName(groups: readonly TDecorGroup[], label: string): string {
 	const names = new Set(groups.map((group) => group.name));
 	if (!names.has(label)) return label;

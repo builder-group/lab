@@ -11,7 +11,7 @@ describe('GroupIcon', () => {
 		expect(zigzag).toContain('mm-group-icon');
 		expect(zigzag).not.toBe(icon({ pattern: { kind: 'staircase' } }));
 		expect(icon({})).toContain('lucide-folder');
-		// A Decor Pattern wears the same shape as Track's of its kind
+		// An Array wears the same shape as Track's Pattern of its kind
 		expect(icon({ pattern: { kind: 'zigzag' } })).toBe(zigzag);
 		expect(icon({ pattern: { kind: 'scatter' } })).not.toBe(icon({ pattern: { kind: 'line' } }));
 	});

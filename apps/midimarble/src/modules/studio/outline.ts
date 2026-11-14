@@ -231,7 +231,7 @@ export type TOutlineRow =
 	| (TOutlineRowBase & { kind: 'camera'; groupKey: string; hasChildren: boolean; isOpen: boolean })
 	| (TOutlineRowBase & { kind: 'shot'; shot: TTimedShot })
 	| (TOutlineRowBase & { kind: 'decor'; decor: TDecor })
-	// A Decor Pattern or plain Group: selects as itself, with its items under it
+	// An Array, a Scatter or a plain Group: selects as itself, with its items under it
 	| (TOutlineRowBase & { kind: 'decorGroup'; group: TDecorGroup; groupKey: string; hasChildren: boolean; isOpen: boolean })
 	| (TOutlineRowBase & { kind: 'madeInBlender'; name: string });
 

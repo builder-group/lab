@@ -451,7 +451,7 @@ const SDecor = z.strictObject({
 	hidden: z.boolean().optional()
 });
 
-/** The items a Decor Pattern repeats, in turn: built-in items or package assets, as a Decor's `source` */
+/** The items an Array or Scatter repeats, in turn: built-in items or package assets, as a Decor's `source` */
 const SDecorSources = z.array(z.string().min(1)).min(1);
 
 /** Where an Array starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
@@ -465,7 +465,7 @@ const decorLineShape = {
 };
 
 /**
- * What a Decor Pattern arranges, as Blender's words have it: an Array, like its Array modifier, in the Layout `line` (items
+ * What an Array or Scatter arranges, as Blender's words have it: an Array, like its Array modifier, in the Layout `line` (items
  * in a line) or `zigzag` (a line stepping `height` meters to the side and back), or a `scatter`, which fills the free wall
  * the camera shows beside the run (Density 0 to 1, deterministic for a seed). Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
  */

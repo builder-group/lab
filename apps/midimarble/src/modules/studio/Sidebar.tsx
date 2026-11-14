@@ -191,7 +191,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 			cx.$trackCx.get()?.revealOnceSimulated(row.group.pieceIds);
 			return;
 		}
-		// A Decor Pattern's item selects its Pattern, as a live Pattern's piece does in Track; a plain Group's item is itself
+		// An Array's or Scatter's item selects it, as a live Pattern's piece does in Track; a plain Group's item is itself
 		const decorPattern = row.kind === 'decor' ? project.film.decorGroups.find((group) => group.pattern != null && group.decorIds.includes(row.decor.id)) : null;
 		if (decorPattern != null) {
 			cx.$selection.set([toGroupKey(decorPattern.id)]);

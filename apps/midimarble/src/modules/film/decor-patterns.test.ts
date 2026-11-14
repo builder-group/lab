@@ -13,7 +13,7 @@ function made(project: TProject, pattern: TDecorPattern, name?: string): TProjec
 	return apply(project, applyDecorPatternCommands(project, { id: 'pattern', ...(name != null ? { name } : {}) }, pattern, placements).commands);
 }
 
-describe('Decor Pattern names', () => {
+describe('Array and Scatter names', () => {
 	it('should name an Array and a Scatter for what they are, whatever the Layout', () => {
 		const project = made(createProject({ title: 'Decor' }), scatter);
 		expect(project.film.decorGroups[0]?.name).toBe('Scatter');

@@ -165,7 +165,7 @@ textarea {
 	background: var(--pressed);
 }
 
-/* A choice that is on, such as an item of a Decor Pattern: the neutral fill of what is on, never the accent */
+/* A choice that is on, such as an item of an Array or Scatter: the neutral fill of what is on, never the accent */
 .mm-button[data-applied='true'] {
 	padding-left: 7px;
 	background: var(--toggle-on);

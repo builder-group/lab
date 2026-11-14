@@ -152,7 +152,7 @@ export function decorMenu(cx: StudioCx, overlaps: boolean): TMenuEntry[] {
 	]);
 }
 
-/** Right-click on a Decor Pattern or Group: Flatten named for what it flattens, as Track's, or Ungroup */
+/** Right-click on an Array, a Scatter or a Group: Flatten named for what it flattens, as Track's, or Ungroup */
 export function decorGroupMenu(cx: StudioCx, group: TDecorGroup): TMenuEntry[] {
 	return tidyMenu([
 		group.pattern != null ? { ...commandItem(cx, 'edit.flatten'), label: `Flatten ${group.name}`, title: FLATTEN_HELP, onSelect: () => flattenDecorPattern(cx, group) } : commandItem(cx, 'edit.ungroup'),

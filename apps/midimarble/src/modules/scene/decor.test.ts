@@ -272,7 +272,7 @@ describe('Decor', () => {
 		});
 
 		it('should replace only its own items, in one edit, and keep clear of the user\'s decor', () => {
-			// Scatter is a Decor Pattern: its items are its Group's, and a change makes them again in place
+			// Scatter is live as an Array is: its items are its Group's, and a change makes them again in place
 			const { commands: mine, decorId } = addDecorCommands(project, builtInSource('decor:star'), { x: 0.5, y: -3 });
 			const base = apply(project, mine);
 			const first = scatterCommands(base, result, track, options);
@@ -288,16 +288,16 @@ describe('Decor', () => {
 		});
 	});
 
-	describe('Decor Patterns', () => {
+	describe('Arrays and Scatters', () => {
 		const star = builtInSource('decor:star');
 		const resolve = (source: string): ReturnType<typeof builtInSource> | null => (source.startsWith('decor:') ? builtInSource(source) : null);
-		const row = { kind: 'line' as const, sources: ['decor:star', 'decor:bauble-red'], position: { x: 0.1, y: 0.2 }, rotation: 0, count: 4, width: 0.05, scale: 1 };
+		const line = { kind: 'line' as const, sources: ['decor:star', 'decor:bauble-red'], position: { x: 0.1, y: 0.2 }, rotation: 0, count: 4, width: 0.05, scale: 1 };
 
 		it('should line an Array up from its start and step a Zigzag Array to the side and back, the items in turn', () => {
-			const placed = decorPatternPlacements(project, row, { result: null, track: null, resolve }) ?? [];
+			const placed = decorPatternPlacements(project, line, { result: null, track: null, resolve }) ?? [];
 			expect(placed.map((item) => item.position)).toEqual([0.1, 0.15, 0.2, 0.25].map((x) => ({ x, y: 0.2 })));
 			expect(placed.map((item) => item.source.source)).toEqual(['decor:star', 'decor:bauble-red', 'decor:star', 'decor:bauble-red']);
-			const zigzag = decorPatternPlacements(project, { ...row, kind: 'zigzag', height: 0.03, rotation: Math.PI / 2 }, { result: null, track: null, resolve }) ?? [];
+			const zigzag = decorPatternPlacements(project, { ...line, kind: 'zigzag', height: 0.03, rotation: Math.PI / 2 }, { result: null, track: null, resolve }) ?? [];
 			// Running up the wall, the side is to the left
 			expect(zigzag[1]?.position.x).toBeCloseTo(0.07);
 			expect(zigzag[2]?.position).toEqual({ x: 0.1, y: 0.3 });
@@ -306,21 +306,21 @@ describe('Decor', () => {
 		});
 
 		it('should make its items again in place, keeping their IDs, and Flatten them into a plain Group', () => {
-			const placed = decorPatternPlacements(project, row, { result: null, track: null, resolve }) ?? [];
-			const made = apply(project, applyDecorPatternCommands(project, { id: 'group-row' }, row, placed).commands);
+			const placed = decorPatternPlacements(project, line, { result: null, track: null, resolve }) ?? [];
+			const made = apply(project, applyDecorPatternCommands(project, { id: 'group-array' }, line, placed).commands);
 			const [group] = made.film.decorGroups;
-			expect(group).toMatchObject({ id: 'group-row', name: 'Array', pattern: row });
-			const longer = { ...row, count: 6 };
-			const again = apply(made, applyDecorPatternCommands(made, { id: 'group-row' }, longer, decorPatternPlacements(made, longer, { result: null, track: null, resolve }) ?? []).commands);
+			expect(group).toMatchObject({ id: 'group-array', name: 'Array', pattern: line });
+			const longer = { ...line, count: 6 };
+			const again = apply(made, applyDecorPatternCommands(made, { id: 'group-array' }, longer, decorPatternPlacements(made, longer, { result: null, track: null, resolve }) ?? []).commands);
 			expect(again.film.decor).toHaveLength(6);
 			expect(again.film.decorGroups[0]?.decorIds.slice(0, 4)).toEqual(group?.decorIds);
 			// Flatten, like Figma's Detach Instance: the items stay, in a plain Group with the Pattern's name
-			const flat = apply(again, flattenDecorPatternCommands(again, 'group-row'));
+			const flat = apply(again, flattenDecorPatternCommands(again, 'group-array'));
 			expect(flat.film.decor).toEqual(again.film.decor);
-			expect(flat.film.decorGroups).toEqual([{ id: 'group-row', name: 'Array', decorIds: again.film.decorGroups[0]?.decorIds }]);
+			expect(flat.film.decorGroups).toEqual([{ id: 'group-array', name: 'Array', decorIds: again.film.decorGroups[0]?.decorIds }]);
 			// ⇧⌘G takes the plain Group apart; a live Pattern stays
-			expect(apply(flat, ungroupDecorCommands(flat, ['group-row'])).film.decorGroups).toEqual([]);
-			expect(ungroupDecorCommands(again, ['group-row'])).toEqual([]);
+			expect(apply(flat, ungroupDecorCommands(flat, ['group-array'])).film.decorGroups).toEqual([]);
+			expect(ungroupDecorCommands(again, ['group-array'])).toEqual([]);
 			expect(groupDecorCommands(again, [again.film.decor[0]?.id ?? ''])).toBeNull();
 			// Deleting its items takes the Pattern along
 			expect(apply(again, deleteDecorCommands(again, again.film.decor.map((item) => item.id))).film.decorGroups).toEqual([]);
