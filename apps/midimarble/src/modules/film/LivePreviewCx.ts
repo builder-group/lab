@@ -1,5 +1,4 @@
 import { createState } from 'feature-state';
-import { Err, Ok, type TResult } from 'tuple-result';
 import { blender, type TApplySceneResult } from '@/modules/blender';
 import type { TBackgroundPace } from '@/modules/scene';
 import { frameIndexAt, LIVE_PREVIEW_FPS, LIVE_PREVIEW_LEAD, LIVE_PREVIEW_WIDTH, previewFrameOrder, previewTimeline, type TLivePreviewFrames } from './live-preview';
@@ -47,7 +46,6 @@ export class LivePreviewCx {
 	private failedSignature: string | null = null;
 	private pid: number | null = null;
 	/** Frames an agent's clip waits for, rendered before any other, whether Film is open or not */
-	private clipFrames: number[] = [];
 	private pollTimer: ReturnType<typeof setInterval> | undefined;
 	private idleTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -101,7 +99,7 @@ export class LivePreviewCx {
 
 	/**
 	 * A film export started or ended. While it runs the background job stops, as Blender rendering both at once nearly
-	 * doubled each film frame; an agent's clip still renders when asked. It goes on from the playhead after
+	 * doubled each film frame. It goes on from the playhead after
 	 */
 	pauseForFilm(isExporting: boolean): void {
 		this.isFilmExporting = isExporting;
@@ -112,45 +110,6 @@ export class LivePreviewCx {
 	/** Frames per second, the time of frame 0 and the frame count of the scene's frames, once a scene is applied */
 	get frameTimeline(): { fps: number; startTime: number; total: number } | null {
 		return this.timeline;
-	}
-
-	/**
-	 * Renders frames of the current scene before any other, for an agent's clip, whether Film is open or not, as the
-	 * job renders every frame: same look, same files. Answers once they are all on disk, or with those there when
-	 * `limitMs` runs out
-	 */
-	async renderFrames(indices: number[], limitMs: number): Promise<TResult<{ folder: string; rendered: ReadonlySet<number> }, Error>> {
-		const packagePath = this.packagePath;
-		const signature = this.signature;
-		if (packagePath == null || signature == null || !blender.isAvailable()) return Err(new Error("Blender hasn't shown this film yet. Open Film or run preview_frame once, then try again."));
-		if (signature === this.failedSignature) return Err(new Error("Blender's background render failed for this scene. preview_frame still shows single frames; film.restartBlender may help."));
-		this.clipFrames = indices;
-		try {
-			const deadline = Date.now() + limitMs;
-			if (this.isRunning) this.sendTarget(this.target());
-			for (;;) {
-				const [isListedOk, listedErr, listed] = await blender.previewFrames(packagePath, signature);
-				if (signature !== this.signature) return Err(new Error('The film changed while its frames rendered. Try again once it has settled.'));
-				if (!isListedOk) return Err(new Error(listedErr.message));
-				const rendered = new Set(listed.frames);
-				if (indices.every((index) => rendered.has(index)) || Date.now() > deadline) return Ok({ folder: listed.folder, rendered });
-				if (listed.status?.state === 'failed' && listed.status.pid === this.pid) return Err(new Error(`Blender's background render failed: ${listed.status.error ?? 'no reason given'}.`));
-				// A job that ended, or none yet: one for the clip
-				if (!this.isRunning && !this.isStarting) {
-					await this.start();
-					if (signature === this.signature && !this.isRunning) return Err(new Error("Blender's background render didn't start. preview_frame still shows single frames."));
-					continue;
-				}
-				await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-			}
-		} finally {
-			this.clipFrames = [];
-			// Back to the playhead's frames, or done when Film isn't open
-			if (this.isRunning) {
-				if (this.canRender()) this.sendTarget(this.target());
-				else this.stopJob();
-			}
-		}
 	}
 
 	/** Stops the job and forgets the scene, when the project closes */
@@ -182,18 +141,13 @@ export class LivePreviewCx {
 		else this.ensureJob(true);
 	}
 
-	/**
-	 * What the job renders next: a clip's frames first, then from the playhead while Film shows them. The person's
-	 * work pauses it, but not a clip, which an agent waits for and which takes seconds
-	 */
+	/** What the job renders next: from the playhead while Film shows them. The person's work pauses it */
 	private target(): { order: number[]; paused: boolean } {
 		const timeline = this.timeline;
-		const clip = this.clipFrames;
-		if (this.isWorking && clip.length === 0) return { order: [], paused: true };
-		if (timeline == null) return { order: clip, paused: false };
+		if (this.isWorking) return { order: [], paused: true };
+		if (timeline == null) return { order: [], paused: false };
 		const around = this.canRender() ? previewFrameOrder(frameIndexAt(this.source.getPlayhead(), timeline.fps, timeline.startTime), timeline.total, LIVE_PREVIEW_LEAD) : [];
-		const inClip = new Set(clip);
-		return { order: [...clip, ...around.filter((index) => !inClip.has(index))], paused: false };
+		return { order: around, paused: false };
 	}
 
 	/** Starts the job when frames are missing; `force` skips the restart throttle */
@@ -219,7 +173,7 @@ export class LivePreviewCx {
 			...this.target()
 		});
 		this.isStarting = false;
-		if (signature !== this.signature || (!this.canRender() && this.clipFrames.length === 0)) {
+		if (signature !== this.signature || !this.canRender()) {
 			if (isStartedOk) void blender.cancelPreviewRender(packagePath, signature);
 			// The scene changed while Blender saved the old one
 			this.ensureJob(true);
@@ -233,8 +187,8 @@ export class LivePreviewCx {
 		this.pid = started.pid;
 		this.setRunning(true);
 		this.startPolling();
-		// The person went back to work, or an agent asked for a clip, while Blender saved the scene
-		if (this.isWorking || this.clipFrames.length > 0) this.sendTarget(this.target());
+		// The person went back to work while Blender saved the scene
+		if (this.isWorking) this.sendTarget(this.target());
 	}
 
 	private sendTarget(target: { order: number[]; paused: boolean }): void {

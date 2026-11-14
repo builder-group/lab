@@ -179,7 +179,8 @@ export class FilmExportCx {
 			this.remember(settings.preset, result, background);
 			this.$job.set({ ...this.$job.get(), phase: 'done', progress: 1, result, finishedAt: Date.now() });
 		} finally {
-			this.studio.film.live.pauseForFilm(false);
+			// Only the export still current lets the background frames go on, not one canceled while another started
+			if (this.abort == null || this.abort === abort) this.studio.film.live.pauseForFilm(false);
 		}
 	}
 
