@@ -76,6 +76,8 @@
 	--row-titlebar: 26px;
 	/* The backdrop every preview is rendered on, so drawings and renders sit on the same ground in light and dark */
 	--preview-backdrop: #d6d4d0;
+	/* The panel's gray level an icon's see-through color is flattened onto (svg.lucide below) */
+	--icon-ground: 255;
 	color-scheme: light dark;
 	font-family: var(--font);
 	font-size: var(--text-body);
@@ -115,6 +117,7 @@
 		--toggle-on: rgb(255 255 255 / 0.17);
 		--check-fill: #d8d8da;
 		--slider-fill: rgb(255 255 255 / 0.5);
+		--icon-ground: 30;
 		--check-mark: #1d1d1f;
 	}
 }
@@ -161,6 +164,20 @@ textarea {
 		outline-offset: 1px;
 		border-radius: var(--radius-md);
 	}
+}
+
+/* Lucide draws an icon as several strokes, so a see-through gray darkens where they cross, as at a + sign's middle. An
+   icon strokes in the solid gray that its color shows on the panel instead, so it reads as one mark; opaque colors such
+   as the accent pass unchanged. An active row keeps its own tint, as its yellow isn't the panel */
+svg.lucide {
+	stroke: rgb(
+		from currentColor calc(r * alpha + var(--icon-ground) * (1 - alpha)) calc(g * alpha + var(--icon-ground) * (1 - alpha))
+			calc(b * alpha + var(--icon-ground) * (1 - alpha)) / 1
+	);
+}
+
+[data-active='true'] svg.lucide {
+	stroke: currentColor;
 }
 
 /* MARK: - Controls */
