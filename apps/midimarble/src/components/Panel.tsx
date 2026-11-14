@@ -18,8 +18,9 @@ $panelState.listen(({ value }) => {
 });
 
 /**
- * Inspector section like Figma UI3's and Paper's: a flush-left title with a hover chevron that collapses it, a quiet ?
- * right after it where the section needs explaining, its actions on the right, and the fields below on the grid
+ * Inspector section like Figma UI3's and Paper's: a flush-left title with a hover chevron before it, in the margin, that
+ * collapses it, its actions on
+ * the right with a quiet ? last where the section needs explaining, and the fields below on the grid
  */
 export const Panel: React.FC<TPanelProps> = (props) => {
 	const { id, title, help, accessory, defaultCollapsed = false, isGrid = true, isDense = false, isEmpty = false, children } = props;
@@ -34,13 +35,17 @@ export const Panel: React.FC<TPanelProps> = (props) => {
 		<section className="mm-insp-section" aria-label={title} data-collapsed={isCollapsed || isEmpty}>
 			<div className="mm-insp-section-head">
 				<button className="mm-insp-section-title" aria-expanded={!isCollapsed} data-collapsed={isCollapsed} onClick={toggle} type="button">
-					<span className="truncate">{title}</span>
 					<span className="mm-insp-chevron" data-open={!isCollapsed}>
 						<ChevronRight size={11} strokeWidth={2.2} />
 					</span>
+					<span className="truncate">{title}</span>
 				</button>
-				{help != null ? <HelpTip text={help} /> : null}
-				{accessory != null && !isCollapsed ? <span className="mm-insp-accessory">{accessory}</span> : null}
+				{(accessory != null && !isCollapsed) || help != null ? (
+					<span className="mm-insp-accessory">
+						{!isCollapsed ? accessory : null}
+						{help != null ? <HelpTip text={help} /> : null}
+					</span>
+				) : null}
 			</div>
 			{isCollapsed || isEmpty ? null : isGrid ? <div className="mm-insp-grid" data-dense={isDense}>{children}</div> : children}
 		</section>
@@ -60,12 +65,12 @@ export const SubPanel: React.FC<{ id: string; title: string; children: React.Rea
 
 	return (
 		<div className="mm-insp-subpanel" data-span="2">
-			{/* The section's disclosure: the chevron after the title, shown while closed or hovered, so both read as one gesture */}
+			{/* The section's disclosure: the chevron before the title in the margin, as a section's, shown while closed or hovered */}
 			<button className="mm-insp-subpanel-title" aria-expanded={isOpen} onClick={() => $panelState.set((current) => ({ ...current, [id]: !isOpen }))} type="button">
-				<span>{title}</span>
 				<span className="mm-insp-chevron" data-open={isOpen}>
 					<ChevronRight size={11} strokeWidth={2.2} />
 				</span>
+				<span>{title}</span>
 			</button>
 			{isOpen ? <div className="mm-insp-grid">{children}</div> : null}
 		</div>

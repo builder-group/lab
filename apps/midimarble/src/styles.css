@@ -2840,18 +2840,21 @@ button.mm-layer-disclosure:hover {
 .mm-help {
 	position: relative;
 	display: inline-flex;
+	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	width: 16px;
-	height: 16px;
-	border-radius: 8px;
+	width: 24px;
+	height: 24px;
+	border-radius: var(--radius-md);
 	color: var(--text-tertiary);
 	cursor: help;
 }
 
+/* Hovered like an icon button beside it, so the header's controls read as one set */
 .mm-help:hover,
 .mm-help:focus-visible {
-	color: var(--text-secondary);
+	background: var(--hover);
+	color: var(--text);
 }
 
 .mm-help-bubble {
