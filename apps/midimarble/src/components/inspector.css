@@ -567,6 +567,30 @@ input.mm-insp-name {
 	color: var(--text-secondary);
 }
 
+/* A link row's action sits inside its right end, left of the arrow, which keeps the row's edge, as a picker row's reset
+   does: shown while the row is hovered or it has focus, and the name ends before it only then */
+.mm-insp-row[data-action='true'] {
+	position: relative;
+}
+
+.mm-insp-link-action {
+	position: absolute;
+	top: 2px;
+	right: 18px;
+	display: flex;
+	opacity: 0;
+}
+
+.mm-insp-row:hover .mm-insp-link-action,
+.mm-insp-link-action:focus-within {
+	opacity: 1;
+}
+
+.mm-insp-row[data-action='true']:hover .mm-insp-link-text,
+.mm-insp-row:has(.mm-insp-link-action:focus-within) .mm-insp-link-text {
+	margin-right: 20px;
+}
+
 .mm-insp-row .mm-icon-button {
 	width: 20px;
 	height: 20px;

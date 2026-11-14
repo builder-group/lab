@@ -125,18 +125,18 @@ export const FileField: React.FC<{ label: string; name: string; span?: 2; onChoo
 
 /**
  * A row naming something related that selects it on click, like a hit or the platform that plays it, with
- * an optional action button on the right such as Unlink
+ * an optional action button such as Detach inside its right end, left of the arrow, shown while the row is hovered
  */
 export const LinkRow: React.FC<TLinkRowProps> = (props) => {
 	const { icon, title, onOpen, action } = props;
 	return (
-		<div className="mm-insp-row" data-span="2">
+		<div className="mm-insp-row" data-span="2" data-action={action != null}>
 			<button className="mm-insp-link" onClick={onOpen} title={title} type="button">
 				{icon}
 				<span className="mm-insp-link-text">{props.children}</span>
 				<ChevronRight size={12} strokeWidth={2} className="mm-insp-link-arrow" />
 			</button>
-			{action}
+			{action != null ? <span className="mm-insp-link-action">{action}</span> : null}
 		</div>
 	);
 };

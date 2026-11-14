@@ -294,7 +294,7 @@ function rideStatus(project: TProject, piece: TResolvedPiece, result: TSimulatio
 
 /**
  * The piece's tie, as one row that selects what it is tied to: the note a platform plays, or the marble and
- * moment a piece follows. The icon button detaches it in place.
+ * moment a piece follows. Detach, inside the row while it is hovered, unties it in place.
  */
 const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; lockReason: string | null }> = (props) => {
 	const { cx, project, piece, lockReason } = props;
@@ -328,6 +328,11 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 		if (!cx.$playing.get()) cx.$playhead.set(attach.time);
 	}
 
+	const detachButton = (
+		<button className="mm-icon-button" onClick={detach} disabled={lockReason != null} title={lockReason ?? 'Detach: keep it where it is, tied to nothing'} aria-label="Detach" type="button">
+			<Unplug size={13} strokeWidth={1.9} />
+		</button>
+	);
 	const marbleDot = <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: marble?.labelColor }} />;
 
 	return (
@@ -340,11 +345,7 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 				<LinkRow
 					title={`Select Note ${hitIndex + 1}`}
 					onOpen={openHit}
-					action={
-						<button className="mm-icon-button" onClick={detach} disabled={lockReason != null} title={lockReason ?? 'Detach: keep it where it is, tied to nothing'} aria-label="Detach" type="button">
-							<Unplug size={13} strokeWidth={1.9} />
-						</button>
-					}
+					action={detachButton}
 				>
 					<span className="inline-flex items-center gap-2">
 						{marbleDot}
@@ -361,11 +362,7 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 					icon={<Anchor size={13} strokeWidth={1.9} className="shrink-0 text-[var(--text-secondary)]" />}
 					title={`Select ${marble?.name ?? 'the marble'}`}
 					onOpen={openMarble}
-					action={
-						<button className="mm-icon-button" onClick={detach} disabled={lockReason != null} title={lockReason ?? 'Detach: keep it where it is, tied to nothing'} aria-label="Detach" type="button">
-							<Unplug size={13} strokeWidth={1.9} />
-						</button>
-					}
+					action={detachButton}
 				>
 					<span className="inline-flex items-center gap-2">
 						{marbleDot}
