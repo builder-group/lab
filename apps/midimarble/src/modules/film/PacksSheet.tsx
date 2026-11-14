@@ -303,7 +303,7 @@ const NameField: React.FC<{ initial: string; label: string; placeholder?: string
 		else onCancel();
 	}
 
-	return <input className="mm-input" autoFocus aria-label={label} placeholder={placeholder} defaultValue={initial} onFocus={(event) => event.currentTarget.select()} onBlur={onBlur} onKeyDown={onKeyDown} />;
+	return <input className="mm-input mm-packs-name" autoFocus aria-label={label} placeholder={placeholder} defaultValue={initial} onFocus={(event) => event.currentTarget.select()} onBlur={onBlur} onKeyDown={onKeyDown} />;
 };
 
 /** Only a Pack imported or made on this Mac can be removed; the ones the app comes with are always there */

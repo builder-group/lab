@@ -2729,6 +2729,13 @@ button.mm-layer-disclosure:hover {
 	line-height: 1.45;
 }
 
+/* A name being typed in Packs is wider than a tile when it needs to be, as Finder's rename grows past its icon */
+.mm-packs-name {
+	position: relative;
+	z-index: 1;
+	width: max(100%, 160px);
+}
+
 /* A tile's Pack, a box in its corner while the tile is hovered: it names the Pack and opens it in Packs */
 .mm-pack-badge {
 	position: absolute;
