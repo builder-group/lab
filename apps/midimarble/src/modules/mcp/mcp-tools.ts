@@ -6,7 +6,9 @@ import { addScreenTextCommands, addTextDecorCommands, CLIP_MAX_FRAMES, frameHeig
 import type { TReadyPackTheme } from './project-commands';
 import { BUILT_IN_THEMES, bundledPackOf, isBundledPack, packOrigin, packOriginOf, filmFileName, addShotCommands, checkFilmRange, exportTimeLeft, formatEstimate, rangeFileName, toItemId, songDisplayName, type TExportEstimate } from '@/modules/scene';
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
-import { packNotes, packsOnThisMac, library } from '@/modules/library';
+import { packsOnThisMac, library } from '@/modules/library';
+// Outside the library's index: its Markdown imports only load in Vite, and scripts run through tsx read the library
+import { packNotes } from '@/modules/library/pack-notes';
 import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
 import { createProject, formatTime, isPatternGroup, SCREEN_TEXT_STYLES, STime, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
