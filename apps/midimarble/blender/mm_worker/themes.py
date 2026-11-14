@@ -26,7 +26,9 @@ THEMES = {
         'look': 'None',
         'exposure': 0.0,
         'fstop': 32.0,
-        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
+        # `shine` is the light a Light Up or a Flash gives off at Glow 1 and Exposure 0: the Standard view clips early, so
+        # little
+        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0, 'shine': 0.7},
     },
     'studio': {
         'wall': {'kind': 'plaster', 'color': (0.385, 0.34, 0.50)},
@@ -37,7 +39,8 @@ THEMES = {
         'look': 'AgX - Medium High Contrast',
         'exposure': -1.25,
         'fstop': 32.0,
-        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
+        # The pale wall takes no bloom, so the color has to carry it
+        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0, 'shine': 1.3},
     },
     'neon': {
         # Deep navy wall with a faint grid; saturated glossy pieces whose front trim glows and flashes on a hit
@@ -51,7 +54,9 @@ THEMES = {
         'look': 'AgX - Punchy',
         'exposure': 0.0,
         'fstop': 32.0,
-        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 9.0},
+        # A dark wall takes three times the Color Wash to show
+        'wash': 3.0,
+        'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 9.0, 'shine': 1.5},
     },
 }
 

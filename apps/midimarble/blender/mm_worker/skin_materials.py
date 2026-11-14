@@ -181,34 +181,19 @@ def candy_material(color):
     return _new('MM · candy ' + color, build)
 
 
-def flash_ready(material):
-    """The shared material, or a copy that reads the object's `mm_flash`, for a skin's root flash"""
-    if material is None or material.node_tree is None:
-        return material
-    principled = themes._principled(material)
-    strength = principled.inputs.get('Emission Strength') if principled is not None else None
-    if strength is None or strength.is_linked:
-        return material
-    name = material.name + ' flash'
-    existing = bpy.data.materials.get(name)
-    if existing is not None:
-        return existing
-    copy = material.copy()
-    copy.name = name
-    tree = copy.node_tree
-    principled = themes._principled(copy)
-    attribute = tree.nodes.new('ShaderNodeAttribute')
-    attribute.attribute_type = 'OBJECT'
-    attribute.attribute_name = 'mm_flash'
-    tree.links.new(attribute.outputs['Fac'], principled.inputs['Emission Strength'])
-    if max(principled.inputs['Emission Color'].default_value[:3]) < 1e-4:
-        principled.inputs['Emission Color'].default_value = (*material.diffuse_color[:3], 1.0)
-    return copy
+# A lit piece takes its light's color for this share of its own at Glow 1 / LIT_FULL and above, gives off that color in
+# full brightness whatever the skin's own, a little more saturated, and more along the edges that turn from the camera
+LIT_BODY = 0.85
+LIT_FULL = 0.6
+LIT_SATURATION = 2.0
+LIT_EDGE = 1.5
 
 
 def lit_ready(material):
-    """The shared material, or a copy that lights up by the object's `mm_lit`, for On Hit: Light Up. It gives off its
-    own Base Color, or the object's `mm_lit_color` where `mm_lit_tint` is 1, on top of what it already gives off; every
+    """The shared material, or a copy that lights up by the object's `mm_lit`, for On Hit: Light Up and Flash. Lit, it
+    turns to its light's color and gives it off: its own Base Color's hue, or the object's `mm_lit_color` where
+    `mm_lit_tint` is 1, by `mm_lit` × `mm_lit_gain`, on top of what it already gives off. The piece changes color
+    instead of only adding light, so a lit piece is a clear color on a pale wall, where added light bleaches it. Every
     body keeps the one copy, as the values are the object's."""
     if material is None or material.node_tree is None:
         return material
@@ -239,15 +224,35 @@ def lit_ready(material):
         node.attribute_name = name
         return node
 
+    def mixed(factor, a, b):
+        node = tree.nodes.new('ShaderNodeMix')
+        node.data_type = 'RGBA'
+        tree.links.new(factor, node.inputs['Factor'])
+        tree.links.new(a, node.inputs['A'])
+        tree.links.new(b, node.inputs['B'])
+        return node.outputs['Result']
+
     strength = principled.inputs['Emission Strength']
     glows = strength.is_linked or strength.default_value > 0
     own = _scale(tree, source('Emission Color'), source('Emission Strength')) if glows else None
-    mix = tree.nodes.new('ShaderNodeMix')
-    mix.data_type = 'RGBA'
-    tree.links.new(attribute('mm_lit_tint').outputs['Fac'], mix.inputs['Factor'])
-    tree.links.new(source('Base Color'), mix.inputs['A'])
-    tree.links.new(attribute('mm_lit_color').outputs['Color'], mix.inputs['B'])
-    lit = _scale(tree, mix.outputs['Result'], attribute('mm_lit').outputs['Fac'])
+    base = source('Base Color')
+    amount = attribute('mm_lit').outputs['Fac']
+    # The light's color at full brightness: a dark skin lights as brightly as a pale one
+    picked = mixed(attribute('mm_lit_tint').outputs['Fac'], base, attribute('mm_lit_color').outputs['Color'])
+    channels = tree.nodes.new('ShaderNodeSeparateColor')
+    tree.links.new(picked, channels.inputs['Color'])
+    brightest = _math(tree, 'MAXIMUM', _math(tree, 'MAXIMUM', channels.outputs[0], channels.outputs[1]), _math(tree, 'MAXIMUM', channels.outputs[2], 0.02))
+    saturated = tree.nodes.new('ShaderNodeHueSaturation')
+    saturated.inputs['Saturation'].default_value = LIT_SATURATION
+    tree.links.new(_scale(tree, picked, _math(tree, 'DIVIDE', 1.0, brightest)), saturated.inputs['Color'])
+    light = saturated.outputs['Color']
+    body = _math(tree, 'MULTIPLY', _math(tree, 'MINIMUM', _math(tree, 'DIVIDE', amount, LIT_FULL), 1.0), LIT_BODY)
+    tree.links.new(mixed(body, base, light), principled.inputs['Base Color'])
+    edge = tree.nodes.new('ShaderNodeLayerWeight')
+    edge.inputs['Blend'].default_value = 0.35
+    given = _math(tree, 'MULTIPLY', _math(tree, 'MULTIPLY', amount, attribute('mm_lit_gain').outputs['Fac']),
+                  _math(tree, 'ADD', 1.0, _math(tree, 'MULTIPLY', edge.outputs['Facing'], LIT_EDGE)))
+    lit = _scale(tree, light, given)
     for socket in (strength, principled.inputs['Emission Color']):
         for link in list(socket.links):
             tree.links.remove(link)

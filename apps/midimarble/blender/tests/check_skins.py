@@ -154,13 +154,15 @@ def check_properties():
     check(skins.piece_reaction(piece({'onHit': 'wobble'}), studio)['wobble'] > 0, 'On Hit: Wobble wobbles')
     check(skins.piece_reaction(piece({'onHit': 'none'}), studio)['preset'] == 'none', 'On Hit: None stops the reaction')
     spec = skins.build_spec('piece', piece({'onHit': 'glow'}, 'rail'), studio)
-    check(spec.get('flash', 0) > 0 and all(themes._principled(material).inputs['Emission Strength'].is_linked for material in spec['root'].materials),
+    # A Flash lights through `mm_lit` like a Light Up, so it changes the piece's color instead of bleaching it
+    check(spec.get('lit') and spec['lit']['tau'] > 0 and spec['lit']['root'] and all(material.name.endswith(' lit') for material in spec['root'].materials),
           'On Hit: Glow flashes a piece with no moving part')
     # Glow Color
     spec = skins.build_spec('piece', piece({'onHit': 'glow', 'glowColor': '#00ff88'}), studio)
     bar = spec['parts'][0]['mesh'].materials[0]
-    emission = themes._principled(bar).inputs['Emission Color'].default_value
-    check(all(abs(a - b) < 1e-4 for a, b in zip(emission[:3], parse_color('#00ff88')[:3])) and '#00ff88' in bar.name, 'Glow Color sets the emission on a copy (%s)' % bar.name)
+    # A Flash's Glow Color is the object's, as a Light Up's is, so every color shares the one lit material
+    color = spec['lit']['color']
+    check(all(abs(a - b) < 1e-4 for a, b in zip(color[:3], parse_color('#00ff88')[:3])) and bar.name.endswith(' lit'), 'Glow Color is what a Flash lights in (%s)' % bar.name)
     # Theme parts and the old Color by Note option
     parts = {'platform': {'skin': 'platform:copper', 'onHit': 'wobble'}}
     context = skins.skin_context('neon', RADIUS, parts=parts)
