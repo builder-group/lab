@@ -207,7 +207,7 @@ function noneColor(project: TProject, piece: TSkinned | undefined): string {
 
 /** The skin None in small: the plain shape in its color, since it has no rendered look of its own */
 const NoneThumb: React.FC<{ isMarble: boolean; color: string }> = ({ isMarble, color }) => (
-	<span className="absolute inset-0 flex items-center justify-center bg-[var(--control)]">
+	<span className="absolute inset-0 flex items-center justify-center">
 		<span className={isMarble ? 'h-1/2 aspect-square rounded-full' : 'h-[14%] w-3/5 rounded-[2px]'} style={{ background: color }} />
 	</span>
 );

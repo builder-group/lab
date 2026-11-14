@@ -6,7 +6,7 @@ import { popoverFrame } from '@/modules/scene';
  * button, stays inside the window and closes on a press outside.
  */
 export const InsertPopover: React.FC<TInsertPopoverProps> = (props) => {
-	const { anchor, onClose, title = 'Insert', shortcut, head, footer, side = 'start', isHidden = false, isDense = false, children } = props;
+	const { anchor, onClose, title = 'Insert', shortcut, head, footer, side = 'start', isHidden = false, children } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const bodyRef = React.useRef<HTMLDivElement>(null);
 	const bounds = useCanvasBounds();
@@ -41,7 +41,6 @@ export const InsertPopover: React.FC<TInsertPopoverProps> = (props) => {
 			className="mm-library"
 			role="dialog"
 			aria-label={title}
-			data-dense={isDense}
 			style={{ left: frame?.left ?? -9999, top: frame?.top ?? 0, maxHeight: frame?.maxHeight, visibility: frame == null || isHidden ? 'hidden' : undefined }}
 		>
 			<div className="mm-library-head">
@@ -71,8 +70,6 @@ interface TInsertPopoverProps {
 	side?: 'start' | 'end';
 	/** Out of the way while a tile is dragged out of it */
 	isHidden?: boolean;
-	/** Three columns for a long list */
-	isDense?: boolean;
 	children: React.ReactNode;
 }
 

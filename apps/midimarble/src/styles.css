@@ -72,6 +72,8 @@
 	--row: 24px;
 	--row-list: 28px;
 	--row-titlebar: 26px;
+	/* The backdrop every preview is rendered on, so drawings and renders sit on the same ground in light and dark */
+	--preview-backdrop: #d6d4d0;
 	color-scheme: light dark;
 	font-family: var(--font);
 	font-size: var(--text-body);
@@ -1600,15 +1602,6 @@ button.mm-hit-summary:hover,
 
 /* MARK: - Film */
 
-.mm-tile-secondary {
-	overflow: hidden;
-	padding: 0 2px;
-	color: var(--text-tertiary);
-	font-size: var(--text-small);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
 /* A tile with a star beside its main button, like Figma's asset favorites */
 .mm-tile-wrap {
 	position: relative;
@@ -2394,7 +2387,6 @@ button.mm-layer-disclosure:hover {
 .mm-library,
 .mm-library-ghost {
 	--preview-marble: #3a3a3c;
-	--preview-well: var(--canvas);
 }
 
 .mm-library {
@@ -2402,17 +2394,13 @@ button.mm-layer-disclosure:hover {
 	z-index: 90;
 	display: flex;
 	flex-direction: column;
-	width: 268px;
-	padding: 4px 8px 10px;
+	width: 288px;
+	padding: 4px 8px 8px;
 	border-radius: var(--radius-lg);
 	background: var(--menu);
 	box-shadow: var(--shadow-popover);
 	-webkit-backdrop-filter: blur(30px) saturate(1.6);
 	backdrop-filter: blur(30px) saturate(1.6);
-}
-
-.mm-library[data-dense='true'] {
-	width: 304px;
 }
 
 /* The panel's list scrolls inside its frame; its head and foot stay */
@@ -2478,7 +2466,7 @@ button.mm-layer-disclosure:hover {
 	height: 24px;
 	overflow: hidden;
 	border-radius: var(--radius-md);
-	background: var(--preview-well);
+	background: var(--preview-backdrop);
 	box-shadow: inset 0 0 0 0.5px var(--separator);
 }
 
@@ -2486,15 +2474,6 @@ button.mm-layer-disclosure:hover {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-}
-
-.mm-library[data-dense='true'] .mm-library-grid {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 2px;
-}
-
-.mm-library[data-dense='true'] .mm-library-preview {
-	height: 56px;
 }
 
 .mm-library-head {
@@ -2512,111 +2491,136 @@ button.mm-layer-disclosure:hover {
 	color: var(--text-tertiary);
 }
 
-.mm-library-section + .mm-library-section {
+/* MARK: - Tiles */
+
+/* One choice as a picture, after Paper's Shaders panel (components/Tile.tsx): Insert, the pickers and Packs */
+.mm-tile-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 2px;
+}
+
+/* Packs' wider panel keeps the tile's size */
+.mm-tile-grid[data-fill] {
+	grid-template-columns: repeat(auto-fill, 88px);
+}
+
+/* A group of tiles under a quiet title, a hairline between groups, as Paper's Shaders panel */
+.mm-tile-group + .mm-tile-group {
 	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var(--separator);
 }
 
-.mm-library-section-title {
-	padding: 0 4px 6px;
-	font-size: var(--text-small);
-	font-weight: 500;
-	color: var(--text-secondary);
-}
-
-/* A group of tiles in Packs under its section heading */
-.mm-library-grid + .mm-library-group,
-.mm-library-group + .mm-library-group {
-	margin-top: 10px;
-}
-
-.mm-library-group-title {
+.mm-tile-group-title {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
+	gap: 4px;
 	padding: 0 4px 4px;
+	color: var(--text-secondary);
 	font-size: var(--text-small);
-	color: var(--text-tertiary);
 }
 
-.mm-library-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 6px;
-}
-
-.mm-library-tile {
+.mm-tile {
+	/* Drawings sit on the renders' backdrop, which looks the same in light and dark */
+	--preview-marble: #3a3a3c;
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
-	padding: 4px 4px 5px;
-	border-radius: var(--radius-md);
-	text-align: left;
-	cursor: grab;
-	touch-action: none;
-}
-
-/* Film's tiles use the browser's drag, and Light and Shot only click */
-.mm-library-tile[data-film] {
+	gap: 4px;
 	width: 100%;
-	touch-action: auto;
+	min-width: 0;
+	padding: 4px;
+	border-radius: var(--radius-md);
+	color: var(--text-secondary);
+	text-align: left;
 }
 
-.mm-library-tile[data-film][draggable='false'] {
-	cursor: default;
+.mm-tile[draggable='true'],
+.mm-tile[data-drag='true'] {
+	cursor: grab;
 }
 
-.mm-library-preview img {
-	max-width: 100%;
-	height: 48px;
-	border-radius: var(--radius-sm);
-	object-fit: contain;
-	pointer-events: none;
+.mm-tile:hover,
+.mm-tile[data-current='true'] {
+	color: var(--text);
 }
 
-.mm-library-tile:hover {
+.mm-tile:hover {
 	background: var(--hover);
 }
 
-.mm-library-tile:active {
-	cursor: grabbing;
+.mm-tile:active {
+	background: var(--pressed);
 }
 
-.mm-library-tile:focus-visible {
+.mm-tile:focus-visible {
 	outline: 2px solid var(--accent);
-	outline-offset: -1px;
+	outline-offset: -2px;
 }
 
-.mm-library-preview {
+.mm-tile-picture {
 	position: relative;
 	display: flex;
-	overflow: hidden;
 	align-items: center;
 	justify-content: center;
-	height: 64px;
-	border-radius: var(--radius-md);
-	background: var(--preview-well);
-	box-shadow: inset 0 0 0 0.5px var(--separator);
+	aspect-ratio: 1;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: var(--preview-backdrop);
+	color: rgb(0 0 0 / 0.5);
 }
 
-/* The current tile's ring, drawn over a preview that fills its well, as a theme's still does */
-.mm-library-tile[data-armed='true'] .mm-library-preview::after {
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-	box-shadow: inset 0 0 0 1.5px var(--accent);
-	content: '';
+.mm-tile-picture > img,
+.mm-tile-picture > svg {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 	pointer-events: none;
 }
 
-.mm-library-label {
+/* The current choice: the selection's accent ring around its picture */
+.mm-tile[data-current='true'] .mm-tile-picture {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+/* A tile that adds to the grid: an empty dashed picture */
+.mm-tile-picture[data-add='true'] {
+	background: none;
+	box-shadow: inset 0 0 0 1px var(--separator);
+	color: var(--text-tertiary);
+}
+
+.mm-tile:hover .mm-tile-picture[data-add='true'] {
+	color: var(--text-secondary);
+}
+
+.mm-tile-name {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0 2px;
+	gap: 4px;
+	min-width: 0;
+	padding: 0 1px;
 	font-size: var(--text-small);
-	font-weight: 500;
+	line-height: 14px;
+}
+
+.mm-tile-name kbd {
+	flex-shrink: 0;
+	font-family: var(--font);
+	color: var(--text-tertiary);
+}
+
+.mm-tile-detail {
+	margin-top: -2px;
+	padding: 0 1px;
+	overflow: hidden;
+	color: var(--text-tertiary);
+	font-size: var(--text-small);
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
 /* Packs: a wide sheet, the Packs on the left and the chosen one's contents on the right */
@@ -2630,12 +2634,6 @@ button.mm-layer-disclosure:hover {
 	flex: 1 1 auto;
 	gap: 18px;
 	min-height: 0;
-}
-
-.mm-themes-grid {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
 }
 
 /* Packs: the Packs on the left as a source list, like Figma's Libraries, the chosen one's contents on the right */
@@ -2684,32 +2682,11 @@ button.mm-layer-disclosure:hover {
 	overflow-y: auto;
 }
 
-.mm-packs-tile[data-film] {
-	width: 84px;
-	cursor: default;
-}
-
-.mm-packs-tile .mm-library-preview {
-	height: 60px;
-}
-
 .mm-packs-notes summary {
 	padding: 0 4px;
 	font-size: var(--text-small);
 	font-weight: 500;
 	cursor: default;
-}
-
-/* The ＋ at the end of a row of your own Pack: an empty well with a dashed edge */
-.mm-packs-add {
-	color: var(--text-tertiary);
-	background: none;
-	box-shadow: none;
-	border: 1px dashed var(--separator);
-}
-
-.mm-library-tile:hover .mm-packs-add {
-	color: var(--text-secondary);
 }
 
 /* A tile's ⋯ in your own Pack, shown on hover as Figma shows a library item's */
@@ -2728,7 +2705,7 @@ button.mm-layer-disclosure:hover {
 	opacity: 0;
 }
 
-.mm-library-tile:hover .mm-packs-tile-more,
+.mm-tile:hover .mm-packs-tile-more,
 .mm-packs-tile-more:focus-visible {
 	opacity: 1;
 }
@@ -2753,8 +2730,8 @@ button.mm-layer-disclosure:hover {
 /* A tile's Pack, a box in its corner while the tile is hovered: it names the Pack and opens it in Packs */
 .mm-pack-badge {
 	position: absolute;
-	top: 7px;
-	right: 7px;
+	top: 8px;
+	right: 8px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -2799,41 +2776,16 @@ button.mm-layer-disclosure:hover {
 	padding: 0;
 }
 
-/* Beside the panel, level with its tile: positioned against the panel, so the scrolling body can't clip it */
-.mm-library-tile:has(> .mm-tooltip) {
-	position: static;
-}
-
-.mm-library-tile .mm-tooltip {
-	top: auto;
-	bottom: auto;
-	left: calc(100% + 8px);
-	z-index: 2;
-	transform: none;
-}
-
-.mm-library-tile:hover .mm-tooltip {
-	opacity: 1;
-	transition-delay: 0.5s;
-}
-
 .mm-library-ghost {
 	position: fixed;
 	z-index: 120;
 	padding: 4px;
 	border-radius: var(--radius-lg);
-	background: var(--preview-well);
+	background: var(--preview-backdrop);
 	box-shadow: var(--shadow-popover);
 	opacity: 0.92;
 	pointer-events: none;
 	transform: translate(-50%, -50%);
-}
-
-@media (prefers-color-scheme: dark) {
-	.mm-library,
-	.mm-library-ghost {
-		--preview-marble: rgb(255 255 255 / 0.86);
-	}
 }
 
 .mm-inspector {

@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { Box, Ellipsis, Plus } from 'lucide-react';
 import React from 'react';
 import { openContextMenu, useIsContextMenuOpen, type TMenuEntry } from '@/components/Menu';
+import { Tile } from '@/components/Tile';
 import { packsOnThisMac } from '@/modules/library';
 import { isBundledPack, packItemsToOffer, packOrigin, type TPack } from '@/modules/scene';
 import type { StudioCx } from '@/modules/studio';
@@ -170,34 +171,23 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; title: string; themes: T
 						const themeId = choice.key.slice(pack.id.length + 1);
 						const isRenaming = naming?.themeId === themeId;
 						return (
-							<div key={choice.key} className="mm-library-tile mm-packs-tile" data-film data-armed={choice.isCurrent} title={choice.isCurrent ? `${choice.name}, the film's theme` : choice.name} onContextMenu={(event) => themeMenu(event, themeId)}>
-								<span className="mm-library-preview">
-									<ThemeThumb choice={choice} url={null} />
-									{isOwn ? <TileMenuButton label={`${choice.name} actions`} onOpen={(event) => themeMenu(event, themeId)} /> : null}
-								</span>
-								<span className="mm-library-label">{isRenaming ? <NameField initial={choice.name} label="Theme name" isCommittedOnBlur onCommit={(name) => void renameTheme(themeId, name)} onCancel={() => setNaming(null)} /> : <span className="line-clamp-2">{choice.name}</span>}</span>
-							</div>
+							<Tile
+								key={choice.key}
+								as="div"
+								picture={<ThemeThumb choice={choice} url={null} />}
+								overlay={isOwn ? <TileMenuButton label={`${choice.name} actions`} onOpen={(event) => themeMenu(event, themeId)} /> : null}
+								name={isRenaming ? <NameField initial={choice.name} label="Theme name" isCommittedOnBlur onCommit={(name) => void renameTheme(themeId, name)} onCancel={() => setNaming(null)} /> : choice.name}
+								isCurrent={choice.isCurrent}
+								title={choice.isCurrent ? `${choice.name}, the film's theme` : choice.name}
+								onContextMenu={(event) => themeMenu(event, themeId)}
+							/>
 						);
 					})}
 					{isOwn ? (
 						naming?.themeId === null ? (
-							<div className="mm-library-tile mm-packs-tile" data-film>
-								<span className="mm-library-preview mm-packs-add">
-									<Plus size={18} strokeWidth={1.5} aria-hidden />
-								</span>
-								<span className="mm-library-label">
-									<NameField initial={title} label="Theme name" onCommit={(name) => void addLook(name)} onCancel={() => setNaming(null)} />
-								</span>
-							</div>
+							<Tile as="div" isAdd picture={<Plus size={18} strokeWidth={1.5} aria-hidden />} name={<NameField initial={title} label="Theme name" onCommit={(name) => void addLook(name)} onCancel={() => setNaming(null)} />} />
 						) : (
-							<button className="mm-library-tile mm-packs-tile" data-film onClick={() => setNaming({ themeId: null })} title="Add this film's look to the Pack as a theme" type="button">
-								<span className="mm-library-preview mm-packs-add">
-									<Plus size={18} strokeWidth={1.5} aria-hidden />
-								</span>
-								<span className="mm-library-label">
-									<span className="line-clamp-2">This Film's Look</span>
-								</span>
-							</button>
+							<Tile isAdd picture={<Plus size={18} strokeWidth={1.5} aria-hidden />} name="This Film's Look" onClick={() => setNaming({ themeId: null })} title="Add this film's look to the Pack as a theme" />
 						)
 					) : null}
 				</PackSection>
@@ -224,11 +214,11 @@ const PackDetail: React.FC<{ cx: StudioCx; pack: TPack; title: string; themes: T
 };
 
 const PackSection: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-	<section className="mm-library-group" aria-label={title}>
-		<div className="mm-library-group-title">
-			<span>{title}</span>
+	<section className="mm-tile-group" aria-label={title}>
+		<div className="mm-tile-group-title">{title}</div>
+		<div className="mm-tile-grid" data-fill>
+			{children}
 		</div>
-		<div className="mm-themes-grid">{children}</div>
 	</section>
 );
 
@@ -239,25 +229,18 @@ const PackTileSection: React.FC<{ title: string; addLabel?: string; tiles: TPack
 	return (
 		<PackSection title={title}>
 			{tiles.map((tile) => (
-				<div key={tile.key} className="mm-library-tile mm-packs-tile" data-film title={tile.label} onContextMenu={(event) => onTileMenu(event, tile)}>
-					<span className="mm-library-preview">
-						{tile.previewUrl != null ? <img alt="" src={tile.previewUrl} draggable={false} /> : <Box size={22} strokeWidth={1.4} />}
-						{isOwn && tile.itemId != null ? <TileMenuButton label={`${tile.label} actions`} onOpen={(event) => onTileMenu(event, tile)} /> : null}
-					</span>
-					<span className="mm-library-label">
-						<span className="line-clamp-2">{tile.label}</span>
-					</span>
-				</div>
+				<Tile
+					key={tile.key}
+					as="div"
+					picture={tile.previewUrl != null ? <img alt="" src={tile.previewUrl} draggable={false} /> : <Box size={22} strokeWidth={1.4} />}
+					overlay={isOwn && tile.itemId != null ? <TileMenuButton label={`${tile.label} actions`} onOpen={(event) => onTileMenu(event, tile)} /> : null}
+					name={tile.label}
+					title={tile.label}
+					onContextMenu={(event) => onTileMenu(event, tile)}
+				/>
 			))}
 			{isOwn && onAdd != null ? (
-				<button className="mm-library-tile mm-packs-tile" data-film onClick={onAdd} title={`Add ${title === 'Skins' ? 'a skin' : 'Decor'} of this film's own to the Pack`} type="button">
-					<span className="mm-library-preview mm-packs-add">
-						<Plus size={18} strokeWidth={1.5} aria-hidden />
-					</span>
-					<span className="mm-library-label">
-						<span className="line-clamp-2">{addLabel}</span>
-					</span>
-				</button>
+				<Tile isAdd picture={<Plus size={18} strokeWidth={1.5} aria-hidden />} name={addLabel} onClick={onAdd} title={`Add ${title === 'Skins' ? 'a skin' : 'Decor'} of this film's own to the Pack`} />
 			) : null}
 		</PackSection>
 	);

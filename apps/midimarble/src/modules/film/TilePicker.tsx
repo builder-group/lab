@@ -1,12 +1,9 @@
 import { Box, ChevronDown, Package, Search } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { openContextMenu, type TMenuEntry } from '@/components';
+import { openContextMenu, Tile, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import { filterTiles, grouped, showsTileSearch, type TTileGroup } from './skin-tiles';
-
-/** A tile's quiet second line, for what its tooltip can't say, such as "Can't be read" */
-export const TileDetail: React.FC<{ text: string }> = ({ text }) => <span className="mm-tile-secondary">{text}</span>;
 
 /** The Pack a tile's group names, null for one with no Pack such as Made by Agent */
 export function packIdOf(group: TTileGroup | null | undefined): string | null {
@@ -176,7 +173,6 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 			anchor={anchor}
 			onClose={onClose}
 			title={heading}
-			isDense
 			isHidden={isDragging}
 			side="end"
 			head={
@@ -188,7 +184,7 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 				) : null
 			}
 		>
-			<div role="listbox" aria-label={label} className="mm-library-grid">
+			<div role="listbox" aria-label={label} className="mm-tile-grid">
 				{ordered.map(renderTile)}
 			</div>
 			{shown.length === 0 ? <p className="mm-caption px-1 py-3 text-center">Nothing called “{query.trim()}”</p> : null}
@@ -206,10 +202,11 @@ const PickerTile: React.FC<{ tile: TPickerTile; onPick: (toAll: boolean) => void
 			aria-selected={tile.isCurrent}
 			{...(onHover != null ? { onMouseEnter: () => onHover(true), onMouseLeave: () => onHover(false), onFocus: () => onHover(true), onBlur: () => onHover(false) } : {})}
 		>
-			<button
-				className="mm-library-tile"
-				data-film
-				data-armed={tile.isCurrent}
+			<Tile
+				picture={tile.thumb ?? (tile.previewUrl != null ? <img alt="" src={tile.previewUrl} draggable={false} /> : <Box size={20} strokeWidth={1.4} />)}
+				name={tile.label}
+				{...(tile.detail != null ? { detail: tile.detail } : {})}
+				isCurrent={tile.isCurrent}
 				draggable={onDragStart != null}
 				title={tile.title}
 				onClick={(event) => onPick(event.altKey)}
@@ -223,14 +220,7 @@ const PickerTile: React.FC<{ tile: TPickerTile; onPick: (toAll: boolean) => void
 						: undefined
 				}
 				onDragEnd={onDragStart != null ? onDragEnd : undefined}
-				type="button"
-			>
-				<span className="mm-library-preview">{tile.thumb ?? (tile.previewUrl != null ? <img alt="" src={tile.previewUrl} draggable={false} /> : <Box size={20} strokeWidth={1.4} className="text-[var(--text-tertiary)]" />)}</span>
-				<span className="mm-library-label">
-					<span className="line-clamp-2">{tile.label}</span>
-				</span>
-				{tile.detail != null && tile.detail !== '' ? <TileDetail text={tile.detail} /> : null}
-			</button>
+			/>
 			<PackBadge group={tile.group} onOpenPack={onOpenPack} onImportPack={onImportPack} />
 		</div>
 	);
