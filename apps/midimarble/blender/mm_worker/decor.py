@@ -3,7 +3,8 @@
 Built-in items are procedural and cheap: one mesh per item, shared by every copy, or a text object. Each is modeled in
 the asset frame the library's decorations use: origin at the center of the back face, X right, Y up, +Z out of the wall
 toward the camera. A decoration is one object under `MidiMarble` tagged `mm_role = 'decor'` and the layer's key as
-`mm_id`, so the preview's ID pass picks it. An asset decoration is an empty with copies of its `MM_ASSET` objects below.
+`mm_id`, so the preview's ID pass picks it. An asset decoration is an empty with copies of its `MM_ASSET` objects below;
+those drawn only see-through cast no shadow (`write_shadow`), so previews, Draft and Final all render them alike.
 
 Decor has no physics: the simulation never reads it and nothing here has a collider. App-owned objects follow the same
 rule as Text: re-applying updates one while it still holds what the app last wrote (`mm_written`), one the user edited
@@ -46,6 +47,8 @@ FOLLOW_CONSTRAINT = 'MM moves with'
 # How far in front of the lens a decoration following the camera stands, as `CAMERA_DECOR_DISTANCE` in the app
 CAMERA_DECOR_DISTANCE = 0.5
 PART_ROLE = 'decor-part'
+# The Shadow visibility the app last wrote on a part of an asset decoration (`write_shadow`)
+SHADOW_WRITTEN = 'mm_shadow_written'
 # Gap between the back of an item and the wall plane so they never z-fight
 WALL_GAP = 0.0002
 SOURCE_PROPERTY = 'mm_decor_source'
@@ -388,7 +391,25 @@ def write_decor(obj, entry, fps, duration):
         else:
             walltext.write_timing(member, entry, fps, duration)
         member.hide_viewport = is_hidden
+    for part in parts_of(obj):
+        if part.get('mm_role') == PART_ROLE:
+            write_shadow(part)
     obj['mm_written'] = signature(obj)
+
+
+def write_shadow(part):
+    """A part of an asset decoration casts no shadow when every material it draws with is see-through
+    (`assets.is_see_through`): such a shadow is a tint no one sees, while Eevee renders it into the sun's shadow maps on
+    every sample, most of a frame on a film with fog cards. A solid part keeps its shadow. Written while the part's
+    Shadow holds what the app last wrote, so one a person turns back on in Blender stays theirs."""
+    written = part.get(SHADOW_WRITTEN)
+    if written is not None and bool(written) != part.visible_shadow:
+        return
+    materials = [slot.material for slot in part.material_slots if slot.material is not None]
+    casts = not (materials and all(assets.is_see_through(material) for material in materials))
+    if part.visible_shadow != casts:
+        part.visible_shadow = casts
+    part[SHADOW_WRITTEN] = casts
 
 
 def attach_effects(entries, managed, camera, scene, fps, duration, theme, marbles=()):

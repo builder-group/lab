@@ -2,7 +2,7 @@
 
 Builds a package with a short synthetic run, applies a description with one layer of every built-in item and checks
 each object exists at its catalog size without any collision role, that In and Out key its visibility like a title's, that
-hiding and removing behave, and that objects the user adds are listed, timed and never moved or deleted, lights left out.
+hiding and removing behave, that see-through parts of an asset cast no shadow, and that objects the user adds are listed, timed and never moved or deleted, lights left out.
 
 Run: Blender --background --factory-startup --python-exit-code 1 --python blender/tests/check_decor.py
 """
@@ -17,7 +17,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mm_worker import decor, decor_effects, preview, skins  # noqa: E402
+from mm_worker import decor, decor_effects, preview, render, skins  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MANAGED_COLLECTION  # noqa: E402
 
@@ -59,17 +59,71 @@ def apply(worker, root, value):
     return worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
 
 
-def write_asset(path):
-    """An asset file with one collection `MM_ASSET`, its origin at the center of the back face, in a separate library"""
-    mesh = bpy.data.meshes.new('holly')
-    mesh.from_pydata([(-0.02, -0.01, 0.0), (0.02, -0.01, 0.0), (0.02, 0.01, 0.0), (-0.02, 0.01, 0.0)], [], [(0, 1, 2, 3)])
-    obj = bpy.data.objects.new('holly', mesh)
+def write_asset(path, parts=(('holly', None),)):
+    """An asset file with one collection `MM_ASSET`, its origin at the center of the back face, in a separate library.
+    `parts` are `(name, look)`, a look being None (no material), `solid`, `blended`, `alpha` (Dithered, Alpha 0.4),
+    `fog` (Dithered, a Transparent BSDF mixed in by a constant) or `cutout` (Dithered, Alpha from a texture)"""
     collection = bpy.data.collections.new('MM_ASSET')
-    collection.objects.link(obj)
+    made = []
+    for index, (name, look) in enumerate(parts):
+        mesh = bpy.data.meshes.new(name)
+        z = index * 0.004
+        mesh.from_pydata([(-0.02, -0.01, z), (0.02, -0.01, z), (0.02, 0.01, z), (-0.02, 0.01, z)], [], [(0, 1, 2, 3)])
+        obj = bpy.data.objects.new(name, mesh)
+        collection.objects.link(obj)
+        made.append(obj)
+        if look is None:
+            continue
+        material = bpy.data.materials.new(name)
+        material.use_nodes = True
+        material.surface_render_method = 'BLENDED' if look == 'blended' else 'DITHERED'
+        tree = material.node_tree
+        principled = next(node for node in tree.nodes if node.type == 'BSDF_PRINCIPLED')
+        if look in ('blended', 'alpha'):
+            principled.inputs['Alpha'].default_value = 0.4
+        elif look == 'cutout':
+            tree.links.new(tree.nodes.new('ShaderNodeTexNoise').outputs['Fac'], principled.inputs['Alpha'])
+        elif look == 'fog':
+            output = next(node for node in tree.nodes if node.type == 'OUTPUT_MATERIAL')
+            mix = tree.nodes.new('ShaderNodeMixShader')
+            mix.inputs[0].default_value = 0.3
+            tree.links.new(tree.nodes.new('ShaderNodeBsdfTransparent').outputs[0], mix.inputs[1])
+            tree.links.new(principled.outputs[0], mix.inputs[2])
+            tree.links.new(mix.outputs[0], output.inputs['Surface'])
+        mesh.materials.append(material)
     bpy.data.libraries.write(str(path), {collection}, fake_user=True)
     bpy.data.collections.remove(collection)
-    bpy.data.objects.remove(obj)
-    bpy.data.meshes.remove(mesh)
+    for obj in made:
+        mesh = obj.data
+        bpy.data.objects.remove(obj)
+        bpy.data.meshes.remove(mesh)
+    for material in [material for material in bpy.data.materials if material.users == 0]:
+        bpy.data.materials.remove(material)
+
+
+def check_see_through(worker, root, samples, layers):
+    """See-through parts of a Decor asset cast no shadow; solid ones and cutouts keep theirs, and a Shadow a person turns
+    back on in Blender stays"""
+    looks = ('solid', 'blended', 'alpha', 'fog', 'cutout')
+    asset_dir = root / 'assets' / 'mist'
+    asset_dir.mkdir(parents=True)
+    (asset_dir / 'manifest.json').write_text(json.dumps({'$schema': 'marble-asset@1', 'id': 'mist', 'label': 'Mist', 'role': 'decoration', 'fittedParams': {'width': 0.04, 'height': 0.02}}))
+    write_asset(asset_dir / 'asset.blend', [(look, look) for look in looks])
+    mist = {'id': 'decor:mist', 'name': 'Mist', 'assetPath': 'assets/mist/asset.blend', 'position': {'x': -0.3, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0}
+    apply(worker, root, description(samples, [*layers, mist]))
+    managed = bpy.data.collections[MANAGED_COLLECTION]
+    root_object = next(obj for obj in managed.all_objects if obj.get('mm_id') == 'decor:mist')
+    parts = {part.data.materials[0].name: part for part in root_object.children}
+    casting = {look: parts[look].visible_shadow for look in looks}
+    check(casting == {'solid': True, 'blended': False, 'alpha': False, 'fog': False, 'cutout': True},
+          'see-through Decor parts (Blended, Alpha below 1, a Transparent mix) cast no shadow; solid and cutout ones do: %s' % casting)
+    # The film's render settings keep what the part says, so previews, Draft and Final agree
+    shadowless = render.shadowless(bpy.context.scene)
+    check(parts['blended'] in shadowless and parts['solid'] not in shadowless, 'a render leaves the see-through part shadowless and the solid one casting')
+    parts['blended'].visible_shadow = True
+    apply(worker, root, description(samples, [*layers, mist]))
+    check(parts['blended'].visible_shadow and not parts['fog'].visible_shadow, 'a Shadow turned back on in Blender stays on through a sync')
+    apply(worker, root, description(samples, layers))
 
 
 def visibility_keys(obj, path):
@@ -269,6 +323,7 @@ def main():
     check(visibility_keys(holly.children[0], 'hide_render')[:2] == [(0, 1), (30, 0)], 'its objects take In and Out')
     report = apply(worker, root, description(samples, layers))
     check('decor:holly' in report['decor']['removed'] and bpy.data.objects.get('Holly') is None, 'deleting the layer removes its objects')
+    check_see_through(worker, root, samples, layers)
 
     # Made in Blender
     check(not worker.handle('inspect', {})['madeInBlender'], 'the app\'s own objects are not listed as Made in Blender')

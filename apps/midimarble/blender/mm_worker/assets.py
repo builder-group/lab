@@ -140,6 +140,49 @@ def stamp(template):
     return template.get('mm_asset_stamp')
 
 
+# A share of light let through below this is a solid surface
+SEE_THROUGH_SHARE = 0.001
+
+
+def is_see_through(material):
+    """Whether a material draws a see-through surface in Eevee: its Render Method is Blended, or its surface lets a fixed
+    share of light through, from a Principled BSDF's Alpha below 1 or a Transparent BSDF mixed or added in by a factor
+    that no texture or attribute drives. Transparency a link drives under Dithered is a cutout, such as a leaf or a
+    letter, and counts as solid, as does a node group."""
+    if material is None:
+        return False
+    if getattr(material, 'surface_render_method', None) == 'BLENDED':
+        return True
+    if not material.use_nodes or material.node_tree is None:
+        return False
+    outputs = [node for node in material.node_tree.nodes if node.type == 'OUTPUT_MATERIAL' and node.target in ('ALL', 'EEVEE')]
+    output = next((node for node in outputs if node.is_active_output), outputs[0] if outputs else None)
+    surface = output.inputs.get('Surface') if output is not None else None
+    return surface is not None and _through(surface, 0) > SEE_THROUGH_SHARE
+
+
+def _through(socket, depth):
+    """The share of light the shader feeding `socket` lets through"""
+    if not socket.is_linked or depth > 16:
+        return 0.0
+    node = socket.links[0].from_node
+    if node.type == 'BSDF_TRANSPARENT':
+        return 1.0
+    if node.type == 'BSDF_PRINCIPLED':
+        alpha = node.inputs.get('Alpha')
+        return 1.0 - alpha.default_value if alpha is not None and not alpha.is_linked else 0.0
+    if node.type == 'MIX_SHADER':
+        factor = node.inputs[0]
+        if factor.is_linked:
+            return 0.0
+        return (1.0 - factor.default_value) * _through(node.inputs[1], depth + 1) + factor.default_value * _through(node.inputs[2], depth + 1)
+    if node.type == 'ADD_SHADER':
+        return max(_through(node.inputs[0], depth + 1), _through(node.inputs[1], depth + 1))
+    if node.type == 'REROUTE':
+        return _through(node.inputs[0], depth + 1)
+    return 0.0
+
+
 # Skins
 
 
