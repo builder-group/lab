@@ -270,11 +270,7 @@ input.mm-insp-name {
 	text-align: left;
 }
 
-/* No fill on hover, as a section's title takes none: the chevron shows and the title comes forward */
-.mm-insp-subpanel-title:hover {
-	color: var(--text);
-}
-
+/* Hover only shows the chevron, as on a section's title: no fill and no color, so the title keeps its quieter gray */
 .mm-insp-subpanel-title:hover .mm-insp-chevron,
 .mm-insp-subpanel-title:focus-visible .mm-insp-chevron {
 	opacity: 1;
