@@ -66,7 +66,7 @@ describe('checkGroupChange function', () => {
 		const outcome = outcomeOf(project);
 		// A piece dropped on the marble's way: the edit would land a problem the song didn't have
 		const bar = outcome.project.track.pieces.find((piece) => piece.type === 'platform') as TPiece;
-		const stray: TPiece = { ...bar, id: 'stray', name: 'Stray', place: { ...tieOf(bar)!, hitId: 'h1' } };
+		const stray: TPiece = { ...bar, id: 'stray', name: 'Stray', place: { ...(tieOf(bar) as NonNullable<ReturnType<typeof tieOf>>), hitId: 'h1' } };
 		const worse = { ...outcome, project: { ...outcome.project, track: { ...outcome.project.track, pieces: [...outcome.project.track.pieces, stray] } } };
 
 		const check = checkGroupChange(project, worse, MARBLE, sim);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyProjectCommands, createHistory, createMarble, createProject, isPatternGroup, parseProject, serializeProject, type TPatternGroup, type TProject, toGroupKey } from '@/modules/project';
+import { applyProjectCommands, createHistory, createMarble, createProject, isPatternGroup, parseProject, serializeProject, type TMarble, type TPatternGroup, type TProject, toGroupKey } from '@/modules/project';
 import { createLinkedPiece } from '@/modules/simulation';
 import { buildOutline, FREE_PIECES_KEY } from '@/modules/studio/outline';
 import { StudioCx } from '@/modules/studio';
@@ -67,7 +67,7 @@ describe('Group by hand', () => {
 		if (!isOk) throw err;
 
 		const [group] = opened.track.groups;
-		expect(group != null && !isPatternGroup(group) && plainGroupSpan(opened, project.marbles[0]!, group)).toEqual({ from: 1, to: 3 });
+		expect(group != null && !isPatternGroup(group) && plainGroupSpan(opened, project.marbles[0] as TMarble, group)).toEqual({ from: 1, to: 3 });
 		expect(canUngroup(cx)).toBe(true);
 	});
 
