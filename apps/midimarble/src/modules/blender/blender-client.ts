@@ -305,12 +305,6 @@ export interface TApplySceneResult {
 	 */
 	camera: 'baked' | 'framed' | 'takenOver' | 'manual' | 'missing';
 	cameraFramed: boolean;
-	/**
-	 * Skin notes per holder: `edited` app skins and `custom` skins belong to the user and were left alone;
-	 * `missingAsset` and `invalidAsset` name a library skin whose `asset.blend` is missing or has no `MM_ASSET`
-	 * collection (the holder keeps its current skin, or gets the theme default)
-	 */
-	skins: Record<string, 'edited' | 'custom' | 'missingAsset' | 'invalidAsset'>;
 	/** Wall texts by piece ID; `skipped` texts were edited in Blender and left alone */
 	texts: { created: string[]; updated: string[]; skipped: string[]; removed: string[] };
 	fps: number;
@@ -366,7 +360,6 @@ export interface TInspectResult {
 		link: 'linked' | 'unlinked';
 		/** Why a holder is unlinked: `marked`, `transform` or `keyframes` */
 		reason: string | null;
-		skins: string[];
 		/** `default`, `asset` or a user value of the skin root's `mm_skin` */
 		skinKind: string | null;
 	}[];

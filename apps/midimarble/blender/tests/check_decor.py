@@ -17,7 +17,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mm_worker import decor, decor_effects, preview  # noqa: E402
+from mm_worker import decor, decor_effects, preview, skins  # noqa: E402
 from mm_worker.ops import Worker  # noqa: E402
 from mm_worker.util import MANAGED_COLLECTION  # noqa: E402
 
@@ -166,6 +166,19 @@ def check_following(worker, root, samples):
     camera = scene.camera
     check(cube.parent is camera, 'a Decor moving with the camera is a child of the camera')
     check(np.allclose(cube.matrix_local.translation, (0.0, 0.05, -decor.CAMERA_DECOR_DISTANCE), atol=1e-6), 'it stands in front of the lens')
+    # A Decor on a holder is no skin: the holder isn't reported as wearing a custom one, and gets its skin again
+    check(report['skins'].get('bar') is None, 'a Decor on a holder is not reported as its skin (%s)' % report['skins'].get('bar'))
+    for child in [child for child in holders['bar'].children if child.get('mm_skin')]:
+        skins.remove_object(child)
+    apply(worker, root, value)
+    check(any(child.get('mm_skin') for child in holders['bar'].children), 'a holder with only a Decor on it gets its skin again')
+    check(ring.parent is holders['bar'], 'and the Decor stays on it')
+    # The piece gone, the app sends neither it nor the Decor that moved with it: both go, and nothing is filed as the person's
+    apply(worker, root, description(samples, layers[1:]))
+    check(not any(obj.get('mm_id') == 'decor:on-bar' for obj in bpy.data.objects), 'a Decor goes with the piece it moved with, and is not kept as removed in MidiMarble')
+    apply(worker, root, value)
+    objects = {obj['mm_id']: obj for obj in managed.all_objects if decor.is_decor(obj)}
+    ring = objects['decor:on-bar']
     # Back on the wall: let go, at its own spot
     layers[0] = {key: value for key, value in layers[0].items() if key != 'follows'}
     apply(worker, root, {**description(samples, layers), 'pieces': [piece]})
