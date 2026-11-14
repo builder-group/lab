@@ -49,9 +49,10 @@ const Shape: React.FC<{ decor: TAppLookDecor }> = (props) => {
 		case 'decor:star':
 			return <polygon points={starPoints(0.016, 0.0068)} fill={FILL} stroke={LINE} strokeWidth={0.0008} strokeLinejoin="round" />;
 		default:
-			// An asset from a Pack or the project, whose shape the app can't know, see-through fog among them: only the
-			// outline of its box, as Blender's Display As Bounds draws one, so it never covers the track
-			if (item == null) return <rect x={-extent.x} y={-extent.y} width={extent.x * 2} height={extent.y * 2} fill="none" stroke={LINE} strokeOpacity={0.7} strokeWidth={0.0008} />;
+			// An asset from a Pack or the project, whose shape the app can't know, see-through fog among them: its box as a
+			// light tint with an outline, as Figma draws a placeholder, so it reads as a thing yet never covers the track.
+			// Stacked items stay light, as four Fog Banks overlapping do
+			if (item == null) return <rect x={-extent.x} y={-extent.y} width={extent.x * 2} height={extent.y * 2} fill={FILL} fillOpacity={0.12} stroke={LINE} strokeOpacity={0.7} strokeWidth={0.0008} />;
 			// A gift or a cube: its box
 			return <rect x={-extent.x} y={-extent.y} width={extent.x * 2} height={extent.y * 2} rx={Math.min(extent.x, extent.y) * 0.1} fill={FILL} stroke={LINE} strokeWidth={Math.min(extent.x, extent.y) * 0.06} />;
 	}
