@@ -1,6 +1,6 @@
 import { BrickWall, Lightbulb, Sun } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ResetButton, ScrubField, SliderField } from '@/components';
+import { InspectorHeader, Panel, ResetButton, ScrubField, SliderField } from '@/components';
 import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { noneWallColor, resolveTheme, imageCommands, imageLayer, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
@@ -156,14 +156,8 @@ export const ImagePanel: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 			id="scene.image"
 			title="Image"
 			defaultCollapsed
-			accessory={
-				<>
-					<HelpTip text="Background is the room around the wall: it never shows, but tints the light and reflections." />
-					{isOwn ? (
-						<ResetButton label="Image" title={`Use ${themeName}'s Background, Exposure and Bloom again`} onReset={() => cx.execute(resetImageCommands(requireProject(cx)))} />
-					) : null}
-				</>
-			}
+			help="Background is the room around the wall: it never shows, but tints the light and reflections."
+			accessory={isOwn ? <ResetButton label="Image" title={`Use ${themeName}'s Background, Exposure and Bloom again`} onReset={() => cx.execute(resetImageCommands(requireProject(cx)))} /> : null}
 		>
 			<ThemeBackground cx={cx} project={project} />
 			<SliderField id="image-exposure" label="Exposure" value={image.exposure} min={-3} max={3} step={0.05} format={signed} unit="" onCommit={(value) => cx.execute(imageCommands(requireProject(cx), { exposure: value }))} />
