@@ -1,7 +1,7 @@
 """The reactions, on the exported Jingle Bells package (two marbles, the Markers Chorus and Outro) with a few added to its
-description: On Hit's Light Up and Flash on platforms and Squash on the marbles, a Ring that pulses, a Burst and a Color
-Wash. Each one's value at frames around a hit; a Light Up holds until its Marker, or to the end; bodies sharing a mesh
-light on their own; a Burst shows only after its accents; every driver is a simple expression; and taking the reactions
+description: On Hit's Light Up and Flash on platforms, a library skin's glow part under Light Up, and Squash on the
+marbles, a Ring that pulses, a Burst and a Color Wash. Each one's value at frames around a hit; a Light Up holds until
+its Marker, or to the end, on a library skin's glow part as on a built-in skin; bodies sharing a mesh light on their own; a Burst shows only after its accents; every driver is a simple expression; and taking the reactions
 away leaves nothing of them.
 
 Part of `blender:check`, after `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30`.
@@ -52,6 +52,37 @@ def lit_part(managed, holder):
     return next(obj for obj in managed.all_objects if obj.get('mm_lit_driver') and (obj.parent == holder or (obj.parent and obj.parent.parent == holder)))
 
 
+def write_glow_asset(folder):
+    """A library skin for platforms: a dark bar with a gold inlay, `MM_REACT_Inlay`, that glows"""
+    folder.mkdir(parents=True, exist_ok=True)
+    collection = bpy.data.collections.new('MM_ASSET')
+    made = []
+    for name, color, (low, high), reaction in (('Bar', (0.02, 0.02, 0.02, 1.0), (-0.008, 0.0), None),
+                                               ('MM_REACT_Inlay', (0.8, 0.6, 0.2, 1.0), (0.0, 0.001), 'glow')):
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([(x, y, z) for x in (-0.03, 0.03) for y in (-0.01, 0.01) for z in (low, high)], [],
+                         [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        material = bpy.data.materials.new('Test ' + name)
+        material.use_nodes = True
+        themes._set(themes._principled(material), 'Base Color', color)
+        mesh.materials.append(material)
+        obj = bpy.data.objects.new(name, mesh)
+        if reaction:
+            obj['mm_reaction'] = reaction
+        collection.objects.link(obj)
+        made.append(obj)
+    bpy.data.libraries.write(str(folder / 'asset.blend'), {collection}, fake_user=True)
+    (folder / 'manifest.json').write_text(json.dumps({
+        '$schema': 'marble-asset@1', 'id': 'test-glow', 'label': 'Test glow', 'role': 'skin', 'pieceType': 'platform',
+        'fittedParams': {'length': 0.06}, 'reactions': [{'part': 'MM_REACT_Inlay', 'kind': 'glow'}]}))
+    for obj in made:
+        material, mesh = obj.data.materials[0], obj.data
+        bpy.data.objects.remove(obj)
+        bpy.data.meshes.remove(mesh)
+        bpy.data.materials.remove(material)
+    bpy.data.collections.remove(collection)
+
+
 def spark_count(obj):
     depsgraph = bpy.context.evaluated_depsgraph_get()
     evaluated = obj.evaluated_get(depsgraph)
@@ -73,6 +104,11 @@ def main():
     struck = [piece for piece in description['pieces'] if piece['type'] == 'platform' and piece['hitTimes']]
     early = next(piece for piece in struck if piece['hitTimes'][0] * fps < chorus - fps and len(piece['hitTimes']) == 1)
     flashing = next(piece for piece in struck if piece is not early)
+    # A platform wearing a library skin whose glow part takes the Light Up: one of a size no other struck platform has,
+    # so the platforms that share a mesh below stay as they are
+    sizes = [json.dumps(piece['params'], sort_keys=True) for piece in struck]
+    library = next(piece for piece in struck if piece not in (early, flashing) and len(piece['hitTimes']) == 1 and piece['hitTimes'][0] * fps < chorus - fps
+                   and sizes.count(json.dumps(piece['params'], sort_keys=True)) == 1)
     marble = description['marbles'][0]
     # Two Markers set on notes after the Outro, as M with the playhead on a note does: one on the hit's frame, and one a
     # frame after its hit, as a hit on the 1/30 grid and a Marker on the film's frame can land
@@ -88,6 +124,9 @@ def main():
     description['themeParts'] = {'platform': {'onHit': 'lightUp', 'glowFrom': 'marble', 'hitStrength': GLOW, 'hitFadeIn': FADE_IN, 'litUntil': 'marker'},
                                  'marble': {'onHit': 'squash', 'hitStrength': SQUASH}}
     flashing['skin'] = {'onHit': 'glow', 'hitStrength': FLASH, 'hitDecay': FLASH_DECAY}
+    write_glow_asset(PACKAGE / 'assets' / 'test-glow')
+    library['skin'] = {'assetId': 'test-glow'}
+    library['assetPath'] = 'assets/test-glow/asset.blend'
     base = {'position': {'x': 0.0, 'y': 0.0}, 'scale': 1.0, 'rotation': 0.0}
     description['decor'] = [
         {**base, 'id': 'decor:ring', 'name': 'Ring', 'item': 'ring', 'follows': {'kind': 'marble', 'id': marble['id']},
@@ -135,10 +174,23 @@ def main():
     shine = settings['reactions']['shine'] * 2 ** -settings.get('exposure', 0.0)
     check(shine > 0 and abs(part['mm_lit_gain'] - shine) < 1e-3, 'it gives off the theme\'s shine at the film\'s exposure (%.2f)' % part['mm_lit_gain'])
 
+    # A library skin's glow part lights up as a built-in skin's part does, and holds until the Marker
+    holder = holders[library['id']]
+    inlay = next(obj for obj in managed.all_objects if obj.get('mm_asset_part') == 'MM_REACT_Inlay' and obj.parent and obj.parent.parent and obj.parent.parent.parent == holder)
+    hit = hit_frames(triggers, library['id'])[0]
+    values = {}
+    for name, frame in (('before', hit - 1), ('held', hit + round(FADE_IN * fps) + 3), ('last', chorus - 1), ('marker', chorus + 1)):
+        scene.frame_set(frame)
+        values[name] = (inlay.get('mm_lit', 0.0), inlay.get('mm_flash', 0.0))
+    check(values['before'][0] == 0 and abs(values['held'][0] - GLOW) < 1e-4 and abs(values['last'][0] - GLOW) < 1e-4 and values['marker'][0] == 0,
+          'a library skin\'s glow part under Light Up is dark before its hit, holds its Glow until the Marker (%.2f) and goes out at it' % values['last'][0])
+    check(all(flash == 0 for _, flash in values.values()), 'and never flashes through mm_flash')
+    check(all(slot.link == 'OBJECT' and slot.material.name.endswith(' lit') for slot in inlay.material_slots), 'it wears its own lit material: %s' % [slot.material.name for slot in inlay.material_slots])
+
     # Bodies that share a mesh and its materials light on their own
     by_mesh = {}
     for piece in struck:
-        if piece is not flashing:
+        if piece not in (flashing, library):
             by_mesh.setdefault(lit_part(managed, holders[piece['id']]).data.name, []).append(piece)
     first, last = next((group[0], group[-1]) for group in by_mesh.values() if group[-1]['hitTimes'][0] - group[0]['hitTimes'][0] > 1 and group[-1]['hitTimes'][0] * fps < chorus)
     scene.frame_set(round(first['hitTimes'][0] * fps + FADE_IN * fps) + 3)
@@ -215,6 +267,7 @@ def main():
     # Without the reactions nothing of them stays
     del description['themeParts']
     flashing['skin'] = None
+    library['skin'], library['assetPath'] = None, None
     description['decor'] = [{key: value for key, value in description['decor'][0].items() if key != 'pulse'}]
     (PACKAGE / '.cache' / 'scene-reactions.json').write_text(json.dumps(description))
     worker.handle('apply_scene', {'descriptionPath': '.cache/scene-reactions.json'})
