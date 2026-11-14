@@ -319,9 +319,11 @@ input.mm-insp-name {
 	gap: 4px;
 }
 
+/* A section's actions are the small icon button, as the ? beside its title is */
 .mm-insp-accessory .mm-icon-button {
-	width: 24px;
-	height: 24px;
+	width: 20px;
+	height: 20px;
+	border-radius: var(--radius-sm);
 }
 
 /* MARK: - Field grid */
@@ -606,13 +608,26 @@ input.mm-insp-name {
 	border-radius: 4px;
 }
 
-/* A button inside a field, such as a time's anchor, fits within its 24px with the same inset on every side */
+/* A button inside a field, such as a time's anchor or a reset, is the small icon button: it fits within the field's
+   24px with the same inset on every side */
 .mm-ifield .mm-icon-button {
 	flex-shrink: 0;
 	width: 20px;
 	height: 20px;
 	margin-right: 2px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
+}
+
+/* A reset inside a field or picker row shows while its row is hovered or it has focus, keeping its place either way */
+.mm-ifield .mm-reset,
+.mm-picker-row-box .mm-reset {
+	opacity: 0;
+}
+
+.mm-ifield:hover .mm-reset,
+.mm-picker-row-box:hover .mm-reset,
+.mm-reset:focus-visible {
+	opacity: 1;
 }
 
 .mm-insp-secondary {

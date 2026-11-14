@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
-import { RotateCcw } from 'lucide-react';
 import React from 'react';
+import { ResetButton } from '@/components';
 import { packsOnThisMac } from '@/modules/library';
 import { applyProjectCommands, type TFilm, type TProject, type TProjectCommand } from '@/modules/project';
 import { appliedColors, packOrigin, packOriginOf, packThemeCommands, resolveTheme, THEME_COLOR_FIELDS, themeAssetIds, themeCommands, themeMarble, themePackOf, themePlatformColor, themeWall, type TPack, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
@@ -75,13 +75,7 @@ export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) =
 					setOpenedAt(null);
 				}
 			}}
-			accessory={
-				changes > 0 ? (
-					<button className="mm-icon-button shrink-0" onClick={resetChanges} title={`Clear ${changesLabel(changes)} and show ${theme.name} as it is`} aria-label={`Reset ${changesLabel(changes)}`} type="button">
-						<RotateCcw size={12} strokeWidth={1.9} />
-					</button>
-				) : null
-			}
+			reset={changes > 0 ? <ResetButton label={changesLabel(changes)} title={`Clear ${changesLabel(changes)} and show ${theme.name} as it is`} onReset={resetChanges} /> : null}
 		/>
 	);
 };

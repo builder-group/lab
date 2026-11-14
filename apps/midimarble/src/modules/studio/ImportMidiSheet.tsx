@@ -96,7 +96,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 						<div className="flex items-center gap-1.5">
 							<span className="text-[var(--text-secondary)]">Up to</span>
 							<button
-								className="mm-icon-button !h-6 !w-6"
+								className="mm-icon-button" data-size="medium"
 								disabled={maxMarbles <= 1}
 								onClick={() => cx.sources.updateMidiImport({ options: { ...pending.options, maxMarbles: maxMarbles - 1 } })}
 								title="Fewer marbles"
@@ -106,7 +106,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 							</button>
 							<span className="mm-tabular w-5 text-center">{maxMarbles}</span>
 							<button
-								className="mm-icon-button !h-6 !w-6"
+								className="mm-icon-button" data-size="medium"
 								disabled={maxMarbles >= 6}
 								onClick={() => cx.sources.updateMidiImport({ options: { ...pending.options, maxMarbles: maxMarbles + 1 } })}
 								title="More marbles"
