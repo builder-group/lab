@@ -6,6 +6,7 @@ Experimental applications and product prototypes maintained by builder.group.
 | --------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [Dérive](apps/derive/README.md)                     | Native iOS app that sends you out to explore, starting with a colour hunt    |
 | [Kairos](apps/kairos/README.md)                     | Expo and React Native interval timer for iPhone                              |
+| [Kioku](apps/kioku/README.md)                       | Tauri prototype of a local-first, git-backed notes app with agent review     |
 | [LearnLinesFaster](apps/learnlinesfaster/README.md) | React Router web app with Vercel deployment                                  |
 | [MidiMarble](apps/midimarble/README.md)             | Tauri, React, Rust and Blender desktop app for marble-run music shorts       |
 | [SelfieMirror](apps/selfiemirror/ios/README.md)     | Native iOS app that aligns handheld mirror photos into a video, on device    |

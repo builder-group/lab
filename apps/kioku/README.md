@@ -1,0 +1,62 @@
+# `@repo/kioku`
+
+Kioku is a prototype of a local-first notes app in the spirit of Notion, built on plain files and git. Pages, a daily journal, weekly reviews and databases live as Markdown and YAML in a folder the person owns. Every edit saves to disk at once, versions are git commits, and sync is push and pull to any git remote. Changes made outside the app, such as by an agent, wait for review as diffs before they join a version.
+
+## Run it
+
+```sh
+pnpm install --frozen-lockfile                               # from the repository root
+pnpm --filter @repo/kioku start:dev                          # the desktop app, Vite on port 1460
+KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev  # open a folder directly
+pnpm --filter @repo/kioku ui:start:dev                       # in a plain browser, with an in-memory workspace
+```
+
+The built app also opens a folder given as its first argument. In the browser, `window.kiokuAgent.write(path, text)` plays an agent editing a file.
+
+## Check it
+
+```sh
+pnpm --filter @repo/kioku typecheck
+pnpm --filter @repo/kioku lint
+pnpm --filter @repo/kioku test
+pnpm --filter @repo/kioku test:rust
+```
+
+## A workspace on disk
+
+```txt
+Notes/
+├── AGENTS.md                  how the workspace is organized, for agents
+├── Welcome to Kioku.md        a page
+├── Journal/2026-11-27.md      one page per day, from Templates/Daily.md
+├── Reviews/2026-W48.md        weekly reviews, from Templates/Weekly review.md
+├── Templates/
+└── Reading list/              a database: a folder with database.yaml
+    ├── database.yaml          property names and types
+    └── Piranesi.md            a row: properties in YAML frontmatter, notes below
+```
+
+A page's title is its file name. Journal and review files are named by date and show as readable dates.
+
+## How it works
+
+- **Saving.** The editor writes to disk 300 ms after typing stops. Opening a page never rewrites it: the editor normalizes Markdown, so until the person types or clicks, the original text is kept.
+- **Yours or outside.** Every write by the app records the file's git blob id as trusted in `.git/kioku/trusted.json` and stores the blob, so it is never committed and can be restored. A file that differs from its last version and from its trusted blob was changed by something else. It shows under "Needs your review", the page locks with a diff, and Keep or Undo resolves it. Undo restores the person's own last text, not only the last version. See `src-tauri/src/trust.rs`.
+- **Versions.** Save version commits only the person's changes, with a plain-language message such as "Edit journal for 27 Nov and add Dune to Reading list". By default a version is also saved after two minutes without edits.
+- **Sync.** Back up connects an empty git repository. After each version the app rebases onto the remote and pushes, using the person's own git credentials. Offline, versions wait and sync later. A conflict aborts the rebase and is reported.
+- **Databases.** A folder with `database.yaml` shows as a table. Rows are pages, so each has a body, its own history and clean diffs. YAML uses the core schema, so dates stay strings and untouched frontmatter stays byte-identical.
+
+## Code
+
+- `src-tauri/src/`: files, git through the `git` command line, and the trust record
+- `src/environment/host/`: the host interface with the Tauri implementation and an in-memory browser one
+- `src/modules/workspace/`: `WorkspaceCx`, page files, templates, the sidebar tree and the seed workspace
+- `src/modules/versions/`: `VersionsCx`, change summaries, diffs, and the Changes and History panels
+- `src/modules/page/`, `src/modules/database/`, `src/modules/shell/`: the editor, tables and app frame
+
+## Known limits
+
+- Needs `git` installed. Sync assumes credentials already work for the remote.
+- Merge conflicts on sync are detected but not resolved in the app.
+- An agent edit that lands within 300 ms of the person typing on the same page can be overwritten.
+- The first edit of a page written elsewhere can reformat it (for example `*` lists become `-`), which shows in that diff.

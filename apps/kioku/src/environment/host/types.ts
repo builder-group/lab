@@ -1,0 +1,63 @@
+export interface TWorkspaceInfo {
+	path: string;
+	name: string;
+	isNew: boolean;
+}
+
+export interface TFileEntry {
+	path: string;
+	isDir: boolean;
+}
+
+export type TFileState = 'added' | 'modified' | 'deleted';
+export type TChangeOrigin = 'you' | 'outside';
+
+export interface TChange {
+	path: string;
+	state: TFileState;
+	origin: TChangeOrigin;
+	/** Blob spec of the content before the change, `null` when the file is new */
+	base: string | null;
+	/** Blob id of the content on disk now, `null` when the file was deleted */
+	id: string | null;
+}
+
+export interface TVersion {
+	id: string;
+	message: string;
+	author: string;
+	/** Unix seconds */
+	time: number;
+}
+
+export interface TSyncStatus {
+	remote: string | null;
+	ahead: number;
+	behind: number;
+}
+
+export type TSyncResult =
+	| { kind: 'synced' }
+	| { kind: 'offline'; message: string }
+	| { kind: 'conflict'; message: string }
+	| { kind: 'failed'; message: string };
+
+/** What the app needs from its host: files on disk and git. See src-tauri/src/commands.rs */
+export interface THost {
+	launchWorkspace: () => Promise<string | null>;
+	openWorkspace: (path: string) => Promise<TWorkspaceInfo>;
+	listFiles: (rootPath: string) => Promise<TFileEntry[]>;
+	readText: (rootPath: string, path: string) => Promise<string>;
+	writeText: (rootPath: string, path: string, content: string) => Promise<void>;
+	removePath: (rootPath: string, path: string) => Promise<void>;
+	renamePath: (rootPath: string, from: string, to: string) => Promise<void>;
+	changes: (rootPath: string) => Promise<TChange[]>;
+	keepChanges: (rootPath: string, paths: string[]) => Promise<void>;
+	undoChange: (rootPath: string, path: string) => Promise<void>;
+	readBlob: (rootPath: string, spec: string) => Promise<string | null>;
+	saveVersion: (rootPath: string, paths: string[], message: string) => Promise<void>;
+	versions: (rootPath: string, path: string | null) => Promise<TVersion[]>;
+	syncStatus: (rootPath: string) => Promise<TSyncStatus>;
+	setRemote: (rootPath: string, url: string) => Promise<void>;
+	sync: (rootPath: string) => Promise<TSyncResult>;
+}

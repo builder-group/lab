@@ -1,0 +1,41 @@
+import { invoke } from '@tauri-apps/api/core';
+import type {
+	TChange,
+	TFileEntry,
+	THost,
+	TSyncResult,
+	TSyncStatus,
+	TVersion,
+	TWorkspaceInfo
+} from './types';
+
+/** Calls into the Rust commands in src-tauri/src/commands.rs */
+export function createTauriHost(): THost {
+	return {
+		launchWorkspace: () => invoke<string | null>('launch_workspace'),
+		openWorkspace: (path: string) => invoke<TWorkspaceInfo>('open_workspace', { path }),
+		listFiles: (rootPath: string) => invoke<TFileEntry[]>('list_files', { rootPath }),
+		readText: (rootPath: string, path: string) => invoke<string>('read_text', { rootPath, path }),
+		writeText: (rootPath: string, path: string, content: string) =>
+			invoke<undefined>('write_text', { rootPath, path, content }),
+		removePath: (rootPath: string, path: string) =>
+			invoke<undefined>('remove_path', { rootPath, path }),
+		renamePath: (rootPath: string, from: string, to: string) =>
+			invoke<undefined>('rename_path', { rootPath, from, to }),
+		changes: (rootPath: string) => invoke<TChange[]>('changes', { rootPath }),
+		keepChanges: (rootPath: string, paths: string[]) =>
+			invoke<undefined>('keep_changes', { rootPath, paths }),
+		undoChange: (rootPath: string, path: string) =>
+			invoke<undefined>('undo_change', { rootPath, path }),
+		readBlob: (rootPath: string, spec: string) =>
+			invoke<string | null>('read_blob', { rootPath, spec }),
+		saveVersion: (rootPath: string, paths: string[], message: string) =>
+			invoke<undefined>('save_version', { rootPath, paths, message }),
+		versions: (rootPath: string, path: string | null) =>
+			invoke<TVersion[]>('versions', { rootPath, path }),
+		syncStatus: (rootPath: string) => invoke<TSyncStatus>('sync_status', { rootPath }),
+		setRemote: (rootPath: string, url: string) =>
+			invoke<undefined>('set_remote', { rootPath, url }),
+		sync: (rootPath: string) => invoke<TSyncResult>('sync', { rootPath })
+	};
+}

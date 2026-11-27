@@ -1,0 +1,74 @@
+import { dailyPath, renderTemplate, TEMPLATE_FOLDER } from './templates';
+
+const DAILY_TEMPLATE = `## Grateful for
+
+## What happened
+
+## Tomorrow
+`;
+
+const WEEKLY_TEMPLATE = `## Wins
+
+## What drained me
+
+## What I learned
+
+## Next week, I will
+`;
+
+const AGENTS = `# Workspace guide for agents
+
+This folder is a Kioku workspace: plain Markdown and YAML in a git repository. The person reads and edits it in the Kioku app, which shows every change you make as a diff they keep or undo. Edit files directly. Do not commit: the person saves versions in the app after reviewing your changes.
+
+## Layout
+
+- \`Journal/YYYY-MM-DD.md\`: one page per day, created from \`Templates/Daily.md\`
+- \`Reviews/YYYY-Www.md\`: weekly reviews with ISO week numbers, from \`Templates/Weekly review.md\`
+- A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox).
+- Any other \`.md\` file is a page. Folders group pages.
+
+## Conventions
+
+- Keep edits small and focused, so each change is easy to review
+- Preserve existing wording and formatting you were not asked to change
+- Template variables: \`{{date}}\`, \`{{date:iso}}\`, \`{{weekday}}\`, \`{{week}}\`, \`{{title}}\`
+`;
+
+const WELCOME = `Everything here is a plain file in a folder you own. Kioku saves as you type, keeps versions with git, and syncs when you are online.
+
+- **Today** opens your journal page for the day, made from a template you can change in *Templates*
+- **Changes** shows what changed since your last version. Changes made by agents or other apps wait there until you keep or undo them
+- **History** on any page lets you see and restore earlier versions
+
+Try pointing an agent such as Claude Code at this folder and asking it to tidy a page. Its edits show up under Changes as a diff.
+`;
+
+const READING_SCHEMA = `properties:
+  - name: Status
+    type: select
+    options: [To read, Reading, Done]
+  - name: Author
+    type: text
+  - name: Rating
+    type: number
+  - name: Finished
+    type: date
+`;
+
+/** Files for a new workspace, so it opens with a journal, templates and an example database */
+export function seedFiles(today: Date): Record<string, string> {
+	return {
+		'AGENTS.md': AGENTS,
+		'Welcome to Kioku.md': WELCOME,
+		'.gitignore': '.DS_Store\n',
+		[`${TEMPLATE_FOLDER}/Daily.md`]: DAILY_TEMPLATE,
+		[`${TEMPLATE_FOLDER}/Weekly review.md`]: WEEKLY_TEMPLATE,
+		[dailyPath(today)]: renderTemplate(DAILY_TEMPLATE, today, ''),
+		'Reading list/database.yaml': READING_SCHEMA,
+		'Reading list/The Dispossessed.md':
+			'---\nStatus: Reading\nAuthor: Ursula K. Le Guin\n---\nThe ansible chapter is the one to reread.\n',
+		'Reading list/Piranesi.md':
+			'---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 5\nFinished: 2026-10-12\n---\n',
+		'Reading list/Four Thousand Weeks.md': '---\nStatus: To read\nAuthor: Oliver Burkeman\n---\n'
+	};
+}

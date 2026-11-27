@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import {
+	fileNameFromTitle,
+	pageTitle,
+	parsePageFile,
+	serializePageFile,
+	withProperty
+} from './page-file';
+
+describe('page files', () => {
+	it('keeps untouched frontmatter byte-identical', () => {
+		const text = '---\nStatus:   Reading # note\nAuthor: Le Guin\n---\n# Body\n';
+		const file = parsePageFile(text);
+		expect(file.properties).toEqual({ Status: 'Reading', Author: 'Le Guin' });
+		expect(serializePageFile(file)).toBe(text);
+	});
+
+	it('rewrites frontmatter only when a property changes', () => {
+		const file = withProperty(parsePageFile('---\nStatus: To read\n---\nBody\n'), 'Status', 'Done');
+		expect(serializePageFile(file)).toBe('---\nStatus: Done\n---\nBody\n');
+		expect(serializePageFile(withProperty(file, 'Status', ''))).toBe('Body\n');
+	});
+
+	it('reads pages without frontmatter as plain body', () => {
+		expect(parsePageFile('# Hi\n')).toEqual({
+			properties: {},
+			rawFrontmatter: null,
+			body: '# Hi\n'
+		});
+	});
+
+	it('shows journal and review file names as dates', () => {
+		expect(pageTitle('Journal/2026-11-27.md')).toBe('Friday, 27 November 2026');
+		expect(pageTitle('Reviews/2026-W48.md')).toBe('Week 48, 2026');
+		expect(pageTitle('Ideas/Garden plan.md')).toBe('Garden plan');
+	});
+
+	it('makes titles safe as file names', () => {
+		expect(fileNameFromTitle('  a/b: c?  ')).toBe('a b c');
+		expect(fileNameFromTitle('...')).toBe('Untitled');
+	});
+});

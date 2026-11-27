@@ -1,0 +1,178 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@milkdown/crepe/theme/common/style.css';
+
+/*
+ * Surfaces step up from the window chrome to the page panel to popovers. Borders are alpha so they work on any
+ * surface. Values follow the calm, dense look of Capy, written fresh for this app.
+ */
+:root {
+	color-scheme: light;
+	--bg: oklch(96.4% 0.002 290);
+	--panel: oklch(100% 0 0);
+	--card: oklch(98.6% 0.0015 290);
+	--popover: oklch(100% 0 0);
+	--hover: oklch(0% 0 0 / 0.045);
+	--press: oklch(0% 0 0 / 0.08);
+	--fg: oklch(23.5% 0.004 290);
+	--fg-2: oklch(48% 0.004 290);
+	--fg-3: oklch(62% 0.004 290);
+	--border-1: oklch(0% 0 0 / 0.07);
+	--border-2: oklch(0% 0 0 / 0.11);
+	--primary: oklch(54% 0.2 267.8);
+	--primary-tint: oklch(54% 0.2 267.8 / 0.1);
+	--on-primary: oklch(100% 0 0);
+	--attention: oklch(64% 0.17 55);
+	--attention-tint: oklch(75% 0.15 70 / 0.16);
+	--success: oklch(60% 0.16 150);
+	--danger: oklch(56% 0.19 27);
+	--diff-add: oklch(60% 0.15 150 / 0.14);
+	--diff-add-fg: oklch(45% 0.13 150);
+	--diff-del: oklch(58% 0.18 27 / 0.12);
+	--diff-del-fg: oklch(48% 0.16 27);
+	--shadow-panel: 0 0 0 0.5px oklch(0% 0 0 / 0.1), 0 1px 2px oklch(0% 0 0 / 0.04);
+	--shadow-pop: 0 0 0 0.5px oklch(0% 0 0 / 0.12), 0 8px 24px -4px oklch(0% 0 0 / 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--bg: oklch(15% 0.002 286);
+		--panel: oklch(19% 0.002 286);
+		--card: oklch(22% 0.002 286);
+		--popover: oklch(24% 0.002 286);
+		--hover: oklch(100% 0 0 / 0.06);
+		--press: oklch(100% 0 0 / 0.1);
+		--fg: oklch(94% 0.0015 286);
+		--fg-2: oklch(70% 0.003 286);
+		--fg-3: oklch(55% 0.003 286);
+		--border-1: oklch(100% 0 0 / 0.07);
+		--border-2: oklch(100% 0 0 / 0.12);
+		--primary: oklch(62% 0.19 267.8);
+		--primary-tint: oklch(62% 0.19 267.8 / 0.18);
+		--attention: oklch(76% 0.15 70);
+		--attention-tint: oklch(76% 0.15 70 / 0.14);
+		--diff-add: oklch(68% 0.14 150 / 0.16);
+		--diff-add-fg: oklch(78% 0.13 150);
+		--diff-del: oklch(66% 0.15 27 / 0.16);
+		--diff-del-fg: oklch(76% 0.13 27);
+		--shadow-panel: 0 0 0 1px oklch(0% 0 0 / 0.35);
+		--shadow-pop: 0 0 0 1px oklch(100% 0 0 / 0.08), 0 12px 32px -4px oklch(0% 0 0 / 0.5);
+	}
+}
+
+@theme inline {
+	--color-bg: var(--bg);
+	--color-panel: var(--panel);
+	--color-card: var(--card);
+	--color-popover: var(--popover);
+	--color-hover: var(--hover);
+	--color-press: var(--press);
+	--color-fg: var(--fg);
+	--color-fg-2: var(--fg-2);
+	--color-fg-3: var(--fg-3);
+	--color-border-1: var(--border-1);
+	--color-border-2: var(--border-2);
+	--color-primary: var(--primary);
+	--color-primary-tint: var(--primary-tint);
+	--color-on-primary: var(--on-primary);
+	--color-attention: var(--attention);
+	--color-attention-tint: var(--attention-tint);
+	--color-success: var(--success);
+	--color-danger: var(--danger);
+	--color-diff-add: var(--diff-add);
+	--color-diff-add-fg: var(--diff-add-fg);
+	--color-diff-del: var(--diff-del);
+	--color-diff-del-fg: var(--diff-del-fg);
+	--shadow-panel: var(--shadow-panel);
+	--shadow-pop: var(--shadow-pop);
+	--font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+	--text-2xs: 11px;
+	--text-xs: 12px;
+	--text-sm: 13px;
+	--text-base: 14px;
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--font-sans);
+	font-size: 13px;
+	letter-spacing: -0.01em;
+	-webkit-font-smoothing: antialiased;
+	user-select: none;
+	cursor: default;
+	overflow: hidden;
+}
+
+input,
+textarea,
+.milkdown {
+	user-select: text;
+}
+
+/* Editor, mapped onto the app's tokens */
+.milkdown {
+	--crepe-color-background: var(--panel);
+	--crepe-color-on-background: var(--fg);
+	--crepe-color-surface: var(--card);
+	--crepe-color-surface-low: var(--hover);
+	--crepe-color-on-surface: var(--fg);
+	--crepe-color-on-surface-variant: var(--fg-2);
+	--crepe-color-outline: var(--fg-3);
+	--crepe-color-primary: var(--primary);
+	--crepe-color-secondary: var(--primary-tint);
+	--crepe-color-on-secondary: var(--fg);
+	--crepe-color-inverse: var(--fg);
+	--crepe-color-on-inverse: var(--panel);
+	--crepe-color-inline-code: var(--danger);
+	--crepe-color-error: var(--danger);
+	--crepe-color-hover: var(--hover);
+	--crepe-color-selected: var(--primary-tint);
+	--crepe-color-inline-area: var(--hover);
+	--crepe-base-font-size: 15px;
+	--crepe-font-title: var(--font-sans);
+	--crepe-font-default: var(--font-sans);
+	--crepe-font-code: var(--font-mono);
+	--crepe-shadow-1: var(--shadow-pop);
+	--crepe-shadow-2: var(--shadow-pop);
+	background: transparent;
+}
+
+.milkdown .ProseMirror {
+	padding: 4px 0 160px;
+	line-height: 1.6;
+	letter-spacing: -0.005em;
+}
+
+.milkdown .ProseMirror h1,
+.milkdown .ProseMirror h2,
+.milkdown .ProseMirror h3 {
+	letter-spacing: -0.02em;
+	font-weight: 600;
+}
+
+.milkdown .ProseMirror h2 {
+	font-size: 20px;
+	line-height: 28px;
+	margin-top: 24px;
+}
+
+.milkdown .ProseMirror h3 {
+	font-size: 16px;
+	margin-top: 16px;
+}
+
+/* Scrollbars that stay out of the way */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--border-2) transparent;
+}

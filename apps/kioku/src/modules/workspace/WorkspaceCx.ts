@@ -1,0 +1,178 @@
+import { createComputed, createState } from 'feature-state';
+import { host, type TFileEntry, type TWorkspaceInfo } from '@/environment';
+// Note: imported directly because the versions module's panels use this module's provider
+import { VersionsCx } from '../versions/VersionsCx';
+import { fileNameFromTitle, joinPath, pageTitle, parentPath } from './page-file';
+import { seedFiles } from './seed';
+import { dailyPath, renderTemplate, TEMPLATE_FOLDER, weeklyReviewPath } from './templates';
+import { buildTree } from './tree';
+
+export type TSidePanel = 'changes' | 'history' | null;
+
+/** One open workspace folder: its files, the open page and its versions */
+export class WorkspaceCx {
+	readonly info: TWorkspaceInfo;
+	readonly versions: VersionsCx;
+	readonly $files = createState<TFileEntry[]>([]);
+	readonly $tree = createComputed(this.$files, buildTree);
+	readonly $openPath = createState<string | null>(null);
+	readonly $panel = createState<TSidePanel>(null);
+	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
+	readonly $diskRevision = createState(0);
+
+	constructor(info: TWorkspaceInfo) {
+		this.info = info;
+		this.versions = new VersionsCx(info.path);
+	}
+
+	static async open(path: string): Promise<WorkspaceCx> {
+		const info = await host.openWorkspace(path);
+		const cx = new WorkspaceCx(info);
+		if (info.isNew) {
+			await cx.seed();
+		}
+		await cx.refreshFiles();
+		cx.$openPath.set(localStorage.getItem(`kioku:open:${info.path}`) ?? dailyPath(new Date()));
+		return cx;
+	}
+
+	mount(): () => void {
+		const unmountVersions = this.versions.mount();
+		// Outside changes can add or remove files, so the tree follows the change list
+		const unlisten = this.versions.$changes.listen(() => void this.refreshFiles());
+		const unlistenOpen = this.$openPath.listen(({ value }) => {
+			if (value != null) {
+				localStorage.setItem(`kioku:open:${this.info.path}`, value);
+			}
+		});
+		return () => {
+			unmountVersions();
+			unlisten();
+			unlistenOpen();
+		};
+	}
+
+	get root(): string {
+		return this.info.path;
+	}
+
+	async refreshFiles(): Promise<void> {
+		const files = await host.listFiles(this.root);
+		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
+			this.$files.set(files);
+		}
+	}
+
+	exists(path: string): boolean {
+		return this.$files.get().some((f) => f.path === path);
+	}
+
+	open(path: string): void {
+		this.$openPath.set(path);
+	}
+
+	read(path: string): Promise<string> {
+		return host.readText(this.root, path);
+	}
+
+	async write(path: string, content: string): Promise<void> {
+		await host.writeText(this.root, path, content);
+		this.versions.noteEdit();
+		if (!this.exists(path)) {
+			await this.refreshFiles();
+		}
+	}
+
+	async createPage(folder: string, title = 'Untitled', content = ''): Promise<string> {
+		const path = this.freePath(folder, fileNameFromTitle(title));
+		await this.write(path, content);
+		this.open(path);
+		return path;
+	}
+
+	async openToday(): Promise<void> {
+		await this.openFromTemplate(dailyPath(new Date()), 'Daily.md');
+	}
+
+	async openWeeklyReview(): Promise<void> {
+		await this.openFromTemplate(weeklyReviewPath(new Date()), 'Weekly review.md');
+	}
+
+	/** Renames a page from a new title and returns its new path */
+	async rename(path: string, title: string): Promise<string> {
+		const next = this.freePath(parentPath(path), fileNameFromTitle(title), path);
+		if (next === path) {
+			return path;
+		}
+		await host.renamePath(this.root, path, next);
+		await this.refreshFiles();
+		if (this.$openPath.get() === path) {
+			this.open(next);
+		}
+		return next;
+	}
+
+	async remove(path: string): Promise<void> {
+		await host.removePath(this.root, path);
+		await this.refreshFiles();
+		await this.versions.refresh();
+		const open = this.$openPath.get();
+		if (open != null && (open === path || open.startsWith(`${path}/`))) {
+			this.$openPath.set(null);
+		}
+	}
+
+	async undo(path: string): Promise<void> {
+		await this.versions.undo(path);
+		await this.refreshFiles();
+		this.$diskRevision.set((n) => n + 1);
+	}
+
+	/** Puts one of your edited files back to its last version */
+	async revert(path: string): Promise<void> {
+		const content = await host.readBlob(this.root, `HEAD:${path}`);
+		if (content == null) {
+			await host.removePath(this.root, path);
+		} else {
+			await host.writeText(this.root, path, content);
+		}
+		await this.refreshFiles();
+		await this.versions.refresh();
+		this.$diskRevision.set((n) => n + 1);
+	}
+
+	async restore(path: string, content: string): Promise<void> {
+		await this.write(path, content);
+		await this.versions.refresh();
+		this.$diskRevision.set((n) => n + 1);
+	}
+
+	togglePanel(panel: Exclude<TSidePanel, null>): void {
+		this.$panel.set((current) => (current === panel ? null : panel));
+	}
+
+	private async openFromTemplate(path: string, template: string): Promise<void> {
+		if (!this.exists(path)) {
+			const source = await this.read(joinPath(TEMPLATE_FOLDER, template)).catch(() => '');
+			await this.write(path, renderTemplate(source, new Date(), pageTitle(path)));
+		}
+		this.open(path);
+	}
+
+	private freePath(folder: string, name: string, current?: string): string {
+		for (let n = 1; ; n++) {
+			const candidate = joinPath(folder, `${n === 1 ? name : `${name} ${n}`}.md`);
+			if (candidate === current || !this.exists(candidate)) {
+				return candidate;
+			}
+		}
+	}
+
+	private async seed(): Promise<void> {
+		const files = seedFiles(new Date());
+		for (const [path, content] of Object.entries(files)) {
+			await host.writeText(this.root, path, content);
+		}
+		await host.saveVersion(this.root, Object.keys(files), 'Create workspace');
+	}
+}

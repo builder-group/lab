@@ -1,0 +1,130 @@
+import { Calendar, CheckSquare, ChevronDown, Hash, Type } from 'lucide-react';
+import React from 'react';
+import { cn } from '@/lib';
+import {
+	formatValue,
+	parseInput,
+	type TDatabaseSchema,
+	type TProperty,
+	type TPropertyType
+} from './database';
+
+/** Notion-style property rows under a page title */
+export const PropertyList: React.FC<TPropertyListProps> = (props) => {
+	const { schema, values, readOnly, onChange } = props;
+	return (
+		<div className="mt-4 flex flex-col gap-0.5">
+			{schema.properties.map((property) => {
+				const Icon = ICONS[property.type];
+				return (
+					<div key={property.name} className="flex min-h-8 items-center">
+						<div className="text-fg-3 flex w-36 shrink-0 items-center gap-1.5 text-sm">
+							<Icon className="size-3.5" />
+							{property.name}
+						</div>
+						<PropertyInput
+							property={property}
+							value={values[property.name]}
+							readOnly={readOnly}
+							onChange={(value) => onChange(property.name, value)}
+							className="hover:bg-hover focus:bg-hover h-8 flex-1 rounded-md px-2"
+						/>
+					</div>
+				);
+			})}
+		</div>
+	);
+};
+
+interface TPropertyListProps {
+	schema: TDatabaseSchema;
+	values: Record<string, unknown>;
+	readOnly: boolean;
+	onChange: (name: string, value: unknown) => void;
+}
+
+const ICONS: Record<TPropertyType, React.FC<{ className?: string }>> = {
+	text: Type,
+	number: Hash,
+	select: ChevronDown,
+	date: Calendar,
+	checkbox: CheckSquare
+};
+
+/** One property value, edited in place. Text commits on blur so typing doesn't write every key. */
+export const PropertyInput: React.FC<TPropertyInputProps> = (props) => {
+	const { property, value, readOnly, onChange, className } = props;
+	const text = formatValue(value);
+	const [draft, setDraft] = React.useState(text);
+	const [draftFor, setDraftFor] = React.useState(text);
+	const [isFocused, setIsFocused] = React.useState(false);
+	// Start over from the stored value when it changes on disk
+	if (draftFor !== text) {
+		setDraftFor(text);
+		setDraft(text);
+	}
+	const base = cn('text-fg placeholder:text-fg-3 bg-transparent text-sm outline-none', className);
+
+	if (property.type === 'checkbox') {
+		return (
+			<span className={cn(base, 'flex items-center')}>
+				<input
+					type="checkbox"
+					checked={value === true}
+					disabled={readOnly}
+					onChange={(e) => onChange(e.target.checked)}
+					className="accent-primary"
+				/>
+			</span>
+		);
+	}
+	if (property.type === 'select') {
+		return (
+			<select
+				value={text}
+				disabled={readOnly}
+				onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
+				className={cn(base, 'appearance-none', text === '' && 'text-fg-3')}
+			>
+				<option value="">Empty</option>
+				{property.options?.map((option) => (
+					<option key={option} value={option}>
+						{option}
+					</option>
+				))}
+			</select>
+		);
+	}
+	return (
+		<input
+			// WebKit shows today's date in an empty date input, so empty dates stay text until focused
+			type={property.type === 'date' && (draft !== '' || isFocused) ? 'date' : 'text'}
+			inputMode={property.type === 'number' ? 'decimal' : undefined}
+			value={draft}
+			readOnly={readOnly}
+			placeholder="Empty"
+			onChange={(e) => setDraft(e.target.value)}
+			onFocus={() => setIsFocused(true)}
+			onBlur={() => {
+				setIsFocused(false);
+				if (draft !== text) {
+					onChange(parseInput(property.type, draft));
+				}
+			}}
+			onKeyDown={(e) => {
+				if (e.key === 'Enter') {
+					e.currentTarget.blur();
+				}
+			}}
+			className={base}
+		/>
+	);
+};
+
+interface TPropertyInputProps {
+	property: TProperty;
+	value: unknown;
+	readOnly: boolean;
+	onChange: (value: unknown) => void;
+	className?: string;
+}

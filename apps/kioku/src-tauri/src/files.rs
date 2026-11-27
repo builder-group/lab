@@ -1,0 +1,98 @@
+use serde::Serialize;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileEntry {
+    /// Path relative to the workspace root, with `/` separators
+    pub path: String,
+    pub is_dir: bool,
+}
+
+/// Lists every file and folder below `root`, skipping hidden entries such as `.git`
+pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
+    let mut entries = Vec::new();
+    walk(root, root, &mut entries)?;
+    entries.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    return Ok(entries);
+}
+
+fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String> {
+    let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
+    for entry in read.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        let is_dir = path.is_dir();
+        out.push(FileEntry {
+            path: relative(root, &path),
+            is_dir,
+        });
+        if is_dir {
+            walk(root, &path, out)?;
+        }
+    }
+    return Ok(());
+}
+
+pub fn relative(root: &Path, path: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    return rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect::<Vec<_>>()
+        .join("/");
+}
+
+/// Resolves a workspace-relative path and refuses paths that leave the workspace
+pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    let rel_path = Path::new(rel);
+    let escapes = rel_path
+        .components()
+        .any(|c| !matches!(c, Component::Normal(_)));
+    if rel.is_empty() || escapes {
+        return Err(format!("Path {rel:?} is outside the workspace"));
+    }
+    return Ok(root.join(rel_path));
+}
+
+pub fn read(root: &Path, rel: &str) -> Result<String, String> {
+    let path = resolve(root, rel)?;
+    return fs::read_to_string(&path).map_err(|e| format!("Can't read {rel}: {e}"));
+}
+
+pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
+    let path = resolve(root, rel)?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
+    }
+    return fs::write(&path, content).map_err(|e| format!("Can't write {rel}: {e}"));
+}
+
+pub fn remove(root: &Path, rel: &str) -> Result<(), String> {
+    let path = resolve(root, rel)?;
+    let result = if path.is_dir() {
+        fs::remove_dir_all(&path)
+    } else {
+        fs::remove_file(&path)
+    };
+    return result.map_err(|e| format!("Can't remove {rel}: {e}"));
+}
+
+/// Lists the files below `rel`, or `rel` itself when it is a file
+pub fn files_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
+    let path = resolve(root, rel)?;
+    if !path.is_dir() {
+        return Ok(vec![rel.to_string()]);
+    }
+    let mut entries = Vec::new();
+    walk(root, &path, &mut entries)?;
+    return Ok(entries
+        .into_iter()
+        .filter(|e| !e.is_dir)
+        .map(|e| e.path)
+        .collect());
+}
