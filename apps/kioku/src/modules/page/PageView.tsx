@@ -30,7 +30,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[path]
 	);
 	const outsideId = outside?.id ?? null;
-	const schema = useDatabaseSchema(parentPath(path));
+	const { schema } = useDatabaseSchema(parentPath(path));
 	const [file, setFile] = React.useState<TPageFile | null>(null);
 	const [loadCount, setLoadCount] = React.useState(0);
 	// Which outside change the person chose to see as a page instead of as changes

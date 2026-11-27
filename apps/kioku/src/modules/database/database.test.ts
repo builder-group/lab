@@ -1,5 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { parseInput, parseRow, parseSchema } from './database';
+import {
+	DEFAULT_VIEW,
+	newRowProperties,
+	parseInput,
+	parseSchema,
+	toRowQuery,
+	withViews,
+	type TView
+} from './database';
+
+const SCHEMA = `# Columns of the reading list
+properties:
+  - name: Status
+    type: select
+    options: [To read, Reading, Done]
+  - name: Rating
+    type: number
+  - name: Finished
+    type: date
+
+views:
+  - name: Finished
+    filter:
+      - property: Status
+        is: Done
+      - property: Finished
+        after: 2026-01-01
+      - property: Rating
+        is_empty: false
+    sort:
+      - property: Rating
+        order: descending
+
+# Added by hand
+icon: book
+`;
 
 describe('databases', () => {
 	it('reads property types and falls back to text', () => {
@@ -10,14 +45,85 @@ describe('databases', () => {
 			{ name: 'Status', type: 'select', options: ['A', 'B'] },
 			{ name: 'Note', type: 'text', options: undefined }
 		]);
+		expect(schema.views).toEqual([DEFAULT_VIEW]);
 	});
 
-	it('reads a row from its page frontmatter', () => {
-		expect(parseRow('Reading list/Dune.md', '---\nRating: 5\n---\nGreat\n')).toEqual({
-			path: 'Reading list/Dune.md',
-			title: 'Dune',
-			properties: { Rating: 5 }
+	it('reads views written like sentences', () => {
+		expect(parseSchema(SCHEMA).views).toEqual([
+			{
+				name: 'Finished',
+				filters: [
+					{ property: 'Status', op: 'is', value: 'Done' },
+					{ property: 'Finished', op: 'above', value: '2026-01-01' },
+					{ property: 'Rating', op: 'is_not_empty', value: null }
+				],
+				sorts: [{ property: 'Rating', descending: true }]
+			}
+		]);
+		expect(parseSchema('properties: [\n').views).toEqual([DEFAULT_VIEW]);
+	});
+
+	it('writes views back without touching the rest of the file', () => {
+		const schema = parseSchema(SCHEMA);
+		const views: TView[] = [
+			...schema.views,
+			{ name: 'Reading', filters: [{ property: 'Status', op: 'is', value: 'Reading' }], sorts: [] }
+		];
+		const next = withViews(SCHEMA, views, schema.properties);
+		expect(next.startsWith(SCHEMA.slice(0, SCHEMA.indexOf('views:')))).toBe(true);
+		expect(next.endsWith('\n# Added by hand\nicon: book\n')).toBe(true);
+		expect(parseSchema(next).views).toEqual(views);
+		// Dates keep their words, so the file reads naturally
+		expect(next).toContain('after: 2026-01-01');
+
+		const added = withViews('properties: []\n', [DEFAULT_VIEW], []);
+		expect(added).toBe('properties: []\n\nviews:\n  - name: All\n');
+	});
+
+	it('rewrites views written in any YAML style without losing items', () => {
+		const flat =
+			'properties: []\nviews:\n- name: Old\n# a note about the next view\n- name: Other\nicon: book\n';
+		const next = withViews(flat, [DEFAULT_VIEW], []);
+		expect(parseSchema(next).views).toEqual([DEFAULT_VIEW]);
+		expect(next).toContain('icon: book');
+		const quoted = withViews('"views": []\n', [DEFAULT_VIEW], []);
+		expect(quoted.match(/views/g)).toHaveLength(1);
+		expect(() => withViews('properties: [\n', [DEFAULT_VIEW], [])).toThrow();
+	});
+
+	it('turns a view into a query the index understands', () => {
+		const schema = parseSchema(SCHEMA);
+		const view: TView = {
+			name: 'Mixed',
+			filters: [
+				{ property: 'Rating', op: 'above', value: '3' },
+				// No value yet, so it doesn't hide anything
+				{ property: 'Status', op: 'is', value: null },
+				{ property: 'Gone', op: 'is', value: 'x' },
+				{ property: 'Name', op: 'contains', value: 'dune' }
+			],
+			sorts: [
+				{ property: 'Status', descending: false },
+				{ property: 'Name', descending: true }
+			]
+		};
+		expect(toRowQuery('Books', schema, view, 100)).toEqual({
+			folder: 'Books',
+			filters: [
+				{ property: 'Rating', op: 'above', value: 3 },
+				{ property: null, op: 'contains', value: 'dune' }
+			],
+			sorts: [
+				{ property: 'Status', descending: false, options: ['To read', 'Reading', 'Done'] },
+				{ property: null, descending: true, options: null }
+			],
+			limit: 100
 		});
+	});
+
+	it('gives a new row the values its view filters for', () => {
+		const schema = parseSchema(SCHEMA);
+		expect(newRowProperties(schema, schema.views[0] ?? DEFAULT_VIEW)).toEqual({ Status: 'Done' });
 	});
 
 	it('stores numbers as numbers and empty input as nothing', () => {

@@ -24,7 +24,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 - \`Journal/YYYY-MM-DD.md\`: one page per day, created from \`Templates/Daily.md\`
 - \`Reviews/YYYY-Www.md\`: weekly reviews with ISO week numbers, from \`Templates/Weekly review.md\`
-- A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox).
+- A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox). Views in \`database.yaml\` save filters (\`is\`, \`is_not\`, \`contains\`, \`above\`, \`below\`, \`after\`, \`before\`, \`is_empty\`) and sorts (\`order: ascending\` or \`descending\`); \`Name\` is the page title.
 - Any other \`.md\` file is a page. Folders group pages.
 
 ## Conventions
@@ -53,6 +53,19 @@ const READING_SCHEMA = `properties:
     type: number
   - name: Finished
     type: date
+
+views:
+  - name: All books
+    sort:
+      - property: Status
+        order: ascending
+  - name: Finished
+    filter:
+      - property: Status
+        is: Done
+    sort:
+      - property: Rating
+        order: descending
 `;
 
 /** Files for a new workspace, so it opens with a journal, templates and an example database */

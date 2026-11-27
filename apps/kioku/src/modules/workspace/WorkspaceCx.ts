@@ -1,5 +1,12 @@
 import { createComputed, createState } from 'feature-state';
-import { host, type TFileEntry, type TWorkspaceInfo } from '@/environment';
+import {
+	host,
+	type TFileEntry,
+	type TRowPage,
+	type TRowQuery,
+	type TSearchHit,
+	type TWorkspaceInfo
+} from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
 import { fileNameFromTitle, joinPath, pageTitle, parentPath } from './page-file';
@@ -77,6 +84,14 @@ export class WorkspaceCx {
 
 	open(path: string): void {
 		this.$openPath.set(path);
+	}
+
+	queryRows(query: TRowQuery): Promise<TRowPage> {
+		return host.queryRows(this.root, query);
+	}
+
+	search(text: string, limit = 20): Promise<TSearchHit[]> {
+		return host.search(this.root, text, limit);
 	}
 
 	read(path: string): Promise<string> {

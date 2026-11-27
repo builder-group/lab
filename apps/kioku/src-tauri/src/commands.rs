@@ -1,5 +1,6 @@
 use crate::files::{self, FileEntry};
 use crate::git::{self, SyncResult, SyncStatus, Version};
+use crate::index::{self, RowPage, RowQuery, SearchHit};
 use crate::trust::{self, Change};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -160,4 +161,16 @@ pub async fn sync(root_path: String) -> Result<SyncResult, String> {
     let result = git::sync(&root)?;
     trust::prune_clean(&root)?;
     return Ok(result);
+}
+
+#[tauri::command]
+pub async fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
+    let root = root(&root_path)?;
+    return index::with_index(&root, |conn| index::query_rows(conn, &root, &query));
+}
+
+#[tauri::command]
+pub async fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchHit>, String> {
+    let root = root(&root_path)?;
+    return index::with_index(&root, |conn| index::search(conn, &root, &text, limit));
 }

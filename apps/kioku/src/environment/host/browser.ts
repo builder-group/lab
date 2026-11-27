@@ -1,3 +1,4 @@
+import { queryRows, searchPages } from './browser-index';
 import type { TChange, TFileEntry, THost, TSyncStatus, TVersion } from './types';
 
 /**
@@ -146,7 +147,9 @@ export function createBrowserHost(): THost {
 			}
 			pushed = commits.length;
 			return { kind: 'synced', pulled: false };
-		}
+		},
+		queryRows: async (_root, query) => queryRows(files, query),
+		search: async (_root, text, limit) => searchPages(files, text, limit)
 	};
 }
 

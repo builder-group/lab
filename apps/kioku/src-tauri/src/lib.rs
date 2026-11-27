@@ -1,6 +1,7 @@
 mod commands;
 mod files;
 mod git;
+mod index;
 mod trust;
 mod window;
 
@@ -24,6 +25,8 @@ pub fn run() {
             commands::sync_status,
             commands::set_remote,
             commands::sync,
+            commands::query_rows,
+            commands::search,
         ])
         .setup(|app| {
             window::show_main(app.handle())?;

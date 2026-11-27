@@ -3,6 +3,9 @@ import type {
 	TChange,
 	TFileEntry,
 	THost,
+	TRowPage,
+	TRowQuery,
+	TSearchHit,
 	TSyncResult,
 	TSyncStatus,
 	TVersion,
@@ -36,6 +39,10 @@ export function createTauriHost(): THost {
 		syncStatus: (rootPath: string) => invoke<TSyncStatus>('sync_status', { rootPath }),
 		setRemote: (rootPath: string, url: string) =>
 			invoke<undefined>('set_remote', { rootPath, url }),
-		sync: (rootPath: string) => invoke<TSyncResult>('sync', { rootPath })
+		sync: (rootPath: string) => invoke<TSyncResult>('sync', { rootPath }),
+		queryRows: (rootPath: string, query: TRowQuery) =>
+			invoke<TRowPage>('query_rows', { rootPath, query }),
+		search: (rootPath: string, text: string, limit: number) =>
+			invoke<TSearchHit[]>('search', { rootPath, text, limit })
 	};
 }

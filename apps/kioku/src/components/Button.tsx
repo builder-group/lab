@@ -17,7 +17,7 @@ export const Button: React.FC<TButtonProps> = (props) => {
 	);
 };
 
-interface TButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface TButtonProps extends React.ComponentProps<'button'> {
 	variant?: keyof typeof VARIANTS;
 	size?: keyof typeof SIZES;
 }

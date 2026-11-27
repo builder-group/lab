@@ -42,6 +42,39 @@ export type TSyncResult =
 	| { kind: 'conflict'; message: string }
 	| { kind: 'failed'; message: string };
 
+export type TFilterOp =
+	'is' | 'is_not' | 'contains' | 'above' | 'below' | 'is_empty' | 'is_not_empty';
+
+/** Rows of one database, filtered and sorted by the index. See src-tauri/src/index.rs */
+export interface TRowQuery {
+	folder: string;
+	/** `property: null` is the page title */
+	filters: { property: string | null; op: TFilterOp; value: unknown }[];
+	sorts: { property: string | null; descending: boolean; options: string[] | null }[];
+	limit: number;
+}
+
+export interface TRow {
+	path: string;
+	title: string;
+	properties: Record<string, unknown>;
+}
+
+export interface TRowPage {
+	/** Rows matching the filters, of which `rows` holds the first `limit` */
+	matching: number;
+	/** Rows in the database before filtering */
+	total: number;
+	rows: TRow[];
+}
+
+export interface TSearchHit {
+	path: string;
+	title: string;
+	/** Text around the match, with matched words between `\u0002` and `\u0003` */
+	snippet: string;
+}
+
 /** What the app needs from its host: files on disk and git. See src-tauri/src/commands.rs */
 export interface THost {
 	launchWorkspace: () => Promise<string | null>;
@@ -60,4 +93,6 @@ export interface THost {
 	syncStatus: (rootPath: string) => Promise<TSyncStatus>;
 	setRemote: (rootPath: string, url: string) => Promise<void>;
 	sync: (rootPath: string) => Promise<TSyncResult>;
+	queryRows: (rootPath: string, query: TRowQuery) => Promise<TRowPage>;
+	search: (rootPath: string, text: string, limit: number) => Promise<TSearchHit[]>;
 }

@@ -24,7 +24,7 @@ describe('describeChanges', () => {
 
 	it('describes column changes of a database', () => {
 		expect(describeChanges([change('Reading list/database.yaml')])).toBe(
-			'Change Reading list columns'
+			'Change Reading list columns or views'
 		);
 	});
 });

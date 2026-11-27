@@ -19,7 +19,7 @@ export function describeChange(change: TChange): string {
 	const verb = change.state === 'added' ? 'add' : change.state === 'deleted' ? 'remove' : 'edit';
 	const folder = parentPath(change.path);
 	if (change.path.endsWith(`/${DATABASE_FILE}`)) {
-		return `change ${baseName(folder)} columns`;
+		return `change ${baseName(folder)} columns or views`;
 	}
 	if (folder.startsWith('Journal')) {
 		return `${verb} journal for ${shortDate(change.path)}`;
