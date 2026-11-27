@@ -24,6 +24,8 @@ rusqlite = { version = "0.43", features = ["bundled", "functions", "collation"] 
 yaml-rust2 = "0.13"
 unicode-normalization = "0.1"
 tiny_http = "0.12"
+# Only the clock: Tauri already builds chrono with these features
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 [dev-dependencies]
 tempfile = "3"

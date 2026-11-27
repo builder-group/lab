@@ -111,7 +111,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
     };
     // Note: arguments are named like the `ipc` wrappers in `commands.rs`, which Tauri turns into camelCase
     macro_rules! route {
-        ($( $name:ident ( $( $arg:ident : $ty:ty ),* ) ),* $(,)?) => {
+        ($( $name:ident ( $( $arg:ident : $ty:ty ),* $(,)? ) ),* $(,)?) => {
             match command {
                 // The folder comes from `serve`'s arguments here, not from the process's first argument
                 "launch_workspace" => Ok(json!(config.workspace)),
@@ -148,6 +148,14 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         sync(root_path: String),
         query_rows(root_path: String, query: crate::index::RowQuery),
         search(root_path: String, text: String, limit: u32),
+        link_row(
+            root_path: String,
+            folder: String,
+            path: String,
+            property: String,
+            target: String,
+            linked: bool,
+        ),
     );
 }
 
