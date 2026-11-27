@@ -1,0 +1,57 @@
+properties:
+  - name: Date
+    type: date
+  - name: Focus
+    type: text
+  - name: Effectiveness
+    type: number
+  - name: Month
+    type: relation
+    database: Monthly reviews
+    match_date: Date
+    reverse: Weeks
+  - name: Quarter
+    type: relation
+    database: Quarter reviews
+    match_date: Date
+  - name: Year
+    type: relation
+    database: Annual reviews
+    match_date: Date
+  - name: Average steps
+    type: rollup
+    relation: Tracking
+    property: Steps
+    function: average
+  - name: Workouts
+    type: rollup
+    relation: Tracking
+    property: Workout
+    function: checked
+  - name: Meditation rate
+    type: rollup
+    relation: Tracking
+    property: Meditate
+    function: percent_checked
+  - name: Days tracked
+    type: rollup
+    relation: Tracking
+    property: Name
+    function: count
+  - name: Open actions
+    type: rollup
+    relation: Actions
+    property: Status
+    function: show
+
+views:
+  - name: Recent
+    filter:
+      any:
+        - property: Date
+          within: past_30_days
+        - property: Name
+          contains: "<<"
+    sort:
+      - property: Date
+        order: descending

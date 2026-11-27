@@ -1,0 +1,15 @@
+properties:
+  - name: Pillar
+    type: relation
+    database: Pillars
+    reverse: Knowledge Lab
+  - name: Note count
+    type: rollup
+    relation: Notes
+    property: Name
+    function: count
+  - name: Media count
+    type: rollup
+    relation: Media
+    property: Name
+    function: count

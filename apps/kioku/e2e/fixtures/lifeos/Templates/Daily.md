@@ -1,0 +1,3 @@
+## Today
+
+- [ ] Plan the day
