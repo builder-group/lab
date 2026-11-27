@@ -89,6 +89,33 @@ fn locate_claude(home: &Path) -> Option<PathBuf> {
     if let Some(found) = candidates.iter().find(|p| is_executable(p)) {
         return Some(found.clone());
     }
+    // The Claude desktop app's copy: `<version>/<hash>/claude.app/Contents/MacOS/claude`, newest first
+    let bundled = home.join("Library/Application Support/Claude/claude-code");
+    let mut versions: Vec<(Vec<u64>, PathBuf)> = std::fs::read_dir(&bundled)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let parts = name
+                .split('.')
+                .map(|p| p.parse::<u64>().ok())
+                .collect::<Option<Vec<_>>>()?;
+            return Some((parts, entry.path()));
+        })
+        .collect();
+    versions.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, folder) in versions {
+        let found = std::fs::read_dir(&folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|hash| hash.path().join("claude.app/Contents/MacOS/claude"))
+            .find(|p| is_executable(p));
+        if found.is_some() {
+            return found;
+        }
+    }
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     let output = Command::new(shell)
         .args(["-lc", "command -v claude"])
