@@ -4,7 +4,7 @@ test.describe('command palette', () => {
 	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
 		await workspace.open(page);
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		const palette = page.getByRole('dialog', { name: 'Command palette' });
+		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 
 		await page.keyboard.press('Meta+k');

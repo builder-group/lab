@@ -5,6 +5,7 @@ mod commands;
 mod files;
 mod git;
 mod index;
+mod menu;
 mod trust;
 mod window;
 
@@ -14,6 +15,8 @@ pub use bridge::serve;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .menu(menu::build)
+        .on_menu_event(menu::handle_event)
         .invoke_handler(tauri::generate_handler![
             commands::ipc::launch_workspace,
             commands::ipc::open_workspace,
@@ -33,6 +36,7 @@ pub fn run() {
             commands::ipc::sync,
             commands::ipc::query_rows,
             commands::ipc::search,
+            menu::reveal_in_finder,
         ])
         .setup(|app| {
             window::show_main(app.handle())?;

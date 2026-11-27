@@ -1,23 +1,36 @@
-use tauri::{AppHandle, WebviewUrl, WebviewWindowBuilder};
+use tauri::window::Color;
+use tauri::{AppHandle, Theme, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg(target_os = "macos")]
 use tauri::{LogicalPosition, TitleBarStyle};
+
+// The page's window background, `--bg` in src/styles.css, so the window never flashes white before it paints
+const BACKGROUND_LIGHT: Color = Color(0xF2, 0xF2, 0xF4, 0xFF);
+const BACKGROUND_DARK: Color = Color(0x09, 0x09, 0x0A, 0xFF);
 
 pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
         .title("Kioku")
         .inner_size(1280.0, 820.0)
         .min_inner_size(820.0, 560.0)
-        .resizable(true);
+        .resizable(true)
+        .background_color(BACKGROUND_LIGHT)
+        // Shown once its background matches the system theme
+        .visible(false);
 
     #[cfg(target_os = "macos")]
     {
+        // Centers the traffic lights in the 52px band above the sidebar, next to its toggle button
         builder = builder
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
-            .traffic_light_position(LogicalPosition::new(16.0, 20.0));
+            .traffic_light_position(LogicalPosition::new(16.0, 24.0));
     }
 
-    builder.build()?;
+    let window = builder.build()?;
+    if window.theme()? == Theme::Dark {
+        window.set_background_color(Some(BACKGROUND_DARK))?;
+    }
+    window.show()?;
     return Ok(());
 }

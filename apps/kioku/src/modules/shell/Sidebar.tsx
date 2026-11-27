@@ -4,101 +4,150 @@ import {
 	CalendarRange,
 	ChevronDown,
 	ChevronRight,
+	Ellipsis,
 	FileText,
 	Folder,
 	Plus,
 	Search,
 	Sun,
-	Table2,
-	Trash2
+	Table2
 } from 'lucide-react';
 import React from 'react';
-import { Button, Kbd } from '@/components';
+import {
+	IconButton,
+	Kbd,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+	SidebarResizeHandle,
+	SidebarRow,
+	SidebarSection,
+	toasts
+} from '@/components';
+import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
 import { cn } from '@/lib';
 import {
+	baseName,
 	JOURNAL_FOLDER,
+	pageTitle,
 	REVIEW_FOLDER,
 	TEMPLATE_FOLDER,
 	useWorkspace,
-	type TTreeNode
+	type TTreeNode,
+	type WorkspaceCx
 } from '../workspace';
+import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { SyncButton } from './SyncButton';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
-	const { onSearch, onSwitch, onClose } = props;
+	const { shell, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.$tree);
+	const isOpen = useFeatureState(shell.$isSidebarOpen);
+	const width = useFeatureState(shell.$sidebarWidth);
+	const [isResizing, setIsResizing] = React.useState(false);
 
 	return (
-		<nav aria-label="Sidebar" className="flex w-[248px] shrink-0 flex-col">
-			<div data-tauri-drag-region className="h-11 shrink-0" />
-			<div className="px-2">
-				<WorkspaceMenu onSwitch={onSwitch} onClose={onClose} />
-				<div className="mt-1 flex flex-col gap-px">
-					<NavButton icon={Search} label="Search" shortcut="⌘K" onClick={onSearch} />
-					<NavButton
+		<nav
+			aria-label="Sidebar"
+			aria-hidden={!isOpen}
+			inert={!isOpen}
+			style={{ width: isOpen ? width : 0 }}
+			className={cn(
+				'relative shrink-0 overflow-hidden',
+				!isResizing && 'ease-out-quint transition-[width] duration-200'
+			)}
+		>
+			<div style={{ width }} className="flex h-full flex-col">
+				{/* The traffic lights and the sidebar button sit in this band */}
+				<div data-tauri-drag-region className="h-[52px] shrink-0" />
+				<div className="flex flex-col gap-px px-2">
+					<WorkspaceMenu onSwitch={onSwitch} onClose={onClose} />
+					<NavRow
+						icon={Search}
+						label="Search"
+						shortcut="⌘K"
+						onClick={() => shell.$isPaletteOpen.set(true)}
+					/>
+					<NavRow
 						icon={Sun}
 						label="Today"
 						shortcut="⌘J"
 						onClick={() => void workspace.openToday()}
 					/>
-					<NavButton
+					<NavRow
 						icon={CalendarRange}
 						label="Weekly review"
 						onClick={() => void workspace.openWeeklyReview()}
 					/>
 				</div>
-			</div>
 
-			<div className="mt-4 flex items-center px-4 pb-1">
-				<span className="text-fg-3 flex-1 text-xs font-medium">Pages</span>
-				<Button
-					size="icon-xs"
-					aria-label="New page"
-					title="New page (⌘N)"
-					onClick={() => void workspace.createPage('')}
-				>
-					<Plus />
-				</Button>
-			</div>
-			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-				{tree.map((node) => (
-					<TreeItem key={node.path} node={node} depth={0} />
-				))}
-			</div>
+				<SidebarSection
+					label="Pages"
+					className="mt-4 px-2"
+					action={
+						<IconButton
+							label="New page"
+							shortcut="⌘N"
+							size="2xs"
+							onClick={() => void workspace.createPage('')}
+						>
+							<Plus />
+						</IconButton>
+					}
+				/>
+				<div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-2">
+					{tree.map((node) => (
+						<TreeItem key={node.path} node={node} depth={0} />
+					))}
+				</div>
 
-			<div className="border-border-1 flex flex-col gap-px border-t p-2">
-				<ChangesButton />
-				<SyncButton />
+				<div className="flex flex-col gap-px px-2 pt-1 pb-2">
+					<ChangesButton />
+					<SyncButton />
+				</div>
 			</div>
+			{isOpen ? (
+				<SidebarResizeHandle
+					width={width}
+					min={SIDEBAR_WIDTH.min}
+					max={SIDEBAR_WIDTH.max}
+					onResize={(next) => {
+						setIsResizing(true);
+						shell.resizeSidebar(next);
+					}}
+					onResizeEnd={() => {
+						setIsResizing(false);
+						shell.saveSidebarWidth();
+					}}
+				/>
+			) : null}
 		</nav>
 	);
 };
 
 interface TSidebarProps {
-	onSearch: () => void;
+	shell: ShellCx;
 	onSwitch: () => void;
 	onClose: () => void;
 }
 
-const NavButton: React.FC<TNavButtonProps> = (props) => {
+const NavRow: React.FC<TNavRowProps> = (props) => {
 	const { icon: Icon, label, shortcut, onClick } = props;
 	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className="group text-fg-2 hover:bg-hover hover:text-fg flex h-7 items-center gap-2 rounded-md px-2 text-sm"
-		>
-			<Icon className="text-fg-3 group-hover:text-fg-2 size-4" />
-			<span className="flex-1 text-left">{label}</span>
+		<SidebarRow onClick={onClick}>
+			<Icon />
+			<span className="flex-1 truncate">{label}</span>
 			{shortcut != null ? (
-				<Kbd className="opacity-0 group-hover:opacity-100">{shortcut}</Kbd>
+				<Kbd className="opacity-0 transition-opacity group-hover/row:opacity-100">{shortcut}</Kbd>
 			) : null}
-		</button>
+		</SidebarRow>
 	);
 };
 
-interface TNavButtonProps {
+interface TNavRowProps {
 	icon: React.FC<{ className?: string }>;
 	label: string;
 	shortcut?: string;
@@ -108,49 +157,24 @@ interface TNavButtonProps {
 const WorkspaceMenu: React.FC<{ onSwitch: () => void; onClose: () => void }> = (props) => {
 	const { onSwitch, onClose } = props;
 	const workspace = useWorkspace();
-	const [isOpen, setIsOpen] = React.useState(false);
 	return (
-		<div className="relative">
-			<button
-				type="button"
-				onClick={() => setIsOpen(!isOpen)}
-				className="hover:bg-hover flex h-8 w-full items-center gap-2 rounded-md px-2"
-			>
-				<span className="bg-primary text-2xs text-on-primary flex size-5 items-center justify-center rounded-[5px] font-semibold">
+		<Menu>
+			<MenuTrigger render={<SidebarRow className="text-fg mb-1" />}>
+				<span className="bg-primary text-2xs text-on-primary flex size-[18px] shrink-0 items-center justify-center rounded-[5px] font-semibold">
 					{workspace.info.name.charAt(0).toUpperCase()}
 				</span>
-				<span className="text-fg flex-1 truncate text-left text-sm font-semibold">
-					{workspace.info.name}
-				</span>
-				<ChevronDown className="text-fg-3 size-3.5" />
-			</button>
-			{isOpen ? (
-				<>
-					<div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
-					<div className="bg-popover shadow-pop absolute top-9 right-0 left-0 z-20 rounded-lg p-1">
-						<p className="text-2xs text-fg-3 truncate px-2 py-1">{workspace.root}</p>
-						<MenuItem
-							label="Open another workspace…"
-							onClick={() => (setIsOpen(false), onSwitch())}
-						/>
-						<MenuItem label="Close workspace" onClick={() => (setIsOpen(false), onClose())} />
-					</div>
-				</>
-			) : null}
-		</div>
-	);
-};
-
-const MenuItem: React.FC<{ label: string; onClick: () => void }> = (props) => {
-	const { label, onClick } = props;
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className="text-fg hover:bg-hover flex h-7 w-full items-center rounded-md px-2 text-left text-sm"
-		>
-			{label}
-		</button>
+				<span className="flex-1 truncate">{workspace.info.name}</span>
+				<ChevronDown className="size-3" />
+			</MenuTrigger>
+			<MenuContent className="w-56">
+				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
+				{isNative ? (
+					<MenuItem onClick={() => void revealInFinder(workspace.root)}>Reveal in Finder</MenuItem>
+				) : null}
+				<MenuSeparator />
+				<MenuItem onClick={onClose}>Close workspace</MenuItem>
+			</MenuContent>
+		</Menu>
 	);
 };
 
@@ -178,13 +202,19 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		[node.path]
 	);
 	const [isExpanded, setIsExpanded] = React.useState(() => node.path === JOURNAL_FOLDER);
+	const [isRenaming, setIsRenaming] = React.useState(false);
 	const isFolder = node.kind === 'folder';
+	const canHoldPages = node.kind !== 'page';
+	// Journal and review pages are named by their date
+	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
 	const Icon =
 		node.kind === 'database'
 			? Table2
 			: node.kind === 'page'
 				? FileText
 				: (FOLDER_ICONS[node.path] ?? Folder);
+
+	// MARK: - Actions
 
 	const onClick = (): void => {
 		if (isFolder) {
@@ -194,88 +224,192 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		workspace.open(node.path);
 	};
 
-	const onDelete = (e: React.MouseEvent): void => {
-		e.stopPropagation();
-		const what = node.kind === 'page' ? 'page' : 'folder and everything in it';
-		if (
-			window.confirm(
-				`Delete “${node.title}” ${what}? Until you save a version, you can revert this in Changes.`
-			)
-		) {
-			void workspace.remove(node.path);
-		}
+	const newPageInside = (): void => {
+		setIsExpanded(true);
+		void workspace.createPage(node.path);
 	};
 
+	const actions: TTreeAction[] = [
+		...(canHoldPages ? [{ label: 'New page inside', run: newPageInside }] : []),
+		...(canRename ? [{ label: 'Rename', run: () => setIsRenaming(true) }] : []),
+		...(isNative
+			? [
+					{
+						label: 'Reveal in Finder',
+						run: () => void revealInFinder(`${workspace.root}/${node.path}`)
+					}
+				]
+			: []),
+		{ label: 'Delete', run: () => void deleteWithUndo(workspace, node), isDanger: true }
+	];
+
+	const onContextMenu = (e: React.MouseEvent): void => {
+		if (!isNative) {
+			return;
+		}
+		e.preventDefault();
+		const items: TContextMenuItem[] = actions.flatMap((action) => [
+			...(action.isDanger === true ? [{ separator: true as const }] : []),
+			{ label: action.label, onSelect: action.run }
+		]);
+		void showContextMenu(items);
+	};
+
+	// MARK: - UI
+
 	return (
-		<div>
-			<div
-				role="button"
-				aria-label={node.title}
-				tabIndex={0}
-				onClick={onClick}
-				onKeyDown={(e) => e.key === 'Enter' && onClick()}
-				style={{ paddingLeft: 8 + depth * 14 }}
-				className={cn(
-					'group text-fg-2 hover:bg-hover hover:text-fg flex h-7 items-center gap-1.5 rounded-md pr-1 text-sm',
-					isActive && 'bg-press text-fg'
-				)}
+		<>
+			<SidebarRow
+				render={<div role="button" tabIndex={0} aria-label={node.title} />}
+				isActive={isActive}
+				onClick={isRenaming ? undefined : onClick}
+				onKeyDown={(e: React.KeyboardEvent) => {
+					if (e.key === 'Enter' && !isRenaming) {
+						onClick();
+					}
+				}}
+				onContextMenu={onContextMenu}
+				style={{ paddingLeft: 8 + depth * 12 }}
+				className="pr-1"
 			>
 				{isFolder ? (
 					<ChevronRight
 						className={cn(
-							'text-fg-3 size-3 shrink-0 transition-transform',
+							'text-muted-3 -mx-0.5 size-3 transition-transform duration-150',
 							isExpanded && 'rotate-90'
 						)}
 					/>
 				) : null}
-				<Icon className="text-fg-3 size-4 shrink-0" />
-				<span
-					className={cn('min-w-0 flex-1 truncate', node.path === TEMPLATE_FOLDER && 'text-fg-3')}
-				>
-					{node.title}
-				</span>
+				<Icon />
+				{isRenaming ? (
+					<RenameInput
+						initial={node.title}
+						onDone={(title) => {
+							setIsRenaming(false);
+							if (title != null) {
+								void workspace.rename(node.path, title).catch(console.error);
+							}
+						}}
+					/>
+				) : (
+					<span
+						className={cn(
+							'min-w-0 flex-1 truncate',
+							node.path === TEMPLATE_FOLDER && 'text-muted-2'
+						)}
+					>
+						{node.title}
+					</span>
+				)}
 				{marker != null ? (
 					<span
-						title={marker === 'outside' ? 'Changed outside Kioku' : 'Edited since the last version'}
 						className={cn(
-							'size-1.5 shrink-0 rounded-full group-hover:hidden',
-							marker === 'outside' ? 'bg-attention' : 'bg-fg-3/60'
+							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
+							marker === 'outside' ? 'bg-attention' : 'bg-muted-3'
 						)}
 					/>
 				) : null}
-				{isFolder ? (
-					<Button
-						size="icon-xs"
-						aria-label="New page in folder"
-						className="hidden size-5 group-hover:inline-flex"
-						onClick={(e) => {
-							e.stopPropagation();
-							setIsExpanded(true);
-							void workspace.createPage(node.path);
-						}}
-					>
-						<Plus />
-					</Button>
-				) : null}
-				<Button
-					size="icon-xs"
-					aria-label="Delete"
-					className="hidden size-5 group-hover:inline-flex"
-					onClick={onDelete}
+				<div
+					className="hidden items-center group-hover/row:flex group-has-[[data-popup-open]]/row:flex"
+					onClick={(e) => e.stopPropagation()}
 				>
-					<Trash2 />
-				</Button>
-			</div>
+					<TreeItemMenu actions={actions} />
+					{canHoldPages ? (
+						<IconButton label="New page inside" size="2xs" onClick={newPageInside}>
+							<Plus />
+						</IconButton>
+					) : null}
+				</div>
+			</SidebarRow>
 			{isFolder && isExpanded
 				? node.children.map((child) => <TreeItem key={child.path} node={child} depth={depth + 1} />)
 				: null}
-		</div>
+		</>
 	);
 };
 
 interface TTreeItemProps {
 	node: TTreeNode;
 	depth: number;
+}
+
+interface TTreeAction {
+	label: string;
+	run: () => void;
+	isDanger?: boolean;
+}
+
+/** The row's actions behind "…", the same as its right-click menu */
+const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
+	const { actions } = props;
+	return (
+		<Menu>
+			<MenuTrigger
+				render={
+					<IconButton label="More" size="2xs">
+						<Ellipsis />
+					</IconButton>
+				}
+			/>
+			<MenuContent className="w-48">
+				{actions.map((action) => (
+					<React.Fragment key={action.label}>
+						{action.isDanger === true ? <MenuSeparator /> : null}
+						<MenuItem
+							variant={action.isDanger === true ? 'danger' : 'default'}
+							onClick={action.run}
+						>
+							{action.label}
+						</MenuItem>
+					</React.Fragment>
+				))}
+			</MenuContent>
+		</Menu>
+	);
+};
+
+const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) => void }> = (
+	props
+) => {
+	const { initial, onDone } = props;
+	return (
+		<input
+			autoFocus
+			defaultValue={initial}
+			onFocus={(e) => e.currentTarget.select()}
+			onClick={(e) => e.stopPropagation()}
+			onBlur={(e) => {
+				const title = e.currentTarget.value.trim();
+				onDone(title === '' || title === initial ? null : title);
+			}}
+			onKeyDown={(e) => {
+				e.stopPropagation();
+				if (e.key === 'Enter') {
+					e.currentTarget.blur();
+				}
+				if (e.key === 'Escape') {
+					e.currentTarget.value = initial;
+					e.currentTarget.blur();
+				}
+			}}
+			className="text-fg bg-card shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
+		/>
+	);
+};
+
+/** Deletes at once, with Undo in a toast. Until a version is saved, Changes can also revert it. */
+async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<void> {
+	const restore = await workspace.remove(node.path);
+	const id = toasts.add({
+		title: `Deleted “${node.title}”`,
+		actionProps: {
+			children: 'Undo',
+			onClick: () => {
+				toasts.close(id);
+				void restore();
+			}
+		}
+	});
 }
 
 /** Shows what isn't in a version yet and opens the Changes panel */
@@ -292,23 +426,21 @@ const ChangesButton: React.FC = () => {
 				? `${yours} ${yours === 1 ? 'edit' : 'edits'} not in a version`
 				: 'All saved in versions';
 	return (
-		<button
-			type="button"
+		<SidebarRow
+			isActive={panel === 'changes'}
 			onClick={() => workspace.togglePanel('changes')}
-			className={cn(
-				'hover:bg-hover flex h-8 items-center gap-2 rounded-md px-2 text-sm',
-				panel === 'changes' && 'bg-hover',
-				outside > 0 ? 'text-fg' : 'text-fg-2'
-			)}
+			className={cn(outside > 0 && 'text-fg')}
 		>
-			<span
-				className={cn(
-					'size-2 rounded-full',
-					outside > 0 ? 'bg-attention' : yours > 0 ? 'bg-primary' : 'bg-success'
-				)}
-			/>
-			<span className="flex-1 truncate text-left">{label}</span>
-			{outside > 0 && yours > 0 ? <span className="text-fg-3 text-xs">+{yours}</span> : null}
-		</button>
+			<span className="flex size-3.5 shrink-0 items-center justify-center">
+				<span
+					className={cn(
+						'size-1.5 rounded-full',
+						outside > 0 ? 'bg-attention' : yours > 0 ? 'bg-primary' : 'bg-success'
+					)}
+				/>
+			</span>
+			<span className="flex-1 truncate">{label}</span>
+			{outside > 0 && yours > 0 ? <span className="text-muted-2 text-xs">+{yours}</span> : null}
+		</SidebarRow>
 	);
 };

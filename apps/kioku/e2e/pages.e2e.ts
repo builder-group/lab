@@ -52,10 +52,14 @@ test.describe('pages', () => {
 		const item = sidebar(page).getByRole('button', { name: 'Shopping list' });
 		await expect(item).toBeVisible();
 
-		page.once('dialog', (dialog) => void dialog.accept());
+		// Deleting happens at once; the toast's Undo brings the page back
 		await item.hover();
-		await item.getByRole('button', { name: 'Delete' }).click();
+		await item.getByRole('button', { name: 'More' }).click();
+		await page.getByRole('menuitem', { name: 'Delete' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
 		await expect(item).toBeHidden();
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
+		await expect(item).toBeVisible();
 	});
 });

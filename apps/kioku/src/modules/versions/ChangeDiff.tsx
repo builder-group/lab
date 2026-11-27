@@ -8,7 +8,7 @@ export const ChangeDiff: React.FC<TChangeDiffProps> = (props) => {
 	const before = useText(root, change.base, change.id);
 	const after = useText(root, change.state === 'deleted' ? null : `disk:${change.path}`, change.id);
 	if (before === undefined || after === undefined) {
-		return <p className="text-fg-3 px-3 py-2 text-xs">Loading…</p>;
+		return <p className="text-muted-2 px-3 py-2 text-xs">Loading…</p>;
 	}
 	return <DiffView before={before} after={after} className={className} />;
 };

@@ -1,6 +1,19 @@
 import { ArrowDownUp, ChevronDown, Copy, ListFilter, Pencil, Plus, Trash2, X } from 'lucide-react';
 import React from 'react';
-import { Button, MenuItem, Popover } from '@/components';
+import {
+	Button,
+	IconButton,
+	Input,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Select
+} from '@/components';
 import { cn } from '@/lib';
 import {
 	conditionsFor,
@@ -12,55 +25,49 @@ import {
 } from './database';
 import type { useViews } from './use-views';
 
-/** View tabs on the left, Filter and Sort for the shown view on the right, like Notion */
+/** View tabs on the left; the row count, Filter and Sort for the shown view on the right, like Notion */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
-	const { schema, views, isFilterOpen, setIsFilterOpen } = props;
-	const [filterAnchor, setFilterAnchor] = React.useState<HTMLButtonElement | null>(null);
-	const [sortAnchor, setSortAnchor] = React.useState<HTMLButtonElement | null>(null);
-	const [isSortOpen, setIsSortOpen] = React.useState(false);
+	const { schema, views, count, countLabel, isFilterOpen, setIsFilterOpen } = props;
 	const { view } = views;
 	const activeFilters = view.filters.length;
 	const activeSorts = view.sorts.length;
 
 	return (
-		<div className="border-border-1 flex h-10 items-center gap-1 border-b">
+		<div className="border-border-2 flex h-10 items-center gap-1 border-b-[0.5px]">
 			<ViewTabs views={views} />
 			<span className="flex-1" />
-			<Button
-				ref={setFilterAnchor}
-				onClick={() => setIsFilterOpen(!isFilterOpen)}
-				className={cn(activeFilters > 0 && 'text-primary hover:text-primary')}
-			>
-				<ListFilter />
-				{activeFilters > 0
-					? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
-					: 'Filter'}
-			</Button>
-			<Button
-				ref={setSortAnchor}
-				onClick={() => setIsSortOpen(!isSortOpen)}
-				className={cn(activeSorts > 0 && 'text-primary hover:text-primary')}
-			>
-				<ArrowDownUp />
-				{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
-			</Button>
-			<Popover
-				anchor={filterAnchor}
-				isOpen={isFilterOpen}
-				onClose={() => setIsFilterOpen(false)}
-				align="end"
-				className="w-[480px] p-2"
-			>
-				<FilterEditor schema={schema} views={views} />
+			<span aria-label={countLabel} className="text-muted-2 mr-1 text-xs tabular-nums">
+				{count}
+			</span>
+			<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+				<PopoverTrigger
+					render={
+						<Button
+							className={cn(activeFilters > 0 && 'text-primary-ink hover:text-primary-ink')}
+						/>
+					}
+				>
+					<ListFilter />
+					{activeFilters > 0
+						? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
+						: 'Filter'}
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-[480px]">
+					<FilterEditor schema={schema} views={views} />
+				</PopoverContent>
 			</Popover>
-			<Popover
-				anchor={sortAnchor}
-				isOpen={isSortOpen}
-				onClose={() => setIsSortOpen(false)}
-				align="end"
-				className="w-[360px] p-2"
-			>
-				<SortEditor schema={schema} views={views} />
+			<Popover>
+				<PopoverTrigger
+					render={
+						<Button className={cn(activeSorts > 0 && 'text-primary-ink hover:text-primary-ink')} />
+					}
+				>
+					<ArrowDownUp />
+					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-[360px]">
+					<SortEditor schema={schema} views={views} />
+				</PopoverContent>
 			</Popover>
 		</div>
 	);
@@ -69,21 +76,25 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 interface TViewBarProps {
 	schema: TDatabaseSchema;
 	views: TViews;
+	/** Rows shown, such as "12" or "3 of 12" */
+	count: string;
+	/** The count in words, for screen readers and tests */
+	countLabel: string;
 	isFilterOpen: boolean;
 	setIsFilterOpen: (isOpen: boolean) => void;
 }
 
 type TViews = ReturnType<typeof useViews>;
 
+const TAB =
+	'flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-100';
+
 const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
 	const [renaming, setRenaming] = React.useState<number | null>(null);
-	const [menuAnchor, setMenuAnchor] = React.useState<HTMLElement | null>(null);
-	const [isMenuOpen, setIsMenuOpen] = React.useState(false);
 
 	return (
-		// Full height, so the shown view's underline sits on the bar's border without being clipped
-		<div className="flex min-w-0 [scrollbar-width:none] items-stretch gap-0.5 self-stretch overflow-x-auto">
+		<div className="flex min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto">
 			{views.views.map((view, i) => {
 				const isActive = i === views.activeIndex;
 				if (renaming === i) {
@@ -92,6 +103,7 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 							key={view.name}
 							autoFocus
 							defaultValue={view.name}
+							aria-label="View name"
 							onFocus={(e) => e.currentTarget.select()}
 							onBlur={(e) => {
 								views.renameView(i, e.currentTarget.value);
@@ -105,84 +117,66 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 									setRenaming(null);
 								}
 							}}
-							className="text-fg bg-hover h-7 w-32 self-center rounded-md px-2 text-sm outline-none"
+							className={cn(TAB, 'text-fg bg-secondary w-32')}
 						/>
 					);
 				}
-				return (
-					<button
-						key={view.name}
-						type="button"
-						ref={isActive ? setMenuAnchor : undefined}
-						// The shown view opens its menu, like Notion; the others switch to it
-						onClick={() => (isActive ? setIsMenuOpen(true) : views.select(view.name))}
-						className={cn(
-							'group relative flex shrink-0 items-center text-sm whitespace-nowrap',
-							isActive ? 'text-fg font-medium' : 'text-fg-3 hover:text-fg-2',
-							isActive && 'after:bg-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5'
-						)}
-					>
-						<span className="group-hover:bg-hover flex h-7 items-center gap-1 rounded-md px-2">
+				if (!isActive) {
+					return (
+						<button
+							key={view.name}
+							type="button"
+							onClick={() => views.select(view.name)}
+							className={cn(TAB, 'text-muted-2 hover:bg-secondary hover:text-fg')}
+						>
 							{view.name}
-							{isActive ? <ChevronDown className="text-fg-3 size-3.5" /> : null}
-						</span>
-					</button>
+						</button>
+					);
+				}
+				// The shown view opens its menu, like Notion
+				return (
+					<Menu key={view.name}>
+						<MenuTrigger className={cn(TAB, 'bg-secondary text-fg')}>
+							{view.name}
+							<ChevronDown className="text-icon size-3" />
+						</MenuTrigger>
+						<MenuContent>
+							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
+								<Pencil />
+								Rename
+							</MenuItem>
+							<MenuItem
+								onClick={() => views.addView({ ...views.view, name: `${views.view.name} copy` })}
+							>
+								<Copy />
+								Duplicate
+							</MenuItem>
+							<MenuSeparator />
+							<MenuItem
+								variant="danger"
+								disabled={views.views.length <= 1}
+								onClick={() => views.removeView(views.activeIndex)}
+							>
+								<Trash2 />
+								Delete view
+							</MenuItem>
+						</MenuContent>
+					</Menu>
 				);
 			})}
-			<Button
-				size="icon-xs"
-				className="self-center"
-				aria-label="Add a view"
-				title="Add a view"
+			<IconButton
+				label="Add a view"
+				size="xs"
 				onClick={() => {
 					views.addView();
 					setRenaming(views.views.length);
 				}}
 			>
 				<Plus />
-			</Button>
-			<Popover
-				anchor={menuAnchor}
-				isOpen={isMenuOpen}
-				onClose={() => setIsMenuOpen(false)}
-				className="w-44"
-			>
-				<MenuItem
-					onClick={() => {
-						setIsMenuOpen(false);
-						setRenaming(views.activeIndex);
-					}}
-				>
-					<Pencil />
-					Rename
-				</MenuItem>
-				<MenuItem
-					onClick={() => {
-						setIsMenuOpen(false);
-						views.addView({ ...views.view, name: `${views.view.name} copy` });
-					}}
-				>
-					<Copy />
-					Duplicate
-				</MenuItem>
-				<MenuItem
-					disabled={views.views.length <= 1}
-					onClick={() => {
-						setIsMenuOpen(false);
-						views.removeView(views.activeIndex);
-					}}
-					className="text-danger [&_svg]:text-danger"
-				>
-					<Trash2 />
-					Delete view
-				</MenuItem>
-			</Popover>
+			</IconButton>
 		</div>
 	);
 };
-
-const FIELD =
-	'text-fg bg-hover/70 hover:bg-hover h-7 min-w-0 rounded-md px-1.5 text-sm outline-none';
 
 /** Every filter of the shown view; rows must match all of them */
 const FilterEditor: React.FC<{ schema: TDatabaseSchema; views: TViews }> = (props) => {
@@ -194,31 +188,28 @@ const FilterEditor: React.FC<{ schema: TDatabaseSchema; views: TViews }> = (prop
 
 	return (
 		<div className="flex flex-col gap-1">
-			{!filters.length ? (
-				<p className="text-fg-3 px-1 py-1.5 text-sm">No filters. Every page shows.</p>
-			) : (
-				filters.map((filter, i) => (
-					<FilterRow
-						// Filters have no identity beyond their place in the list
-						// eslint-disable-next-line @eslint-react/no-array-index-key
-						key={i}
-						schema={schema}
-						filter={filter}
-						onChange={(f) => update(i, f)}
-						onRemove={() => setFilters(filters.filter((_f, j) => j !== i))}
-					/>
-				))
-			)}
-			<MenuItem
+			{filters.map((filter, i) => (
+				<FilterRow
+					// Filters have no identity beyond their place in the list
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					key={i}
+					schema={schema}
+					filter={filter}
+					onChange={(f) => update(i, f)}
+					onRemove={() => setFilters(filters.filter((_f, j) => j !== i))}
+				/>
+			))}
+			<Button
+				size="xs"
+				className="justify-start"
 				onClick={() => {
 					const property = schema.properties[0];
 					setFilters([...filters, newFilter(property?.name ?? TITLE, schema)]);
 				}}
-				className="text-fg-2"
 			>
 				<Plus />
 				Add a filter
-			</MenuItem>
+			</Button>
 		</div>
 	);
 };
@@ -245,10 +236,11 @@ const FilterRow: React.FC<TFilterRowProps> = (props) => {
 				value={filter.property}
 				onChange={(name) => onChange(newFilter(name, schema))}
 			/>
-			<select
-				value={conditionIndex}
-				onChange={(e) => {
-					const next = conditions[Number(e.target.value)];
+			<Select
+				value={String(conditionIndex)}
+				options={conditions.map((c, i) => ({ value: String(i), label: c.label }))}
+				onValueChange={(index) => {
+					const next = conditions[Number(index)];
 					if (next != null) {
 						onChange({
 							...filter,
@@ -259,14 +251,8 @@ const FilterRow: React.FC<TFilterRowProps> = (props) => {
 						});
 					}
 				}}
-				className={cn(FIELD, 'w-28 shrink-0')}
-			>
-				{conditions.map((c, i) => (
-					<option key={c.label} value={i}>
-						{c.label}
-					</option>
-				))}
-			</select>
+				className="w-28"
+			/>
 			{needsValue ? (
 				<FilterValue
 					property={property}
@@ -276,9 +262,9 @@ const FilterRow: React.FC<TFilterRowProps> = (props) => {
 			) : (
 				<span className="flex-1" />
 			)}
-			<Button size="icon-xs" aria-label="Remove filter" title="Remove filter" onClick={onRemove}>
+			<IconButton label="Remove filter" size="xs" onClick={onRemove}>
 				<X />
-			</Button>
+			</IconButton>
 		</div>
 	);
 };
@@ -299,28 +285,23 @@ const FilterValue: React.FC<{
 	const text = value == null ? '' : String(value);
 	if (property?.type === 'select') {
 		return (
-			<select
-				value={text}
-				onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
-				className={cn(FIELD, 'flex-1', text === '' && 'text-fg-3')}
-			>
-				<option value="">Choose…</option>
-				{property.options?.map((option) => (
-					<option key={option} value={option}>
-						{option}
-					</option>
-				))}
-			</select>
+			<Select
+				value={text === '' ? null : text}
+				placeholder="Choose"
+				options={(property.options ?? []).map((option) => ({ value: option, label: option }))}
+				onValueChange={onChange}
+				className="min-w-0 flex-1"
+			/>
 		);
 	}
 	return (
-		<input
+		<Input
 			autoFocus
 			type={property?.type === 'date' ? 'date' : property?.type === 'number' ? 'number' : 'text'}
 			value={text}
 			placeholder="Value"
 			onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
-			className={cn(FIELD, 'placeholder:text-fg-3 flex-1')}
+			className="flex-1"
 		/>
 	);
 };
@@ -336,57 +317,56 @@ const SortEditor: React.FC<{ schema: TDatabaseSchema; views: TViews }> = (props)
 
 	return (
 		<div className="flex flex-col gap-1">
-			{!sorts.length ? (
-				<p className="text-fg-3 px-1 py-1.5 text-sm">Pages are in name order.</p>
-			) : (
-				sorts.map((sort, i) => (
-					<div key={sort.property} className="flex items-center gap-1">
-						<PropertySelect
-							schema={schema}
-							value={sort.property}
-							onChange={(name) =>
-								setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
-							}
-						/>
-						<select
-							value={sort.descending ? 'descending' : 'ascending'}
-							onChange={(e) =>
-								setSorts(
-									sorts.map((s, j) =>
-										j === i ? { ...s, descending: e.target.value === 'descending' } : s
-									)
+			{sorts.map((sort, i) => (
+				<div key={sort.property} className="flex items-center gap-1">
+					<PropertySelect
+						schema={schema}
+						value={sort.property}
+						onChange={(name) =>
+							setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
+						}
+					/>
+					<Select
+						value={sort.descending ? 'descending' : 'ascending'}
+						options={SORT_DIRECTIONS}
+						onValueChange={(direction) =>
+							setSorts(
+								sorts.map((s, j) =>
+									j === i ? { ...s, descending: direction === 'descending' } : s
 								)
-							}
-							className={cn(FIELD, 'w-28 shrink-0')}
-						>
-							<option value="ascending">Ascending</option>
-							<option value="descending">Descending</option>
-						</select>
-						<span className="flex-1" />
-						<Button
-							size="icon-xs"
-							aria-label="Remove sort"
-							title="Remove sort"
-							onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
-						>
-							<X />
-						</Button>
-					</div>
-				))
-			)}
-			<MenuItem
+							)
+						}
+						className="w-28"
+					/>
+					<span className="flex-1" />
+					<IconButton
+						label="Remove sort"
+						size="xs"
+						onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
+					>
+						<X />
+					</IconButton>
+				</div>
+			))}
+			<Button
+				size="xs"
+				className="justify-start"
 				disabled={unused == null}
 				onClick={() =>
 					unused != null && setSorts([...sorts, { property: unused, descending: false }])
 				}
-				className="text-fg-2"
 			>
 				<Plus />
 				Add a sort
-			</MenuItem>
+			</Button>
 		</div>
 	);
 };
+
+const SORT_DIRECTIONS = [
+	{ value: 'ascending', label: 'Ascending' },
+	{ value: 'descending', label: 'Descending' }
+] as const;
 
 const PropertySelect: React.FC<{
 	schema: TDatabaseSchema;
@@ -395,21 +375,12 @@ const PropertySelect: React.FC<{
 }> = (props) => {
 	const { schema, value, onChange } = props;
 	const names = [TITLE, ...schema.properties.map((p) => p.name)];
-	return (
-		<select
-			value={value}
-			onChange={(e) => onChange(e.target.value)}
-			className={cn(FIELD, 'w-32 shrink-0')}
-		>
-			{/* A view can name a property that was since removed; it shows until changed */}
-			{!names.includes(value) ? <option value={value}>{value} (removed)</option> : null}
-			{names.map((name) => (
-				<option key={name} value={name}>
-					{name}
-				</option>
-			))}
-		</select>
-	);
+	const options = [
+		// A view can name a property that was since removed; it shows until changed
+		...(names.includes(value) ? [] : [{ value, label: `${value} (removed)` }]),
+		...names.map((name) => ({ value: name, label: name }))
+	];
+	return <Select value={value} options={options} onValueChange={onChange} className="w-32" />;
 };
 
 /** A filter for a property with its first condition and no value yet */

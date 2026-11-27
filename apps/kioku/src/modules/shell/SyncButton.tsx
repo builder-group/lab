@@ -1,11 +1,23 @@
 import { useFeatureState } from 'feature-react/state';
-import { Cloud, CloudOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { Cloud, CloudOff, TriangleAlert } from 'lucide-react';
 import React from 'react';
-import { Button } from '@/components';
+import {
+	Button,
+	Dialog,
+	DialogBody,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	Input,
+	SidebarRow,
+	Spinner,
+	Tooltip
+} from '@/components';
 import { cn, relativeTime } from '@/lib';
 import { useWorkspace } from '../workspace';
 
-/** Backup state of the workspace: where it syncs, whether it's up to date, and a way to connect */
+/** Backup state of the workspace: whether it's up to date, and a way to connect */
 export const SyncButton: React.FC = () => {
 	const workspace = useWorkspace();
 	const { versions } = workspace;
@@ -23,45 +35,37 @@ export const SyncButton: React.FC = () => {
 	if (sync.remote == null) {
 		return (
 			<>
-				<button
-					type="button"
-					onClick={() => setIsConnecting(true)}
-					className="text-fg-2 hover:bg-hover flex h-8 items-center gap-2 rounded-md px-2 text-sm"
-				>
-					<CloudOff className="text-fg-3 size-4" />
-					<span className="flex-1 text-left">Only on this Mac</span>
-					<span className="text-primary text-xs">Back up</span>
-				</button>
-				{isConnecting ? <ConnectDialog onClose={() => setIsConnecting(false)} /> : null}
+				<SidebarRow onClick={() => setIsConnecting(true)}>
+					<CloudOff />
+					<span className="flex-1 truncate">Only on this Mac</span>
+					<span className="text-primary-ink text-xs">Back up</span>
+				</SidebarRow>
+				<ConnectDialog isOpen={isConnecting} onClose={() => setIsConnecting(false)} />
 			</>
 		);
 	}
 
 	const waiting =
 		sync.ahead > 0 ? `${sync.ahead} ${sync.ahead === 1 ? 'version' : 'versions'} to upload` : null;
-	const view = (() => {
+	const view = ((): TSyncView => {
 		switch (state.kind) {
 			case 'syncing':
-				return { icon: LoaderCircle, label: 'Syncing…', spin: true };
+				return { label: 'Syncing…' };
 			case 'offline':
-				return {
-					icon: CloudOff,
-					label: waiting != null ? `Offline · ${waiting}` : 'Offline',
-					detail: 'Versions stay on this Mac until you are online'
-				};
+				return { icon: CloudOff, label: waiting != null ? `Offline · ${waiting}` : 'Offline' };
 			case 'conflict':
 				return {
 					icon: TriangleAlert,
 					label: 'Changed on another device',
 					detail: state.message,
-					tone: 'attention'
+					isAttention: true
 				};
 			case 'failed':
 				return {
 					icon: TriangleAlert,
 					label: "Couldn't sync",
 					detail: state.message,
-					tone: 'attention'
+					isAttention: true
 				};
 			case 'synced':
 				return {
@@ -74,26 +78,29 @@ export const SyncButton: React.FC = () => {
 	})();
 	const Icon = view.icon;
 	return (
-		<button
-			type="button"
-			title={[view.detail, sync.remote].filter(Boolean).join('\n')}
-			onClick={() => void versions.sync()}
-			className="text-fg-2 hover:bg-hover flex h-8 items-center gap-2 rounded-md px-2 text-sm"
-		>
-			<Icon
-				className={cn(
-					'text-fg-3 size-4',
-					view.spin === true && 'animate-spin',
-					view.tone === 'attention' && 'text-attention'
+		<Tooltip content={view.detail ?? sync.remote} side="top" className="max-w-80">
+			<SidebarRow onClick={() => void versions.sync()}>
+				{Icon == null ? (
+					<Spinner />
+				) : (
+					<Icon className={cn(view.isAttention === true && 'text-attention')} />
 				)}
-			/>
-			<span className="flex-1 truncate text-left">{view.label}</span>
-		</button>
+				<span className="flex-1 truncate">{view.label}</span>
+			</SidebarRow>
+		</Tooltip>
 	);
 };
 
-const ConnectDialog: React.FC<{ onClose: () => void }> = (props) => {
-	const { onClose } = props;
+interface TSyncView {
+	/** Absent while syncing, when a spinner shows */
+	icon?: React.FC<{ className?: string }>;
+	label: string;
+	detail?: string;
+	isAttention?: boolean;
+}
+
+const ConnectDialog: React.FC<{ isOpen: boolean; onClose: () => void }> = (props) => {
+	const { isOpen, onClose } = props;
 	const workspace = useWorkspace();
 	const state = useFeatureState(workspace.versions.$syncState);
 	const [url, setUrl] = React.useState('');
@@ -105,8 +112,7 @@ const ConnectDialog: React.FC<{ onClose: () => void }> = (props) => {
 		setError(null);
 		try {
 			await workspace.versions.connect(url);
-			const result = workspace.versions.$syncState.get();
-			if (result.kind === 'synced') {
+			if (workspace.versions.$syncState.get().kind === 'synced') {
 				onClose();
 			}
 		} catch (e) {
@@ -121,45 +127,42 @@ const ConnectDialog: React.FC<{ onClose: () => void }> = (props) => {
 			? state.message
 			: error;
 	return (
-		<div
-			className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 pt-[18vh]"
-			onClick={onClose}
-		>
-			<div
-				className="bg-popover shadow-pop w-[440px] rounded-xl p-5"
-				onClick={(e) => e.stopPropagation()}
-			>
-				<h2 className="text-fg text-base font-semibold">Back up and sync</h2>
-				<p className="text-fg-2 mt-1.5 text-sm leading-relaxed">
-					Kioku keeps a copy of every version in a git repository you choose, such as a private
-					repository on GitHub. Your pages stay usable offline and sync when you are back online.
-				</p>
-				<ol className="text-fg-2 mt-3 list-decimal space-y-1 pl-5 text-sm">
-					<li>Create an empty private repository, for example on github.com/new</li>
-					<li>Paste its address below</li>
-				</ol>
-				<input
-					autoFocus
-					value={url}
-					onChange={(e) => setUrl(e.target.value)}
-					onKeyDown={(e) => e.key === 'Enter' && void connect()}
-					placeholder="git@github.com:you/notes.git"
-					className="bg-card text-fg shadow-panel placeholder:text-fg-3 focus:ring-primary/30 mt-4 h-9 w-full rounded-md px-3 font-mono text-xs outline-none focus:ring-2"
-				/>
-				{failure != null && !isBusy ? (
-					<p className="bg-danger/10 text-danger mt-2 rounded-md px-3 py-2 text-xs">{failure}</p>
-				) : null}
-				<div className="mt-4 flex justify-end gap-2">
-					<Button onClick={onClose}>Cancel</Button>
+		<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Back up to a git repository</DialogTitle>
+				</DialogHeader>
+				<DialogBody>
+					<Input
+						autoFocus
+						size="base"
+						value={url}
+						onChange={(e) => setUrl(e.target.value)}
+						onKeyDown={(e) => e.key === 'Enter' && void connect()}
+						placeholder="git@github.com:you/notes.git"
+						aria-label="Repository address"
+						className="font-mono text-xs"
+					/>
+					{failure != null && !isBusy ? (
+						<p className="bg-danger-soft text-danger mt-2 rounded-md px-2.5 py-2 text-xs">
+							{failure}
+						</p>
+					) : null}
+				</DialogBody>
+				<DialogFooter>
+					<Button size="base" onClick={onClose}>
+						Cancel
+					</Button>
 					<Button
 						variant="primary"
+						size="base"
 						disabled={url.trim() === '' || isBusy}
 						onClick={() => void connect()}
 					>
 						{isBusy ? 'Connecting…' : 'Connect'}
 					</Button>
-				</div>
-			</div>
-		</div>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 };

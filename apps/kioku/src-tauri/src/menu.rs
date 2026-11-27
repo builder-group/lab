@@ -1,0 +1,102 @@
+//! The native app menu, and Finder access for the window's context menus.
+//!
+//! Items that act inside the window are sent to it as an `app-menu` event with the command's id, see
+//! `src/environment/native.ts`. Their accelerators own the shortcuts in the app; only the browser build reads
+//! them from keydown, see `ShellCx`.
+
+use std::path::Path;
+use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
+use tauri::{AppHandle, Emitter, Wry};
+
+/// Commands the window runs, with their menu label and shortcut
+const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 5] = [
+    ("new_page", "New Page", Some("CmdOrCtrl+N")),
+    ("open_today", "Today", Some("CmdOrCtrl+J")),
+    ("search", "Search…", Some("CmdOrCtrl+K")),
+    ("save_version", "Save Version", Some("CmdOrCtrl+S")),
+    ("toggle_sidebar", "Toggle Sidebar", Some("CmdOrCtrl+Backslash")),
+];
+
+pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
+        let (id, label, shortcut) = WINDOW_COMMANDS
+            .iter()
+            .find(|(command, _, _)| *command == id)
+            .copied()
+            .expect("menu command is listed in WINDOW_COMMANDS");
+        return MenuItem::with_id(app, id, label, true, shortcut);
+    };
+
+    let app_menu = SubmenuBuilder::new(app, "Kioku")
+        .about(None)
+        .separator()
+        .services()
+        .separator()
+        .hide()
+        .hide_others()
+        .show_all()
+        .separator()
+        .quit()
+        .build()?;
+    let file_menu = SubmenuBuilder::new(app, "File")
+        .item(&item("new_page")?)
+        .item(&item("open_today")?)
+        .item(&item("search")?)
+        .separator()
+        .item(&item("save_version")?)
+        .separator()
+        .close_window()
+        .build()?;
+    let edit_menu = SubmenuBuilder::new(app, "Edit")
+        .undo()
+        .redo()
+        .separator()
+        .cut()
+        .copy()
+        .paste()
+        .select_all()
+        .build()?;
+    let view_menu = SubmenuBuilder::new(app, "View")
+        .item(&item("toggle_sidebar")?)
+        .separator()
+        .fullscreen()
+        .build()?;
+    let window_menu = SubmenuBuilder::new(app, "Window")
+        .minimize()
+        .maximize()
+        .separator()
+        .bring_all_to_front()
+        .build()?;
+    // Lets macOS list the open windows in it
+    #[cfg(target_os = "macos")]
+    window_menu.set_as_windows_menu_for_nsapp()?;
+
+    return MenuBuilder::new(app)
+        .items(&[&app_menu, &file_menu, &edit_menu, &view_menu, &window_menu])
+        .build();
+}
+
+pub fn handle_event(app: &AppHandle, event: MenuEvent) {
+    let id = event.id().as_ref();
+    if let Some((command, _, _)) = WINDOW_COMMANDS.iter().find(|(command, _, _)| *command == id) {
+        let _ = app.emit("app-menu", *command);
+    }
+}
+
+/// Shows a file or folder selected in a Finder window
+#[tauri::command]
+pub fn reveal_in_finder(path: String) -> Result<(), String> {
+    let path = Path::new(&path);
+    if !path.is_absolute() || !path.exists() {
+        return Err(format!("{} doesn't exist", path.display()));
+    }
+    let status = std::process::Command::new("open")
+        .arg("-R")
+        .arg(path)
+        .status()
+        .map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err(format!("Finder couldn't show {}", path.display()));
+    }
+    return Ok(());
+}

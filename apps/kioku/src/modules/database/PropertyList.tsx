@@ -1,5 +1,6 @@
 import { Calendar, CheckSquare, ChevronDown, Hash, Type } from 'lucide-react';
 import React from 'react';
+import { Badge, Picker } from '@/components';
 import { cn } from '@/lib';
 import {
 	formatValue,
@@ -18,7 +19,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 				const Icon = ICONS[property.type];
 				return (
 					<div key={property.name} className="flex min-h-8 items-center">
-						<div className="text-fg-3 flex w-36 shrink-0 items-center gap-1.5 text-sm">
+						<div className="text-muted-2 [&_svg]:text-icon flex w-36 shrink-0 items-center gap-1.5 text-sm">
 							<Icon className="size-3.5" />
 							{property.name}
 						</div>
@@ -27,7 +28,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							value={values[property.name]}
 							readOnly={readOnly}
 							onChange={(value) => onChange(property.name, value)}
-							className="hover:bg-hover focus:bg-hover h-8 flex-1 rounded-md px-2"
+							className="hover:bg-secondary focus:bg-secondary h-8 flex-1 rounded-md px-2"
 						/>
 					</div>
 				);
@@ -63,7 +64,10 @@ export const PropertyInput: React.FC<TPropertyInputProps> = (props) => {
 		setDraftFor(text);
 		setDraft(text);
 	}
-	const base = cn('text-fg placeholder:text-fg-3 bg-transparent text-sm outline-none', className);
+	const base = cn(
+		'text-fg placeholder:text-muted-3 bg-transparent text-sm outline-none',
+		className
+	);
 
 	if (property.type === 'checkbox') {
 		return (
@@ -80,19 +84,17 @@ export const PropertyInput: React.FC<TPropertyInputProps> = (props) => {
 	}
 	if (property.type === 'select') {
 		return (
-			<select
-				value={text}
+			<Picker
+				value={text === '' ? null : text}
+				options={property.options ?? []}
 				disabled={readOnly}
-				onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
-				className={cn(base, 'appearance-none', text === '' && 'text-fg-3')}
-			>
-				<option value="">Empty</option>
-				{property.options?.map((option) => (
-					<option key={option} value={option}>
-						{option}
-					</option>
-				))}
-			</select>
+				onValueChange={onChange}
+				trigger={
+					<button type="button" className={cn(base, 'flex items-center text-left')}>
+						{text === '' ? <span className="text-muted-3">Empty</span> : <Badge>{text}</Badge>}
+					</button>
+				}
+			/>
 		);
 	}
 	return (
