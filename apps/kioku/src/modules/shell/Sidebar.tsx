@@ -64,7 +64,11 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* The traffic lights and the sidebar button sit in this band */}
 				<div data-tauri-drag-region className="h-[52px] shrink-0" />
 				<div className="flex flex-col gap-px px-2">
-					<WorkspaceMenu onSwitch={onSwitch} onClose={onClose} />
+					<WorkspaceMenu
+						onSwitch={onSwitch}
+						onConnect={() => shell.$isConnectOpen.set(true)}
+						onClose={onClose}
+					/>
 					<NavRow
 						icon={Search}
 						label="Search"
@@ -154,8 +158,8 @@ interface TNavRowProps {
 	onClick: () => void;
 }
 
-const WorkspaceMenu: React.FC<{ onSwitch: () => void; onClose: () => void }> = (props) => {
-	const { onSwitch, onClose } = props;
+const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
+	const { onSwitch, onConnect, onClose } = props;
 	const workspace = useWorkspace();
 	return (
 		<Menu>
@@ -171,12 +175,19 @@ const WorkspaceMenu: React.FC<{ onSwitch: () => void; onClose: () => void }> = (
 				{isNative ? (
 					<MenuItem onClick={() => void revealInFinder(workspace.root)}>Reveal in Finder</MenuItem>
 				) : null}
+				<MenuItem onClick={onConnect}>Connect an agent…</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 			</MenuContent>
 		</Menu>
 	);
 };
+
+interface TWorkspaceMenuProps {
+	onSwitch: () => void;
+	onConnect: () => void;
+	onClose: () => void;
+}
 
 const FOLDER_ICONS: Record<string, React.FC<{ className?: string }>> = {
 	[JOURNAL_FOLDER]: CalendarDays,
@@ -199,6 +210,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					? 'yours'
 					: null;
 		},
+		[node.path]
+	);
+	const isSuggested = useCompute(
+		workspace.versions.$pendingSuggestions,
+		(list) =>
+			list.some((s) => s.file.path === node.path || s.file.path.startsWith(`${node.path}/`)),
 		[node.path]
 	);
 	const [isExpanded, setIsExpanded] = React.useState(() => node.path === JOURNAL_FOLDER);
@@ -301,11 +318,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						{node.title}
 					</span>
 				)}
-				{marker != null ? (
+				{marker != null || isSuggested ? (
 					<span
 						className={cn(
 							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
-							marker === 'outside' ? 'bg-attention' : 'bg-muted-3'
+							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-3'
 						)}
 					/>
 				) : null}
@@ -415,7 +432,10 @@ async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<
 /** Shows what isn't in a version yet and opens the Changes panel */
 const ChangesButton: React.FC = () => {
 	const workspace = useWorkspace();
-	const outside = useFeatureState(workspace.versions.$outside).length;
+	// Agent suggestions and outside changes both wait for the person
+	const outside =
+		useFeatureState(workspace.versions.$outside).length +
+		useFeatureState(workspace.versions.$pendingSuggestions).length;
 	const yours = useFeatureState(workspace.versions.$yours).length;
 	const panel = useFeatureState(workspace.$panel);
 

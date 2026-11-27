@@ -79,7 +79,10 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 			>
 				<span className="text-fg line-clamp-2 text-sm leading-snug">{version.message}</span>
 				<span className="text-2xs text-muted-2">
-					{relativeTime(version.time * 1000)} · {version.author}
+					{relativeTime(version.time * 1000)} ·{' '}
+					{version.agents.length > 0
+						? `suggested by ${version.agents.join(', ')}, kept by you`
+						: version.author}
 				</span>
 			</button>
 			{isOpen ? (

@@ -1,6 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
+	TAgentSetup,
 	TChange,
+	TChangeSet,
+	TConnectResult,
 	TFileEntry,
 	THost,
 	TRowPage,
@@ -43,6 +46,17 @@ export function createTauriHost(): THost {
 		queryRows: (rootPath: string, query: TRowQuery) =>
 			invoke<TRowPage>('query_rows', { rootPath, query }),
 		search: (rootPath: string, text: string, limit: number) =>
-			invoke<TSearchHit[]>('search', { rootPath, text, limit })
+			invoke<TSearchHit[]>('search', { rootPath, text, limit }),
+		suggestions: (rootPath: string) => invoke<TChangeSet[]>('suggestions', { rootPath }),
+		keepSuggestion: (rootPath: string, set: string, path: string) =>
+			invoke<undefined>('keep_suggestion', { rootPath, set, path }),
+		undoSuggestion: (rootPath: string, set: string, path: string) =>
+			invoke<undefined>('undo_suggestion', { rootPath, set, path }),
+		keepSuggestionPart: (rootPath: string, set: string, path: string, text: string) =>
+			invoke<undefined>('keep_suggestion_part', { rootPath, set, path, text }),
+		undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) =>
+			invoke<undefined>('undo_suggestion_part', { rootPath, set, path, text }),
+		connectAgent: (rootPath: string) => invoke<TConnectResult>('connect_agent', { rootPath }),
+		agentSetup: (rootPath: string) => invoke<TAgentSetup>('agent_setup', { rootPath })
 	};
 }

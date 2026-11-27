@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import {
+	Bot,
 	CalendarRange,
 	FilePlus,
 	FileText,
@@ -67,6 +68,12 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				label: 'Save version',
 				hint: '⌘S',
 				run: () => void workspace.versions.save()
+			},
+			{
+				id: 'connect',
+				icon: Bot,
+				label: 'Connect an agent',
+				run: () => shell.$isConnectOpen.set(true)
 			},
 			{
 				id: 'sidebar',

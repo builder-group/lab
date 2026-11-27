@@ -12,6 +12,7 @@ export class ShellCx {
 	readonly $isSidebarOpen = createState(localStorage.getItem(OPEN_KEY) !== 'false');
 	readonly $sidebarWidth = createState(readWidth());
 	readonly $isPaletteOpen = createState(false);
+	readonly $isConnectOpen = createState(false);
 
 	private readonly workspace: WorkspaceCx;
 

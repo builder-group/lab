@@ -1,6 +1,19 @@
 import { createComputed, createState } from 'feature-state';
-import { host, type TChange, type TSyncResult, type TSyncStatus } from '@/environment';
+import {
+	host,
+	type TChange,
+	type TChangeSet,
+	type TFileSuggestion,
+	type TSyncResult,
+	type TSyncStatus
+} from '@/environment';
 import { describeChanges } from './describe-changes';
+
+/** A file an agent suggested changing, with the change set it belongs to */
+export interface TPendingSuggestion {
+	set: TChangeSet;
+	file: TFileSuggestion;
+}
 
 export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (TSyncResult & { at: number });
 
@@ -21,6 +34,13 @@ export class VersionsCx {
 	);
 	readonly $outside = createComputed(this.$changes, (changes) =>
 		changes.filter((c) => c.origin === 'outside')
+	);
+	/** Agent change sets with suggestions waiting for review, newest first */
+	readonly $suggestions = createState<TChangeSet[]>([]);
+	readonly $pendingSuggestions = createComputed(this.$suggestions, (sets) =>
+		sets.flatMap((set) =>
+			set.files.filter((file) => file.status === 'pending').map((file) => ({ set, file }))
+		)
 	);
 
 	private readonly root: string;
@@ -51,9 +71,54 @@ export class VersionsCx {
 	}
 
 	async refresh(): Promise<void> {
-		const changes = await host.changes(this.root);
+		const [changes, suggestions] = await Promise.all([
+			host.changes(this.root),
+			host.suggestions(this.root)
+		]);
 		if (JSON.stringify(changes) !== JSON.stringify(this.$changes.get())) {
 			this.$changes.set(changes);
+		}
+		if (JSON.stringify(suggestions) !== JSON.stringify(this.$suggestions.get())) {
+			this.$suggestions.set(suggestions);
+		}
+	}
+
+	// MARK: - Agent suggestions
+
+	/** Keeps suggested files as your own edits. Each is tried, and the first failure is thrown after. */
+	async keepSuggestion(set: string, paths: string[]): Promise<void> {
+		await this.eachThenRefresh(paths, (path) => host.keepSuggestion(this.root, set, path));
+	}
+
+	async undoSuggestion(set: string, paths: string[]): Promise<void> {
+		await this.eachThenRefresh(paths, (path) => host.undoSuggestion(this.root, set, path));
+	}
+
+	/** Keeps one part of an edit: `text` is the base with only that part applied */
+	async keepSuggestionPart(set: string, path: string, text: string): Promise<void> {
+		await this.eachThenRefresh([path], () => host.keepSuggestionPart(this.root, set, path, text));
+	}
+
+	/** Undoes one part of an edit: `text` is the suggestion without that part */
+	async undoSuggestionPart(set: string, path: string, text: string): Promise<void> {
+		await this.eachThenRefresh([path], () => host.undoSuggestionPart(this.root, set, path, text));
+	}
+
+	private async eachThenRefresh(
+		paths: string[],
+		run: (path: string) => Promise<void>
+	): Promise<void> {
+		let failure: unknown = null;
+		for (const path of paths) {
+			try {
+				await run(path);
+			} catch (error) {
+				failure ??= error;
+			}
+		}
+		await this.refresh();
+		if (failure != null) {
+			throw failure instanceof Error ? failure : new Error(String(failure));
 		}
 	}
 

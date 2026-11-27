@@ -2,9 +2,10 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import { Bot } from 'lucide-react';
 import React from 'react';
 import { Button, PAGE_TITLE, PageFrame } from '@/components';
+import type { TSuggestionOperation } from '@/environment';
 import { cn } from '@/lib';
 import { PropertyList, useDatabaseSchema } from '../database';
-import { ChangeDiff } from '../versions';
+import { ChangeDiff, keepOrTell, SuggestionReview } from '../versions';
 import {
 	baseName,
 	pageTitle,
@@ -30,12 +31,22 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[path]
 	);
 	const outsideId = outside?.id ?? null;
+	const suggestion = useCompute(
+		workspace.versions.$pendingSuggestions,
+		(list) => list.find((s) => s.file.path === path) ?? null,
+		[path]
+	);
+	// Changes when a suggestion is kept in part or whole, so the page reloads what was written
+	const suggestionKey =
+		suggestion == null
+			? null
+			: `${suggestion.set.id}:${suggestion.file.base}:${suggestion.file.proposed}`;
 	const { schema } = useDatabaseSchema(parentPath(path));
 	const [file, setFile] = React.useState<TPageFile | null>(null);
 	const [loadCount, setLoadCount] = React.useState(0);
 	// Which outside change the person chose to see as a page instead of as changes
 	const [pageShownFor, setPageShownFor] = React.useState<string | null>(null);
-	const isShowingPage = pageShownFor != null && pageShownFor === outsideId;
+	const isShowingPage = pageShownFor != null && pageShownFor === (outsideId ?? suggestionKey);
 	const fileRef = React.useRef<TPageFile | null>(null);
 	const lastWrittenRef = React.useRef<string | null>(null);
 	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
@@ -90,7 +101,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return () => {
 			isCurrent = false;
 		};
-	}, [workspace, path, diskRevision, outsideId]);
+	}, [workspace, path, diskRevision, outsideId, suggestionKey]);
 
 	// Write what's typed before switching pages or closing, and before a rename or delete moves the file
 	React.useEffect(() => {
@@ -103,10 +114,54 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 	// MARK: - UI
 
-	if (file == null) {
+	const isPending = outside != null;
+	// An agent's suggestion waits outside the file, so the page stays the person's to edit meanwhile
+	const isSuggested = !isPending && suggestion != null;
+	if (file == null && !(isSuggested && suggestion.file.operation === 'create')) {
 		return null;
 	}
-	const isPending = outside != null;
+	const suggestionBar = isSuggested ? (
+		<div className="bg-attention-tint mt-6 mb-4 flex min-h-10 items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-3">
+			<Bot className="text-attention size-4 shrink-0" />
+			<p className="text-fg min-w-0 flex-1 text-sm">
+				<span className="font-medium">
+					{SUGGESTION_VERBS[suggestion.file.operation](suggestion.set.agent)}
+				</span>
+				<span className="text-muted-1"> · {suggestion.file.reason}</span>
+			</p>
+			{file != null && suggestion.file.operation !== 'rename' ? (
+				<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : suggestionKey)}>
+					{isShowingPage ? 'Show suggestion' : 'Show page'}
+				</Button>
+			) : null}
+			<Button
+				size="xs"
+				onClick={() => void workspace.versions.undoSuggestion(suggestion.set.id, [path])}
+			>
+				Undo
+			</Button>
+			<Button
+				size="xs"
+				variant="solid"
+				onClick={() =>
+					void keepOrTell(() => workspace.versions.keepSuggestion(suggestion.set.id, [path]))
+				}
+			>
+				Keep
+			</Button>
+		</div>
+	) : null;
+	if (file == null) {
+		return (
+			<PageFrame className="pb-0">
+				<PageTitle path={path} />
+				{suggestionBar}
+				{isSuggested ? (
+					<SuggestionReview set={suggestion.set} file={suggestion.file} className="-mx-3 pb-40" />
+				) : null}
+			</PageFrame>
+		);
+	}
 	return (
 		<PageFrame className="pb-0">
 			<PageTitle path={path} />
@@ -141,8 +196,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				</div>
 			) : null}
 
+			{suggestionBar}
+
 			{isPending && !isShowingPage ? (
 				<ChangeDiff root={workspace.root} change={outside} className="-mx-3 pb-40 text-[15px]" />
+			) : isSuggested && !isShowingPage ? (
+				<SuggestionReview set={suggestion.set} file={suggestion.file} className="-mx-3 pb-40" />
 			) : (
 				<div className={cn(schema == null && 'mt-4')}>
 					<MarkdownEditor
@@ -160,6 +219,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 interface TPageViewProps {
 	path: string;
 }
+
+const SUGGESTION_VERBS: Record<TSuggestionOperation, (agent: string) => string> = {
+	edit: (agent) => `${agent} suggests changes`,
+	create: (agent) => `${agent} suggests this page`,
+	rename: (agent) => `${agent} suggests renaming`,
+	delete: (agent) => `${agent} suggests deleting this page`
+};
 
 /** Editable title that renames the file, or a fixed date title for journal pages */
 const PageTitle: React.FC<{ path: string }> = (props) => {

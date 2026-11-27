@@ -1,19 +1,21 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronRight, FileMinus, FilePen, FilePlus } from 'lucide-react';
+import { Bot, ChevronRight, FileInput, FileMinus, FilePen, FilePlus } from 'lucide-react';
 import React from 'react';
 import { Button, Kbd, Switch } from '@/components';
-import type { TChange } from '@/environment';
+import type { TChange, TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
 import { pageTitle, parentPath, useWorkspace } from '../workspace';
 import { ChangeDiff } from './ChangeDiff';
 import { describeChanges } from './describe-changes';
+import { keepOrTell, SuggestionReview } from './SuggestionReview';
 
-/** Everything that changed since the last version: outside changes to review, then your own edits */
+/** Everything that changed since the last version: agent suggestions and outside changes to review, then your own edits */
 export const ChangesPanel: React.FC = () => {
 	const workspace = useWorkspace();
 	const { versions } = workspace;
 	const outside = useFeatureState(versions.$outside);
 	const yours = useFeatureState(versions.$yours);
+	const sets = useFeatureState(versions.$suggestions);
 	const autoSave = useFeatureState(versions.$autoSave);
 	const [message, setMessage] = React.useState('');
 	const [isSaving, setIsSaving] = React.useState(false);
@@ -28,13 +30,17 @@ export const ChangesPanel: React.FC = () => {
 		}
 	};
 
-	const isEmpty = !outside.length && !yours.length;
+	const isEmpty = !outside.length && !yours.length && !sets.length;
 	return (
 		<div className="flex h-full flex-col">
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
 				{isEmpty ? (
 					<p className="text-muted-2 px-2 py-10 text-center text-sm">Everything is saved</p>
 				) : null}
+
+				{sets.map((set) => (
+					<ChangeSetSection key={set.id} set={set} />
+				))}
 
 				{outside.length > 0 ? (
 					<section className="mb-3">
@@ -191,3 +197,106 @@ interface TChangeRowProps {
 	change: TChange;
 	isOutside?: boolean;
 }
+
+/** One agent session's suggestions, kept or undone together or file by file */
+const ChangeSetSection: React.FC<{ set: TChangeSet }> = (props) => {
+	const { set } = props;
+	const { versions } = useWorkspace();
+	const pending = set.files.filter((f) => f.status === 'pending');
+	const paths = pending.map((f) => f.path);
+	return (
+		<section className="mb-3" aria-label={`Suggested by ${set.agent}`}>
+			<div className="flex items-start gap-2 px-2 pt-2 pb-1">
+				<Bot className="text-attention mt-px size-3.5 shrink-0" />
+				<div className="min-w-0 flex-1">
+					<h3 className="text-attention text-xs font-medium">{set.agent}</h3>
+					<p className="text-muted-1 line-clamp-2 text-xs">{set.title}</p>
+				</div>
+				{pending.length > 1 ? (
+					<div className="flex shrink-0 gap-1">
+						<Button size="xs" onClick={() => void versions.undoSuggestion(set.id, paths)}>
+							Undo all
+						</Button>
+						<Button
+							size="xs"
+							variant="solid"
+							onClick={() => void keepOrTell(() => versions.keepSuggestion(set.id, paths))}
+						>
+							Keep all
+						</Button>
+					</div>
+				) : null}
+			</div>
+			{pending.map((file) => (
+				<SuggestionRow key={file.path} set={set} file={file} />
+			))}
+		</section>
+	);
+};
+
+const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (props) => {
+	const { set, file } = props;
+	const workspace = useWorkspace();
+	const [isOpen, setIsOpen] = React.useState(true);
+	const Icon = SUGGESTION_ICONS[file.operation];
+	const folder = parentPath(file.path);
+	const canOpen = file.operation !== 'delete' && file.path.endsWith('.md');
+	return (
+		<div role="group" aria-label={pageTitle(file.path)}>
+			<div className="group hover:bg-secondary flex h-7 items-center gap-1.5 rounded-md pr-0.5 pl-1.5 transition-colors duration-100">
+				<button
+					type="button"
+					className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+					onClick={() => setIsOpen(!isOpen)}
+				>
+					<ChevronRight
+						className={cn(
+							'text-muted-3 size-3 shrink-0 transition-transform duration-150',
+							isOpen && 'rotate-90'
+						)}
+					/>
+					<Icon className="text-icon size-3.5 shrink-0" />
+					<span className="text-fg truncate text-sm">{pageTitle(file.path)}</span>
+					{folder !== '' ? <span className="text-muted-2 truncate text-xs">{folder}</span> : null}
+				</button>
+				{canOpen ? (
+					<Button
+						size="xs"
+						className="hidden group-hover:inline-flex"
+						onClick={() => workspace.open(file.path)}
+					>
+						Open
+					</Button>
+				) : null}
+				<Button
+					size="xs"
+					onClick={() => void workspace.versions.undoSuggestion(set.id, [file.path])}
+				>
+					Undo
+				</Button>
+				<Button
+					size="xs"
+					variant="solid"
+					onClick={() =>
+						void keepOrTell(() => workspace.versions.keepSuggestion(set.id, [file.path]))
+					}
+				>
+					Keep
+				</Button>
+			</div>
+			<p className="text-muted-1 mb-1 pl-[42px] text-xs leading-snug">{file.reason}</p>
+			{isOpen ? (
+				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
+					<SuggestionReview set={set} file={file} className="text-[13px]" />
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+const SUGGESTION_ICONS: Record<TFileSuggestion['operation'], React.FC<{ className?: string }>> = {
+	edit: FilePen,
+	create: FilePlus,
+	rename: FileInput,
+	delete: FileMinus
+};
