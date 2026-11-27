@@ -146,6 +146,31 @@ export interface TAgentSetup {
 
 export type TConnectResult = { kind: 'connected' } | { kind: 'notFound'; setup: TAgentSetup };
 
+/** What an import from Notion made. See src-tauri/src/import/mod.rs */
+export interface TImportSummary {
+	/** The report page */
+	report: string;
+	pages: number;
+	databases: number;
+	rows: number;
+	relationLinks: number;
+	unresolvedRelationLinks: number;
+	pageLinks: number;
+	unresolvedPageLinks: number;
+	views: number;
+	missingViews: number;
+	attachments: number;
+	skipped: number;
+	seconds: number;
+}
+
+/** Sent as `import-progress` events while an import runs */
+export interface TImportProgress {
+	phase: string;
+	done: number;
+	total: number;
+}
+
 /** What the app needs from its host: files on disk and git. See src-tauri/src/commands.rs */
 export interface THost {
 	launchWorkspace: () => Promise<string | null>;
@@ -175,6 +200,8 @@ export interface THost {
 	undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;
 	connectAgent: (rootPath: string) => Promise<TConnectResult>;
 	agentSetup: (rootPath: string) => Promise<TAgentSetup>;
+	/** Imports a Notion export zip or folder and saves it as one version */
+	importNotion: (rootPath: string, sourcePath: string) => Promise<TImportSummary>;
 	/**
 	 * Links or unlinks two rows through `property` of `folder`'s database and returns the file written.
 	 * On a reverse property the link is written in `target`, the row that holds the relation.

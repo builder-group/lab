@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import {
 	Bot,
 	CalendarRange,
+	FileInput,
 	FilePlus,
 	FileText,
 	Monitor,
@@ -20,6 +21,7 @@ import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/co
 import type { TSearchHit } from '@/environment';
 import { cn } from '@/lib';
 import { DATABASE_FILE, pageTitle, parentPath, useWorkspace } from '../workspace';
+import { importFromNotion } from './import-notion';
 import type { ShellCx } from './ShellCx';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
@@ -74,6 +76,12 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				icon: Bot,
 				label: 'Connect an agent',
 				run: () => shell.$isConnectOpen.set(true)
+			},
+			{
+				id: 'import-notion',
+				icon: FileInput,
+				label: 'Import from Notion…',
+				run: () => void importFromNotion(workspace)
 			},
 			{
 				id: 'sidebar',

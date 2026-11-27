@@ -5,6 +5,7 @@ import type {
 	TConnectResult,
 	TFileEntry,
 	THost,
+	TImportSummary,
 	TRowPage,
 	TRowQuery,
 	TSearchHit,
@@ -75,6 +76,8 @@ export function createHttpHost(
 			setup: await invoke<TAgentSetup>('agent_setup', { rootPath })
 		}),
 		agentSetup: (rootPath) => invoke<TAgentSetup>('agent_setup', { rootPath }),
+		importNotion: (rootPath, sourcePath) =>
+			invoke<TImportSummary>('import_notion', { rootPath, sourcePath }),
 		linkRow: (rootPath, folder, path, property, target, linked) =>
 			invoke<string>('link_row', { rootPath, folder, path, property, target, linked })
 	};
