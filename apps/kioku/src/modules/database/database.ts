@@ -348,14 +348,29 @@ function parseFilterNode(value: unknown): TFilterNode[] {
 	return key == null || op == null ? [] : [{ property, op, value: f[key] }];
 }
 
-function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
-	const filter = [...view.filters, ...(view.groups ?? [])].map((node) =>
-		filterToYaml(node, properties)
-	);
-	const sort = view.sorts.map((s) => ({
+/** A view written in database.yaml's style, or in an embedded view's block, from its parsed YAML */
+export function parseViewYaml(value: unknown, fallbackName: string): TView {
+	return parseView(asObject<TYamlView>(value) ?? {}, fallbackName);
+}
+
+/** A view's filters and groups as the YAML list database.yaml and embedded views use */
+export function filtersToYaml(
+	view: Pick<TView, 'filters' | 'groups'>,
+	properties: TProperty[]
+): Record<string, unknown>[] {
+	return [...view.filters, ...(view.groups ?? [])].map((node) => filterToYaml(node, properties));
+}
+
+export function sortsToYaml(sorts: TSort[]): Record<string, unknown>[] {
+	return sorts.map((s) => ({
 		property: s.property,
 		order: s.descending ? 'descending' : 'ascending'
 	}));
+}
+
+function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
+	const filter = filtersToYaml(view, properties);
+	const sort = sortsToYaml(view.sorts);
 	const groupBy =
 		view.groupBy == null
 			? null

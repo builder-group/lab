@@ -68,6 +68,8 @@ export interface TWorkspace {
 	/** Writes a file like an agent or another app would, outside Kioku */
 	write: (file: string, content: string) => Promise<void>;
 	exists: (file: string) => Promise<boolean>;
+	/** Saves every file as it is now in a version, so pages written by the test open as the person's own */
+	commit: (message?: string) => void;
 	/** Version messages, newest first */
 	versions: () => string[];
 	/** The whole message of the last version, trailers included */
@@ -111,6 +113,10 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 				() => true,
 				() => false
 			),
+		commit: (message = 'Set up test') => {
+			git('add', '-A');
+			git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
+		},
 		versions: () => git('log', '--format=%s').trim().split('\n'),
 		lastVersion: () => git('log', '-1', '--format=%B').trim(),
 		suggest: async (set) => {

@@ -1,0 +1,4 @@
+# Today and Weekly review open pages in these databases, from their default templates
+journal:
+  daily: Daily
+  weekly: Weekly reviews

@@ -55,7 +55,8 @@ import { PropertyIcon } from './PropertyValue';
  * like Notion
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
-	const { views, properties, schemas, count, countLabel, isFilterOpen, setIsFilterOpen } = props;
+	const { views, properties, schemas, count, countLabel, isFilterOpen, setIsFilterOpen, trailing } =
+		props;
 	const { view } = views;
 	const activeFilters = countConditions(view);
 	const activeSorts = view.sorts.length;
@@ -111,6 +112,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					<ColumnsEditor views={views} properties={properties} />
 				</PopoverContent>
 			</Popover>
+			{trailing != null ? <div className="ml-1">{trailing}</div> : null}
 		</div>
 	);
 };
@@ -126,6 +128,8 @@ interface TViewBarProps {
 	countLabel: string;
 	isFilterOpen: boolean;
 	setIsFilterOpen: (isOpen: boolean) => void;
+	/** After the view's settings, such as the New button */
+	trailing?: React.ReactNode;
 }
 
 const TAB =
@@ -250,7 +254,7 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 };
 
 /** Sorts of the shown view; later sorts order rows the earlier ones leave tied */
-const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const { sorts } = views.view;
 	const setSorts = (next: TSort[]): void => views.updateView((v) => ({ ...v, sorts: next }));

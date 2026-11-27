@@ -8,20 +8,23 @@ Parts marked _planned_ are designed but not built yet.
 
 - A page is a `.md` file. Its title is the file name without `.md`.
 - Optional YAML frontmatter holds properties. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
-- Kioku keeps the text of every block the person didn't edit. Only edited blocks are written in Kioku's Markdown style. _Planned:_ today the whole page is re-serialized on the first edit.
+- Kioku keeps the text of every block the person didn't edit, and the frontmatter unless a property changed. Only edited top-level blocks are written in Kioku's Markdown style (`-` bullets, padded tables); a list or table is one block. Opening a page never writes it. If the editor reads the page as different blocks than it has, such as two lists with different markers that it merges into one, the first edit writes the whole page in Kioku's style. See `src/modules/page/markdown/block-source.ts`.
 - Folders group pages. Names starting with `.` are ignored.
 
 ### Blocks beyond CommonMark
 
 Each extra block uses syntax that GitHub and Obsidian already render.
 
-| Block                     | Markdown                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------ |
-| Checklist                 | `- [ ] task`                                                                         |
-| Callout _(planned)_       | `> [!note] Title` followed by `> body`; types `note`, `tip`, `warning`, `important`  |
-| Toggle _(planned)_        | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body |
-| Embedded view _(planned)_ | a ` ```kioku-view ` fence, see below                                                 |
-| Columns _(planned)_       | `:::columns` with `:::column` children (remark-directive)                            |
+| Block               | Markdown                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| Checklist           | `- [ ] task`                                                                                   |
+| Callout             | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution` |
+| Toggle              | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body           |
+| Embedded view       | a ` ```kioku-view ` fence, see below                                                           |
+| Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                 |
+| Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                      |
+
+A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Toggles open and close in the app only; `<details open>` is kept as written.
 
 ## Databases
 
@@ -147,16 +150,30 @@ Filters on rollups, formulas, reverse sides, date matches and created or edited 
 
 **Groups.** `group_by` orders rows by group and reports each group's count: options in their order, then other values by text, then rows without a value. Without `hide_empty`, every option shows, also without rows. A list property groups by its first item.
 
-### Templates _(planned)_
+### Templates
 
-- **Where they live.** Templates for a database are pages in `Templates/<database name>/`. A template's frontmatter presets the new row's properties, and its body becomes the row's body.
-- **Default.** `default_template` in `database.yaml` names the one used for a new row: its frontmatter and body fill the row, and the values the view filters for win. _Planned:_ the others are offered in a menu.
-- **Variables.** `{{date}}`, `{{date:iso}}`, `{{weekday}}`, `{{week}}` and `{{title}}` fill in when a row is created.
-- **This page.** A ` ```kioku-view ` block in a template that filters on `this` keeps meaning the new page.
+- **Where they live.** Templates for a database are pages in `Templates/<database name>/`, the folder's last name. A template's frontmatter presets the new row's properties, and its body becomes the row's body.
+- **Default.** `default_template` in `database.yaml` names the one New uses. The menu next to New lists every template in the folder, and "Empty page". The values the shown view filters for win over the template's.
+- **Variables.** `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48) and `{{title}}` fill in when a row is created, in frontmatter and body. Unknown ones stay as written.
+- **This page.** A ` ```kioku-view ` block in a template that filters on `this` keeps the word `this`, so it means the new page.
 
-The journal (`Journal/YYYY-MM-DD.md`) and weekly reviews (`Reviews/YYYY-Www.md`) use `Templates/Daily.md` and `Templates/Weekly review.md`.
+### Wrapper pages _(planned)_
 
-## Embedded views _(planned)_
+A Notion database often sits on a page that introduces it with text and linked views. The planned convention is a page next to the folder with the same name, `Pillars.md` beside `Pillars/`, shown above the database's table. It waits for the Notion importer, which decides how wrapper pages arrive.
+
+## Settings
+
+`kioku.yaml` at the workspace root is optional. Without it, Today opens `Journal/YYYY-MM-DD.md` from `Templates/Daily.md`, and Weekly review opens `Reviews/YYYY-Www.md` from `Templates/Weekly review.md`.
+
+```yaml
+journal:
+  daily: Daily # Today opens Daily/YYYY-MM-DD.md
+  weekly: Weekly reviews # Weekly review opens Weekly reviews/YYYY-Www.md
+```
+
+When the folder is a database, a new page starts from its `default_template`, and its first `date` property is set to the day, or to the week as a range from Monday to Sunday. A folder that isn't a database uses the templates above.
+
+## Embedded views
 
 Any page can show a view of any database. This is Notion's linked database view.
 
@@ -170,10 +187,11 @@ filter:
 ```
 ````
 
-- `database` is the database's folder path.
+- `database` is the database's folder path, or its folder name when only one database has it.
 - `view` names a saved view. Without it, the block shows all rows.
-- `filter`, `sort` and `type` add to or override the saved view, for this block only.
+- `filter` adds to the saved view's filter. `sort` and `type` replace the view's, for this block only.
 - `this` is the page that contains the block.
+- In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter or sort, rewrites only this block's YAML and keeps its other keys and comments. "Linked view of database" in the `/` menu adds one after asking for the database.
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 

@@ -1,11 +1,10 @@
-import type { TQueryFilter } from '@/environment';
+import type { TFileEntry, TQueryFilter } from '@/environment';
 import {
-	baseName,
-	joinPath,
+	instantiateTemplate,
 	parsePageFile,
-	renderTemplate,
 	serializePageFile,
-	TEMPLATE_FOLDER,
+	templateFolder,
+	templatePath,
 	withProperty,
 	type WorkspaceCx
 } from '../workspace';
@@ -13,9 +12,10 @@ import { localDate, type TDatabaseSchema } from './database';
 import { withKeyRenamed } from './schema-edit';
 
 /**
- * Creates a row in `folder` with `properties` and returns its path. With a `default_template` in database.yaml,
- * the row starts from `Templates/<database name>/<template>.md`: its frontmatter presets properties, which the
- * given ones override, and its body becomes the row's body.
+ * Creates a row in `folder` with `properties` and returns its path. The row starts from a template in
+ * `Templates/<database name>/`: `template` by name, or the `default_template` in database.yaml when it is
+ * `undefined`, or none when `null`. The template's frontmatter presets properties, which the given ones override,
+ * its body becomes the row's body, and its variables fill in from `date` and the title.
  */
 export async function createRow(
 	workspace: WorkspaceCx,
@@ -23,21 +23,16 @@ export async function createRow(
 	schema: TDatabaseSchema,
 	title: string,
 	properties: Record<string, unknown>,
-	shouldOpen = false
+	options: TCreateRowOptions = {}
 ): Promise<string> {
+	const { shouldOpen = false, date = new Date() } = options;
+	const template = options.template === undefined ? schema.defaultTemplate : options.template;
 	let preset: Record<string, unknown> = {};
 	let body = '';
-	if (schema.defaultTemplate != null) {
-		const templatePath = joinPath(
-			TEMPLATE_FOLDER,
-			baseName(folder),
-			`${schema.defaultTemplate}.md`
-		);
-		const text = await workspace.read(templatePath).catch(() => null);
+	if (template != null) {
+		const text = await workspace.read(templatePath(folder, template)).catch(() => null);
 		if (text != null) {
-			const template = parsePageFile(renderTemplate(text, new Date(), title));
-			preset = template.properties;
-			body = template.body;
+			({ properties: preset, body } = instantiateTemplate(text, date, title));
 		}
 	}
 	const content = serializePageFile({
@@ -46,6 +41,24 @@ export async function createRow(
 		body
 	});
 	return workspace.createPage(folder, title, content, shouldOpen);
+}
+
+export interface TCreateRowOptions {
+	shouldOpen?: boolean;
+	/** A template's name, `null` for an empty page; the database's default when left out */
+	template?: string | null;
+	/** The day `{{date}}` and the other variables mean */
+	date?: Date;
+}
+
+/** Names of the templates in `Templates/<database name>/`, for the menu next to New */
+export function rowTemplates(files: readonly TFileEntry[], folder: string): string[] {
+	const prefix = `${templateFolder(folder)}/`;
+	return files
+		.filter((f) => !f.isDir && f.path.startsWith(prefix) && f.path.endsWith('.md'))
+		.map((f) => f.path.slice(prefix.length, -3))
+		.filter((name) => !name.includes('/'))
+		.sort((a, b) => a.localeCompare(b));
 }
 
 /** Sets one property in a row's frontmatter; `null` removes it */

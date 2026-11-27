@@ -1,6 +1,11 @@
+/*
+ * Crepe's styles sit below Tailwind's utilities, so the React views embedded in pages keep their spacing
+ * instead of Crepe's `.milkdown *` reset. The editor overrides at the end of this file are unlayered and win.
+ */
+@layer theme, base, crepe, components, utilities;
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@milkdown/crepe/theme/common/style.css';
+@import '@milkdown/crepe/theme/common/style.css' layer(crepe);
 
 /* `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -262,6 +267,136 @@
 .milkdown .ProseMirror h3 {
 	font-size: 16px;
 	margin-top: 16px;
+}
+
+/* Callouts: a tinted box with the kind's icon, like Notion's */
+.milkdown .ProseMirror .kioku-callout {
+	--callout: var(--muted-2);
+	display: flex;
+	gap: 8px;
+	margin: 4px 0;
+	padding: 10px 14px 10px 10px;
+	border-radius: 8px;
+	background: color-mix(in oklch, var(--callout) 9%, transparent);
+}
+
+.milkdown .ProseMirror .kioku-callout[data-kind='tip'] {
+	--callout: var(--success);
+}
+
+.milkdown .ProseMirror .kioku-callout[data-kind='important'] {
+	--callout: var(--primary);
+}
+
+.milkdown .ProseMirror .kioku-callout:is([data-kind='warning'], [data-kind='caution']) {
+	--callout: var(--attention);
+}
+
+.milkdown .ProseMirror .kioku-callout-icon {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 28px;
+	border-radius: 6px;
+	font-size: 16px;
+	line-height: 1;
+}
+
+.milkdown .ProseMirror .kioku-callout-icon:hover {
+	background: var(--secondary);
+}
+
+.milkdown .ProseMirror .kioku-callout-content {
+	min-width: 0;
+	flex: 1;
+}
+
+.milkdown .ProseMirror .kioku-callout[data-titled='true'] > .kioku-callout-content > p:first-child {
+	font-weight: 560;
+}
+
+/* Toggles: a chevron that shows or hides everything after the first line */
+.milkdown .ProseMirror .kioku-toggle {
+	display: flex;
+	gap: 2px;
+	margin: 2px 0;
+}
+
+.milkdown .ProseMirror .kioku-toggle-button {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 30px;
+	color: var(--icon);
+	border-radius: 4px;
+}
+
+.milkdown .ProseMirror .kioku-toggle-button:hover {
+	background: var(--secondary);
+	color: var(--fg);
+}
+
+.milkdown .ProseMirror .kioku-toggle-button svg {
+	width: 14px;
+	height: 14px;
+	transition: rotate 150ms var(--ease-out-quint);
+}
+
+.milkdown .ProseMirror .kioku-toggle[data-open] > .kioku-toggle-button svg {
+	rotate: 90deg;
+}
+
+.milkdown .ProseMirror .kioku-toggle-content {
+	min-width: 0;
+	flex: 1;
+}
+
+.milkdown .ProseMirror .kioku-toggle:not([data-open]) > .kioku-toggle-content > :not(:first-child) {
+	display: none;
+}
+
+/* Embedded database views: plain app UI inside the editor */
+.milkdown .ProseMirror .kioku-embed {
+	margin: 8px 0 12px;
+	white-space: normal;
+	font-size: 13px;
+	line-height: normal;
+	letter-spacing: -0.01em;
+	user-select: none;
+}
+
+.milkdown .ProseMirror .kioku-embed.ProseMirror-selectednode {
+	background: none;
+}
+
+/* Layered, so the embed's own utility classes still win over this reset of the editor's text styles */
+@layer components {
+	.milkdown .ProseMirror .kioku-embed :is(p, a) {
+		padding: 0;
+		color: inherit;
+		text-decoration: none;
+	}
+}
+
+.milkdown .ProseMirror .kioku-embed input {
+	user-select: text;
+}
+
+/* `[[Page]]` links read as page links, not web links */
+.milkdown .ProseMirror a.kioku-wikilink {
+	color: var(--fg);
+	text-decoration: underline;
+	text-decoration-color: var(--border-3);
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.milkdown .ProseMirror a.kioku-wikilink:hover {
+	text-decoration-color: var(--fg);
 }
 
 /* Scrollbars that stay out of the way */

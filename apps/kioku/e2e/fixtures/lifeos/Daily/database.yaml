@@ -18,3 +18,5 @@ views:
     sort:
       - property: Date
         order: descending
+
+default_template: Today

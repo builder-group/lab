@@ -1,0 +1,270 @@
+import { ArrowDownUp, ArrowUpRight, ChevronDown, Database, ListFilter, Trash2 } from 'lucide-react';
+import React from 'react';
+import {
+	IconButton,
+	Menu,
+	MenuCheckboxItem,
+	MenuContent,
+	MenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	SearchList
+} from '@/components';
+import { cn } from '@/lib';
+import { pageTitle, useWorkspace } from '../workspace';
+import { DEFAULT_VIEW, resolveDatabase, type TView } from './database';
+import { DatabaseContent } from './DatabaseContent';
+import { embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
+import { FilterEditor } from './FilterEditor';
+import { countConditions } from './filters';
+import { NewRowButton } from './NewRowButton';
+import type { TViews } from './PropertyMenu';
+import { useDatabaseSchemas, useViewRows } from './use-database';
+import { SortEditor } from './ViewBar';
+
+/**
+ * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database and view
+ * as its title, the rows, a new row at the end, and its own filter and sort written back into the block
+ */
+export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => {
+	const { source, thisPath, readOnly, isSelected = false, onSourceChange, onRemove } = props;
+	const workspace = useWorkspace();
+	const schemas = useDatabaseSchemas();
+	const spec = React.useMemo(() => parseEmbed(source), [source]);
+	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
+	const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
+	const schema = folder == null ? null : (schemas.get(folder) ?? null);
+	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
+	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
+	const rows = useViewRows(folder ?? '', schema, schemas, view, thisPath);
+
+	const change = (next: TEmbedChange): void =>
+		onSourceChange(withEmbed(source, next, rows.properties));
+
+	if (folder == null || schema == null) {
+		return (
+			<DatabasePicker
+				folders={folders}
+				missing={spec.database}
+				isLoading={!schemas.size}
+				readOnly={readOnly}
+				isSelected={isSelected}
+				onPick={(picked) => change({ database: picked })}
+				onRemove={onRemove}
+			/>
+		);
+	}
+
+	const saved = spec.view == null ? null : (views.find((v) => v.name === spec.view) ?? null);
+	const viewLabel = saved?.name ?? 'All';
+	const title = pageTitle(folder);
+	// The filter and sort editors change this block only: its own filters, and a sort replacing the view's
+	const local: TView = {
+		name: viewLabel,
+		filters: spec.filters.filters,
+		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {}),
+		sorts: view.sorts
+	};
+	const localViews: TViews = {
+		views: [local],
+		view: local,
+		activeIndex: 0,
+		select: () => undefined,
+		change: () => undefined,
+		updateView: (update) => {
+			const next = update(local);
+			const savedSorts = saved?.sorts ?? [];
+			const isSavedSort = JSON.stringify(next.sorts) === JSON.stringify(savedSorts);
+			change({
+				filters: { filters: next.filters, ...(next.groups != null ? { groups: next.groups } : {}) },
+				sorts: isSavedSort ? null : next.sorts
+			});
+		},
+		addView: () => '',
+		renameView: () => undefined,
+		removeView: () => undefined
+	};
+	const filterCount = countConditions(local);
+	const sortCount = spec.sorts?.length ?? 0;
+	const active = 'text-primary-ink hover:text-primary-ink data-popup-open:text-primary-ink';
+	const { page } = rows;
+	const total = page?.total ?? 0;
+	const matching = page?.matching ?? 0;
+
+	return (
+		<section
+			aria-label={`${title} · ${viewLabel}`}
+			className={cn(
+				'group/embed rounded-md transition-shadow',
+				isSelected && 'ring-primary/40 ring-2'
+			)}
+		>
+			<header className="border-border-2 flex h-9 items-center gap-0.5 border-b-[0.5px]">
+				<button
+					type="button"
+					onClick={() => workspace.open(folder)}
+					className="hover:bg-secondary text-fg flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-[560] transition-colors"
+				>
+					<Database className="text-icon size-3.5 shrink-0" />
+					<span className="truncate">{title}</span>
+				</button>
+				<Menu>
+					<MenuTrigger
+						disabled={readOnly}
+						render={
+							<button
+								type="button"
+								aria-label={`View: ${viewLabel}`}
+								className="text-muted-1 hover:bg-secondary hover:text-fg flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors [&_svg]:size-3"
+							/>
+						}
+					>
+						{viewLabel}
+						<ChevronDown />
+					</MenuTrigger>
+					<MenuContent>
+						<MenuCheckboxItem checked={saved == null} onClick={() => change({ view: null })}>
+							All
+						</MenuCheckboxItem>
+						{views
+							.filter((v) => v !== DEFAULT_VIEW)
+							.map((v) => (
+								<MenuCheckboxItem
+									key={v.name}
+									checked={saved?.name === v.name}
+									onClick={() => change({ view: v.name })}
+								>
+									{v.name}
+								</MenuCheckboxItem>
+							))}
+					</MenuContent>
+				</Menu>
+				<span className="flex-1" />
+				<span
+					aria-label={`${matching} ${matching === 1 ? 'page' : 'pages'}`}
+					className="text-muted-2 mr-1 text-xs tabular-nums"
+				>
+					{page == null ? '' : matching === total ? total : `${matching} of ${total}`}
+				</span>
+				{/* Like Notion, a view's tools show while the pointer is over it, so a dashboard stays calm */}
+				<div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/embed:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
+					{readOnly ? null : (
+						<>
+							<Popover>
+								<PopoverTrigger
+									render={
+										<IconButton
+											label={filterCount > 0 ? `${filterCount} filters` : 'Filter'}
+											className={cn(filterCount > 0 && active)}
+										/>
+									}
+								>
+									<ListFilter />
+								</PopoverTrigger>
+								<PopoverContent align="end" className="w-[560px]">
+									<FilterEditor views={localViews} properties={rows.properties} schemas={schemas} />
+								</PopoverContent>
+							</Popover>
+							<Popover>
+								<PopoverTrigger
+									render={<IconButton label="Sort" className={cn(sortCount > 0 && active)} />}
+								>
+									<ArrowDownUp />
+								</PopoverTrigger>
+								<PopoverContent align="end" className="w-[360px]">
+									<SortEditor views={localViews} properties={rows.properties} />
+								</PopoverContent>
+							</Popover>
+						</>
+					)}
+					<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
+						<ArrowUpRight />
+					</IconButton>
+					{readOnly ? null : (
+						<div className="ml-1">
+							<NewRowButton
+								folder={folder}
+								schema={schema}
+								properties={rows.properties}
+								view={view}
+								thisPath={thisPath}
+								onCreated={rows.reload}
+							/>
+						</div>
+					)}
+				</div>
+			</header>
+			<DatabaseContent
+				folder={folder}
+				schema={schema}
+				schemas={schemas}
+				view={view}
+				rows={rows}
+				thisPath={thisPath}
+			/>
+		</section>
+	);
+};
+
+interface TEmbeddedViewProps {
+	/** The block's YAML */
+	source: string;
+	/** The page showing the block, which `this` means */
+	thisPath: string;
+	readOnly: boolean;
+	isSelected?: boolean;
+	onSourceChange: (source: string) => void;
+	onRemove: () => void;
+}
+
+/** "Select a database", for a new linked view or one whose database is gone */
+const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
+	const { folders, missing, isLoading, readOnly, isSelected, onPick, onRemove } = props;
+	const [query, setQuery] = React.useState('');
+	if (isLoading && missing != null) {
+		return <div className="h-9" />;
+	}
+	return (
+		<section
+			aria-label="Linked view of database"
+			className={cn(
+				'border-border-2 bg-secondary/40 rounded-lg border-[0.5px] p-1',
+				isSelected && 'ring-primary/40 ring-2'
+			)}
+		>
+			<div className="flex h-8 items-center gap-1.5 px-2">
+				<Database className="text-icon size-3.5" />
+				<p className="text-muted-1 flex-1 text-sm">
+					{missing == null ? 'Select a database' : `No database named “${missing}”`}
+				</p>
+				{readOnly ? null : (
+					<IconButton label="Remove view" size="xs" onClick={onRemove}>
+						<Trash2 />
+					</IconButton>
+				)}
+			</div>
+			{readOnly ? null : (
+				<SearchList
+					className="max-h-64"
+					items={folders.map((folder) => ({ value: folder, label: folder }))}
+					query={query}
+					onQueryChange={setQuery}
+					onSelect={onPick}
+					placeholder="Search databases"
+					emptyText="No databases"
+				/>
+			)}
+		</section>
+	);
+};
+
+interface TDatabasePickerProps {
+	folders: string[];
+	missing: string | null;
+	isLoading: boolean;
+	readOnly: boolean;
+	isSelected: boolean;
+	onPick: (folder: string) => void;
+	onRemove: () => void;
+}
