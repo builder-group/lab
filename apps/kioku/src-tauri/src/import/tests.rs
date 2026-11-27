@@ -1,0 +1,273 @@
+//! Imports `e2e/fixtures/notion-export`, a small made-up export in Notion's format, packed the way Notion
+//! delivers big exports: a zip holding a `…-Part-1.zip`.
+
+use super::*;
+use crate::index::{self, RowQuery};
+use serde_json::{json, Value};
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
+use zip::write::SimpleFileOptions;
+
+fn fixture() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-export");
+}
+
+fn zip_folder(dir: &Path, out: &Path) {
+    let mut writer = zip::ZipWriter::new(fs::File::create(out).unwrap());
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(next) = stack.pop() {
+        for entry in fs::read_dir(&next).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let name = files::relative(dir, &path);
+            writer
+                .start_file(name, SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(&fs::read(&path).unwrap()).unwrap();
+        }
+    }
+    writer.finish().unwrap();
+}
+
+/// The download Notion gives: an outer zip with the part inside
+fn notion_zip(temp: &Path) -> PathBuf {
+    let part = temp.join("Export-Part-1.zip");
+    zip_folder(&fixture(), &part);
+    let outer = temp.join("export.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&outer).unwrap());
+    writer
+        .start_file("Export-5e1f0c2a-Part-1.zip", SimpleFileOptions::default())
+        .unwrap();
+    writer.write_all(&fs::read(&part).unwrap()).unwrap();
+    writer.finish().unwrap();
+    return outer;
+}
+
+fn import_into(source: &Path) -> (tempfile::TempDir, ImportSummary) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_string_lossy().to_string();
+    crate::commands::open_workspace(root.clone()).unwrap();
+    // A page already there keeps its name
+    fs::write(dir.path().join("Home.md"), "Mine\n").unwrap();
+    let summary = import_notion(dir.path(), source, &|_| {}).unwrap();
+    return (dir, summary);
+}
+
+fn read(root: &Path, path: &str) -> String {
+    return fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+}
+
+fn rows(root: &Path, folder: &str) -> Vec<Value> {
+    let query: RowQuery =
+        serde_json::from_value(json!({ "folder": folder, "limit": 100 })).unwrap();
+    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query)).unwrap();
+    return serde_json::to_value(page).unwrap()["rows"]
+        .as_array()
+        .unwrap()
+        .clone();
+}
+
+fn titles(row: &Value, property: &str) -> Vec<String> {
+    let mut titles: Vec<String> = row["properties"][property]
+        .as_array()
+        .unwrap_or(&vec![])
+        .iter()
+        .map(|link| {
+            assert!(link["path"].is_string(), "{property} links a row: {link}");
+            link["title"].as_str().unwrap().to_string()
+        })
+        .collect();
+    titles.sort();
+    return titles;
+}
+
+#[test]
+fn imports_a_zipped_export_with_its_parts() {
+    let temp = tempfile::tempdir().unwrap();
+    let (dir, summary) = import_into(&notion_zip(temp.path()));
+    let root = dir.path();
+
+    assert_eq!(summary.databases, 3);
+    assert_eq!(summary.rows, 7);
+    assert_eq!(summary.attachments, 2);
+    assert_eq!(summary.unresolved_relation_links, 0);
+    // The linked view's own CSV
+    assert_eq!(summary.skipped, 1);
+
+    // Pages keep the hierarchy, without ids, and don't overwrite what was there
+    assert_eq!(read(root, "Home.md"), "Mine\n");
+    let home = read(root, "Home 2.md");
+    assert!(home.starts_with(
+        "Start at [[LifeOS]] or read [[Ideas|Ideas?]] and [[Order 12|Order #12]].\n\nMy focus is [[Health]], see also [[Café Notes|my notes]] and [[Old page|an old page]].\n\n![](Home%202/Untitled.png)\n"
+    ), "{home}");
+    assert!(home.contains(
+        "```kioku-view\ndatabase: LifeOS/Goals\nsort:\n  - property: Due\n    order: ascending\n"
+    ));
+    // Links in code stay as written
+    assert!(home.contains("```\n[Health](LifeOS/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
+    assert_eq!(read(root, "Home 2/Ideas.md"), "What if pages were files?\n");
+    assert_eq!(
+        read(root, "Home 2/Order 12.md"),
+        "![receipt.png](Order%2012/receipt.png)\n"
+    );
+    assert!(root.join("Home 2/Order 12/receipt.png").is_file());
+    assert!(root.join("Home 2/Untitled.png").is_file());
+
+    // A wrapper page with text stays beside its database; one with only the database doesn't
+    assert_eq!(
+        read(root, "LifeOS/Pillars.md"),
+        "The areas of life that matter.\n\n```kioku-view\ndatabase: LifeOS/Pillars\n```\n"
+    );
+    assert!(!root.join("LifeOS/Goals.md").exists());
+    assert!(!root.join("LifeOS/Daily.md").exists());
+
+    let goals = read(root, "LifeOS/Goals/database.yaml");
+    assert_eq!(
+        goals,
+        "properties:\n  - name: Status\n    type: select\n    options:\n      - Active\n      - Done\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options:\n      - Outdoor\n      - Reading\n      - Sport\n      - Work\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: LifeOS/Pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+    );
+    assert_eq!(
+        read(root, "LifeOS/Goals/Run a marathon.md"),
+        "---\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[Health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[Training plan]].\n"
+    );
+    assert!(read(root, "LifeOS/Goals/Read 20 books.md")
+        .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
+    let ship = read(root, "LifeOS/Goals/Ship Kioku.md");
+    assert!(ship.contains("Due: 2026-11-27T09:30\n"));
+    // A paragraph after the properties is page text, even when it looks like one
+    assert!(ship.ends_with("---\nNote: this line is page text, not a property.\n"));
+    assert!(root
+        .join("LifeOS/Goals/Run a marathon/Training plan.md")
+        .is_file());
+
+    // The Notion link property is left out, and the relation is stored on one side only
+    let daily = read(root, "LifeOS/Daily/database.yaml");
+    assert!(!daily.contains("_month"));
+    assert!(daily.contains(
+        "  - name: Goal\n    type: relation\n    database: LifeOS/Goals\n    reverse: Days\n"
+    ));
+    assert!(!goals.contains("Days"));
+    assert_eq!(
+        read(root, "LifeOS/Daily/17.06.md"),
+        "---\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[Run a marathon]]\"\n---\n```kioku-view\ndatabase: LifeOS/Goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+    );
+
+    // Relations resolve both ways through the index
+    let pillars = rows(root, "LifeOS/Pillars");
+    let health = pillars.iter().find(|r| r["title"] == "Health").unwrap();
+    assert_eq!(titles(health, "Goals"), ["Read 20 books", "Run a marathon"]);
+    let goal_rows = rows(root, "LifeOS/Goals");
+    let marathon = goal_rows
+        .iter()
+        .find(|r| r["title"] == "Run a marathon")
+        .unwrap();
+    assert_eq!(titles(marathon, "Pillar"), ["Health"]);
+    assert_eq!(titles(marathon, "Days"), ["17.06"]);
+
+    // The report is a page, and the import is one version with nothing left to review
+    let report = read(root, "Imported from Notion.md");
+    assert!(report.contains("| Databases | 3 |"));
+    assert!(report.contains("LifeOS/Daily → _month"));
+    assert!(
+        report.contains("LifeOS/Goals → Status"),
+        "a select that looks like a status"
+    );
+    let log = git::run_ok(root, &["log", "--format=%s"]).unwrap();
+    assert_eq!(log.trim(), "Import from Notion");
+    let status = git::run_ok(root, &["status", "--porcelain"]).unwrap();
+    assert_eq!(status.trim(), "?? Home.md");
+}
+
+#[test]
+fn imports_an_extracted_folder() {
+    let (dir, summary) = import_into(&fixture());
+    assert_eq!(summary.rows, 7);
+    assert!(dir.path().join("LifeOS/Pillars/Health.md").is_file());
+}
+
+#[test]
+fn refuses_what_isnt_an_export() {
+    let dir = tempfile::tempdir().unwrap();
+    let empty = tempfile::tempdir().unwrap();
+    assert!(import_notion(dir.path(), empty.path(), &|_| {}).is_err());
+    let not_zip = empty.path().join("notes.zip");
+    fs::write(&not_zip, "hello").unwrap();
+    assert!(import_notion(dir.path(), &not_zip, &|_| {}).is_err());
+}
+
+#[test]
+fn pairs_two_way_relations_on_the_side_with_fewer_links() {
+    let mut import = Import::new(Path::new("/nonexistent"), &Export::empty());
+    // Two databases, goals with one pillar each and pillars listing their goals
+    for (folder, rows) in [("Pillars", vec!["Health"]), ("Goals", vec!["Run", "Read"])] {
+        let d = import.databases.len();
+        import.databases.push(Database::for_test(folder));
+        for title in rows {
+            import.pages.push(Page::for_test(title, d));
+            let p = import.pages.len() - 1;
+            import.databases[d].rows.push(p);
+        }
+    }
+    let (health, run, read) = (0, 1, 2);
+    import.databases[0].properties.push(Prop {
+        name: "Goals".into(),
+        source: "Goals".into(),
+        kind: Kind::Relation {
+            target: 1,
+            reverse: None,
+        },
+    });
+    import.databases[1].properties.push(Prop {
+        name: "Pillar".into(),
+        source: "Pillar".into(),
+        kind: Kind::Relation {
+            target: 0,
+            reverse: None,
+        },
+    });
+    import.pages[health]
+        .relations
+        .insert("Goals".into(), vec![RelLink::Row(run), RelLink::Row(read)]);
+    // Notion's sides can disagree; the stored side gets the links of both
+    import.pages[run]
+        .relations
+        .insert("Pillar".into(), vec![RelLink::Row(health)]);
+    import.pair_relations();
+    assert!(matches!(
+        &import.databases[1].properties[0].kind,
+        Kind::Relation { target: 0, reverse: Some(name) } if name == "Goals"
+    ));
+    assert!(matches!(
+        &import.databases[0].properties[0].kind,
+        Kind::ReverseOf { database: 1, property } if property == "Pillar"
+    ));
+    assert_eq!(
+        import.pages[read].relations["Pillar"],
+        vec![RelLink::Row(health)]
+    );
+}
+
+#[test]
+fn reads_csv_cells() {
+    assert_eq!(
+        parse_csv("Name,Tags\r\n\"Run, fast\",\"say \"\"hi\"\"\nthere\"\nWalk,\n"),
+        vec![
+            vec!["Name".to_string(), "Tags".to_string()],
+            vec!["Run, fast".to_string(), "say \"hi\"\nthere".to_string()],
+            vec!["Walk".to_string(), String::new()],
+        ]
+    );
+}
+
+#[test]
+fn makes_relative_urls() {
+    assert_eq!(relative_url("Home", "Home/Shot 1.png"), "Shot%201.png");
+    assert_eq!(relative_url("A/B", "C/x.png"), "../../C/x.png");
+    assert_eq!(relative_url("", "A/x.png"), "A/x.png");
+    assert_eq!(normalize("A/B/../../C/./x"), Some("C/x".to_string()));
+    assert_eq!(normalize("../x"), None);
+}

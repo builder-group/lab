@@ -115,6 +115,17 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
             match command {
                 // The folder comes from `serve`'s arguments here, not from the process's first argument
                 "launch_workspace" => Ok(json!(config.workspace)),
+                // Without a window to report progress to
+                "import_notion" => {
+                    #[derive(serde::Deserialize)]
+                    #[serde(rename_all = "camelCase")]
+                    struct Args { root_path: String, source_path: String }
+                    let Args { root_path, source_path } =
+                        serde_json::from_value(args).map_err(|e| (400, e.to_string()))?;
+                    let result = commands::import_notion(root_path, source_path, &|_| {})
+                        .map_err(|e| (500, e))?;
+                    serde_json::to_value(result).map_err(|e| (500, e.to_string()))
+                }
                 $(
                     stringify!($name) => {
                         #[derive(serde::Deserialize)]

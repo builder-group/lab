@@ -177,6 +177,17 @@ filter:
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 
+## Imports
+
+Importers write the format above. The Notion importer (`src-tauri/src/import/`) adds these conventions:
+
+- **A page with children** is `Name.md` with its children, and the files it embeds, in the folder `Name/` beside it. A page and a folder of the same name are claimed together, so neither gets a ` 2` alone.
+- **A page that only holds a database**, like the wrapper pages of a PPV setup, becomes the database folder `Name/`, and its text, if it has any beyond the database, stays as `Name.md` beside it. A database page's own text goes there too.
+- **Names** are titles with `\ / : * ? " < > | # ^ [ ]` replaced, like the app names pages, and cut at 200 bytes. A name taken without case or accents gets ` 2`, ` 3`.
+- **Two-way relations** are stored on the side whose rows have fewer links on average, with the other side as `reverse:`. On a tie, the side whose database folder and property name sort first is stored. The stored side gets the links of both, in case they disagree.
+- **Embedded views** name the database Notion's linked view showed and its sort. A filter is only written when the property it names is a relation to the page showing the view, as `contains: this`; other filter properties are listed in a YAML comment.
+- **The report**, `Imported from Notion.md` at the root, lists counts, each database's inferred types, left-out properties and links that couldn't be resolved.
+
 ## Agents
 
 - **How agents connect.** Agents use MCP through `kioku mcp`, the app's own binary serving stdio, which works while the app is closed. The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app. Reading goes straight to files and the index.

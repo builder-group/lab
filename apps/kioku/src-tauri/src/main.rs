@@ -6,6 +6,11 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("mcp") {
         std::process::exit(kioku_lib::run_mcp());
     }
+    // `kioku import-notion <workspace> <export>` imports without a window, see import/mod.rs
+    if std::env::args().nth(1).as_deref() == Some("import-notion") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(kioku_lib::run_import(&args));
+    }
     // `kioku serve` runs the commands over HTTP instead of opening a window, see bridge.rs
     #[cfg(debug_assertions)]
     {

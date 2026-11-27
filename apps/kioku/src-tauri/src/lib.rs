@@ -9,6 +9,7 @@ mod dates;
 mod files;
 mod formula;
 mod git;
+mod import;
 mod index;
 mod mcp;
 mod menu;
@@ -20,6 +21,7 @@ mod window;
 
 #[cfg(debug_assertions)]
 pub use bridge::serve;
+pub use import::run_cli as run_import;
 pub use mcp::run as run_mcp;
 
 pub fn run() {
@@ -54,6 +56,7 @@ pub fn run() {
             commands::ipc::undo_suggestion_part,
             commands::ipc::connect_agent,
             commands::ipc::agent_setup,
+            commands::ipc::import_notion,
             menu::reveal_in_finder,
         ])
         .setup(|app| {
