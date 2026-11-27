@@ -13,7 +13,7 @@ import { useText } from './use-text';
  * has its own Keep and Undo.
  */
 export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
-	const { set, file, className } = props;
+	const { set, file, hasPartActions = true, className } = props;
 	const workspace = useWorkspace();
 	const before = useText(workspace.root, file.base, file.base);
 	const after = useText(workspace.root, file.proposed, file.proposed);
@@ -41,7 +41,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		);
 	}
 
-	const hasParts = changeCount(parts) > 1;
+	const hasParts = hasPartActions && changeCount(parts) > 1;
 	const run = (action: () => Promise<void>): void => {
 		void keepOrTell(action);
 	};
@@ -84,6 +84,8 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 interface TSuggestionReviewProps {
 	set: TChangeSet;
 	file: TFileSuggestion;
+	/** Keep and Undo for each change, on the page; the Changes panel keeps whole files */
+	hasPartActions?: boolean;
 	className?: string;
 }
 

@@ -287,7 +287,7 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 			<p className="text-muted-1 mb-1 pl-[42px] text-xs leading-snug">{file.reason}</p>
 			{isOpen ? (
 				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
-					<SuggestionReview set={set} file={file} className="text-[13px]" />
+					<SuggestionReview set={set} file={file} hasPartActions={false} className="text-[13px]" />
 				</div>
 			) : null}
 		</div>

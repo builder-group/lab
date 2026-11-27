@@ -32,6 +32,9 @@ describe('propertyChanges', () => {
 			{ name: 'Status', before: 'Reading', after: 'Done' },
 			{ name: 'Rating', before: null, after: '5' }
 		]);
+		expect(propertyChanges('---\nRating: 5\n---', '---\nRating: 4\n---\n')).toEqual([
+			{ name: 'Rating', before: '5', after: '4' }
+		]);
 		expect(propertyChanges('Pillar: "[[Health]]"\n', '')).toEqual([
 			{ name: 'Pillar', before: '[[Health]]', after: null }
 		]);

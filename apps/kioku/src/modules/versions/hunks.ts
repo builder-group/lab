@@ -96,6 +96,9 @@ export function propertyChanges(before: string, after: string): TPropertyChange[
 		const values = new Map<string, string>();
 		let current: string | null = null;
 		for (const line of text.split('\n')) {
+			if (line.trim() === '---') {
+				continue;
+			}
 			const match = /^([^\s:-][^:]*):\s?(.*)$/.exec(line);
 			if (match?.[1] != null) {
 				current = match[1].trim();
