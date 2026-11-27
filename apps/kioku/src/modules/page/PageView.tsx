@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import { Bot } from 'lucide-react';
 import React from 'react';
-import { Button } from '@/components';
+import { Button, PAGE_TITLE, PageFrame } from '@/components';
 import { cn } from '@/lib';
 import { PropertyList, useDatabaseSchema } from '../database';
 import { ChangeDiff } from '../versions';
@@ -108,7 +108,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	}
 	const isPending = outside != null;
 	return (
-		<div className="mx-auto w-full max-w-[720px] px-14 pt-16">
+		<PageFrame className="pb-0">
 			<PageTitle path={path} />
 			{schema != null ? (
 				<PropertyList
@@ -124,26 +124,18 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			) : null}
 
 			{isPending ? (
-				<div className="bg-attention-tint mt-6 mb-4 flex items-center gap-3 rounded-lg px-3 py-2.5">
+				<div className="bg-attention-tint mt-6 mb-4 flex h-10 items-center gap-2 rounded-lg pr-1.5 pl-3">
 					<Bot className="text-attention size-4 shrink-0" />
-					<div className="min-w-0 flex-1">
-						<p className="text-fg text-sm font-medium">Changed outside Kioku</p>
-						<p className="text-fg-2 text-xs">
-							An agent or another app edited this page. Keep or undo the changes to continue
-							editing.
-						</p>
-					</div>
+					<p className="text-fg min-w-0 flex-1 truncate text-sm font-medium">
+						Changed outside Kioku
+					</p>
 					<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : outsideId)}>
 						{isShowingPage ? 'Show changes' : 'Show page'}
 					</Button>
 					<Button size="xs" onClick={() => void workspace.undo(path)}>
 						Undo
 					</Button>
-					<Button
-						size="xs"
-						variant="secondary"
-						onClick={() => void workspace.versions.keep([path])}
-					>
+					<Button size="xs" variant="solid" onClick={() => void workspace.versions.keep([path])}>
 						Keep
 					</Button>
 				</div>
@@ -161,7 +153,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					/>
 				</div>
 			)}
-		</div>
+		</PageFrame>
 	);
 };
 
@@ -191,8 +183,7 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 		void workspace.rename(path, draft).catch(() => setDraft(name));
 	};
 
-	const className =
-		'w-full bg-transparent text-[34px] leading-tight font-bold tracking-[-0.03em] text-fg outline-none placeholder:text-fg-3';
+	const className = PAGE_TITLE;
 	if (isDated) {
 		return <h1 className={className}>{pageTitle(path)}</h1>;
 	}

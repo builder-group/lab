@@ -26,11 +26,13 @@
 		"ui:start:dev": "vite dev"
 	},
 	"dependencies": {
+		"@base-ui/react": "^1.9.0",
 		"@fontsource-variable/inter": "^5.3.0",
 		"@milkdown/crepe": "^7.23.0",
 		"@milkdown/kit": "7.23.0",
 		"@tauri-apps/api": "^2.12.5",
 		"@tauri-apps/plugin-dialog": "^2.8.4",
+		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"diff": "^9.0.0",
 		"feature-react": "^0.1.1",

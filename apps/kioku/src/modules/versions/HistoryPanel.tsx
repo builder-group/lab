@@ -4,7 +4,7 @@ import React from 'react';
 import { Button } from '@/components';
 import { host, type TVersion } from '@/environment';
 import { cn, relativeTime } from '@/lib';
-import { pageTitle, useWorkspace } from '../workspace';
+import { useWorkspace } from '../workspace';
 import { DiffView } from './DiffView';
 import { useText } from './use-text';
 
@@ -34,24 +34,21 @@ export const HistoryPanel: React.FC = () => {
 
 	if (path == null) {
 		return (
-			<p className="text-fg-3 px-4 py-8 text-center text-xs">Open a page to see its history</p>
+			<p className="text-muted-2 px-4 py-10 text-center text-sm">Open a page to see its history</p>
 		);
 	}
 	const hasUnsaved = changes.some((c) => c.path === path);
 
 	return (
-		<div className="h-full overflow-y-auto px-2 pb-4">
-			<p className="text-fg-3 px-2 pt-3 pb-2 text-xs">
-				Versions of <span className="text-fg-2">{pageTitle(path)}</span>
-			</p>
+		<div className="flex h-full flex-col gap-px overflow-y-auto px-2 pb-4">
 			{hasUnsaved ? (
-				<div className="text-fg-2 mb-1 flex h-8 items-center gap-2 rounded-md px-2 text-sm">
+				<div className="text-muted-1 flex h-8 shrink-0 items-center gap-2 px-2 text-sm">
 					<span className="bg-primary size-1.5 rounded-full" />
-					Now, not in a version yet
+					Not in a version yet
 				</div>
 			) : null}
 			{versions != null && !versions.length ? (
-				<p className="text-fg-3 px-2 py-4 text-xs">No versions yet</p>
+				<p className="text-muted-2 px-2 py-10 text-center text-sm">No versions yet</p>
 			) : null}
 			{versions?.map((version, i) => (
 				<VersionRow
@@ -76,12 +73,12 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				type="button"
 				onClick={onToggle}
 				className={cn(
-					'hover:bg-hover flex w-full flex-col rounded-md px-2 py-1.5 text-left',
-					isOpen && 'bg-hover'
+					'hover:bg-secondary flex w-full shrink-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors duration-100',
+					isOpen && 'bg-secondary'
 				)}
 			>
-				<span className="text-fg line-clamp-2 text-sm">{version.message}</span>
-				<span className="text-2xs text-fg-3">
+				<span className="text-fg line-clamp-2 text-sm leading-snug">{version.message}</span>
+				<span className="text-2xs text-muted-2">
 					{relativeTime(version.time * 1000)} · {version.author}
 				</span>
 			</button>
@@ -114,11 +111,8 @@ const VersionDiff: React.FC<TVersionDiffProps> = (props) => {
 		return null;
 	}
 	return (
-		<div className="bg-card shadow-panel mx-1 mt-0.5 mb-2 overflow-hidden rounded-md">
-			<div className="border-border-1 flex items-center justify-between border-b px-2 py-1">
-				<span className="text-2xs text-fg-3">
-					{previous == null ? 'First version' : 'Changes in this version'}
-				</span>
+		<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg">
+			<div className="border-border-2 flex h-8 items-center justify-end border-b-[0.5px] px-1">
 				{after != null ? (
 					<Button size="xs" onClick={() => onRestore(after)}>
 						<RotateCcw />

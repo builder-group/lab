@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { ChevronRight, FileMinus, FilePen, FilePlus } from 'lucide-react';
 import React from 'react';
-import { Button, Kbd } from '@/components';
+import { Button, Kbd, Switch } from '@/components';
 import type { TChange } from '@/environment';
 import { cn } from '@/lib';
 import { pageTitle, parentPath, useWorkspace } from '../workspace';
@@ -33,18 +33,14 @@ export const ChangesPanel: React.FC = () => {
 		<div className="flex h-full flex-col">
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
 				{isEmpty ? (
-					<div className="px-2 py-8 text-center">
-						<p className="text-fg text-sm">Everything is saved</p>
-						<p className="text-fg-3 mt-1 text-xs">Your pages match the latest version</p>
-					</div>
+					<p className="text-muted-2 px-2 py-10 text-center text-sm">Everything is saved</p>
 				) : null}
 
 				{outside.length > 0 ? (
-					<section className="mb-4">
+					<section className="mb-3">
 						<SectionHeader
 							title="Needs your review"
-							hint="Changed outside Kioku, for example by an agent"
-							tone="attention"
+							isAttention
 							action={
 								outside.length > 1 ? (
 									<Button size="xs" onClick={() => void versions.keep(outside.map((c) => c.path))}>
@@ -61,7 +57,7 @@ export const ChangesPanel: React.FC = () => {
 
 				{yours.length > 0 ? (
 					<section>
-						<SectionHeader title="Your edits" hint="Saved on this Mac, not in a version yet" />
+						<SectionHeader title="Your edits" />
 						{yours.map((change) => (
 							<ChangeRow key={change.path} change={change} />
 						))}
@@ -69,40 +65,29 @@ export const ChangesPanel: React.FC = () => {
 				) : null}
 			</div>
 
-			<div className="border-border-1 border-t p-3">
+			<div className="border-border-2 flex flex-col gap-2 border-t-[0.5px] p-3">
 				<textarea
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}
 					placeholder={yours.length > 0 ? describeChanges(yours) : 'Describe this version'}
+					aria-label="Version message"
 					rows={2}
 					disabled={!yours.length}
-					className="bg-card text-fg shadow-panel placeholder:text-fg-3 focus:ring-primary/30 w-full resize-none rounded-md px-2.5 py-2 text-sm outline-none focus:ring-2 disabled:opacity-50"
+					className="bg-card text-fg border-border-2 placeholder:text-muted-3 focus:border-ring w-full resize-none rounded-md border-[0.5px] px-2.5 py-2 text-sm leading-snug transition-[border-color,box-shadow] outline-none focus:shadow-[inset_0_0_0_0.5px_var(--ring)] disabled:opacity-55"
 				/>
 				<Button
 					variant="primary"
-					size="md"
-					className="mt-2 w-full"
+					size="base"
+					className="w-full"
 					disabled={!yours.length || isSaving}
 					onClick={() => void save()}
 				>
 					Save version
-					<Kbd className="text-on-primary/70 shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.35)]">
-						⌘S
-					</Kbd>
+					<Kbd variant="inverse">⌘S</Kbd>
 				</Button>
-				{outside.length > 0 && yours.length > 0 ? (
-					<p className="text-fg-3 mt-2 text-xs">
-						Changes waiting for review stay out of the version
-					</p>
-				) : null}
-				<label className="text-fg-2 mt-3 flex items-center gap-2 text-xs">
-					<input
-						type="checkbox"
-						checked={autoSave}
-						onChange={(e) => versions.setAutoSave(e.target.checked)}
-						className="accent-primary"
-					/>
-					Save a version when I pause for 2 minutes
+				<label className="text-muted-1 mt-1 flex items-center justify-between gap-2 text-xs">
+					Save a version after 2 minutes without edits
+					<Switch checked={autoSave} onCheckedChange={(checked) => versions.setAutoSave(checked)} />
 				</label>
 			</div>
 		</div>
@@ -110,21 +95,18 @@ export const ChangesPanel: React.FC = () => {
 };
 
 const SectionHeader: React.FC<TSectionHeaderProps> = (props) => {
-	const { title, hint, tone, action } = props;
+	const { title, isAttention = false, action } = props;
 	return (
-		<div className="flex items-start gap-2 px-2 pt-3 pb-1.5">
-			<div className="min-w-0 flex-1">
-				<h3
-					className={cn(
-						'flex items-center gap-1.5 text-xs font-semibold',
-						tone === 'attention' ? 'text-attention' : 'text-fg'
-					)}
-				>
-					{tone === 'attention' ? <span className="bg-attention size-1.5 rounded-full" /> : null}
-					{title}
-				</h3>
-				<p className="text-2xs text-fg-3">{hint}</p>
-			</div>
+		<div className="flex h-8 items-center gap-2 px-2 pt-1">
+			<h3
+				className={cn(
+					'flex flex-1 items-center gap-1.5 text-xs font-medium',
+					isAttention ? 'text-attention' : 'text-muted-2'
+				)}
+			>
+				{isAttention ? <span className="bg-attention size-1.5 rounded-full" /> : null}
+				{title}
+			</h3>
 			{action}
 		</div>
 	);
@@ -132,8 +114,7 @@ const SectionHeader: React.FC<TSectionHeaderProps> = (props) => {
 
 interface TSectionHeaderProps {
 	title: string;
-	hint: string;
-	tone?: 'attention';
+	isAttention?: boolean;
 	action?: React.ReactNode;
 }
 
@@ -147,8 +128,8 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 	const canOpen = change.state !== 'deleted' && change.path.endsWith('.md');
 
 	return (
-		<div className="rounded-md">
-			<div className="group hover:bg-hover flex h-8 items-center gap-1.5 rounded-md px-1.5">
+		<div>
+			<div className="group hover:bg-secondary flex h-7 items-center gap-1.5 rounded-md pr-0.5 pl-1.5 transition-colors duration-100">
 				<button
 					type="button"
 					className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
@@ -156,13 +137,13 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				>
 					<ChevronRight
 						className={cn(
-							'text-fg-3 size-3.5 shrink-0 transition-transform',
+							'text-muted-3 size-3 shrink-0 transition-transform duration-150',
 							isOpen && 'rotate-90'
 						)}
 					/>
-					<Icon className="text-fg-3 size-3.5 shrink-0" />
+					<Icon className="text-icon size-3.5 shrink-0" />
 					<span className="text-fg truncate text-sm">{pageTitle(change.path)}</span>
-					{folder !== '' ? <span className="text-fg-3 truncate text-xs">{folder}</span> : null}
+					{folder !== '' ? <span className="text-muted-2 truncate text-xs">{folder}</span> : null}
 				</button>
 				{canOpen ? (
 					<Button
@@ -189,7 +170,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 						</Button>
 						<Button
 							size="xs"
-							variant="secondary"
+							variant="solid"
 							onClick={() => void workspace.versions.keep([change.path])}
 						>
 							Keep
@@ -198,7 +179,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				) : null}
 			</div>
 			{isOpen ? (
-				<div className="bg-card shadow-panel mx-1.5 mt-0.5 mb-2 overflow-hidden rounded-md py-1.5">
+				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
 					<ChangeDiff root={workspace.root} change={change} />
 				</div>
 			) : null}

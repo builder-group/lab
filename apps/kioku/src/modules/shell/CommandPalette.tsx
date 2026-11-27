@@ -3,30 +3,50 @@ import {
 	CalendarRange,
 	FilePlus,
 	FileText,
+	Monitor,
+	Moon,
+	PanelLeft,
 	Save,
 	Search,
 	Sun,
+	SunMedium,
 	Table2,
 	TextSearch,
 	type LucideIcon
 } from 'lucide-react';
 import React from 'react';
-import { Kbd } from '@/components';
+import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { TSearchHit } from '@/environment';
 import { cn } from '@/lib';
 import { DATABASE_FILE, pageTitle, parentPath, useWorkspace } from '../workspace';
+import type { ShellCx } from './ShellCx';
 
-/** ⌘K: jump to any page or run an action by typing a few letters */
-export const CommandPalette: React.FC<{ onClose: () => void }> = (props) => {
-	const { onClose } = props;
+/** ⌘K: jump to any page, search page text or run a command by typing a few letters */
+export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	const isOpen = useFeatureState(shell.$isPaletteOpen);
+	return (
+		<Dialog open={isOpen} onOpenChange={(open) => shell.$isPaletteOpen.set(open)}>
+			<DialogContent size="palette" aria-label="Search">
+				{/* Mounted while open, so every opening starts with an empty query */}
+				<PaletteBody shell={shell} />
+			</DialogContent>
+		</Dialog>
+	);
+};
+
+const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
 	const workspace = useWorkspace();
+	const { setTheme } = useTheme();
 	const files = useFeatureState(workspace.$files);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
+	const listRef = React.useRef<HTMLDivElement>(null);
 	const { hits, isSearching } = useTextSearch(query);
 
-	const items = React.useMemo((): TItem[] => {
-		const actions: TItem[] = [
+	const groups = React.useMemo((): TGroup[] => {
+		const commands: TItem[] = [
 			{ id: 'today', icon: Sun, label: 'Today', hint: '⌘J', run: () => void workspace.openToday() },
 			{
 				id: 'review',
@@ -47,7 +67,22 @@ export const CommandPalette: React.FC<{ onClose: () => void }> = (props) => {
 				label: 'Save version',
 				hint: '⌘S',
 				run: () => void workspace.versions.save()
-			}
+			},
+			{
+				id: 'sidebar',
+				icon: PanelLeft,
+				label: 'Toggle sidebar',
+				hint: '⌘\\',
+				run: () => shell.toggleSidebar()
+			},
+			// Only found by typing, so they don't crowd the list
+			...THEMES.map(({ theme, label, icon }) => ({
+				id: `theme-${theme}`,
+				icon,
+				label,
+				isSearchOnly: true,
+				run: () => setTheme(theme)
+			}))
 		];
 		const databases = files
 			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
@@ -57,7 +92,7 @@ export const CommandPalette: React.FC<{ onClose: () => void }> = (props) => {
 				id: path,
 				icon: Table2,
 				label: pageTitle(path),
-				detail: 'Database',
+				detail: parentPath(path),
 				run: () => workspace.open(path)
 			})),
 			...files
@@ -70,107 +105,172 @@ export const CommandPalette: React.FC<{ onClose: () => void }> = (props) => {
 					run: () => workspace.open(f.path)
 				}))
 		];
-		const all = [...actions, ...pages];
 		if (query.trim() === '') {
-			return all;
+			return [
+				{ label: 'Commands', items: commands.filter((c) => c.isSearchOnly !== true) },
+				{ label: 'Pages', items: pages }
+			];
 		}
-		const byName = all
-			.map((item) => ({ item, score: score(`${item.label} ${item.detail ?? ''}`, query) }))
-			.filter((s) => s.score > 0)
-			.sort((a, b) => b.score - a.score)
-			.map((s) => s.item);
-		// Pages whose text matches come after the names, unless their name already matched
-		const shown = new Set(byName.map((item) => item.id));
+		const byScore = (list: TItem[]): TItem[] =>
+			list
+				.map((item) => ({ item, score: score(`${item.label} ${item.detail ?? ''}`, query) }))
+				.filter((s) => s.score > 0)
+				.sort((a, b) => b.score - a.score)
+				.map((s) => s.item);
+		const matchingPages = byScore(pages);
+		// Pages whose text matches come last, unless their name already matched
+		const shown = new Set(matchingPages.map((item) => item.id));
 		const byText = hits
 			.filter((hit) => !shown.has(hit.path))
 			.map((hit): TItem => ({
-				id: hit.path,
+				id: `text:${hit.path}`,
 				icon: TextSearch,
 				label: pageTitle(hit.path),
 				snippet: hit.snippet,
 				run: () => workspace.open(hit.path)
 			}));
-		return [...byName, ...byText];
-	}, [files, query, hits, workspace]);
+		const all: TGroup[] = [
+			{ label: 'Pages', items: matchingPages },
+			{ label: 'Commands', items: byScore(commands) },
+			{ label: 'In page text', items: byText }
+		];
+		return all.filter((group) => group.items.length > 0);
+	}, [files, query, hits, workspace, shell, setTheme]);
+
+	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
+
+	// MARK: - Actions
 
 	const run = (item: TItem | undefined): void => {
 		if (item == null) {
 			return;
 		}
-		onClose();
+		shell.$isPaletteOpen.set(false);
 		item.run();
 	};
 
+	const move = (step: number): void => {
+		const next = Math.max(0, Math.min(items.length - 1, index + step));
+		setIndex(next);
+		listRef.current?.querySelector(`[data-index="${next}"]`)?.scrollIntoView({ block: 'nearest' });
+	};
+
+	// MARK: - UI
+
+	const starts = groups.map((_group, i) =>
+		groups.slice(0, i).reduce((sum, group) => sum + group.items.length, 0)
+	);
 	return (
-		<div
-			className="fixed inset-0 z-50 flex items-start justify-center bg-black/15 pt-[14vh]"
-			onClick={onClose}
-		>
-			<div
-				className="bg-popover shadow-pop w-[560px] overflow-hidden rounded-xl"
-				onClick={(e) => e.stopPropagation()}
-			>
-				<div className="border-border-1 flex h-12 items-center gap-2.5 border-b px-4">
-					<Search className="text-fg-3 size-4" />
-					<input
-						autoFocus
-						value={query}
-						onChange={(e) => {
-							setQuery(e.target.value);
-							setIndex(0);
-						}}
-						onKeyDown={(e) => {
-							if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-								e.preventDefault();
-								const step = e.key === 'ArrowDown' ? 1 : -1;
-								setIndex((i) => Math.max(0, Math.min(items.length - 1, i + step)));
-							}
-							if (e.key === 'Enter') {
-								run(items[index]);
-							}
-							if (e.key === 'Escape') {
-								onClose();
-							}
-						}}
-						placeholder="Search pages or type a command"
-						className="text-fg placeholder:text-fg-3 flex-1 bg-transparent text-base outline-none"
-					/>
-				</div>
-				<div className="max-h-[50vh] overflow-y-auto p-1.5">
-					{!items.length ? (
-						<p className="text-fg-3 px-3 py-6 text-center text-sm">
-							{isSearching ? 'Searching…' : 'No matches'}
-						</p>
-					) : null}
-					{items.map((item, i) => {
-						const Icon = item.icon;
-						return (
-							<button
-								key={item.id}
-								type="button"
-								onMouseMove={() => setIndex(i)}
-								onClick={() => run(item)}
-								className={cn(
-									'flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left',
-									i === index && 'bg-hover'
-								)}
-							>
-								<Icon className="text-fg-3 size-4 shrink-0" />
-								<span className="text-fg shrink-0 truncate text-sm">{item.label}</span>
-								{item.detail != null && item.detail !== '' ? (
-									<span className="text-fg-3 truncate text-xs">{item.detail}</span>
-								) : null}
-								{item.snippet != null ? <Snippet text={item.snippet} /> : null}
-								<span className="flex-1" />
-								{item.hint != null ? <Kbd>{item.hint}</Kbd> : null}
-							</button>
-						);
-					})}
-				</div>
+		<>
+			<div className="border-border-1 flex h-11 shrink-0 items-center gap-2.5 border-b px-4">
+				<Search className="text-icon size-4 shrink-0" />
+				<input
+					autoFocus
+					value={query}
+					onChange={(e) => {
+						setQuery(e.target.value);
+						setIndex(0);
+					}}
+					onKeyDown={(e) => {
+						if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+							e.preventDefault();
+							move(e.key === 'ArrowDown' ? 1 : -1);
+						}
+						if (e.key === 'Enter') {
+							e.preventDefault();
+							run(items[index]);
+						}
+					}}
+					placeholder="Search pages or type a command"
+					aria-label="Search pages or type a command"
+					className="text-fg placeholder:text-muted-3 h-full flex-1 bg-transparent text-sm outline-none"
+				/>
+				{isSearching ? <Spinner /> : null}
 			</div>
-		</div>
+			<div ref={listRef} className="max-h-[min(440px,55vh)] overflow-y-auto p-1.5">
+				{!items.length ? (
+					<p className="text-muted-2 px-3 py-10 text-center text-sm">
+						{isSearching ? 'Searching…' : 'No matches'}
+					</p>
+				) : null}
+				{groups.map((group, g) => (
+					<div key={group.label} role="group" aria-label={group.label}>
+						<p className="text-muted-2 flex h-7 items-center px-2.5 text-xs font-medium">
+							{group.label}
+						</p>
+						{group.items.map((item, i) => {
+							const itemIndex = (starts[g] ?? 0) + i;
+							return (
+								<PaletteRow
+									key={item.id}
+									item={item}
+									index={itemIndex}
+									isActive={itemIndex === index}
+									onHover={setIndex}
+									onRun={run}
+								/>
+							);
+						})}
+					</div>
+				))}
+			</div>
+			<div className="border-border-1 text-muted-2 flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
+				<span className="flex items-center gap-1">
+					<Kbd>↑</Kbd>
+					<Kbd>↓</Kbd>
+					<span className="ml-0.5">Navigate</span>
+				</span>
+				<span className="flex items-center gap-1.5">
+					<Kbd>↵</Kbd>
+					Open
+				</span>
+				<span className="flex items-center gap-1.5">
+					<Kbd>esc</Kbd>
+					Close
+				</span>
+			</div>
+		</>
 	);
 };
+
+const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
+	const { item, index, isActive, onHover, onRun } = props;
+	const Icon = item.icon;
+	return (
+		<button
+			type="button"
+			data-index={index}
+			onMouseMove={() => !isActive && onHover(index)}
+			onClick={() => onRun(item)}
+			className={cn(
+				'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left outline-none',
+				isActive && 'bg-popover-hover'
+			)}
+		>
+			<Icon className="text-icon size-4 shrink-0" />
+			<span className="text-fg shrink-0 truncate text-sm">{item.label}</span>
+			{item.detail != null && item.detail !== '' ? (
+				<span className="text-muted-2 min-w-0 truncate text-xs">{item.detail}</span>
+			) : null}
+			{item.snippet != null ? <Snippet text={item.snippet} /> : null}
+			<span className="flex-1" />
+			{item.hint != null ? <Kbd>{item.hint}</Kbd> : null}
+		</button>
+	);
+};
+
+interface TPaletteRowProps {
+	item: TItem;
+	index: number;
+	isActive: boolean;
+	onHover: (index: number) => void;
+	onRun: (item: TItem) => void;
+}
+
+interface TGroup {
+	label: string;
+	items: TItem[];
+}
 
 interface TItem {
 	id: string;
@@ -180,8 +280,16 @@ interface TItem {
 	/** Text around a match inside the page */
 	snippet?: string;
 	hint?: string;
+	/** Shown only for a matching query, not in the full list */
+	isSearchOnly?: boolean;
 	run: () => void;
 }
+
+const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
+	{ theme: 'light', label: 'Light appearance', icon: SunMedium },
+	{ theme: 'dark', label: 'Dark appearance', icon: Moon },
+	{ theme: 'system', label: 'System appearance', icon: Monitor }
+];
 
 // Short enough to feel instant, long enough not to query on every key while typing fast
 const SEARCH_DELAY_MS = 120;
@@ -244,7 +352,7 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 			return match == null ? [before] : [before, MATCH_START + match];
 		});
 	return (
-		<span className="text-fg-3 min-w-0 truncate text-xs">
+		<span className="text-muted-2 min-w-0 truncate text-xs">
 			{parts.map((part, i) =>
 				part.startsWith(MATCH_START) ? (
 					// Parts have no identity beyond their order

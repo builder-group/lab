@@ -8,7 +8,7 @@ export const DiffView: React.FC<TDiffViewProps> = (props) => {
 	const blocks = React.useMemo(() => toBlocks(before ?? '', after ?? ''), [before, after]);
 
 	if (before === after) {
-		return <p className="text-fg-3 px-3 py-2 text-xs">No differences</p>;
+		return <p className="text-muted-2 px-3 py-2 text-xs">No differences</p>;
 	}
 	return (
 		<div className={cn('text-[13px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
@@ -31,10 +31,10 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 	const { block } = props;
 	switch (block.kind) {
 		case 'same':
-			return <ProseLines text={block.text} className="text-fg-2 px-3" />;
+			return <ProseLines text={block.text} className="text-muted-1 px-3" />;
 		case 'skip':
 			return (
-				<div className="text-2xs text-fg-3 px-3 py-0.5 select-none">
+				<div className="text-2xs text-muted-2 px-3 py-0.5 select-none">
 					{block.lines} unchanged lines
 				</div>
 			);
@@ -49,7 +49,7 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 			return (
 				<ProseLines
 					text={block.text}
-					className="border-diff-del-fg bg-diff-del text-fg-2 decoration-diff-del-fg/50 border-l-2 px-3 line-through"
+					className="border-diff-del-fg bg-diff-del text-muted-1 decoration-diff-del-fg/50 border-l-2 px-3 line-through"
 				/>
 			);
 		case 'edited':
@@ -98,7 +98,9 @@ const ProseLine: React.FC<{ line: string }> = (props) => {
 	if (task != null) {
 		return (
 			<div style={{ paddingLeft: (task[1]?.length ?? 0) * 8 }}>
-				<span className="text-fg-3 mr-1.5 inline-block w-3.5">{task[2] === ' ' ? '☐' : '☑'}</span>
+				<span className="text-muted-2 mr-1.5 inline-block w-3.5">
+					{task[2] === ' ' ? '☐' : '☑'}
+				</span>
 				{task[3]}
 			</div>
 		);
@@ -108,7 +110,7 @@ const ProseLine: React.FC<{ line: string }> = (props) => {
 		const marker = bullet[2] != null && /\d/.test(bullet[2]) ? bullet[2] : '•';
 		return (
 			<div style={{ paddingLeft: (bullet[1]?.length ?? 0) * 8 }}>
-				<span className="text-fg-3 mr-1.5 inline-block w-3.5">{marker}</span>
+				<span className="text-muted-2 mr-1.5 inline-block w-3.5">{marker}</span>
 				{bullet[3]}
 			</div>
 		);
