@@ -1,3 +1,6 @@
+// Note: the HTTP bridge is for development and tests, so release builds leave it out
+#[cfg(debug_assertions)]
+mod bridge;
 mod commands;
 mod files;
 mod git;
@@ -5,28 +8,31 @@ mod index;
 mod trust;
 mod window;
 
+#[cfg(debug_assertions)]
+pub use bridge::serve;
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            commands::launch_workspace,
-            commands::open_workspace,
-            commands::list_files,
-            commands::read_text,
-            commands::write_text,
-            commands::remove_path,
-            commands::rename_path,
-            commands::changes,
-            commands::keep_changes,
-            commands::undo_change,
-            commands::read_blob,
-            commands::save_version,
-            commands::versions,
-            commands::sync_status,
-            commands::set_remote,
-            commands::sync,
-            commands::query_rows,
-            commands::search,
+            commands::ipc::launch_workspace,
+            commands::ipc::open_workspace,
+            commands::ipc::list_files,
+            commands::ipc::read_text,
+            commands::ipc::write_text,
+            commands::ipc::remove_path,
+            commands::ipc::rename_path,
+            commands::ipc::changes,
+            commands::ipc::keep_changes,
+            commands::ipc::undo_change,
+            commands::ipc::read_blob,
+            commands::ipc::save_version,
+            commands::ipc::versions,
+            commands::ipc::sync_status,
+            commands::ipc::set_remote,
+            commands::ipc::sync,
+            commands::ipc::query_rows,
+            commands::ipc::search,
         ])
         .setup(|app| {
             window::show_main(app.handle())?;

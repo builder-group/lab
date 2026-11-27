@@ -17,6 +17,8 @@
 	"scripts": {
 		"build": "tauri build",
 		"clean": "shx rm -rf src-tauri/target && shx rm -rf dist && shx rm -rf .turbo && shx rm -rf node_modules",
+		"dev:web": "cargo build --manifest-path src-tauri/Cargo.toml && { src-tauri/target/debug/kioku serve & trap 'kill $!' EXIT; vite dev; }",
+		"e2e": "playwright test",
 		"lint": "eslint .",
 		"start:dev": "tauri dev",
 		"test": "vitest run",
@@ -44,6 +46,7 @@
 	},
 	"devDependencies": {
 		"@blgc/config": "^0.1.2",
+		"@playwright/test": "^1.64.1",
 		"@tailwindcss/vite": "^4.3.3",
 		"@tauri-apps/cli": "^2.12.6",
 		"@types/js-yaml": "^4.0.9",

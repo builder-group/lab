@@ -1,0 +1,61 @@
+import { editor, expect, sidebar, test } from './test';
+
+test.describe('pages', () => {
+	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
+		const before = await workspace.read('Welcome.md');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await expect(editor(page)).toContainText('one jar of marmalade');
+
+		// Longer than the 300 ms save delay and one poll of the change list
+		await page.waitForTimeout(2000);
+		expect(await workspace.read('Welcome.md')).toBe(before);
+		await expect(
+			sidebar(page).getByRole('button', { name: 'All saved in versions' })
+		).toBeVisible();
+	});
+
+	test('should save typing to disk and into a version', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Beans by the shed.');
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe('Tomatoes along the fence. Beans by the shed.\n');
+
+		await sidebar(page).getByRole('button', { name: '1 edit not in a version' }).click();
+		const panel = page.getByRole('complementary');
+		await expect(panel.getByRole('heading', { name: 'Your edits' })).toBeVisible();
+		await expect(panel.getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		await expect(panel.getByPlaceholder('Edit Garden plan')).toBeVisible();
+		await panel.getByRole('button', { name: /^Save version/ }).click();
+
+		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
+		await expect(
+			sidebar(page).getByRole('button', { name: 'All saved in versions' })
+		).toBeVisible();
+	});
+
+	test('should create, rename and delete a page', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Untitled');
+		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+
+		await title.fill('Shopping list');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
+		expect(await workspace.exists('Untitled.md')).toBe(false);
+		const item = sidebar(page).getByRole('button', { name: 'Shopping list' });
+		await expect(item).toBeVisible();
+
+		page.once('dialog', (dialog) => void dialog.accept());
+		await item.hover();
+		await item.getByRole('button', { name: 'Delete' }).click();
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
+		await expect(item).toBeHidden();
+	});
+});

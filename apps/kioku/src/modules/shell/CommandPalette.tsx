@@ -107,6 +107,8 @@ export const CommandPalette: React.FC<{ onClose: () => void }> = (props) => {
 			onClick={onClose}
 		>
 			<div
+				role="dialog"
+				aria-label="Command palette"
 				className="bg-popover shadow-pop w-[560px] overflow-hidden rounded-xl"
 				onClick={(e) => e.stopPropagation()}
 			>

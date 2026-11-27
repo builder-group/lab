@@ -8,10 +8,10 @@ Kioku is a prototype of a local-first notes app in the spirit of Notion, built o
 pnpm install --frozen-lockfile                               # from the repository root
 pnpm --filter @repo/kioku start:dev                          # the desktop app, Vite on port 1460
 KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev  # open a folder directly
-pnpm --filter @repo/kioku ui:start:dev                       # in a plain browser, with an in-memory workspace
+KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku dev:web    # in a plain browser, through the dev bridge
 ```
 
-The built app also opens a folder given as its first argument. In the browser, `window.kiokuAgent.write(path, text)` plays an agent editing a file.
+The built app also opens a folder given as its first argument. `dev:web` builds the debug binary, runs `kioku serve` on port 1461 and Vite on port 1460. To run them apart, start `cargo run --manifest-path src-tauri/Cargo.toml -- serve ~/Notes` and `pnpm ui:start:dev`. In the browser, `?workspace=<folder>` in the URL opens another folder.
 
 ## Check it
 
@@ -20,7 +20,11 @@ pnpm --filter @repo/kioku typecheck
 pnpm --filter @repo/kioku lint
 pnpm --filter @repo/kioku test
 pnpm --filter @repo/kioku test:rust
+pnpm --filter @repo/kioku exec playwright install webkit     # once, for the e2e tests
+pnpm --filter @repo/kioku e2e                                # KIOKU_E2E_PORT=1472 moves them off 1462 and 1463
 ```
+
+The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the real Rust commands through the dev bridge. Playwright builds the debug binary and starts the bridge and Vite. Each test gets a temporary copy of `e2e/fixtures/basic` made a git repository with one version, and plays an agent by writing files in it directly. Results and traces of failed tests go to `.local/e2e/results`.
 
 ## A workspace on disk
 
@@ -46,12 +50,14 @@ A page's title is its file name. Journal and review files are named by date and 
 - **Sync.** Back up connects an empty git repository. After each version the app rebases onto the remote and pushes, using the person's own git credentials. Offline, versions wait and sync later. When a file has unsaved changes here and new versions on the remote, sync stops and asks for a version first, because git's autostash would leave conflict markers while reporting success. A rebase conflict is aborted and reported. Pages reload after a pull, and the trust record drops files that match their last version, so Undo never brings back content older than a pull.
 - **Databases.** A folder with `database.yaml` shows as a table. Rows are the pages directly in the folder, so each has a body, its own history and clean diffs. YAML uses the core schema, so dates stay strings and untouched frontmatter stays byte-identical.
 - **Views.** `database.yaml` also holds views: named filters and sorts written like sentences (`- property: Status` / `is: Done`), so they are versioned and agents can read and edit them. Changes in the table reach the file 400 ms later, and only the `views:` section is rewritten. Like Notion, select properties sort by option order, empty values sort last, "is not" keeps empty rows, and a new row gets the values its view filters for.
+- **Dev bridge.** In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the same commands as the Tauri shell over HTTP: `POST /invoke/<command>` with Tauri's camelCase arguments as JSON, answering with the result or `{"error": "…"}` and a non-2xx status. The web build talks to it when there is no Tauri, so the browser runs the real files, git and index instead of a copy of their rules. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. Release builds leave it out. See `src-tauri/src/bridge.rs`.
 - **Index.** Files stay the truth; `.git/kioku/index.sqlite` is a cache of every page's properties and text that is never committed and rebuilds itself when deleted. Before each query it re-reads only files whose size or modification time changed, so edits by agents and pulls show up like the app's own. Sorting, filtering and counting run in SQL, and the table loads 100 rows at a time. ⌘K searches titles, property values and page text with SQLite full-text search, by word prefix and without accents. In a release build a 10,000-row database indexes in about 0.3 s the first time; later queries take about 40 ms. See `src-tauri/src/index.rs`.
 
 ## Code
 
 - `src-tauri/src/`: files, git through the `git` command line, the trust record and the SQLite index
-- `src/environment/host/`: the host interface with the Tauri implementation and an in-memory browser one
+- `src-tauri/src/commands.rs`: the commands as plain functions, with thin Tauri wrappers; `bridge.rs` serves them over HTTP
+- `src/environment/host/`: the host interface, through Tauri or through the dev bridge over HTTP
 - `src/modules/workspace/`: `WorkspaceCx`, page files, templates, the sidebar tree and the seed workspace
 - `src/modules/versions/`: `VersionsCx`, change summaries, diffs, and the Changes and History panels
 - `src/modules/page/`, `src/modules/database/`, `src/modules/shell/`: the editor, tables and app frame
@@ -63,6 +69,7 @@ A page's title is its file name. Journal and review files are named by date and 
 - An agent edit that lands within 300 ms of the person typing on the same page can be overwritten.
 - History of a renamed page lists versions from before the rename but can't show or restore them.
 - Symlinks in the workspace are ignored.
+- In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file. It isn't supported yet.
 - Property names containing `"` can't be sorted or filtered by.
 - The first edit of a page written elsewhere can reformat it (for example `*` lists become `-`), which shows in that diff.

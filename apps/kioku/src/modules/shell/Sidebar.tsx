@@ -30,7 +30,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const tree = useFeatureState(workspace.$tree);
 
 	return (
-		<nav className="flex w-[248px] shrink-0 flex-col">
+		<nav aria-label="Sidebar" className="flex w-[248px] shrink-0 flex-col">
 			<div data-tauri-drag-region className="h-11 shrink-0" />
 			<div className="px-2">
 				<WorkspaceMenu onSwitch={onSwitch} onClose={onClose} />
@@ -210,6 +210,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		<div>
 			<div
 				role="button"
+				aria-label={node.title}
 				tabIndex={0}
 				onClick={onClick}
 				onKeyDown={(e) => e.key === 'Enter' && onClick()}

@@ -23,6 +23,7 @@ serde_json = "1.0.154"
 rusqlite = { version = "0.43", features = ["bundled", "functions", "collation"] }
 yaml-rust2 = "0.13"
 unicode-normalization = "0.1"
+tiny_http = "0.12"
 
 [dev-dependencies]
 tempfile = "3"

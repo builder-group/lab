@@ -1,5 +1,5 @@
 import { Crepe } from '@milkdown/crepe';
-import { remarkStringifyOptionsCtx } from '@milkdown/kit/core';
+import { editorViewOptionsCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core';
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 
@@ -44,6 +44,10 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		// Match the list style most Markdown, and most agents, write
 		crepe.editor.config((ctx) => {
 			ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: '-' as const }));
+			ctx.update(editorViewOptionsCtx, (prev) => ({
+				...prev,
+				attributes: { 'role': 'textbox', 'aria-multiline': 'true', 'aria-label': 'Page text' }
+			}));
 		});
 		crepe.on((listener) => {
 			listener.markdownUpdated((_ctx, markdown) => {

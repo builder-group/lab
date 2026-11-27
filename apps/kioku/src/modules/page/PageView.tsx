@@ -210,6 +210,7 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 				}
 			}}
 			placeholder="Untitled"
+			aria-label="Page title"
 			className={className}
 		/>
 	);
