@@ -2,12 +2,15 @@ mod commands;
 mod files;
 mod git;
 mod index;
+mod menu;
 mod trust;
 mod window;
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .menu(menu::build)
+        .on_menu_event(menu::handle_event)
         .invoke_handler(tauri::generate_handler![
             commands::launch_workspace,
             commands::open_workspace,
@@ -27,6 +30,7 @@ pub fn run() {
             commands::sync,
             commands::query_rows,
             commands::search,
+            menu::reveal_in_finder,
         ])
         .setup(|app| {
             window::show_main(app.handle())?;
