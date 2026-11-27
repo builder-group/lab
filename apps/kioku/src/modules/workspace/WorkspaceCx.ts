@@ -20,6 +20,9 @@ export class WorkspaceCx {
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
 
+	// Open pages register how to write their unsaved typing, so a rename or delete never races it
+	private readonly flushers = new Map<string, () => Promise<void>>();
+
 	constructor(info: TWorkspaceInfo) {
 		this.info = info;
 		this.versions = new VersionsCx(info.path);
@@ -40,6 +43,10 @@ export class WorkspaceCx {
 		const unmountVersions = this.versions.mount();
 		// Outside changes can add or remove files, so the tree follows the change list
 		const unlisten = this.versions.$changes.listen(() => void this.refreshFiles());
+		const unlistenPulls = this.versions.$pulls.listen(() => {
+			void this.refreshFiles();
+			this.$diskRevision.set((n) => n + 1);
+		});
 		const unlistenOpen = this.$openPath.listen(({ value }) => {
 			if (value != null) {
 				localStorage.setItem(`kioku:open:${this.info.path}`, value);
@@ -48,6 +55,7 @@ export class WorkspaceCx {
 		return () => {
 			unmountVersions();
 			unlisten();
+			unlistenPulls();
 			unlistenOpen();
 		};
 	}
@@ -99,11 +107,21 @@ export class WorkspaceCx {
 	}
 
 	/** Renames a page from a new title and returns its new path */
+	registerFlush(path: string, flush: () => Promise<void>): () => void {
+		this.flushers.set(path, flush);
+		return () => {
+			if (this.flushers.get(path) === flush) {
+				this.flushers.delete(path);
+			}
+		};
+	}
+
 	async rename(path: string, title: string): Promise<string> {
 		const next = this.freePath(parentPath(path), fileNameFromTitle(title), path);
 		if (next === path) {
 			return path;
 		}
+		await this.flushBelow(path);
 		await host.renamePath(this.root, path, next);
 		await this.refreshFiles();
 		if (this.$openPath.get() === path) {
@@ -113,6 +131,7 @@ export class WorkspaceCx {
 	}
 
 	async remove(path: string): Promise<void> {
+		await this.flushBelow(path);
 		await host.removePath(this.root, path);
 		await this.refreshFiles();
 		await this.versions.refresh();
@@ -159,10 +178,21 @@ export class WorkspaceCx {
 		this.open(path);
 	}
 
+	private async flushBelow(path: string): Promise<void> {
+		const matching = [...this.flushers].filter(([p]) => p === path || p.startsWith(`${path}/`));
+		await Promise.all(matching.map(([, flush]) => flush()));
+	}
+
+	// Compares without case, since macOS disks treat `Untitled.md` and `untitled.md` as one file
 	private freePath(folder: string, name: string, current?: string): string {
+		const taken = new Set(this.$files.get().map((f) => f.path.toLowerCase()));
 		for (let n = 1; ; n++) {
 			const candidate = joinPath(folder, `${n === 1 ? name : `${name} ${n}`}.md`);
-			if (candidate === current || !this.exists(candidate)) {
+			if (
+				candidate === current ||
+				candidate.toLowerCase() === current?.toLowerCase() ||
+				!taken.has(candidate.toLowerCase())
+			) {
 				return candidate;
 			}
 		}

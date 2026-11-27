@@ -79,15 +79,24 @@ pub async fn remove_path(root_path: String, path: String) -> Result<(), String> 
 pub async fn rename_path(root_path: String, from: String, to: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
+    let source = files::resolve(&root, &from)?;
     let target = files::resolve(&root, &to)?;
-    if target.exists() {
+    // On case-insensitive disks `Note.md` exists when renaming `note.md` to it, and that's the same file
+    let is_case_change = from.to_lowercase() == to.to_lowercase();
+    if target.exists() && !is_case_change {
         return Err(format!("{to} already exists"));
     }
     let before = files::files_below(&root, &from)?;
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    std::fs::rename(files::resolve(&root, &from)?, &target).map_err(|e| e.to_string())?;
+    if is_case_change {
+        let step = source.with_extension("kioku-rename");
+        std::fs::rename(&source, &step).map_err(|e| e.to_string())?;
+        std::fs::rename(&step, &target).map_err(|e| e.to_string())?;
+    } else {
+        std::fs::rename(&source, &target).map_err(|e| e.to_string())?;
+    }
     let mut touched = before;
     touched.extend(files::files_below(&root, &to)?);
     return trust::trust_current(&root, &touched);
@@ -123,7 +132,10 @@ pub async fn save_version(
     message: String,
 ) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return git::commit(&root(&root_path)?, &paths, &message);
+    let root = root(&root_path)?;
+    let paths = trust::still_yours(&root, &paths)?;
+    git::commit(&root, &paths, &message)?;
+    return trust::prune_clean(&root);
 }
 
 #[tauri::command]
@@ -144,5 +156,8 @@ pub async fn set_remote(root_path: String, url: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn sync(root_path: String) -> Result<SyncResult, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return git::sync(&root(&root_path)?);
+    let root = root(&root_path)?;
+    let result = git::sync(&root)?;
+    trust::prune_clean(&root)?;
+    return Ok(result);
 }

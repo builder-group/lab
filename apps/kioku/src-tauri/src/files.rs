@@ -22,7 +22,9 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String>
     let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
     for entry in read.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') {
+        // Symlinks are skipped: a loop would never end and a link could point outside the workspace
+        let is_link = entry.file_type().map(|t| t.is_symlink()).unwrap_or(true);
+        if name.starts_with('.') || is_link {
             continue;
         }
         let path = entry.path();
@@ -56,7 +58,17 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
     if rel.is_empty() || escapes {
         return Err(format!("Path {rel:?} is outside the workspace"));
     }
-    return Ok(root.join(rel_path));
+    let path = root.join(rel_path);
+    // A symlink inside the workspace can still lead out of it
+    let existing = path.ancestors().find(|p| p.exists()).unwrap_or(root);
+    let inside = match (existing.canonicalize(), root.canonicalize()) {
+        (Ok(real), Ok(real_root)) => real.starts_with(real_root),
+        _ => false,
+    };
+    if !inside {
+        return Err(format!("Path {rel:?} is outside the workspace"));
+    }
+    return Ok(path);
 }
 
 pub fn read(root: &Path, rel: &str) -> Result<String, String> {

@@ -25,6 +25,8 @@ pub fn run_with_input(
 ) -> Result<GitOutput, String> {
     let mut command = Command::new("git");
     command
+        // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
+        .arg("--literal-pathspecs")
         .arg("-C")
         .arg(root)
         .args(args)
@@ -137,6 +139,13 @@ pub fn status(root: &Path) -> Result<Vec<StatusEntry>, String> {
     for record in out.split('\0').filter(|r| r.len() > 3) {
         let (code, path) = record.split_at(3);
         let code = code.trim();
+        // Nested repositories (reported as `dir/`) and symlinks aren't pages and can't be hashed as files
+        let is_link = std::fs::symlink_metadata(root.join(path))
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false);
+        if path.ends_with('/') || is_link {
+            continue;
+        }
         let state = if code.contains('D') {
             FileState::Deleted
         } else if code == "??" || code.contains('A') {
@@ -276,10 +285,19 @@ pub fn set_remote(root: &Path, url: &str) -> Result<(), String> {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum SyncResult {
-    Synced,
-    Offline { message: String },
-    Conflict { message: String },
-    Failed { message: String },
+    /// `pulled` is true when versions from the remote changed files here
+    Synced {
+        pulled: bool,
+    },
+    Offline {
+        message: String,
+    },
+    Conflict {
+        message: String,
+    },
+    Failed {
+        message: String,
+    },
 }
 
 /// Pulls the remote's versions on top of local ones, then pushes
@@ -288,14 +306,45 @@ pub fn sync(root: &Path) -> Result<SyncResult, String> {
     if !fetch.ok {
         return Ok(classify_failure(fetch.stderr));
     }
-    let branch = run_ok(root, &["rev-parse", "--abbrev-ref", "HEAD"])?
+    let branch = run_ok(root, &["symbolic-ref", "--short", "HEAD"])?
         .trim()
         .to_string();
     let remote_ref = format!("origin/{branch}");
     let remote_has_branch = run(root, &["rev-parse", "-q", "--verify", &remote_ref])
         .map(|o| o.ok)
         .unwrap_or(false);
+    if !has_commits(root) {
+        if !remote_has_branch {
+            return Ok(SyncResult::Synced { pulled: false });
+        }
+        // A folder without versions joins the backup. Git refuses if a local file would be overwritten.
+        let checkout = run(root, &["checkout", "-q", "-B", &branch, &remote_ref])?;
+        if !checkout.ok {
+            return Ok(SyncResult::Conflict {
+                message: checkout.stderr,
+            });
+        }
+        run(root, &["branch", "-q", "-u", &remote_ref]).ok();
+        return Ok(SyncResult::Synced { pulled: true });
+    }
+    let before = run_ok(root, &["rev-parse", "HEAD"])?;
     if remote_has_branch {
+        // Unsaved files the remote also changed would come back with conflict markers after the autostash,
+        // which git still reports as success, so those wait for a version first
+        let incoming = run_ok(root, &["diff", "--name-only", "HEAD", &remote_ref])?;
+        let dirty: Vec<String> = status(root)?.into_iter().map(|e| e.path).collect();
+        let overlap: Vec<&str> = incoming
+            .lines()
+            .filter(|path| dirty.iter().any(|d| d == path))
+            .collect();
+        if !overlap.is_empty() {
+            return Ok(SyncResult::Conflict {
+                message: format!(
+                    "Changed here and on another device: {}. Save or review those changes, then sync again.",
+                    overlap.join(", ")
+                ),
+            });
+        }
         let rebase = run(root, &["rebase", "-q", "--autostash", &remote_ref])?;
         if !rebase.ok {
             run(root, &["rebase", "--abort"]).ok();
@@ -304,11 +353,12 @@ pub fn sync(root: &Path) -> Result<SyncResult, String> {
             });
         }
     }
+    let pulled = run_ok(root, &["rev-parse", "HEAD"])? != before;
     let push = run(root, &["push", "-q", "-u", "origin", &branch])?;
     if !push.ok {
         return Ok(classify_failure(push.stderr));
     }
-    return Ok(SyncResult::Synced);
+    return Ok(SyncResult::Synced { pulled });
 }
 
 fn classify_failure(stderr: String) -> SyncResult {
@@ -325,4 +375,89 @@ fn classify_failure(stderr: String) -> SyncResult {
         return SyncResult::Offline { message: stderr };
     }
     return SyncResult::Failed { message: stderr };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    /// Two computers sharing one remote, each with a first version synced
+    fn two_devices() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let remote = dir.path().join("remote.git");
+        run_ok(
+            dir.path(),
+            &[
+                "init",
+                "-q",
+                "--bare",
+                "-b",
+                "main",
+                remote.to_str().unwrap(),
+            ],
+        )
+        .unwrap();
+        let a = dir.path().join("a");
+        let b = dir.path().join("b");
+        for device in [&a, &b] {
+            fs::create_dir(device).unwrap();
+            init_if_needed(device).unwrap();
+            set_remote(device, remote.to_str().unwrap()).unwrap();
+        }
+        fs::write(a.join("Note.md"), "one\n").unwrap();
+        commit(&a, &["Note.md".to_string()], "Start").unwrap();
+        assert!(matches!(
+            sync(&a).unwrap(),
+            SyncResult::Synced { pulled: false }
+        ));
+        assert!(matches!(
+            sync(&b).unwrap(),
+            SyncResult::Synced { pulled: true }
+        ));
+        return (dir, a, b);
+    }
+
+    #[test]
+    fn sync_pulls_and_keeps_unsaved_edits_to_other_files() {
+        let (_dir, a, b) = two_devices();
+        fs::write(a.join("Note.md"), "two\n").unwrap();
+        commit(&a, &["Note.md".to_string()], "Edit").unwrap();
+        sync(&a).unwrap();
+
+        fs::write(b.join("Other.md"), "unsaved\n").unwrap();
+        assert!(matches!(
+            sync(&b).unwrap(),
+            SyncResult::Synced { pulled: true }
+        ));
+        assert_eq!(fs::read_to_string(b.join("Note.md")).unwrap(), "two\n");
+        assert_eq!(fs::read_to_string(b.join("Other.md")).unwrap(), "unsaved\n");
+    }
+
+    #[test]
+    fn sync_stops_before_unsaved_edits_meet_remote_ones() {
+        let (_dir, a, b) = two_devices();
+        fs::write(a.join("Note.md"), "from a\n").unwrap();
+        commit(&a, &["Note.md".to_string()], "Edit").unwrap();
+        sync(&a).unwrap();
+
+        fs::write(b.join("Note.md"), "unsaved on b\n").unwrap();
+        assert!(matches!(sync(&b).unwrap(), SyncResult::Conflict { .. }));
+        assert_eq!(
+            fs::read_to_string(b.join("Note.md")).unwrap(),
+            "unsaved on b\n"
+        );
+    }
+
+    #[test]
+    fn saving_treats_paths_as_names_not_patterns() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::write(root.join("What next?.md"), "a\n").unwrap();
+        fs::write(root.join("What nextX.md"), "b\n").unwrap();
+        commit(root, &["What next?.md".to_string()], "Add").unwrap();
+        let left: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
+        assert_eq!(left, vec!["What nextX.md".to_string()]);
+    }
 }

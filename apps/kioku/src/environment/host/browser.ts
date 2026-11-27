@@ -145,7 +145,7 @@ export function createBrowserHost(): THost {
 				return { kind: 'offline', message: 'No network' };
 			}
 			pushed = commits.length;
-			return { kind: 'synced' };
+			return { kind: 'synced', pulled: false };
 		}
 	};
 }

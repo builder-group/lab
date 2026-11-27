@@ -37,7 +37,7 @@ export interface TSyncStatus {
 }
 
 export type TSyncResult =
-	| { kind: 'synced' }
+	| { kind: 'synced'; pulled: boolean }
 	| { kind: 'offline'; message: string }
 	| { kind: 'conflict'; message: string }
 	| { kind: 'failed'; message: string };

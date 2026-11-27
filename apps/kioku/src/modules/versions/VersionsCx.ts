@@ -13,6 +13,8 @@ export class VersionsCx {
 	readonly $changes = createState<TChange[]>([]);
 	readonly $sync = createState<TSyncStatus>({ remote: null, ahead: 0, behind: 0 });
 	readonly $syncState = createState<TSyncState>({ kind: 'idle' });
+	/** Bumped when a sync brought in versions from another device, so open pages reload */
+	readonly $pulls = createState(0);
 	readonly $autoSave = createState(localStorage.getItem('kioku:auto-save') !== 'false');
 	readonly $yours = createComputed(this.$changes, (changes) =>
 		changes.filter((c) => c.origin === 'you')
@@ -97,6 +99,9 @@ export class VersionsCx {
 		try {
 			const result = await host.sync(this.root);
 			this.$syncState.set({ ...result, at: Date.now() });
+			if (result.kind === 'synced' && result.pulled) {
+				this.$pulls.set((n) => n + 1);
+			}
 		} catch (error) {
 			this.$syncState.set({ kind: 'failed', message: String(error), at: Date.now() });
 		}

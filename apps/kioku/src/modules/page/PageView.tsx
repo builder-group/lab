@@ -42,14 +42,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 	// MARK: - Loading and saving
 
-	const flush = React.useCallback(() => {
+	const flush = React.useCallback(async () => {
 		const pending = pendingRef.current;
 		if (pending == null) {
 			return;
 		}
 		window.clearTimeout(pending.timer);
 		pendingRef.current = null;
-		void workspace.write(path, pending.text);
+		await workspace.write(path, pending.text);
 	}, [workspace, path]);
 
 	const save = React.useCallback(
@@ -67,7 +67,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			if (pendingRef.current != null) {
 				window.clearTimeout(pendingRef.current.timer);
 			}
-			pendingRef.current = { text, timer: window.setTimeout(flush, SAVE_DELAY_MS) };
+			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), SAVE_DELAY_MS) };
 		},
 		[flush]
 	);
@@ -92,8 +92,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		};
 	}, [workspace, path, diskRevision, outsideId]);
 
-	// Write what's typed before switching pages or closing
-	React.useEffect(() => flush, [flush]);
+	// Write what's typed before switching pages or closing, and before a rename or delete moves the file
+	React.useEffect(() => {
+		const unregister = workspace.registerFlush(path, flush);
+		return () => {
+			unregister();
+			void flush();
+		};
+	}, [workspace, path, flush]);
 
 	// MARK: - UI
 
@@ -181,7 +187,8 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 			setDraft(name);
 			return;
 		}
-		void workspace.rename(path, draft);
+		// A failed rename, such as a name taken by a file only differing in case, keeps the old title
+		void workspace.rename(path, draft).catch(() => setDraft(name));
 	};
 
 	const className =

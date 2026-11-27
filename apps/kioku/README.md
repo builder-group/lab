@@ -43,7 +43,7 @@ A page's title is its file name. Journal and review files are named by date and 
 - **Saving.** The editor writes to disk 300 ms after typing stops. Opening a page never rewrites it: the editor normalizes Markdown, so until the person types or clicks, the original text is kept.
 - **Yours or outside.** Every write by the app records the file's git blob id as trusted in `.git/kioku/trusted.json` and stores the blob, so it is never committed and can be restored. A file that differs from its last version and from its trusted blob was changed by something else. It shows under "Needs your review", the page locks with a diff, and Keep or Undo resolves it. Undo restores the person's own last text, not only the last version. See `src-tauri/src/trust.rs`.
 - **Versions.** Save version commits only the person's changes, with a plain-language message such as "Edit journal for 27 Nov and add Dune to Reading list". By default a version is also saved after two minutes without edits.
-- **Sync.** Back up connects an empty git repository. After each version the app rebases onto the remote and pushes, using the person's own git credentials. Offline, versions wait and sync later. A conflict aborts the rebase and is reported.
+- **Sync.** Back up connects an empty git repository. After each version the app rebases onto the remote and pushes, using the person's own git credentials. Offline, versions wait and sync later. When a file has unsaved changes here and new versions on the remote, sync stops and asks for a version first, because git's autostash would leave conflict markers while reporting success. A rebase conflict is aborted and reported. Pages reload after a pull, and the trust record drops files that match their last version, so Undo never brings back content older than a pull.
 - **Databases.** A folder with `database.yaml` shows as a table. Rows are pages, so each has a body, its own history and clean diffs. YAML uses the core schema, so dates stay strings and untouched frontmatter stays byte-identical.
 
 ## Code
@@ -59,4 +59,6 @@ A page's title is its file name. Journal and review files are named by date and 
 - Needs `git` installed. Sync assumes credentials already work for the remote.
 - Merge conflicts on sync are detected but not resolved in the app.
 - An agent edit that lands within 300 ms of the person typing on the same page can be overwritten.
+- History of a renamed page lists versions from before the rename but can't show or restore them.
+- Symlinks in the workspace are ignored.
 - The first edit of a page written elsewhere can reformat it (for example `*` lists become `-`), which shows in that diff.

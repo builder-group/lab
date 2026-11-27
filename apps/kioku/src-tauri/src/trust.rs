@@ -110,6 +110,35 @@ pub fn changes(root: &Path) -> Result<Vec<Change>, String> {
     return Ok(changes);
 }
 
+/// Drops records of files that match their last version, which is then the baseline. Run after every commit
+/// and pull, so a record never points at content older than what came from another device.
+pub fn prune_clean(root: &Path) -> Result<(), String> {
+    let dirty: std::collections::HashSet<String> =
+        git::status(root)?.into_iter().map(|e| e.path).collect();
+    let mut map = load(root);
+    let before = map.len();
+    map.retain(|path, _| dirty.contains(path));
+    if map.len() != before {
+        save(root, &map)?;
+    }
+    return Ok(());
+}
+
+/// Paths among `paths` whose content on disk is still the person's own, so a save never commits an edit
+/// that arrived after the change list was read
+pub fn still_yours(root: &Path, paths: &[String]) -> Result<Vec<String>, String> {
+    let yours: std::collections::HashSet<String> = changes(root)?
+        .into_iter()
+        .filter(|c| c.origin == Origin::You)
+        .map(|c| c.path)
+        .collect();
+    return Ok(paths
+        .iter()
+        .filter(|p| yours.contains(*p))
+        .cloned()
+        .collect());
+}
+
 /// Puts a file back to its trusted content, or its last version when the app never wrote it
 pub fn undo(root: &Path, rel: &str) -> Result<(), String> {
     let map = load(root);
@@ -182,6 +211,50 @@ mod tests {
         assert_eq!(fs::read_to_string(root.join("Note.md")).unwrap(), "mine\n");
         assert!(!root.join("New.md").exists());
         assert_eq!(origin_of(root, "Note.md"), Some(Origin::You));
+    }
+
+    #[test]
+    fn a_pull_resets_the_baseline_to_the_new_version() {
+        let dir = workspace();
+        let root = dir.path();
+
+        // Another device's version lands as a commit, as after a pull
+        fs::write(root.join("Note.md"), "remote\n").unwrap();
+        git::run_ok(
+            root,
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "-qam",
+                "Remote",
+            ],
+        )
+        .unwrap();
+        prune_clean(root).unwrap();
+
+        fs::write(root.join("Note.md"), "agent\n").unwrap();
+        undo(root, "Note.md").unwrap();
+        assert_eq!(
+            fs::read_to_string(root.join("Note.md")).unwrap(),
+            "remote\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinks_and_nested_repositories_stay_out_of_changes() {
+        let dir = workspace();
+        let root = dir.path();
+        std::os::unix::fs::symlink(".", root.join("loop")).unwrap();
+        fs::create_dir(root.join("nested")).unwrap();
+        git::init_if_needed(&root.join("nested")).unwrap();
+        fs::write(root.join("Note.md"), "agent\n").unwrap();
+
+        let paths: Vec<String> = changes(root).unwrap().into_iter().map(|c| c.path).collect();
+        assert_eq!(paths, vec!["Note.md".to_string()]);
     }
 
     #[test]

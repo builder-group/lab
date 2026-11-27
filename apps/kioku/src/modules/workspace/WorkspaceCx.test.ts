@@ -62,4 +62,22 @@ describe('WorkspaceCx', () => {
 		expect(next).toBe('Garden 2027.md');
 		expect(workspace.$openPath.get()).toBe('Garden 2027.md');
 	});
+
+	it('writes unsaved typing before a rename moves the page', async () => {
+		const workspace = await WorkspaceCx.open('Notes');
+		await workspace.write('Draft.md', 'old\n');
+		workspace.registerFlush('Draft.md', () => workspace.write('Draft.md', 'typed just now\n'));
+		const next = await workspace.rename('Draft.md', 'Final');
+		expect(await workspace.read(next)).toBe('typed just now\n');
+		expect(workspace.exists('Draft.md')).toBe(false);
+	});
+
+	it('picks new page names that differ from existing ones without case', async () => {
+		const workspace = await WorkspaceCx.open('Notes');
+		agent.write('untitled.md', 'from an agent\n');
+		await workspace.refreshFiles();
+		const path = await workspace.createPage('');
+		expect(path).toBe('Untitled 2.md');
+		expect(await workspace.read('untitled.md')).toBe('from an agent\n');
+	});
 });
