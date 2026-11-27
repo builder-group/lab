@@ -134,12 +134,24 @@ function toBlocks(before: string, after: string): TBlock[] {
 			continue;
 		}
 		const next = changes[i + 1];
-		// A removal right before an addition is an edit, shown inline word by word
+		// A removal right before an addition is an edit. Lines pair up and show word by word; lines only one
+		// side has show as added or removed, so new bullets and headings still render like the page.
 		if (change.removed && next?.added === true) {
-			blocks.push({
-				kind: 'edited',
-				parts: diffWordsWithSpace(trimEnd(change.value), trimEnd(next.value))
-			});
+			const removed = trimEnd(change.value).split('\n');
+			const added = trimEnd(next.value).split('\n');
+			const paired = Math.min(removed.length, added.length);
+			for (let line = 0; line < paired; line++) {
+				blocks.push({
+					kind: 'edited',
+					parts: diffWordsWithSpace(removed[line] ?? '', added[line] ?? '')
+				});
+			}
+			if (removed.length > paired) {
+				blocks.push({ kind: 'removed', text: removed.slice(paired).join('\n') });
+			}
+			if (added.length > paired) {
+				blocks.push({ kind: 'added', text: added.slice(paired).join('\n') });
+			}
 			i++;
 			continue;
 		}

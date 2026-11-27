@@ -1,6 +1,7 @@
 import { useEventCallback } from 'feature-react/state';
 import { ArrowUpRight } from 'lucide-react';
 import React from 'react';
+import { flushSync } from 'react-dom';
 import type { TRow } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
@@ -46,6 +47,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	} = props;
 	const workspace = useWorkspace();
 	const gridRef = React.useRef<HTMLDivElement>(null);
+	const endedByKeyRef = React.useRef(false);
 	const [cursor, setCursor] = React.useState<TCell | null>(null);
 	const [editing, setEditing] = React.useState<TEditing | null>(null);
 
@@ -80,8 +82,18 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	});
 
 	const stopEditing = useEventCallback((): void => {
+		// Ended with Enter, Escape or Tab: back to the table at once, so the next key already moves. Waiting a
+		// frame lost the keys of anyone typing ahead.
+		if (endedByKeyRef.current) {
+			endedByKeyRef.current = false;
+			// The editor must be gone before the table takes focus, or its blur would commit a second time
+			// eslint-disable-next-line @eslint-react/dom-no-flush-sync
+			flushSync(() => setEditing(null));
+			gridRef.current?.focus({ preventScroll: true });
+			return;
+		}
 		setEditing(null);
-		// Back to the table, so arrow keys keep moving, unless the person clicked somewhere else
+		// Ended by a click: back to the table unless the click went to something else
 		requestAnimationFrame(() => {
 			if (document.activeElement == null || document.activeElement === document.body) {
 				gridRef.current?.focus({ preventScroll: true });
@@ -164,6 +176,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			tabIndex={0}
 			aria-label="Pages"
 			onKeyDown={onKeyDown}
+			// Editors, also those in popovers, pass their keys up the React tree first
+			onKeyDownCapture={(e) => {
+				endedByKeyRef.current = ['Enter', 'Escape', 'Tab'].includes(e.key);
+			}}
 			onBlur={(e) => {
 				if (editing == null && !e.currentTarget.contains(e.relatedTarget)) {
 					setCursor(null);
