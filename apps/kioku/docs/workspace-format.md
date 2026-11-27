@@ -2,26 +2,26 @@
 
 A Kioku workspace is a folder of plain files in a git repository. This document is the contract between the app, the index, agents and importers. Files are the truth. Everything computed (reverse relations, rollups, formulas, search) lives in the index at `.git/kioku/index.sqlite` and is never written back to files.
 
-Parts marked *planned* are designed but not built yet.
+Parts marked _planned_ are designed but not built yet.
 
 ## Pages
 
 - A page is a `.md` file. Its title is the file name without `.md`.
 - Optional YAML frontmatter holds properties. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
-- Kioku keeps the text of every block the person didn't edit. Only edited blocks are written in Kioku's Markdown style. *Planned:* today the whole page is re-serialized on the first edit.
+- Kioku keeps the text of every block the person didn't edit. Only edited blocks are written in Kioku's Markdown style. _Planned:_ today the whole page is re-serialized on the first edit.
 - Folders group pages. Names starting with `.` are ignored.
 
 ### Blocks beyond CommonMark
 
 Each extra block uses syntax that GitHub and Obsidian already render.
 
-| Block | Markdown |
-|---|---|
-| Checklist | `- [ ] task` |
-| Callout *(planned)* | `> [!note] Title` followed by `> body`; types `note`, `tip`, `warning`, `important` |
-| Toggle *(planned)* | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body |
-| Embedded view *(planned)* | a ```` ```kioku-view ```` fence, see below |
-| Columns *(planned)* | `:::columns` with `:::column` children (remark-directive) |
+| Block                     | Markdown                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| Checklist                 | `- [ ] task`                                                                         |
+| Callout _(planned)_       | `> [!note] Title` followed by `> body`; types `note`, `tip`, `warning`, `important`  |
+| Toggle _(planned)_        | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body |
+| Embedded view _(planned)_ | a ` ```kioku-view ` fence, see below                                                 |
+| Columns _(planned)_       | `:::columns` with `:::column` children (remark-directive)                            |
 
 ## Databases
 
@@ -55,94 +55,108 @@ default_template: New goal
 
 ### Property types
 
-| Type | Stored in frontmatter as |
-|---|---|
-| `text` | string |
-| `number` | number; `format: number`, `percent` or `currency` (with `currency: USD`) |
-| `select` | string, one of `options` |
-| `multi_select` *(planned)* | list of strings |
-| `status` *(planned)* | string; each option has a `group` of `todo`, `doing` or `done` |
-| `date` | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM`. A range uses `{ start, end }` *(planned)* |
-| `checkbox` | `true` / `false`; missing means unchecked |
-| `url`, `email`, `phone` *(planned)* | string |
-| `relation` *(planned)* | a wikilink `"[[Title]]"` or a list of them |
-| `created`, `edited` *(planned)* | not stored; taken from git history, or file times for unsaved pages |
-| `rollup`, `formula` *(planned)* | not stored; computed |
+| Type                    | Stored in frontmatter as                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`                  | string                                                                                                                                             |
+| `number`                | number; `format: number`, `percent` or `currency` (with `currency: USD`)                                                                           |
+| `select`                | string, one of `options`                                                                                                                           |
+| `multi_select`          | list of strings; a single string counts as a list of one                                                                                           |
+| `status`                | string; each option is `{ name, group }` with a `group` of `todo`, `doing` or `done`. `in_group: todo` also matches an empty status.               |
+| `date`                  | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM`. A range is `{ start, end }`.                                                                                  |
+| `checkbox`              | `true` / `false`; missing means unchecked                                                                                                          |
+| `url`, `email`, `phone` | string                                                                                                                                             |
+| `relation`              | a wikilink `"[[Title]]"` or a list of them                                                                                                         |
+| `created`, `edited`     | not stored; the first and last version that touched the file. A file with changes since its last version, or none yet, uses its modification time. |
+| `rollup`, `formula`     | not stored; computed. `format` works as for numbers.                                                                                               |
 
-The title column is called `Name` in views and filters. It is the file name, so it can't also be a frontmatter property.
+The title column is called `Name` in views, filters and formulas. It is the file name, so it can't also be a frontmatter property.
 
-### Relations *(planned)*
+The index reads `database.yaml` itself, so it knows every type, also the reverse sides other databases add. In query results, relations are lists of `{ path, title }` (`path` is `null` for a link that names no row), dates and ranges are as stored, and a computed value that fails is `{ error }`.
+
+### Relations
 
 - **Storage.** A relation lives in the row that declares it: `Pillar: "[[Health]]"`, or `Pillars: ["[[Health]]", "[[Career]]"]`.
-- **Link targets.** A link names a page title. When several pages share a title, a link can include the path: `[[Pillars/Health]]`.
-- **The other side.** `reverse: Goal Outcomes` adds a computed property with that name to the target database. It lists every row linking there. Editing the reverse side writes to the linking rows, so the same link is never stored twice.
-- **Renames.** Renaming a page in Kioku rewrites every link to it in the same version. A rename made outside the app shows under review with an offer to update the links.
-- **Date matches.** A relation can match by date instead of storing links: `match_date: Date`. It links each row to the target rows whose date, date range or period title (`2026-W48`, `2026-11`, `2026-Q4`, `2026`) contains this row's `Date`. With this, weekly reviews find their month, quarter and year without anyone editing a template.
+- **Target.** `database:` names the target database by folder path, or by folder name when only one database has it.
+- **Link targets.** A link names a page title, matched without case or accents among the target database's rows. A link can include the path, `[[Pillars/Health]]`, and then only matches a row in that folder. `#heading` and `|label` after the target are kept and ignored.
+- **The other side.** `reverse: Goal Outcomes` adds a computed property with that name to the target database. It lists every row linking there, by title. A property the target declares itself wins over a reverse one with its name. Editing either side writes to the row that declares the relation, so the same link is never stored twice: adding a link from a pillar to a goal writes `Pillar` in the goal's file. Other frontmatter lines stay as written.
+- **Renames.** Renaming a page in Kioku rewrites every link to it, in frontmatter and in page text, in the same operation, so the next version holds both. A link by title alone is rewritten only when no other page still has the old title, or when it is in a database whose relation points at the page's old folder; links with a path are always rewritten. _Planned:_ a rename made outside the app shows under review with an offer to update the links, and renaming a database folder updates `database:` in other `database.yaml` files.
+- **Date matches.** A relation can match by date instead of storing links: `match_date: Date`. It links each row to the target rows whose period contains the first day of this row's `Date`. A target row's period is its title when that is a period (`2026-W48`, `2026-11`, `2026-Q4`, `2026` or `2026-11-27`), otherwise its database's first `date` property, a day or a range. With this, weekly reviews find their month, quarter and year without anyone editing a template. Date-matched relations can't be edited, but they can have a `reverse:`.
 
-### Rollups and formulas *(planned)*
+### Rollups and formulas
 
 ```yaml
 - name: Workouts
   type: rollup
   relation: Days
   property: Workout
-  function: checked   # count, count_values, sum, average, min, max, checked, unchecked, percent_checked, show
+  function: checked # count, count_values, sum, average, min, max, checked, unchecked, percent_checked, show
 - name: Weekday
   type: formula
   formula: formatDate(prop("Date"), "dddd")
 ```
 
-Formulas use a small, Notion-like expression language:
-- property values: `prop("Name")`
-- arithmetic and comparisons
-- functions: `if`, `empty`, `round`, `min`, `max`, `now`, `today`, `dateBetween`, `formatDate`, `contains`, `length`
+A rollup reads `property` of the rows linked through `relation`, which can be a relation, a reverse side or a date match. `count` counts the linked rows, `count_values` their non-empty values (list items one by one), `sum`, `average`, `min` and `max` use the numbers (`min` and `max` also dates), `checked` and `unchecked` count checkboxes, `percent_checked` is a number from 0 to 1, and `show` lists the values.
 
-Rollups can read rollups and formulas of the related rows, but a cycle is an error.
+Formulas use a small, Notion-like expression language:
+
+- property values: `prop("Name")`, including rollups, other formulas and the title as `prop("Name")`
+- numbers, text in quotes, `true`, `false`
+- arithmetic `+ - * / %`, where `+` joins text; comparisons `== != < > <= >=`; `and`, `or`, `not` (or `&&`, `||`, `!`)
+- functions: `if(condition, then, else)`, `empty(x)`, `round(x, digits)`, `min(...)`, `max(...)`, `now()`, `today()`, `dateBetween(a, b, unit)` (a minus b in `minutes`, `hours`, `days`, `weeks`, `months` or `years`), `formatDate(date, pattern)`, `contains(text or list, x)`, `length(text or list)`
+- `formatDate` patterns use Notion's tokens: `YYYY`, `YY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`, `dddd`, `ddd`, `HH`, `H`, `mm`, `W` (ISO week); text in `[brackets]` stays as written
+
+An empty number counts as 0 in arithmetic, and dividing by zero gives an empty value, so `Progress` stays empty until a goal is set. Rollups can read rollups and formulas of the related rows. A property that depends on itself, directly or through other databases, and a formula that doesn't parse are errors shown in the cell, never failures of the query.
 
 ### Views
 
 ```yaml
 views:
   - name: Inbox
-    type: table          # table, list or gallery
+    type: table # table, list or gallery
     filter:
       any:
         - property: Status
           is_empty: true
         - property: Name
-          contains: "<<"
+          contains: '<<'
     sort:
       - property: Priority
         order: descending
-    group_by:            # planned
+    group_by:
       property: Bundle
       hide_empty: true
-    columns: [Status, Priority, Pillar]   # planned: shown properties in order, default all
+    columns: [Status, Priority, Pillar] # shown properties in order, default all
 ```
 
-**Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth *(planned)*. Each condition names a `property` and one operator:
+`type` and `columns` are kept when the app saves views. _Planned:_ the app shows every view as a table and every property as a column; list and gallery views and `columns` come with the view UI.
 
-| Operator | Meaning |
-|---|---|
-| `is`, `is_not` | equal, without case or accents. `is_not` keeps empty rows. |
-| `contains` | text contains; *planned:* a multi-select or relation includes the value. `this` means the page showing the view. |
-| `above`, `below` | numbers; dates are written `after` / `before` |
-| `is_empty: true` / `false` | empty or not |
-| `in_group` *(planned)* | a status group: `todo`, `doing` or `done` |
-| `within` *(planned)* | a relative date: `today`, `yesterday`, `this_week`, `last_week`, `next_week`, `this_month`, `past_7_days`, `past_30_days`, `this_year` |
+**Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth. Each condition names a `property` and one operator:
 
-**Sorts.** Sorts apply in order. Select and status sort by option order. Empty values sort last in either direction.
+| Operator                   | Meaning                                                                                                                                                                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `is`, `is_not`             | equal, without case or accents. `is_not` keeps empty rows. On a multi-select or relation, `is` means `contains`.                                                                                                                          |
+| `contains`                 | text contains; a multi-select, relation or `show` rollup has the value as an item. For a relation the value is a title, a path, or `this`, the page showing the view.                                                                     |
+| `above`, `below`           | numbers; dates are written `after` / `before` and compare by day                                                                                                                                                                          |
+| `is_empty: true` / `false` | empty or not, for every type; an unchecked checkbox and a relation without links are empty                                                                                                                                                |
+| `in_group`                 | a status group: `todo`, `doing` or `done`                                                                                                                                                                                                 |
+| `within`                   | a relative date: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `past_7_days`, `past_30_days`, `next_7_days`, `this_year`. Weeks start on Monday. A range matches when it overlaps. |
 
-### Templates *(planned)*
+Filters on rollups, formulas, reverse sides, date matches and created or edited times work like filters on stored values. A filter without a value yet doesn't hide anything. `this` without a page showing the view, as in the database's own table, doesn't hide anything either.
+
+**Sorts.** Sorts apply in order. Select and status sort by option order. Empty values sort last in either direction. Computed values sort like stored ones.
+
+**Groups.** `group_by` orders rows by group and reports each group's count: options in their order, then other values by text, then rows without a value. Without `hide_empty`, every option shows, also without rows. A list property groups by its first item.
+
+### Templates _(planned)_
 
 - **Where they live.** Templates for a database are pages in `Templates/<database name>/`. A template's frontmatter presets the new row's properties, and its body becomes the row's body.
 - **Default.** `default_template` in `database.yaml` names the one used for a new row. The others are offered in a menu.
 - **Variables.** `{{date}}`, `{{date:iso}}`, `{{weekday}}`, `{{week}}` and `{{title}}` fill in when a row is created.
-- **This page.** A ```` ```kioku-view ```` block in a template that filters on `this` keeps meaning the new page.
+- **This page.** A ` ```kioku-view ` block in a template that filters on `this` keeps meaning the new page.
 
 The journal (`Journal/YYYY-MM-DD.md`) and weekly reviews (`Reviews/YYYY-Www.md`) use `Templates/Daily.md` and `Templates/Weekly review.md`.
 
-## Embedded views *(planned)*
+## Embedded views _(planned)_
 
 Any page can show a view of any database. This is Notion's linked database view.
 
@@ -174,14 +188,28 @@ Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 
   ```json
   {
-    "id": "8c1f…", "agent": "Claude Code", "session": "8c1f…", "title": "Finish Dune",
-    "created": 1764280000, "updated": 1764280000,
-    "files": [{ "path": "Reading list/Dune.md", "operation": "edit", "base": "<blob>", "proposed": "<blob>",
-                "reason": "You finished it", "status": "pending", "partlyKept": false }]
+    "id": "8c1f…",
+    "agent": "Claude Code",
+    "session": "8c1f…",
+    "title": "Finish Dune",
+    "created": 1764280000,
+    "updated": 1764280000,
+    "files": [
+      {
+        "path": "Reading list/Dune.md",
+        "operation": "edit",
+        "base": "<blob>",
+        "proposed": "<blob>",
+        "reason": "You finished it",
+        "status": "pending",
+        "partlyKept": false
+      }
+    ]
   }
   ```
 
   A second suggestion for the same file replaces the first. When the agent built on its own pending suggestion, the base stays the person's text, so the person still sees one change.
+
 - **Review.** The person keeps or undoes each change on the page, each file, or the whole set. Keeping writes the content as the person's edit. When the page changed since the agent read it, the two are merged three ways, and a change that overlaps the person's edit is refused. Undo only marks the suggestion undone, since it was never written. Keeping part of an edit moves its base to the kept text, and undoing part moves its proposal.
 - **Attribution.** `.git/kioku/attribution.json` lists the agents and sessions whose suggestions were kept in each file. The next version's commit carries a `Kioku-Agent:` and a `Kioku-Session:` trailer for each, and History shows "suggested by Claude Code, kept by you".
 - **Direct edits.** An agent that edits files directly is still detected, because a file differs from what Kioku last wrote. It is reviewed the same way, without attribution.
@@ -193,6 +221,6 @@ Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 Nothing here is committed or synced.
 
 - `trusted.json` maps each path to the blob the app last wrote. It is how Kioku tells your edits from outside ones.
-- `index.sqlite` holds properties, links and full-text search. It is rebuilt when deleted.
+- `index.sqlite` holds properties, wikilinks from frontmatter and page text, and full-text search. It is rebuilt when deleted. Reverse relations, date matches, rollups, formulas and created and edited times are worked out per query and never stored.
 - `changes/` holds agent change sets, and `changes.lock` keeps the app and agents from writing one at the same time.
 - `attribution.json` names the agents whose kept suggestions are not in a version yet.

@@ -45,21 +45,48 @@ export type TSyncResult =
 	| { kind: 'failed'; message: string };
 
 export type TFilterOp =
-	'is' | 'is_not' | 'contains' | 'above' | 'below' | 'is_empty' | 'is_not_empty';
+	| 'is'
+	| 'is_not'
+	| 'contains'
+	| 'above'
+	| 'below'
+	| 'is_empty'
+	| 'is_not_empty'
+	| 'in_group'
+	| 'within';
 
-/** Rows of one database, filtered and sorted by the index. See src-tauri/src/index.rs */
+/** A condition, or `any` / `all` of nested filters. `property: null` is the page title. */
+export type TQueryFilter =
+	| { property: string | null; op: TFilterOp; value: unknown }
+	| { any: TQueryFilter[] }
+	| { all: TQueryFilter[] };
+
+/** Rows of one database, filtered, sorted and grouped by the index. See src-tauri/src/query.rs */
 export interface TRowQuery {
 	folder: string;
+	/** Rows must match every item */
+	filters: TQueryFilter[];
 	/** `property: null` is the page title */
-	filters: { property: string | null; op: TFilterOp; value: unknown }[];
-	sorts: { property: string | null; descending: boolean; options: string[] | null }[];
+	sorts: { property: string | null; descending: boolean }[];
+	groupBy: { property: string | null; hideEmpty: boolean } | null;
 	limit: number;
+	/** The page showing the view, which `contains: this` means */
+	this: string | null;
+	/** `YYYY-MM-DD` in the person's time zone, for relative dates such as `this_week` */
+	today: string;
 }
 
 export interface TRow {
 	path: string;
 	title: string;
+	/** Frontmatter values, with relations as `{ path, title }` lists and computed values added */
 	properties: Record<string, unknown>;
+}
+
+export interface TRowGroup {
+	/** `null` for rows without a value */
+	value: unknown;
+	count: number;
 }
 
 export interface TRowPage {
@@ -67,7 +94,12 @@ export interface TRowPage {
 	matching: number;
 	/** Rows in the database before filtering */
 	total: number;
+	/** In group order when the query groups, then in sort order */
 	rows: TRow[];
+	/** Groups in option order with their matching rows, when the query groups */
+	groups?: TRowGroup[] | null;
+	/** Properties other databases add to this one with `reverse:` */
+	reverse?: string[];
 }
 
 export interface TSearchHit {
@@ -143,4 +175,16 @@ export interface THost {
 	undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;
 	connectAgent: (rootPath: string) => Promise<TConnectResult>;
 	agentSetup: (rootPath: string) => Promise<TAgentSetup>;
+	/**
+	 * Links or unlinks two rows through `property` of `folder`'s database and returns the file written.
+	 * On a reverse property the link is written in `target`, the row that holds the relation.
+	 */
+	linkRow: (
+		rootPath: string,
+		folder: string,
+		path: string,
+		property: string,
+		target: string,
+		linked: boolean
+	) => Promise<string>;
 }

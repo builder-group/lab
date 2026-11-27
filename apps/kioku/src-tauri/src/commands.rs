@@ -3,8 +3,11 @@ use crate::connect::{self, AgentSetup, ConnectResult};
 use crate::files::{self, FileEntry};
 use crate::git::{self, SyncResult, SyncStatus, Version};
 use crate::index::{self, RowPage, RowQuery, SearchHit};
+use crate::links;
+use crate::schema::{Kind, Schemas};
 use crate::trust::{self, Change};
 use serde::Serialize;
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -98,7 +101,97 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), St
     }
     let mut touched = before;
     touched.extend(files::files_below(&root, &to)?);
+    if !target.is_dir() {
+        touched.extend(rewrite_links(&root, &from, &to)?);
+    }
     return trust::trust_current(&root, &touched);
+}
+
+/// Points links to a renamed page at its new name, in the same operation, and returns the files changed.
+/// A link by title alone is only changed when no other page has that title, or when it is in a database
+/// whose relations point at the page's old folder.
+fn rewrite_links(root: &Path, from: &str, to: &str) -> Result<Vec<String>, String> {
+    let old_page = from.strip_suffix(".md").unwrap_or(from);
+    let new_page = to.strip_suffix(".md").unwrap_or(to);
+    let old_folder = old_page.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
+    let (sources, is_ambiguous) = index::with_index(root, |conn| {
+        return index::linking_pages(conn, root, links::title(old_page), to);
+    })?;
+    let schemas = Schemas::load(root)?;
+    let mut changed = Vec::new();
+    for source in sources {
+        let folder = source.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
+        let relates_to_folder = schemas.get(folder).is_some_and(|schema| {
+            return schema.properties.iter().any(
+                |p| matches!(&p.kind, Kind::Relation { database, .. } if database == old_folder),
+            );
+        });
+        let Ok(text) = files::read(root, &source) else {
+            continue;
+        };
+        let next = links::rewrite(&text, |link| {
+            if !links::names(link, from) {
+                return None;
+            }
+            if link.contains('/') {
+                return Some(new_page.to_string());
+            }
+            return (!is_ambiguous || relates_to_folder)
+                .then(|| links::title(new_page).to_string());
+        });
+        if let Some(next) = next {
+            files::write(root, &source, &next)?;
+            changed.push(source);
+        }
+    }
+    return Ok(changed);
+}
+
+/// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
+/// property the link is written in the other row, which holds the relation, so it is never stored twice.
+pub fn link_row(
+    root_path: String,
+    folder: String,
+    path: String,
+    property: String,
+    target: String,
+    linked: bool,
+) -> Result<String, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    let kind = schemas
+        .get(&folder)
+        .and_then(|s| s.property(&property))
+        .map(|p| p.kind.clone());
+    let (file, relation, other) = match kind {
+        Some(Kind::Relation {
+            match_date: None, ..
+        }) => (path, property, target),
+        Some(Kind::Reverse { relation, .. }) => (target, relation, path),
+        Some(Kind::Relation { .. }) => {
+            return Err(format!("{property} follows dates, so it can't be edited"))
+        }
+        _ => return Err(format!("{property} is not a relation")),
+    };
+    let text = files::read(&root, &file)?;
+    let (properties, _) = index::parse_page(&text);
+    let mut targets: Vec<String> =
+        links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
+            .into_iter()
+            .filter(|t| !links::names(t, &other))
+            .collect();
+    if linked {
+        let other_page = other.strip_suffix(".md").unwrap_or(&other);
+        targets.push(links::title(other_page).to_string());
+    }
+    files::write(
+        &root,
+        &file,
+        &links::set_property(&text, &relation, &targets),
+    )?;
+    trust::trust_current(&root, std::slice::from_ref(&file))?;
+    return Ok(file);
 }
 
 pub fn changes(root_path: String) -> Result<Vec<Change>, String> {
@@ -313,6 +406,18 @@ pub mod ipc {
     }
 
     #[tauri::command]
+    pub async fn link_row(
+        root_path: String,
+        folder: String,
+        path: String,
+        property: String,
+        target: String,
+        linked: bool,
+    ) -> Result<String, String> {
+        return super::link_row(root_path, folder, path, property, target, linked);
+    }
+
+    #[tauri::command]
     pub async fn search(
         root_path: String,
         text: String,
@@ -371,5 +476,115 @@ pub mod ipc {
     #[tauri::command]
     pub async fn agent_setup(root_path: String) -> Result<AgentSetup, String> {
         return super::agent_setup(root_path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn workspace() -> (tempfile::TempDir, String) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_string_lossy().to_string();
+        open_workspace(root.clone()).unwrap();
+        let write =
+            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
+        write("Pillars/database.yaml", "properties: []\n");
+        write(
+            "Goals/database.yaml",
+            "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Goals\n",
+        );
+        write("Pillars/Health.md", "Body and mind\n");
+        write(
+            "Goals/Squat.md",
+            "---\nPillar: \"[[Health]]\"\nTerm: Short\n---\nFor [[Health#Strength]].\n",
+        );
+        write("Goals/Run.md", "---\nTerm: Long\n---\n");
+        write(
+            "Journal.md",
+            "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n",
+        );
+        return (dir, root);
+    }
+
+    #[test]
+    fn renaming_a_page_rewrites_links_to_it() {
+        let (_dir, root) = workspace();
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+        assert_eq!(
+            read("Goals/Squat.md"),
+            "---\nPillar: \"[[Body]]\"\nTerm: Short\n---\nFor [[Body#Strength]].\n"
+        );
+        assert_eq!(
+            read("Journal.md"),
+            "Felt good, see [[Pillars/Body|my health]] and [[Body]].\n"
+        );
+        // The rewritten files are the app's own edits, not changes waiting for review
+        let outside: Vec<String> = changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.origin == trust::Origin::Outside)
+            .map(|c| c.path)
+            .collect();
+        assert!(outside.is_empty(), "{outside:?}");
+    }
+
+    #[test]
+    fn a_title_two_pages_share_keeps_links_by_title_outside_relations() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Archive/Health.md".into(),
+            "Old notes\n".into(),
+        )
+        .unwrap();
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+        assert!(read("Goals/Squat.md").starts_with("---\nPillar: \"[[Body]]\""));
+        assert_eq!(
+            read("Journal.md"),
+            "Felt good, see [[Pillars/Body|my health]] and [[Health]].\n"
+        );
+    }
+
+    #[test]
+    fn linking_from_the_reverse_side_writes_the_other_row() {
+        let (_dir, root) = workspace();
+        let link = |linked: bool| {
+            return link_row(
+                root.clone(),
+                "Pillars".into(),
+                "Pillars/Health.md".into(),
+                "Goals".into(),
+                "Goals/Run.md".into(),
+                linked,
+            )
+            .unwrap();
+        };
+        assert_eq!(link(true), "Goals/Run.md");
+        let read = || read_text(root.clone(), "Goals/Run.md".into()).unwrap();
+        assert_eq!(read(), "---\nTerm: Long\nPillar: \"[[Health]]\"\n---\n");
+        link(false);
+        assert_eq!(read(), "---\nTerm: Long\n---\n");
+        let error = link_row(
+            root.clone(),
+            "Goals".into(),
+            "Goals/Run.md".into(),
+            "Term".into(),
+            "Pillars/Health.md".into(),
+            true,
+        );
+        assert!(error.is_err());
     }
 }

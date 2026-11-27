@@ -57,6 +57,8 @@ export function createTauriHost(): THost {
 		undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) =>
 			invoke<undefined>('undo_suggestion_part', { rootPath, set, path, text }),
 		connectAgent: (rootPath: string) => invoke<TConnectResult>('connect_agent', { rootPath }),
-		agentSetup: (rootPath: string) => invoke<TAgentSetup>('agent_setup', { rootPath })
+		agentSetup: (rootPath: string) => invoke<TAgentSetup>('agent_setup', { rootPath }),
+		linkRow: (rootPath, folder, path, property, target, linked) =>
+			invoke<string>('link_row', { rootPath, folder, path, property, target, linked })
 	};
 }

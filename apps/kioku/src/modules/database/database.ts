@@ -1,20 +1,71 @@
 import yaml from 'js-yaml';
 import { isMap, parseDocument, stringify } from 'yaml';
-import type { TFilterOp, TRowQuery } from '@/environment';
+import type { TFilterOp, TQueryFilter, TRowQuery } from '@/environment';
 
-export type TPropertyType = 'text' | 'number' | 'select' | 'date' | 'checkbox';
+export type TPropertyType =
+	| 'text'
+	| 'number'
+	| 'select'
+	| 'multi_select'
+	| 'status'
+	| 'date'
+	| 'checkbox'
+	| 'url'
+	| 'email'
+	| 'phone'
+	| 'created'
+	| 'edited'
+	| 'relation'
+	| 'rollup'
+	| 'formula';
+
+export type TStatusGroup = 'todo' | 'doing' | 'done';
+export type TNumberFormat = 'number' | 'percent' | 'currency';
 
 export interface TProperty {
 	name: string;
 	type: TPropertyType;
+	/** Option names in order, for select, multi-select and status */
 	options?: string[];
+	/** Status options by group */
+	groups?: Record<string, TStatusGroup>;
+	/** How numbers, rollups and formulas show */
+	format?: TNumberFormat;
+	currency?: string;
+	/** Relation: the target database folder, the name of its reverse side, the date it matches by */
+	database?: string;
+	reverse?: string;
+	matchDate?: string;
+	/** Rollup: the relation, the property of the related rows and how they combine */
+	relation?: string;
+	property?: string;
+	function?: string;
+	formula?: string;
 }
 
-/** A saved way to look at a database: which rows show and in what order */
+/** Values the index works out; the app shows them but never writes them to files */
+export const COMPUTED_TYPES = new Set<TPropertyType>([
+	'created',
+	'edited',
+	'relation',
+	'rollup',
+	'formula'
+]);
+
+export type TViewType = 'table' | 'list' | 'gallery';
+
+/** A saved way to look at a database: which rows show, in what order and how */
 export interface TView {
 	name: string;
+	type?: TViewType;
+	/** Rows must match every filter and every group */
 	filters: TFilter[];
+	/** The filter's `any:` and `all:` items, nested to any depth */
+	groups?: TFilterGroup[];
 	sorts: TSort[];
+	groupBy?: TGroupBy;
+	/** Shown properties in order; all when missing */
+	columns?: string[];
 }
 
 export interface TFilter {
@@ -22,6 +73,15 @@ export interface TFilter {
 	property: string;
 	op: TFilterOp;
 	value: unknown;
+}
+
+export type TFilterNode = TFilter | TFilterGroup;
+export type TFilterGroup = { any: TFilterNode[] } | { all: TFilterNode[] };
+
+export interface TGroupBy {
+	/** A property name, or `TITLE` for the page title */
+	property: string;
+	hideEmpty: boolean;
 }
 
 export interface TSort {
@@ -41,21 +101,27 @@ export const TITLE = 'Name';
 
 export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
 
-const TYPES = new Set<TPropertyType>(['text', 'number', 'select', 'date', 'checkbox']);
+const TYPES = new Set<TPropertyType>([
+	'text',
+	'number',
+	'select',
+	'multi_select',
+	'status',
+	'date',
+	'checkbox',
+	'url',
+	'email',
+	'phone',
+	...COMPUTED_TYPES
+]);
+const STATUS_GROUPS = new Set<TStatusGroup>(['todo', 'doing', 'done']);
 
 export function parseSchema(text: string): TDatabaseSchema {
 	const loaded = loadYaml(text) as { properties?: unknown; views?: unknown };
 	const rawProperties: unknown[] = Array.isArray(loaded.properties) ? loaded.properties : [];
 	const properties = rawProperties.flatMap((value): TProperty[] => {
-		const item = asObject<{ name?: unknown; type?: unknown; options?: unknown }>(value);
-		if (typeof item?.name !== 'string') {
-			return [];
-		}
-		const type: TPropertyType = TYPES.has(item.type as TPropertyType)
-			? (item.type as TPropertyType)
-			: 'text';
-		const options = Array.isArray(item.options) ? item.options.map(String) : undefined;
-		return [{ name: item.name, type, options }];
+		const item = asObject<Record<string, unknown>>(value);
+		return typeof item?.['name'] === 'string' ? [parseProperty(item['name'], item)] : [];
 	});
 	const rawViews: unknown[] = Array.isArray(loaded.views) ? loaded.views : [];
 	const views: TView[] = [];
@@ -68,6 +134,54 @@ export function parseSchema(text: string): TDatabaseSchema {
 		}
 	});
 	return { properties, views: views.length ? views : [DEFAULT_VIEW] };
+}
+
+// Keys that pass through as text, by their name in TProperty and in database.yaml
+const TEXT_KEYS: [keyof TProperty, string][] = [
+	['currency', 'currency'],
+	['database', 'database'],
+	['reverse', 'reverse'],
+	['matchDate', 'match_date'],
+	['relation', 'relation'],
+	['property', 'property'],
+	['function', 'function'],
+	['formula', 'formula']
+];
+
+function parseProperty(name: string, item: Record<string, unknown>): TProperty {
+	const type: TPropertyType = TYPES.has(item['type'] as TPropertyType)
+		? (item['type'] as TPropertyType)
+		: 'text';
+	const property: TProperty = { name, type };
+	if (Array.isArray(item['options'])) {
+		// Options are names, or `{ name, group }` for status
+		const options = item['options'].map((o: unknown) => {
+			const option = asObject<{ name?: unknown; group?: unknown }>(o);
+			return option == null
+				? { name: String(o), group: undefined }
+				: { name: String(option.name), group: option.group };
+		});
+		property.options = options.map((o) => o.name);
+		if (type === 'status') {
+			property.groups = Object.fromEntries(
+				options.map((o) => [
+					o.name,
+					STATUS_GROUPS.has(o.group as TStatusGroup) ? (o.group as TStatusGroup) : 'todo'
+				])
+			);
+		}
+	}
+	const format = item['format'];
+	if (format === 'number' || format === 'percent' || format === 'currency') {
+		property.format = format;
+	}
+	for (const [key, yamlKey] of TEXT_KEYS) {
+		const value = item[yamlKey];
+		if (typeof value === 'string') {
+			Object.assign(property, { [key]: value });
+		}
+	}
+	return property;
 }
 
 /*
@@ -91,71 +205,133 @@ const FILTER_KEYS: Record<string, TFilterOp> = {
 	above: 'above',
 	after: 'above',
 	below: 'below',
-	before: 'below'
+	before: 'below',
+	in_group: 'in_group',
+	within: 'within'
 };
+
+const VIEW_TYPES = new Set<TViewType>(['table', 'list', 'gallery']);
 
 interface TYamlView {
 	name?: unknown;
+	type?: unknown;
 	filter?: unknown;
 	sort?: unknown;
+	group_by?: unknown;
+	columns?: unknown;
 }
 
 function parseView(item: TYamlView, fallbackName: string): TView {
 	const name = typeof item.name === 'string' && item.name.trim() !== '' ? item.name : fallbackName;
-	const rawFilters: unknown[] = Array.isArray(item.filter) ? item.filter : [];
-	const filters = rawFilters.flatMap((value): TFilter[] => {
-		const f = asObject<{ property?: unknown; is_empty?: unknown }>(value);
-		if (f == null || typeof f.property !== 'string') {
-			return [];
+	const view: TView = { name, filters: [], sorts: [] };
+	if (VIEW_TYPES.has(item.type as TViewType)) {
+		view.type = item.type as TViewType;
+	}
+	// `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
+	const rawFilters: unknown[] = Array.isArray(item.filter)
+		? item.filter
+		: item.filter != null
+			? [item.filter]
+			: [];
+	const groups: TFilterGroup[] = [];
+	for (const node of rawFilters.flatMap(parseFilterNode)) {
+		if ('op' in node) {
+			view.filters.push(node);
+		} else {
+			groups.push(node);
 		}
-		if (typeof f.is_empty === 'boolean') {
-			return [{ property: f.property, op: f.is_empty ? 'is_empty' : 'is_not_empty', value: null }];
-		}
-		const key = Object.keys(FILTER_KEYS).find((k) => k in f);
-		const op = key == null ? undefined : FILTER_KEYS[key];
-		return key == null || op == null
-			? []
-			: [{ property: f.property, op, value: (f as Record<string, unknown>)[key] }];
-	});
+	}
+	if (groups.length > 0) {
+		view.groups = groups;
+	}
 	const rawSorts: unknown[] = Array.isArray(item.sort) ? item.sort : [];
-	const sorts = rawSorts.flatMap((value): TSort[] => {
+	view.sorts = rawSorts.flatMap((value): TSort[] => {
 		const s = asObject<{ property?: unknown; order?: unknown }>(value);
 		return typeof s?.property === 'string'
 			? [{ property: s.property, descending: s.order === 'descending' }]
 			: [];
 	});
-	return { name, filters, sorts };
+	const groupBy = asObject<{ property?: unknown; hide_empty?: unknown }>(item.group_by);
+	if (typeof groupBy?.property === 'string') {
+		view.groupBy = { property: groupBy.property, hideEmpty: groupBy.hide_empty === true };
+	}
+	if (Array.isArray(item.columns)) {
+		view.columns = item.columns.map(String);
+	}
+	return view;
+}
+
+function parseFilterNode(value: unknown): TFilterNode[] {
+	const f = asObject<Record<string, unknown>>(value);
+	if (f == null) {
+		return [];
+	}
+	if (Array.isArray(f['any'])) {
+		return [{ any: (f['any'] as unknown[]).flatMap(parseFilterNode) }];
+	}
+	if (Array.isArray(f['all'])) {
+		return [{ all: (f['all'] as unknown[]).flatMap(parseFilterNode) }];
+	}
+	const property = f['property'];
+	if (typeof property !== 'string') {
+		return [];
+	}
+	if (typeof f['is_empty'] === 'boolean') {
+		return [{ property, op: f['is_empty'] ? 'is_empty' : 'is_not_empty', value: null }];
+	}
+	const key = Object.keys(FILTER_KEYS).find((k) => k in f);
+	const op = key == null ? undefined : FILTER_KEYS[key];
+	return key == null || op == null ? [] : [{ property, op, value: f[key] }];
 }
 
 function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
-	const typeOf = (name: string): TPropertyType | undefined =>
-		properties.find((p) => p.name === name)?.type;
-	const filter = view.filters.map((f) => {
-		if (f.op === 'is_empty' || f.op === 'is_not_empty') {
-			return { property: f.property, is_empty: f.op === 'is_empty' };
-		}
-		const isDate = typeOf(f.property) === 'date';
-		const key =
-			f.op === 'above'
-				? isDate
-					? 'after'
-					: 'above'
-				: f.op === 'below'
-					? isDate
-						? 'before'
-						: 'below'
-					: f.op;
-		return { property: f.property, [key]: f.value ?? null };
-	});
+	const filter = [...view.filters, ...(view.groups ?? [])].map((node) =>
+		filterToYaml(node, properties)
+	);
 	const sort = view.sorts.map((s) => ({
 		property: s.property,
 		order: s.descending ? 'descending' : 'ascending'
 	}));
+	const groupBy =
+		view.groupBy == null
+			? null
+			: {
+					property: view.groupBy.property,
+					...(view.groupBy.hideEmpty ? { hide_empty: true } : {})
+				};
 	return {
 		name: view.name,
+		...(view.type != null ? { type: view.type } : {}),
 		...(filter.length ? { filter } : {}),
-		...(sort.length ? { sort } : {})
+		...(sort.length ? { sort } : {}),
+		...(groupBy != null ? { group_by: groupBy } : {}),
+		...(view.columns != null ? { columns: view.columns } : {})
 	};
+}
+
+function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string, unknown> {
+	if ('any' in node) {
+		return { any: node.any.map((n) => filterToYaml(n, properties)) };
+	}
+	if ('all' in node) {
+		return { all: node.all.map((n) => filterToYaml(n, properties)) };
+	}
+	if (node.op === 'is_empty' || node.op === 'is_not_empty') {
+		return { property: node.property, is_empty: node.op === 'is_empty' };
+	}
+	const type = properties.find((p) => p.name === node.property)?.type;
+	const isDate = type === 'date' || type === 'created' || type === 'edited';
+	const key =
+		node.op === 'above'
+			? isDate
+				? 'after'
+				: 'above'
+			: node.op === 'below'
+				? isDate
+					? 'before'
+					: 'below'
+				: node.op;
+	return { property: node.property, [key]: node.value ?? null };
 }
 
 /** Replaces the views in database.yaml, keeping every other key, comment and its formatting as written */
@@ -176,42 +352,62 @@ export function withViews(text: string, views: TView[], properties: TProperty[])
 	return hadViews ? next : next.replace(/\n(views:)/, '\n\n$1');
 }
 
-/** What the index needs to show a view: property types decide how values compare */
+/**
+ * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means.
+ * The index reads property types from database.yaml itself, including reverse sides other databases add.
+ */
 export function toRowQuery(
 	folder: string,
 	schema: TDatabaseSchema,
 	view: TView,
-	limit: number
+	limit: number,
+	thisPath: string | null = null
 ): TRowQuery {
 	const find = (name: string): TProperty | undefined =>
 		schema.properties.find((p) => p.name === name);
-	const filters = view.filters.flatMap((filter): TRowQuery['filters'] => {
-		const isTitle = filter.property === TITLE;
-		const property = isTitle ? undefined : find(filter.property);
-		if (!isTitle && property == null) {
-			return [];
-		}
+	const property = (name: string): string | null => (name === TITLE ? null : name);
+	const condition = (filter: TFilter): TQueryFilter[] => {
 		if (filter.op === 'is_empty' || filter.op === 'is_not_empty') {
-			return [{ property: isTitle ? null : filter.property, op: filter.op, value: null }];
+			return [{ property: property(filter.property), op: filter.op, value: null }];
 		}
-		const value = filterValue(property?.type ?? 'text', filter.value);
+		const type = filter.property === TITLE ? 'text' : (find(filter.property)?.type ?? 'text');
+		const value = filterValue(type, filter.value);
 		// Like Notion, a filter without a value yet doesn't hide anything
-		return value == null
-			? []
-			: [{ property: isTitle ? null : filter.property, op: filter.op, value }];
-	});
-	const sorts = view.sorts.flatMap((sort): TRowQuery['sorts'] => {
-		if (sort.property === TITLE) {
-			return [{ property: null, descending: sort.descending, options: null }];
+		return value == null ? [] : [{ property: property(filter.property), op: filter.op, value }];
+	};
+	const node = (n: TFilterNode): TQueryFilter[] => {
+		if ('any' in n) {
+			return [{ any: n.any.flatMap(node) }];
 		}
-		const property = find(sort.property);
-		if (property == null) {
-			return [];
+		if ('all' in n) {
+			return [{ all: n.all.flatMap(node) }];
 		}
-		const options = property.type === 'select' ? (property.options ?? null) : null;
-		return [{ property: property.name, descending: sort.descending, options }];
-	});
-	return { folder, filters, sorts, limit };
+		return condition(n);
+	};
+	// The filter editor only offers declared properties, so a removed one is skipped. Groups are written
+	// by hand and may name reverse relations, which only the index knows about.
+	const filters = [
+		...view.filters
+			.filter((f) => f.property === TITLE || find(f.property) != null)
+			.flatMap(condition),
+		...(view.groups ?? []).flatMap(node)
+	];
+	const sorts = view.sorts.flatMap((sort): TRowQuery['sorts'] =>
+		sort.property === TITLE || find(sort.property) != null
+			? [{ property: property(sort.property), descending: sort.descending }]
+			: []
+	);
+	const groupBy =
+		view.groupBy == null
+			? null
+			: { property: property(view.groupBy.property), hideEmpty: view.groupBy.hideEmpty };
+	return { folder, filters, sorts, groupBy, limit, this: thisPath, today: localDate(new Date()) };
+}
+
+/** `YYYY-MM-DD` in this computer's time zone, so relative dates follow the person's day */
+export function localDate(date: Date): string {
+	const pad = (n: number): string => String(n).padStart(2, '0');
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function filterValue(type: TPropertyType, value: unknown): string | number | boolean | null {
@@ -220,6 +416,9 @@ function filterValue(type: TPropertyType, value: unknown): string | number | boo
 	}
 	if (type === 'checkbox') {
 		return value === true || value === 'true';
+	}
+	if (typeof value === 'number' || typeof value === 'boolean') {
+		return value;
 	}
 	if (type === 'number') {
 		const n = Number(value);
@@ -268,9 +467,25 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 				{ label: 'is not', op: 'is_not' },
 				...empty
 			];
+		case 'url':
+		case 'email':
+		case 'phone':
+			return [{ label: 'contains', op: 'contains' }, { label: 'is', op: 'is' }, ...empty];
 		case 'select':
 			return [{ label: 'is', op: 'is' }, { label: 'is not', op: 'is_not' }, ...empty];
+		case 'status':
+			return [
+				{ label: 'is', op: 'is' },
+				{ label: 'is not', op: 'is_not' },
+				{ label: 'is in group', op: 'in_group' },
+				...empty
+			];
+		case 'multi_select':
+		case 'relation':
+			return [{ label: 'contains', op: 'contains' }, ...empty];
 		case 'number':
+		case 'rollup':
+		case 'formula':
 			return [
 				{ label: '=', op: 'is' },
 				{ label: '≠', op: 'is_not' },
@@ -279,10 +494,13 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 				...empty
 			];
 		case 'date':
+		case 'created':
+		case 'edited':
 			return [
 				{ label: 'is', op: 'is' },
 				{ label: 'is before', op: 'below' },
 				{ label: 'is after', op: 'above' },
+				{ label: 'is within', op: 'within' },
 				...empty
 			];
 		case 'checkbox':
@@ -293,15 +511,53 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 	}
 }
 
-/** Text shown in a table cell for a property value */
-export function formatValue(value: unknown): string {
+/**
+ * Text shown in a table cell for a property value: related rows by title, date ranges with an arrow,
+ * numbers in the property's format, and a computed value that failed as its error
+ */
+export function formatValue(value: unknown, property?: TProperty): string {
 	if (value == null) {
 		return '';
 	}
 	if (value instanceof Date) {
 		return value.toISOString().slice(0, 10);
 	}
-	return String(value);
+	if (Array.isArray(value)) {
+		return value.map((item) => formatValue(item, property)).join(', ');
+	}
+	if (typeof value === 'number') {
+		return formatNumber(value, property);
+	}
+	const object = asObject<{ title?: unknown; start?: unknown; end?: unknown; error?: unknown }>(
+		value
+	);
+	if (object == null) {
+		return String(value);
+	}
+	if (typeof object.error === 'string') {
+		return `Error: ${object.error}`;
+	}
+	if (typeof object.title === 'string') {
+		return object.title;
+	}
+	if (typeof object.start === 'string') {
+		return typeof object.end === 'string' ? `${object.start} → ${object.end}` : object.start;
+	}
+	return JSON.stringify(value);
+}
+
+function formatNumber(value: number, property?: TProperty): string {
+	if (property?.format === 'percent') {
+		return `${Math.round(value * 1000) / 10}%`;
+	}
+	if (property?.format === 'currency') {
+		return new Intl.NumberFormat(undefined, {
+			style: 'currency',
+			currency: property.currency ?? 'USD'
+		}).format(value);
+	}
+	// Averages from rollups would otherwise show every digit
+	return String(Math.round(value * 100) / 100);
 }
 
 /** Converts what someone typed into the value stored for the property type */
@@ -313,6 +569,12 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 	if (type === 'number') {
 		const n = Number(trimmed);
 		return Number.isFinite(n) ? n : trimmed;
+	}
+	if (type === 'multi_select') {
+		return trimmed
+			.split(',')
+			.map((item) => item.trim())
+			.filter((item) => item !== '');
 	}
 	return trimmed;
 }

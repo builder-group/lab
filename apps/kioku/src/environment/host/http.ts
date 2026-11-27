@@ -74,6 +74,8 @@ export function createHttpHost(
 			kind: 'notFound',
 			setup: await invoke<TAgentSetup>('agent_setup', { rootPath })
 		}),
-		agentSetup: (rootPath) => invoke<TAgentSetup>('agent_setup', { rootPath })
+		agentSetup: (rootPath) => invoke<TAgentSetup>('agent_setup', { rootPath }),
+		linkRow: (rootPath, folder, path, property, target, linked) =>
+			invoke<string>('link_row', { rootPath, folder, path, property, target, linked })
 	};
 }

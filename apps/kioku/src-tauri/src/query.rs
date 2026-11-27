@@ -1,0 +1,915 @@
+//! Database queries: filters, sorts and groups in SQL over the index, with computed properties worked
+//! out by `compute.rs`. Computed properties that a filter, sort or group reads are worked out for every
+//! row first, into `temp.computed`; the others only for the rows returned.
+
+use crate::compute::Engine;
+use crate::dates;
+use crate::formula::number_json;
+use crate::index::{
+    fold_text, refresh, sql, Filter, FilterNode, FilterOp, Group, Row, RowPage, RowQuery, Sort,
+};
+use crate::links;
+use crate::schema::{Kind, Schema, Schemas, StatusGroup};
+use chrono::{Local, NaiveDate};
+use rusqlite::types::{ToSql, ValueRef};
+use rusqlite::{params, params_from_iter, Connection};
+use serde_json::Value;
+use std::path::Path;
+
+/// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
+pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+    let schemas = Schemas::load(root)?;
+    for folder in related_folders(&schemas, &query.folder) {
+        refresh(conn, root, Some(&folder))?;
+    }
+    let conn: &Connection = conn;
+    let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
+    let now = Local::now().naive_local();
+    let today = query
+        .today
+        .as_deref()
+        .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
+        .unwrap_or(now.date());
+    let mut plan = Plan {
+        schema: &schema,
+        query,
+        today,
+        args: vec![Box::new(query.folder.clone())],
+        computed: vec![],
+    };
+
+    let mut conditions = vec!["pages.folder = ?1".to_string()];
+    for node in &query.filters {
+        conditions.extend(plan.node_sql(node));
+    }
+    let where_clause = conditions.join(" AND ");
+    let where_args = plan.args.len();
+    let group = match &query.group_by {
+        Some(group_by) => plan
+            .group_key(&group_by.property)
+            .map(|key| (group_by, key)),
+        None => None,
+    };
+    let group_args = plan.args.len();
+    let mut order = Vec::new();
+    if let Some((group_by, (key, _))) = &group {
+        let options = plan.options(&group_by.property);
+        order.extend(plan.order_by(key, options.as_deref(), false));
+    }
+    for sort in &query.sorts {
+        order.extend(plan.sort_sql(sort));
+    }
+    // Ties and unsorted views go by title, then path, so the order never jumps between queries
+    order.push("pages.title COLLATE fold".to_string());
+    order.push("pages.path".to_string());
+
+    let mut engine = Engine::new(conn, root, &schemas, now);
+    let from = if plan.computed.is_empty() {
+        "pages".to_string()
+    } else {
+        engine.materialize(&query.folder, &plan.computed)?;
+        "pages LEFT JOIN temp.computed c ON c.id = pages.id".to_string()
+    };
+    let mut args = std::mem::take(&mut plan.args);
+    let matching: u32 = conn
+        .query_row(
+            &format!("SELECT count(*) FROM {from} WHERE {where_clause}"),
+            params_from_iter(args[..where_args].iter()),
+            |r| r.get(0),
+        )
+        .map_err(sql)?;
+    let total: u32 = conn
+        .query_row(
+            "SELECT count(*) FROM pages WHERE folder = ?1",
+            params![query.folder],
+            |r| r.get(0),
+        )
+        .map_err(sql)?;
+    let groups = match &group {
+        Some((group_by, (key, kind))) => {
+            let mut statement = conn
+                .prepare(&format!(
+                    "SELECT {key}, count(*) FROM {from} WHERE {where_clause} GROUP BY 1
+                     ORDER BY 1 COLLATE fold"
+                ))
+                .map_err(sql)?;
+            let counted = statement
+                .query_map(params_from_iter(args[..group_args].iter()), |r| {
+                    return Ok((sql_json(r.get_ref(0)?), r.get::<_, u32>(1)?));
+                })
+                .map_err(sql)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(sql)?;
+            Some(order_groups(counted, kind.as_ref(), group_by.hide_empty))
+        }
+        None => None,
+    };
+
+    args.push(Box::new(query.limit));
+    let mut statement = conn
+        .prepare(&format!(
+            "SELECT pages.path, pages.title, pages.properties FROM {from} WHERE {where_clause}
+             ORDER BY {} LIMIT ?{}",
+            order.join(", "),
+            args.len()
+        ))
+        .map_err(sql)?;
+    let mut rows = statement
+        .query_map(params_from_iter(args.iter()), |r| {
+            let properties: String = r.get(2)?;
+            return Ok(Row {
+                path: r.get(0)?,
+                title: r.get(1)?,
+                properties: serde_json::from_str(&properties).unwrap_or(Value::Null),
+            });
+        })
+        .map_err(sql)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(sql)?;
+    if schema.properties.iter().any(|p| p.kind.is_computed()) {
+        for row in &mut rows {
+            let computed = engine.display(&query.folder, &row.path)?;
+            if let Value::Object(properties) = &mut row.properties {
+                properties.extend(computed);
+            }
+        }
+    }
+    let reverse = schema
+        .properties
+        .iter()
+        .filter(|p| matches!(p.kind, Kind::Reverse { .. }))
+        .map(|p| p.name.clone())
+        .collect();
+    return Ok(RowPage {
+        matching,
+        total,
+        rows,
+        groups,
+        reverse,
+    });
+}
+
+/// The database and every database its relations, reverse sides and rollups read, so all are fresh
+fn related_folders(schemas: &Schemas, folder: &str) -> Vec<String> {
+    let mut seen = vec![folder.to_string()];
+    let mut next = 0;
+    while next < seen.len() {
+        let current = seen[next].clone();
+        next += 1;
+        let Some(schema) = schemas.get(&current) else {
+            continue;
+        };
+        for property in &schema.properties {
+            let other = match &property.kind {
+                Kind::Relation { database, .. } | Kind::Reverse { database, .. } => database,
+                _ => continue,
+            };
+            if !seen.contains(other) {
+                seen.push(other.clone());
+            }
+        }
+    }
+    return seen;
+}
+
+/// Computed properties that need every row worked out before SQL can filter or sort by them. Stored
+/// relations are matched through the links table instead.
+fn is_materialized(kind: &Kind) -> bool {
+    return match kind {
+        Kind::Relation { match_date, .. } => match_date.is_some(),
+        other => other.is_computed(),
+    };
+}
+
+/// A value SQL reads: the title, or a property from the frontmatter JSON or from `temp.computed`
+enum Field {
+    Title,
+    Json {
+        doc: &'static str,
+        /// Placeholder of the JSON path, such as `?3`
+        path: String,
+        name: String,
+        kind: Option<Kind>,
+    },
+}
+
+impl Field {
+    fn kind(&self) -> Option<&Kind> {
+        return match self {
+            Field::Title => None,
+            Field::Json { kind, .. } => kind.as_ref(),
+        };
+    }
+
+    fn value(&self) -> String {
+        return match self {
+            Field::Title => "pages.title".to_string(),
+            Field::Json { doc, path, .. } => format!("json_extract({doc}, {path})"),
+        };
+    }
+
+    /// A date's first or last day as `YYYY-MM-DD`, also for `{ start, end }` ranges in frontmatter
+    fn day(&self, end: bool) -> String {
+        let Field::Json {
+            doc,
+            path,
+            kind: Some(Kind::Date),
+            ..
+        } = self
+        else {
+            return format!("substr({}, 1, 10)", self.value());
+        };
+        let side = if end {
+            format!(
+                "coalesce(json_extract({doc}, {path} || '.end'), json_extract({doc}, {path} || '.start'))"
+            )
+        } else {
+            format!("json_extract({doc}, {path} || '.start')")
+        };
+        return format!(
+            "substr(CASE json_type({doc}, {path}) WHEN 'object' THEN {side} ELSE json_extract({doc}, {path}) END, 1, 10)"
+        );
+    }
+
+    /// The value to sort and group by: a date's day, a list's first item
+    fn key(&self) -> String {
+        return match self {
+            Field::Title => self.value(),
+            Field::Json { kind: Some(k), .. } if k.is_date() => self.day(false),
+            Field::Json {
+                kind: Some(Kind::Checkbox),
+                ..
+            } => format!("coalesce({}, 0)", self.value()),
+            Field::Json { doc, path, .. } => format!(
+                "CASE json_type({doc}, {path}) WHEN 'array' THEN json_extract({doc}, {path} || '[0]') ELSE {} END",
+                self.value()
+            ),
+        };
+    }
+}
+
+struct Plan<'q> {
+    schema: &'q Schema,
+    query: &'q RowQuery,
+    today: NaiveDate,
+    args: Vec<Box<dyn ToSql>>,
+    /// Computed properties the SQL reads from `temp.computed`
+    computed: Vec<String>,
+}
+
+impl Plan<'_> {
+    fn bind(&mut self, value: impl ToSql + 'static) -> String {
+        self.args.push(Box::new(value));
+        return format!("?{}", self.args.len());
+    }
+
+    fn bind_number(&mut self, n: &serde_json::Number) -> String {
+        return match n.as_i64() {
+            Some(i) => self.bind(i),
+            None => self.bind(n.as_f64().unwrap_or(0.0)),
+        };
+    }
+
+    fn field(&mut self, property: &Option<String>) -> Option<Field> {
+        let Some(name) = property else {
+            return Some(Field::Title);
+        };
+        // SQLite JSON paths can't escape a quote, and no sensible property name has one
+        if name.contains('"') {
+            return None;
+        }
+        let kind = self.schema.property(name).map(|p| p.kind.clone());
+        let doc = match &kind {
+            Some(k) if is_materialized(k) => {
+                if !self.computed.contains(name) {
+                    self.computed.push(name.clone());
+                }
+                "c.data"
+            }
+            _ => "pages.properties",
+        };
+        let path = self.bind(format!("$.\"{name}\""));
+        return Some(Field::Json {
+            doc,
+            path,
+            name: name.clone(),
+            kind,
+        });
+    }
+
+    fn options(&self, property: &Option<String>) -> Option<Vec<String>> {
+        return self
+            .schema
+            .property(property.as_deref()?)
+            .and_then(|p| p.kind.options());
+    }
+
+    fn node_sql(&mut self, node: &FilterNode) -> Option<String> {
+        let (items, joiner) = match node {
+            FilterNode::Condition(filter) => {
+                let before = self.args.len();
+                let condition = self.filter_sql(filter);
+                // A skipped filter must not leave its parameters behind, or the statement's count is off
+                if condition.is_none() {
+                    self.args.truncate(before);
+                }
+                return condition;
+            }
+            FilterNode::Any { any } => (any, " OR "),
+            FilterNode::All { all } => (all, " AND "),
+        };
+        let parts: Vec<String> = items.iter().filter_map(|n| self.node_sql(n)).collect();
+        return if parts.is_empty() {
+            None
+        } else {
+            Some(format!("({})", parts.join(joiner)))
+        };
+    }
+
+    fn filter_sql(&mut self, filter: &Filter) -> Option<String> {
+        let field = self.field(&filter.property)?;
+        let kind = field.kind().cloned();
+        let v = field.value();
+        let value = &filter.value;
+        let is_number = matches!(
+            kind,
+            Some(Kind::Number | Kind::Rollup { .. } | Kind::Formula(_))
+        );
+        return match filter.op {
+            FilterOp::IsEmpty | FilterOp::IsNotEmpty => {
+                let empty = match &kind {
+                    Some(Kind::Relation {
+                        match_date: None, ..
+                    }) => format!("NOT {}", self.link_exists(&field, None)?),
+                    Some(Kind::Checkbox) => format!("coalesce({v}, 0) = 0"),
+                    _ => format!("({v} IS NULL OR {v} = '' OR {v} = '[]')"),
+                };
+                Some(if filter.op == FilterOp::IsEmpty {
+                    empty
+                } else {
+                    format!("NOT ({empty})")
+                })
+            }
+            FilterOp::InGroup => {
+                let Some(Kind::Status(options)) = &kind else {
+                    return None;
+                };
+                let group = StatusGroup::parse(value.as_str()?)?;
+                let names: Vec<String> = options
+                    .iter()
+                    .filter(|(_, g)| *g == group)
+                    .map(|(name, _)| name.clone())
+                    .collect();
+                let mut parts: Vec<String> = names
+                    .into_iter()
+                    .map(|name| format!("fold({v}) = fold({})", self.bind(name)))
+                    .collect();
+                // A status without a value hasn't started, like Notion's default status
+                if group == StatusGroup::Todo {
+                    parts.push(format!("{v} IS NULL OR {v} = ''"));
+                }
+                Some(if parts.is_empty() {
+                    "0".to_string()
+                } else {
+                    format!("({})", parts.join(" OR "))
+                })
+            }
+            FilterOp::Within => {
+                if matches!(field, Field::Title) {
+                    return None;
+                }
+                let (start, end) = dates::window(value.as_str()?, self.today)?;
+                let (start, end) = (self.bind(start.to_string()), self.bind(end.to_string()));
+                Some(format!(
+                    "({} <= {end} AND {} >= {start})",
+                    field.day(false),
+                    field.day(true)
+                ))
+            }
+            FilterOp::Contains => self.contains_sql(&field, value),
+            FilterOp::Is | FilterOp::IsNot => {
+                let is_list = matches!(
+                    kind,
+                    Some(Kind::MultiSelect(_) | Kind::Relation { .. } | Kind::Reverse { .. })
+                );
+                let equal = if is_list {
+                    format!("coalesce({}, 0)", self.contains_sql(&field, value)?)
+                } else if kind.as_ref().is_some_and(Kind::is_date) {
+                    let p = self.bind(value_text(value)?);
+                    format!("{} = {p}", field.day(false))
+                } else {
+                    match coerce(value, kind.as_ref(), is_number)? {
+                        Value::String(s) => format!("fold({v}) = fold({})", self.bind(s)),
+                        // A missing checkbox counts as unchecked
+                        Value::Bool(b) => format!("coalesce({v}, 0) = {}", self.bind(b as i64)),
+                        Value::Number(n) => format!("{v} = {}", self.bind_number(&n)),
+                        _ => return None,
+                    }
+                };
+                let is_bool = matches!(coerce(value, kind.as_ref(), false), Some(Value::Bool(_)));
+                Some(match (filter.op, is_list || is_bool) {
+                    (FilterOp::Is, _) => equal,
+                    (_, true) => format!("NOT ({equal})"),
+                    // Like Notion, "is not" keeps rows where the property is empty
+                    _ => format!("({v} IS NULL OR NOT ({equal}))"),
+                })
+            }
+            FilterOp::Above | FilterOp::Below => {
+                let op = if filter.op == FilterOp::Above {
+                    ">"
+                } else {
+                    "<"
+                };
+                if kind.as_ref().is_some_and(Kind::is_date) {
+                    let p = self.bind(value_text(value)?);
+                    return Some(format!("{} {op} {p}", field.day(false)));
+                }
+                let p = match coerce(value, kind.as_ref(), is_number)? {
+                    Value::Number(n) => self.bind_number(&n),
+                    Value::String(s) => self.bind(s),
+                    _ => return None,
+                };
+                Some(format!("{v} {op} {p}"))
+            }
+        };
+    }
+
+    /// Text contains the value, or a list (multi-select, relation, rollup) has it as an item
+    fn contains_sql(&mut self, field: &Field, value: &Value) -> Option<String> {
+        return match (field, field.kind()) {
+            (Field::Title, _) => {
+                let p = self.bind(value_text(value)?);
+                Some(format!("instr(fold(pages.title), fold({p})) > 0"))
+            }
+            (
+                _,
+                Some(Kind::Relation {
+                    match_date: None,
+                    database,
+                    ..
+                }),
+            ) => {
+                let target = self.relation_target(database, value)?;
+                self.link_exists(field, Some(&target))
+            }
+            (
+                Field::Json {
+                    doc, path, kind, ..
+                },
+                _,
+            ) => {
+                let needle = match kind {
+                    Some(Kind::Reverse { database, .. } | Kind::Relation { database, .. }) => {
+                        self.relation_target(database, value)?
+                    }
+                    _ => value_text(value)?,
+                };
+                let p = self.bind(needle);
+                Some(format!(
+                    "(CASE json_type({doc}, {path}) WHEN 'array'
+                      THEN EXISTS (SELECT 1 FROM json_each({doc}, {path}) WHERE fold(json_each.value) = fold({p}))
+                      ELSE instr(fold(json_extract({doc}, {path})), fold({p})) > 0 END)"
+                ))
+            }
+        };
+    }
+
+    /// The page path a relation filter means: `this` page, a path, or a title in the target database
+    fn relation_target(&self, database: &str, value: &Value) -> Option<String> {
+        let text = value_text(value)?;
+        if text == "this" {
+            return self.query.this.clone();
+        }
+        if text.to_lowercase().ends_with(".md") {
+            return Some(text);
+        }
+        return Some(format!("{database}/{text}.md"));
+    }
+
+    /// A stored relation has a link, to `target` or to anything, looked up in the links table
+    fn link_exists(&mut self, field: &Field, target: Option<&str>) -> Option<String> {
+        let Field::Json { name, .. } = field else {
+            return None;
+        };
+        let property = self.bind(name.clone());
+        let Some(target) = target else {
+            return Some(format!(
+                "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property})"
+            ));
+        };
+        let page = target.strip_suffix(".md").unwrap_or(target).to_string();
+        let key = self.bind(links::key(&page));
+        let page = self.bind(page);
+        // A link with a folder must name the page's folder too
+        return Some(format!(
+            "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property}
+             AND links.key = {key} AND (instr(links.target, '/') = 0 OR fold({page}) = fold(links.target)
+             OR fold({page}) LIKE '%/' || fold(links.target)))"
+        ));
+    }
+
+    fn sort_sql(&mut self, sort: &Sort) -> Vec<String> {
+        let Some(field) = self.field(&sort.property) else {
+            return vec![];
+        };
+        let options = field.kind().and_then(Kind::options);
+        return self.order_by(&field.key(), options.as_deref(), sort.descending);
+    }
+
+    /// Select and status sort by option order. Empty values go last in either direction, like Notion.
+    fn order_by(&mut self, key: &str, options: Option<&[String]>, descending: bool) -> Vec<String> {
+        let direction = if descending { "DESC" } else { "ASC" };
+        let order = match options {
+            Some(options) if !options.is_empty() => {
+                let cases: Vec<String> = options
+                    .iter()
+                    .enumerate()
+                    .map(|(i, option)| format!("WHEN {} THEN {i}", self.bind(option.clone())))
+                    .collect();
+                // Values that aren't an option sort after the options, by their text
+                format!(
+                    "CASE {key} {} ELSE {} END {direction}, {key} COLLATE fold {direction}",
+                    cases.join(" "),
+                    options.len()
+                )
+            }
+            _ => format!("{key} COLLATE fold {direction}"),
+        };
+        return vec![format!("({key} IS NULL OR {key} = '')"), order];
+    }
+
+    fn group_key(&mut self, property: &Option<String>) -> Option<(String, Option<Kind>)> {
+        let field = self.field(property)?;
+        return Some((field.key(), field.kind().cloned()));
+    }
+}
+
+/// A filter value as the property type compares it: numbers for numbers, booleans for checkboxes
+fn coerce(value: &Value, kind: Option<&Kind>, is_number: bool) -> Option<Value> {
+    return match (value, kind) {
+        (Value::Null, _) => None,
+        (Value::String(s), _) if s.is_empty() => None,
+        (Value::String(s), Some(Kind::Checkbox)) => Some(Value::Bool(s == "true")),
+        (Value::String(s), _) if is_number => Some(
+            s.trim()
+                .parse::<f64>()
+                .ok()
+                .and_then(serde_json::Number::from_f64)
+                .map(Value::Number)
+                .unwrap_or(value.clone()),
+        ),
+        (Value::Number(_) | Value::Bool(_) | Value::String(_), _) => Some(value.clone()),
+        _ => None,
+    };
+}
+
+fn value_text(value: &Value) -> Option<String> {
+    return match value {
+        Value::String(s) if !s.is_empty() => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    };
+}
+
+fn sql_json(value: ValueRef) -> Value {
+    return match value {
+        ValueRef::Text(t) => Value::String(String::from_utf8_lossy(t).to_string()),
+        ValueRef::Integer(i) => Value::from(i),
+        ValueRef::Real(f) => number_json(f),
+        ValueRef::Null | ValueRef::Blob(_) => Value::Null,
+    };
+}
+
+/// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
+/// option shows, also without rows.
+fn order_groups(counted: Vec<(Value, u32)>, kind: Option<&Kind>, hide_empty: bool) -> Vec<Group> {
+    let mut groups = Vec::new();
+    let mut rest: Vec<(Value, u32)> = Vec::new();
+    let mut empty = 0;
+    for (value, count) in counted {
+        match &value {
+            Value::Null => empty += count,
+            Value::String(s) if s.is_empty() => empty += count,
+            _ => rest.push((value, count)),
+        }
+    }
+    let options = match kind {
+        Some(Kind::Checkbox) => Some(vec![Value::Bool(false), Value::Bool(true)]),
+        Some(k) => k
+            .options()
+            .map(|o| o.into_iter().map(Value::String).collect()),
+        None => None,
+    };
+    for option in options.unwrap_or_default() {
+        let matches = |v: &Value| match (v, &option) {
+            (Value::String(a), Value::String(b)) => fold_text(a) == fold_text(b),
+            (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
+            _ => false,
+        };
+        let count: u32 = rest
+            .iter()
+            .filter(|(v, _)| matches(v))
+            .map(|(_, c)| c)
+            .sum();
+        rest.retain(|(v, _)| !matches(v));
+        if count > 0 || !hide_empty {
+            groups.push(Group {
+                value: option,
+                count,
+            });
+        }
+    }
+    groups.extend(
+        rest.into_iter()
+            .map(|(value, count)| Group { value, count }),
+    );
+    if empty > 0 {
+        groups.push(Group {
+            value: Value::Null,
+            count: empty,
+        });
+    }
+    return groups;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::index::{open, GroupBy};
+    use serde_json::json;
+    use std::fs;
+
+    /// A copy of the synthetic LifeOS workspace in `e2e/fixtures/lifeos`
+    fn lifeos() -> (tempfile::TempDir, Connection) {
+        let dir = tempfile::tempdir().unwrap();
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/lifeos");
+        copy(&fixture, dir.path());
+        fs::create_dir_all(dir.path().join(".git")).unwrap();
+        let conn = open(dir.path()).unwrap();
+        return (dir, conn);
+    }
+
+    fn copy(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy(&entry.path(), &target);
+            } else {
+                fs::copy(entry.path(), target).unwrap();
+            }
+        }
+    }
+
+    fn query(folder: &str, filters: Value) -> RowQuery {
+        return RowQuery {
+            folder: folder.into(),
+            filters: serde_json::from_value(filters).unwrap(),
+            sorts: vec![],
+            group_by: None,
+            limit: 100,
+            this: None,
+            today: Some("2026-10-14".into()),
+        };
+    }
+
+    fn run(conn: &mut Connection, root: &Path, query: &RowQuery) -> RowPage {
+        return query_rows(conn, root, query).unwrap();
+    }
+
+    fn row<'p>(page: &'p RowPage, title: &str) -> &'p Value {
+        return &page
+            .rows
+            .iter()
+            .find(|r| r.title == title)
+            .unwrap()
+            .properties;
+    }
+
+    fn titles(page: &RowPage) -> Vec<&str> {
+        return page.rows.iter().map(|r| r.title.as_str()).collect();
+    }
+
+    #[test]
+    fn relations_show_on_both_sides() {
+        let (dir, mut conn) = lifeos();
+        let pillars = run(&mut conn, dir.path(), &query("Pillars", json!([])));
+        let health = row(&pillars, "Health");
+        assert_eq!(
+            health["Goal Outcomes"],
+            json!([
+                { "path": "Goal Outcomes/Squat 100 kg.md", "title": "Squat 100 kg" },
+                { "path": "Goal Outcomes/Sub-four marathon.md", "title": "Sub-four marathon" }
+            ])
+        );
+        assert_eq!(health["Outcomes"], json!(2));
+        assert_eq!(health["Active habits"], json!(["Active", "Active"]));
+        let mut reverse = pillars.reverse.clone();
+        reverse.sort();
+        assert_eq!(reverse, ["Goal Outcomes", "Habits", "Knowledge Lab"]);
+
+        let outcomes = run(&mut conn, dir.path(), &query("Goal Outcomes", json!([])));
+        let squat = row(&outcomes, "Squat 100 kg");
+        assert_eq!(
+            squat["Pillar"],
+            json!([{ "path": "Pillars/Health.md", "title": "Health" }])
+        );
+        // A rollup through a relation whose target is itself date-matched
+        assert_eq!(
+            squat["Year"],
+            json!([{ "path": "Annual reviews/2026.md", "title": "2026" }])
+        );
+        assert_eq!(squat["Project hours"], json!(18));
+    }
+
+    #[test]
+    fn date_matches_find_their_periods_and_rollups_average() {
+        let (dir, mut conn) = lifeos();
+        let first_week = json!([
+            { "property": "Date", "op": "above", "value": "2026-09-06" },
+            { "property": "Date", "op": "below", "value": "2026-09-14" }
+        ]);
+        let tracking = run(&mut conn, dir.path(), &query("Daily Tracking", first_week));
+        let steps: Vec<f64> = tracking
+            .rows
+            .iter()
+            .map(|r| r.properties["Steps"].as_f64().unwrap())
+            .collect();
+        assert_eq!(steps.len(), 7);
+        let average = steps.iter().sum::<f64>() / 7.0;
+
+        let weeks = run(&mut conn, dir.path(), &query("Weekly reviews", json!([])));
+        assert_eq!(weeks.total, 9);
+        let first = row(&weeks, "2026-W37");
+        assert!((first["Average steps"].as_f64().unwrap() - average).abs() < 1e-9);
+        assert_eq!(first["Days tracked"], json!(7));
+        // Workouts are on Monday, Wednesday and Friday
+        assert_eq!(first["Workouts"], json!(3));
+        assert_eq!(
+            first["Month"],
+            json!([{ "path": "Monthly reviews/2026-09.md", "title": "2026-09" }])
+        );
+        assert_eq!(first["Quarter"][0]["title"], json!("2026-Q3"));
+        assert_eq!(row(&weeks, "2026-W45")["Days tracked"], json!(4));
+        assert_eq!(
+            row(&weeks, "2026-W45")["Month"][0]["title"],
+            json!("2026-11")
+        );
+
+        // A rollup of a rollup: September's weeks start on 7, 14, 21 and 28 September
+        let months = run(&mut conn, dir.path(), &query("Monthly reviews", json!([])));
+        let september: f64 = ["2026-W37", "2026-W38", "2026-W39", "2026-W40"]
+            .iter()
+            .map(|w| row(&weeks, w)["Average steps"].as_f64().unwrap())
+            .sum::<f64>()
+            / 4.0;
+        let found = row(&months, "2026-09")["Average steps"].as_f64().unwrap();
+        assert!((found - september).abs() < 1e-9);
+        let years = run(&mut conn, dir.path(), &query("Annual reviews", json!([])));
+        assert_eq!(row(&years, "2026")["Quarter count"], json!(2));
+    }
+
+    #[test]
+    fn formulas_compute_sort_and_filter() {
+        let (dir, mut conn) = lifeos();
+        let above = json!([{ "property": "Progress", "op": "above", "value": 0.5 }]);
+        let mut by_progress = query("Goal Outcomes", above);
+        by_progress.sorts = vec![Sort {
+            property: Some("Progress".into()),
+            descending: true,
+        }];
+        let page = run(&mut conn, dir.path(), &by_progress);
+        assert_eq!(
+            titles(&page),
+            ["Save 5000", "Sub-four marathon", "Squat 100 kg"]
+        );
+        assert_eq!(row(&page, "Squat 100 kg")["Progress"], json!(0.8));
+
+        let mondays = json!([{ "property": "Weekday", "op": "is", "value": "monday" }]);
+        let tracking = run(&mut conn, dir.path(), &query("Daily Tracking", mondays));
+        assert_eq!(tracking.matching, 9);
+        assert_eq!(row(&tracking, "2026-09-07")["Weekday"], json!("Monday"));
+        let quarters = run(&mut conn, dir.path(), &query("Quarter reviews", json!([])));
+        assert_eq!(row(&quarters, "2026-Q4")["Is recent"], json!(true));
+        assert_eq!(row(&quarters, "2026-Q3")["Is recent"], json!(false));
+    }
+
+    #[test]
+    fn filters_nest_and_match_relations_groups_and_dates() {
+        let (dir, mut conn) = lifeos();
+        let inbox = json!([{ "any": [
+            { "property": "Status", "op": "is_empty" },
+            { "property": "Knowledge Lab", "op": "is_empty" },
+            { "property": null, "op": "contains", "value": "<<" }
+        ] }]);
+        let page = run(&mut conn, dir.path(), &query("Notes", inbox));
+        assert_eq!(
+            titles(&page),
+            ["Idea for a short story <<", "Stretching routine"]
+        );
+
+        let open = json!([{ "any": [
+            { "property": "Stage", "op": "in_group", "value": "todo" },
+            { "property": "Stage", "op": "in_group", "value": "doing" }
+        ] }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("Projects", open)).matching,
+            4
+        );
+
+        // 14 October 2026 is a Wednesday, and weeks start on Monday
+        let this_week = json!([{ "property": "Date", "op": "within", "value": "this_week" }]);
+        let page = run(&mut conn, dir.path(), &query("Daily", this_week));
+        assert_eq!(page.matching, 7);
+        assert_eq!(titles(&page)[0], "2026-10-12");
+
+        let day = json!([{ "property": "Day", "op": "contains", "value": "this" }]);
+        let mut this_day = query("Daily Tracking", day);
+        this_day.this = Some("Daily/2026-09-08.md".into());
+        assert_eq!(
+            titles(&run(&mut conn, dir.path(), &this_day)),
+            ["2026-09-08"]
+        );
+        let week = json!([{ "property": "Week", "op": "contains", "value": "this" }]);
+        let mut this_week = query("Daily Tracking", week);
+        this_week.this = Some("Weekly reviews/2026-W37.md".into());
+        assert_eq!(run(&mut conn, dir.path(), &this_week).matching, 7);
+
+        let money = json!([{ "property": "Category", "op": "contains", "value": "money" }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("Projects", money)).matching,
+            2
+        );
+        let reverse =
+            json!([{ "property": "Goal Outcomes", "op": "contains", "value": "Squat 100 kg" }]);
+        assert_eq!(
+            titles(&run(&mut conn, dir.path(), &query("Pillars", reverse))),
+            ["Health"]
+        );
+        let rollup = json!([{ "property": "Workouts", "op": "above", "value": 2 }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("Weekly reviews", rollup)).matching,
+            8
+        );
+    }
+
+    #[test]
+    fn groups_follow_option_order_and_can_hide_empty_ones() {
+        let (dir, mut conn) = lifeos();
+        let office = json!([{ "property": "Situation", "op": "contains", "value": "Office" }]);
+        let mut office = query("Habits", office);
+        office.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: false,
+        });
+        let page = run(&mut conn, dir.path(), &office);
+        let groups: Vec<(Value, u32)> = page
+            .groups
+            .unwrap()
+            .into_iter()
+            .map(|g| (g.value, g.count))
+            .collect();
+        assert_eq!(
+            groups,
+            [
+                (json!("Wake up"), 0),
+                (json!("Deep work"), 2),
+                (json!("Wind down"), 0),
+                (json!("Weekend"), 0)
+            ]
+        );
+
+        let home = json!([{ "property": "Situation", "op": "contains", "value": "Home" }]);
+        let mut home = query("Habits", home);
+        home.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: true,
+        });
+        let page = run(&mut conn, dir.path(), &home);
+        assert_eq!(
+            titles(&page),
+            ["Meditate", "Workout", "Journal", "Read", "Plan the week"]
+        );
+        let counts: Vec<u32> = page.groups.unwrap().iter().map(|g| g.count).collect();
+        assert_eq!(counts, [1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn a_cycle_is_an_error_value() {
+        let (dir, mut conn) = lifeos();
+        fs::write(
+            dir.path().join("People/database.yaml"),
+            "properties:\n  - name: A\n    type: formula\n    formula: prop(\"B\") + 1\n  - name: B\n    type: formula\n    formula: prop(\"A\")\n  - name: Broken\n    type: formula\n    formula: prop(\"A\"\n",
+        )
+        .unwrap();
+        let above = json!([{ "property": "A", "op": "above", "value": 1 }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("People", above)).matching,
+            0
+        );
+        let page = run(&mut conn, dir.path(), &query("People", json!([])));
+        assert!(page.rows[0].properties["A"]["error"].is_string());
+        assert!(page.rows[0].properties["Broken"]["error"].is_string());
+    }
+}

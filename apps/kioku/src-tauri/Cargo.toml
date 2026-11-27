@@ -26,6 +26,8 @@ unicode-normalization = "0.1"
 tiny_http = "0.12"
 rmcp = { version = "3.12", default-features = false, features = ["server", "macros", "transport-io"] }
 tokio = { version = "1", features = ["rt", "io-std"] }
+# Only the clock: Tauri already builds chrono with these features
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
 [dev-dependencies]
 tempfile = "3"

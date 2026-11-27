@@ -1868,6 +1868,7 @@ dependencies = [
 name = "kioku"
 version = "0.0.1"
 dependencies = [
+ "chrono",
  "rmcp",
  "rusqlite",
  "serde",

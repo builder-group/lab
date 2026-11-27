@@ -1,0 +1,20 @@
+properties:
+  - name: Date
+    type: date
+  - name: Archived
+    type: checkbox
+  - name: Week
+    type: relation
+    database: Weekly reviews
+    match_date: Date
+    reverse: Days
+
+views:
+  - name: This week
+    type: list
+    filter:
+      - property: Date
+        within: this_week
+    sort:
+      - property: Date
+        order: descending

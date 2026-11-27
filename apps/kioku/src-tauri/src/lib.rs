@@ -4,11 +4,17 @@ mod bridge;
 mod changes;
 mod commands;
 mod connect;
+mod compute;
+mod dates;
 mod files;
+mod formula;
 mod git;
 mod index;
 mod mcp;
 mod menu;
+mod links;
+mod query;
+mod schema;
 mod trust;
 mod window;
 
@@ -39,6 +45,7 @@ pub fn run() {
             commands::ipc::set_remote,
             commands::ipc::sync,
             commands::ipc::query_rows,
+            commands::ipc::link_row,
             commands::ipc::search,
             commands::ipc::suggestions,
             commands::ipc::keep_suggestion,

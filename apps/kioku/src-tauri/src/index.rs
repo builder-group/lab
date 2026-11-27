@@ -5,8 +5,9 @@
 //! app's own. Deleting the index loses nothing: it is rebuilt on the next query.
 
 use crate::files;
+use crate::links;
 use rusqlite::functions::FunctionFlags;
-use rusqlite::types::{ToSql, ValueRef};
+use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
@@ -21,7 +22,7 @@ use unicode_normalization::UnicodeNormalization;
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 2;
+const VERSION: i64 = 3;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -32,9 +33,28 @@ const MATCH_END: &str = "\u{3}";
 pub struct RowQuery {
     /// The database folder; its rows are the pages directly inside it
     pub folder: String,
-    pub filters: Vec<Filter>,
+    /// Rows must match every item
+    #[serde(default)]
+    pub filters: Vec<FilterNode>,
+    #[serde(default)]
     pub sorts: Vec<Sort>,
+    #[serde(default)]
+    pub group_by: Option<GroupBy>,
     pub limit: u32,
+    /// The page showing the view, which a relation filter `contains: this` means
+    #[serde(default)]
+    pub this: Option<String>,
+    /// `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing
+    #[serde(default)]
+    pub today: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum FilterNode {
+    Any { any: Vec<FilterNode> },
+    All { all: Vec<FilterNode> },
+    Condition(Filter),
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -47,7 +67,7 @@ pub struct Filter {
     pub value: Value,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOp {
     Is,
@@ -57,6 +77,10 @@ pub enum FilterOp {
     Below,
     IsEmpty,
     IsNotEmpty,
+    /// A status group: `todo`, `doing` or `done`
+    InGroup,
+    /// A relative date such as `this_week`
+    Within,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -65,9 +89,15 @@ pub struct Sort {
     /// Property name, or `None` for the page title
     pub property: Option<String>,
     pub descending: bool,
-    /// For select properties: options in the order rows sort by, like Notion
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupBy {
+    /// Property name, or `None` for the page title
+    pub property: Option<String>,
     #[serde(default)]
-    pub options: Option<Vec<String>>,
+    pub hide_empty: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -77,7 +107,12 @@ pub struct RowPage {
     pub matching: u32,
     /// Rows in the database before filtering
     pub total: u32,
+    /// Rows in group order when the query groups, then in sort order
     pub rows: Vec<Row>,
+    /// Groups in option order with their matching rows, when the query groups
+    pub groups: Option<Vec<Group>>,
+    /// Properties other databases add to this one with `reverse:`
+    pub reverse: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -85,7 +120,16 @@ pub struct RowPage {
 pub struct Row {
     pub path: String,
     pub title: String,
+    /// Frontmatter values, with relations as `{ path, title }` lists and computed values added
     pub properties: Value,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Group {
+    /// The group's value, `null` for rows without one
+    pub value: Value,
+    pub count: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -137,6 +181,7 @@ pub fn open(root: &Path) -> Result<Connection, String> {
         tx.execute_batch(&format!(
             "DROP TABLE IF EXISTS pages;
              DROP TABLE IF EXISTS page_text;
+             DROP TABLE IF EXISTS links;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
                  path TEXT NOT NULL UNIQUE,
@@ -148,6 +193,15 @@ pub fn open(root: &Path) -> Result<Connection, String> {
                  size INTEGER NOT NULL
              );
              CREATE INDEX pages_folder ON pages(folder);
+             -- Wikilinks from frontmatter properties, and from page text with no property
+             CREATE TABLE links (
+                 source INTEGER NOT NULL,
+                 property TEXT,
+                 target TEXT NOT NULL,
+                 key TEXT NOT NULL
+             );
+             CREATE INDEX links_source ON links(source, property);
+             CREATE INDEX links_key ON links(key);
              -- One row per page with the same rowid as in pages
              CREATE VIRTUAL TABLE page_text USING fts5(
                  title, properties, body,
@@ -192,6 +246,11 @@ fn fold(text: &str) -> impl Iterator<Item = char> + '_ {
         .nfd()
         .filter(|c| !is_combining_mark(*c))
         .flat_map(char::to_lowercase);
+}
+
+/// Text without case or accents, how titles and links compare
+pub fn fold_text(text: &str) -> String {
+    return fold(text).collect();
 }
 
 /// Brings the index up to date with the files: all pages, or only those directly in `folder`
@@ -331,10 +390,38 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
     )
     .and_then(|mut s| s.execute(params![id, title, property_text(&properties), body]))
     .map_err(sql)?;
+    conn.prepare_cached("DELETE FROM links WHERE source = ?1")
+        .and_then(|mut s| s.execute(params![id]))
+        .map_err(sql)?;
+    let mut insert = conn
+        .prepare_cached("INSERT INTO links (source, property, target, key) VALUES (?1, ?2, ?3, ?4)")
+        .map_err(sql)?;
+    for (name, value) in &properties {
+        for target in links::in_value(value) {
+            insert
+                .execute(params![id, name, target, links::key(&target)])
+                .map_err(sql)?;
+        }
+    }
+    for target in links::in_text(body) {
+        insert
+            .execute(params![
+                id,
+                Option::<&str>::None,
+                target,
+                links::key(&target)
+            ])
+            .map_err(sql)?;
+    }
     return Ok(());
 }
 
 fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
+    conn.execute(
+        "DELETE FROM links WHERE source = (SELECT id FROM pages WHERE path = ?1)",
+        params![path],
+    )
+    .map_err(sql)?;
     conn.execute(
         "DELETE FROM page_text WHERE rowid = (SELECT id FROM pages WHERE path = ?1)",
         params![path],
@@ -427,160 +514,36 @@ fn to_json(value: Yaml) -> Value {
     };
 }
 
-/// Rows of a database, filtered and sorted in SQL so only the rows shown leave the index
-pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
-    refresh(conn, root, Some(&query.folder))?;
-    let mut args: Vec<Box<dyn ToSql>> = vec![Box::new(query.folder.clone())];
-    let mut conditions = vec!["folder = ?1".to_string()];
-    for filter in &query.filters {
-        if let Some(condition) = filter_sql(filter, &mut args) {
-            conditions.push(condition);
-        }
-    }
-    let where_clause = conditions.join(" AND ");
-    let matching: u32 = conn
-        .query_row(
-            &format!("SELECT count(*) FROM pages WHERE {where_clause}"),
-            params_from_iter(args.iter()),
-            |r| r.get(0),
-        )
-        .map_err(sql)?;
-    let total: u32 = conn
-        .query_row(
-            "SELECT count(*) FROM pages WHERE folder = ?1",
-            params![query.folder],
-            |r| r.get(0),
-        )
-        .map_err(sql)?;
+pub use crate::query::query_rows;
 
-    let mut order = Vec::new();
-    for sort in &query.sorts {
-        order.extend(sort_sql(sort, &mut args));
-    }
-    // Ties and unsorted views go by title, then path, so the order never jumps between queries
-    order.push("title COLLATE fold".to_string());
-    order.push("path".to_string());
-    args.push(Box::new(query.limit));
+/// Pages with a link whose title is `title`, after bringing the whole index up to date, and whether a
+/// page other than `except` still has that title, so a link by title alone may mean it
+pub fn linking_pages(
+    conn: &mut Connection,
+    root: &Path,
+    title: &str,
+    except: &str,
+) -> Result<(Vec<String>, bool), String> {
+    refresh(conn, root, None)?;
     let mut statement = conn
-        .prepare(&format!(
-            "SELECT path, title, properties FROM pages WHERE {where_clause}
-             ORDER BY {} LIMIT ?{}",
-            order.join(", "),
-            args.len()
-        ))
+        .prepare(
+            "SELECT DISTINCT pages.path FROM links JOIN pages ON pages.id = links.source
+             WHERE links.key = ?1",
+        )
         .map_err(sql)?;
-    let rows = statement
-        .query_map(params_from_iter(args.iter()), |r| {
-            let properties: String = r.get(2)?;
-            return Ok(Row {
-                path: r.get(0)?,
-                title: r.get(1)?,
-                properties: serde_json::from_str(&properties).unwrap_or(Value::Null),
-            });
-        })
+    let paths = statement
+        .query_map(params![fold_text(title)], |r| r.get(0))
         .map_err(sql)?
-        .collect::<Result<Vec<_>, _>>()
+        .collect::<Result<Vec<String>, _>>()
         .map_err(sql)?;
-    return Ok(RowPage {
-        matching,
-        total,
-        rows,
-    });
-}
-
-/// SQL for a field's value: the title column or a property from the JSON
-fn field_sql(property: &Option<String>, args: &mut Vec<Box<dyn ToSql>>) -> Option<String> {
-    let Some(name) = property else {
-        return Some("title".to_string());
-    };
-    // SQLite JSON paths can't escape a quote, and no sensible property name has one
-    if name.contains('"') {
-        return None;
-    }
-    args.push(Box::new(format!("$.\"{name}\"")));
-    return Some(format!("json_extract(properties, ?{})", args.len()));
-}
-
-fn bind(args: &mut Vec<Box<dyn ToSql>>, value: &Value) -> Option<String> {
-    let boxed: Box<dyn ToSql> = match value {
-        Value::String(s) => Box::new(s.clone()),
-        Value::Bool(b) => Box::new(*b as i64),
-        Value::Number(n) => match n.as_i64() {
-            Some(i) => Box::new(i),
-            None => Box::new(n.as_f64()?),
-        },
-        _ => return None,
-    };
-    args.push(boxed);
-    return Some(format!("?{}", args.len()));
-}
-
-fn filter_sql(filter: &Filter, args: &mut Vec<Box<dyn ToSql>>) -> Option<String> {
-    let before = args.len();
-    let condition = filter_condition(filter, args);
-    // A skipped filter must not leave its parameters behind, or the statement's count is off
-    if condition.is_none() {
-        args.truncate(before);
-    }
-    return condition;
-}
-
-fn filter_condition(filter: &Filter, args: &mut Vec<Box<dyn ToSql>>) -> Option<String> {
-    let field = field_sql(&filter.property, args)?;
-    let value = &filter.value;
-    return match filter.op {
-        FilterOp::IsEmpty => Some(format!("({field} IS NULL OR {field} = '')")),
-        FilterOp::IsNotEmpty => Some(format!("({field} IS NOT NULL AND {field} != '')")),
-        FilterOp::Is | FilterOp::IsNot => {
-            let p = bind(args, value)?;
-            let equal = match value {
-                Value::String(_) => format!("fold({field}) = fold({p})"),
-                // A missing checkbox counts as unchecked
-                Value::Bool(_) => format!("coalesce({field}, 0) = {p}"),
-                _ => format!("{field} = {p}"),
-            };
-            match (filter.op, value) {
-                (FilterOp::Is, _) => Some(equal),
-                (_, Value::Bool(_)) => Some(format!("NOT ({equal})")),
-                // Like Notion, "is not" keeps rows where the property is empty
-                _ => Some(format!("({field} IS NULL OR NOT ({equal}))")),
-            }
-        }
-        FilterOp::Contains => {
-            let p = bind(args, value)?;
-            Some(format!("instr(fold({field}), fold({p})) > 0"))
-        }
-        FilterOp::Above => Some(format!("{field} > {}", bind(args, value)?)),
-        FilterOp::Below => Some(format!("{field} < {}", bind(args, value)?)),
-    };
-}
-
-fn sort_sql(sort: &Sort, args: &mut Vec<Box<dyn ToSql>>) -> Vec<String> {
-    let Some(field) = field_sql(&sort.property, args) else {
-        return vec![];
-    };
-    let direction = if sort.descending { "DESC" } else { "ASC" };
-    let key = match &sort.options {
-        Some(options) if !options.is_empty() => {
-            let cases: Vec<String> = options
-                .iter()
-                .enumerate()
-                .map(|(i, option)| {
-                    args.push(Box::new(option.clone()));
-                    return format!("WHEN ?{} THEN {i}", args.len());
-                })
-                .collect();
-            // Values that aren't an option sort after the options, by their text
-            format!(
-                "CASE {field} {} ELSE {} END {direction}, {field} COLLATE fold {direction}",
-                cases.join(" "),
-                options.len()
-            )
-        }
-        _ => format!("{field} COLLATE fold {direction}"),
-    };
-    // Empty values go last in either direction, like Notion
-    return vec![format!("({field} IS NULL OR {field} = '')"), key];
+    let others: u32 = conn
+        .query_row(
+            "SELECT count(*) FROM pages WHERE path != ?1 AND fold(title) = ?2",
+            params![except, fold_text(title)],
+            |r| r.get(0),
+        )
+        .map_err(sql)?;
+    return Ok((paths, others > 0));
 }
 
 /// Full-text search over titles, property values and page text, best matches first
@@ -624,7 +587,7 @@ pub fn search(
     return Ok(hits);
 }
 
-fn sql(error: rusqlite::Error) -> String {
+pub fn sql(error: rusqlite::Error) -> String {
     return format!("Index: {error}");
 }
 
@@ -643,7 +606,11 @@ mod tests {
     fn workspace() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join(".git")).unwrap();
-        write(dir.path(), "Books/database.yaml", "properties: []\n");
+        write(
+            dir.path(),
+            "Books/database.yaml",
+            "properties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n",
+        );
         write(
             dir.path(),
             "Books/Piranesi.md",
@@ -667,9 +634,12 @@ mod tests {
     fn query(filters: Vec<Filter>, sorts: Vec<Sort>) -> RowQuery {
         return RowQuery {
             folder: "Books".into(),
-            filters,
+            filters: filters.into_iter().map(FilterNode::Condition).collect(),
             sorts,
+            group_by: None,
             limit: 100,
+            this: None,
+            today: None,
         };
     }
 
@@ -681,11 +651,10 @@ mod tests {
         };
     }
 
-    fn sort(property: &str, descending: bool, options: Option<Vec<&str>>) -> Sort {
+    fn sort(property: &str, descending: bool) -> Sort {
         return Sort {
             property: Some(property.into()),
             descending,
-            options: options.map(|o| o.into_iter().map(String::from).collect()),
         };
     }
 
@@ -720,14 +689,14 @@ mod tests {
     #[test]
     fn selects_sort_by_option_order_and_empty_values_go_last() {
         let (dir, mut conn) = workspace();
-        let by_status = sort("Status", false, Some(vec!["To read", "Reading", "Done"]));
+        let by_status = sort("Status", false);
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![by_status])).unwrap();
         assert_eq!(
             titles(&page),
             ["Ödön", "The Dispossessed", "Piranesi", "Untitled"]
         );
 
-        let by_rating = sort("Rating", true, None);
+        let by_rating = sort("Rating", true);
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![by_rating])).unwrap();
         assert_eq!(
             titles(&page),
@@ -929,36 +898,84 @@ mod tests {
     fn ten_thousand_rows() {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join(".git")).unwrap();
+        write(
+            dir.path(),
+            "Big/database.yaml",
+            "properties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n  - name: Rating\n    type: number\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Rows\n  - name: Score\n    type: formula\n    formula: prop(\"Rating\") * 2 + length(prop(\"Author\"))\n",
+        );
+        write(
+            dir.path(),
+            "Pillars/database.yaml",
+            "properties:\n  - name: Count\n    type: rollup\n    relation: Rows\n    property: Name\n    function: count\n  - name: Average rating\n    type: rollup\n    relation: Rows\n    property: Score\n    function: average\n",
+        );
+        for i in 0..50 {
+            write(dir.path(), &format!("Pillars/Pillar {i}.md"), "A pillar\n");
+        }
         let statuses = ["To read", "Reading", "Done"];
         for i in 0..10_000 {
             write(
                 dir.path(),
                 &format!("Big/Row {i}.md"),
                 &format!(
-                    "---\nStatus: {}\nRating: {}\nAuthor: Author {}\n---\nNotes for row {i} with some words to search.\n",
+                    "---\nStatus: {}\nRating: {}\nAuthor: Author {}\nPillar: \"[[Pillar {}]]\"\n---\nNotes for row {i} with some words to search.\n",
                     statuses[i % 3],
                     i % 5,
-                    i % 97
+                    i % 97,
+                    i % 50
                 ),
             );
         }
         let mut conn = open(dir.path()).unwrap();
-        let q = RowQuery {
-            folder: "Big".into(),
-            filters: vec![filter("Status", FilterOp::IsNot, json!("Done"))],
-            sorts: vec![sort("Rating", true, None)],
-            limit: 100,
+        let time = |conn: &mut Connection, label: &str, q: &RowQuery| {
+            let start = Instant::now();
+            let page = query_rows(conn, dir.path(), q).unwrap();
+            eprintln!(
+                "{label}: {:?} ({} matching)",
+                start.elapsed(),
+                page.matching
+            );
+            return page;
         };
-        let start = Instant::now();
-        query_rows(&mut conn, dir.path(), &q).unwrap();
-        eprintln!("first query, building the index: {:?}", start.elapsed());
-        let start = Instant::now();
-        let page = query_rows(&mut conn, dir.path(), &q).unwrap();
-        eprintln!(
-            "next query: {:?} ({} matching)",
-            start.elapsed(),
-            page.matching
+        let big = |filters: Vec<Filter>, sorts: Vec<Sort>| RowQuery {
+            folder: "Big".into(),
+            ..query(filters, sorts)
+        };
+        let stored = big(
+            vec![filter("Status", FilterOp::IsNot, json!("Done"))],
+            vec![sort("Rating", true)],
         );
+        time(&mut conn, "first query, building the index", &stored);
+        time(
+            &mut conn,
+            "stored filter and sort, relation and formula shown",
+            &stored,
+        );
+        let linked = big(
+            vec![filter("Pillar", FilterOp::Contains, json!("Pillar 7"))],
+            vec![],
+        );
+        assert_eq!(time(&mut conn, "relation contains", &linked).matching, 200);
+        let by_formula = big(
+            vec![filter("Score", FilterOp::Above, json!(14))],
+            vec![sort("Score", true)],
+        );
+        time(&mut conn, "formula filter and sort", &by_formula);
+        let mut grouped = big(vec![], vec![]);
+        grouped.group_by = Some(GroupBy {
+            property: Some("Status".into()),
+            hide_empty: true,
+        });
+        time(&mut conn, "grouped by status", &grouped);
+        let pillars = RowQuery {
+            folder: "Pillars".into(),
+            ..query(vec![], vec![sort("Average rating", true)])
+        };
+        let page = time(
+            &mut conn,
+            "rollups over 10,000 reverse links, sorted",
+            &pillars,
+        );
+        assert_eq!(page.rows[0].properties["Count"], json!(200));
         let start = Instant::now();
         let hits = search(&mut conn, dir.path(), "author 42", 20).unwrap();
         eprintln!("search: {:?} ({} hits)", start.elapsed(), hits.len());

@@ -1,0 +1,10 @@
+properties:
+  - name: Email
+    type: email
+  - name: Phone
+    type: phone
+  - name: Organization
+    type: text
+  - name: Tags
+    type: multi_select
+    options: [Friend, Mentor, Author, Colleague]
