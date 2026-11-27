@@ -24,6 +24,14 @@ pnpm --filter @repo/kioku exec playwright install webkit     # once, for the e2e
 pnpm --filter @repo/kioku e2e                                # KIOKU_E2E_PORT=1472 moves them off 1462 and 1463
 ```
 
+### Connect Claude Code by hand
+
+1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev`) so `kioku mcp` remembers it.
+2. Use "Connect an agent" → Connect Claude Code, or run `claude mcp add --scope user kioku -- "$PWD/src-tauri/target/debug/kioku" mcp`. `claude mcp list` shows it.
+3. In a new Claude Code session, ask: "Read the Welcome page in Kioku and suggest a clearer first paragraph, then mark Piranesi as Reading."
+4. Changes shows one set from Claude Code with both files and their reasons. Keep one change on the page, undo the other, then Save version: `git log -1` shows the `Kioku-Agent:` trailer, and History shows "suggested by Claude Code, kept by you".
+5. Edit the page where the agent suggested a change before keeping it: overlapping edits are refused with a message, others merge.
+
 The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the real Rust commands through the dev bridge. Playwright builds the debug binary and starts the bridge and Vite. Each test gets a temporary copy of `e2e/fixtures/basic` made a git repository with one version, and plays an agent by writing files in it directly. Results and traces of failed tests go to `.local/e2e/results`.
 
 ## A workspace on disk
@@ -51,6 +59,7 @@ A page's title is its file name. Journal and review files are named by date and 
 - **Databases.** A folder with `database.yaml` shows as a table. Rows are the pages directly in the folder, so each has a body, its own history and clean diffs. YAML uses the core schema, so dates stay strings and untouched frontmatter stays byte-identical.
 - **Views.** `database.yaml` also holds views: named filters and sorts written like sentences (`- property: Status` / `is: Done`), so they are versioned and agents can read and edit them. Changes in the table reach the file 400 ms later, and only the `views:` section is rewritten. Like Notion, select properties sort by option order, empty values sort last, "is not" keeps empty rows, and a new row gets the values its view filters for.
 - **Dev bridge.** In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the same commands as the Tauri shell over HTTP: `POST /invoke/<command>` with Tauri's camelCase arguments as JSON, answering with the result or `{"error": "…"}` and a non-2xx status. The web build talks to it when there is no Tauri, so the browser runs the real files, git and index instead of a copy of their rules. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. Release builds leave it out. See `src-tauri/src/bridge.rs`.
+- **Agents.** `kioku mcp` is an MCP server on stdin and stdout in the app's binary, working while the app is closed, on `KIOKU_WORKSPACE` or the workspace last opened in the app. Agents read pages, search and query databases, and every write is a suggestion in the session's change set under `.git/kioku/changes/`. The Changes panel groups suggestions by agent and change set; a page with a suggestion shows it on the rendered page with Keep and Undo for each change. Keep writes it as the person's edit, merged three ways when the page changed since, and the next version carries `Kioku-Agent:` and `Kioku-Session:` trailers. "Connect an agent" in the workspace menu or ⌘K runs `claude mcp add --scope user kioku -- <binary> mcp`, or copies the setup for the Claude desktop app. The app polls for suggestions with its 1.5 s changes poll. See `src-tauri/src/changes.rs`, `mcp.rs` and `connect.rs`.
 - **Index.** Files stay the truth; `.git/kioku/index.sqlite` is a cache of every page's properties and text that is never committed and rebuilds itself when deleted. Before each query it re-reads only files whose size or modification time changed, so edits by agents and pulls show up like the app's own. Sorting, filtering and counting run in SQL, and the table loads 100 rows at a time. ⌘K searches titles, property values and page text with SQLite full-text search, by word prefix and without accents. In a release build a 10,000-row database indexes in about 0.3 s the first time; later queries take about 40 ms. See `src-tauri/src/index.rs`.
 
 ## Code
@@ -68,7 +77,9 @@ A page's title is its file name. Journal and review files are named by date and 
 
 - Needs `git` installed. Sync assumes credentials already work for the remote.
 - Merge conflicts on sync are detected but not resolved in the app.
-- An agent edit that lands within 300 ms of the person typing on the same page can be overwritten.
+- A direct file edit by an agent that lands within 300 ms of the person typing on the same page can be overwritten. Suggestions through `kioku mcp` can't, since they wait outside the file.
+- Agent suggestions are reviewed by text lines: a change inside a table or long paragraph is one change, and a frontmatter change is kept or undone as a whole.
+- The app notices suggestions with its 1.5 s poll; there is no socket ping yet.
 - History of a renamed page lists versions from before the rename but can't show or restore them.
 - Symlinks in the workspace are ignored.
 - In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
