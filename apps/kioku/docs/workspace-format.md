@@ -1,0 +1,184 @@
+# Workspace format
+
+A Kioku workspace is a folder of plain files in a git repository. This document is the contract between the app, the index, agents and importers. Files are the truth. Everything computed (reverse relations, rollups, formulas, search) lives in the index at `.git/kioku/index.sqlite` and is never written back to files.
+
+Parts marked *planned* are designed but not built yet.
+
+## Pages
+
+- A page is a `.md` file. Its title is the file name without `.md`.
+- Optional YAML frontmatter holds properties. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
+- Kioku keeps the text of every block the person didn't edit. Only edited blocks are written in Kioku's Markdown style. *Planned:* today the whole page is re-serialized on the first edit.
+- Folders group pages. Names starting with `.` are ignored.
+
+### Blocks beyond CommonMark
+
+Each extra block uses syntax that GitHub and Obsidian already render.
+
+| Block | Markdown |
+|---|---|
+| Checklist | `- [ ] task` |
+| Callout *(planned)* | `> [!note] Title` followed by `> body`; types `note`, `tip`, `warning`, `important` |
+| Toggle *(planned)* | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body |
+| Embedded view *(planned)* | a ```` ```kioku-view ```` fence, see below |
+| Columns *(planned)* | `:::columns` with `:::column` children (remark-directive) |
+
+## Databases
+
+A folder with a `database.yaml` is a database. Its rows are the `.md` files directly inside it. Each row is a page whose properties live in its frontmatter.
+
+```yaml
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Not started, group: todo }
+      - { name: In progress, group: doing }
+      - { name: Done, group: done }
+  - name: Pillar
+    type: relation
+    database: Pillars
+    reverse: Goal Outcomes
+  - name: Progress
+    type: formula
+    formula: prop("Completed") / prop("Goal")
+    format: percent
+
+views:
+  - name: Active
+    filter:
+      - property: Status
+        in_group: doing
+
+default_template: New goal
+```
+
+### Property types
+
+| Type | Stored in frontmatter as |
+|---|---|
+| `text` | string |
+| `number` | number; `format: number`, `percent` or `currency` (with `currency: USD`) |
+| `select` | string, one of `options` |
+| `multi_select` *(planned)* | list of strings |
+| `status` *(planned)* | string; each option has a `group` of `todo`, `doing` or `done` |
+| `date` | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM`. A range uses `{ start, end }` *(planned)* |
+| `checkbox` | `true` / `false`; missing means unchecked |
+| `url`, `email`, `phone` *(planned)* | string |
+| `relation` *(planned)* | a wikilink `"[[Title]]"` or a list of them |
+| `created`, `edited` *(planned)* | not stored; taken from git history, or file times for unsaved pages |
+| `rollup`, `formula` *(planned)* | not stored; computed |
+
+The title column is called `Name` in views and filters. It is the file name, so it can't also be a frontmatter property.
+
+### Relations *(planned)*
+
+- **Storage.** A relation lives in the row that declares it: `Pillar: "[[Health]]"`, or `Pillars: ["[[Health]]", "[[Career]]"]`.
+- **Link targets.** A link names a page title. When several pages share a title, a link can include the path: `[[Pillars/Health]]`.
+- **The other side.** `reverse: Goal Outcomes` adds a computed property with that name to the target database. It lists every row linking there. Editing the reverse side writes to the linking rows, so the same link is never stored twice.
+- **Renames.** Renaming a page in Kioku rewrites every link to it in the same version. A rename made outside the app shows under review with an offer to update the links.
+- **Date matches.** A relation can match by date instead of storing links: `match_date: Date`. It links each row to the target rows whose date, date range or period title (`2026-W48`, `2026-11`, `2026-Q4`, `2026`) contains this row's `Date`. With this, weekly reviews find their month, quarter and year without anyone editing a template.
+
+### Rollups and formulas *(planned)*
+
+```yaml
+- name: Workouts
+  type: rollup
+  relation: Days
+  property: Workout
+  function: checked   # count, count_values, sum, average, min, max, checked, unchecked, percent_checked, show
+- name: Weekday
+  type: formula
+  formula: formatDate(prop("Date"), "dddd")
+```
+
+Formulas use a small, Notion-like expression language:
+- property values: `prop("Name")`
+- arithmetic and comparisons
+- functions: `if`, `empty`, `round`, `min`, `max`, `now`, `today`, `dateBetween`, `formatDate`, `contains`, `length`
+
+Rollups can read rollups and formulas of the related rows, but a cycle is an error.
+
+### Views
+
+```yaml
+views:
+  - name: Inbox
+    type: table          # table, list or gallery
+    filter:
+      any:
+        - property: Status
+          is_empty: true
+        - property: Name
+          contains: "<<"
+    sort:
+      - property: Priority
+        order: descending
+    group_by:            # planned
+      property: Bundle
+      hide_empty: true
+    columns: [Status, Priority, Pillar]   # planned: shown properties in order, default all
+```
+
+**Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth *(planned)*. Each condition names a `property` and one operator:
+
+| Operator | Meaning |
+|---|---|
+| `is`, `is_not` | equal, without case or accents. `is_not` keeps empty rows. |
+| `contains` | text contains; *planned:* a multi-select or relation includes the value. `this` means the page showing the view. |
+| `above`, `below` | numbers; dates are written `after` / `before` |
+| `is_empty: true` / `false` | empty or not |
+| `in_group` *(planned)* | a status group: `todo`, `doing` or `done` |
+| `within` *(planned)* | a relative date: `today`, `yesterday`, `this_week`, `last_week`, `next_week`, `this_month`, `past_7_days`, `past_30_days`, `this_year` |
+
+**Sorts.** Sorts apply in order. Select and status sort by option order. Empty values sort last in either direction.
+
+### Templates *(planned)*
+
+- **Where they live.** Templates for a database are pages in `Templates/<database name>/`. A template's frontmatter presets the new row's properties, and its body becomes the row's body.
+- **Default.** `default_template` in `database.yaml` names the one used for a new row. The others are offered in a menu.
+- **Variables.** `{{date}}`, `{{date:iso}}`, `{{weekday}}`, `{{week}}` and `{{title}}` fill in when a row is created.
+- **This page.** A ```` ```kioku-view ```` block in a template that filters on `this` keeps meaning the new page.
+
+The journal (`Journal/YYYY-MM-DD.md`) and weekly reviews (`Reviews/YYYY-Www.md`) use `Templates/Daily.md` and `Templates/Weekly review.md`.
+
+## Embedded views *(planned)*
+
+Any page can show a view of any database. This is Notion's linked database view.
+
+````md
+```kioku-view
+database: Daily Tracking
+view: This week
+filter:
+  - property: Daily
+    contains: this
+```
+````
+
+- `database` is the database's folder path.
+- `view` names a saved view. Without it, the block shows all rows.
+- `filter`, `sort` and `type` add to or override the saved view, for this block only.
+- `this` is the page that contains the block.
+
+Other Markdown tools show the block as code, so nothing is lost outside Kioku.
+
+## Agents *(planned)*
+
+- **How agents connect.** Agents use MCP through `Kioku mcp`, which works even while the app is closed. Reading goes straight to files and the index.
+- **Suggestions, not writes.** Writes become suggestions in `.git/kioku/changes/<id>.json`, which is never committed. Each one records:
+  - the agent and session
+  - a title
+  - per file: the operation, the base blob, the proposed blob, and the agent's stated reason
+- **Review.** The person keeps or undoes each change, each file or the whole set. Kept content is written as the person's edit. The next version's commit carries `Kioku-Agent:` and `Kioku-Session:` trailers.
+- **Direct edits.** An agent that edits files directly is still detected, because a file differs from what Kioku last wrote. It is reviewed the same way, without attribution.
+
+`AGENTS.md` at the workspace root tells agents these rules.
+
+## Files Kioku keeps in `.git/kioku/`
+
+Nothing here is committed or synced.
+
+- `trusted.json` maps each path to the blob the app last wrote. It is how Kioku tells your edits from outside ones.
+- `index.sqlite` holds properties, links and full-text search. It is rebuilt when deleted.
+- `changes/` *(planned)* holds agent change sets.
