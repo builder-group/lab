@@ -2,6 +2,7 @@ import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { pageTitle } from '../workspace';
 import { DatabaseContent } from './DatabaseContent';
+import { NewRowButton } from './NewRowButton';
 import type { TDatabaseControls } from './PropertyMenu';
 import { useDatabaseSchema, useDatabaseSchemas, useViewRows } from './use-database';
 import { useViews } from './use-views';
@@ -41,6 +42,15 @@ export const DatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 					countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
 					isFilterOpen={isFilterOpen}
 					setIsFilterOpen={setIsFilterOpen}
+					trailing={
+						<NewRowButton
+							folder={folder}
+							schema={schema}
+							properties={rows.properties}
+							view={views.view}
+							onCreated={rows.reload}
+						/>
+					}
 				/>
 			</div>
 			<DatabaseContent

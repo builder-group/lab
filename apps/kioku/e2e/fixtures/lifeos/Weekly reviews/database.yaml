@@ -55,3 +55,5 @@ views:
     sort:
       - property: Date
         order: descending
+
+default_template: Weekly review

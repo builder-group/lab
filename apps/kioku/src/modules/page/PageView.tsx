@@ -208,8 +208,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					<MarkdownEditor
 						key={`${path}:${loadCount}`}
 						initial={file.body}
+						path={path}
 						readOnly={isPending}
 						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
+						onOpenLink={(value) => void workspace.openLink(value)}
 					/>
 				</div>
 			)}

@@ -9,9 +9,31 @@ import {
 } from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
-import { fileNameFromTitle, joinPath, pageTitle, parentPath } from './page-file';
+import {
+	baseName,
+	fileNameFromTitle,
+	joinPath,
+	pageTitle,
+	parentPath,
+	serializePageFile
+} from './page-file';
 import { seedFiles } from './seed';
-import { dailyPath, renderTemplate, TEMPLATE_FOLDER, weeklyReviewPath } from './templates';
+import {
+	dailyPath,
+	instantiateTemplate,
+	isoDate,
+	isoWeek,
+	journalDatabase,
+	parseSettings,
+	renderTemplate,
+	SETTINGS_FILE,
+	TEMPLATE_FOLDER,
+	templatePath,
+	weeklyReviewPath,
+	weekRange,
+	type TJournalKind,
+	type TWorkspaceSettings
+} from './templates';
 import { buildTree } from './tree';
 
 export type TSidePanel = 'changes' | 'history' | null;
@@ -42,7 +64,9 @@ export class WorkspaceCx {
 			await cx.seed();
 		}
 		await cx.refreshFiles();
-		cx.$openPath.set(localStorage.getItem(`kioku:open:${info.path}`) ?? dailyPath(new Date()));
+		cx.$openPath.set(
+			localStorage.getItem(`kioku:open:${info.path}`) ?? (await cx.journalPath('daily', new Date()))
+		);
 		return cx;
 	}
 
@@ -140,11 +164,41 @@ export class WorkspaceCx {
 	}
 
 	async openToday(): Promise<void> {
-		await this.openFromTemplate(dailyPath(new Date()), 'Daily.md');
+		await this.openJournal('daily', new Date());
 	}
 
 	async openWeeklyReview(): Promise<void> {
-		await this.openFromTemplate(weeklyReviewPath(new Date()), 'Weekly review.md');
+		await this.openJournal('weekly', new Date());
+	}
+
+	/**
+	 * Opens the page a `[[link]]` names: by path, or by title without case or accents. A link to no page creates
+	 * it at the top level, like Obsidian.
+	 */
+	async openLink(value: string): Promise<void> {
+		const target = (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
+		if (target === '') {
+			return;
+		}
+		const wanted = fold(target);
+		const pages = this.$files.get().filter((f) => !f.isDir && f.path.endsWith('.md'));
+		const found =
+			pages.find((f) => fold(f.path.replace(/\.md$/i, '')) === wanted) ??
+			pages.find((f) => fold(baseName(f.path)) === wanted);
+		if (found != null) {
+			this.open(found.path);
+			return;
+		}
+		await this.createPage(parentPath(target), baseName(target));
+	}
+
+	/** Where today's page or this week's review lives, following `kioku.yaml` */
+	async journalPath(kind: TJournalKind, date: Date): Promise<string> {
+		const folder = (await this.settings()).journal[kind];
+		if (folder == null) {
+			return kind === 'daily' ? dailyPath(date) : weeklyReviewPath(date);
+		}
+		return joinPath(folder, `${kind === 'daily' ? isoDate(date) : isoWeek(date)}.md`);
 	}
 
 	/** Renames a page from a new title and returns its new path */
@@ -234,12 +288,56 @@ export class WorkspaceCx {
 		this.$panel.set((current) => (current === panel ? null : panel));
 	}
 
-	private async openFromTemplate(path: string, template: string): Promise<void> {
+	private async settings(): Promise<TWorkspaceSettings> {
+		const text = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE).catch(() => '') : '';
+		return parseSettings(text);
+	}
+
+	/**
+	 * Opens today's page or this week's review, creating it first. In a journal database named in `kioku.yaml`
+	 * the page starts from the database's default template, with its first date property set to the day or the
+	 * week; otherwise from `Templates/Daily.md` or `Templates/Weekly review.md`.
+	 */
+	private async openJournal(kind: TJournalKind, date: Date): Promise<void> {
+		const path = await this.journalPath(kind, date);
 		if (!this.exists(path)) {
-			const source = await this.read(joinPath(TEMPLATE_FOLDER, template)).catch(() => '');
-			await this.write(path, renderTemplate(source, new Date(), pageTitle(path)));
+			const folder = (await this.settings()).journal[kind];
+			const schema =
+				folder == null
+					? null
+					: await this.read(joinPath(folder, 'database.yaml')).catch(() => null);
+			await this.write(path, await this.journalContent(kind, date, path, folder, schema));
 		}
 		this.open(path);
+	}
+
+	private async journalContent(
+		kind: TJournalKind,
+		date: Date,
+		path: string,
+		folder: string | null,
+		schema: string | null
+	): Promise<string> {
+		if (folder == null || schema == null) {
+			const name = kind === 'daily' ? 'Daily.md' : 'Weekly review.md';
+			const source = await this.read(joinPath(TEMPLATE_FOLDER, name)).catch(() => '');
+			return renderTemplate(source, date, pageTitle(path));
+		}
+		const { defaultTemplate, dateProperty } = journalDatabase(schema);
+		const text =
+			defaultTemplate == null
+				? null
+				: await this.read(templatePath(folder, defaultTemplate)).catch(() => null);
+		const page =
+			text == null ? { properties: {}, body: '' } : instantiateTemplate(text, date, baseName(path));
+		const properties =
+			dateProperty == null
+				? page.properties
+				: {
+						...page.properties,
+						[dateProperty]: kind === 'daily' ? isoDate(date) : weekRange(date)
+					};
+		return serializePageFile({ properties, rawFrontmatter: null, body: page.body });
 	}
 
 	private async flushBelow(path: string): Promise<void> {
@@ -269,4 +367,12 @@ export class WorkspaceCx {
 		}
 		await host.saveVersion(this.root, Object.keys(files), 'Create workspace');
 	}
+}
+
+/** Lowercase without accents, so links match titles the way the index does */
+function fold(text: string): string {
+	return text
+		.normalize('NFD')
+		.replace(/\p{Diacritic}/gu, '')
+		.toLowerCase();
 }

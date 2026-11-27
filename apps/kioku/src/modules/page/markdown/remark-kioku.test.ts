@@ -1,0 +1,96 @@
+import type { Root } from 'mdast';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { describe, expect, it } from 'vitest';
+import {
+	detailsOpenHtml,
+	parseDetailsOpen,
+	remarkDetails,
+	remarkKiokuBlocks,
+	remarkWikiLinks
+} from './remark-kioku';
+
+const processor = unified()
+	.use(remarkParse)
+	.use(remarkGfm)
+	.use(remarkDetails)
+	.use(remarkKiokuBlocks)
+	.use(remarkWikiLinks);
+
+function parse(text: string): Root {
+	return processor.runSync(processor.parse(text)) as Root;
+}
+
+/** The tree without positions, to compare shapes */
+function shape(node: unknown): unknown {
+	return JSON.parse(
+		JSON.stringify(node, (key, value: unknown) => (key === 'position' ? undefined : value))
+	);
+}
+
+describe('remark-kioku', () => {
+	it('should read a callout’s kind, title and body', () => {
+		const [callout] = parse('> [!tip] Water early\n> Before the sun is up.\n>\n> - one\n').children;
+		expect(shape(callout)).toEqual({
+			type: 'callout',
+			kind: 'tip',
+			fold: '',
+			titled: true,
+			children: [
+				{ type: 'paragraph', children: [{ type: 'text', value: 'Water early' }] },
+				{ type: 'paragraph', children: [{ type: 'text', value: 'Before the sun is up.' }] },
+				expect.objectContaining({ type: 'list' })
+			]
+		});
+	});
+
+	it('should read a callout without a title and leave plain quotes alone', () => {
+		const [callout, quote] = parse('> [!WARNING]\n> Hot.\n\n> Just a quote\n').children;
+		expect(callout).toMatchObject({ type: 'callout', kind: 'WARNING', titled: false });
+		expect(quote?.type).toBe('blockquote');
+	});
+
+	it('should group a toggle with its body, nested ones too', () => {
+		const tree = parse(
+			'<details><summary>Outer &amp; more</summary>\n\nBody\n\n<details open>\n<summary>Inner</summary>\n\nDeep\n\n</details>\n\n</details>\n\nAfter\n'
+		);
+		expect(tree.children.map((c) => c.type)).toEqual(['details', 'paragraph']);
+		const outer = tree.children[0] as unknown as { summary: string; children: { type: string }[] };
+		expect(outer.summary).toBe('Outer & more');
+		expect(outer.children.map((c) => c.type)).toEqual(['paragraph', 'details']);
+		expect(outer.children[1]).toMatchObject({ summary: 'Inner', open: true });
+	});
+
+	it('should leave an unclosed toggle as html', () => {
+		expect(parse('<details><summary>T</summary>\n\nBody\n').children[0]?.type).toBe('html');
+	});
+
+	it('should turn kioku-view fences into embedded views and keep other code', () => {
+		const tree = parse('```kioku-view\ndatabase: Notes\n```\n\n```yaml\na: 1\n```\n');
+		expect(shape(tree.children)).toEqual([
+			{ type: 'kiokuView', value: 'database: Notes' },
+			expect.objectContaining({ type: 'code', lang: 'yaml' })
+		]);
+	});
+
+	it('should split wikilinks out of text but not out of code', () => {
+		const [paragraph] = parse('See [[Garden plan|the garden]] and `[[not a link]]`.').children;
+		expect(shape(paragraph)).toEqual({
+			type: 'paragraph',
+			children: [
+				{ type: 'text', value: 'See ' },
+				{ type: 'wikiLink', value: 'Garden plan|the garden' },
+				{ type: 'text', value: ' and ' },
+				{ type: 'inlineCode', value: '[[not a link]]' },
+				{ type: 'text', value: '.' }
+			]
+		});
+	});
+
+	it('should write a toggle’s opening tag so it reads back the same', () => {
+		const html = detailsOpenHtml('A <b> & c', true);
+		expect(html).toBe('<details open><summary>A &lt;b&gt; &amp; c</summary>');
+		expect(parseDetailsOpen(html)).toEqual({ summary: 'A <b> & c', open: true });
+	});
+});

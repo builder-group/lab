@@ -54,7 +54,10 @@ A page's title is its file name. Journal and review files are named by date and 
 
 ## How it works
 
-- **Saving.** The editor writes to disk 300 ms after typing stops. Opening a page never rewrites it: the editor normalizes Markdown, so until the person types or clicks, the original text is kept.
+- **Saving.** The editor writes to disk 300 ms after typing stops. Opening a page never rewrites it, and an edit rewrites only the top-level blocks it touched: the editor normalizes Markdown, so every block that still equals the editor's reading of the original is written back as its original text. Lists with `*`, hand-aligned tables, html and agents' formatting survive edits elsewhere on the page. See `src/modules/page/markdown/block-source.ts`.
+- **Blocks.** Besides Milkdown's own, the `/` menu adds callouts (`> [!note]`), toggles (`<details>`), linked views of databases and links to pages. `[[Page]]` links open the page, and typing `[[` searches pages. The Markdown for each is in `docs/workspace-format.md`.
+- **Embedded views.** A ` ```kioku-view ` block shows a database's view in any page, with `this` meaning the page, like Notion's linked views. The rows are the database's own table, list or gallery; switching the view or changing the filter or sort rewrites only that block. The editor renders it through a ProseMirror node view that React portals into. See `src/modules/page/editor/blocks.ts` and `src/modules/database/EmbeddedView.tsx`.
+- **Templates.** New in a database starts from `default_template`, and the menu beside it lists `Templates/<database name>/`. `kioku.yaml` can point Today and Weekly review at journal databases, so LifeOS-style Daily and Weekly reviews use their templates.
 - **Yours or outside.** Every write by the app records the file's git blob id as trusted in `.git/kioku/trusted.json` and stores the blob, so it is never committed and can be restored. A file that differs from its last version and from its trusted blob was changed by something else. It shows under "Needs your review", the page locks with a diff, and Keep or Undo resolves it. Undo restores the person's own last text, not only the last version. See `src-tauri/src/trust.rs`.
 - **Versions.** Save version commits only the person's changes, with a plain-language message such as "Edit journal for 27 Nov and add Dune to Reading list". By default a version is also saved after two minutes without edits.
 - **Sync.** Back up connects an empty git repository. After each version the app rebases onto the remote and pushes, using the person's own git credentials. Offline, versions wait and sync later. When a file has unsaved changes here and new versions on the remote, sync stops and asks for a version first, because git's autostash would leave conflict markers while reporting success. A rebase conflict is aborted and reported. Pages reload after a pull, and the trust record drops files that match their last version, so Undo never brings back content older than a pull.
@@ -89,8 +92,11 @@ A page's title is its file name. Journal and review files are named by date and 
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file. It isn't supported yet.
 - Property names containing `"` can't be sorted or filtered by.
 - Created and edited times run `git log` over the database folder on each query that shows them.
-- Embedded views, column widths, option colors and reordering options by hand are not built yet.
+- Column widths, option colors and reordering options by hand are not built yet.
+- Wrapper pages (a page introducing a database) and columns are designed but not built.
+- Each embedded view reads every `database.yaml` itself, so a dashboard with many embeds reads them several times on open.
+- The callout icon cycles through the five kinds on click; there is no emoji picker.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back.
 - Renaming a property doesn't update rollups and formulas in other databases that name it.
 - A grouped view loads 100 rows at a time across all groups, so a large first group can push later ones behind "Load more".
-- The first edit of a page written elsewhere can reformat it (for example `*` lists become `-`), which shows in that diff.
+- Editing inside a list or table rewrites that whole block in Kioku's style (for example `*` becomes `-`), which shows in that diff.
