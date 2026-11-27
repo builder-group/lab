@@ -46,7 +46,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: '-' as const }));
 			ctx.update(editorViewOptionsCtx, (prev) => ({
 				...prev,
-				attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Page text' }
+				attributes: { 'role': 'textbox', 'aria-multiline': 'true', 'aria-label': 'Page text' }
 			}));
 		});
 		crepe.on((listener) => {

@@ -1,8 +1,8 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made

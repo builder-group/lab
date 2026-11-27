@@ -10,7 +10,9 @@ test.describe('pages', () => {
 		// Longer than the 300 ms save delay and one poll of the change list
 		await page.waitForTimeout(2000);
 		expect(await workspace.read('Welcome.md')).toBe(before);
-		await expect(sidebar(page).getByRole('button', { name: 'All saved in versions' })).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('button', { name: 'All saved in versions' })
+		).toBeVisible();
 	});
 
 	test('should save typing to disk and into a version', async ({ page, workspace }) => {
@@ -31,7 +33,9 @@ test.describe('pages', () => {
 		await panel.getByRole('button', { name: /^Save version/ }).click();
 
 		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
-		await expect(sidebar(page).getByRole('button', { name: 'All saved in versions' })).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('button', { name: 'All saved in versions' })
+		).toBeVisible();
 	});
 
 	test('should create, rename and delete a page', async ({ page, workspace }) => {

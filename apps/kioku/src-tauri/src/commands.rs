@@ -118,11 +118,7 @@ pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, Stri
     return git::read_blob(&root(&root_path)?, &spec);
 }
 
-pub fn save_version(
-    root_path: String,
-    paths: Vec<String>,
-    message: String,
-) -> Result<(), String> {
+pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     let paths = trust::still_yours(&root, &paths)?;
@@ -185,7 +181,11 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub async fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
+    pub async fn write_text(
+        root_path: String,
+        path: String,
+        content: String,
+    ) -> Result<(), String> {
         return super::write_text(root_path, path, content);
     }
 

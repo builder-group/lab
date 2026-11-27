@@ -20,7 +20,9 @@ test.describe('outside changes', () => {
 		await expect(editor(page)).toContainText('An agent added peppers.');
 		expect(await workspace.read('Garden plan.md')).toBe(agentText);
 		// A kept change counts as the person's own, so it goes into the next version
-		await expect(sidebar(page).getByRole('button', { name: '1 edit not in a version' })).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('button', { name: '1 edit not in a version' })
+		).toBeVisible();
 	});
 
 	test("should restore the person's last text when undoing an outside edit", async ({
@@ -43,7 +45,9 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
-		await expect(sidebar(page).getByRole('button', { name: '1 edit not in a version' })).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('button', { name: '1 edit not in a version' })
+		).toBeVisible();
 	});
 
 	test('should keep an outside edit out of a saved version', async ({ page, workspace }) => {

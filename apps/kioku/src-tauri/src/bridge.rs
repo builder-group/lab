@@ -47,7 +47,9 @@ impl Config {
             match arg.as_str() {
                 "--port" => {
                     let value = args.next().ok_or("--port needs a number")?;
-                    config.port = value.parse().map_err(|_| format!("{value} is not a port"))?;
+                    config.port = value
+                        .parse()
+                        .map_err(|_| format!("{value} is not a port"))?;
                 }
                 "--origin" => {
                     config.origin = args.next().ok_or("--origin needs a URL")?.clone();
@@ -90,7 +92,9 @@ fn handle(mut request: Request, config: &Config) {
             }
             match invoke(&command, &body, config) {
                 Ok(value) => respond(request, 200, &value, config),
-                Err((status, message)) => respond(request, status, &json!({ "error": message }), config),
+                Err((status, message)) => {
+                    respond(request, status, &json!({ "error": message }), config)
+                }
             }
         }
         (Method::Get, None) if url == "/" => respond(request, 200, &json!("Kioku bridge"), config),
@@ -181,8 +185,14 @@ mod tests {
 
     #[test]
     fn parses_port_origin_and_folder() {
-        let args = ["--port", "1463", "--origin", "http://localhost:1462", "/tmp/notes"]
-            .map(String::from);
+        let args = [
+            "--port",
+            "1463",
+            "--origin",
+            "http://localhost:1462",
+            "/tmp/notes",
+        ]
+        .map(String::from);
         let config = Config::parse(&args).unwrap();
         assert_eq!(config.port, 1463);
         assert_eq!(config.origin, "http://localhost:1462");

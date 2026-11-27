@@ -55,8 +55,7 @@ export function createHttpHost(
 		syncStatus: (rootPath) => invoke<TSyncStatus>('sync_status', { rootPath }),
 		setRemote: (rootPath, url) => invoke<undefined>('set_remote', { rootPath, url }),
 		sync: (rootPath) => invoke<TSyncResult>('sync', { rootPath }),
-		queryRows: (rootPath, query: TRowQuery) =>
-			invoke<TRowPage>('query_rows', { rootPath, query }),
+		queryRows: (rootPath, query: TRowQuery) => invoke<TRowPage>('query_rows', { rootPath, query }),
 		search: (rootPath, text, limit) => invoke<TSearchHit[]>('search', { rootPath, text, limit })
 	};
 }
