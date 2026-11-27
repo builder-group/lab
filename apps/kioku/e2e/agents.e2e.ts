@@ -38,7 +38,7 @@ test.describe('agent suggestions', () => {
 		await expect(set).toBeHidden();
 
 		expect(await workspace.exists('Ideas.md')).toBe(false);
-		expect(await workspace.read('Reading list/Piranesi.md')).toContain('Rating: 4');
+		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toContain('Rating: 4');
 		// Kept suggestions are the person's edits and name the agent in the version
 		const panel = page.getByRole('complementary');
 		await panel.getByRole('button', { name: /^Save version/ }).click();
