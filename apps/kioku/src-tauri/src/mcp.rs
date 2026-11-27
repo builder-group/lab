@@ -1,0 +1,1077 @@
+//! `kioku mcp`: an MCP server on stdin and stdout for agents such as Claude Code.
+//!
+//! It runs without the app: reading goes straight to the workspace's files and index, and every write
+//! becomes a suggestion in the session's change set (see `changes.rs`), which the person reviews in the
+//! app. There is no tool to apply a suggestion. The workspace is `KIOKU_WORKSPACE`, or the one last opened
+//! in the app.
+
+use crate::changes::{self, Agent, ChangeSet, FileStatus, Operation, Suggestion};
+use crate::{files, index};
+use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
+use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
+use rmcp::schemars::{self, JsonSchema};
+use rmcp::service::{RequestContext, RoleServer};
+use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
+Call get_guide first. Every write tool makes a suggestion that the person keeps or undoes in Kioku; nothing changes \
+on disk until they keep it, so never edit the workspace's files directly. Give every suggestion a short reason. \
+read_page returns base_id, which suggest_edit needs.";
+
+const RULES: &str = "# Working in Kioku
+
+- Read with list_pages, read_page, search and query_database.
+- Change pages only with suggest_edit, create_page, suggest_rename and suggest_delete. Each is a suggestion the person reviews in Kioku, and nothing changes until they keep it. There is no tool to apply one.
+- Pass the base_id from read_page to suggest_edit. read_page shows your own pending suggestions, so you can build on them; a second suggestion for a page replaces the first.
+- Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
+- Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
+- Give every suggestion a short reason, written for the person: what changes and why.
+- change_set_status shows what the person kept or undid.
+- Editing files directly also shows up for review, but without your name or reasons. Use the tools.
+";
+
+// MARK: - Workspace and identity
+
+/// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed
+fn state_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("KIOKU_STATE_DIR") {
+        return PathBuf::from(dir);
+    }
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    return home
+        .join("Library")
+        .join("Application Support")
+        .join("com.buildergroup.kioku.dev");
+}
+
+/// Remembers the workspace the app opened
+pub fn remember_workspace(path: &str) {
+    let dir = state_dir();
+    // Note: losing this only means an agent asks for KIOKU_WORKSPACE, so a failed write isn't an error
+    if std::fs::create_dir_all(&dir).is_ok() {
+        let _ = std::fs::write(dir.join("last-workspace"), path);
+    }
+}
+
+pub fn workspace() -> Result<PathBuf, String> {
+    let path = std::env::var("KIOKU_WORKSPACE")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .or_else(|| std::fs::read_to_string(state_dir().join("last-workspace")).ok())
+        .map(|p| PathBuf::from(p.trim()));
+    let Some(path) = path else {
+        return Err(
+            "No Kioku workspace yet. Open one in Kioku, or set KIOKU_WORKSPACE.".to_string(),
+        );
+    };
+    if !path.join(".git").exists() {
+        return Err(format!(
+            "{} is not a Kioku workspace. Open it in Kioku first.",
+            path.display()
+        ));
+    }
+    return Ok(path);
+}
+
+/// The agent's name and session: Claude Code's session id when it passes one, else one per process
+pub fn identify(client: Option<&Implementation>, started: u64) -> Agent {
+    let raw = client.map(|c| c.name.clone()).unwrap_or_default();
+    let name = client
+        .and_then(|c| c.title.clone())
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| match raw.as_str() {
+            "claude-code" => "Claude Code".to_string(),
+            "claude-ai" => "Claude".to_string(),
+            "" => "An agent".to_string(),
+            other => other.to_string(),
+        });
+    let session = std::env::var("CLAUDE_CODE_SESSION_ID")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| {
+            let client = if raw.is_empty() {
+                "agent"
+            } else {
+                raw.as_str()
+            };
+            format!("{client}-{}-{started}", std::process::id())
+        });
+    return Agent { name, session };
+}
+
+// MARK: - Tool arguments
+
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+pub struct ListPagesArgs {
+    /// Only pages below this folder
+    pub folder: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReadPageArgs {
+    /// Path relative to the workspace, such as "Reading list/Dune.md"
+    pub path: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SearchArgs {
+    /// Words to find in titles, properties and text, matched as prefixes
+    pub text: String,
+    /// At most this many results, 20 by default
+    pub limit: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct QueryDatabaseArgs {
+    /// The database folder, such as "Reading list"
+    pub database: String,
+    /// Conditions rows must all match: {"property": "Status", "op": "is", "value": "Done"}. `property` null is
+    /// the title. `op` is one of is, is_not, contains, above, below, is_empty, is_not_empty.
+    pub filters: Option<Vec<Value>>,
+    /// Sorts in order: {"property": "Rating", "descending": true}
+    pub sorts: Option<Vec<Value>>,
+    /// At most this many rows, 100 by default
+    pub limit: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct TextEdit {
+    /// Text that appears exactly once in the page
+    pub find: String,
+    pub replace: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SuggestEditArgs {
+    pub path: String,
+    /// The base_id read_page returned
+    pub base_id: String,
+    /// Find and replace edits, applied in order
+    pub edits: Option<Vec<TextEdit>>,
+    /// The page's whole new text, instead of edits
+    pub text: Option<String>,
+    /// Properties to set in the frontmatter; null removes one
+    pub properties: Option<Map<String, Value>>,
+    /// Why, in a sentence for the person
+    pub reason: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct CreatePageArgs {
+    /// Path of the new page, such as "Ideas/Garden.md". Or give database and title.
+    pub path: Option<String>,
+    /// A database folder, to add a row
+    pub database: Option<String>,
+    pub title: Option<String>,
+    pub properties: Option<Map<String, Value>>,
+    /// Markdown below the properties
+    pub body: Option<String>,
+    pub reason: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SuggestRenameArgs {
+    pub path: String,
+    /// The new path, such as "Ideas/Garden plan.md"
+    pub to: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SuggestDeleteArgs {
+    pub path: String,
+    pub reason: String,
+}
+
+// MARK: - Tools as plain functions
+
+fn to_json(value: &Value) -> String {
+    return serde_json::to_string_pretty(value).unwrap_or_default();
+}
+
+fn title_of(path: &str) -> String {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    return name.strip_suffix(".md").unwrap_or(name).to_string();
+}
+
+/// Refuses paths outside the workspace or inside hidden folders such as `.git`
+fn page_path(root: &Path, path: &str) -> Result<String, String> {
+    let path = path.trim().trim_start_matches("./").to_string();
+    files::resolve(root, &path)?;
+    if path.split('/').any(|part| part.starts_with('.')) {
+        return Err(format!("{path} is hidden from agents"));
+    }
+    return Ok(path);
+}
+
+pub fn get_guide(root: &Path) -> Result<String, String> {
+    let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
+    return Ok(format!(
+        "{RULES}\nWorkspace: {}\n\n{agents}",
+        root.display()
+    ));
+}
+
+pub fn list_pages(root: &Path, agent: &Agent, args: ListPagesArgs) -> Result<String, String> {
+    let prefix = args
+        .folder
+        .map(|f| format!("{}/", f.trim_matches('/')))
+        .filter(|f| f != "/");
+    let entries = files::list(root)?;
+    let is_inside = |path: &str| prefix.as_ref().is_none_or(|p| path.starts_with(p.as_str()));
+    let pages: Vec<&str> = entries
+        .iter()
+        .filter(|e| !e.is_dir && e.path.ends_with(".md") && is_inside(&e.path))
+        .map(|e| e.path.as_str())
+        .collect();
+    let databases: Vec<String> = entries
+        .iter()
+        .filter(|e| !e.is_dir && e.path.ends_with("database.yaml") && is_inside(&e.path))
+        .map(|e| {
+            e.path
+                .trim_end_matches("database.yaml")
+                .trim_end_matches('/')
+                .to_string()
+        })
+        .collect();
+    let suggested: Vec<String> = changes::session_set(root, &agent.session)?
+        .map(|set| {
+            set.pending()
+                .filter(|f| f.operation == Operation::Create && is_inside(&f.path))
+                .map(|f| f.path.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    return Ok(to_json(&json!({
+        "pages": pages,
+        "databases": databases,
+        "yourSuggestedPages": suggested,
+    })));
+}
+
+pub fn read_page(root: &Path, agent: &Agent, args: ReadPageArgs) -> Result<String, String> {
+    let path = page_path(root, &args.path)?;
+    let pending = changes::pending_for(root, &agent.session, &path)?;
+    let (text, base_id, note) = match &pending {
+        Some(file) if matches!(file.operation, Operation::Edit | Operation::Create) => {
+            let id = file.proposed.clone().unwrap_or_default();
+            let text = crate::git::read_blob(root, &id)?.unwrap_or_default();
+            (
+                text,
+                id,
+                Some("Includes your suggestion waiting for review"),
+            )
+        }
+        _ => {
+            let Some(id) = changes::disk_blob(root, &path)? else {
+                return Err(format!("No page at {path}. list_pages shows what exists."));
+            };
+            let text = files::read(root, &path)?;
+            let note = pending.as_ref().map(|f| match f.operation {
+                Operation::Delete => "You suggested deleting this page",
+                _ => "You suggested renaming this page",
+            });
+            (text, id, note)
+        }
+    };
+    let (properties, _) = index::parse_page(&text);
+    let mut result = json!({
+        "path": path,
+        "title": title_of(&path),
+        "base_id": base_id,
+        "properties": properties,
+        "text": text,
+    });
+    if let Some(note) = note {
+        result["note"] = json!(note);
+    }
+    return Ok(to_json(&result));
+}
+
+pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
+    let limit = args.limit.unwrap_or(20).min(100);
+    let hits = index::with_index(root, |conn| index::search(conn, root, &args.text, limit))?;
+    let hits: Vec<Value> = hits
+        .into_iter()
+        .map(|h| {
+            json!({
+                "path": h.path,
+                "title": h.title,
+                "snippet": h.snippet.replace(['\u{2}', '\u{3}'], ""),
+            })
+        })
+        .collect();
+    return Ok(to_json(&json!(hits)));
+}
+
+pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, String> {
+    let folder = args.database.trim_matches('/').to_string();
+    if !root.join(&folder).join("database.yaml").is_file() {
+        return Err(format!(
+            "{folder} is not a database. list_pages lists them."
+        ));
+    }
+    let sorts: Vec<Value> = args
+        .sorts
+        .unwrap_or_default()
+        .into_iter()
+        .map(|mut s| {
+            if s.get("descending").is_none() {
+                s["descending"] = json!(false);
+            }
+            return s;
+        })
+        .collect();
+    let query: index::RowQuery = serde_json::from_value(json!({
+        "folder": folder,
+        "filters": args.filters.unwrap_or_default(),
+        "sorts": sorts,
+        "limit": args.limit.unwrap_or(100).min(1000),
+    }))
+    .map_err(|e| format!("Filters or sorts don't fit: {e}"))?;
+    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query))?;
+    return Ok(to_json(&json!({
+        "matching": page.matching,
+        "total": page.total,
+        "rows": page.rows,
+    })));
+}
+
+fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
+    let mut text = text.to_string();
+    for edit in edits {
+        let count = text.matches(&edit.find).count();
+        if edit.find.is_empty() || count != 1 {
+            return Err(format!(
+                "{:?} appears {count} times in the page; `find` must appear exactly once. Include more of the text around it.",
+                edit.find
+            ));
+        }
+        text = text.replacen(&edit.find, &edit.replace, 1);
+    }
+    return Ok(text);
+}
+
+/// A YAML value for one frontmatter line, quoted only when it would otherwise read as something else
+fn yaml_value(value: &Value, is_in_list: bool) -> String {
+    return match value {
+        Value::String(s) => {
+            let reserved = ["true", "false", "null", "yes", "no", "on", "off", "~"];
+            let is_plain = !s.is_empty()
+                && s.trim() == s
+                && !s.contains('\n')
+                && !s.contains(": ")
+                && !s.contains(" #")
+                && !s.ends_with(':')
+                && !s.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c))
+                && !(is_in_list && s.contains(|c: char| ",[]{}".contains(c)))
+                && !reserved.contains(&s.to_lowercase().as_str())
+                && s.parse::<f64>().is_err();
+            if is_plain {
+                s.clone()
+            } else {
+                Value::String(s.clone()).to_string()
+            }
+        }
+        Value::Array(items) => format!(
+            "[{}]",
+            items
+                .iter()
+                .map(|item| yaml_value(item, true))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        other => other.to_string(),
+    };
+}
+
+/// Sets frontmatter properties line by line, so the rest of the file stays byte for byte
+pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
+    let (mut lines, body) = match text.strip_prefix("---\n").and_then(|rest| {
+        let end = rest.find("\n---")?;
+        let after = &rest[end + 4..];
+        let body = after.strip_prefix('\n').unwrap_or(after);
+        return Some((
+            rest[..end].lines().map(str::to_string).collect::<Vec<_>>(),
+            body,
+        ));
+    }) {
+        Some((lines, body)) => (lines, body),
+        None => (Vec::new(), text),
+    };
+    for (key, value) in properties {
+        let start = lines.iter().position(|line| {
+            let name = line
+                .split(':')
+                .next()
+                .unwrap_or("")
+                .trim_matches(['"', '\'']);
+            return !line.starts_with([' ', '\t', '-']) && line.contains(':') && name == key;
+        });
+        let replacement =
+            (!value.is_null()).then(|| format!("{key}: {}", yaml_value(value, false)));
+        match start {
+            Some(start) => {
+                // A block list or nested value continues on indented or `- ` lines
+                let mut end = start + 1;
+                while end < lines.len() && lines[end].starts_with([' ', '\t', '-']) {
+                    end += 1;
+                }
+                lines.splice(start..end, replacement);
+            }
+            None => lines.extend(replacement),
+        }
+    }
+    if lines.is_empty() {
+        return body.to_string();
+    }
+    return format!("---\n{}\n---\n{body}", lines.join("\n"));
+}
+
+fn reply(set: &ChangeSet, path: &str) -> String {
+    return format!(
+        "Suggested. It waits for the person in Kioku as part of \"{}\" ({} waiting); nothing changes until they keep it. Read {path} again to build on it, or call change_set_status to see what they kept.",
+        set.title,
+        set.pending().count()
+    );
+}
+
+fn require_reason(reason: &str) -> Result<String, String> {
+    let reason = reason.trim();
+    if reason.is_empty() {
+        return Err("Give a reason: what this changes and why, for the person".to_string());
+    }
+    return Ok(reason.to_string());
+}
+
+pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result<String, String> {
+    let path = page_path(root, &args.path)?;
+    let reason = require_reason(&args.reason)?;
+    let Some(base_text) = crate::git::read_blob(root, args.base_id.trim())? else {
+        return Err(format!(
+            "Unknown base_id {:?}. Read {path} with read_page and use its base_id.",
+            args.base_id
+        ));
+    };
+    let mut text = match (&args.text, &args.edits) {
+        (Some(_), Some(_)) => return Err("Give either edits or text, not both".to_string()),
+        (Some(text), None) => text.clone(),
+        (None, Some(edits)) => apply_edits(&base_text, edits)?,
+        (None, None) if args.properties.is_some() => base_text.clone(),
+        (None, None) => return Err("Give edits, text or properties".to_string()),
+    };
+    if let Some(properties) = &args.properties {
+        text = set_properties(&text, properties);
+    }
+    let set = changes::suggest(
+        root,
+        agent,
+        Suggestion {
+            path: path.clone(),
+            operation: Operation::Edit,
+            base: Some(args.base_id.trim().to_string()),
+            text: Some(text),
+            to: None,
+            reason,
+        },
+    )?;
+    return Ok(reply(&set, &path));
+}
+
+pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<String, String> {
+    let reason = require_reason(&args.reason)?;
+    let path = match (&args.path, &args.database, &args.title) {
+        (Some(path), _, _) => path.clone(),
+        (None, Some(database), Some(title)) => {
+            let database = database.trim_matches('/');
+            if !root.join(database).join("database.yaml").is_file() {
+                return Err(format!(
+                    "{database} is not a database. list_pages lists them."
+                ));
+            }
+            format!("{database}/{}", title.trim())
+        }
+        _ => return Err("Give a path, or a database and a title".to_string()),
+    };
+    let path = if path.ends_with(".md") {
+        path
+    } else {
+        format!("{path}.md")
+    };
+    let path = page_path(root, &path)?;
+    if root.join(&path).exists() {
+        return Err(format!(
+            "{path} already exists. Use suggest_edit to change it."
+        ));
+    }
+    let body = args.body.unwrap_or_default();
+    let text = match &args.properties {
+        Some(properties) => set_properties(&body, properties),
+        None => body,
+    };
+    let set = changes::suggest(
+        root,
+        agent,
+        Suggestion {
+            path: path.clone(),
+            operation: Operation::Create,
+            base: None,
+            text: Some(text),
+            to: None,
+            reason,
+        },
+    )?;
+    return Ok(reply(&set, &path));
+}
+
+pub fn suggest_rename(
+    root: &Path,
+    agent: &Agent,
+    args: SuggestRenameArgs,
+) -> Result<String, String> {
+    let path = page_path(root, &args.path)?;
+    let to = page_path(root, &args.to)?;
+    let reason = require_reason(&args.reason)?;
+    let Some(base) = changes::disk_blob(root, &path)? else {
+        return Err(format!("No page at {path}"));
+    };
+    if root.join(&to).exists() {
+        return Err(format!("{to} already exists"));
+    }
+    let set = changes::suggest(
+        root,
+        agent,
+        Suggestion {
+            path: path.clone(),
+            operation: Operation::Rename,
+            base: Some(base),
+            text: None,
+            to: Some(to),
+            reason,
+        },
+    )?;
+    return Ok(reply(&set, &path));
+}
+
+pub fn suggest_delete(
+    root: &Path,
+    agent: &Agent,
+    args: SuggestDeleteArgs,
+) -> Result<String, String> {
+    let path = page_path(root, &args.path)?;
+    let reason = require_reason(&args.reason)?;
+    let Some(base) = changes::disk_blob(root, &path)? else {
+        return Err(format!("No page at {path}"));
+    };
+    let set = changes::suggest(
+        root,
+        agent,
+        Suggestion {
+            path: path.clone(),
+            operation: Operation::Delete,
+            base: Some(base),
+            text: None,
+            to: None,
+            reason,
+        },
+    )?;
+    return Ok(reply(&set, &path));
+}
+
+pub fn change_set_status(root: &Path, agent: &Agent) -> Result<String, String> {
+    let Some(set) = changes::session_set(root, &agent.session)? else {
+        return Ok("No suggestions in this session yet".to_string());
+    };
+    let files: Vec<Value> = set
+        .files
+        .iter()
+        .map(|f| {
+            let status = match f.status {
+                FileStatus::Pending if f.partly_kept => "partly kept, rest waiting",
+                FileStatus::Pending => "waiting for review",
+                FileStatus::Kept if f.partly_kept => "partly kept",
+                FileStatus::Kept => "kept",
+                FileStatus::Undone => "undone",
+            };
+            json!({ "path": f.path, "operation": f.operation, "to": f.to, "reason": f.reason, "status": status })
+        })
+        .collect();
+    return Ok(to_json(&json!({ "title": set.title, "files": files })));
+}
+
+// MARK: - MCP server
+
+#[derive(Clone)]
+pub struct KiokuServer {
+    started: u64,
+    agent: Arc<Mutex<Option<Agent>>>,
+    tool_router: ToolRouter<Self>,
+}
+
+impl KiokuServer {
+    fn new() -> Self {
+        let started = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        return Self {
+            started,
+            agent: Arc::new(Mutex::new(None)),
+            tool_router: Self::tool_router(),
+        };
+    }
+
+    /// The caller, fixed at its first call so a session keeps one change set
+    fn agent(&self, context: &RequestContext<RoleServer>) -> Agent {
+        let mut agent = self.agent.lock().unwrap_or_else(|e| e.into_inner());
+        return agent
+            .get_or_insert_with(|| identify(context.client_info().as_ref(), self.started))
+            .clone();
+    }
+
+    fn run(
+        &self,
+        context: &RequestContext<RoleServer>,
+        work: impl FnOnce(&Path, &Agent) -> Result<String, String>,
+    ) -> CallToolResult {
+        let agent = self.agent(context);
+        let result = workspace().and_then(|root| work(&root, &agent));
+        return match result {
+            Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
+            Err(message) => CallToolResult::error(vec![ContentBlock::text(message)]),
+        };
+    }
+}
+
+#[tool_router]
+impl KiokuServer {
+    #[tool(
+        description = "How this workspace is organized and how to suggest changes. Call it first."
+    )]
+    async fn get_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
+        return self.run(&context, |root, _| get_guide(root));
+    }
+
+    #[tool(description = "Pages and databases in the workspace, by path")]
+    async fn list_pages(
+        &self,
+        Parameters(args): Parameters<ListPagesArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| list_pages(root, agent, args));
+    }
+
+    #[tool(
+        description = "A page's text, properties and base_id. Includes your own suggestions waiting for review."
+    )]
+    async fn read_page(
+        &self,
+        Parameters(args): Parameters<ReadPageArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| read_page(root, agent, args));
+    }
+
+    #[tool(
+        description = "Full-text search over titles, properties and page text, best matches first"
+    )]
+    async fn search(
+        &self,
+        Parameters(args): Parameters<SearchArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, _| search(root, args));
+    }
+
+    #[tool(description = "Rows of a database with their properties, filtered and sorted")]
+    async fn query_database(
+        &self,
+        Parameters(args): Parameters<QueryDatabaseArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, _| query_database(root, args));
+    }
+
+    #[tool(
+        description = "Suggest a change to a page: find/replace edits, a whole new text, or properties. The person reviews it in Kioku."
+    )]
+    async fn suggest_edit(
+        &self,
+        Parameters(args): Parameters<SuggestEditArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| suggest_edit(root, agent, args));
+    }
+
+    #[tool(
+        description = "Suggest a new page, or a new row in a database. The person reviews it in Kioku."
+    )]
+    async fn create_page(
+        &self,
+        Parameters(args): Parameters<CreatePageArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| create_page(root, agent, args));
+    }
+
+    #[tool(description = "Suggest renaming or moving a page. The person reviews it in Kioku.")]
+    async fn suggest_rename(
+        &self,
+        Parameters(args): Parameters<SuggestRenameArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| suggest_rename(root, agent, args));
+    }
+
+    #[tool(description = "Suggest deleting a page. The person reviews it in Kioku.")]
+    async fn suggest_delete(
+        &self,
+        Parameters(args): Parameters<SuggestDeleteArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| suggest_delete(root, agent, args));
+    }
+
+    #[tool(
+        description = "Your suggestions in this session and whether the person kept or undid each"
+    )]
+    async fn change_set_status(&self, context: RequestContext<RoleServer>) -> CallToolResult {
+        return self.run(&context, change_set_status);
+    }
+}
+
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for KiokuServer {
+    fn get_info(&self) -> ServerConfig {
+        return ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("kioku", env!("CARGO_PKG_VERSION")))
+            .with_instructions(INSTRUCTIONS);
+    }
+}
+
+/// Serves MCP on stdin and stdout until stdin closes. Returns the process's exit code.
+pub fn run() -> i32 {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
+    let result: Result<(), String> = runtime.block_on(async {
+        let service = KiokuServer::new()
+            .serve(rmcp::transport::stdio())
+            .await
+            .map_err(|e| e.to_string())?;
+        service.waiting().await.map_err(|e| e.to_string())?;
+        return Ok(());
+    });
+    if let Err(message) = result {
+        eprintln!("{message}");
+        return 1;
+    }
+    return 0;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{git, trust};
+
+    fn workspace() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        git::init_if_needed(root).unwrap();
+        files::write(root, "AGENTS.md", "# Guide\n\nBe kind.\n").unwrap();
+        files::write(
+            root,
+            "Reading list/database.yaml",
+            "properties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Reading list/Dune.md",
+            "---\nStatus: Reading\nAuthor: Frank Herbert\n---\nGreat book.\n",
+        )
+        .unwrap();
+        files::write(root, "Garden.md", "Tomatoes along the fence.\n").unwrap();
+        let all = [
+            "AGENTS.md",
+            "Reading list/database.yaml",
+            "Reading list/Dune.md",
+            "Garden.md",
+        ]
+        .map(String::from);
+        trust::trust_current(root, &all).unwrap();
+        git::commit(root, &all, "Start").unwrap();
+        return dir;
+    }
+
+    fn agent() -> Agent {
+        return Agent {
+            name: "Claude Code".to_string(),
+            session: "s1".to_string(),
+        };
+    }
+
+    fn read(root: &Path, path: &str) -> Value {
+        let text = read_page(
+            root,
+            &agent(),
+            ReadPageArgs {
+                path: path.to_string(),
+            },
+        )
+        .unwrap();
+        return serde_json::from_str(&text).unwrap();
+    }
+
+    #[test]
+    fn guide_includes_the_workspace_agents_file() {
+        let dir = workspace();
+        let guide = get_guide(dir.path()).unwrap();
+        assert!(guide.contains("suggest_edit"));
+        assert!(guide.contains("Be kind."));
+    }
+
+    #[test]
+    fn read_page_overlays_this_sessions_suggestion() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Garden.md");
+        assert_eq!(page["text"], json!("Tomatoes along the fence.\n"));
+
+        let edits = vec![TextEdit {
+            find: "fence".to_string(),
+            replace: "wall".to_string(),
+        }];
+        let args = SuggestEditArgs {
+            path: "Garden.md".to_string(),
+            base_id: page["base_id"].as_str().unwrap().to_string(),
+            edits: Some(edits),
+            text: None,
+            properties: None,
+            reason: "Fix the location".to_string(),
+        };
+        let answer = suggest_edit(root, &agent(), args).unwrap();
+        assert!(answer.contains("Fix the location"));
+
+        assert_eq!(
+            read(root, "Garden.md")["text"],
+            json!("Tomatoes along the wall.\n")
+        );
+        assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the fence.\n");
+        // Another session sees the page as it is
+        let other = Agent {
+            name: "Claude Code".to_string(),
+            session: "s2".to_string(),
+        };
+        let text = read_page(
+            root,
+            &other,
+            ReadPageArgs {
+                path: "Garden.md".to_string(),
+            },
+        )
+        .unwrap();
+        assert!(text.contains("fence"));
+    }
+
+    fn fs_read(root: &Path, path: &str) -> String {
+        return std::fs::read_to_string(root.join(path)).unwrap();
+    }
+
+    #[test]
+    fn suggest_edit_sets_properties_and_keeps_other_lines() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Reading list/Dune.md");
+        let mut properties = Map::new();
+        properties.insert("Status".to_string(), json!("Done"));
+        properties.insert("Rating".to_string(), json!(5));
+        let args = SuggestEditArgs {
+            path: "Reading list/Dune.md".to_string(),
+            base_id: page["base_id"].as_str().unwrap().to_string(),
+            edits: None,
+            text: None,
+            properties: Some(properties),
+            reason: "Finished it".to_string(),
+        };
+        suggest_edit(root, &agent(), args).unwrap();
+
+        let text = read(root, "Reading list/Dune.md")["text"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(
+            text,
+            "---\nStatus: Done\nAuthor: Frank Herbert\nRating: 5\n---\nGreat book.\n"
+        );
+    }
+
+    #[test]
+    fn suggest_edit_refuses_ambiguous_finds_and_unknown_bases() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Garden.md");
+        let edit = |find: &str, base: &str| SuggestEditArgs {
+            path: "Garden.md".to_string(),
+            base_id: base.to_string(),
+            edits: Some(vec![TextEdit {
+                find: find.to_string(),
+                replace: "x".to_string(),
+            }]),
+            text: None,
+            properties: None,
+            reason: "Test".to_string(),
+        };
+        let base = page["base_id"].as_str().unwrap();
+        assert!(suggest_edit(root, &agent(), edit("o", base))
+            .unwrap_err()
+            .contains("exactly once"));
+        assert!(suggest_edit(root, &agent(), edit("fence", "0000"))
+            .unwrap_err()
+            .contains("read_page"));
+        assert!(suggest_edit(root, &agent(), edit("missing", base)).is_err());
+    }
+
+    #[test]
+    fn create_page_adds_a_database_row_as_a_suggestion() {
+        let dir = workspace();
+        let root = dir.path();
+        let mut properties = Map::new();
+        properties.insert("Status".to_string(), json!("Reading"));
+        let args = CreatePageArgs {
+            path: None,
+            database: Some("Reading list".to_string()),
+            title: Some("Piranesi".to_string()),
+            properties: Some(properties),
+            body: Some("A house of tides.\n".to_string()),
+            reason: "Add the next book".to_string(),
+        };
+        create_page(root, &agent(), args).unwrap();
+
+        assert!(!root.join("Reading list/Piranesi.md").exists());
+        let listed = list_pages(root, &agent(), ListPagesArgs::default()).unwrap();
+        assert!(listed.contains("Reading list/Piranesi.md"));
+        let page = read(root, "Reading list/Piranesi.md");
+        assert_eq!(
+            page["text"],
+            json!("---\nStatus: Reading\n---\nA house of tides.\n")
+        );
+        assert_eq!(page["properties"]["Status"], json!("Reading"));
+    }
+
+    #[test]
+    fn query_database_and_search_read_the_index() {
+        let dir = workspace();
+        let root = dir.path();
+        let rows = query_database(
+            root,
+            QueryDatabaseArgs {
+                database: "Reading list".to_string(),
+                filters: Some(vec![
+                    json!({ "property": "Status", "op": "is", "value": "Reading" }),
+                ]),
+                sorts: None,
+                limit: None,
+            },
+        )
+        .unwrap();
+        assert!(rows.contains("Dune"), "{rows}");
+        let hits = search(
+            root,
+            SearchArgs {
+                text: "tomato".to_string(),
+                limit: None,
+            },
+        )
+        .unwrap();
+        assert!(hits.contains("Garden.md"), "{hits}");
+    }
+
+    #[test]
+    fn status_reports_what_the_person_kept() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Garden.md");
+        let base = page["base_id"].as_str().unwrap().to_string();
+        let args = SuggestEditArgs {
+            path: "Garden.md".to_string(),
+            base_id: base,
+            edits: None,
+            text: Some("Peppers.\n".to_string()),
+            properties: None,
+            reason: "Rewrite".to_string(),
+        };
+        suggest_edit(root, &agent(), args).unwrap();
+        suggest_delete(
+            root,
+            &agent(),
+            SuggestDeleteArgs {
+                path: "AGENTS.md".to_string(),
+                reason: "Unused".to_string(),
+            },
+        )
+        .unwrap();
+        let set = changes::session_set(root, "s1").unwrap().unwrap();
+        changes::keep(root, &set.id, "Garden.md").unwrap();
+        changes::undo(root, &set.id, "AGENTS.md").unwrap();
+
+        let status = change_set_status(root, &agent()).unwrap();
+        assert!(status.contains("\"kept\""), "{status}");
+        assert!(status.contains("\"undone\""), "{status}");
+        assert_eq!(fs_read(root, "Garden.md"), "Peppers.\n");
+        assert!(root.join("AGENTS.md").exists());
+    }
+
+    #[test]
+    fn hidden_and_outside_paths_are_refused() {
+        let dir = workspace();
+        let root = dir.path();
+        assert!(read_page(
+            root,
+            &agent(),
+            ReadPageArgs {
+                path: ".git/config".to_string()
+            }
+        )
+        .is_err());
+        assert!(read_page(
+            root,
+            &agent(),
+            ReadPageArgs {
+                path: "../x.md".to_string()
+            }
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn identifies_claude_code_by_its_session() {
+        let client = Implementation::new("claude-code", "2.1");
+        let agent = identify(Some(&client), 7);
+        assert_eq!(agent.name, "Claude Code");
+        assert!(!agent.session.is_empty());
+    }
+
+    #[test]
+    fn yaml_values_quote_only_when_needed() {
+        assert_eq!(yaml_value(&json!("Done"), false), "Done");
+        assert_eq!(yaml_value(&json!("2026-11-27"), false), "2026-11-27");
+        assert_eq!(yaml_value(&json!("[[Health]]"), false), "\"[[Health]]\"");
+        assert_eq!(yaml_value(&json!("yes"), false), "\"yes\"");
+        assert_eq!(yaml_value(&json!("42"), false), "\"42\"");
+        assert_eq!(yaml_value(&json!(["a", "b, c"]), false), "[a, \"b, c\"]");
+        assert_eq!(yaml_value(&json!(true), false), "true");
+    }
+}

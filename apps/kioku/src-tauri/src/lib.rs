@@ -1,16 +1,20 @@
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
 #[cfg(debug_assertions)]
 mod bridge;
+mod changes;
 mod commands;
+mod connect;
 mod files;
 mod git;
 mod index;
+mod mcp;
 mod menu;
 mod trust;
 mod window;
 
 #[cfg(debug_assertions)]
 pub use bridge::serve;
+pub use mcp::run as run_mcp;
 
 pub fn run() {
     tauri::Builder::default()
@@ -36,6 +40,13 @@ pub fn run() {
             commands::ipc::sync,
             commands::ipc::query_rows,
             commands::ipc::search,
+            commands::ipc::suggestions,
+            commands::ipc::keep_suggestion,
+            commands::ipc::undo_suggestion,
+            commands::ipc::keep_suggestion_part,
+            commands::ipc::undo_suggestion_part,
+            commands::ipc::connect_agent,
+            commands::ipc::agent_setup,
             menu::reveal_in_finder,
         ])
         .setup(|app| {

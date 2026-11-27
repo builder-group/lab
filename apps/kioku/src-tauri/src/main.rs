@@ -2,6 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
+    // `kioku mcp` serves agents on stdin and stdout instead of opening a window, see mcp.rs
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        std::process::exit(kioku_lib::run_mcp());
+    }
     // `kioku serve` runs the commands over HTTP instead of opening a window, see bridge.rs
     #[cfg(debug_assertions)]
     {
