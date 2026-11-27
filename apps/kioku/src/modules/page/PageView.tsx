@@ -167,6 +167,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			<PageTitle path={path} />
 			{schema != null ? (
 				<PropertyList
+					path={path}
 					schema={schema}
 					values={file.properties}
 					readOnly={isPending}

@@ -33,6 +33,27 @@ export function revealInFinder(absolutePath: string): Promise<void> {
 	return invoke('reveal_in_finder', { path: absolutePath });
 }
 
+/**
+ * Opens a url, email or phone property's link with the system, adding `mailto:` or `tel:` for addresses and
+ * numbers. In the browser build it opens a tab.
+ */
+export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
+	const trimmed = value.trim();
+	const url =
+		type === 'email'
+			? `mailto:${trimmed}`
+			: type === 'phone'
+				? `tel:${trimmed.replace(/[^\d+]/g, '')}`
+				: /^[a-z][a-z\d+.-]*:/i.test(trimmed)
+					? trimmed
+					: `https://${trimmed}`;
+	if (isNative) {
+		void invoke('open_url', { url }).catch((error: unknown) => console.error(error));
+	} else {
+		window.open(url, '_blank', 'noopener');
+	}
+}
+
 /** Items of the app menu that act in the window. See src-tauri/src/menu.rs */
 export type TAppMenuCommand =
 	'toggle_sidebar' | 'new_page' | 'open_today' | 'search' | 'save_version';

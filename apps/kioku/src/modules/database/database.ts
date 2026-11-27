@@ -1,6 +1,7 @@
 import yaml from 'js-yaml';
 import { isMap, parseDocument, stringify } from 'yaml';
 import type { TFilterOp, TQueryFilter, TRowQuery } from '@/environment';
+import { toText } from './schema-edit';
 
 export type TPropertyType =
 	| 'text'
@@ -41,6 +42,8 @@ export interface TProperty {
 	property?: string;
 	function?: string;
 	formula?: string;
+	/** A reverse side another database adds with `reverse:`; `database` is then the folder declaring it */
+	isReverse?: boolean;
 }
 
 /** Values the index works out; the app shows them but never writes them to files */
@@ -94,6 +97,8 @@ export interface TDatabaseSchema {
 	properties: TProperty[];
 	/** Never empty: a database without saved views has one that shows every row */
 	views: TView[];
+	/** The template a new row starts from, by its name in `Templates/<database name>/` */
+	defaultTemplate?: string;
 }
 
 /** The title column. Files name their pages, so the title isn't a property in frontmatter */
@@ -117,7 +122,11 @@ const TYPES = new Set<TPropertyType>([
 const STATUS_GROUPS = new Set<TStatusGroup>(['todo', 'doing', 'done']);
 
 export function parseSchema(text: string): TDatabaseSchema {
-	const loaded = loadYaml(text) as { properties?: unknown; views?: unknown };
+	const loaded = loadYaml(text) as {
+		properties?: unknown;
+		views?: unknown;
+		default_template?: unknown;
+	};
 	const rawProperties: unknown[] = Array.isArray(loaded.properties) ? loaded.properties : [];
 	const properties = rawProperties.flatMap((value): TProperty[] => {
 		const item = asObject<Record<string, unknown>>(value);
@@ -133,7 +142,62 @@ export function parseSchema(text: string): TDatabaseSchema {
 			views.push({ ...view, name: uniqueName(views, view.name) });
 		}
 	});
-	return { properties, views: views.length ? views : [DEFAULT_VIEW] };
+	const schema: TDatabaseSchema = { properties, views: views.length ? views : [DEFAULT_VIEW] };
+	if (typeof loaded.default_template === 'string' && loaded.default_template.trim() !== '') {
+		schema.defaultTemplate = loaded.default_template;
+	}
+	return schema;
+}
+
+/**
+ * The folder a relation's `database:` names: a folder path, or a folder name when only one database has it.
+ * `null` when no database or more than one matches.
+ */
+export function resolveDatabase(name: string, folders: readonly string[]): string | null {
+	if (folders.includes(name)) {
+		return name;
+	}
+	const byName = folders.filter((f) => f.split('/').pop() === name);
+	return byName.length === 1 ? (byName[0] ?? null) : null;
+}
+
+/**
+ * The reverse sides other databases add to `folder` with `reverse:`, as relation properties whose `database` is
+ * the folder declaring the relation. A property `folder` declares itself wins over a reverse one with its name.
+ */
+export function reverseProperties(
+	folder: string,
+	schemas: ReadonlyMap<string, TDatabaseSchema>
+): TProperty[] {
+	const own = new Set(schemas.get(folder)?.properties.map((p) => p.name));
+	const folders = [...schemas.keys()];
+	const reverse: TProperty[] = [];
+	for (const [source, schema] of schemas) {
+		for (const property of schema.properties) {
+			const name = property.reverse;
+			const target =
+				property.type === 'relation' && property.database != null
+					? resolveDatabase(property.database, folders)
+					: null;
+			if (name != null && target === folder && !own.has(name)) {
+				own.add(name);
+				reverse.push({
+					name,
+					type: 'relation',
+					database: source,
+					isReverse: true,
+					// Date matches are worked out, so their reverse side can't be edited either
+					...(property.matchDate != null ? { matchDate: property.matchDate } : {})
+				});
+			}
+		}
+	}
+	return reverse;
+}
+
+/** Relations that store links can be edited; date matches are worked out */
+export function isEditableRelation(property: TProperty): boolean {
+	return property.type === 'relation' && property.matchDate == null;
 }
 
 // Keys that pass through as text, by their name in TProperty and in database.yaml
@@ -347,7 +411,7 @@ export function withViews(text: string, views: TView[], properties: TProperty[])
 	}
 	const hadViews = doc.has('views');
 	doc.set('views', doc.createNode(value));
-	const next = doc.toString({ lineWidth: 0, flowCollectionPadding: false });
+	const next = toText(doc);
 	// A new section gets a blank line before it, like the sections people write by hand
 	return hadViews ? next : next.replace(/\n(views:)/, '\n\n$1');
 }
@@ -427,16 +491,48 @@ function filterValue(type: TPropertyType, value: unknown): string | number | boo
 	return String(value);
 }
 
-/** Properties for a new row, so it shows in a view filtered to one value */
-export function newRowProperties(schema: TDatabaseSchema, view: TView): Record<string, unknown> {
+/**
+ * Properties for a new row, so it shows in the view it was added to: values its filters ask for, also in `all:`
+ * groups. `thisTitle` is the page showing the view, which `contains: this` means.
+ */
+export function newRowProperties(
+	schema: TDatabaseSchema,
+	view: TView,
+	thisTitle: string | null = null
+): Record<string, unknown> {
 	const properties: Record<string, unknown> = {};
-	for (const filter of view.filters) {
+	const apply = (filter: TFilter): void => {
 		const property = schema.properties.find((p) => p.name === filter.property);
 		const value = property == null ? null : filterValue(property.type, filter.value);
-		if (filter.op === 'is' && value != null) {
-			properties[filter.property] = value;
+		if (property == null || value == null || property.isReverse === true) {
+			return;
 		}
-	}
+		if (filter.op === 'is' && property.type !== 'relation') {
+			properties[filter.property] = property.type === 'multi_select' ? [value] : value;
+		} else if (filter.op === 'in_group' && property.type === 'status') {
+			// The group's first option, like Notion
+			const option = property.options?.find((o) => property.groups?.[o] === value);
+			if (option != null) {
+				properties[filter.property] = option;
+			}
+		} else if (filter.op === 'contains' && property.type === 'multi_select') {
+			properties[filter.property] = [value];
+		} else if (filter.op === 'contains' && isEditableRelation(property)) {
+			const title = value === 'this' ? thisTitle : String(value);
+			if (title != null) {
+				properties[filter.property] = [`[[${title}]]`];
+			}
+		}
+	};
+	const visit = (node: TFilterNode): void => {
+		if ('all' in node) {
+			node.all.forEach(visit);
+		} else if (!('any' in node)) {
+			apply(node);
+		}
+	};
+	view.filters.forEach(apply);
+	view.groups?.forEach(visit);
 	return properties;
 }
 
@@ -511,55 +607,6 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 	}
 }
 
-/**
- * Text shown in a table cell for a property value: related rows by title, date ranges with an arrow,
- * numbers in the property's format, and a computed value that failed as its error
- */
-export function formatValue(value: unknown, property?: TProperty): string {
-	if (value == null) {
-		return '';
-	}
-	if (value instanceof Date) {
-		return value.toISOString().slice(0, 10);
-	}
-	if (Array.isArray(value)) {
-		return value.map((item) => formatValue(item, property)).join(', ');
-	}
-	if (typeof value === 'number') {
-		return formatNumber(value, property);
-	}
-	const object = asObject<{ title?: unknown; start?: unknown; end?: unknown; error?: unknown }>(
-		value
-	);
-	if (object == null) {
-		return String(value);
-	}
-	if (typeof object.error === 'string') {
-		return `Error: ${object.error}`;
-	}
-	if (typeof object.title === 'string') {
-		return object.title;
-	}
-	if (typeof object.start === 'string') {
-		return typeof object.end === 'string' ? `${object.start} → ${object.end}` : object.start;
-	}
-	return JSON.stringify(value);
-}
-
-function formatNumber(value: number, property?: TProperty): string {
-	if (property?.format === 'percent') {
-		return `${Math.round(value * 1000) / 10}%`;
-	}
-	if (property?.format === 'currency') {
-		return new Intl.NumberFormat(undefined, {
-			style: 'currency',
-			currency: property.currency ?? 'USD'
-		}).format(value);
-	}
-	// Averages from rollups would otherwise show every digit
-	return String(Math.round(value * 100) / 100);
-}
-
 /** Converts what someone typed into the value stored for the property type */
 export function parseInput(type: TPropertyType, input: string): unknown {
 	const trimmed = input.trim();
@@ -580,6 +627,40 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 }
 
 /** `name`, or `name 2`, `name 3` and so on when another view already has it */
+/**
+ * The properties a view shows, in order: its `columns`, or by default every property in a table and the first
+ * few in a list or gallery, which show one line or a small card per row
+ */
+export function shownProperties(view: TView, properties: TProperty[]): TProperty[] {
+	if (view.columns != null) {
+		return view.columns.flatMap((name) => properties.find((p) => p.name === name) ?? []);
+	}
+	const count = view.type === 'list' ? 3 : view.type === 'gallery' ? 4 : Number.POSITIVE_INFINITY;
+	return properties.slice(0, count);
+}
+
+/** Types a view can group by, like Notion's boards and grouped tables */
+export const GROUP_TYPES = new Set<TPropertyType>([
+	'select',
+	'status',
+	'multi_select',
+	'relation',
+	'checkbox'
+]);
+
+/** `name`, or `name 2`, `name 3` and so on when it is taken */
+export function freeName(taken: readonly string[], name: string): string {
+	const set = new Set(taken);
+	if (!set.has(name)) {
+		return name;
+	}
+	let n = 2;
+	while (set.has(`${name} ${n}`)) {
+		n++;
+	}
+	return `${name} ${n}`;
+}
+
 export function uniqueName(views: TView[], name: string): string {
 	const taken = new Set(views.map((v) => v.name));
 	if (!taken.has(name)) {

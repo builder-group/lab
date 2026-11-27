@@ -1,0 +1,177 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, sidebar, test } from './test';
+
+/** Opens a database from the sidebar */
+async function openDatabase(page: Page, name: string): Promise<void> {
+	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+/** The table cell of a row's property, found by the column's header */
+async function cell(page: Page, title: string, column: string): Promise<Locator> {
+	await expect(page.getByRole('columnheader', { name: column })).toBeVisible();
+	const headers = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
+	const index = headers.indexOf(column);
+	expect(index, column).toBeGreaterThan(-1);
+	return page.getByRole('row').filter({ hasText: title }).locator('td').nth(index);
+}
+
+test.describe('database views', () => {
+	test('should link relations from both sides', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'Goal Outcomes');
+		await page.getByRole('button', { name: 'Planning' }).click();
+
+		// From the side that holds the relation, in a table cell
+		await (await cell(page, 'Squat 100 kg', 'Pillar')).click();
+		await page.getByRole('textbox', { name: 'Link a page from Pillars' }).fill('care');
+		await page.getByRole('option', { name: 'Career' }).click();
+		await expect.poll(() => lifeos.read('Goal Outcomes/Squat 100 kg.md')).toContain('"[[Career]]"');
+		await page.keyboard.press('Escape');
+		await expect(await cell(page, 'Squat 100 kg', 'Pillar')).toContainText('Career');
+
+		// From the reverse side, in a page's properties: the link is written in the goal
+		await openDatabase(page, 'Pillars');
+		await page.getByRole('link', { name: 'Health' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
+		const outcomes = page.locator('[data-property="Goal Outcomes"]');
+		await expect(outcomes).toContainText('Sub-four marathon');
+		await outcomes.click({ position: { x: 400, y: 12 } });
+		await page.getByRole('textbox', { name: 'Link a page from Goal Outcomes' }).fill('date');
+		await page.getByRole('option', { name: 'Weekly date night' }).click();
+		await expect
+			.poll(() => lifeos.read('Goal Outcomes/Weekly date night.md'))
+			.toContain('"[[Health]]"');
+		await page.keyboard.press('Escape');
+		await expect(outcomes).toContainText('Weekly date night');
+		// A linked page opens from its chip
+		await outcomes.getByRole('button', { name: 'Weekly date night' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+			'Weekly date night'
+		);
+	});
+
+	test('should create a multi-select option by typing it', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'People');
+		await (await cell(page, 'Bo Sample', 'Tags')).click();
+		await page.getByRole('textbox', { name: 'Search or create' }).fill('Neighbor');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => lifeos.read('People/database.yaml'))
+			.toContain('options: [Friend, Mentor, Author, Colleague, Neighbor]');
+		await expect
+			.poll(() => lifeos.read('People/Bo Sample.md'))
+			.toMatch(/Tags:\n {2}- Friend\n {2}- Neighbor/);
+		await page.keyboard.press('Escape');
+		await expect(await cell(page, 'Bo Sample', 'Tags')).toContainText('FriendNeighbor');
+	});
+
+	test('should filter by status group with Or and add rows that match', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Add a view' }).click();
+		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
+		await expect(page.getByLabel('6 pages', { exact: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Filter' }).click();
+		await page.getByRole('button', { name: 'Add a filter' }).click();
+		await page.getByRole('combobox', { name: 'Condition' }).click();
+		await page.getByRole('option', { name: 'is in group' }).click();
+		await page.getByRole('combobox', { name: 'Filter value' }).click();
+		await page.getByRole('option', { name: 'Complete' }).click();
+		await expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Add a filter' }).click();
+		await page.getByRole('combobox', { name: 'Condition' }).nth(1).click();
+		await page.getByRole('option', { name: 'is in group' }).click();
+		await page.getByRole('combobox', { name: 'Filter value' }).nth(1).click();
+		await page.getByRole('option', { name: 'In progress' }).click();
+		await expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible();
+		await page.getByRole('combobox', { name: 'And or Or' }).click();
+		await page.getByRole('option', { name: 'Or' }).click();
+		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
+		await expect
+			.poll(() => lifeos.read('Projects/database.yaml'))
+			.toMatch(
+				/- name: New view\n\s+filter:\n\s+- any:\n\s+- property: Stage\n\s+in_group: done\n\s+- property: Stage\n\s+in_group: doing/
+			);
+		await page.keyboard.press('Escape');
+
+		// A new row in the Doing view starts in that group
+		await page.getByRole('button', { name: 'Doing' }).click();
+		await page.getByRole('textbox', { name: 'New page' }).fill('Kiln');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => lifeos.read('Projects/Kiln.md').catch(() => ''))
+			.toContain('Stage: Researching');
+		await expect(page.getByRole('row').filter({ hasText: 'Kiln' })).toBeVisible();
+	});
+
+	test('should show lists and galleries in groups', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		// At home is a list grouped by Bundle without empty groups
+		await openDatabase(page, 'Habits');
+		const groups = page.getByRole('button', { expanded: true });
+		await expect(groups).toHaveText(['Wake up1', 'Deep work1', 'Wind down2', 'Weekend1']);
+		await expect(page.getByRole('link', { name: 'Journal' })).toBeVisible();
+		await page.getByRole('button', { name: /^Wind down/ }).click();
+		await expect(page.getByRole('link', { name: 'Journal' })).toBeHidden();
+		// Showing empty groups lists every option in order
+		await page.getByRole('button', { name: 'Grouped by Bundle' }).click();
+		await page.getByRole('switch').click();
+		await expect
+			.poll(() => lifeos.read('Habits/database.yaml'))
+			.toMatch(/group_by:\n\s+property: Bundle\n(?!\s+hide_empty)/);
+		await page.keyboard.press('Escape');
+
+		// The layout switches in the view's menu
+		await page.getByRole('button', { name: 'At home' }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'Table' }).click();
+		await expect(page.getByRole('columnheader', { name: 'Bundle' })).toBeVisible();
+
+		// Active pillars as cards grouped by Category
+		await openDatabase(page, 'Pillars');
+		await expect(page.getByRole('button', { name: /^Personal/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Career' })).toContainText('Active');
+	});
+
+	test('should add and rename properties and edit cells with the keyboard', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'People');
+
+		await page.getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('textbox', { name: 'New property name' }).fill('Birthday');
+		await page.getByRole('button', { name: 'Date' }).click();
+		await expect
+			.poll(() => lifeos.read('People/database.yaml'))
+			.toContain('  - name: Birthday\n    type: date\n');
+		await expect(page.getByRole('columnheader', { name: 'Birthday' })).toBeVisible();
+
+		await page.getByRole('columnheader', { name: 'Organization' }).getByRole('button').click();
+		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Company');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => lifeos.read('People/database.yaml')).toContain('- name: Company');
+		await expect
+			.poll(() => lifeos.read('People/Ada Example.md'))
+			.toContain('Company: Example Labs');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('columnheader', { name: 'Company' })).toBeVisible();
+
+		// Click edits, Enter saves, arrows move and typing replaces the value
+		await (await cell(page, 'Bo Sample', 'Company')).click();
+		await page.keyboard.type('Acme');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Company: Acme');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.type('Quill');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => lifeos.read('People/Cleo Writer.md')).toContain('Company: Quill');
+	});
+});
