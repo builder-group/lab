@@ -145,15 +145,38 @@ export class WorkspaceCx {
 		return next;
 	}
 
-	async remove(path: string): Promise<void> {
+	/**
+	 * Deletes a page or folder and returns a function that puts it back as it was, for an Undo right after.
+	 * Until a version is saved, the delete can also be reverted in Changes.
+	 */
+	async remove(path: string): Promise<() => Promise<void>> {
 		await this.flushBelow(path);
+		const below = this.$files
+			.get()
+			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)));
+		const contents = await Promise.all(
+			below.map(async (f) => [f.path, await this.read(f.path)] as const)
+		);
 		await host.removePath(this.root, path);
 		await this.refreshFiles();
 		await this.versions.refresh();
 		const open = this.$openPath.get();
-		if (open != null && (open === path || open.startsWith(`${path}/`))) {
+		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
+		if (wasOpen) {
 			this.$openPath.set(null);
 		}
+
+		return async () => {
+			for (const [file, content] of contents) {
+				await host.writeText(this.root, file, content);
+			}
+			await this.refreshFiles();
+			await this.versions.refresh();
+			this.$diskRevision.set((n) => n + 1);
+			if (wasOpen && open != null && this.$openPath.get() == null) {
+				this.open(open);
+			}
+		};
 	}
 
 	async undo(path: string): Promise<void> {

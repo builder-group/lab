@@ -72,6 +72,22 @@ describe('WorkspaceCx', () => {
 		expect(workspace.exists('Draft.md')).toBe(false);
 	});
 
+	it('puts a deleted folder back with its pages and reopens the open one', async () => {
+		const workspace = await WorkspaceCx.open('Notes');
+		await workspace.write('Trips/Lisbon.md', 'Tram 28\n');
+		await workspace.write('Trips/Porto.md', 'Livraria Lello\n');
+		workspace.open('Trips/Porto.md');
+
+		const restore = await workspace.remove('Trips');
+		expect(workspace.exists('Trips/Lisbon.md')).toBe(false);
+		expect(workspace.$openPath.get()).toBeNull();
+
+		await restore();
+		expect(await workspace.read('Trips/Lisbon.md')).toBe('Tram 28\n');
+		expect(await workspace.read('Trips/Porto.md')).toBe('Livraria Lello\n');
+		expect(workspace.$openPath.get()).toBe('Trips/Porto.md');
+	});
+
 	it('picks new page names that differ from existing ones without case', async () => {
 		const workspace = await WorkspaceCx.open('Notes');
 		agent.write('untitled.md', 'from an agent\n');
