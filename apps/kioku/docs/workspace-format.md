@@ -163,14 +163,27 @@ filter:
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 
-## Agents *(planned)*
+## Agents
 
-- **How agents connect.** Agents use MCP through `Kioku mcp`, which works even while the app is closed. Reading goes straight to files and the index.
-- **Suggestions, not writes.** Writes become suggestions in `.git/kioku/changes/<id>.json`, which is never committed. Each one records:
-  - the agent and session
-  - a title
-  - per file: the operation, the base blob, the proposed blob, and the agent's stated reason
-- **Review.** The person keeps or undoes each change, each file or the whole set. Kept content is written as the person's edit. The next version's commit carries `Kioku-Agent:` and `Kioku-Session:` trailers.
+- **How agents connect.** Agents use MCP through `kioku mcp`, the app's own binary serving stdio, which works while the app is closed. The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app. Reading goes straight to files and the index.
+- **Tools.** `get_guide` (these rules and the workspace's `AGENTS.md`), `list_pages`, `read_page` (text, properties and `base_id`, with the session's own pending suggestions applied), `search`, `query_database`, `suggest_edit` (find/replace edits, a whole text, or `properties` to set), `create_page` (a path, or a database and title), `suggest_rename`, `suggest_delete` and `change_set_status`. Every write takes a `reason`. There is no tool to apply a suggestion.
+- **Suggestions, not writes.** Writes become suggestions in `.git/kioku/changes/<id>.json`, one change set per agent session, never committed. Content lives as blobs in git's object database. Each set records:
+  - the agent's name and session: Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time
+  - a title, the reason given with the first suggestion
+  - per file: the operation (`edit`, `create`, `rename` or `delete`), the base blob the agent read, the proposed blob, the new path of a rename, the reason, and `pending`, `kept` or `undone`
+
+  ```json
+  {
+    "id": "8c1f…", "agent": "Claude Code", "session": "8c1f…", "title": "Finish Dune",
+    "created": 1764280000, "updated": 1764280000,
+    "files": [{ "path": "Reading list/Dune.md", "operation": "edit", "base": "<blob>", "proposed": "<blob>",
+                "reason": "You finished it", "status": "pending", "partlyKept": false }]
+  }
+  ```
+
+  A second suggestion for the same file replaces the first. When the agent built on its own pending suggestion, the base stays the person's text, so the person still sees one change.
+- **Review.** The person keeps or undoes each change on the page, each file, or the whole set. Keeping writes the content as the person's edit. When the page changed since the agent read it, the two are merged three ways, and a change that overlaps the person's edit is refused. Undo only marks the suggestion undone, since it was never written. Keeping part of an edit moves its base to the kept text, and undoing part moves its proposal.
+- **Attribution.** `.git/kioku/attribution.json` lists the agents and sessions whose suggestions were kept in each file. The next version's commit carries a `Kioku-Agent:` and a `Kioku-Session:` trailer for each, and History shows "suggested by Claude Code, kept by you".
 - **Direct edits.** An agent that edits files directly is still detected, because a file differs from what Kioku last wrote. It is reviewed the same way, without attribution.
 
 `AGENTS.md` at the workspace root tells agents these rules.
@@ -181,4 +194,5 @@ Nothing here is committed or synced.
 
 - `trusted.json` maps each path to the blob the app last wrote. It is how Kioku tells your edits from outside ones.
 - `index.sqlite` holds properties, links and full-text search. It is rebuilt when deleted.
-- `changes/` *(planned)* holds agent change sets.
+- `changes/` holds agent change sets, and `changes.lock` keeps the app and agents from writing one at the same time.
+- `attribution.json` names the agents whose kept suggestions are not in a version yet.

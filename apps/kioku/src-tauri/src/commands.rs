@@ -1,3 +1,5 @@
+use crate::changes::{self, ChangeSet};
+use crate::connect::{self, AgentSetup, ConnectResult};
 use crate::files::{self, FileEntry};
 use crate::git::{self, SyncResult, SyncStatus, Version};
 use crate::index::{self, RowPage, RowQuery, SearchHit};
@@ -122,8 +124,16 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     let paths = trust::still_yours(&root, &paths)?;
+    // Kept agent suggestions name their agent and session in the version
+    let trailers = changes::trailers(&root, &paths);
+    let message = if trailers.is_empty() {
+        message
+    } else {
+        format!("{message}\n\n{trailers}")
+    };
     git::commit(&root, &paths, &message)?;
-    return trust::prune_clean(&root);
+    trust::prune_clean(&root)?;
+    return changes::prune_attribution(&root);
 }
 
 pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
@@ -143,6 +153,7 @@ pub fn sync(root_path: String) -> Result<SyncResult, String> {
     let root = root(&root_path)?;
     let result = git::sync(&root)?;
     trust::prune_clean(&root)?;
+    changes::prune_attribution(&root)?;
     return Ok(result);
 }
 
@@ -156,13 +167,61 @@ pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchH
     return index::with_index(&root, |conn| index::search(conn, &root, &text, limit));
 }
 
+// MARK: - Agent suggestions, see changes.rs
+
+/// Change sets with suggestions waiting for review, newest first
+pub fn suggestions(root_path: String) -> Result<Vec<ChangeSet>, String> {
+    return changes::open_sets(&root(&root_path)?);
+}
+
+pub fn keep_suggestion(root_path: String, set: String, path: String) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    return changes::keep(&root(&root_path)?, &set, &path);
+}
+
+pub fn undo_suggestion(root_path: String, set: String, path: String) -> Result<(), String> {
+    return changes::undo(&root(&root_path)?, &set, &path);
+}
+
+/// Keeps one part of a suggested edit: `text` is the base with only that part applied
+pub fn keep_suggestion_part(
+    root_path: String,
+    set: String,
+    path: String,
+    text: String,
+) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    return changes::keep_part(&root(&root_path)?, &set, &path, &text);
+}
+
+/// Undoes one part of a suggested edit: `text` is the suggestion without that part
+pub fn undo_suggestion_part(
+    root_path: String,
+    set: String,
+    path: String,
+    text: String,
+) -> Result<(), String> {
+    return changes::undo_part(&root(&root_path)?, &set, &path, &text);
+}
+
+pub fn connect_agent(root_path: String) -> Result<ConnectResult, String> {
+    return connect::connect(&root_path);
+}
+
+pub fn agent_setup(root_path: String) -> Result<AgentSetup, String> {
+    return connect::setup(&root_path);
+}
+
 /// Thin Tauri wrappers, invoked from `src/environment/host/tauri.ts`. Async ones run off the main thread.
 pub mod ipc {
     use super::*;
 
     #[tauri::command]
     pub async fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
-        return super::open_workspace(path);
+        let info = super::open_workspace(path)?;
+        // So `kioku mcp` finds the workspace while the app is closed
+        crate::mcp::remember_workspace(&info.path);
+        return Ok(info);
     }
 
     #[tauri::command]
@@ -260,5 +319,57 @@ pub mod ipc {
         limit: u32,
     ) -> Result<Vec<SearchHit>, String> {
         return super::search(root_path, text, limit);
+    }
+    #[tauri::command]
+    pub async fn suggestions(root_path: String) -> Result<Vec<ChangeSet>, String> {
+        return super::suggestions(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn keep_suggestion(
+        root_path: String,
+        set: String,
+        path: String,
+    ) -> Result<(), String> {
+        return super::keep_suggestion(root_path, set, path);
+    }
+
+    #[tauri::command]
+    pub async fn undo_suggestion(
+        root_path: String,
+        set: String,
+        path: String,
+    ) -> Result<(), String> {
+        return super::undo_suggestion(root_path, set, path);
+    }
+
+    #[tauri::command]
+    pub async fn keep_suggestion_part(
+        root_path: String,
+        set: String,
+        path: String,
+        text: String,
+    ) -> Result<(), String> {
+        return super::keep_suggestion_part(root_path, set, path, text);
+    }
+
+    #[tauri::command]
+    pub async fn undo_suggestion_part(
+        root_path: String,
+        set: String,
+        path: String,
+        text: String,
+    ) -> Result<(), String> {
+        return super::undo_suggestion_part(root_path, set, path, text);
+    }
+
+    #[tauri::command]
+    pub async fn connect_agent(root_path: String) -> Result<ConnectResult, String> {
+        return super::connect_agent(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn agent_setup(root_path: String) -> Result<AgentSetup, String> {
+        return super::agent_setup(root_path);
     }
 }

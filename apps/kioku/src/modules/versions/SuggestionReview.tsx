@@ -1,0 +1,180 @@
+import { ArrowRight } from 'lucide-react';
+import React from 'react';
+import { Button, toasts } from '@/components';
+import type { TChangeSet, TFileSuggestion } from '@/environment';
+import { cn } from '@/lib';
+import { pageTitle, useWorkspace } from '../workspace';
+import { DiffView, ProseLines } from './DiffView';
+import { applyParts, changeCount, propertyChanges, splitPage, type TSuggestionPart } from './hunks';
+import { useText } from './use-text';
+
+/**
+ * An agent's suggested change to one page, shown on the rendered page. With more than one change, each
+ * has its own Keep and Undo.
+ */
+export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
+	const { set, file, hasPartActions = true, className } = props;
+	const workspace = useWorkspace();
+	const before = useText(workspace.root, file.base, file.base);
+	const after = useText(workspace.root, file.proposed, file.proposed);
+	const parts = React.useMemo(
+		() => (before === undefined || after === undefined ? [] : splitPage(before ?? '', after ?? '')),
+		[before, after]
+	);
+	if (before === undefined || after === undefined) {
+		return null;
+	}
+	if (file.operation === 'delete') {
+		return (
+			<div className={cn('opacity-60', className)}>
+				<ProseLines text={before ?? ''} className="text-muted-1 px-3 line-through" />
+			</div>
+		);
+	}
+	if (file.operation === 'rename') {
+		return (
+			<div className={cn('text-fg flex items-center gap-2 px-3', className)}>
+				{pageTitle(file.path)}
+				<ArrowRight className="text-muted-2 size-4" />
+				{pageTitle(file.to ?? '')}
+			</div>
+		);
+	}
+
+	const hasParts = hasPartActions && changeCount(parts) > 1;
+	const run = (action: () => Promise<void>): void => {
+		void keepOrTell(action);
+	};
+	return (
+		<div className={cn('text-[15px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
+			{parts.map((part) => (
+				<SuggestionPart
+					key={`${part.kind}:${part.line}`}
+					part={part}
+					onKeep={
+						hasParts && part.kind !== 'same'
+							? () =>
+									run(() =>
+										workspace.versions.keepSuggestionPart(
+											set.id,
+											file.path,
+											applyParts(parts, (i) => i === part.index)
+										)
+									)
+							: null
+					}
+					onUndo={
+						hasParts && part.kind !== 'same'
+							? () =>
+									run(() =>
+										workspace.versions.undoSuggestionPart(
+											set.id,
+											file.path,
+											applyParts(parts, (i) => i !== part.index)
+										)
+									)
+							: null
+					}
+				/>
+			))}
+		</div>
+	);
+};
+
+interface TSuggestionReviewProps {
+	set: TChangeSet;
+	file: TFileSuggestion;
+	/** Keep and Undo for each change, on the page; the Changes panel keeps whole files */
+	hasPartActions?: boolean;
+	className?: string;
+}
+
+const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
+	const { part, onKeep, onUndo } = props;
+	if (part.kind === 'same') {
+		// The page's properties show above it, so unchanged frontmatter needn't
+		return part.isFrontmatter === true ? null : (
+			<ProseLines text={trimEnd(part.text)} className="text-fg px-3" />
+		);
+	}
+	return (
+		<div
+			role="group"
+			aria-label="Suggested change"
+			className="group/part relative my-0.5 flex items-start"
+		>
+			<div className="min-w-0 flex-1">
+				{part.kind === 'properties' ? (
+					<PropertyChanges before={part.before} after={part.after} />
+				) : (
+					<DiffView before={part.before} after={part.after} />
+				)}
+			</div>
+			{onKeep != null && onUndo != null ? (
+				<div className="flex shrink-0 gap-1 pl-2">
+					<Button size="xs" onClick={onUndo}>
+						Undo
+					</Button>
+					<Button size="xs" variant="solid" onClick={onKeep}>
+						Keep
+					</Button>
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+interface TSuggestionPartProps {
+	part: TSuggestionPart;
+	onKeep: (() => void) | null;
+	onUndo: (() => void) | null;
+}
+
+/** "Status: Reading → Done" for each property the change sets, adds or removes */
+const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => {
+	const { before, after } = props;
+	const changes = propertyChanges(before, after);
+	return (
+		<div className="border-attention bg-attention-tint/50 flex flex-col gap-0.5 border-l-2 px-3 py-1 text-sm">
+			{changes.map((change) => (
+				<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
+					<span className="text-muted-1">{change.name}:</span>
+					{change.before != null ? (
+						<span
+							className={cn(
+								'rounded-[2px]',
+								change.after == null
+									? 'bg-diff-del text-diff-del-fg line-through'
+									: 'text-muted-1 line-through'
+							)}
+						>
+							{change.before}
+						</span>
+					) : null}
+					{change.before != null && change.after != null ? (
+						<ArrowRight className="text-muted-2 size-3 self-center" />
+					) : null}
+					{change.after != null ? (
+						<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{change.after}</span>
+					) : null}
+				</div>
+			))}
+		</div>
+	);
+};
+
+function trimEnd(text: string): string {
+	return text.endsWith('\n') ? text.slice(0, -1) : text;
+}
+
+/** Runs a keep, telling the person why when a change couldn't be kept, such as an overlap with their edits */
+export async function keepOrTell(keep: () => Promise<void>): Promise<void> {
+	try {
+		await keep();
+	} catch (error) {
+		toasts.add({
+			title: "Couldn't keep a change",
+			description: error instanceof Error ? error.message : String(error)
+		});
+	}
+}

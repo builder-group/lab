@@ -192,6 +192,8 @@ pub struct Version {
     pub author: String,
     /// Unix seconds
     pub time: i64,
+    /// Agents whose suggestions the person kept in this version, from `Kioku-Agent:` trailers
+    pub agents: Vec<String>,
 }
 
 pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>, String> {
@@ -201,7 +203,7 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
     let limit_arg = format!("-n{limit}");
     let mut args = vec![
         "log",
-        "--format=%H%x1f%an%x1f%at%x1f%s%x1e",
+        "--format=%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1e",
         limit_arg.as_str(),
     ];
     if let Some(rel) = rel {
@@ -220,6 +222,15 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
                 author: fields[1].to_string(),
                 time: fields[2].parse().unwrap_or(0),
                 message: fields[3].to_string(),
+                agents: fields
+                    .get(4)
+                    .map(|t| {
+                        t.split('\x1d')
+                            .map(|a| a.trim().to_string())
+                            .filter(|a| !a.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             });
         })
         .collect();

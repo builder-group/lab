@@ -45,6 +45,19 @@ export interface TWorkspace {
 	exists: (file: string) => Promise<boolean>;
 	/** Version messages, newest first */
 	versions: () => string[];
+	/** The whole message of the last version, trailers included */
+	lastVersion: () => string;
+	/**
+	 * Suggests changes like an agent through `kioku mcp`: writes a change set to `.git/kioku/changes`.
+	 * Each file's `text` is the suggested content, `null` for a delete; the base is the file as it is now.
+	 */
+	suggest: (set: TSuggestedSet) => Promise<void>;
+}
+
+export interface TSuggestedSet {
+	agent: string;
+	title: string;
+	files: { path: string; text: string | null; reason: string }[];
 }
 
 async function createWorkspace(fixture: string): Promise<TWorkspace> {
@@ -73,6 +86,42 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 				() => true,
 				() => false
 			),
-		versions: () => git('log', '--format=%s').trim().split('\n')
+		versions: () => git('log', '--format=%s').trim().split('\n'),
+		lastVersion: () => git('log', '-1', '--format=%B').trim(),
+		suggest: async (set) => {
+			const blob = (text: string): string =>
+				execFileSync('git', ['-C', root, 'hash-object', '-w', '--stdin'], {
+					input: text,
+					encoding: 'utf8'
+				}).trim();
+			const files = await Promise.all(
+				set.files.map(async (file) => {
+					const current = await fs.readFile(resolve(file.path), 'utf8').catch(() => null);
+					return {
+						path: file.path,
+						operation: current == null ? 'create' : file.text == null ? 'delete' : 'edit',
+						base: current == null ? null : blob(current),
+						proposed: file.text == null ? null : blob(file.text),
+						reason: file.reason,
+						status: 'pending',
+						partlyKept: false
+					};
+				})
+			);
+			const id = `e2e-${Date.now()}`;
+			const now = Math.floor(Date.now() / 1000);
+			const changeSet = {
+				id,
+				agent: set.agent,
+				session: id,
+				title: set.title,
+				created: now,
+				updated: now,
+				files
+			};
+			const folder = path.join(root, '.git', 'kioku', 'changes');
+			await fs.mkdir(folder, { recursive: true });
+			await fs.writeFile(path.join(folder, `${id}.json`), JSON.stringify(changeSet));
+		}
 	};
 }

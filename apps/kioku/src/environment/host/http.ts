@@ -1,5 +1,8 @@
 import type {
+	TAgentSetup,
 	TChange,
+	TChangeSet,
+	TConnectResult,
 	TFileEntry,
 	THost,
 	TRowPage,
@@ -56,6 +59,21 @@ export function createHttpHost(
 		setRemote: (rootPath, url) => invoke<undefined>('set_remote', { rootPath, url }),
 		sync: (rootPath) => invoke<TSyncResult>('sync', { rootPath }),
 		queryRows: (rootPath, query: TRowQuery) => invoke<TRowPage>('query_rows', { rootPath, query }),
-		search: (rootPath, text, limit) => invoke<TSearchHit[]>('search', { rootPath, text, limit })
+		search: (rootPath, text, limit) => invoke<TSearchHit[]>('search', { rootPath, text, limit }),
+		suggestions: (rootPath) => invoke<TChangeSet[]>('suggestions', { rootPath }),
+		keepSuggestion: (rootPath, set, path) =>
+			invoke<undefined>('keep_suggestion', { rootPath, set, path }),
+		undoSuggestion: (rootPath, set, path) =>
+			invoke<undefined>('undo_suggestion', { rootPath, set, path }),
+		keepSuggestionPart: (rootPath, set, path, text) =>
+			invoke<undefined>('keep_suggestion_part', { rootPath, set, path, text }),
+		undoSuggestionPart: (rootPath, set, path, text) =>
+			invoke<undefined>('undo_suggestion_part', { rootPath, set, path, text }),
+		// The bridge never runs Claude Code, so the browser always gets the setup to copy
+		connectAgent: async (rootPath): Promise<TConnectResult> => ({
+			kind: 'notFound',
+			setup: await invoke<TAgentSetup>('agent_setup', { rootPath })
+		}),
+		agentSetup: (rootPath) => invoke<TAgentSetup>('agent_setup', { rootPath })
 	};
 }

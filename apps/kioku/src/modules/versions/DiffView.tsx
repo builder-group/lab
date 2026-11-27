@@ -73,7 +73,7 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 };
 
 /** Renders Markdown lines roughly as they look on the page: headings, bullets and checkboxes without their markup */
-const ProseLines: React.FC<{ text: string; className: string }> = (props) => {
+export const ProseLines: React.FC<{ text: string; className: string }> = (props) => {
 	const { text, className } = props;
 	return (
 		<div className={className}>

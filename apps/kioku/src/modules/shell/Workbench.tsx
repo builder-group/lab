@@ -9,6 +9,7 @@ import { PageView } from '../page';
 import { ChangesPanel, HistoryPanel } from '../versions';
 import { findNode, pageTitle, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
+import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
 
@@ -100,6 +101,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 				) : null}
 			</main>
 			<CommandPalette shell={shell} />
+			<ConnectAgentDialog shell={shell} />
 		</div>
 	);
 };

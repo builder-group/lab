@@ -28,6 +28,8 @@ export interface TVersion {
 	author: string;
 	/** Unix seconds */
 	time: number;
+	/** Agents whose suggestions were kept in this version */
+	agents: string[];
 }
 
 export interface TSyncStatus {
@@ -75,6 +77,43 @@ export interface TSearchHit {
 	snippet: string;
 }
 
+export type TSuggestionOperation = 'edit' | 'create' | 'rename' | 'delete';
+
+/** One file in an agent's change set. See src-tauri/src/changes.rs */
+export interface TFileSuggestion {
+	path: string;
+	operation: TSuggestionOperation;
+	/** Blob id of the content the agent changed, `null` for a new page */
+	base: string | null;
+	/** Blob id of the suggested content, `null` for a delete */
+	proposed: string | null;
+	/** The new path of a rename */
+	to?: string;
+	reason: string;
+	status: 'pending' | 'kept' | 'undone';
+	partlyKept: boolean;
+}
+
+/** An agent session's suggestions */
+export interface TChangeSet {
+	id: string;
+	agent: string;
+	session: string;
+	title: string;
+	created: number;
+	updated: number;
+	files: TFileSuggestion[];
+}
+
+export interface TAgentSetup {
+	/** The command for Claude Code */
+	command: string;
+	/** The `mcpServers` entry for the Claude desktop app and other MCP clients */
+	json: string;
+}
+
+export type TConnectResult = { kind: 'connected' } | { kind: 'notFound'; setup: TAgentSetup };
+
 /** What the app needs from its host: files on disk and git. See src-tauri/src/commands.rs */
 export interface THost {
 	launchWorkspace: () => Promise<string | null>;
@@ -95,4 +134,13 @@ export interface THost {
 	sync: (rootPath: string) => Promise<TSyncResult>;
 	queryRows: (rootPath: string, query: TRowQuery) => Promise<TRowPage>;
 	search: (rootPath: string, text: string, limit: number) => Promise<TSearchHit[]>;
+	suggestions: (rootPath: string) => Promise<TChangeSet[]>;
+	keepSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
+	undoSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
+	/** Keeps one part of an edit: `text` is the base with only that part applied */
+	keepSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;
+	/** Undoes one part of an edit: `text` is the suggestion without that part */
+	undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;
+	connectAgent: (rootPath: string) => Promise<TConnectResult>;
+	agentSetup: (rootPath: string) => Promise<TAgentSetup>;
 }
