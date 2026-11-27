@@ -220,7 +220,24 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			list.some((s) => s.file.path === node.path || s.file.path.startsWith(`${node.path}/`)),
 		[node.path]
 	);
-	const [isExpanded, setIsExpanded] = React.useState(() => node.path === JOURNAL_FOLDER);
+	// The folder holding this row's children: its own path, or a page's folder of subpages
+	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
+	const holdsOpenPage = useCompute(
+		workspace.$openPath,
+		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
+		[holder]
+	);
+	const [isExpanded, setIsExpanded] = React.useState(
+		() => node.path === JOURNAL_FOLDER || holdsOpenPage
+	);
+	// Opening a page inside, from a link or search, reveals it like Notion's sidebar does
+	const [revealedFor, setRevealedFor] = React.useState(holdsOpenPage);
+	if (holdsOpenPage !== revealedFor) {
+		setRevealedFor(holdsOpenPage);
+		if (holdsOpenPage) {
+			setIsExpanded(true);
+		}
+	}
 	const [isRenaming, setIsRenaming] = React.useState(false);
 	const isFolder = node.kind === 'folder';
 	// Any page can hold subpages, kept in the folder of the same name next to it

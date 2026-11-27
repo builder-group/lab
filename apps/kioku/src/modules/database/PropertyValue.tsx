@@ -246,7 +246,9 @@ export const RowChip: React.FC<{
 		path == null ? 'text-muted-2' : 'text-fg'
 	);
 	return (
-		<span className="inline-flex max-w-full min-w-0 items-center">
+		// Chips keep their width and a full cell clips the last one, like Notion, rather than squeezing every
+		// chip down to its icon
+		<span className="inline-flex max-w-56 shrink-0 items-center">
 			{onOpen != null && path != null ? (
 				<button
 					type="button"
