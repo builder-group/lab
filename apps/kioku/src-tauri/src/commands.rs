@@ -6,6 +6,9 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+// The app's commands as plain functions, so the Tauri wrappers in `ipc` below and the dev bridge in
+// `bridge.rs` run the same code
+
 // Serializes commands that read or write the trust record, so two quick saves can't race
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -26,8 +29,7 @@ pub struct WorkspaceInfo {
     pub is_new: bool,
 }
 
-#[tauri::command]
-pub async fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
+pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
     std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     let root = root(&path)?;
     git::init_if_needed(&root)?;
@@ -43,32 +45,27 @@ pub async fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
 }
 
 /// Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE`
-#[tauri::command]
 pub fn launch_workspace() -> Option<String> {
     let from_args = std::env::args().skip(1).find(|a| !a.starts_with('-'));
     return from_args.or_else(|| std::env::var("KIOKU_WORKSPACE").ok());
 }
 
-#[tauri::command]
-pub async fn list_files(root_path: String) -> Result<Vec<FileEntry>, String> {
+pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, String> {
     return files::list(&root(&root_path)?);
 }
 
-#[tauri::command]
-pub async fn read_text(root_path: String, path: String) -> Result<String, String> {
+pub fn read_text(root_path: String, path: String) -> Result<String, String> {
     return files::read(&root(&root_path)?, &path);
 }
 
-#[tauri::command]
-pub async fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
+pub fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     files::write(&root, &path, &content)?;
     return trust::trust_current(&root, &[path]);
 }
 
-#[tauri::command]
-pub async fn remove_path(root_path: String, path: String) -> Result<(), String> {
+pub fn remove_path(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     let below = files::files_below(&root, &path)?;
@@ -76,8 +73,7 @@ pub async fn remove_path(root_path: String, path: String) -> Result<(), String> 
     return trust::trust_current(&root, &below);
 }
 
-#[tauri::command]
-pub async fn rename_path(root_path: String, from: String, to: String) -> Result<(), String> {
+pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     let source = files::resolve(&root, &from)?;
@@ -103,31 +99,26 @@ pub async fn rename_path(root_path: String, from: String, to: String) -> Result<
     return trust::trust_current(&root, &touched);
 }
 
-#[tauri::command]
-pub async fn changes(root_path: String) -> Result<Vec<Change>, String> {
+pub fn changes(root_path: String) -> Result<Vec<Change>, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     return trust::changes(&root(&root_path)?);
 }
 
-#[tauri::command]
-pub async fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
+pub fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     return trust::trust_current(&root(&root_path)?, &paths);
 }
 
-#[tauri::command]
-pub async fn undo_change(root_path: String, path: String) -> Result<(), String> {
+pub fn undo_change(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     return trust::undo(&root(&root_path)?, &path);
 }
 
-#[tauri::command]
-pub async fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
+pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
     return git::read_blob(&root(&root_path)?, &spec);
 }
 
-#[tauri::command]
-pub async fn save_version(
+pub fn save_version(
     root_path: String,
     paths: Vec<String>,
     message: String,
@@ -139,23 +130,19 @@ pub async fn save_version(
     return trust::prune_clean(&root);
 }
 
-#[tauri::command]
-pub async fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
+pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
     return git::log(&root(&root_path)?, path.as_deref(), 200);
 }
 
-#[tauri::command]
-pub async fn sync_status(root_path: String) -> Result<SyncStatus, String> {
+pub fn sync_status(root_path: String) -> Result<SyncStatus, String> {
     return git::sync_status(&root(&root_path)?);
 }
 
-#[tauri::command]
-pub async fn set_remote(root_path: String, url: String) -> Result<(), String> {
+pub fn set_remote(root_path: String, url: String) -> Result<(), String> {
     return git::set_remote(&root(&root_path)?, url.trim());
 }
 
-#[tauri::command]
-pub async fn sync(root_path: String) -> Result<SyncResult, String> {
+pub fn sync(root_path: String) -> Result<SyncResult, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     let result = git::sync(&root)?;
@@ -163,14 +150,115 @@ pub async fn sync(root_path: String) -> Result<SyncResult, String> {
     return Ok(result);
 }
 
-#[tauri::command]
-pub async fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
+pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
     let root = root(&root_path)?;
     return index::with_index(&root, |conn| index::query_rows(conn, &root, &query));
 }
 
-#[tauri::command]
-pub async fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchHit>, String> {
+pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchHit>, String> {
     let root = root(&root_path)?;
     return index::with_index(&root, |conn| index::search(conn, &root, &text, limit));
+}
+
+/// Thin Tauri wrappers, invoked from `src/environment/host/tauri.ts`. Async ones run off the main thread.
+pub mod ipc {
+    use super::*;
+
+    #[tauri::command]
+    pub async fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
+        return super::open_workspace(path);
+    }
+
+    #[tauri::command]
+    pub fn launch_workspace() -> Option<String> {
+        return super::launch_workspace();
+    }
+
+    #[tauri::command]
+    pub async fn list_files(root_path: String) -> Result<Vec<FileEntry>, String> {
+        return super::list_files(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn read_text(root_path: String, path: String) -> Result<String, String> {
+        return super::read_text(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
+        return super::write_text(root_path, path, content);
+    }
+
+    #[tauri::command]
+    pub async fn remove_path(root_path: String, path: String) -> Result<(), String> {
+        return super::remove_path(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn rename_path(root_path: String, from: String, to: String) -> Result<(), String> {
+        return super::rename_path(root_path, from, to);
+    }
+
+    #[tauri::command]
+    pub async fn changes(root_path: String) -> Result<Vec<Change>, String> {
+        return super::changes(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
+        return super::keep_changes(root_path, paths);
+    }
+
+    #[tauri::command]
+    pub async fn undo_change(root_path: String, path: String) -> Result<(), String> {
+        return super::undo_change(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
+        return super::read_blob(root_path, spec);
+    }
+
+    #[tauri::command]
+    pub async fn save_version(
+        root_path: String,
+        paths: Vec<String>,
+        message: String,
+    ) -> Result<(), String> {
+        return super::save_version(root_path, paths, message);
+    }
+
+    #[tauri::command]
+    pub async fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
+        return super::versions(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn sync_status(root_path: String) -> Result<SyncStatus, String> {
+        return super::sync_status(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn set_remote(root_path: String, url: String) -> Result<(), String> {
+        return super::set_remote(root_path, url);
+    }
+
+    #[tauri::command]
+    pub async fn sync(root_path: String) -> Result<SyncResult, String> {
+        return super::sync(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
+        return super::query_rows(root_path, query);
+    }
+
+    #[tauri::command]
+    pub async fn search(
+        root_path: String,
+        text: String,
+        limit: u32,
+    ) -> Result<Vec<SearchHit>, String> {
+        return super::search(root_path, text, limit);
+    }
 }
