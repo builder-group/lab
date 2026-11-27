@@ -7,15 +7,40 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
  * a git repository with one version. The test plays an agent by writing files in it directly.
+ * `lifeos` is the same for `e2e/fixtures/lifeos`, a made-up Notion-style LifeOS.
  */
-export const test = base.extend<{ workspace: TWorkspace }>({
+export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace }>({
 	workspace: async ({ page }, provide) => {
 		const workspace = await createWorkspace('basic');
 		await provide(workspace);
 		await page.close();
 		await fs.rm(workspace.root, { recursive: true, force: true });
+	},
+	lifeos: async ({ page }, provide) => {
+		const workspace = await createWorkspace('lifeos');
+		await provide(workspace);
+		await page.close();
+		await fs.rm(workspace.root, { recursive: true, force: true });
 	}
 });
+
+// Matches playwright.config.ts, which starts the bridge one port above Vite
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const BRIDGE = `http://127.0.0.1:${Number(process.env['KIOKU_E2E_PORT'] ?? '1462') + 1}`;
+
+/** Calls a Rust command through the dev bridge, the way the web build does */
+export async function invoke<T>(command: string, args: Record<string, unknown>): Promise<T> {
+	const response = await fetch(`${BRIDGE}/invoke/${command}`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(args)
+	});
+	const body = (await response.json()) as T | { error: string };
+	if (!response.ok) {
+		throw new Error(`${command}: ${(body as { error: string }).error}`);
+	}
+	return body as T;
+}
 
 export { expect };
 
