@@ -357,11 +357,40 @@ fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
     return Ok(text);
 }
 
+/// Whether a YAML 1.1 or 1.2 reader would take `s`, written plain, as a number: `0x1F`, `0o17`, `017`,
+/// `1_000`, `1e3`, `.inf`, `.NaN` or a base 60 number like `10:30`. Dates aren't counted: the workspace
+/// format writes them plain and reads them as strings.
+fn reads_as_number(s: &str) -> bool {
+    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
+    let lower = body.to_lowercase();
+    if lower.starts_with("0x") || lower.starts_with("0o") || lower.starts_with("0b") {
+        return lower.len() > 2
+            && lower[2..]
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() || c == '_');
+    }
+    if [".inf", ".nan"].contains(&lower.as_str()) {
+        return true;
+    }
+    if body.replace('_', "").parse::<f64>().is_ok() {
+        return true;
+    }
+    let is_base_60 = body.starts_with(|c: char| c.is_ascii_digit())
+        && body.contains(':')
+        && body
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, ':' | '.' | '_'));
+    return is_base_60;
+}
+
 /// A YAML value for one frontmatter line, quoted only when it would otherwise read as something else
 fn yaml_value(value: &Value, is_in_list: bool) -> String {
     return match value {
         Value::String(s) => {
-            let reserved = ["true", "false", "null", "yes", "no", "on", "off", "~"];
+            // YAML 1.1 also reads y, n, on and off as booleans, and = and << specially
+            let reserved = [
+                "true", "false", "null", "yes", "no", "on", "off", "y", "n", "~", "=", "<<",
+            ];
             let is_plain = !s.is_empty()
                 && s.trim() == s
                 && !s.contains('\n')
@@ -371,7 +400,7 @@ fn yaml_value(value: &Value, is_in_list: bool) -> String {
                 && !s.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c))
                 && !(is_in_list && s.contains(|c: char| ",[]{}".contains(c)))
                 && !reserved.contains(&s.to_lowercase().as_str())
-                && s.parse::<f64>().is_err();
+                && !reads_as_number(s);
             if is_plain {
                 s.clone()
             } else {
@@ -393,8 +422,13 @@ fn yaml_value(value: &Value, is_in_list: bool) -> String {
 /// Sets frontmatter properties line by line, so the rest of the file stays byte for byte
 pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
     let (mut lines, body) = match text.strip_prefix("---\n").and_then(|rest| {
-        let end = rest.find("\n---")?;
-        let after = &rest[end + 4..];
+        // An empty block, `---` right after `---`, has no newline before its closing line
+        let end = if rest.starts_with("---") {
+            0
+        } else {
+            rest.find("\n---")? + 1
+        };
+        let after = &rest[end + 3..];
         let body = after.strip_prefix('\n').unwrap_or(after);
         return Some((
             rest[..end].lines().map(str::to_string).collect::<Vec<_>>(),
@@ -1073,5 +1107,44 @@ mod tests {
         assert_eq!(yaml_value(&json!("42"), false), "\"42\"");
         assert_eq!(yaml_value(&json!(["a", "b, c"]), false), "[a, \"b, c\"]");
         assert_eq!(yaml_value(&json!(true), false), "true");
+    }
+
+    #[test]
+    fn yaml_values_that_a_reader_would_turn_into_numbers_or_booleans_are_quoted() {
+        for text in [
+            "0x1F", "0o17", "0b101", "01067", "1_000", "1e3", ".inf", "-.inf", ".NaN", "10:30",
+            "y", "N", "On", "~",
+        ] {
+            assert_eq!(
+                yaml_value(&json!(text), false),
+                format!("\"{text}\""),
+                "{text}"
+            );
+        }
+        for text in [
+            "Done",
+            "2026-11-27",
+            "2026-W48",
+            "v1.2",
+            "0xford",
+            "Room 101",
+        ] {
+            assert_eq!(yaml_value(&json!(text), false), text, "{text}");
+        }
+    }
+
+    #[test]
+    fn set_properties_fills_an_empty_frontmatter_block() {
+        let mut properties = Map::new();
+        properties.insert("Status".to_string(), json!("Done"));
+
+        assert_eq!(
+            set_properties("---\n---\nBody\n", &properties),
+            "---\nStatus: Done\n---\nBody\n"
+        );
+        assert_eq!(
+            set_properties("---\nA: 1\n---\nBody\n", &properties),
+            "---\nA: 1\nStatus: Done\n---\nBody\n"
+        );
     }
 }
