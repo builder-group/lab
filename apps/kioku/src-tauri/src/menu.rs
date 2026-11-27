@@ -100,3 +100,20 @@ pub fn reveal_in_finder(path: String) -> Result<(), String> {
     }
     return Ok(());
 }
+
+/// Opens a link from a url, email or phone property with the system's default app
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    let allowed = ["https://", "http://", "mailto:", "tel:"];
+    if !allowed.iter().any(|scheme| url.starts_with(scheme)) {
+        return Err(format!("{url} isn't a web, email or phone link"));
+    }
+    let status = std::process::Command::new("open")
+        .arg(&url)
+        .status()
+        .map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err(format!("Couldn't open {url}"));
+    }
+    return Ok(());
+}

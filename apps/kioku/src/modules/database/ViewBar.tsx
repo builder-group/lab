@@ -1,36 +1,65 @@
-import { ArrowDownUp, ChevronDown, Copy, ListFilter, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+	ArrowDownUp,
+	ChevronDown,
+	Copy,
+	Eye,
+	EyeOff,
+	GripVertical,
+	LayoutGrid,
+	List,
+	ListFilter,
+	Pencil,
+	Plus,
+	Rows3,
+	Settings2,
+	Table2,
+	Trash2,
+	X
+} from 'lucide-react';
 import React from 'react';
 import {
 	Button,
 	IconButton,
-	Input,
 	Menu,
+	MenuCheckboxItem,
 	MenuContent,
+	MenuGroup,
 	MenuItem,
+	MenuLabel,
 	MenuSeparator,
 	MenuTrigger,
 	Popover,
 	PopoverContent,
+	PopoverLabel,
 	PopoverTrigger,
-	Select
+	Select,
+	Switch
 } from '@/components';
 import { cn } from '@/lib';
 import {
-	conditionsFor,
+	GROUP_TYPES,
+	shownProperties,
 	TITLE,
 	type TDatabaseSchema,
-	type TFilter,
 	type TProperty,
-	type TSort
+	type TSort,
+	type TViewType
 } from './database';
-import type { useViews } from './use-views';
+import { FilterEditor } from './FilterEditor';
+import { countConditions } from './filters';
+import type { TViews } from './PropertyMenu';
+import { PropertyIcon } from './PropertyValue';
 
-/** View tabs on the left; the row count, Filter and Sort for the shown view on the right, like Notion */
+/**
+ * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
+ * like Notion
+ */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
-	const { schema, views, count, countLabel, isFilterOpen, setIsFilterOpen } = props;
+	const { views, properties, schemas, count, countLabel, isFilterOpen, setIsFilterOpen } = props;
 	const { view } = views;
-	const activeFilters = view.filters.length;
+	const activeFilters = countConditions(view);
 	const activeSorts = view.sorts.length;
+	const active = 'text-primary-ink hover:text-primary-ink data-popup-open:text-primary-ink';
 
 	return (
 		<div className="border-border-2 flex h-10 items-center gap-1 border-b-[0.5px]">
@@ -40,33 +69,46 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				{count}
 			</span>
 			<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-				<PopoverTrigger
-					render={
-						<Button
-							className={cn(activeFilters > 0 && 'text-primary-ink hover:text-primary-ink')}
-						/>
-					}
-				>
+				<PopoverTrigger render={<Button className={cn(activeFilters > 0 && active)} />}>
 					<ListFilter />
 					{activeFilters > 0
 						? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
 						: 'Filter'}
 				</PopoverTrigger>
-				<PopoverContent align="end" className="w-[480px]">
-					<FilterEditor schema={schema} views={views} />
+				<PopoverContent align="end" className="w-[560px]">
+					<FilterEditor views={views} properties={properties} schemas={schemas} />
+				</PopoverContent>
+			</Popover>
+			<Popover>
+				<PopoverTrigger render={<Button className={cn(activeSorts > 0 && active)} />}>
+					<ArrowDownUp />
+					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-[360px]">
+					<SortEditor views={views} properties={properties} />
 				</PopoverContent>
 			</Popover>
 			<Popover>
 				<PopoverTrigger
 					render={
-						<Button className={cn(activeSorts > 0 && 'text-primary-ink hover:text-primary-ink')} />
+						<IconButton
+							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
+							className={cn(view.groupBy != null && active)}
+						/>
 					}
 				>
-					<ArrowDownUp />
-					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
+					<Rows3 />
 				</PopoverTrigger>
-				<PopoverContent align="end" className="w-[360px]">
-					<SortEditor schema={schema} views={views} />
+				<PopoverContent align="end" className="w-64">
+					<GroupEditor views={views} properties={properties} />
+				</PopoverContent>
+			</Popover>
+			<Popover>
+				<PopoverTrigger render={<IconButton label="Properties" />}>
+					<Settings2 />
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-64">
+					<ColumnsEditor views={views} properties={properties} />
 				</PopoverContent>
 			</Popover>
 		</div>
@@ -74,8 +116,10 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 };
 
 interface TViewBarProps {
-	schema: TDatabaseSchema;
 	views: TViews;
+	/** The database's properties and the reverse sides other databases add */
+	properties: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** Rows shown, such as "12" or "3 of 12" */
 	count: string;
 	/** The count in words, for screen readers and tests */
@@ -84,10 +128,14 @@ interface TViewBarProps {
 	setIsFilterOpen: (isOpen: boolean) => void;
 }
 
-type TViews = ReturnType<typeof useViews>;
-
 const TAB =
-	'flex h-7 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-100';
+	'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-100 [&_svg]:size-3.5 [&_svg]:shrink-0';
+
+const LAYOUTS: { type: TViewType; label: string; icon: React.FC<{ className?: string }> }[] = [
+	{ type: 'table', label: 'Table', icon: Table2 },
+	{ type: 'list', label: 'List', icon: List },
+	{ type: 'gallery', label: 'Gallery', icon: LayoutGrid }
+];
 
 const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
@@ -97,6 +145,7 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 		<div className="flex min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto">
 			{views.views.map((view, i) => {
 				const isActive = i === views.activeIndex;
+				const Icon = LAYOUTS.find((l) => l.type === (view.type ?? 'table'))?.icon ?? Table2;
 				if (renaming === i) {
 					return (
 						<input
@@ -129,6 +178,7 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 							onClick={() => views.select(view.name)}
 							className={cn(TAB, 'text-muted-2 hover:bg-secondary hover:text-fg')}
 						>
+							<Icon className="text-icon" />
 							{view.name}
 						</button>
 					);
@@ -137,10 +187,31 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 				return (
 					<Menu key={view.name}>
 						<MenuTrigger className={cn(TAB, 'bg-secondary text-fg')}>
+							<Icon className="text-icon" />
 							{view.name}
-							<ChevronDown className="text-icon size-3" />
+							<ChevronDown className="text-icon size-3!" />
 						</MenuTrigger>
 						<MenuContent>
+							<MenuGroup>
+								<MenuLabel>Layout</MenuLabel>
+								{LAYOUTS.map((layout) => (
+									<MenuCheckboxItem
+										key={layout.type}
+										closeOnClick
+										checked={(view.type ?? 'table') === layout.type}
+										onCheckedChange={() =>
+											views.updateView((v) => ({
+												...v,
+												type: layout.type === 'table' ? undefined : layout.type
+											}))
+										}
+									>
+										<layout.icon />
+										{layout.label}
+									</MenuCheckboxItem>
+								))}
+							</MenuGroup>
+							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
 								<Pencil />
 								Rename
@@ -178,153 +249,30 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 	);
 };
 
-/** Every filter of the shown view; rows must match all of them */
-const FilterEditor: React.FC<{ schema: TDatabaseSchema; views: TViews }> = (props) => {
-	const { schema, views } = props;
-	const { filters } = views.view;
-	const setFilters = (next: TFilter[]): void => views.updateView((v) => ({ ...v, filters: next }));
-	const update = (i: number, filter: TFilter): void =>
-		setFilters(filters.map((f, j) => (j === i ? filter : f)));
-
-	return (
-		<div className="flex flex-col gap-1">
-			{filters.map((filter, i) => (
-				<FilterRow
-					// Filters have no identity beyond their place in the list
-					// eslint-disable-next-line @eslint-react/no-array-index-key
-					key={i}
-					schema={schema}
-					filter={filter}
-					onChange={(f) => update(i, f)}
-					onRemove={() => setFilters(filters.filter((_f, j) => j !== i))}
-				/>
-			))}
-			<Button
-				size="xs"
-				className="justify-start"
-				onClick={() => {
-					const property = schema.properties[0];
-					setFilters([...filters, newFilter(property?.name ?? TITLE, schema)]);
-				}}
-			>
-				<Plus />
-				Add a filter
-			</Button>
-		</div>
-	);
-};
-
-const FilterRow: React.FC<TFilterRowProps> = (props) => {
-	const { schema, filter, onChange, onRemove } = props;
-	const property = schema.properties.find((p) => p.name === filter.property);
-	const type = filter.property === TITLE ? 'title' : (property?.type ?? 'text');
-	const conditions = conditionsFor(type);
-	const conditionIndex = Math.max(
-		0,
-		conditions.findIndex(
-			(c) => c.op === filter.op && (c.value === undefined || c.value === filter.value)
-		)
-	);
-	const condition = conditions[conditionIndex];
-	const needsValue =
-		condition?.value === undefined && filter.op !== 'is_empty' && filter.op !== 'is_not_empty';
-
-	return (
-		<div className="flex items-center gap-1">
-			<PropertySelect
-				schema={schema}
-				value={filter.property}
-				onChange={(name) => onChange(newFilter(name, schema))}
-			/>
-			<Select
-				value={String(conditionIndex)}
-				options={conditions.map((c, i) => ({ value: String(i), label: c.label }))}
-				onValueChange={(index) => {
-					const next = conditions[Number(index)];
-					if (next != null) {
-						onChange({
-							...filter,
-							op: next.op,
-							value:
-								next.value ??
-								(next.op === 'is_empty' || next.op === 'is_not_empty' ? null : filter.value)
-						});
-					}
-				}}
-				className="w-28"
-			/>
-			{needsValue ? (
-				<FilterValue
-					property={property}
-					value={filter.value}
-					onChange={(value) => onChange({ ...filter, value })}
-				/>
-			) : (
-				<span className="flex-1" />
-			)}
-			<IconButton label="Remove filter" size="xs" onClick={onRemove}>
-				<X />
-			</IconButton>
-		</div>
-	);
-};
-
-interface TFilterRowProps {
-	schema: TDatabaseSchema;
-	filter: TFilter;
-	onChange: (filter: TFilter) => void;
-	onRemove: () => void;
-}
-
-const FilterValue: React.FC<{
-	property: TProperty | undefined;
-	value: unknown;
-	onChange: (value: unknown) => void;
-}> = (props) => {
-	const { property, value, onChange } = props;
-	const text = value == null ? '' : String(value);
-	if (property?.type === 'select') {
-		return (
-			<Select
-				value={text === '' ? null : text}
-				placeholder="Choose"
-				options={(property.options ?? []).map((option) => ({ value: option, label: option }))}
-				onValueChange={onChange}
-				className="min-w-0 flex-1"
-			/>
-		);
-	}
-	return (
-		<Input
-			autoFocus
-			type={property?.type === 'date' ? 'date' : property?.type === 'number' ? 'number' : 'text'}
-			value={text}
-			placeholder="Value"
-			onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
-			className="flex-1"
-		/>
-	);
-};
-
 /** Sorts of the shown view; later sorts order rows the earlier ones leave tied */
-const SortEditor: React.FC<{ schema: TDatabaseSchema; views: TViews }> = (props) => {
-	const { schema, views } = props;
+const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+	const { views, properties } = props;
 	const { sorts } = views.view;
 	const setSorts = (next: TSort[]): void => views.updateView((v) => ({ ...v, sorts: next }));
-	const unused = [TITLE, ...schema.properties.map((p) => p.name)].find(
-		(name) => !sorts.some((s) => s.property === name)
-	);
+	const names = [TITLE, ...properties.map((p) => p.name)];
+	const unused = names.find((name) => !sorts.some((s) => s.property === name));
 
 	return (
-		<div className="flex flex-col gap-1">
+		<div className="flex flex-col gap-1 p-1">
 			{sorts.map((sort, i) => (
 				<div key={sort.property} className="flex items-center gap-1">
-					<PropertySelect
-						schema={schema}
+					<Select
 						value={sort.property}
-						onChange={(name) =>
+						options={[
+							...(names.includes(sort.property)
+								? []
+								: [{ value: sort.property, label: `${sort.property} (removed)` }]),
+							...names.map((name) => ({ value: name, label: name }))
+						]}
+						onValueChange={(name) =>
 							setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
 						}
+						className="w-32"
 					/>
 					<Select
 						value={sort.descending ? 'descending' : 'ascending'}
@@ -368,27 +316,158 @@ const SORT_DIRECTIONS = [
 	{ value: 'descending', label: 'Descending' }
 ] as const;
 
-const PropertySelect: React.FC<{
-	schema: TDatabaseSchema;
-	value: string;
-	onChange: (name: string) => void;
-}> = (props) => {
-	const { schema, value, onChange } = props;
-	const names = [TITLE, ...schema.properties.map((p) => p.name)];
-	const options = [
-		// A view can name a property that was since removed; it shows until changed
-		...(names.includes(value) ? [] : [{ value, label: `${value} (removed)` }]),
-		...names.map((name) => ({ value: name, label: name }))
-	];
-	return <Select value={value} options={options} onValueChange={onChange} className="w-32" />;
+const NO_GROUP = '\u0000none';
+
+/** Group rows by a select, status, multi-select, relation or checkbox, in option order */
+const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+	const { views, properties } = props;
+	const { groupBy } = views.view;
+	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
+	return (
+		<div className="flex flex-col gap-1 p-1">
+			<div className="flex items-center gap-2">
+				<span className="text-muted-2 w-20 shrink-0 px-1 text-xs">Group by</span>
+				<Select
+					value={groupBy?.property ?? NO_GROUP}
+					label="Group by"
+					options={[
+						{ value: NO_GROUP, label: 'None' },
+						...options.map((p) => ({ value: p.name, label: p.name }))
+					]}
+					onValueChange={(name) =>
+						views.updateView((v) => {
+							if (name === NO_GROUP) {
+								const { groupBy: _removed, ...rest } = v;
+								return rest;
+							}
+							return {
+								...v,
+								groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? false }
+							};
+						})
+					}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			<label
+				className={cn(
+					'text-fg flex h-7 items-center gap-2 px-1 text-sm',
+					groupBy == null && 'opacity-55'
+				)}
+			>
+				<span className="flex-1">Hide empty groups</span>
+				<Switch
+					checked={groupBy?.hideEmpty ?? false}
+					disabled={groupBy == null}
+					onCheckedChange={(hideEmpty) =>
+						views.updateView((v) =>
+							v.groupBy == null ? v : { ...v, groupBy: { ...v.groupBy, hideEmpty } }
+						)
+					}
+				/>
+			</label>
+		</div>
+	);
 };
 
-/** A filter for a property with its first condition and no value yet */
-export function newFilter(property: string, schema: TDatabaseSchema): TFilter {
-	const type =
-		property === TITLE
-			? 'title'
-			: (schema.properties.find((p) => p.name === property)?.type ?? 'text');
-	const first = conditionsFor(type)[0];
-	return { property, op: first?.op ?? 'contains', value: first?.value ?? null };
-}
+const ROW_HEIGHT = 28;
+
+/**
+ * Which properties the view shows and in what order, like Notion's Properties menu. Shown ones are dragged by
+ * their handle to reorder.
+ */
+const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+	const { views, properties } = props;
+	const shown = shownProperties(views.view, properties);
+	const hidden = properties.filter((p) => !shown.includes(p));
+	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
+	const setColumns = (columns: string[]): void => views.updateView((v) => ({ ...v, columns }));
+	const names = shown.map((p) => p.name);
+
+	const ordered = [...shown];
+	if (drag != null) {
+		const [moved] = ordered.splice(drag.from, 1);
+		if (moved != null) {
+			ordered.splice(drag.to, 0, moved);
+		}
+	}
+
+	const row = 'text-fg flex h-7 items-center gap-2 rounded-md px-1 text-sm';
+	return (
+		<div className="flex flex-col p-1">
+			<div className="flex items-center">
+				<PopoverLabel className="flex-1">Shown</PopoverLabel>
+				<Button size="xs" disabled={!shown.length} onClick={() => setColumns([])}>
+					Hide all
+				</Button>
+			</div>
+			{ordered.map((property, i) => (
+				<div
+					key={property.name}
+					className={cn(row, drag?.to === i && 'bg-popover-hover')}
+					style={{ height: ROW_HEIGHT }}
+				>
+					<span
+						aria-label={`Move ${property.name}`}
+						className="text-icon flex cursor-grab touch-none items-center active:cursor-grabbing"
+						onPointerDown={(e) => {
+							e.currentTarget.setPointerCapture(e.pointerId);
+							setDrag({ from: i, to: i, startY: e.clientY });
+						}}
+						onPointerMove={(e) => {
+							if (drag != null) {
+								const offset = Math.round((e.clientY - drag.startY) / ROW_HEIGHT);
+								const to = Math.max(0, Math.min(shown.length - 1, drag.from + offset));
+								if (to !== drag.to) {
+									setDrag({ ...drag, to });
+								}
+							}
+						}}
+						onPointerUp={() => {
+							if (drag != null && drag.to !== drag.from) {
+								setColumns(ordered.map((p) => p.name));
+							}
+							setDrag(null);
+						}}
+						onPointerCancel={() => setDrag(null)}
+					>
+						<GripVertical className="size-3.5" />
+					</span>
+					<PropertyIcon property={property} />
+					<span className="flex-1 truncate">{property.name}</span>
+					<IconButton
+						label={`Hide ${property.name}`}
+						size="2xs"
+						onClick={() => setColumns(names.filter((n) => n !== property.name))}
+					>
+						<Eye />
+					</IconButton>
+				</div>
+			))}
+			{hidden.length > 0 ? (
+				<>
+					<div className="flex items-center">
+						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
+						<Button size="xs" onClick={() => setColumns(properties.map((p) => p.name))}>
+							Show all
+						</Button>
+					</div>
+					{hidden.map((property) => (
+						<div key={property.name} className={row}>
+							<span className="w-3.5" />
+							<PropertyIcon property={property} />
+							<span className="text-muted-1 flex-1 truncate">{property.name}</span>
+							<IconButton
+								label={`Show ${property.name}`}
+								size="2xs"
+								onClick={() => setColumns([...names, property.name])}
+							>
+								<EyeOff />
+							</IconButton>
+						</div>
+					))}
+				</>
+			) : null}
+		</div>
+	);
+};

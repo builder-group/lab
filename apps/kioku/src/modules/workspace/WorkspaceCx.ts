@@ -106,11 +106,37 @@ export class WorkspaceCx {
 		}
 	}
 
-	async createPage(folder: string, title = 'Untitled', content = ''): Promise<string> {
+	async createPage(
+		folder: string,
+		title = 'Untitled',
+		content = '',
+		shouldOpen = true
+	): Promise<string> {
 		const path = this.freePath(folder, fileNameFromTitle(title));
 		await this.write(path, content);
-		this.open(path);
+		if (shouldOpen) {
+			this.open(path);
+		}
 		return path;
+	}
+
+	/**
+	 * Links or unlinks two rows through a relation of `folder`'s database, or its reverse side. The link is
+	 * written in the row that holds the relation, so open pages write their typing first and reload after.
+	 */
+	async linkRow(
+		folder: string,
+		path: string,
+		property: string,
+		target: string,
+		linked: boolean
+	): Promise<void> {
+		await this.flushBelow(path);
+		await this.flushBelow(target);
+		await host.linkRow(this.root, folder, path, property, target, linked);
+		this.versions.noteEdit();
+		await this.versions.refresh();
+		this.$diskRevision.set((n) => n + 1);
 	}
 
 	async openToday(): Promise<void> {

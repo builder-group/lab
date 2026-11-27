@@ -18,7 +18,8 @@ const badgeVariants = cva(
 				default: 'bg-secondary text-fg',
 				primary: 'bg-primary-soft text-primary-ink',
 				attention: 'bg-attention-tint text-attention',
-				danger: 'bg-danger-soft text-danger'
+				danger: 'bg-danger-soft text-danger',
+				success: 'bg-success/12 text-success'
 			}
 		},
 		defaultVariants: { variant: 'default' }

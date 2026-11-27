@@ -128,7 +128,7 @@ views:
     columns: [Status, Priority, Pillar] # shown properties in order, default all
 ```
 
-`type` and `columns` are kept when the app saves views. _Planned:_ the app shows every view as a table and every property as a column; list and gallery views and `columns` come with the view UI.
+`type` is the layout: a table, a list with one line per row, or a gallery of cards. `columns` lists the shown properties in order, reverse sides included; without it a table shows every property and a list or gallery the first three or four. Grouping works in every layout.
 
 **Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth. Each condition names a `property` and one operator:
 
@@ -150,7 +150,7 @@ Filters on rollups, formulas, reverse sides, date matches and created or edited 
 ### Templates _(planned)_
 
 - **Where they live.** Templates for a database are pages in `Templates/<database name>/`. A template's frontmatter presets the new row's properties, and its body becomes the row's body.
-- **Default.** `default_template` in `database.yaml` names the one used for a new row. The others are offered in a menu.
+- **Default.** `default_template` in `database.yaml` names the one used for a new row: its frontmatter and body fill the row, and the values the view filters for win. _Planned:_ the others are offered in a menu.
 - **Variables.** `{{date}}`, `{{date:iso}}`, `{{weekday}}`, `{{week}}` and `{{title}}` fill in when a row is created.
 - **This page.** A ` ```kioku-view ` block in a template that filters on `this` keeps meaning the new page.
 

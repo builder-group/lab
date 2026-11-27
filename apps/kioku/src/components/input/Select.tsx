@@ -15,6 +15,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		variant = 'field',
 		size = 'sm',
 		disabled,
+		label,
 		className
 	} = props;
 	return (
@@ -28,7 +29,10 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				}
 			}}
 		>
-			<SelectPrimitive.Trigger className={cn(selectTriggerVariants({ variant, size }), className)}>
+			<SelectPrimitive.Trigger
+				aria-label={label}
+				className={cn(selectTriggerVariants({ variant, size }), className)}
+			>
 				<SelectPrimitive.Value
 					placeholder={placeholder}
 					className="data-placeholder:text-muted-3 min-w-0 flex-1 truncate text-left"
@@ -77,6 +81,8 @@ export interface TSelectProps<GValue extends string> extends VariantProps<
 	options: readonly TSelectOption<GValue>[];
 	placeholder?: string;
 	disabled?: boolean;
+	/** Names the field for screen readers when no visible label does */
+	label?: string;
 	className?: string;
 }
 

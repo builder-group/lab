@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_VIEW,
-	formatValue,
 	newRowProperties,
 	parseInput,
 	parseSchema,
@@ -9,6 +8,7 @@ import {
 	withViews,
 	type TView
 } from './database';
+import { formatValue } from './format';
 
 const SCHEMA = `# Columns of the reading list
 properties:
@@ -220,7 +220,7 @@ describe('databases', () => {
 				{ path: null, title: 'Wealth' }
 			])
 		).toBe('Health, Wealth');
-		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('2026-11-23 → 2026-11-29');
+		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('23 Nov → 29 Nov 2026');
 		expect(formatValue({ error: 'A depends on itself' })).toBe('Error: A depends on itself');
 		expect(formatValue(8123.4567)).toBe('8123.46');
 	});

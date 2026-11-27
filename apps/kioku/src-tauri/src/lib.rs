@@ -55,6 +55,7 @@ pub fn run() {
             commands::ipc::connect_agent,
             commands::ipc::agent_setup,
             menu::reveal_in_finder,
+            menu::open_url,
         ])
         .setup(|app| {
             window::show_main(app.handle())?;

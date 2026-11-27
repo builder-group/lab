@@ -1,0 +1,423 @@
+import { useEventCallback } from 'feature-react/state';
+import { ArrowUpRight } from 'lucide-react';
+import React from 'react';
+import type { TRow } from '@/environment';
+import { cn } from '@/lib';
+import { useWorkspace } from '../workspace';
+import { COMPUTED_TYPES, type TDatabaseSchema, type TProperty } from './database';
+import { GroupHeader, groupKey } from './GroupHeader';
+import { isEditable, isTextType, PropertyField } from './PropertyField';
+import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
+import type { TRowSection } from './use-database';
+
+// Capy's table: 32px rows split by hairlines
+const DIVIDER = 'border-border-2 border-b-[0.5px]';
+const COLUMN_DIVIDER = 'border-border-2 border-l-[0.5px]';
+
+interface TCell {
+	path: string;
+	/** 0 is the title, then the shown properties */
+	column: number;
+}
+
+interface TEditing extends TCell {
+	/** The key that started editing, which replaces the text */
+	initialText: string | null;
+}
+
+/**
+ * Rows as a table, one column per shown property. Cells edit in place like Notion: click or Enter edits,
+ * arrow keys and Tab move between cells, Escape leaves, and typing on a text cell starts editing with that key.
+ */
+export const TableView: React.FC<TTableViewProps> = (props) => {
+	const {
+		folder,
+		sections,
+		columns,
+		properties,
+		schemas,
+		groupProperty,
+		groupName,
+		collapsed,
+		onToggleGroup,
+		controls,
+		onSetValue,
+		onRename
+	} = props;
+	const workspace = useWorkspace();
+	const gridRef = React.useRef<HTMLDivElement>(null);
+	const [cursor, setCursor] = React.useState<TCell | null>(null);
+	const [editing, setEditing] = React.useState<TEditing | null>(null);
+
+	const visible = sections.flatMap((s) =>
+		s.group != null && collapsed.has(groupKey(s.group.value)) ? [] : s.rows
+	);
+	const rowIndex = cursor == null ? -1 : visible.findIndex((r) => r.path === cursor.path);
+	const columnCount = columns.length + 1;
+
+	React.useEffect(() => {
+		if (cursor != null) {
+			gridRef.current
+				?.querySelector(`[data-cell="${CSS.escape(`${cursor.path}:${cursor.column}`)}"]`)
+				?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		}
+	}, [cursor]);
+
+	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
+	const open = useEventCallback((path: string) => workspace.open(path));
+
+	const startEditing = useEventCallback((cell: TCell, initialText: string | null): void => {
+		const property = propertyAt(cell.column);
+		const row = visible.find((r) => r.path === cell.path);
+		setCursor(cell);
+		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
+			onSetValue(row, property.name, row.properties[property.name] !== true);
+			return;
+		}
+		if (property == null || isEditable(property)) {
+			setEditing({ ...cell, initialText });
+		}
+	});
+
+	const stopEditing = useEventCallback((): void => {
+		setEditing(null);
+		// Back to the table, so arrow keys keep moving, unless the person clicked somewhere else
+		requestAnimationFrame(() => {
+			if (document.activeElement == null || document.activeElement === document.body) {
+				gridRef.current?.focus({ preventScroll: true });
+			}
+		});
+	});
+
+	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+		// Keys in an editor, also one in a popover, which React passes up the tree
+		if (event.target !== event.currentTarget || editing != null || !visible.length) {
+			return;
+		}
+		const move = (rowDelta: number, columnDelta: number): void => {
+			event.preventDefault();
+			if (cursor == null || rowIndex < 0) {
+				setCursor({ path: visible[0]?.path ?? '', column: 0 });
+				return;
+			}
+			let column = cursor.column + columnDelta;
+			let next = rowIndex + rowDelta;
+			// Tab wraps to the next or previous row
+			if (event.key === 'Tab' && column >= columnCount) {
+				column = 0;
+				next++;
+			} else if (event.key === 'Tab' && column < 0) {
+				column = columnCount - 1;
+				next--;
+			}
+			const row = visible[Math.max(0, Math.min(visible.length - 1, next))];
+			setCursor({
+				path: row?.path ?? cursor.path,
+				column: Math.max(0, Math.min(columnCount - 1, column))
+			});
+		};
+		const property = cursor == null ? null : propertyAt(cursor.column);
+		switch (event.key) {
+			case 'ArrowUp':
+				return move(-1, 0);
+			case 'ArrowDown':
+				return move(1, 0);
+			case 'ArrowLeft':
+				return move(0, -1);
+			case 'ArrowRight':
+				return move(0, 1);
+			case 'Tab':
+				return move(0, event.shiftKey ? -1 : 1);
+			case 'Escape':
+				setCursor(null);
+				return;
+			case 'Enter':
+				if (cursor != null && rowIndex >= 0) {
+					event.preventDefault();
+					startEditing(cursor, null);
+				}
+				return;
+			case ' ':
+				if (cursor != null && property?.type === 'checkbox') {
+					event.preventDefault();
+					startEditing(cursor, null);
+				}
+				return;
+		}
+		const isTyping = event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
+		if (isTyping && cursor != null && rowIndex >= 0) {
+			const typesText =
+				property == null ||
+				isTextType(property.type) ||
+				['select', 'status', 'multi_select', 'relation'].includes(property.type);
+			if (typesText && (property == null || isEditable(property))) {
+				event.preventDefault();
+				startEditing(cursor, event.key);
+			}
+		}
+	};
+
+	return (
+		<div
+			ref={gridRef}
+			role="grid"
+			tabIndex={0}
+			aria-label="Pages"
+			onKeyDown={onKeyDown}
+			onBlur={(e) => {
+				if (editing == null && !e.currentTarget.contains(e.relatedTarget)) {
+					setCursor(null);
+				}
+			}}
+			className="overflow-x-auto outline-none"
+		>
+			<table className="w-full border-collapse text-sm">
+				<thead>
+					<tr className={cn(DIVIDER, 'text-muted-2 text-left text-xs')}>
+						<ColumnHeader
+							folder={folder}
+							property={null}
+							properties={properties}
+							schemas={schemas}
+							controls={controls}
+							className="min-w-56"
+						/>
+						{columns.map((property) => (
+							<ColumnHeader
+								key={property.name}
+								folder={folder}
+								property={property}
+								properties={properties}
+								schemas={schemas}
+								controls={controls}
+								className={cn(COLUMN_DIVIDER, 'min-w-36')}
+							/>
+						))}
+						<th className={cn(COLUMN_DIVIDER, 'w-full p-0 text-left')}>
+							{controls != null ? (
+								<AddPropertyButton
+									folder={folder}
+									properties={properties}
+									schemas={schemas}
+									controls={controls}
+								/>
+							) : null}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					{sections.map((section) => {
+						const key = section.group == null ? 'all' : groupKey(section.group.value);
+						const isCollapsed = section.group != null && collapsed.has(key);
+						return (
+							<React.Fragment key={key}>
+								{section.group != null ? (
+									<tr className={DIVIDER}>
+										<th
+											colSpan={columnCount + 1}
+											scope="colgroup"
+											className="p-0 pt-3 text-left font-normal"
+										>
+											<GroupHeader
+												group={section.group}
+												property={groupProperty}
+												name={groupName}
+												isCollapsed={isCollapsed}
+												onToggle={() => onToggleGroup(key)}
+											/>
+										</th>
+									</tr>
+								) : null}
+								{isCollapsed
+									? null
+									: section.rows.map((row) => (
+											<TableRow
+												key={row.path}
+												folder={folder}
+												row={row}
+												columns={columns}
+												schemas={schemas}
+												cursorColumn={cursor?.path === row.path ? cursor.column : null}
+												editing={editing?.path === row.path ? editing : null}
+												onSelect={setCursor}
+												onStartEditing={startEditing}
+												onStopEditing={stopEditing}
+												onSetValue={onSetValue}
+												onRename={onRename}
+												onOpen={open}
+											/>
+										))}
+							</React.Fragment>
+						);
+					})}
+				</tbody>
+			</table>
+		</div>
+	);
+};
+
+interface TTableViewProps {
+	folder: string;
+	sections: TRowSection[];
+	/** The shown properties, in order */
+	columns: TProperty[];
+	/** Every property, for the header menus */
+	properties: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	groupProperty: TProperty | undefined;
+	groupName: string;
+	collapsed: ReadonlySet<string>;
+	onToggleGroup: (key: string) => void;
+	/** `null` shows the rows without header menus, as an embedded view might */
+	controls: TDatabaseControls | null;
+	onSetValue: (row: TRow, name: string, value: unknown) => void;
+	onRename: (row: TRow, title: string) => void;
+}
+
+const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60%,transparent)]';
+
+/** One row; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
+const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
+	const {
+		folder,
+		row,
+		columns,
+		schemas,
+		cursorColumn,
+		editing,
+		onSelect,
+		onStartEditing,
+		onStopEditing,
+		onSetValue,
+		onRename,
+		onOpen
+	} = props;
+	const cell = (column: number): string =>
+		cn(
+			'h-8 p-0',
+			column > 0 && COLUMN_DIVIDER,
+			(editing?.column === column || cursorColumn === column) && SELECTED
+		);
+
+	return (
+		<tr className={cn(DIVIDER, 'group hover:bg-card-hover transition-colors duration-100')}>
+			<td
+				data-cell={`${row.path}:0`}
+				className={cn(cell(0), 'max-w-0 px-2')}
+				onPointerDown={() => onSelect({ path: row.path, column: 0 })}
+			>
+				{editing?.column === 0 ? (
+					<TitleEditor
+						title={row.title}
+						initialText={editing.initialText}
+						onCommit={(title) => {
+							onStopEditing();
+							if (title != null) {
+								onRename(row, title);
+							}
+						}}
+					/>
+				) : (
+					<button
+						type="button"
+						tabIndex={-1}
+						onClick={() => onOpen(row.path)}
+						className="text-fg flex max-w-full items-center gap-1.5 text-left font-medium"
+					>
+						<span className="truncate">{row.title}</span>
+						<ArrowUpRight className="text-icon size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
+					</button>
+				)}
+			</td>
+			{columns.map((property, i) => {
+				const column = i + 1;
+				const isEditing = editing?.column === column;
+				return (
+					<td
+						key={property.name}
+						data-cell={`${row.path}:${column}`}
+						className={cell(column)}
+						onPointerDown={() => onSelect({ path: row.path, column })}
+					>
+						<PropertyField
+							property={property}
+							value={row.properties[property.name]}
+							row={{ folder, path: row.path }}
+							schemas={schemas}
+							variant="cell"
+							isEditing={isEditing}
+							initialText={isEditing ? editing.initialText : null}
+							onEditingChange={(next) =>
+								next ? onStartEditing({ path: row.path, column }, null) : onStopEditing()
+							}
+							onChange={(value) => onSetValue(row, property.name, value)}
+							className={cn(
+								'h-8 max-w-72 px-2',
+								!COMPUTED_TYPES.has(property.type) && 'cursor-text',
+								property.type === 'number' && 'justify-end'
+							)}
+						/>
+					</td>
+				);
+			})}
+			<td className={COLUMN_DIVIDER} />
+		</tr>
+	);
+});
+
+interface TTableRowProps {
+	folder: string;
+	row: TRow;
+	columns: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	cursorColumn: number | null;
+	editing: TEditing | null;
+	onSelect: (cell: TCell) => void;
+	onStartEditing: (cell: TCell, initialText: string | null) => void;
+	onStopEditing: () => void;
+	onSetValue: (row: TRow, name: string, value: unknown) => void;
+	onRename: (row: TRow, title: string) => void;
+	onOpen: (path: string) => void;
+}
+
+/** Renames the row's page; Enter or leaving saves, Escape keeps the title */
+const TitleEditor: React.FC<{
+	title: string;
+	initialText: string | null;
+	onCommit: (title: string | null) => void;
+}> = (props) => {
+	const { title, initialText, onCommit } = props;
+	const [draft, setDraft] = React.useState(initialText ?? title);
+	const doneRef = React.useRef(false);
+	const commit = (cancel: boolean): void => {
+		if (doneRef.current) {
+			return;
+		}
+		doneRef.current = true;
+		const next = draft.trim();
+		onCommit(cancel || next === '' || next === title ? null : next);
+	};
+	return (
+		<input
+			autoFocus
+			value={draft}
+			aria-label="Page title"
+			onChange={(e) => setDraft(e.target.value)}
+			onFocus={(e) => {
+				if (initialText == null) {
+					e.currentTarget.select();
+				}
+			}}
+			onBlur={() => commit(false)}
+			onKeyDown={(e) => {
+				e.stopPropagation();
+				if (e.key === 'Enter') {
+					commit(false);
+				} else if (e.key === 'Escape') {
+					commit(true);
+				}
+			}}
+			className="text-fg h-8 w-full bg-transparent text-sm font-medium outline-none"
+		/>
+	);
+};
