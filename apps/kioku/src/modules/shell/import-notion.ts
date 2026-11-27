@@ -1,0 +1,39 @@
+import { open } from '@tauri-apps/plugin-dialog';
+import { toasts } from '@/components';
+import { onImportProgress } from '@/environment';
+import type { WorkspaceCx } from '../workspace';
+
+/**
+ * Asks for a Notion export (Settings → Export → Markdown & CSV, with subpages) and imports it, showing
+ * progress in a toast. The report page opens when it is done.
+ */
+export async function importFromNotion(workspace: WorkspaceCx): Promise<void> {
+	const source = await open({
+		title: 'Choose your Notion export',
+		filters: [{ name: 'Notion export', extensions: ['zip'] }]
+	});
+	if (typeof source !== 'string') {
+		return;
+	}
+	const id = toasts.add({ title: 'Importing from Notion…', timeout: 0 });
+	const stop = onImportProgress((progress) => {
+		const counted = progress.total > 0 ? `: ${progress.done} of ${progress.total}` : '';
+		toasts.update(id, { description: `${progress.phase}${counted}` });
+	});
+	try {
+		const summary = await workspace.importNotion(source);
+		toasts.update(id, {
+			title: 'Imported from Notion',
+			description: `${summary.pages} pages, ${summary.databases} databases, ${summary.rows} rows`,
+			timeout: 6000
+		});
+	} catch (e) {
+		toasts.update(id, {
+			title: "Couldn't import from Notion",
+			description: String(e),
+			timeout: 10000
+		});
+	} finally {
+		stop();
+	}
+}

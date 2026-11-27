@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Menu } from '@tauri-apps/api/menu';
+import type { TImportProgress } from './host';
 
 /** Runs inside the Tauri app, so native menus, window controls and Finder are there */
 export const isNative = isTauri();
@@ -52,6 +53,15 @@ export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
 	} else {
 		window.open(url, '_blank', 'noopener');
 	}
+}
+
+/** Calls `handler` with the progress of a running Notion import. See src-tauri/src/import/mod.rs */
+export function onImportProgress(handler: (progress: TImportProgress) => void): () => void {
+	if (!isNative) {
+		return () => {};
+	}
+	const unlisten = listen<TImportProgress>('import-progress', (event) => handler(event.payload));
+	return () => void unlisten.then((stop) => stop());
 }
 
 /** Items of the app menu that act in the window. See src-tauri/src/menu.rs */

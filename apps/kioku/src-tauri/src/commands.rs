@@ -2,6 +2,7 @@ use crate::changes::{self, ChangeSet};
 use crate::connect::{self, AgentSetup, ConnectResult};
 use crate::files::{self, FileEntry};
 use crate::git::{self, SyncResult, SyncStatus, Version};
+use crate::import::{self, ImportSummary, Progress};
 use crate::index::{self, RowPage, RowQuery, SearchHit};
 use crate::links;
 use crate::schema::{Kind, Schemas};
@@ -305,6 +306,17 @@ pub fn agent_setup(root_path: String) -> Result<AgentSetup, String> {
     return connect::setup(&root_path);
 }
 
+/// Imports a Notion export, a zip or an extracted folder, into the workspace and saves it as a version
+pub fn import_notion(
+    root_path: String,
+    source_path: String,
+    progress: &dyn Fn(Progress),
+) -> Result<ImportSummary, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    return import::import_notion(&root, Path::new(&source_path), progress);
+}
+
 /// Thin Tauri wrappers, invoked from `src/environment/host/tauri.ts`. Async ones run off the main thread.
 pub mod ipc {
     use super::*;
@@ -476,6 +488,25 @@ pub mod ipc {
     #[tauri::command]
     pub async fn agent_setup(root_path: String) -> Result<AgentSetup, String> {
         return super::agent_setup(root_path);
+    }
+
+    /// Runs on a blocking thread and reports progress as `import-progress` events
+    #[tauri::command]
+    pub async fn import_notion(
+        app: tauri::AppHandle,
+        root_path: String,
+        source_path: String,
+    ) -> Result<ImportSummary, String> {
+        use tauri::Emitter;
+        let work = move || {
+            let progress = |p: Progress| {
+                let _ = app.emit("import-progress", p);
+            };
+            return super::import_notion(root_path, source_path, &progress);
+        };
+        return tauri::async_runtime::spawn_blocking(work)
+            .await
+            .map_err(|e| e.to_string())?;
     }
 }
 

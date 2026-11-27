@@ -38,6 +38,7 @@ import {
 	type TTreeNode,
 	type WorkspaceCx
 } from '../workspace';
+import { importFromNotion } from './import-notion';
 import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { SyncButton } from './SyncButton';
 
@@ -176,6 +177,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					<MenuItem onClick={() => void revealInFinder(workspace.root)}>Reveal in Finder</MenuItem>
 				) : null}
 				<MenuItem onClick={onConnect}>Connect an agent…</MenuItem>
+				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 			</MenuContent>

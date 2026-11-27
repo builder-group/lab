@@ -2,6 +2,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { host } from '@/environment';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
+import { importFromNotion } from './import-notion';
 import { Welcome } from './Welcome';
 import { Workbench } from './Workbench';
 
@@ -14,7 +15,7 @@ export const App: React.FC = () => {
 	const [isLoading, setIsLoading] = React.useState(true);
 	const hasStartedRef = React.useRef(false);
 
-	const openPath = React.useCallback(async (path: string) => {
+	const openPath = React.useCallback(async (path: string): Promise<WorkspaceCx | null> => {
 		setError(null);
 		try {
 			const cx = await WorkspaceCx.open(path);
@@ -22,8 +23,10 @@ export const App: React.FC = () => {
 			const recent = [path, ...readRecent().filter((p) => p !== path)].slice(0, 5);
 			localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
 			setWorkspace(cx);
+			return cx;
 		} catch (e) {
 			setError(String(e));
+			return null;
 		}
 	}, []);
 
@@ -31,6 +34,20 @@ export const App: React.FC = () => {
 		const path = await open({ directory: true, title: 'Choose a folder for your workspace' });
 		if (typeof path === 'string') {
 			await openPath(path);
+		}
+	}, [openPath]);
+
+	const importNew = React.useCallback(async () => {
+		const path = await open({
+			directory: true,
+			title: 'Choose a folder for the workspace to import into'
+		});
+		if (typeof path !== 'string') {
+			return;
+		}
+		const cx = await openPath(path);
+		if (cx != null) {
+			await importFromNotion(cx);
 		}
 	}, [openPath]);
 
@@ -58,6 +75,7 @@ export const App: React.FC = () => {
 				recent={readRecent()}
 				error={error}
 				onChoose={() => void choose()}
+				onImport={() => void importNew()}
 				onOpen={(p) => void openPath(p)}
 			/>
 		);

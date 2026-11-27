@@ -1,9 +1,9 @@
-import { Folder, FolderOpen } from 'lucide-react';
+import { FileInput, Folder, FolderOpen } from 'lucide-react';
 import React from 'react';
 import { Button, SidebarRow, Tooltip } from '@/components';
 
 export const Welcome: React.FC<TWelcomeProps> = (props) => {
-	const { recent, error, onChoose, onOpen } = props;
+	const { recent, error, onChoose, onImport, onOpen } = props;
 	return (
 		<div data-tauri-drag-region className="flex h-full items-center justify-center p-8">
 			<div className="w-full max-w-xs">
@@ -11,6 +11,10 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 				<Button variant="primary" size="base" className="mt-5 w-full" onClick={onChoose}>
 					<FolderOpen />
 					Open or create a workspace
+				</Button>
+				<Button variant="ghost" size="base" className="mt-1 w-full" onClick={onImport}>
+					<FileInput />
+					Import from Notion…
 				</Button>
 				{error != null ? (
 					<p className="bg-danger-soft text-danger mt-3 rounded-md px-2.5 py-2 text-xs">{error}</p>
@@ -37,5 +41,7 @@ interface TWelcomeProps {
 	recent: string[];
 	error: string | null;
 	onChoose: () => void;
+	/** Creates a workspace from a Notion export */
+	onImport: () => void;
 	onOpen: (path: string) => void;
 }

@@ -2,6 +2,7 @@ import { createComputed, createState } from 'feature-state';
 import {
 	host,
 	type TFileEntry,
+	type TImportSummary,
 	type TRowPage,
 	type TRowQuery,
 	type TSearchHit,
@@ -104,6 +105,15 @@ export class WorkspaceCx {
 		if (!this.exists(path)) {
 			await this.refreshFiles();
 		}
+	}
+
+	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/import/mod.rs */
+	async importNotion(sourcePath: string): Promise<TImportSummary> {
+		const summary = await host.importNotion(this.root, sourcePath);
+		await this.refreshFiles();
+		await this.versions.refresh();
+		this.open(summary.report);
+		return summary;
 	}
 
 	async createPage(
