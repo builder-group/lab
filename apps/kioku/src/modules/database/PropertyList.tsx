@@ -1,7 +1,24 @@
-import { Calendar, CheckSquare, ChevronDown, Hash, Type } from 'lucide-react';
+import {
+	ArrowUpRight,
+	Calendar,
+	CalendarClock,
+	CheckSquare,
+	ChevronDown,
+	CircleDot,
+	Clock,
+	Hash,
+	Link,
+	Mail,
+	Phone,
+	Sigma,
+	SquareFunction,
+	Tags,
+	Type
+} from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import {
+	COMPUTED_TYPES,
 	formatValue,
 	parseInput,
 	type TDatabaseSchema,
@@ -47,14 +64,24 @@ const ICONS: Record<TPropertyType, React.FC<{ className?: string }>> = {
 	text: Type,
 	number: Hash,
 	select: ChevronDown,
+	multi_select: Tags,
+	status: CircleDot,
 	date: Calendar,
-	checkbox: CheckSquare
+	checkbox: CheckSquare,
+	url: Link,
+	email: Mail,
+	phone: Phone,
+	created: CalendarClock,
+	edited: Clock,
+	relation: ArrowUpRight,
+	rollup: Sigma,
+	formula: SquareFunction
 };
 
 /** One property value, edited in place. Text commits on blur so typing doesn't write every key. */
 export const PropertyInput: React.FC<TPropertyInputProps> = (props) => {
 	const { property, value, readOnly, onChange, className } = props;
-	const text = formatValue(value);
+	const text = formatValue(value, property);
 	const [draft, setDraft] = React.useState(text);
 	const [draftFor, setDraftFor] = React.useState(text);
 	const [isFocused, setIsFocused] = React.useState(false);
@@ -78,7 +105,15 @@ export const PropertyInput: React.FC<TPropertyInputProps> = (props) => {
 			</span>
 		);
 	}
-	if (property.type === 'select') {
+	// Note: computed values and relations show as text until they get their own editors
+	if (COMPUTED_TYPES.has(property.type)) {
+		return (
+			<span className={cn(base, 'flex items-center truncate', text === '' && 'text-fg-3')}>
+				{text}
+			</span>
+		);
+	}
+	if (property.type === 'select' || property.type === 'status') {
 		return (
 			<select
 				value={text}

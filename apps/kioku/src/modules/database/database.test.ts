@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_VIEW,
+	formatValue,
 	newRowProperties,
 	parseInput,
 	parseSchema,
@@ -34,6 +35,40 @@ views:
 
 # Added by hand
 icon: book
+`;
+
+const LIFEOS = `properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Inbox, group: todo }
+      - { name: Active, group: doing }
+      - { name: Done, group: done }
+  - name: Pillar
+    type: relation
+    database: Pillars
+    reverse: Notes
+  - name: Progress
+    type: formula
+    formula: prop("Completed") / prop("Goal")
+    format: percent
+
+views:
+  - name: Inbox
+    type: list
+    filter:
+      - any:
+          - property: Status
+            is_empty: true
+          - property: Name
+            contains: "<<"
+          - all:
+              - property: Pillar
+                contains: this
+    group_by:
+      property: Status
+      hide_empty: true
+    columns: [Status, Pillar]
 `;
 
 describe('databases', () => {
@@ -114,11 +149,31 @@ describe('databases', () => {
 				{ property: null, op: 'contains', value: 'dune' }
 			],
 			sorts: [
-				{ property: 'Status', descending: false, options: ['To read', 'Reading', 'Done'] },
-				{ property: null, descending: true, options: null }
+				{ property: 'Status', descending: false },
+				{ property: null, descending: true }
 			],
-			limit: 100
+			groupBy: null,
+			limit: 100,
+			this: null,
+			today: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown
 		});
+	});
+
+	it('passes nested groups, grouping and the showing page to the index', () => {
+		const schema = parseSchema(LIFEOS);
+		const view = schema.views[0] ?? DEFAULT_VIEW;
+		const query = toRowQuery('Notes', schema, view, 50, 'LifeOS.md');
+		expect(query.filters).toEqual([
+			{
+				any: [
+					{ property: 'Status', op: 'is_empty', value: null },
+					{ property: null, op: 'contains', value: '<<' },
+					{ all: [{ property: 'Pillar', op: 'contains', value: 'this' }] }
+				]
+			}
+		]);
+		expect(query.groupBy).toEqual({ property: 'Status', hideEmpty: true });
+		expect(query.this).toBe('LifeOS.md');
 	});
 
 	it('gives a new row the values its view filters for', () => {
@@ -129,5 +184,44 @@ describe('databases', () => {
 	it('stores numbers as numbers and empty input as nothing', () => {
 		expect(parseInput('number', ' 4 ')).toBe(4);
 		expect(parseInput('text', '  ')).toBeNull();
+		expect(parseInput('multi_select', 'Health, Joy,')).toEqual(['Health', 'Joy']);
+	});
+
+	it('reads relations, rollups, formulas and status groups', () => {
+		const [status, pillar, progress] = parseSchema(LIFEOS).properties;
+		expect(status).toEqual({
+			name: 'Status',
+			type: 'status',
+			options: ['Inbox', 'Active', 'Done'],
+			groups: { Inbox: 'todo', Active: 'doing', Done: 'done' }
+		});
+		expect(pillar).toEqual({
+			name: 'Pillar',
+			type: 'relation',
+			database: 'Pillars',
+			reverse: 'Notes'
+		});
+		expect(progress).toMatchObject({ type: 'formula', format: 'percent' });
+	});
+
+	it('keeps view type, groups, grouping and columns when views are saved', () => {
+		const schema = parseSchema(LIFEOS);
+		const next = withViews(LIFEOS, schema.views, schema.properties);
+		expect(parseSchema(next).views).toEqual(schema.views);
+		expect(schema.views[0]).toMatchObject({ type: 'list', columns: ['Status', 'Pillar'] });
+	});
+
+	it('shows computed values as text', () => {
+		const progress = parseSchema(LIFEOS).properties[2];
+		expect(formatValue(0.756, progress)).toBe('75.6%');
+		expect(
+			formatValue([
+				{ path: 'Pillars/Health.md', title: 'Health' },
+				{ path: null, title: 'Wealth' }
+			])
+		).toBe('Health, Wealth');
+		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('2026-11-23 → 2026-11-29');
+		expect(formatValue({ error: 'A depends on itself' })).toBe('Error: A depends on itself');
+		expect(formatValue(8123.4567)).toBe('8123.46');
 	});
 });

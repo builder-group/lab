@@ -43,6 +43,8 @@ export function createTauriHost(): THost {
 		queryRows: (rootPath: string, query: TRowQuery) =>
 			invoke<TRowPage>('query_rows', { rootPath, query }),
 		search: (rootPath: string, text: string, limit: number) =>
-			invoke<TSearchHit[]>('search', { rootPath, text, limit })
+			invoke<TSearchHit[]>('search', { rootPath, text, limit }),
+		linkRow: (rootPath, folder, path, property, target, linked) =>
+			invoke<string>('link_row', { rootPath, folder, path, property, target, linked })
 	};
 }
