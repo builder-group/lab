@@ -43,7 +43,7 @@ export class WorkspaceCx {
 			await cx.seed();
 		}
 		await cx.refreshFiles();
-		cx.$openPath.set(localStorage.getItem(`kioku:open:${info.path}`) ?? dailyPath(new Date()));
+		cx.$openPath.set(cx.firstPage(localStorage.getItem(`kioku:open:${info.path}`)));
 		return cx;
 	}
 
@@ -77,6 +77,25 @@ export class WorkspaceCx {
 		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
 			this.$files.set(files);
 		}
+	}
+
+	/**
+	 * The page to show on opening: the last one when it still exists, then today's journal page, then the first
+	 * page in the sidebar. Never a page that isn't there, which would show as an empty editor.
+	 */
+	private firstPage(last: string | null): string | null {
+		const today = dailyPath(new Date());
+		const candidates = [last, today].filter((p): p is string => p != null);
+		const existing = candidates.find((p) => this.exists(p) || this.isDir(p));
+		if (existing != null) {
+			return existing;
+		}
+		const first = this.$tree.get().find((node) => node.kind !== 'folder');
+		return first?.path ?? null;
+	}
+
+	private isDir(path: string): boolean {
+		return this.$files.get().some((f) => f.isDir && f.path === path);
 	}
 
 	exists(path: string): boolean {
@@ -174,6 +193,13 @@ export class WorkspaceCx {
 		}
 		await this.flushBelow(path);
 		await host.renamePath(this.root, path, next);
+		// A page's subpages live in the folder of the same name, which moves with it
+		const folder = path.replace(/\.md$/i, '');
+		const nextFolder = next.replace(/\.md$/i, '');
+		if (folder !== path && this.isDir(folder) && !this.isDir(nextFolder)) {
+			await this.flushBelow(folder);
+			await host.renamePath(this.root, folder, nextFolder);
+		}
 		await this.refreshFiles();
 		if (this.$openPath.get() === path) {
 			this.open(next);

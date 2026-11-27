@@ -10,6 +10,11 @@ export interface TTreeNode {
 	path: string;
 	title: string;
 	children: TTreeNode[];
+	/**
+	 * For a page with subpages, the folder next to it that holds them (`Trips.md` and `Trips/`). For a database,
+	 * a page next to its folder that introduces it, as Notion's wrapper pages do.
+	 */
+	companion?: string;
 }
 
 // Files that belong to the workspace but aren't pages people browse
@@ -56,8 +61,37 @@ export function buildTree(entries: TFileEntry[]): TTreeNode[] {
 		});
 	}
 
+	mergeCompanions(root);
 	sortTree(root);
 	return root.children;
+}
+
+/**
+ * Shows a page and the folder of the same name as one row, like a Notion page with subpages, and a page next to a
+ * database as part of the database
+ */
+function mergeCompanions(node: TTreeNode): void {
+	const byPath = new Map(node.children.map((child) => [child.path, child]));
+	const merged = new Set<TTreeNode>();
+	for (const child of node.children) {
+		if (child.kind !== 'page') {
+			continue;
+		}
+		const sibling = byPath.get(child.path.replace(/\.md$/i, ''));
+		if (sibling == null || sibling.kind === 'page') {
+			continue;
+		}
+		if (sibling.kind === 'folder') {
+			child.children = sibling.children;
+			child.companion = sibling.path;
+			merged.add(sibling);
+		} else {
+			sibling.companion = child.path;
+			merged.add(child);
+		}
+	}
+	node.children = node.children.filter((child) => !merged.has(child));
+	node.children.forEach(mergeCompanions);
 }
 
 function sortTree(node: TTreeNode): void {

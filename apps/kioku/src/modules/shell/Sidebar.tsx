@@ -223,7 +223,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const [isExpanded, setIsExpanded] = React.useState(() => node.path === JOURNAL_FOLDER);
 	const [isRenaming, setIsRenaming] = React.useState(false);
 	const isFolder = node.kind === 'folder';
-	const canHoldPages = node.kind !== 'page';
+	// Any page can hold subpages, kept in the folder of the same name next to it
+	const childFolder =
+		node.kind === 'page' ? (node.companion ?? node.path.replace(/\.md$/i, '')) : node.path;
+	const canHoldPages = node.kind !== 'database';
+	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
 	const Icon =
@@ -245,7 +249,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	const newPageInside = (): void => {
 		setIsExpanded(true);
-		void workspace.createPage(node.path);
+		void workspace.createPage(childFolder);
 	};
 
 	const actions: TTreeAction[] = [
@@ -298,6 +302,24 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 							isExpanded && 'rotate-90'
 						)}
 					/>
+				) : canExpand ? (
+					// A page with subpages opens on click; its chevron alone shows or hides them
+					<button
+						type="button"
+						aria-label={isExpanded ? 'Hide subpages' : 'Show subpages'}
+						onClick={(e) => {
+							e.stopPropagation();
+							setIsExpanded(!isExpanded);
+						}}
+						className="hover:bg-secondary-hover -mx-0.5 flex size-3 shrink-0 items-center justify-center rounded-[3px]"
+					>
+						<ChevronRight
+							className={cn(
+								'text-muted-3 size-3 transition-transform duration-150',
+								isExpanded && 'rotate-90'
+							)}
+						/>
+					</button>
 				) : null}
 				<Icon />
 				{isRenaming ? (
@@ -340,7 +362,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					) : null}
 				</div>
 			</SidebarRow>
-			{isFolder && isExpanded
+			{canExpand && isExpanded
 				? node.children.map((child) => <TreeItem key={child.path} node={child} depth={depth + 1} />)
 				: null}
 		</>
@@ -418,7 +440,13 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 
 /** Deletes at once, with Undo in a toast. Until a version is saved, Changes can also revert it. */
 async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<void> {
-	const restore = await workspace.remove(node.path);
+	// A page goes with its subpages, and a database with the page that introduces it
+	const restoreMain = await workspace.remove(node.path);
+	const restoreCompanion = node.companion != null ? await workspace.remove(node.companion) : null;
+	const restore = async (): Promise<void> => {
+		await restoreMain();
+		await restoreCompanion?.();
+	};
 	const id = toasts.add({
 		title: `Deleted “${node.title}”`,
 		actionProps: {
