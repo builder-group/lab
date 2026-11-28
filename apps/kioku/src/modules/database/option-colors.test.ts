@@ -51,4 +51,18 @@ describe('optionColor function', () => {
 		const taken: TProperty = { ...category, colors: { Fitness: optionColor(category, 'Writing') } };
 		expect(optionColor(taken, 'Writing')).not.toBe(optionColor(taken, 'Fitness'));
 	});
+
+	it('should colour a status option without `color:` by its group, like Notion', () => {
+		const status: TProperty = {
+			name: 'Status',
+			type: 'status',
+			options: ['Not started', 'In progress', 'Done'],
+			groups: { 'Not started': 'todo', 'In progress': 'doing', 'Done': 'done' }
+		};
+		expect((status.options ?? []).map((o) => optionColor(status, o))).toEqual([
+			'gray',
+			'blue',
+			'green'
+		]);
+	});
 });

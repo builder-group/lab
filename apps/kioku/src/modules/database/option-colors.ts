@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { TProperty } from './database';
+import type { TProperty, TStatusGroup } from './database';
 
 /** Notion's option colours, by the name `color:` takes in database.yaml */
 export const OPTION_COLORS = [
@@ -25,15 +25,20 @@ export function isOptionColor(value: unknown): value is TOptionColor {
 }
 
 /**
- * An option's colour: its `color:` in database.yaml, or one picked from its name, so the same option has the
- * same colour everywhere and after every restart. Options of one property take different colours while the
- * palette lasts: one whose pick an option before it already has takes the next free colour.
+ * An option's colour: its `color:` in database.yaml, a status option's group colour like Notion's, or one
+ * picked from its name, so the same option has the same colour everywhere and after every restart. Options of
+ * one select property take different colours while the palette lasts: one whose pick an option before it
+ * already has takes the next free colour.
  */
 export function optionColor(property: TProperty, option: string): TOptionColor {
 	const colors = property.colors ?? {};
 	const chosen = colors[option];
 	if (chosen != null) {
 		return chosen;
+	}
+	const group = property.type === 'status' ? property.groups?.[option] : undefined;
+	if (group != null) {
+		return GROUP_COLORS[group];
 	}
 	const options = property.options ?? [];
 	if (!options.includes(option)) {
@@ -63,6 +68,9 @@ export function optionStyle(color: TOptionColor): React.CSSProperties {
 		'--option-fg': `var(--option-${color}-fg)`
 	} as React.CSSProperties;
 }
+
+// Notion's status colours: to-do gray, in progress blue, complete green
+const GROUP_COLORS: Record<TStatusGroup, TOptionColor> = { todo: 'gray', doing: 'blue', done: 'green' };
 
 export const OPTION_PILL = 'bg-(--option-bg) text-(--option-fg)';
 
