@@ -149,10 +149,13 @@ test.describe('shell', () => {
 	});
 
 	test('should list the pages of a plain folder', async ({ page, workspace }) => {
+		await fs.mkdir(path.join(workspace.root, 'Trips'));
+		await workspace.write('Trips/Lisbon.md', 'Pastéis at Belém.\n');
+		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Templates' }).click();
-		await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible();
-		await page.getByRole('list', { name: 'Pages in this folder' }).getByText('Daily').click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Daily');
+		await sidebar(page).getByRole('button', { name: 'Trips' }).click();
+		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
+		await page.getByRole('list', { name: 'Pages in this folder' }).getByText('Lisbon').click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lisbon');
 	});
 });

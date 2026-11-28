@@ -78,6 +78,11 @@ export function templateFolder(databaseFolder: string): string {
 	return joinPath(TEMPLATE_FOLDER, baseName(databaseFolder));
 }
 
+/** Files in `Templates/`, which are reached from a database's New menu rather than browsed, like Notion's */
+export function isTemplatePath(path: string): boolean {
+	return path.startsWith(`${TEMPLATE_FOLDER}/`);
+}
+
 export function templatePath(databaseFolder: string, name: string): string {
 	return joinPath(templateFolder(databaseFolder), `${name}.md`);
 }

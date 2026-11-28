@@ -77,6 +77,34 @@ test.describe('templates', () => {
 		await expect(page.getByRole('heading', { name: 'Daily' })).toBeVisible();
 	});
 
+	test('should keep templates out of the sidebar and search, and open them from links', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.write('Templates/Daily/Hammock day.md', 'Sleep in under the quilt.\n');
+		await lifeos.write('Template links.md', 'See [[Templates/Daily/Today|the daily template]].\n');
+		lifeos.commit();
+		await page.clock.setFixedTime(NOW);
+		await lifeos.open(page);
+		await expect(sidebar(page).getByRole('button', { name: 'Daily', exact: true })).toHaveCount(1);
+		await expect(sidebar(page).getByRole('button', { name: 'Templates' })).toHaveCount(0);
+
+		// Like Notion's search, ⌘K finds neither a template's title nor its text
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		await search.fill('Hammock');
+		await expect(palette.getByText('No matches')).toBeVisible();
+		await search.fill('quilt');
+		await expect(palette.getByText('No matches')).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		await sidebar(page).getByRole('button', { name: 'Template links' }).click();
+		await editor(page).getByRole('link', { name: 'the daily template' }).click();
+		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
+		await expect(banner).toHaveText(/You’re editing a template in Daily/);
+	});
+
 	test('should start an empty row from a template', async ({ page, lifeos }) => {
 		await page.clock.setFixedTime(NOW);
 		await lifeos.open(page);

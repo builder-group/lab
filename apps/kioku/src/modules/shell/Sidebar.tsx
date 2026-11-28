@@ -43,7 +43,6 @@ import {
 	IconGlyph,
 	openTargetOf,
 	pageTitle,
-	TEMPLATE_FOLDER,
 	tryOrTell,
 	usePageIcon,
 	useWorkspace,
@@ -59,7 +58,7 @@ import { useSyncView } from './SyncDialog';
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.$tree);
+	const tree = useFeatureState(workspace.$pageTree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
 	const width = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
@@ -542,14 +541,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						}}
 					/>
 				) : (
-					<span
-						className={cn(
-							'min-w-0 flex-1 truncate',
-							node.path === TEMPLATE_FOLDER && 'text-muted-foreground-2'
-						)}
-					>
-						{node.title}
-					</span>
+					<span className="min-w-0 flex-1 truncate">{node.title}</span>
 				)}
 				{dot != null ? (
 					<span

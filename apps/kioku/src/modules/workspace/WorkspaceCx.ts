@@ -34,7 +34,7 @@ import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
 import { tellError, tryOrTell } from './tell';
 import { withTemplateRenamed } from './template-settings';
-import { SETTINGS_FILE, templateDatabase } from './templates';
+import { SETTINGS_FILE, TEMPLATE_FOLDER, templateDatabase } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
 
 /** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
@@ -45,6 +45,10 @@ export class WorkspaceCx {
 	readonly repeats: RepeatsCx;
 	readonly $files = createState<TFileEntry[]>([]);
 	readonly $tree = createComputed(this.$files, buildTree);
+	/** The tree the sidebar shows, without `Templates/`: like Notion's, templates open from a database's New menu */
+	readonly $pageTree = createComputed(this.$tree, (tree) =>
+		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
+	);
 	/** Page and database icons by path, see `host.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */

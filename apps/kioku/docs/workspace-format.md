@@ -233,7 +233,7 @@ Filters on rollups, formulas, reverse sides, date matches and created or edited 
 
 Database templates work like Notion's. The menu next to New lists them, "Empty page" and "New template"; each has a ⋯ menu with Set as default, Edit, Duplicate, Delete and Repeat.
 
-- **Where they live.** Templates for a database are pages in `Templates/<database name>/`, the folder's last name. A template's frontmatter presets the new row's properties, and its body becomes the row's body. Its page says "You're editing a template in <database>" and shows the database's stored properties as the presets; relations and computed values belong to each row and don't show there.
+- **Where they live.** Templates for a database are pages in `Templates/<database name>/`, the folder's last name. As in Notion, they are reached from the database's New menu: the sidebar and ⌘K leave `Templates/` out, and a link to a template opens it. A template's frontmatter presets the new row's properties, and its body becomes the row's body. Its page says "You're editing a template in <database>" and shows the database's stored properties as the presets; relations and computed values belong to each row and don't show there.
 - **Settings.** `templates:` in `database.yaml` names the default template and the ones that repeat. Renaming a template in the app follows it there; deleting one drops it.
 
   ```yaml

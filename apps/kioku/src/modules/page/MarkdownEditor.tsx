@@ -24,7 +24,7 @@ import {
 } from '../blocks';
 import { EmbeddedView } from '../database';
 import { pageMarks } from '../review';
-import { imagePath, TEMPLATE_FOLDER } from '../workspace';
+import { imagePath, isTemplatePath } from '../workspace';
 import { LinkSearch } from './editor/link-search';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { blockLines, preserveBlocks } from './markdown/block-source';
@@ -335,8 +335,3 @@ const CHECKBOXES = {
 	checkBoxUncheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4.25" y="4.25" width="15.5" height="15.5" rx="2.75" style="fill: var(--input); stroke: var(--border-3)" stroke-width="0.5"/></svg>`,
 	checkBoxCheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" style="fill: var(--primary)"/><path transform="translate(6 6) scale(0.5)" d="M20 6 9 17l-5-5" fill="none" style="stroke: var(--primary-text)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
-
-/** Pages in `Templates/`, whose @Today is the day a page is made from them */
-function isTemplatePath(path: string): boolean {
-	return path.startsWith(`${TEMPLATE_FOLDER}/`);
-}

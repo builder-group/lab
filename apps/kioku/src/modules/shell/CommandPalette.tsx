@@ -22,6 +22,7 @@ import { cn } from '@/lib';
 import {
 	DATABASE_FILE,
 	IconGlyph,
+	isTemplatePath,
 	pageAncestors,
 	pageTitle,
 	parentPath,
@@ -143,14 +144,15 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
 			.map((f) => parentPath(f.path));
 		// Each page once, by title and parent: a database before a page of the same name, such as the page
-		// Notion exports beside a database. The Notion import's report is left out.
+		// Notion exports beside a database. The Notion import's report and templates are left out, as in
+		// Notion's search; a database's New menu lists its templates.
 		const seen = new Set<string>();
 		const paths = [
 			...databases,
 			...files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path)
 		].filter((path) => {
 			const key = `${parentPath(path)}/${pageTitle(path)}`;
-			if (path === IMPORT_REPORT || seen.has(key)) {
+			if (path === IMPORT_REPORT || isTemplatePath(path) || seen.has(key)) {
 				return false;
 			}
 			seen.add(key);
@@ -181,7 +183,9 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		const shown = new Set(matchingPages.map((item) => item.id));
 		// Pages whose text matches come last, unless their name already matched
 		const byText = hits
-			.filter((hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT)
+			.filter(
+				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !isTemplatePath(hit.path)
+			)
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const all: TGroup[] = [
 			{ label: 'Pages', items: matchingPages },
