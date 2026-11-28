@@ -92,6 +92,21 @@ describe('pageMarks function', () => {
 		expect(texts(root, 'ins')).toEqual([', twice a week']);
 	});
 
+	it('should label blocks whose colour or attributes changed', async () => {
+		const root = await render(
+			'Plain line.\n\nSome red words.\n\n> [!note] Tip\n\n- Item\n',
+			'Plain line. {color=blue}\n\nSome [red]{color=red} words.\n\n> [!note] Tip {background=red icon=🌱}\n\n- Item {background=gray}\n'
+		);
+
+		expect(texts(root, '[title^="Its formatting"]')).toEqual([
+			'Changed',
+			'Changed',
+			'Changed',
+			'Changed'
+		]);
+		expect(texts(root, 'ins')).toEqual([]);
+	});
+
 	it('should keep a paragraph rewritten in place as one block, its old words struck', async () => {
 		const root = await render('Tomatoes along the fence.\n', 'Peppers by the shed.\n');
 
