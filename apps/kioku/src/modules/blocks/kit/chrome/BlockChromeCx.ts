@@ -33,6 +33,7 @@ import {
 	type TBlockRange
 } from './block-ops';
 import type { TBlockChromeHost, TBlockEdit, TBlockSource, TMoved } from './chrome-host';
+import { belowHeader, contentArea, menuShortfall, type TBox } from './placement';
 import type { SlashMenuCx } from './SlashMenuCx';
 
 /**
@@ -369,7 +370,54 @@ export class BlockChromeCx {
 	/** Selects the blocks and opens their menu next to `anchor`, in viewport coordinates */
 	openMenu(range: TBlockRange, anchor: TRect): void {
 		this.select(range);
-		this.$menu.set({ range, anchor, boundary: panelOf(this.frame), query: '' });
+		const scrolled = this.makeRoomForMenu(range, anchor);
+		const handle = scrolled === 0 ? anchor : shiftRect(anchor, -scrolled);
+		this.$menu.set({
+			range,
+			anchor: handle,
+			blocks: this.boxOf(range) ?? handle,
+			bounds: belowHeader(this.frame),
+			query: ''
+		});
+	}
+
+	/**
+	 * Scrolls the page up when the block menu has room neither left of the handle nor above or below the blocks, so
+	 * it opens below them in full. Returns how far it scrolled.
+	 */
+	private makeRoomForMenu(range: TBlockRange, anchor: TRect): number {
+		const area = contentArea(this.frame);
+		const blocks = this.boxOf(range);
+		if (area == null || blocks == null) {
+			return 0;
+		}
+		const shortfall = menuShortfall(anchor, blocks, belowHeader(this.frame));
+		if (shortfall <= 0) {
+			return 0;
+		}
+		const before = area.scrollTop;
+		area.scrollTop = before + shortfall;
+		return area.scrollTop - before;
+	}
+
+	/** Where the blocks of a range are on screen, which the block menu keeps clear of */
+	private boxOf(range: TBlockRange): TRect | null {
+		const view = this.view;
+		if (view == null) {
+			return null;
+		}
+		const rects = rangeBlocks(view.state.doc, range).flatMap(({ pos }) => {
+			const dom = view.nodeDOM(pos);
+			return dom instanceof HTMLElement ? [dom.getBoundingClientRect()] : [];
+		});
+		if (!rects.length) {
+			return null;
+		}
+		const left = Math.min(...rects.map((r) => r.left));
+		const top = Math.min(...rects.map((r) => r.top));
+		const right = Math.max(...rects.map((r) => r.right));
+		const bottom = Math.max(...rects.map((r) => r.bottom));
+		return new DOMRect(left, top, right - left, bottom - top);
 	}
 
 	/** What the block menu's search holds */
@@ -1113,9 +1161,15 @@ export interface TLine {
 
 export interface TBlockMenu {
 	range: TBlockRange;
+	/** The handle the menu opened from */
 	anchor: TRect;
-	/** The page's panel, which the menu stays inside when it can, so it never covers the sidebar */
-	boundary: Element | null;
+	/** The blocks it acts on, which it never covers */
+	blocks: TRect;
+	/**
+	 * The content area below the page's title and properties, which the menu stays inside, so it never covers them,
+	 * the sidebar or the top bar
+	 */
+	bounds: TBox;
 	/** What its search holds, typed there or in the editor before the search had focus */
 	query: string;
 }
@@ -1206,17 +1260,8 @@ function errorText(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-/** The scrolling panel around the editor, whether or not it scrolls now */
-function panelOf(element: HTMLElement | null): HTMLElement | null {
-	let node = element?.parentElement ?? null;
-	while (node != null) {
-		const { overflowY } = getComputedStyle(node);
-		if (overflowY === 'auto' || overflowY === 'scroll') {
-			return node;
-		}
-		node = node.parentElement;
-	}
-	return null;
+function shiftRect(rect: TRect, dy: number): DOMRect {
+	return new DOMRect(rect.left, rect.top + dy, rect.width, rect.height);
 }
 
 function isMac(): boolean {

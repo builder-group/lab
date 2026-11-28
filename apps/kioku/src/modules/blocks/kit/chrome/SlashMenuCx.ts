@@ -10,9 +10,10 @@ import {
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
-import { blockSpecById, filterBlocks } from '../../registry';
+import { BLOCKS, blockSpecById, filterBlocks } from '../../registry';
 import type { TBlockSpec } from '../../types';
 import { blockAround, blockParts, insertBlocks, replaceBlock } from './block-ops';
+import { contentBounds, type TBox } from './placement';
 
 /** The blocks last picked in the / menu on this device, newest first, which it suggests */
 export const $recentBlocks = createState<string[]>(readRecentBlocks());
@@ -20,13 +21,26 @@ export const $recentBlocks = createState<string[]>(readRecentBlocks());
 const RECENT_KEY = 'kioku:recent-blocks';
 const RECENT_COUNT = 4;
 
-/** The suggested blocks, newest first */
-export function recentBlocks(ids: readonly string[]): TBlockSpec[] {
-	return ids.flatMap((id) => {
+/**
+ * The / menu's Suggested blocks: those used last, newest first, then common blocks up to `SUGGESTED_COUNT` in the
+ * menu's order, so the first screen of the menu holds Quote and Callout without scrolling
+ */
+export function suggestedBlocks(recent: readonly string[]): TBlockSpec[] {
+	const used = recent.flatMap((id) => {
 		const block = blockSpecById(id);
 		return block?.menu != null ? [block] : [];
 	});
+	const common = COMMON_BLOCKS.filter((id) => !recent.includes(id))
+		.slice(0, Math.max(0, SUGGESTED_COUNT - used.length))
+		.flatMap((id) => blockSpecById(id) ?? [])
+		.sort((a, b) => BLOCKS.indexOf(a) - BLOCKS.indexOf(b));
+	return [...used, ...common];
 }
+
+// The blocks people reach for most after text, in the order they fill Suggested
+const COMMON_BLOCKS = ['quote', 'callout', 'h1', 'todo', 'bullet', 'h2'];
+// Suggested rows: with the footer, six fit the menu's 320px and leave the next group's heading in view
+const SUGGESTED_COUNT = 6;
 
 function rememberBlock(id: string): void {
 	const next = [id, ...$recentBlocks.get().filter((other) => other !== id)].slice(0, RECENT_COUNT);
@@ -280,6 +294,8 @@ export interface TSlashMenu {
 	left: number;
 	top: number;
 	bottom: number;
+	/** The content area the popup stays inside */
+	bounds: TBox;
 }
 
 type TSlashTrigger = 'slash' | 'plus';
@@ -338,7 +354,8 @@ function readMenu(view: EditorView, anchor: TSlashAnchor): TSlashMenu | null {
 		to: $head.pos,
 		left: coords.left,
 		top: coords.top,
-		bottom: coords.bottom
+		bottom: coords.bottom,
+		bounds: contentBounds(view.dom)
 	};
 }
 

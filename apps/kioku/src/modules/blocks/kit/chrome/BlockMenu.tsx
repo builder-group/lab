@@ -27,12 +27,15 @@ import type { TBlockSpec } from '../../types';
 import type { TBlockRange } from './block-ops';
 import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 import type { TBlockEdit } from './chrome-host';
+import { BLOCK_MENU, fitsLeftOf } from './placement';
 
 /**
  * The block menu, from a click or right-click on the handle or ⌘/: a search over its actions, Turn into, Copy as
  * Markdown, Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word count
- * at its foot, as Notion's. Typing filters actions and Turn into's blocks together. Like Notion's it opens left of
- * the handle, and right of it when the page's panel has no room there, so it never covers the sidebar.
+ * at its foot, as Notion's. Typing filters actions and Turn into's blocks together; nothing is highlighted until an
+ * arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no room there, it
+ * opens below the blocks, or above them when there is more room, starting at the handle, so it never covers the
+ * blocks it acts on, the page's title, the sidebar or the top bar.
  *
  * Note: no Color, since Kioku's Markdown has no text or background colours, and no Copy link to block, since
  * blocks have no ids in the file.
@@ -61,7 +64,8 @@ interface TBlockMenuProps {
 const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (props) => {
 	const { chrome, menu } = props;
 	const { range, anchor, query } = menu;
-	const [highlight, setHighlight] = React.useState(0);
+	// No row is highlighted until an arrow key, the pointer or typing picks one
+	const [highlight, setHighlight] = React.useState<number | null>(null);
 	// The highlighted row of Turn into's submenu while it shows
 	const [submenu, setSubmenu] = React.useState<number | null>(null);
 	// Move to swaps the actions for a page search
@@ -77,10 +81,29 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			targets: chrome.turnIntoTargets(range)
 		};
 	});
-	const virtualAnchor = React.useMemo(
-		() => ({ getBoundingClientRect: () => anchor as DOMRect }),
-		[anchor]
-	);
+	// Left of the handle, or else below or above the blocks from the handle on, read once like the blocks' place
+	const [placement] = React.useState(() => {
+		const { blocks, bounds } = menu;
+		const isLeft = fitsLeftOf(anchor, bounds, BLOCK_MENU.width, BLOCK_MENU.gap);
+		const box = isLeft
+			? anchor
+			: new DOMRect(
+					anchor.left,
+					blocks.top,
+					Math.max(blocks.right - anchor.left, 0),
+					blocks.height
+				);
+		return {
+			isLeft,
+			anchor: { getBoundingClientRect: () => box as DOMRect },
+			boundary: {
+				x: bounds.left,
+				y: bounds.top,
+				width: bounds.right - bounds.left,
+				height: bounds.bottom - bounds.top
+			}
+		};
+	});
 
 	const run = (action: () => void): void => {
 		chrome.closeMenu();
@@ -157,9 +180,25 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 							run: () => turnInto(spec)
 						}))
 				];
-	const active = Math.min(highlight, Math.max(0, rows.length - 1));
+	// Typing highlights the best match, as the / menu does
+	const active =
+		highlight == null
+			? needle !== ''
+				? 0
+				: null
+			: Math.min(highlight, Math.max(0, rows.length - 1));
 	const isSubmenuOpen = submenu != null && needle === '';
 	const subActive = Math.min(submenu ?? 0, Math.max(0, info.targets.length - 1));
+	// Turn into's blocks show beside its row, wherever the actions are scrolled
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const turnRef = React.useRef<HTMLDivElement>(null);
+	const [subTop, setSubTop] = React.useState<number | null>(null);
+	React.useLayoutEffect(() => {
+		const row = turnRef.current;
+		setSubTop(
+			isSubmenuOpen && row != null ? row.offsetTop - (listRef.current?.scrollTop ?? 0) - 4 : null
+		);
+	}, [isSubmenuOpen]);
 
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const key = event.key;
@@ -187,11 +226,15 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			event.preventDefault();
 			return;
 		}
+		const row = active != null ? rows[active] : undefined;
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
 			const step = key === 'ArrowDown' ? 1 : -1;
-			setHighlight((active + step + rows.length) % Math.max(1, rows.length));
-		} else if (key === 'Enter' || (key === 'ArrowRight' && rows[active]?.isSubmenu === true)) {
-			const row = rows[active];
+			const from = active ?? (step === 1 ? -1 : 0);
+			setHighlight((from + step + rows.length) % Math.max(1, rows.length));
+		} else if (
+			(key === 'Enter' && row != null) ||
+			(key === 'ArrowRight' && row?.isSubmenu === true)
+		) {
 			if (row?.isSubmenu === true) {
 				const current = info.targets.findIndex((spec) => spec.id === info.current);
 				setSubmenu(Math.max(0, current));
@@ -207,12 +250,18 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	return (
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Positioner
-				anchor={virtualAnchor}
-				side="left"
+				anchor={placement.anchor}
+				side={placement.isLeft ? 'left' : 'bottom'}
 				align="start"
-				sideOffset={6}
-				collisionBoundary={menu.boundary ?? 'clipping-ancestors'}
-				collisionAvoidance={{ side: 'flip', align: 'shift' }}
+				sideOffset={BLOCK_MENU.gap}
+				collisionBoundary={placement.boundary}
+				collisionPadding={0}
+				// Left of the handle it only slides along it; below the blocks it flips above them, never over them
+				collisionAvoidance={
+					placement.isLeft
+						? { side: 'none', align: 'shift' }
+						: { side: 'flip', align: 'shift', fallbackAxisSide: 'none' }
+				}
 				className="z-(--z-overlay-content) outline-none"
 			>
 				<PopoverPrimitive.Popup
@@ -220,7 +269,11 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					aria-label="Block actions"
 					finalFocus={false}
 					onKeyDown={onKeyDown}
-					className={cn(OVERLAY_SURFACE, OVERLAY_MOTION, 'relative w-[260px] p-1')}
+					className={cn(
+						OVERLAY_SURFACE,
+						OVERLAY_MOTION,
+						'relative flex max-h-(--available-height) w-[260px] flex-col p-1'
+					)}
 				>
 					{isMoving ? (
 						<div className="-m-1 flex max-h-[min(320px,var(--available-height))] flex-col">
@@ -235,7 +288,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								value={query}
 								onChange={(e) => {
 									chrome.setMenuQuery(e.target.value);
-									setHighlight(0);
+									setHighlight(null);
 									setSubmenu(null);
 								}}
 								placeholder="Search actions…"
@@ -243,7 +296,13 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								size="sm"
 								className="mb-1"
 							/>
-							<div role="listbox" aria-label="Block actions">
+							{/* Only the actions scroll when the content area is short, so Turn into's blocks can show beside them */}
+							<div
+								ref={listRef}
+								role="listbox"
+								aria-label="Block actions"
+								className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1"
+							>
 								{needle === '' ? <div className={OVERLAY_LABEL}>{info.label}</div> : null}
 								{rows.map((row, index) => (
 									<React.Fragment key={row.id}>
@@ -251,6 +310,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 											<div className={OVERLAY_SEPARATOR} />
 										) : null}
 										<div
+											ref={row.isSubmenu === true ? turnRef : undefined}
 											role="option"
 											aria-selected={index === active}
 											aria-label={row.label}
@@ -282,15 +342,6 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 												</span>
 											) : null}
 										</div>
-										{row.isSubmenu === true && isSubmenuOpen ? (
-											<TurnIntoMenu
-												targets={info.targets}
-												current={info.current}
-												highlight={subActive}
-												onHighlight={setSubmenu}
-												onPick={turnInto}
-											/>
-										) : null}
 									</React.Fragment>
 								))}
 								{!rows.length ? (
@@ -298,6 +349,16 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								) : null}
 							</div>
 							{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
+							{isSubmenuOpen && subTop != null ? (
+								<TurnIntoMenu
+									top={subTop}
+									targets={info.targets}
+									current={info.current}
+									highlight={subActive}
+									onHighlight={setSubmenu}
+									onPick={turnInto}
+								/>
+							) : null}
 						</>
 					)}
 				</PopoverPrimitive.Popup>
@@ -350,37 +411,38 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 
 /** Turn into's blocks, beside the menu at the height of its row, with a check on the block's own kind */
 const TurnIntoMenu: React.FC<{
+	/** From the menu's top */
+	top: number;
 	targets: TBlockSpec[];
 	current: string | null;
 	highlight: number;
 	onHighlight: (index: number) => void;
 	onPick: (spec: TBlockSpec) => void;
 }> = (props) => {
-	const { targets, current, highlight, onHighlight, onPick } = props;
+	const { top, targets, current, highlight, onHighlight, onPick } = props;
 	return (
-		<div className="relative h-0">
-			<div
-				role="listbox"
-				aria-label="Turn into"
-				className={cn(OVERLAY_SURFACE, 'absolute -top-8 left-full ml-2 w-56 p-1')}
-			>
-				{targets.map((spec, index) => (
-					<div
-						key={spec.id}
-						role="option"
-						aria-selected={spec.id === current}
-						aria-label={spec.label}
-						data-highlighted={index === highlight ? '' : undefined}
-						onPointerMove={() => onHighlight(index)}
-						onClick={() => onPick(spec)}
-						className={cn(OVERLAY_ROW, 'pr-7')}
-					>
-						<spec.icon />
-						<span className="min-w-0 flex-1 truncate">{spec.label}</span>
-						{spec.id === current ? <Check className="text-foreground absolute right-2" /> : null}
-					</div>
-				))}
-			</div>
+		<div
+			role="listbox"
+			aria-label="Turn into"
+			style={{ top }}
+			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-56 p-1')}
+		>
+			{targets.map((spec, index) => (
+				<div
+					key={spec.id}
+					role="option"
+					aria-selected={spec.id === current}
+					aria-label={spec.label}
+					data-highlighted={index === highlight ? '' : undefined}
+					onPointerMove={() => onHighlight(index)}
+					onClick={() => onPick(spec)}
+					className={cn(OVERLAY_ROW, 'pr-7')}
+				>
+					<spec.icon />
+					<span className="min-w-0 flex-1 truncate">{spec.label}</span>
+					{spec.id === current ? <Check className="text-foreground absolute right-2" /> : null}
+				</div>
+			))}
 		</div>
 	);
 };

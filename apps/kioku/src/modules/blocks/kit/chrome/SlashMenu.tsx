@@ -11,13 +11,14 @@ import {
 import { cn } from '@/lib';
 import { BLOCK_GROUPS, filterBlocks } from '../../registry';
 import type { TBlockSpec } from '../../types';
-import { $recentBlocks, recentBlocks, type SlashMenuCx } from './SlashMenuCx';
+import { placeAtLine } from './placement';
+import { $recentBlocks, suggestedBlocks, type SlashMenuCx } from './SlashMenuCx';
 
 /**
- * The / menu's popup, at the caret's line: the blocks used last as Suggested, then blocks by group, or the best
- * matches for what was typed, each with its Markdown shortcut, and on a line with text their Turn into rows. It
- * opens below the line, or above it when there is more room there, and never over it. Arrow keys and Enter come
- * from the editor, which keeps focus.
+ * The / menu's popup, at the caret's line: the blocks used last and common ones as Suggested, then blocks by
+ * group, or the best matches for what was typed, each with its Markdown shortcut, and on a line with text their
+ * Turn into rows. It opens below the line, and above it only when less than 200px are free below, never over the
+ * line and never out of the content area. Arrow keys and Enter come from the editor, which keeps focus.
  */
 export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	const { slash } = props;
@@ -87,15 +88,15 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	if (menu == null) {
 		return null;
 	}
-	// Below the line, or above it when the window has more room there, shortened to fit so it never covers the line
-	const roomBelow = window.innerHeight - menu.bottom - GAP - EDGE;
-	const roomAbove = menu.top - GAP - EDGE;
-	const isAbove = roomBelow < MENU_HEIGHT && roomAbove > roomBelow;
-	const height = Math.min(MENU_HEIGHT, isAbove ? roomAbove : roomBelow);
-	const left = Math.max(EDGE, Math.min(menu.left, window.innerWidth - MENU_WIDTH - EDGE));
-	const position = isAbove
-		? { left, bottom: window.innerHeight - menu.top + GAP, maxHeight: height }
-		: { left, top: menu.bottom + GAP, maxHeight: height };
+	const place = placeAtLine(menu, menu.bounds, {
+		width: MENU_WIDTH,
+		maxHeight: MENU_HEIGHT,
+		minBelow: MIN_BELOW,
+		gap: GAP
+	});
+	const position = place.isAbove
+		? { left: place.left, bottom: window.innerHeight - place.edge, maxHeight: place.maxHeight }
+		: { left: place.left, top: place.edge, maxHeight: place.maxHeight };
 
 	return createPortal(
 		<div
@@ -176,7 +177,7 @@ function slashGroups(
 					}
 				]
 			: [
-					{ label: 'Suggested', items: rowsOf(recentBlocks(recent)) },
+					{ label: 'Suggested', items: rowsOf(suggestedBlocks(recent)) },
 					...BLOCK_GROUPS.map((group) => ({
 						label: group,
 						items: rowsOf(items.filter((item) => item.menu?.group === group))
@@ -204,12 +205,13 @@ interface TSlashRow {
 	isTurnInto: boolean;
 }
 
-// The popup's full height, list and footer; it opens above the line when it fits better there
-const MENU_HEIGHT = 380;
+// The popup's full height, list and footer, with 32px rows
+const MENU_HEIGHT = 320;
 const MENU_WIDTH = 320;
-// Between the popup and the line, and from the window's edges
+// Less room than this below the line puts the popup above it, when there is more room there
+const MIN_BELOW = 200;
+// Between the popup and the line
 const GAP = 6;
-const EDGE = 8;
 
 const SlashRow: React.FC<{
 	row: TSlashRow;

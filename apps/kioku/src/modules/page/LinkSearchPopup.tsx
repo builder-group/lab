@@ -4,6 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn } from '@/lib';
+import { placeAtLine } from '../blocks';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
 import type { LinkSearch } from './editor/link-search';
 import { foldText as fold, matchPages } from './page-search';
@@ -53,12 +54,27 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 	if (query == null) {
 		return null;
 	}
+	// Below the line, or above it when the content area is short there, like the / menu
+	const place = placeAtLine(query, query.bounds, {
+		width: 288,
+		maxHeight: 320,
+		minBelow: 200,
+		gap: 4
+	});
 	return createPortal(
 		<div
 			role="listbox"
 			aria-label="Link to page"
-			style={{ left: query.left, top: query.top + 4 }}
-			className={cn(OVERLAY_SURFACE, 'fixed z-[560] w-72 p-1')}
+			style={
+				place.isAbove
+					? {
+							left: place.left,
+							bottom: window.innerHeight - place.edge,
+							maxHeight: place.maxHeight
+						}
+					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
+			}
+			className={cn(OVERLAY_SURFACE, 'fixed z-[560] w-72 overflow-y-auto overscroll-contain p-1')}
 			onPointerDown={(e) => e.preventDefault()}
 		>
 			<div className={OVERLAY_LABEL}>Link to page</div>

@@ -514,7 +514,10 @@ test.describe('block chrome', () => {
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
 		const names = (scope: Locator) => () =>
 			scope.getByRole('option').evaluateAll((rows) => rows.map((row) => row.ariaLabel));
-		await expect.poll(names(menu.getByRole('group', { name: 'Suggested' }))).toEqual(['Quote']);
+		// Then common blocks, Quote and Callout among them, so they show without scrolling
+		await expect
+			.poll(names(menu.getByRole('group', { name: 'Suggested' })))
+			.toEqual(['Quote', 'Heading 1', 'Heading 2', 'Bulleted list', 'To-do list', 'Callout']);
 
 		// On a line with text, a block goes below it, and its Turn into row turns the line into it
 		await page.keyboard.type('quo');
@@ -542,6 +545,79 @@ test.describe('block chrome', () => {
 		await expect
 			.poll(() => workspace.read('Blocks.md'))
 			.toBe('> [!note]\n> Water at dawn\n>\n> Two\n');
+	});
+
+	test('should open the / menu below the caret, and above it near the bottom inside the content area', async ({
+		page,
+		workspace
+	}) => {
+		const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
+		await openPage(page, workspace, `${lines.join('\n\n')}\n`);
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		const pill = editor(page).locator('.kioku-slash-pill');
+
+		// With room below the line, the menu opens below it, and shows Quote and Callout without scrolling
+		await editor(page).getByText('Line 2', { exact: true }).click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' /');
+		await expect(menu).toBeVisible();
+		const [line, below] = await Promise.all([box(pill), box(menu)]);
+		expect(below.y).toBeGreaterThanOrEqual(line.y + line.height);
+		await expect(menu.getByRole('option', { name: 'Quote', exact: true }).first()).toBeInViewport();
+		const suggested = menu.getByRole('group', { name: 'Suggested' });
+		const callout = await box(suggested.getByRole('option', { name: 'Callout', exact: true }));
+		expect(callout.y + callout.height).toBeLessThanOrEqual(below.y + below.height);
+		await page.keyboard.press('Escape');
+
+		// Near the bottom it opens above the line, and its top stays inside the content area
+		await editor(page).evaluate((element) => {
+			const area = scrollArea(element);
+			area?.scrollTo({ top: area.scrollHeight });
+			function scrollArea(node: Element): Element | null {
+				let parent = node.parentElement;
+				while (parent != null && !['auto', 'scroll'].includes(getComputedStyle(parent).overflowY)) {
+					parent = parent.parentElement;
+				}
+				return parent;
+			}
+		});
+		await editor(page).getByText('Line 40', { exact: true }).click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' /');
+		await expect(menu).toBeVisible();
+		const [lastLine, above, area] = await Promise.all([box(pill), box(menu), contentArea(page)]);
+		expect(above.y + above.height).toBeLessThanOrEqual(lastLine.y);
+		expect(above.y).toBeGreaterThanOrEqual(area.y);
+	});
+
+	test('should open the block menu beside the handle without covering its block or the title', async ({
+		page,
+		workspace
+	}) => {
+		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`);
+		await openPage(page, workspace, `${lines.join('\n\n')}\n`);
+		const menu = page.locator('[data-block-chrome][aria-label="Block actions"]');
+		const title = page.getByRole('textbox', { name: 'Page title' });
+
+		for (const name of ['Line 1', 'Line 9']) {
+			const block = editor(page).getByText(name, { exact: true });
+			await block.scrollIntoViewIfNeeded();
+			await block.hover();
+			await handle(page).click();
+			await expect(menu).toBeVisible();
+			const [menuBox, blockBox, titleBox, area] = await Promise.all([
+				box(menu),
+				box(block),
+				box(title),
+				contentArea(page)
+			]);
+			expect(overlaps(menuBox, blockBox), `${name}'s menu covers it`).toBe(false);
+			expect(overlaps(menuBox, titleBox), `${name}'s menu covers the title`).toBe(false);
+			expect(menuBox.y).toBeGreaterThanOrEqual(area.y);
+			expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(area.y + area.height);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		}
 	});
 
 	test('should say who last edited a block, naming the agent whose suggestion was kept', async ({
@@ -582,3 +658,31 @@ test.describe('block chrome', () => {
 		await expect(footer).toContainText(/You · /);
 	});
 });
+
+async function box(
+	locator: Locator
+): Promise<{ x: number; y: number; width: number; height: number }> {
+	const found = await locator.boundingBox();
+	if (found == null) {
+		throw new Error('Not on screen');
+	}
+	return found;
+}
+
+function overlaps(a: TBox, b: TBox): boolean {
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+type TBox = { x: number; y: number; width: number; height: number };
+
+/** The page's scrolling panel below the top bar, which editor popovers stay inside */
+async function contentArea(page: Page): Promise<TBox> {
+	return editor(page).evaluate((element) => {
+		let parent = element.parentElement;
+		while (parent != null && !['auto', 'scroll'].includes(getComputedStyle(parent).overflowY)) {
+			parent = parent.parentElement;
+		}
+		const rect = (parent ?? document.documentElement).getBoundingClientRect();
+		return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+	});
+}

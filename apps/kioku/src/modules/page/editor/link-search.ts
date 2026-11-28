@@ -2,6 +2,7 @@ import { Plugin, PluginKey, type EditorState } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
+import { contentBounds, type TBox } from '../../blocks';
 
 /*
  * The page search typing `[[` opens. Picking a page replaces the typed text with a page link, the inline node
@@ -13,9 +14,11 @@ export interface TLinkQuery {
 	query: string;
 	from: number;
 	to: number;
-	/** Where the popup goes, in viewport coordinates */
+	/** The line of the `[[`, in viewport coordinates, and the content area the popup stays inside */
 	left: number;
 	top: number;
+	bottom: number;
+	bounds: TBox;
 }
 
 /**
@@ -116,5 +119,13 @@ function findQuery(state: EditorState, view: EditorView): TLinkQuery | null {
 	}
 	const from = $from.pos - match[0].length;
 	const coords = view.coordsAtPos(from);
-	return { query: match[1] ?? '', from, to: $from.pos, left: coords.left, top: coords.bottom };
+	return {
+		query: match[1] ?? '',
+		from,
+		to: $from.pos,
+		left: coords.left,
+		top: coords.top,
+		bottom: coords.bottom,
+		bounds: contentBounds(view.dom)
+	};
 }
