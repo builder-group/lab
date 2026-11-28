@@ -211,13 +211,15 @@ A Notion database often sits on a page that introduces it with text and linked v
 
 ## Settings
 
-`kioku.yaml` at the workspace root is optional. Without it, Today opens `Journal/YYYY-MM-DD.md` from `Templates/Daily.md`, and Weekly review opens `Reviews/YYYY-Www.md` from `Templates/Weekly review.md`.
+`kioku.yaml` at the workspace root is optional. `journal:` names the folders or databases that hold one page per day and per week. The sidebar shows Today only when `daily` is set; without it, ⌘J offers to pick a database or folder, or to make a `Journal` folder, and writes the choice here. `weekly` has no sidebar row: Weekly review in ⌘K opens this week's page, and pinning a weekly review database to Favorites puts it in the sidebar. A new workspace starts with `Journal` and `Reviews`.
 
 ```yaml
 journal:
   daily: Daily # Today opens Daily/YYYY-MM-DD.md
-  weekly: Weekly reviews # Weekly review opens Weekly reviews/YYYY-Www.md
+  weekly: Weekly reviews # Weekly review in ⌘K opens Weekly reviews/YYYY-Www.md
 ```
+
+A day's or week's page that doesn't exist yet opens from its template and is written on its first edit, so opening Today leaves no file and nothing to save in a version.
 
 `favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
 
@@ -227,7 +229,7 @@ favorites:
   - Projects
 ```
 
-When the folder is a database, a new page starts from its `default_template`, and its first `date` property is set to the day, or to the week as a range from Monday to Sunday. A folder that isn't a database uses the templates above.
+When the folder is a database, a new page starts from its `default_template`, and its first `date` property is set to the day, or to the week as a range from Monday to Sunday. A folder that isn't a database uses `Templates/Daily.md` or `Templates/Weekly review.md`.
 
 ## Embedded views
 

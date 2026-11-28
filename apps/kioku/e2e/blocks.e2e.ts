@@ -118,8 +118,7 @@ test.describe('blocks', () => {
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
 		const inbox = page.getByRole('region', { name: 'Notes · Inbox' });
-		await inbox.getByRole('button', { name: 'View: Inbox' }).click();
-		await page.getByRole('menuitemradio', { name: 'All' }).click();
+		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
 			.poll(() => lifeos.read('LifeOS.md'))
@@ -128,6 +127,26 @@ test.describe('blocks', () => {
 		expect(await lifeos.read('LifeOS.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
 		);
+	});
+
+	test('should show an embed with the database page’s toolbar and switch its view', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All' });
+		// Shown without hovering, like the database's own page
+		await expect(embed.getByRole('button', { name: 'Filter' })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Sort' })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'New page in Reading list' })).toBeVisible();
+		await expect(embed.getByLabel('3 pages')).toBeVisible();
+
+		await embed.getByRole('button', { name: 'Finished' }).click();
+		await expect.poll(() => workspace.read('Books.md')).toContain('view: Finished');
+		await expect(page.getByRole('region', { name: 'Reading list · Finished' })).toBeVisible();
 	});
 
 	test('should group an embed and choose its columns from its own toolbar', async ({
@@ -170,7 +189,14 @@ test.describe('blocks', () => {
 		await fs.rm(path.join(lifeos.root, 'Weekly reviews/2026-W44.md'));
 		lifeos.commit();
 		await lifeos.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly review', exact: true }).click();
+		await page.keyboard.press('Meta+k');
+		await page
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Weekly review');
+		await page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('button', { name: 'Weekly review', exact: true })
+			.click();
 
 		await expect(page.getByRole('heading', { name: 'Week 44, 2026' })).toBeVisible();
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
@@ -319,6 +345,33 @@ test.describe('block chrome', () => {
 	function handle(page: Page): Locator {
 		return page.getByRole('button', { name: 'Drag to move, click for block actions' });
 	}
+
+	test('should close the + menu and the block menu on a click elsewhere or Escape', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'First\n\nSecond\n');
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		await editor(page).getByText('First').hover();
+		await page.getByRole('button', { name: 'Add a block below' }).click();
+		await expect(menu).toBeVisible();
+		// The page's margin, beside the text
+		await page.mouse.click(1200, 600);
+		await expect(menu).toBeHidden();
+
+		await editor(page).getByText('First').hover();
+		await page.getByRole('button', { name: 'Add a block below' }).click();
+		await expect(menu).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+
+		await editor(page).getByText('Second').hover();
+		await handle(page).click();
+		const actions = page.getByRole('textbox', { name: 'Search actions' });
+		await expect(actions).toBeVisible();
+		await page.mouse.click(1200, 600);
+		await expect(actions).toBeHidden();
+	});
 
 	test('should add a block below with + and open the / menu on it', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'First\n\nSecond\n');

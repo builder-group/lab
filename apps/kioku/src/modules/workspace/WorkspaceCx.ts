@@ -13,7 +13,7 @@ import {
 } from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
-import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
+import { readFavorites, withFavorite, withFavoritesRenamed, withJournal } from './favorites';
 import { isImageIcon } from './icons';
 import { assetFolder, relativeImagePath } from './media-path';
 import {
@@ -32,7 +32,6 @@ import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
 import { tellError, tryOrTell } from './tell';
 import {
-	dailyPath,
 	instantiateTemplate,
 	isoDate,
 	isoWeek,
@@ -42,7 +41,6 @@ import {
 	SETTINGS_FILE,
 	TEMPLATE_FOLDER,
 	templatePath,
-	weeklyReviewPath,
 	weekRange,
 	type TJournalKind,
 	type TWorkspaceSettings
@@ -64,9 +62,20 @@ export class WorkspaceCx {
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
+	/** The folders or databases Today and the weekly review use, from `journal:` in kioku.yaml */
+	readonly $journal = createState<TWorkspaceSettings['journal']>({ daily: null, weekly: null });
+	/** Today was asked for without a daily journal, so the shell offers to set one up */
+	readonly $isJournalSetupOpen = createState(false);
 
 	// Open pages register how to write their unsaved typing, so a rename or delete never races it
 	private readonly flushers = new Map<string, () => Promise<void>>();
+	/*
+	 * Journal pages opened but not written yet, by path: a new day's page from its template stays in memory until
+	 * the first edit, so opening Today makes no file and nothing to save in a version
+	 */
+	private readonly drafts = new Map<string, string>();
+	// The page whose editor takes the caret once it shows, such as a journal page just opened
+	private bodyFocus: string | null = null;
 
 	constructor(info: TWorkspaceInfo) {
 		this.info = info;
@@ -85,8 +94,7 @@ export class WorkspaceCx {
 			await cx.setUp();
 			await cx.refreshFiles();
 		}
-		const today = await cx.journalPath('daily', new Date());
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
+		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.journalPath('daily', new Date())));
 		return cx;
 	}
 
@@ -144,12 +152,24 @@ export class WorkspaceCx {
 		if (JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
-		const favorites = this.exists(SETTINGS_FILE)
-			? readFavorites(await this.read(SETTINGS_FILE).catch(() => ''))
-			: [];
+		const settingsText = this.exists(SETTINGS_FILE)
+			? await this.read(SETTINGS_FILE).catch(() => '')
+			: '';
+		const favorites = readFavorites(settingsText);
 		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
 			this.$favorites.set(favorites);
 		}
+		const { journal } = parseSettings(settingsText);
+		if (JSON.stringify(journal) !== JSON.stringify(this.$journal.get())) {
+			this.$journal.set(journal);
+		}
+	}
+
+	/** Points Today, or the weekly review, at a folder or database in kioku.yaml */
+	async setJournal(kind: TJournalKind, folder: string): Promise<void> {
+		const text = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : '';
+		await this.write(SETTINGS_FILE, withJournal(text, kind, folder));
+		await this.refreshFiles();
 	}
 
 	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
@@ -190,8 +210,8 @@ export class WorkspaceCx {
 	 * The page to show when no saved tab is left: today's journal page, then the first page in the sidebar. Never
 	 * a page that isn't there, which would show as an empty editor.
 	 */
-	private firstPage(today: string): string | null {
-		if (this.exists(today)) {
+	private firstPage(today: string | null): string | null {
+		if (today != null && this.exists(today)) {
 			return today;
 		}
 		const first = this.$tree.get().find((node) => node.kind !== 'folder');
@@ -213,7 +233,12 @@ export class WorkspaceCx {
 		return this.$files.get().some((f) => f.isDir && f.path === path);
 	}
 
+	/** Whether a file or folder is there, or a journal page waits unwritten, see `drafts` */
 	exists(path: string): boolean {
+		return this.drafts.has(path) || this.isOnDisk(path);
+	}
+
+	private isOnDisk(path: string): boolean {
 		return this.$files.get().some((f) => f.path === path);
 	}
 
@@ -240,14 +265,24 @@ export class WorkspaceCx {
 	}
 
 	read(path: string): Promise<string> {
-		return host.readText(this.root, path);
+		const draft = this.drafts.get(path);
+		return draft != null ? Promise.resolve(draft) : host.readText(this.root, path);
 	}
 
 	async write(path: string, content: string): Promise<void> {
 		await host.writeText(this.root, path, content);
+		this.drafts.delete(path);
 		this.versions.noteEdit();
-		if (!this.exists(path)) {
+		if (!this.isOnDisk(path)) {
 			await this.refreshFiles();
+		}
+	}
+
+	// Writes a journal page that only waits in memory, before something other than its editor changes it
+	private async writeDraft(path: string): Promise<void> {
+		const draft = this.drafts.get(path);
+		if (draft != null) {
+			await this.write(path, draft);
 		}
 	}
 
@@ -307,6 +342,8 @@ export class WorkspaceCx {
 		linked: boolean
 	): Promise<void> {
 		await this.flushBelow(path);
+		await this.writeDraft(path);
+		await this.writeDraft(target);
 		await this.flushBelow(target);
 		await host.linkRow(this.root, folder, path, property, target, linked);
 		this.versions.noteEdit();
@@ -379,13 +416,22 @@ export class WorkspaceCx {
 		};
 	}
 
-	/** Where today's page or this week's review lives, following `kioku.yaml` */
-	async journalPath(kind: TJournalKind, date: Date): Promise<string> {
-		const folder = (await this.settings()).journal[kind];
+	/** Where today's page or this week's review lives, from `journal:` in kioku.yaml; `null` when not set up */
+	journalPath(kind: TJournalKind, date: Date): string | null {
+		const folder = this.$journal.get()[kind];
 		if (folder == null) {
-			return kind === 'daily' ? dailyPath(date) : weeklyReviewPath(date);
+			return null;
 		}
 		return joinPath(folder, `${kind === 'daily' ? isoDate(date) : isoWeek(date)}.md`);
+	}
+
+	/** Whether `path`'s editor should take the caret once it shows, asked once per opening */
+	takeBodyFocus(path: string): boolean {
+		if (this.bodyFocus !== path) {
+			return false;
+		}
+		this.bodyFocus = null;
+		return true;
 	}
 
 	registerFlush(path: string, flush: () => Promise<void>): () => void {
@@ -565,30 +611,39 @@ export class WorkspaceCx {
 		this.$diskRevision.set((n) => n + 1);
 	}
 
-	private async settings(): Promise<TWorkspaceSettings> {
-		const text = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE).catch(() => '') : '';
-		return parseSettings(text);
-	}
-
 	/**
-	 * Opens today's page or this week's review, creating it first. In a journal database named in `kioku.yaml`
-	 * the page starts from the database's default template, with its first date property set to the day or the
-	 * week; otherwise from `Templates/Daily.md` or `Templates/Weekly review.md`.
+	 * Opens today's page or this week's review with the caret in its text. A new one starts from a template and
+	 * waits in memory until its first edit: in a journal database, the database's default template with its first
+	 * date property set to the day or the week; in a plain folder, `Templates/Daily.md` or
+	 * `Templates/Weekly review.md`. Without a daily journal in kioku.yaml, Today offers to set one up.
 	 */
 	private async openJournal(
 		kind: TJournalKind,
 		date: Date,
 		target: TOpenTarget = 'current-tab'
 	): Promise<void> {
-		const path = await this.journalPath(kind, date);
-		if (!this.exists(path)) {
-			const folder = (await this.settings()).journal[kind];
-			const schema =
-				folder == null
-					? null
-					: await this.read(joinPath(folder, 'database.yaml')).catch(() => null);
-			await this.write(path, await this.journalContent(kind, date, path, folder, schema));
+		const folder = this.$journal.get()[kind];
+		const path = this.journalPath(kind, date);
+		if (folder == null || path == null) {
+			if (kind === 'daily') {
+				this.$isJournalSetupOpen.set(true);
+				return;
+			}
+			throw new Error(
+				'No weekly journal is set up. Name its folder as `journal: weekly:` in kioku.yaml.'
+			);
 		}
+		if (!this.exists(path)) {
+			const schema = await this.read(joinPath(folder, 'database.yaml')).catch(() => null);
+			const content = await this.journalContent(kind, date, path, folder, schema);
+			// A view of `this` page, such as a weekly review's days, finds its rows only once the page is a file
+			if (/```kioku-view[^`]*\bthis\b/.test(content)) {
+				await this.write(path, content);
+			} else {
+				this.drafts.set(path, content);
+			}
+		}
+		this.bodyFocus = path;
 		this.open(path, target);
 	}
 

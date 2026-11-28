@@ -101,7 +101,12 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	return createPortal(
 		<div
 			data-block-chrome=""
-			className={cn(OVERLAY_SURFACE, 'fixed z-[560] flex w-80 flex-col overflow-hidden')}
+			data-slash-menu=""
+			className={cn(
+				OVERLAY_SURFACE,
+				'animate-popover-in fixed z-[560] flex w-80 flex-col overflow-hidden',
+				place.isAbove ? 'origin-bottom-left' : 'origin-top-left'
+			)}
 			style={position}
 			onPointerDown={(e) => e.preventDefault()}
 		>

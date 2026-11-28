@@ -1,4 +1,11 @@
-import { dailyPath, renderTemplate, TEMPLATE_FOLDER } from './templates';
+import {
+	dailyPath,
+	JOURNAL_FOLDER,
+	renderTemplate,
+	REVIEW_FOLDER,
+	SETTINGS_FILE,
+	TEMPLATE_FOLDER
+} from './templates';
 
 const DAILY_TEMPLATE = `## Grateful for
 
@@ -75,12 +82,19 @@ views:
         order: descending
 `;
 
+const SETTINGS = `# Today opens a page per day in Journal, from Templates/Daily.md
+journal:
+  daily: ${JOURNAL_FOLDER}
+  weekly: ${REVIEW_FOLDER}
+`;
+
 /** Files for a new workspace, so it opens with a journal, templates and an example database */
 export function seedFiles(today: Date): Record<string, string> {
 	return {
 		'AGENTS.md': AGENTS,
 		'Welcome to Kioku.md': WELCOME,
 		'.gitignore': '.DS_Store\n',
+		[SETTINGS_FILE]: SETTINGS,
 		[`${TEMPLATE_FOLDER}/Daily.md`]: DAILY_TEMPLATE,
 		[`${TEMPLATE_FOLDER}/Weekly review.md`]: WEEKLY_TEMPLATE,
 		[dailyPath(today)]: renderTemplate(DAILY_TEMPLATE, today, ''),
