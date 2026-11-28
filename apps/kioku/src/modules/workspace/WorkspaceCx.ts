@@ -1,19 +1,19 @@
 import { createComputed, createState } from 'feature-state';
 import { toasts } from '@/components';
 import {
-	host,
-	type TAddedFile,
-	type TChange,
-	type TDiscarded,
-	type TDiscardedPart,
-	type TFileEntry,
-	type TImportSummary,
-	type TLastEdit,
-	type TRowPage,
-	type TRowQuery,
-	type TSearchHit,
-	type TWorkspaceInfo,
-	type TWrote
+	commands,
+	mediaUrl,
+	type Discarded,
+	type DiscardedPart,
+	type FileChange,
+	type FileEntry,
+	type ImportSummary,
+	type LastEdit,
+	type RowPage,
+	type RowQuery,
+	type SearchHit,
+	type WorkspaceInfo,
+	type Wrote
 } from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
@@ -40,19 +40,22 @@ import { withTemplateRenamed } from './template-settings';
 import { SETTINGS_FILE, TEMPLATE_FOLDER, templateDatabase } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
 
+/** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
+export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
+
 /** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
 export class WorkspaceCx {
-	readonly info: TWorkspaceInfo;
+	readonly info: WorkspaceInfo;
 	readonly versions: VersionsCx;
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
-	readonly $files = createState<TFileEntry[]>([]);
+	readonly $files = createState<FileEntry[]>([]);
 	readonly $tree = createComputed(this.$files, buildTree);
 	/** The tree the sidebar shows, without `Templates/`: like Notion's, templates open from a database's New menu */
 	readonly $pageTree = createComputed(this.$tree, (tree) =>
 		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
 	);
-	/** Page and database icons by path, see `host.pageIcons` */
+	/** Page and database icons by path, see `commands.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
 	readonly $favorites = createState<string[]>([]);
@@ -73,7 +76,7 @@ export class WorkspaceCx {
 	// The page whose editor takes the caret once it shows, such as today's page just opened
 	private bodyFocus: string | null = null;
 
-	constructor(info: TWorkspaceInfo) {
+	constructor(info: WorkspaceInfo) {
 		this.info = info;
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
@@ -84,7 +87,7 @@ export class WorkspaceCx {
 	}
 
 	static async open(path: string): Promise<WorkspaceCx> {
-		const info = await host.openWorkspace(path);
+		const info = await commands.openWorkspace(path);
 		const cx = new WorkspaceCx(info);
 		await cx.refreshFiles();
 		if (info.isNew) {
@@ -145,8 +148,8 @@ export class WorkspaceCx {
 
 	async refreshFiles(): Promise<void> {
 		const [files, icons] = await Promise.all([
-			host.listFiles(this.root),
-			host.pageIcons(this.root).catch(() => this.$icons.get())
+			commands.listFiles(this.root),
+			commands.pageIcons(this.root).catch(() => this.$icons.get())
 		]);
 		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
 			this.$files.set(files);
@@ -171,14 +174,14 @@ export class WorkspaceCx {
 		this.$favorites.set(readFavorites(withFavorite(text, path, isFavorite)));
 	}
 
-	/** When a page or database last changed and by whom, see `host.lastEdit` */
-	lastEdit(path: string): Promise<TLastEdit | null> {
-		return host.lastEdit(this.root, path);
+	/** When a page or database last changed and by whom, see `commands.lastEdit` */
+	lastEdit(path: string): Promise<LastEdit | null> {
+		return commands.lastEdit(this.root, path);
 	}
 
-	/** When lines of a page as the editor holds it last changed and by whom, see `host.blockEdit` */
-	blockEdit(path: string, text: string, from: number, to: number): Promise<TLastEdit | null> {
-		return host.blockEdit(this.root, path, text, from, to);
+	/** When lines of a page as the editor holds it last changed and by whom, see `commands.blockEdit` */
+	blockEdit(path: string, text: string, from: number, to: number): Promise<LastEdit | null> {
+		return commands.blockEdit(this.root, path, text, from, to);
 	}
 
 	/**
@@ -186,7 +189,11 @@ export class WorkspaceCx {
 	 * folder beside the page, and returns how its frontmatter names it
 	 */
 	async addImage(base: string, file: TAddedFile): Promise<string> {
-		const path = await host.addFile(this.root, assetFolder(base), file);
+		const folder = assetFolder(base);
+		const path =
+			'source' in file
+				? await commands.copyFile(this.root, folder, file.source)
+				: await commands.addFile(this.root, folder, file.name, Array.from(file.bytes));
 		await this.refreshFiles();
 		await this.versions.refresh();
 		return relativeImagePath(base, path);
@@ -248,22 +255,22 @@ export class WorkspaceCx {
 		}
 	}
 
-	queryRows(query: TRowQuery): Promise<TRowPage> {
-		return host.queryRows(this.root, query);
+	queryRows(query: RowQuery): Promise<RowPage> {
+		return commands.queryRows(this.root, query);
 	}
 
-	search(text: string, limit = 20): Promise<TSearchHit[]> {
-		return host.search(this.root, text, limit);
+	search(text: string, limit = 20): Promise<SearchHit[]> {
+		return commands.search(this.root, text, limit);
 	}
 
 	/** A URL for an image file in the workspace */
 	mediaUrl(path: string): string {
-		return host.mediaUrl(this.root, path);
+		return mediaUrl(this.root, path);
 	}
 
 	read(path: string): Promise<string> {
 		const draft = this.drafts.get(path);
-		return draft != null ? Promise.resolve(draft) : host.readText(this.root, path);
+		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
 	}
 
 	/**
@@ -273,7 +280,7 @@ export class WorkspaceCx {
 	 */
 	async write(path: string, content: string, base: string | null): Promise<void> {
 		// A page waiting in memory isn't on disk yet, so it is created
-		await host.writeText(this.root, path, content, this.drafts.has(path) ? null : base);
+		await commands.writeText(this.root, path, content, this.drafts.has(path) ? null : base);
 		await this.afterWrite(path);
 	}
 
@@ -307,10 +314,10 @@ export class WorkspaceCx {
 	 * Writes a page's typing from `base`, the text its editor started from. A write that landed since merges with it,
 	 * and where both change the same lines the typing wins and the answer is `replaced`. See `commands::save_page`.
 	 */
-	async savePage(path: string, content: string, base: string | null): Promise<TWrote> {
+	async savePage(path: string, content: string, base: string | null): Promise<Wrote> {
 		const wrote = this.drafts.has(path)
-			? await host.writeText(this.root, path, content, null)
-			: await host.savePage(this.root, path, content, base);
+			? await commands.writeText(this.root, path, content, null)
+			: await commands.savePage(this.root, path, content, base);
 		await this.afterWrite(path);
 		return wrote;
 	}
@@ -366,8 +373,8 @@ export class WorkspaceCx {
 	}
 
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
-	async importNotion(sourcePath: string): Promise<TImportSummary> {
-		const summary = await host.importNotion(this.root, sourcePath);
+	async importNotion(sourcePath: string): Promise<ImportSummary> {
+		const summary = await commands.importNotion(this.root, sourcePath);
 		await this.refreshFiles();
 		await this.versions.refresh();
 		this.open(summary.report);
@@ -403,7 +410,7 @@ export class WorkspaceCx {
 		await this.writeDraft(path);
 		await this.writeDraft(target);
 		await this.flushBelow(target);
-		await host.linkRow(this.root, folder, path, property, target, linked);
+		await commands.linkRow(this.root, folder, path, property, target, linked);
 		this.versions.noteEdit();
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
@@ -552,7 +559,7 @@ export class WorkspaceCx {
 	 */
 	private async relocate(path: string, next: string): Promise<void> {
 		await this.flushBelow(path);
-		await host.renamePath(this.root, path, next);
+		await commands.renamePath(this.root, path, next);
 		// Before the files refresh, which would close tabs on the old path
 		this.tabs.followRename(path, next);
 		const moves: [string, string][] = [[path, next]];
@@ -563,7 +570,7 @@ export class WorkspaceCx {
 		const isCompanionFree = isPage ? !this.isDir(nextCompanion) : !this.exists(nextCompanion);
 		if (hasCompanion && isCompanionFree) {
 			await this.flushBelow(companion);
-			await host.renamePath(this.root, companion, nextCompanion);
+			await commands.renamePath(this.root, companion, nextCompanion);
 			this.tabs.followRename(companion, nextCompanion);
 			moves.push([companion, nextCompanion]);
 		}
@@ -643,7 +650,7 @@ export class WorkspaceCx {
 		const binaries = read.flatMap(([file, text]) => (text == null ? [file] : []));
 		const open = this.$openPath.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
-		await host.removePath(this.root, path);
+		await commands.removePath(this.root, path);
 		// Closes the tabs on it
 		await this.refreshFiles();
 		await this.versions.refresh();
@@ -651,10 +658,12 @@ export class WorkspaceCx {
 		return async () => {
 			// Refused for a file made again meanwhile, which stays as it is
 			for (const [file, content] of contents) {
-				await host.writeText(this.root, file, content, null);
+				await commands.writeText(this.root, file, content, null);
 			}
 			for (const file of binaries) {
-				await host.revertChange(this.root, file).catch((error: unknown) => console.error(error));
+				await commands
+					.revertChange(this.root, file)
+					.catch((error: unknown) => console.error(error));
 			}
 			await this.refreshFiles();
 			const missing = binaries.filter((file) => !this.exists(file));
@@ -685,7 +694,7 @@ export class WorkspaceCx {
 		// Typing still waiting to save would otherwise land after the revert
 		await this.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
-		await host.revertChange(this.root, path);
+		await commands.revertChange(this.root, path);
 		await this.afterDiskChange();
 	}
 
@@ -693,18 +702,18 @@ export class WorkspaceCx {
 	 * Discards a file's change: in a file agents wrote, only the agents' change, keeping the person's edits; in one
 	 * only the person changed, all of it. See `commands::discard_change`.
 	 */
-	async discard(path: string): Promise<TDiscarded> {
+	async discard(path: string): Promise<Discarded> {
 		await this.flushBelow(path);
-		const discarded = await host.discardChange(this.root, path);
+		const discarded = await commands.discardChange(this.root, path);
 		await this.afterDiskChange();
 		return discarded;
 	}
 
 	/** Discards some of a file's changes, split from `seen`, the file's text then. See `commands::discard_parts`. */
-	async discardParts(path: string, seen: string, parts: TDiscardedPart[]): Promise<void> {
+	async discardParts(path: string, seen: string, parts: DiscardedPart[]): Promise<void> {
 		await this.flushBelow(path);
 		try {
-			await host.discardParts(this.root, path, seen, parts);
+			await commands.discardParts(this.root, path, seen, parts);
 		} finally {
 			// Also when refused, so the review shows the file as it is now
 			await this.afterDiskChange();
@@ -763,7 +772,7 @@ export class WorkspaceCx {
 	private async setUp(): Promise<void> {
 		const seed = seedFiles();
 		const isEmpty = !this.$files.get().length;
-		const hidden = isEmpty ? [] : hiddenEntries(await host.changes(this.root));
+		const hidden = isEmpty ? [] : hiddenEntries(await commands.changes(this.root));
 		const wanted = isEmpty
 			? seed
 			: {
@@ -772,33 +781,33 @@ export class WorkspaceCx {
 				};
 		const written: string[] = [];
 		for (const [path, content] of Object.entries(wanted)) {
-			const isThere = await host.readText(this.root, path).then(
+			const isThere = await commands.readText(this.root, path).then(
 				() => true,
 				() => this.exists(path)
 			);
 			if (!isThere) {
-				await host.writeText(this.root, path, content, null);
+				await commands.writeText(this.root, path, content, null);
 				written.push(path);
 			}
 		}
 		if (isEmpty) {
 			if (written.length > 0) {
-				await host.saveVersion(this.root, written, 'Create workspace');
+				await commands.saveVersion(this.root, written, 'Create workspace');
 			}
 			return;
 		}
 		// The files were there before Kioku, so they are the person's own, not changes to review. Hidden files
 		// a `.gitignore` already there doesn't ignore stay for the person to keep or leave.
-		const existing = (await host.changes(this.root))
+		const existing = (await commands.changes(this.root))
 			.filter((change) => change.state !== 'deleted')
 			.filter((change) => change.path === '.gitignore' || !isHidden(change.path));
 		const paths = existing.map((change) => change.path);
 		if (paths.length > 0) {
-			await host.keepChanges(
+			await commands.keepChanges(
 				this.root,
 				existing.map((change) => ({ path: change.path, id: change.id }))
 			);
-			await host.saveVersion(this.root, paths, 'Start versions');
+			await commands.saveVersion(this.root, paths, 'Start versions');
 		}
 	}
 }
@@ -808,7 +817,7 @@ function isHidden(path: string): boolean {
 }
 
 /** `.gitignore` lines for hidden files: a hidden folder as `name/`, a hidden file by its path */
-function hiddenEntries(changes: readonly TChange[]): string[] {
+function hiddenEntries(changes: readonly FileChange[]): string[] {
 	const entries = changes
 		.map((change) => change.path)
 		.filter(isHidden)

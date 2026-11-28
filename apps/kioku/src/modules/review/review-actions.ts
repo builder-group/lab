@@ -1,6 +1,6 @@
 import React from 'react';
 import { toasts } from '@/components';
-import { host, type TDiscarded } from '@/environment';
+import { commands, type Discarded } from '@/environment';
 import {
 	openTargetOf,
 	pageTitle,
@@ -44,7 +44,7 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 	}
 	const text =
 		item.after != null && isText(item.path) ? await readText(workspace, item.path) : null;
-	let discarded: TDiscarded;
+	let discarded: Discarded;
 	try {
 		discarded = await workspace.discard(item.path);
 	} catch (error) {
@@ -121,7 +121,7 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 }
 
 async function readText(workspace: WorkspaceCx, path: string): Promise<string | null> {
-	return host.readText(workspace.root, path).catch(() => null);
+	return commands.readText(workspace.root, path).catch(() => null);
 }
 
 /** Files whose change shows as text; images and other attachments don't */

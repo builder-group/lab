@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { TVersion } from '@/environment';
+import type { Version } from '@/environment';
 import { graphRows } from './version-graph';
 
-function version(id: string, author = 'Benno', agents: string[] = []): TVersion {
+function version(id: string, author = 'Benno', agents: string[] = []): Version {
 	return { id, message: id, author, time: 0, agents, files: [], fileCount: 0 };
 }
 
-function shape(versions: TVersion[]): string[] {
+function shape(versions: Version[]): string[] {
 	return graphRows(versions, 'Benno').map((row) =>
 		row.kind === 'run'
 			? `${row.versions.length} by ${row.by}`

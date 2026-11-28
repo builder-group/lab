@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { TAgentEdit, TChange, TVersion } from '@/environment';
+import type { AgentEdit, FileChange, Version } from '@/environment';
 import { agentHue, versionAuthors } from './authors';
 import { changeTree } from './change-tree';
 import { findItem, outsideCount, reviewItems } from './review-items';
 
-const AGENT: TAgentEdit = {
+const AGENT: AgentEdit = {
 	agent: 'Claude Code',
 	session: 's1',
 	reasons: ['Clearer'],
+	summary: null,
 	written: 'a1',
 	time: 0
 };
 
-const CHANGES: TChange[] = [
+const CHANGES: FileChange[] = [
 	{ path: 'Mine.md', state: 'modified', origin: 'you', base: 'HEAD:Mine.md', id: 'm1', agents: [] },
 	{
 		path: 'Gone.md',
@@ -85,7 +86,7 @@ describe('changeTree function', () => {
 
 describe('authors', () => {
 	it('should credit a version to its agents first and to you when you saved it', () => {
-		const version: TVersion = {
+		const version: Version = {
 			id: 'v1',
 			message: 'Edit A',
 			author: 'Benno',

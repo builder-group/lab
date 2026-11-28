@@ -10,6 +10,7 @@ import {
 	DialogTitle,
 	Input
 } from '@/components';
+import { errorMessage } from '@/environment';
 import { relativeTime, useNow } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
@@ -80,7 +81,7 @@ export const BackupDialog: React.FC<{ shell: ShellCx }> = (props) => {
 				onClose();
 			}
 		} catch (e) {
-			setError(String(e));
+			setError(errorMessage(e));
 		} finally {
 			setIsBusy(false);
 		}

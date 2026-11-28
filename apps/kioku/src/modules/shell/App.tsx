@@ -1,6 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
-import { host, onAppClosing } from '@/environment';
+import { commands, errorMessage, onAppClosing } from '@/environment';
 import { tellError, WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { Opening } from './Opening';
@@ -45,7 +45,7 @@ export const App: React.FC = () => {
 			return cx;
 		} catch (e) {
 			if (attempt === attemptRef.current) {
-				setOpening({ path, error: e instanceof Error ? e.message : String(e) });
+				setOpening({ path, error: errorMessage(e) });
 				// While another workspace shows, the window keeps it and tells
 				if (workspaceRef.current != null) {
 					tellError(`Couldn't open ${path.split('/').pop() ?? path}`, e);
@@ -83,14 +83,14 @@ export const App: React.FC = () => {
 		}
 		hasStartedRef.current = true;
 		const start = async (): Promise<void> => {
-			const path = (await host.launchWorkspace()) ?? localStorage.getItem(LAST_KEY);
+			const path = (await commands.launchWorkspace()) ?? localStorage.getItem(LAST_KEY);
 			if (path != null) {
 				await openPath(path);
 			} else {
 				setOpening(null);
 			}
 		};
-		void start().catch((e: unknown) => setOpening({ path: null, error: String(e) }));
+		void start().catch((e: unknown) => setOpening({ path: null, error: errorMessage(e) }));
 	}, [openPath]);
 
 	// Switching workspaces shows the new one opening instead of leaving the old one on screen without a sign

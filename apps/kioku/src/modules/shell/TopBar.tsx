@@ -21,7 +21,7 @@ import {
 	MenuTrigger,
 	Tooltip
 } from '@/components';
-import { isNative, revealInFinder, type TLastEdit } from '@/environment';
+import { commands, isNative, type LastEdit } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
 import { openLatestEdit } from '../review';
 import {
@@ -163,7 +163,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 };
 
 /** The page's last edit, read again whenever its changes do */
-function useLastEdit(path: string): { edit: TLastEdit | null; isOutside: boolean } {
+function useLastEdit(path: string): { edit: LastEdit | null; isOutside: boolean } {
 	const workspace = useWorkspace();
 	const changeKey = useCompute(
 		workspace.versions.$changes,
@@ -175,7 +175,7 @@ function useLastEdit(path: string): { edit: TLastEdit | null; isOutside: boolean
 		[path]
 	);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
-	const [result, setResult] = React.useState<{ path: string; edit: TLastEdit | null } | null>(null);
+	const [result, setResult] = React.useState<{ path: string; edit: LastEdit | null } | null>(null);
 
 	React.useEffect(() => {
 		let isCurrent = true;
@@ -236,7 +236,7 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 					Copy path
 				</MenuItem>
 				{isNative ? (
-					<MenuItem onClick={() => void revealInFinder(absolute)}>
+					<MenuItem onClick={() => void commands.revealInFinder(absolute)}>
 						<FolderOpen />
 						Reveal in Finder
 					</MenuItem>

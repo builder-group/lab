@@ -1,6 +1,6 @@
 import yaml from 'js-yaml';
 import { isMap, parseDocument, stringify } from 'yaml';
-import type { TFilterOp, TQueryFilter, TRowQuery } from '@/environment';
+import type { FilterNode, FilterOp, RowQuery } from '@/environment';
 import { readTemplateSettings, type TRepeat } from '../workspace';
 import { isOptionColor, type TOptionColor } from './option-colors';
 import { toText } from './schema-edit';
@@ -85,7 +85,7 @@ export interface TView {
 export interface TFilter {
 	/** A property name, or `TITLE` for the page title */
 	property: string;
-	op: TFilterOp;
+	op: FilterOp;
 	value: unknown;
 }
 
@@ -294,7 +294,7 @@ function parseProperty(name: string, item: Record<string, unknown>): TProperty {
  *         - property: Rating
  *           order: descending
  */
-const FILTER_KEYS: Record<string, TFilterOp> = {
+const FILTER_KEYS: Record<string, FilterOp> = {
 	is: 'is',
 	is_not: 'is_not',
 	contains: 'contains',
@@ -477,11 +477,11 @@ export function toRowQuery(
 	view: TView,
 	limit: number,
 	thisPath: string | null = null
-): TRowQuery {
+): RowQuery {
 	const find = (name: string): TProperty | undefined =>
 		schema.properties.find((p) => p.name === name);
 	const property = (name: string): string | null => (name === TITLE ? null : name);
-	const condition = (filter: TFilter): TQueryFilter[] => {
+	const condition = (filter: TFilter): FilterNode[] => {
 		if (filter.op === 'is_empty' || filter.op === 'is_not_empty') {
 			return [{ property: property(filter.property), op: filter.op, value: null }];
 		}
@@ -490,7 +490,7 @@ export function toRowQuery(
 		// Like Notion, a filter without a value yet doesn't hide anything
 		return value == null ? [] : [{ property: property(filter.property), op: filter.op, value }];
 	};
-	const node = (n: TFilterNode): TQueryFilter[] => {
+	const node = (n: TFilterNode): FilterNode[] => {
 		if ('any' in n) {
 			return [{ any: n.any.flatMap(node) }];
 		}
@@ -507,7 +507,7 @@ export function toRowQuery(
 			.flatMap(condition),
 		...(view.groups ?? []).flatMap(node)
 	];
-	const sorts = view.sorts.flatMap((sort): TRowQuery['sorts'] =>
+	const sorts = view.sorts.flatMap((sort): NonNullable<RowQuery['sorts']> =>
 		sort.property === TITLE || find(sort.property) != null
 			? [{ property: property(sort.property), descending: sort.descending }]
 			: []
@@ -609,7 +609,7 @@ export function newRowProperties(
 
 export interface TCondition {
 	label: string;
-	op: TFilterOp;
+	op: FilterOp;
 	/** Set when the condition carries its value, like "is checked" */
 	value?: unknown;
 }

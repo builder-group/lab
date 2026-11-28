@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-	/** Address of `kioku serve` for the web build, see src/environment/host/http.ts */
+	/** Address of `kioku serve` for the web build, see src/environment/host/bridge.ts */
 	readonly VITE_KIOKU_BRIDGE?: string;
 }
 

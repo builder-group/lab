@@ -1,7 +1,7 @@
 import { diffLines } from 'diff';
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { host, type TVersion } from '@/environment';
+import { commands, type Version } from '@/environment';
 import { useWorkspace } from '../workspace';
 import { reviewItems, type TReviewItem } from './review-items';
 import { useText } from './use-text';
@@ -44,10 +44,10 @@ export function lineCounts(before: string, after: string): TLineCounts {
  * Versions of a page, or of the whole workspace with `null`, newest first; `null` while loading and while `path` is
  * `undefined`, for a list that is folded away
  */
-export function useVersions(path: string | null | undefined): TVersion[] | null {
+export function useVersions(path: string | null | undefined): Version[] | null {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
-	const [versions, setVersions] = React.useState<{ path: string | null; list: TVersion[] } | null>(
+	const [versions, setVersions] = React.useState<{ path: string | null; list: Version[] } | null>(
 		null
 	);
 	React.useEffect(() => {
@@ -55,7 +55,7 @@ export function useVersions(path: string | null | undefined): TVersion[] | null 
 			return;
 		}
 		let isCurrent = true;
-		void host.versions(workspace.root, path).then((list) => {
+		void commands.versions(workspace.root, path).then((list) => {
 			if (isCurrent) {
 				setVersions({ path, list });
 			}

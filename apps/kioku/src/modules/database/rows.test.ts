@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { describe, expect, it } from 'vitest';
-import type { TChange } from '@/environment';
+import type { FileChange } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 import { renameOptionInRows, setRowValue } from './rows';
 
@@ -50,10 +50,11 @@ function fakeWorkspace(
 	outside: string[] = []
 ): WorkspaceCx & { files: Record<string, string>; writes: string[] } {
 	const writes: string[] = [];
-	const changes: TChange[] = outside.map((path) => ({
+	const changes: FileChange[] = outside.map((path) => ({
 		path,
 		state: 'modified',
 		origin: 'outside',
+		agents: [],
 		base: null,
 		id: null
 	}));

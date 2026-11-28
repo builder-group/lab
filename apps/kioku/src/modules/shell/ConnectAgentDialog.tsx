@@ -12,7 +12,7 @@ import {
 	DialogTitle,
 	Spinner
 } from '@/components';
-import { host, type TAgentSetup } from '@/environment';
+import { commands, type AgentSetup } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
@@ -39,17 +39,17 @@ type TState =
 const ConnectBody: React.FC = () => {
 	const workspace = useWorkspace();
 	const [state, setState] = React.useState<TState>({ kind: 'idle' });
-	const [setup, setSetup] = React.useState<TAgentSetup | null>(null);
+	const [setup, setSetup] = React.useState<AgentSetup | null>(null);
 	const [hasCopied, setHasCopied] = React.useState(false);
 
 	React.useEffect(() => {
-		void host.agentSetup(workspace.root).then(setSetup);
+		void commands.agentSetup(workspace.root).then(setSetup);
 	}, [workspace]);
 
 	const connect = async (): Promise<void> => {
 		setState({ kind: 'connecting' });
 		try {
-			const result = await host.connectAgent(workspace.root);
+			const result = await commands.connectAgent(workspace.root);
 			if (result.kind === 'connected') {
 				setState({ kind: 'connected' });
 			} else {

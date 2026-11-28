@@ -35,7 +35,7 @@ import {
 	SidebarSection,
 	toasts
 } from '@/components';
-import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
+import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { ReviewSidebar } from '../review';
 import {
@@ -228,7 +228,9 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<MenuContent className="w-60">
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (
-					<MenuItem onClick={() => void revealInFinder(workspace.root)}>Reveal in Finder</MenuItem>
+					<MenuItem onClick={() => void commands.revealInFinder(workspace.root)}>
+						Reveal in Finder
+					</MenuItem>
 				) : null}
 				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
 				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
@@ -435,7 +437,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					{
 						label: 'Reveal in Finder',
 						icon: FolderOpen,
-						run: () => void revealInFinder(`${workspace.root}/${node.path}`)
+						run: () => void commands.revealInFinder(`${workspace.root}/${node.path}`)
 					}
 				]
 			: []),
