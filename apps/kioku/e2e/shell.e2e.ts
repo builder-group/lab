@@ -65,9 +65,8 @@ test.describe('shell', () => {
 		await expect(page.getByText('Edited just now by you')).toBeVisible();
 		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
 		const set = sidebar(page).getByRole('region', { name: 'Suggested by Claude Code' });
-		const row = set.getByRole('group', { name: 'Garden plan', exact: true });
-		await row.hover();
-		await row.getByRole('button', { name: 'Keep', exact: true }).click();
+		await set.getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Peppers by the shed.');
 		// Back on the page
 		await page.keyboard.press('Meta+k');

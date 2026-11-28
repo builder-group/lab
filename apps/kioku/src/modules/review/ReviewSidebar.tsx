@@ -9,44 +9,49 @@ import {
 	MenuTrigger,
 	SidebarRow
 } from '@/components';
-import { useWorkspace } from '../workspace';
+import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { ChangesView } from './ChangesView';
-import { VersionsSection } from './HistoryView';
 
 /**
- * The sidebar's changes, opened from its footer: a row back to the pages with VS Code's ⋯ for settings, what
- * waits for review or a version, and earlier versions folded below, like VS Code's source control with its graph.
- * No tabs: one list, one place.
+ * The sidebar's changes and history, like VS Code's source control and its graph, with a row back to the pages.
+ * `history` scopes it to the current tab's page, like VS Code's Timeline: a review of the page's change or version
+ * counts as the page.
  */
 export const ReviewSidebar: React.FC<TReviewSidebarProps> = (props) => {
-	const { showVersions, onBack } = props;
-	const [isVersionsOpen, setIsVersionsOpen] = React.useState(showVersions);
-	// Asking for the versions, such as from a page's "Edited …", unfolds them
-	const [askedFor, setAskedFor] = React.useState(showVersions);
-	if (showVersions !== askedFor) {
-		setAskedFor(showVersions);
-		if (showVersions) {
-			setIsVersionsOpen(true);
-		}
-	}
+	const { view, onBack } = props;
+	const workspace = useWorkspace();
+	const openPath = useFeatureState(workspace.$openPath);
+	const openReview = useFeatureState(workspace.$openReview);
+	const pagePath = openPath ?? openReview?.path ?? null;
+	const isHistory = view === 'history';
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-center gap-0.5 px-2 pb-1">
 				<SidebarRow onClick={onBack} aria-label="Back to pages" className="min-w-0 flex-1">
 					<ArrowLeft />
-					<span className="text-foreground flex-1 truncate">Changes</span>
+					<span className="text-foreground flex-1 truncate">
+						{isHistory ? 'History' : 'Changes'}
+					</span>
 				</SidebarRow>
 				<ChangesMenu />
 			</div>
-			<ChangesView />
-			<VersionsSection isOpen={isVersionsOpen} onOpenChange={setIsVersionsOpen} />
+			{isHistory && pagePath != null ? (
+				<p className="text-muted-foreground-1 flex h-6 shrink-0 items-center gap-1.5 px-4 text-xs">
+					<PageIcon path={pagePath} className="size-3.5 text-[12px]" />
+					<span className="truncate">{pageTitle(pagePath)}</span>
+				</p>
+			) : null}
+			{isHistory && pagePath == null ? (
+				<p className="text-muted-foreground-2 px-4 py-1 text-xs">Open a page to see its history</p>
+			) : (
+				<ChangesView key={isHistory ? pagePath : null} path={isHistory ? pagePath : null} />
+			)}
 		</div>
 	);
 };
 
 interface TReviewSidebarProps {
-	/** Unfolds the versions, for the sidebar's history view */
-	showVersions: boolean;
+	view: 'changes' | 'history';
 	onBack: () => void;
 }
 

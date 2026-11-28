@@ -243,7 +243,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 					ref={rootRef}
 					className={cn(
 						'duration-fast opacity-0 transition-opacity data-ready:opacity-100',
-						!isPart && 'min-h-[50vh]'
+						isPart ? 'kioku-part' : 'min-h-[50vh]'
 					)}
 				/>
 				<BlockGutter chrome={chrome} />

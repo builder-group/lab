@@ -34,7 +34,7 @@ const AUTO_SAVE_IDLE_MS = 2 * 60_000;
 /** Tracks what changed since the last version, saves versions and syncs them */
 export class VersionsCx {
 	readonly $changes = createState<TChange[]>([]);
-	readonly $sync = createState<TSyncStatus>({ remote: null, ahead: 0, behind: 0 });
+	readonly $sync = createState<TSyncStatus>({ remote: null, ahead: 0, behind: 0, branch: null });
 	readonly $syncState = createState<TSyncState>({ kind: 'idle' });
 	/** Bumped when a sync brought in versions from another device, so open pages reload */
 	readonly $pulls = createState(0);

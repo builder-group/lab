@@ -1,46 +1,50 @@
 import { useFeatureState } from 'feature-react/state';
-import { RotateCcw } from 'lucide-react';
 import React from 'react';
-import { Button, IconButton, Kbd, Textarea } from '@/components';
-import { cn, relativeTime } from '@/lib';
+import { Button, Kbd, Textarea } from '@/components';
+import { relativeTime } from '@/lib';
 import { describeChanges } from '../versions/describe-changes';
-import {
-	DATABASE_FILE,
-	isSameReview,
-	openTargetOf,
-	PageIcon,
-	pageTitle,
-	parentPath,
-	useWorkspace,
-	type WorkspaceCx
-} from '../workspace';
+import { isSameReview, useWorkspace } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import type { TAuthor } from './authors';
 import { QuickActions } from './ChangeActions';
 import { keepOrTell } from './keep-or-tell';
-import { keepOutside, reviewKeyOf } from './review-actions';
+import { openReviewFrom } from './review-actions';
 import type { TReviewGroup, TReviewItem } from './review-items';
-import { ChangeStats } from './ReviewFrame';
-import { useLineCounts, useReviewGroups } from './use-review-data';
+import { FileLine } from './StatusLetter';
+import { useReviewGroups } from './use-review-data';
+import { VersionGraph } from './VersionGraph';
 
 /**
- * The sidebar's Changes, like VS Code's source control: each agent's change set, files changed outside Kioku and
- * your own edits, with a version message and Save version on top while you have edits to save. A file opens its
- * diff in the main area.
+ * The sidebar's changes and history, like VS Code's source control: what isn't in a version yet on top, each agent's
+ * change set, files changed outside Kioku and your own edits, with a version message and Save version while you have
+ * edits to save; the version graph below. With `path` it is that page's: its waiting changes and the versions that
+ * touched it, like VS Code's Timeline. The list only navigates; a file opens its review in the main area.
  */
-export const ChangesView: React.FC = () => {
-	const groups = useReviewGroups();
-	const hasYours = groups.some((g) => g.kind === 'yours');
+export const ChangesView: React.FC<{ path: string | null }> = (props) => {
+	const { path } = props;
+	const all = useReviewGroups();
+	const groups = React.useMemo(
+		() =>
+			path == null
+				? all
+				: all.flatMap((group) => {
+						const items = group.items.filter((i) => i.path === path);
+						return items.length > 0 ? [{ ...group, items }] : [];
+					}),
+		[all, path]
+	);
+	const hasYours = path == null && groups.some((g) => g.kind === 'yours');
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			{hasYours ? <SaveBox /> : null}
-			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1 pb-3">
-				{!groups.length ? (
-					<p className="text-muted-foreground-2 px-2 py-1 text-sm">Nothing of yours to save</p>
+			<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-3">
+				{path == null && !groups.length ? (
+					<p className="text-muted-foreground-2 px-2 py-0.5 text-xs">Nothing to review or save</p>
 				) : null}
 				{groups.map((group) => (
 					<GroupSection key={group.kind === 'agent' ? group.set.id : group.kind} group={group} />
 				))}
+				<VersionGraph path={path} />
 			</div>
 		</div>
 	);
@@ -64,7 +68,7 @@ const SaveBox: React.FC = () => {
 	};
 
 	return (
-		<div className="flex shrink-0 flex-col gap-1.5 px-2 pt-1 pb-3">
+		<div className="flex shrink-0 flex-col gap-1.5 px-2 pt-1 pb-2">
 			<Textarea
 				value={message}
 				onChange={(e) => setMessage(e.target.value)}
@@ -94,13 +98,17 @@ const SaveBox: React.FC = () => {
 	);
 };
 
-/** A group's header with its author, then its files */
+/**
+ * A group's header with its author, then its files. A change set or outside changes with several files have Keep
+ * all and Discard all on hover; one file is kept on its review or its page.
+ */
 const GroupSection: React.FC<{ group: TReviewGroup }> = (props) => {
 	const { group } = props;
 	const workspace = useWorkspace();
 	const { versions } = workspace;
 	const paths = group.items.map((i) => i.path);
 	const header = groupHeader(group, workspace.info.user);
+	const hasGroupActions = group.kind !== 'yours' && group.items.length > 1;
 
 	const keepAll = (): void => {
 		if (group.kind === 'agent') {
@@ -109,7 +117,7 @@ const GroupSection: React.FC<{ group: TReviewGroup }> = (props) => {
 				set: group.set.id
 			});
 		} else {
-			void versions.keep(versions.$outside.get());
+			void versions.keep(versions.$outside.get().filter((c) => paths.includes(c.path)));
 		}
 	};
 	const discardAll = async (): Promise<void> => {
@@ -123,34 +131,25 @@ const GroupSection: React.FC<{ group: TReviewGroup }> = (props) => {
 	};
 
 	return (
-		<section aria-label={header.label} className="flex flex-col gap-px">
-			<div className="group/header flex min-h-8 items-start gap-2 px-2 pt-1.5 pb-1">
-				<AuthorAvatar author={header.author} className="mt-0.5" />
-				<div className="min-w-0 flex-1">
-					<h3 className="text-foreground flex items-baseline gap-1.5 text-sm font-medium">
-						<span className="truncate">{header.name}</span>
-						{header.detail != null ? (
-							<span className="text-muted-foreground-2 shrink-0 text-xs font-normal">
-								{header.detail}
-							</span>
-						) : null}
-					</h3>
-					{group.kind === 'agent' ? (
-						<p className="text-muted-foreground-1 line-clamp-2 text-xs leading-snug">
-							{group.set.title}
-						</p>
+		<section aria-label={header.label} className="flex flex-col">
+			<div className="group/header flex min-h-6 items-center gap-1.5 px-2">
+				<AuthorAvatar author={header.author} />
+				<h3 className="text-foreground flex min-w-0 flex-1 items-baseline gap-1.5 text-xs font-medium">
+					<span className="truncate">{header.name}</span>
+					{header.detail != null ? (
+						<span className="text-muted-foreground-2 shrink-0 font-normal">{header.detail}</span>
 					) : null}
-				</div>
+				</h3>
 				<span
-					className={cn(
-						'text-muted-foreground-2 pt-0.5 text-xs whitespace-nowrap tabular-nums',
-						group.kind !== 'yours' &&
-							'group-hover/header:hidden group-has-focus-visible/header:hidden'
-					)}
+					className={
+						hasGroupActions
+							? 'text-muted-foreground-2 text-2xs tabular-nums group-hover/header:hidden group-has-focus-visible/header:hidden'
+							: 'text-muted-foreground-2 text-2xs tabular-nums'
+					}
 				>
-					{group.items.length === 1 ? '1 file' : `${group.items.length} files`}
+					{group.items.length}
 				</span>
-				{group.kind !== 'yours' ? (
+				{hasGroupActions ? (
 					<div className="hidden shrink-0 gap-0.5 group-hover/header:flex group-has-focus-visible/header:flex">
 						<QuickActions
 							keepLabel="Keep all"
@@ -161,8 +160,16 @@ const GroupSection: React.FC<{ group: TReviewGroup }> = (props) => {
 					</div>
 				) : null}
 			</div>
+			{group.kind === 'agent' ? (
+				<p
+					title={group.set.title}
+					className="text-muted-foreground-1 truncate pr-2 pb-0.5 pl-[30px] text-xs leading-5"
+				>
+					{group.set.title}
+				</p>
+			) : null}
 			{group.items.map((item) => (
-				<FileRow key={item.path} item={item} group={group} />
+				<FileRow key={item.path} item={item} />
 			))}
 		</section>
 	);
@@ -197,104 +204,17 @@ function groupHeader(
 	}
 }
 
-/**
- * A changed file: its icon, title and folder, and its counts; on hover, VS Code's quick actions, or Revert for
- * your own edit. ⌘↵ and ⌘⌫ keep or discard the focused file. A click opens its review in the current tab, or in a
- * new one when the current tab's page has edits of yours not in a version.
- */
-const FileRow: React.FC<{ item: TReviewItem; group: TReviewGroup }> = (props) => {
-	const { item, group } = props;
+/** A changed file, opening its review: the current tab, or a new one when that tab's page has unsaved edits */
+const FileRow: React.FC<{ item: TReviewItem }> = (props) => {
+	const { item } = props;
 	const workspace = useWorkspace();
-	const { versions } = workspace;
 	const openReview = useFeatureState(workspace.$openReview);
-	const counts = useLineCounts(item.before, item.after, item.revision);
-	const isActive = isSameReview(openReview, item.target);
-	const isSchema = item.path.endsWith(`/${DATABASE_FILE}`) || item.path === DATABASE_FILE;
-	const title = isSchema ? pageTitle(parentPath(item.path)) : pageTitle(item.path);
-	const folder = isSchema ? 'columns and views' : (parentPath(item.path).split('/').pop() ?? '');
-
-	const open = (e: React.MouseEvent): void => {
-		const target = e.metaKey
-			? openTargetOf(e)
-			: hasUnsavedWork(workspace)
-				? 'new-tab'
-				: 'current-tab';
-		workspace.openReview(item.target, target);
-	};
-
-	const keep = (): void => {
-		if (group.kind === 'agent') {
-			void keepOrTell(() => versions.keepSuggestion(group.set.id, [item.path]), {
-				versions,
-				set: group.set.id
-			});
-		} else {
-			void keepOutside(workspace, item.path);
-		}
-	};
-	const discard = (): void => {
-		if (group.kind === 'agent') {
-			void versions.undoSuggestion(group.set.id, [item.path]);
-		} else {
-			void workspace.undo(item.path);
-		}
-	};
-
 	return (
-		<div
-			role="group"
-			aria-label={title}
-			data-active={isActive ? '' : undefined}
-			className="group/row hover:bg-secondary data-active:bg-secondary flex h-7 min-w-0 shrink-0 items-center gap-1 rounded pr-0.5 transition-colors duration-100"
-		>
-			<button
-				type="button"
-				onClick={open}
-				onKeyDown={(e) => {
-					const action = group.kind === 'yours' ? null : reviewKeyOf(e);
-					if (action != null) {
-						e.preventDefault();
-						(action === 'keep' ? keep : discard)();
-					}
-				}}
-				title={item.path}
-				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded pl-2 text-left text-sm outline-none"
-			>
-				<PageIcon path={item.path} className="size-(--icon-sm) text-[13px]" />
-				<span
-					className={cn(
-						'max-w-[70%] shrink-0 truncate',
-						item.status === 'deleted' ? 'text-muted-foreground-1 line-through' : 'text-foreground'
-					)}
-				>
-					{title}
-				</span>
-				{folder !== '' ? (
-					<span className="text-muted-foreground-2 min-w-0 truncate text-xs">{folder}</span>
-				) : null}
-			</button>
-			<span className="pr-1.5 group-hover/row:hidden group-has-focus-visible/row:hidden">
-				<ChangeStats counts={counts} status={item.status} />
-			</span>
-			<div className="hidden shrink-0 items-center gap-0.5 group-hover/row:flex group-has-focus-visible/row:flex">
-				{group.kind === 'yours' ? (
-					<IconButton
-						label="Revert to the last version"
-						size="2xs"
-						onClick={() => void workspace.revert(item.path)}
-					>
-						<RotateCcw />
-					</IconButton>
-				) : (
-					<QuickActions keepLabel="Keep" discardLabel="Discard" onKeep={keep} onDiscard={discard} />
-				)}
-			</div>
-		</div>
+		<FileLine
+			path={item.path}
+			status={item.status}
+			isActive={isSameReview(openReview, item.target)}
+			onClick={(e) => openReviewFrom(workspace, item.target, e)}
+		/>
 	);
 };
-
-/** Whether the current tab shows a page with edits of yours not in a version yet */
-function hasUnsavedWork(workspace: WorkspaceCx): boolean {
-	const current = workspace.tabs.$current.get().path;
-	return current != null && workspace.versions.$yours.get().some((c) => c.path === current);
-}

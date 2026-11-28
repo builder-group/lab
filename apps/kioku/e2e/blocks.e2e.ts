@@ -683,10 +683,7 @@ test.describe('block chrome', () => {
 			title: 'Sharpen two',
 			files: [{ path: 'Blocks.md', text: 'One\n\nTwo, sharper\n', reason: 'Clearer' }]
 		});
-		await page.keyboard.press('Meta+Shift+KeyG');
-		const row = sidebar(page).getByRole('group', { name: 'Blocks', exact: true });
-		await row.hover();
-		await row.getByRole('button', { name: 'Keep', exact: true }).click();
+		await page.getByRole('status').getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nTwo, sharper\n');
 
 		const footer = page.getByRole('note', { name: 'Last edited' });
@@ -696,9 +693,7 @@ test.describe('block chrome', () => {
 		await expect(footer).toContainText('2 words, 12 characters');
 		await page.keyboard.press('Escape');
 
-		await sidebar(page)
-			.getByRole('button', { name: /^Save version/ })
-			.click();
+		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 		await editor(page).getByText('Two, sharper').hover();
 		await handle(page).click();

@@ -51,12 +51,12 @@ export function renameReviewPlace(place: string, rename: (path: string) => strin
 	return reviewPlace({ ...target, path: rename(target.path) });
 }
 
-/** A review tab's title: "Review: Garden plan", or for a whole version its message */
+/** A review tab's title: "Review: Garden plan", "History: Garden plan" for a version of it, or a version's message */
 export function reviewTitle(target: TReviewTarget): string {
 	if (target.path == null) {
 		return target.kind === 'version' ? `Version: ${target.message}` : 'Review';
 	}
-	return `Review: ${pageTitle(target.path)}`;
+	return `${target.kind === 'version' ? 'History' : 'Review'}: ${pageTitle(target.path)}`;
 }
 
 export function isSameReview(a: TReviewTarget | null, b: TReviewTarget | null): boolean {

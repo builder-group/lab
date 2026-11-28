@@ -158,7 +158,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</OverdueContext>
 				</div>
 				{view !== 'pages' ? (
-					<ReviewSidebar showVersions={view === 'history'} onBack={() => shell.showView('pages')} />
+					<ReviewSidebar view={view} onBack={() => shell.showView('pages')} />
 				) : null}
 
 				{view === 'pages' ? <StatusFooter shell={shell} /> : null}

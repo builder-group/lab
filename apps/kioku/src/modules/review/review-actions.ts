@@ -2,7 +2,7 @@ import React from 'react';
 import { toasts } from '@/components';
 import type { TChangeSet, TFileSuggestion } from '@/environment';
 import { applyParts, changeCount, noteMatches, type TSuggestionPart } from '../versions/hunks';
-import type { WorkspaceCx } from '../workspace';
+import { openTargetOf, type TReviewTarget, type WorkspaceCx } from '../workspace';
 import type { TChangePart } from './diff-rows';
 import { keepOrTell } from './keep-or-tell';
 
@@ -68,6 +68,24 @@ export async function keepOutside(workspace: WorkspaceCx, path: string): Promise
 				'The file changed while you reviewed it, so it stays for review with its new diff.'
 		});
 	}
+}
+
+/**
+ * Opens a review from the sidebar: in the current tab, or in a new one when that tab's page has edits of yours not in
+ * a version yet, so the page stays a tab away; ⌘-click opens it in another tab
+ */
+export function openReviewFrom(
+	workspace: WorkspaceCx,
+	target: TReviewTarget,
+	e: React.MouseEvent
+): void {
+	const current = workspace.tabs.$current.get().path;
+	const hasUnsavedWork =
+		current != null && workspace.versions.$yours.get().some((c) => c.path === current);
+	workspace.openReview(
+		target,
+		e.metaKey ? openTargetOf(e) : hasUnsavedWork ? 'new-tab' : 'current-tab'
+	);
 }
 
 /**

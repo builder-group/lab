@@ -13,7 +13,7 @@ test.describe('pages', () => {
 		// The footer asks nothing of the person but a backup, since there is no remote
 		await expect(sidebar(page).getByRole('button', { name: /^Only on this Mac/ })).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: /to review/ })).toBeHidden();
-		await expect((await showChanges(page)).getByText('Nothing of yours to save')).toBeVisible();
+		await expect((await showChanges(page)).getByText('Nothing to review or save')).toBeVisible();
 	});
 
 	test('should save typing to disk and into a version', async ({ page, workspace }) => {

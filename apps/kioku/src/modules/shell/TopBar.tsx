@@ -23,6 +23,7 @@ import {
 } from '@/components';
 import { isNative, revealInFinder, type TLastEdit } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
+import { openLatestEdit } from '../review';
 import {
 	findNode,
 	openTargetOf,
@@ -137,7 +138,11 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 			<button
 				type="button"
 				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
-				onClick={() => shell.showView('history')}
+				onClick={() => {
+					// The page's history, with the edit this line names open in the tab
+					shell.showView('history');
+					void openLatestEdit(workspace, path);
+				}}
 				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none"
 			>
 				<span>{edited}</span>

@@ -24,19 +24,6 @@ export function useTexts(
 	return [useText(root, before, revision), useText(root, after, revision)];
 }
 
-/** Lines added and removed, like Capy's "+7 −2", `null` while the texts load */
-export function useLineCounts(
-	before: string | null,
-	after: string | null,
-	revision: unknown
-): TLineCounts | null {
-	const [old, next] = useTexts(before, after, revision);
-	return React.useMemo(
-		() => (old === undefined || next === undefined ? null : lineCounts(old ?? '', next ?? '')),
-		[old, next]
-	);
-}
-
 export interface TLineCounts {
 	added: number;
 	removed: number;
@@ -54,14 +41,20 @@ export function lineCounts(before: string, after: string): TLineCounts {
 	return counts;
 }
 
-/** Versions of a page, or of the whole workspace with `null`, newest first; `null` while loading */
-export function useVersions(path: string | null): TVersion[] | null {
+/**
+ * Versions of a page, or of the whole workspace with `null`, newest first; `null` while loading and while `path` is
+ * `undefined`, for a list that is folded away
+ */
+export function useVersions(path: string | null | undefined): TVersion[] | null {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
 	const [versions, setVersions] = React.useState<{ path: string | null; list: TVersion[] } | null>(
 		null
 	);
 	React.useEffect(() => {
+		if (path === undefined) {
+			return;
+		}
 		let isCurrent = true;
 		void host.versions(workspace.root, path).then((list) => {
 			if (isCurrent) {
@@ -73,5 +66,5 @@ export function useVersions(path: string | null): TVersion[] | null {
 		};
 		// Changes refresh after every save, which is when new versions appear
 	}, [workspace, path, changes]);
-	return versions?.path === path ? versions.list : null;
+	return path !== undefined && versions?.path === path ? versions.list : null;
 }
