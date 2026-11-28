@@ -332,7 +332,7 @@ interface TPageViewProps {
 
 /**
  * Opens a `[[link]]` that was ⌘-clicked or middle-clicked in a tab, before the editor opens it in this one. See
- * `wikiLinkClick` in editor/wikilinks.ts.
+ * the wikilink inline block in modules/blocks/inline/wikilink.
  */
 function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpenTarget): void {
 	const link = (e.target as HTMLElement).closest<HTMLElement>('a[data-type="wikilink"]');
