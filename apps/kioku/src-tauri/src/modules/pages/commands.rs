@@ -9,6 +9,8 @@ use crate::modules::pages::links;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn remove_path(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -19,6 +21,8 @@ pub fn remove_path(root_path: String, path: String) -> Result<(), String> {
     });
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;

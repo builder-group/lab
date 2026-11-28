@@ -35,7 +35,7 @@ pub const ALREADY_THERE: &str =
 /// The error for an app write made from text whose file was deleted since
 pub const DELETED_SINCE_READ: &str = "This was deleted since it was read.";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Origin {
     /// Made in the app
@@ -44,7 +44,7 @@ pub enum Origin {
     Outside,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Change {
     pub path: String,

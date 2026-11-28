@@ -11,6 +11,8 @@ use std::path::Path;
 
 /// Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
 /// agents' alike. `discard_change` keeps the person's.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -41,7 +43,7 @@ fn put(root: &Path, path: &str, content: Option<&[u8]>) -> Result<(), String> {
 }
 
 /// What Discard did to a file
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum Discarded {
     /// `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it
@@ -54,6 +56,8 @@ pub enum Discarded {
 /// out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
 /// see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
 /// the person changed goes back to its last version, like `revert_change`.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn discard_change(root_path: String, path: String) -> Result<Discarded, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -88,7 +92,7 @@ pub fn discard_change(root_path: String, path: String) -> Result<Discarded, Stri
 
 /// One change of a file to discard, as the review splits the file against its last version: `after` is the change's
 /// text in the file, starting at line `line` counted from 0, and `before` what the last version has there
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, specta::Type)]
 pub struct DiscardedPart {
     pub line: usize,
     pub before: String,
@@ -98,6 +102,8 @@ pub struct DiscardedPart {
 /// Discards some of a file's changes, as the review showed them in `seen`, the file's text it split. Refused with
 /// `CHANGED_SINCE_READ` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
 /// reloads and shows the file as it is.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn discard_parts(
     root_path: String,
     path: String,
@@ -148,17 +154,50 @@ fn without_parts(text: &str, parts: &[DiscardedPart]) -> Option<String> {
 }
 
 /// A file not in a version yet, with the agent sessions whose writes are in it
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileChange {
     #[serde(flatten)]
     pub change: Change,
     /// Empty when only the person changed it, and for an outside change
-    pub agents: Vec<Attribution>,
+    pub agents: Vec<AgentEdit>,
+}
+
+/// One agent session's writes to a file not in a version yet, as the window shows them. Its stored form is
+/// `agent_edits::Attribution`.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentEdit {
+    /// The agent's name, such as "Claude Code"
+    pub agent: String,
+    pub session: String,
+    /// What its writes to the file do, in the agent's words, oldest first
+    pub reasons: Vec<String>,
+    /// The name the agent gave its session's work, the message of their version
+    pub summary: Option<String>,
+    /// Blob id of the file as the agent last wrote it, `None` when it deleted or moved it
+    pub written: Option<String>,
+    /// Unix seconds of its last write
+    pub time: i64,
+}
+
+impl From<Attribution> for AgentEdit {
+    fn from(by: Attribution) -> AgentEdit {
+        return AgentEdit {
+            agent: by.agent,
+            session: by.session,
+            reasons: by.reasons,
+            summary: by.summary,
+            written: by.written,
+            time: by.time,
+        };
+    }
 }
 
 /// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 /// changes are checked again under it, since an app or agent write landing meanwhile could look like one.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, String> {
     let root = root(&root_path)?;
     let mut list = trust::changes(&root)?;
@@ -171,7 +210,12 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, String> {
         .into_iter()
         .map(|change| {
             let agents = match change.origin {
-                trust::Origin::You => attribution.remove(&change.path).unwrap_or_default(),
+                trust::Origin::You => attribution
+                    .remove(&change.path)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(AgentEdit::from)
+                    .collect(),
                 trust::Origin::Outside => Vec::new(),
             };
             return FileChange { change, agents };
@@ -180,7 +224,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, String> {
 }
 
 /// An outside change as the person reviewed it
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, specta::Type)]
 pub struct ReviewedChange {
     pub path: String,
     /// The blob id the person saw, `None` for a deletion
@@ -189,6 +233,8 @@ pub struct ReviewedChange {
 
 /// Keeps outside changes as the person's when each file is still what they reviewed, and returns the
 /// paths that changed again since, which stay for review
+#[tauri::command(async)]
+#[specta::specta]
 pub fn keep_changes(
     root_path: String,
     changes: Vec<ReviewedChange>,
@@ -199,6 +245,8 @@ pub fn keep_changes(
     return trust::trust_reviewed(&root(&root_path)?, &reviewed);
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn undo_change(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     return trust::undo(&root(&root_path)?, &path);

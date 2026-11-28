@@ -1,14 +1,27 @@
-//! `kioku serve`: the app's commands over HTTP for the web build and the e2e tests, in debug builds only.
+//! `kioku serve`: the command table over HTTP for the web build and the e2e tests, in debug builds only.
 //!
-//! `POST /invoke/<command>` takes the same camelCase JSON arguments as Tauri's `invoke` and answers with
-//! the command's JSON result, or `{"error": "…"}` with a non-2xx status. It listens on 127.0.0.1 only.
-//! Browsers may call it only from the Vite dev origin: requests with another `Origin`, or a `Host`
-//! other than this address, are refused, so a web page can't reach it through DNS rebinding.
+//! - `POST /invoke/<command>` calls a command of `commands.rs` with the JSON arguments Tauri's `invoke` sends,
+//!   camelCase by the Rust argument names. It answers with the command's JSON result, or `{"error": …}` with a
+//!   non-2xx status: 400 for arguments that don't fit, 500 for the command's own error.
+//! - `GET /events` streams the events modules raise, such as an import's progress, as server-sent events.
+//! - `GET /file/<path>` serves an image of an opened workspace, like the app's `kioku-file:` protocol.
+//!
+//! The web build reaches it through Tauri's IPC mock, see `src/environment/host/bridge.ts`, so it runs the same
+//! generated client as the app. It listens on 127.0.0.1 only. Browsers may call it only from the Vite dev origin:
+//! requests with another `Origin`, or a `Host` other than this address, are refused, so a web page can't reach it
+//! through DNS rebinding.
 
 use super::commands;
-use crate::environment::workspace::media_file;
-use serde_json::{json, Value};
-use std::io::Read;
+use crate::environment::events;
+use crate::environment::workspace::{self, media_file};
+use crate::modules::agents::{self, connect::ConnectResult};
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex};
 use tiny_http::{Header, Method, Request, Response, Server};
 
 const DEFAULT_PORT: u16 = 1461;
@@ -21,11 +34,15 @@ pub fn serve(args: &[String]) -> Result<(), String> {
     let address = format!("127.0.0.1:{}", config.port);
     let server = Server::http(&address).map_err(|e| format!("Can't listen on {address}: {e}"))?;
     println!("Kioku bridge on http://{address}, for {}", config.origin);
-    let config = std::sync::Arc::new(config);
+    events::connect(|name, payload| broadcast(name, payload));
+    let bridge = Arc::new(Bridge {
+        routes: routes(&config),
+        config,
+    });
     for request in server.incoming_requests() {
-        let config = config.clone();
+        let bridge = bridge.clone();
         // Commands such as sync can take seconds, so one doesn't hold up the others
-        std::thread::spawn(move || handle(request, &config));
+        std::thread::spawn(move || handle(request, &bridge));
     }
     return Ok(());
 }
@@ -63,7 +80,213 @@ impl Config {
     }
 }
 
-fn handle(mut request: Request, config: &Config) {
+struct Bridge {
+    config: Config,
+    routes: HashMap<String, Route>,
+}
+
+// MARK: - Routes
+
+/// A command as the bridge calls it: its arguments' names as the window sends them, and the call
+pub struct Route {
+    name: String,
+    args: Vec<String>,
+    call: Call,
+}
+
+impl Route {
+    pub fn new((function, call): (&specta::datatype::Function, Call)) -> Route {
+        return Route {
+            name: function.name().to_string(),
+            args: function
+                .args()
+                .iter()
+                .map(|(name, _)| camel_case(name))
+                .collect(),
+            call,
+        };
+    }
+}
+
+/// Calls a command with its arguments in order, each read by name from the JSON object the window sent
+pub type Call = Box<dyn Fn(&[String], Map<String, Value>) -> Result<Value, Failure> + Send + Sync>;
+
+pub enum Failure {
+    /// The arguments don't fit the command
+    Arguments(String),
+    /// The command's own error
+    Command(Value),
+}
+
+/// The bridge's call of a command function, whatever its number of arguments
+pub fn call<Args>(command: impl Command<Args>) -> Call {
+    return command.into_call();
+}
+
+pub trait Command<Args> {
+    fn into_call(self) -> Call;
+}
+
+macro_rules! command_with {
+    ($($arg:ident),*) => {
+        impl<F, T, E, $($arg),*> Command<($($arg,)*)> for F
+        where
+            F: Fn($($arg),*) -> Result<T, E> + Send + Sync + 'static,
+            T: Serialize,
+            E: Serialize,
+            $($arg: DeserializeOwned,)*
+        {
+            #[allow(non_snake_case, unused_mut, unused_variables)]
+            fn into_call(self) -> Call {
+                return Box::new(move |names, mut args| {
+                    let mut names = names.iter();
+                    $(let $arg: $arg = argument(&mut args, names.next())?;)*
+                    return answer(self($($arg),*));
+                });
+            }
+        }
+    };
+}
+
+command_with!();
+command_with!(A1);
+command_with!(A1, A2);
+command_with!(A1, A2, A3);
+command_with!(A1, A2, A3, A4);
+command_with!(A1, A2, A3, A4, A5);
+command_with!(A1, A2, A3, A4, A5, A6);
+
+/// One argument, `null` when the window left it out, as Tauri reads an `Option` it wasn't sent
+fn argument<A: DeserializeOwned>(
+    args: &mut Map<String, Value>,
+    name: Option<&String>,
+) -> Result<A, Failure> {
+    let name = name.map(String::as_str).unwrap_or_default();
+    let value = args.remove(name).unwrap_or(Value::Null);
+    return serde_json::from_value(value).map_err(|e| Failure::Arguments(format!("{name}: {e}")));
+}
+
+/// A command's result as the bridge sends it. Like Tauri, the error goes to the window as it serializes.
+fn answer<T: Serialize, E: Serialize>(result: Result<T, E>) -> Result<Value, Failure> {
+    return match result {
+        Ok(value) => {
+            serde_json::to_value(value).map_err(|e| Failure::Command(json!(e.to_string())))
+        }
+        Err(error) => Err(Failure::Command(
+            serde_json::to_value(error).unwrap_or_else(|e| json!(e.to_string())),
+        )),
+    };
+}
+
+/// The command table, with the commands the bridge answers its own way
+fn routes(config: &Config) -> HashMap<String, Route> {
+    let mut routes: HashMap<String, Route> = commands::routes()
+        .into_iter()
+        .map(|route| (route.name.clone(), route))
+        .collect();
+    let mut replace = |name: &str, call: Call| {
+        let route = routes
+            .get_mut(name)
+            .expect("Replaces a command of the table");
+        route.call = call;
+    };
+    // The folder comes from `serve`'s arguments, not from the process's first argument
+    let folder = config.workspace.clone();
+    replace(
+        "launch_workspace",
+        self::call(move || Ok::<_, String>(folder.clone())),
+    );
+    // Opens without remembering the folder for `kioku mcp`, so a test's workspace never becomes an agent's
+    replace("open_workspace", self::call(workspace::open));
+    // Leaves Claude Code's settings alone and answers with the setup to copy
+    replace(
+        "connect_agent",
+        self::call(|root_path: String| {
+            let setup = agents::commands::agent_setup(root_path)?;
+            return Ok::<_, String>(ConnectResult::NotFound { setup });
+        }),
+    );
+    return routes;
+}
+
+fn invoke(bridge: &Bridge, command: &str, body: &str) -> Result<Value, (u16, Value)> {
+    let Some(route) = bridge.routes.get(command) else {
+        return Err((404, json!(format!("Unknown command {command}"))));
+    };
+    let args = if body.trim().is_empty() {
+        Map::new()
+    } else {
+        serde_json::from_str(body).map_err(|e| (400, json!(e.to_string())))?
+    };
+    return (route.call)(&route.args, args).map_err(|failure| match failure {
+        Failure::Arguments(message) => (400, json!(message)),
+        Failure::Command(error) => (500, error),
+    });
+}
+
+/// `root_path` → `rootPath`, as Tauri and the generated bindings name arguments
+fn camel_case(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut upper = false;
+    for c in name.chars() {
+        if c == '_' {
+            upper = !out.is_empty();
+        } else if upper {
+            out.extend(c.to_uppercase());
+            upper = false;
+        } else {
+            out.push(c);
+        }
+    }
+    return out;
+}
+
+// MARK: - Events
+
+// Open `/events` streams; a closed one is dropped at the next event
+static STREAMS: Mutex<Vec<Sender<String>>> = Mutex::new(Vec::new());
+
+fn broadcast(name: &str, payload: Value) {
+    let message = format!("data: {}\n\n", json!({ "event": name, "payload": payload }));
+    if let Ok(mut streams) = STREAMS.lock() {
+        streams.retain(|stream| stream.send(message.clone()).is_ok());
+    }
+}
+
+/// Holds the request's connection open and writes each event to it until the browser goes away
+fn stream_events(request: Request, config: &Config) {
+    let (sender, receiver) = channel();
+    if let Ok(mut streams) = STREAMS.lock() {
+        streams.push(sender);
+    }
+    let mut writer = request.into_writer();
+    let head = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n\
+         Access-Control-Allow-Origin: {}\r\nVary: Origin\r\n\r\n",
+        config.origin
+    );
+    if writer
+        .write_all(head.as_bytes())
+        .and_then(|_| writer.flush())
+        .is_err()
+    {
+        return;
+    }
+    for message in receiver {
+        if writer
+            .write_all(message.as_bytes())
+            .and_then(|_| writer.flush())
+            .is_err()
+        {
+            return;
+        }
+    }
+}
+
+// MARK: - HTTP
+
+fn handle(mut request: Request, bridge: &Bridge) {
+    let config = &bridge.config;
     let origin = header(&request, "Origin");
     let host = header(&request, "Host");
     let hosts = [
@@ -91,14 +314,15 @@ fn handle(mut request: Request, config: &Config) {
                 respond(request, 400, &json!({ "error": e.to_string() }), config);
                 return;
             }
-            match invoke(&command, &body, config) {
+            match invoke(bridge, &command, &body) {
                 Ok(value) => respond(request, 200, &value, config),
-                Err((status, message)) => {
-                    respond(request, status, &json!({ "error": message }), config)
+                Err((status, error)) => {
+                    respond(request, status, &json!({ "error": error }), config)
                 }
             }
         }
         (Method::Get, None) if url == "/" => respond(request, 200, &json!("Kioku bridge"), config),
+        (Method::Get, None) if url == "/events" => stream_events(request, config),
         // Images in pages, like the app's `kioku-file:` protocol
         (Method::Get, None) if url.starts_with("/file/") => {
             let encoded = &url["/file/".len()..];
@@ -118,93 +342,6 @@ fn handle(mut request: Request, config: &Config) {
         }
         _ => respond(request, 404, &json!({ "error": "Not found" }), config),
     }
-}
-
-/// Calls one command with its JSON arguments, mirroring `generate_handler!` in `app/mod.rs`
-fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, String)> {
-    let args: Value = if body.trim().is_empty() {
-        json!({})
-    } else {
-        serde_json::from_str(body).map_err(|e| (400, e.to_string()))?
-    };
-    // Note: arguments are named like the wrappers in `ipc.rs`, which Tauri turns into camelCase
-    macro_rules! route {
-        ($( $name:ident ( $( $arg:ident : $ty:ty ),* $(,)? ) ),* $(,)?) => {
-            match command {
-                // The folder comes from `serve`'s arguments here, not from the process's first argument
-                "launch_workspace" => Ok(json!(config.workspace)),
-                // Without a window to report progress to
-                "import_notion" => {
-                    #[derive(serde::Deserialize)]
-                    #[serde(rename_all = "camelCase")]
-                    struct Args { root_path: String, source_path: String }
-                    let Args { root_path, source_path } =
-                        serde_json::from_value(args).map_err(|e| (400, e.to_string()))?;
-                    let result = commands::import_notion(root_path, source_path, &|_| {})
-                        .map_err(|e| (500, e))?;
-                    serde_json::to_value(result).map_err(|e| (500, e.to_string()))
-                }
-                $(
-                    stringify!($name) => {
-                        #[derive(serde::Deserialize)]
-                        #[serde(rename_all = "camelCase")]
-                        struct Args { $( $arg: $ty ),* }
-                        let Args { $( $arg ),* } =
-                            serde_json::from_value(args).map_err(|e| (400, e.to_string()))?;
-                        let result = commands::$name($( $arg ),*).map_err(|e| (500, e))?;
-                        serde_json::to_value(result).map_err(|e| (500, e.to_string()))
-                    }
-                )*
-                _ => Err((404, format!("Unknown command {command}"))),
-            }
-        };
-    }
-    return route!(
-        open_workspace(path: String),
-        list_files(root_path: String),
-        read_text(root_path: String, path: String),
-        write_text(root_path: String, path: String, content: String, base: Option<String>),
-        save_page(root_path: String, path: String, content: String, base: Option<String>),
-        discard_change(root_path: String, path: String),
-        discard_parts(
-            root_path: String,
-            path: String,
-            seen: String,
-            parts: Vec<commands::DiscardedPart>,
-        ),
-        remove_path(root_path: String, path: String),
-        rename_path(root_path: String, from: String, to: String),
-        changes(root_path: String),
-        keep_changes(root_path: String, changes: Vec<commands::ReviewedChange>),
-        undo_change(root_path: String, path: String),
-        revert_change(root_path: String, path: String),
-        read_blob(root_path: String, spec: String),
-        save_version(root_path: String, paths: Vec<String>, message: String),
-        make_version(root_path: String, name: Option<String>),
-        version_message(root_path: String),
-        branches(root_path: String),
-        switch_branch(root_path: String, branch: String),
-        versions(root_path: String, path: Option<String>),
-        sync_status(root_path: String),
-        set_remote(root_path: String, url: String),
-        sync(root_path: String),
-        query_rows(root_path: String, query: crate::modules::index::RowQuery),
-        search(root_path: String, text: String, limit: u32),
-        page_icons(root_path: String),
-        last_edit(root_path: String, path: String),
-        block_edit(root_path: String, path: String, text: String, from: usize, to: usize),
-        // The browser can't hand over a path, so it sends the file's bytes
-        add_file(root_path: String, folder: String, name: String, bytes: Vec<u8>),
-        agent_setup(root_path: String),
-        link_row(
-            root_path: String,
-            folder: String,
-            path: String,
-            property: String,
-            target: String,
-            linked: bool,
-        ),
-    );
 }
 
 fn header(request: &Request, name: &'static str) -> Option<String> {
@@ -256,11 +393,15 @@ mod tests {
     }
 
     #[test]
-    fn invokes_commands_with_camel_case_arguments() {
+    fn calls_the_command_table_by_name_with_camel_case_arguments() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        let config = Config::parse(&[]).unwrap();
-        let call = |command: &str, args: Value| invoke(command, &args.to_string(), &config);
+        let config = Config::parse(&["/tmp/launch".to_string()]).unwrap();
+        let bridge = Bridge {
+            routes: routes(&config),
+            config,
+        };
+        let call = |command: &str, args: Value| invoke(&bridge, command, &args.to_string());
         let info = call("open_workspace", json!({ "path": root })).unwrap();
         assert_eq!(info["isNew"], json!(true));
         let write = json!({ "rootPath": root, "path": "Note.md", "content": "Hi\n" });
@@ -269,7 +410,26 @@ mod tests {
         assert_eq!(call("read_text", read), Ok(json!("Hi\n")));
         let changes = call("changes", json!({ "rootPath": root })).unwrap();
         assert_eq!(changes[0]["origin"], json!("you"));
-        assert_eq!(invoke("nope", "", &config).unwrap_err().0, 404);
-        assert_eq!(invoke("read_text", "{}", &config).unwrap_err().0, 400);
+        let missing = json!({ "rootPath": root, "path": "Missing.md" });
+        let (status, error) = call("read_text", missing).unwrap_err();
+        assert_eq!(status, 500);
+        assert!(error.is_string());
+
+        assert_eq!(
+            call("launch_workspace", json!({})),
+            Ok(json!("/tmp/launch"))
+        );
+        let connect = call("connect_agent", json!({ "rootPath": root })).unwrap();
+        assert_eq!(connect["kind"], json!("notFound"));
+
+        assert_eq!(invoke(&bridge, "nope", "").unwrap_err().0, 404);
+        assert_eq!(invoke(&bridge, "read_text", "{}").unwrap_err().0, 400);
+    }
+
+    #[test]
+    fn names_arguments_like_tauri() {
+        assert_eq!(camel_case("root_path"), "rootPath");
+        assert_eq!(camel_case("source_path"), "sourcePath");
+        assert_eq!(camel_case("path"), "path");
     }
 }

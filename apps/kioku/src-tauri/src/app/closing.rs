@@ -9,10 +9,12 @@
 //!
 //! The app menu's Quit is Kioku's own item for this reason: macOS's standard one ends the app without asking it.
 
+use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri_specta::Event;
 
 /// How long a close waits for a window to write its typing
 pub const FLUSH_TIMEOUT: Duration = Duration::from_secs(2);
@@ -70,7 +72,7 @@ fn flush_then(windows: Vec<WebviewWindow>, then: impl FnOnce() + Send + 'static)
             .iter()
             .map(|window| {
                 let id = ask();
-                let _ = window.emit_to(window.label(), "app-closing", id);
+                let _ = window.emit_to(window.label(), AppClosing::NAME, AppClosing(id));
                 return id;
             })
             .collect();
@@ -98,15 +100,22 @@ pub fn quit(app: &AppHandle) {
     flush_then(windows, move || app.exit(0));
 }
 
+/// Sent to a window on a close or quit, with the request id it answers through `closing_flushed`
+#[derive(Debug, Clone, Copy, Serialize, specta::Type, tauri_specta::Event)]
+pub struct AppClosing(pub u64);
+
+/// The window has written its typing for request `id`
 #[tauri::command]
-pub fn closing_flushed(id: u64) {
+#[specta::specta]
+pub fn closing_flushed(id: u64) -> Result<(), String> {
     answer(id);
+    return Ok(());
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::environment::workspace::open_workspace;
+    use crate::environment::workspace;
     use crate::modules::files::commands::{save_page, write_text};
     use crate::modules::history::commands::make_version;
 
@@ -114,7 +123,7 @@ mod tests {
     fn a_close_waits_for_the_window_to_write_its_typing() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        open_workspace(root.clone()).unwrap();
+        workspace::open(root.clone()).unwrap();
         write_text(root.clone(), "Note.md".into(), "one\n".into(), None).unwrap();
         make_version(root.clone(), Some("Start".into())).unwrap();
 

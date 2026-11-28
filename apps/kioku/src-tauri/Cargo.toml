@@ -31,6 +31,10 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # Reading Notion exports: deflate only, which is all Notion writes
 zip = { version = "2.6", default-features = false, features = ["deflate"] }
 percent-encoding = "2"
+# The typed contract with the window, see app/commands.rs. Pinned to the release candidate Abstand uses
+specta = { version = "=2.0.0-rc.25", features = ["derive", "serde_json"] }
+tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
+specta-typescript = "=0.0.12"
 
 [dev-dependencies]
 tempfile = "3"

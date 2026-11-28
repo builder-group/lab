@@ -247,7 +247,7 @@ pub fn head_blob_ids(root: &Path) -> Result<HashMap<String, String>, String> {
     return Ok(ids);
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum FileState {
     Added,
@@ -356,7 +356,7 @@ pub fn commit_with(
     return Ok(());
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Version {
     pub id: String,
@@ -372,14 +372,14 @@ pub struct Version {
     pub file_count: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct VersionFile {
     pub path: String,
     /// `added`, `modified` or `deleted`, like a change
+    #[specta(type = FileState)]
     pub state: &'static str,
     /// The path before, when this version renamed the file
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
 }
 
@@ -590,7 +590,7 @@ fn parse_name_status(text: &str) -> Vec<VersionFile> {
     return files;
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncStatus {
     pub remote: Option<String>,
@@ -706,7 +706,7 @@ pub fn set_remote(root: &Path, url: &str) -> Result<(), String> {
     return Ok(());
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum SyncResult {
     /// `pulled` is true when versions from the remote changed files here

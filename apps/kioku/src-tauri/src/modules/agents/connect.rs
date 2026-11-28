@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 const SERVER_NAME: &str = "kioku";
 const TIMEOUT: Duration = Duration::from_secs(20);
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum ConnectResult {
     /// Claude Code now starts Kioku's MCP server in every project
@@ -21,7 +21,7 @@ pub enum ConnectResult {
     NotFound { setup: AgentSetup },
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentSetup {
     /// The command for Claude Code

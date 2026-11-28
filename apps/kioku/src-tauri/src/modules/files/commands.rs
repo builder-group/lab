@@ -8,10 +8,14 @@ use crate::modules::import;
 use serde::Serialize;
 use std::path::Path;
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, String> {
     return files::list(&root(&root_path)?);
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn read_text(root_path: String, path: String) -> Result<String, String> {
     return files::read(&root(&root_path)?, &path);
 }
@@ -20,6 +24,8 @@ pub fn read_text(root_path: String, path: String) -> Result<String, String> {
 /// for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
 /// the write is refused with `CHANGED_SINCE_READ` where both change the same lines. A file with an outside change
 /// waiting for review is refused too, since recording the write as the person's would also make that change theirs.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn write_text(
     root_path: String,
     path: String,
@@ -42,6 +48,8 @@ pub fn write_text(
 /// Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
 /// the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
 /// it is what the person sees, and the answer says so, so the page can tell them.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn save_page(
     root_path: String,
     path: String,
@@ -62,7 +70,7 @@ pub fn save_page(
 }
 
 /// How an app write went
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Wrote {
     Written,
@@ -127,6 +135,8 @@ fn write_from(
 
 /// Adds an image to the workspace, such as a page's uploaded icon or cover, in `folder` under the file's own
 /// name, with ` 2` added when that is taken, and returns its path. Only images are accepted.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn add_file(
     root_path: String,
     folder: String,
@@ -164,6 +174,8 @@ pub fn add_file(
 }
 
 /// Like `add_file` for a file the person picked in the app's file dialog, by its absolute path
+#[tauri::command(async)]
+#[specta::specta]
 pub fn copy_file(root_path: String, folder: String, source: String) -> Result<String, String> {
     let source = Path::new(&source);
     let name = source

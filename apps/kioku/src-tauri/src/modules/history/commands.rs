@@ -11,10 +11,14 @@ use serde::Serialize;
 use std::path::Path;
 use std::sync::Mutex;
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
     return git::read_blob(&root(&root_path)?, &spec);
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -39,6 +43,8 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
 /// A file both changed splits by author: the person's version has it as it would be without the agents' change,
 /// see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
 /// neighbouring lines, the whole file goes into the agents' version.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -120,6 +126,8 @@ fn persons_part(
 }
 
 /// The message the person's own edits not in a version yet would get, `None` when there are none
+#[tauri::command(async)]
+#[specta::specta]
 pub fn version_message(root_path: String) -> Result<Option<String>, String> {
     let (own, _) = pending_versions(&root(&root_path)?)?;
     return Ok((!own.is_empty()).then(|| message_of(&own)));
@@ -149,10 +157,14 @@ fn message_of(changes: &[Change]) -> String {
 // versions are automatic
 static CLOSE_VERSION: Mutex<Option<String>> = Mutex::new(None);
 
-pub fn version_on_close(root_path: Option<String>) {
-    if let Ok(mut watched) = CLOSE_VERSION.lock() {
-        *watched = root_path;
-    }
+/// Sets the workspace whose edits become a version when the window closes or the app quits, `None` for none. Not
+/// async, so calls run in the order the window sends them.
+#[tauri::command]
+#[specta::specta]
+pub fn version_on_close(root_path: Option<String>) -> Result<(), String> {
+    let mut watched = CLOSE_VERSION.lock().map_err(|e| e.to_string())?;
+    *watched = root_path;
+    return Ok(());
 }
 
 /// Saves the watched workspace's edits as a version, run as the window closes and as the app quits. Here, not
@@ -167,12 +179,16 @@ pub fn close_version() {
 }
 
 /// The local branches, for switching in the workspace menu
+#[tauri::command(async)]
+#[specta::specta]
 pub fn branches(root_path: String) -> Result<Vec<String>, String> {
     return git::branches(&root(&root_path)?);
 }
 
 /// Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
 /// theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -185,19 +201,27 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
     return agent_edits::prune_attribution(&root);
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
     return git::log(&root(&root_path)?, path.as_deref(), 200);
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn sync_status(root_path: String) -> Result<SyncStatus, String> {
     return git::sync_status(&root(&root_path)?);
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn set_remote(root_path: String, url: String) -> Result<(), String> {
     return git::set_remote(&root(&root_path)?, url.trim());
 }
 
 /// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
+#[tauri::command(async)]
+#[specta::specta]
 pub fn sync(root_path: String) -> Result<SyncResult, String> {
     let root = root(&root_path)?;
     if let Some(failure) = git::fetch(&root)? {
@@ -220,7 +244,7 @@ pub fn sync(root_path: String) -> Result<SyncResult, String> {
 
 // MARK: - Last edit and attachments
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LastEdit {
     /// Unix seconds
@@ -236,6 +260,8 @@ pub struct LastEdit {
 /// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 /// at their files' modification time and named by the agents that wrote them; otherwise
 /// the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, String> {
     let root = root(&root_path)?;
     files::resolve(&root, &path)?;
@@ -278,6 +304,8 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, St
 /// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
 /// first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
 /// the newest version among the lines', named by its `Kioku-Agent:` trailers.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn block_edit(
     root_path: String,
     path: String,
@@ -490,9 +518,9 @@ mod tests {
         close_version();
         assert!(!git::has_commits(dir.path()));
 
-        version_on_close(Some(root.clone()));
+        version_on_close(Some(root.clone())).unwrap();
         close_version();
-        version_on_close(None);
+        version_on_close(None).unwrap();
         assert_eq!(log_messages(dir.path()).len(), 1);
         assert!(changes(root).unwrap().is_empty());
     }

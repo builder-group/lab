@@ -1,67 +1,34 @@
-use crate::environment::workspace;
+use crate::environment::{self, workspace};
 use crate::modules::history;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
 #[cfg(debug_assertions)]
 pub mod bridge;
 pub mod closing;
 pub mod commands;
-pub mod ipc;
 pub mod menu;
 pub mod window;
 
 pub fn run() {
+    let commands = commands::builder();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .menu(menu::build)
         .on_menu_event(menu::handle_event)
-        .invoke_handler(tauri::generate_handler![
-            ipc::launch_workspace,
-            ipc::open_workspace,
-            ipc::list_files,
-            ipc::read_text,
-            ipc::write_text,
-            ipc::save_page,
-            ipc::remove_path,
-            ipc::rename_path,
-            ipc::changes,
-            ipc::keep_changes,
-            ipc::undo_change,
-            ipc::revert_change,
-            ipc::discard_change,
-            ipc::discard_parts,
-            closing::closing_flushed,
-            ipc::read_blob,
-            ipc::save_version,
-            ipc::make_version,
-            ipc::version_message,
-            ipc::version_on_close,
-            ipc::branches,
-            ipc::switch_branch,
-            ipc::versions,
-            ipc::sync_status,
-            ipc::set_remote,
-            ipc::sync,
-            ipc::query_rows,
-            ipc::link_row,
-            ipc::search,
-            ipc::page_icons,
-            ipc::last_edit,
-            ipc::block_edit,
-            ipc::copy_file,
-            ipc::connect_agent,
-            ipc::agent_setup,
-            ipc::import_notion,
-            menu::reveal_in_finder,
-            menu::open_url,
-        ])
+        .invoke_handler(commands.invoke_handler())
         // Images in pages, read off the main thread
         .register_asynchronous_uri_scheme_protocol("kioku-file", |_ctx, request, responder| {
             let path = request.uri().path().trim_start_matches('/').to_string();
             std::thread::spawn(move || responder.respond(media_response(&path)));
         })
-        .setup(|app| {
+        .setup(move |app| {
+            commands.mount_events(app);
+            // Events modules raise, such as an import's progress, go to the window
+            let handle = app.handle().clone();
+            environment::events::connect(move |name, payload| {
+                let _ = handle.emit(name, payload);
+            });
             window::show_main(app.handle())?;
             return Ok(());
         })

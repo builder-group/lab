@@ -1,6 +1,5 @@
 //! Workspaces and agents' writes for the modules' tests.
 
-use crate::environment::workspace::open_workspace;
 use crate::modules::changes::commands::changes;
 use crate::modules::files::commands::{read_text, Wrote};
 use crate::modules::files::{self, trust};
@@ -17,7 +16,7 @@ pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, 
 pub fn workspace() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_string_lossy().to_string();
-    open_workspace(root.clone()).unwrap();
+    crate::environment::workspace::open(root.clone()).unwrap();
     let write =
         |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
     write("Pillars/database.yaml", "properties: []\n");

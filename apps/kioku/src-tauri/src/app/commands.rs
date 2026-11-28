@@ -1,23 +1,113 @@
-//! Every command the window calls, gathered from the modules that own them. Each is a plain function, so the Tauri
-//! wrappers in `ipc.rs`, the dev bridge in `bridge.rs` and the Rust tests run the same code.
+//! The command table: every command and event between Rust and the window, listed once.
+//!
+//! A command is a plain function in the module that owns it, marked `#[tauri::command]` and `#[specta::specta]`, so
+//! Rust tests and `kioku mcp` call it like any other function. From this table come the Tauri handler (`app/mod.rs`),
+//! the TypeScript bindings in `src/environment/host/bindings.gen.ts` and, in debug builds, the dev bridge's routes
+//! (`bridge.rs`). `cargo test export_bindings` writes the bindings and fails when they were stale.
 
-pub use crate::environment::workspace::{launch_workspace, open_workspace};
-pub use crate::modules::agents::commands::{agent_setup, connect_agent};
-pub use crate::modules::changes::commands::{
-    changes, discard_change, discard_parts, keep_changes, revert_change, undo_change,
-    DiscardedPart, ReviewedChange,
-};
-pub use crate::modules::database::commands::{link_row, query_rows};
-// Only the bridge calls `add_file`: the browser can't hand over a path, so it sends the file's bytes
-#[cfg(debug_assertions)]
-pub use crate::modules::files::commands::add_file;
-pub use crate::modules::files::commands::{
-    copy_file, list_files, read_text, save_page, write_text,
-};
-pub use crate::modules::history::commands::{
-    block_edit, branches, last_edit, make_version, read_blob, save_version, set_remote,
-    switch_branch, sync, sync_status, version_message, version_on_close, versions,
-};
-pub use crate::modules::import::commands::import_notion;
-pub use crate::modules::index::commands::{page_icons, search};
-pub use crate::modules::pages::commands::{remove_path, rename_path};
+use crate::app::{closing, menu};
+use crate::environment::workspace;
+use crate::modules::import::ImportProgress;
+use crate::modules::{agents, changes, database, files, history, import, index, pages};
+use tauri_specta::collect_events;
+
+macro_rules! commands {
+    ($($($segment:ident)::+),* $(,)?) => {
+        fn commands() -> tauri_specta::Commands<tauri::Wry> {
+            return tauri_specta::collect_commands![$($($segment)::+),*];
+        }
+
+        /// Every command with its arguments' names, for the dev bridge
+        #[cfg(debug_assertions)]
+        pub fn routes() -> Vec<super::bridge::Route> {
+            let functions = specta::function::collect_functions![$($($segment)::+),*](
+                &mut specta::Types::default(),
+            );
+            let calls = vec![$(super::bridge::call($($segment)::+)),*];
+            return functions.iter().zip(calls).map(super::bridge::Route::new).collect();
+        }
+    };
+}
+
+commands![
+    workspace::launch_workspace,
+    workspace::open_workspace,
+    files::commands::list_files,
+    files::commands::read_text,
+    files::commands::write_text,
+    files::commands::save_page,
+    files::commands::copy_file,
+    // The browser build's way to add an image: it can't hand over a path, so it sends the file's bytes
+    files::commands::add_file,
+    pages::commands::remove_path,
+    pages::commands::rename_path,
+    changes::commands::changes,
+    changes::commands::keep_changes,
+    changes::commands::undo_change,
+    changes::commands::revert_change,
+    changes::commands::discard_change,
+    changes::commands::discard_parts,
+    history::commands::read_blob,
+    history::commands::save_version,
+    history::commands::make_version,
+    history::commands::version_message,
+    history::commands::version_on_close,
+    history::commands::branches,
+    history::commands::switch_branch,
+    history::commands::versions,
+    history::commands::sync_status,
+    history::commands::set_remote,
+    history::commands::sync,
+    history::commands::last_edit,
+    history::commands::block_edit,
+    database::commands::query_rows,
+    database::commands::link_row,
+    index::commands::search,
+    index::commands::page_icons,
+    agents::commands::connect_agent,
+    agents::commands::agent_setup,
+    import::commands::import_notion,
+    closing::closing_flushed,
+    menu::reveal_in_finder,
+    menu::open_url,
+];
+
+/// The commands and events, for the Tauri handler and the bindings
+pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
+    return tauri_specta::Builder::<tauri::Wry>::new()
+        .commands(commands())
+        .events(collect_events![
+            ImportProgress,
+            closing::AppClosing,
+            menu::AppMenu
+        ])
+        // Every command answers with a `Result`. The window's `typedError` turns an error into a throw, see
+        // `src/environment/host/errors.ts`, the one place an error's shape meets the window.
+        .typed_error_impl("import { typedError } from './errors';")
+        // Note: the large integers are Unix seconds, line and byte counts and request ids, all far inside the range
+        // JavaScript numbers hold exactly
+        .dangerously_cast_bigints_to_number()
+        // One type per Rust type: the window reads what Rust writes, and what it sends Rust reads leniently
+        .disable_serde_phases();
+}
+
+#[cfg(test)]
+mod tests {
+    use specta_typescript::Typescript;
+    use std::path::Path;
+
+    #[test]
+    fn export_bindings() {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/environment/host/bindings.gen.ts");
+        let before = std::fs::read_to_string(&path).unwrap_or_default();
+        super::builder()
+            .export(Typescript::default(), &path)
+            .expect("Exports the bindings");
+        let after = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            before == after,
+            "src/environment/host/bindings.gen.ts was stale and is now written again; commit it"
+        );
+    }
+}
