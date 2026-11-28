@@ -79,7 +79,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		) : null;
 	if (file.path === DATABASE_FILE || file.path.endsWith(`/${DATABASE_FILE}`)) {
 		return (
-			<div className={cn('text-[15px] leading-[1.55] break-words', className)}>
+			<div className={cn('text-[16px] leading-[1.5] break-words', className)}>
 				{noteList}
 				<SchemaChanges before={before ?? ''} after={after ?? ''} />
 			</div>
@@ -91,7 +91,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		void keepOrTell(action);
 	};
 	return (
-		<div className={cn('text-[15px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
+		<div className={cn('text-[16px] leading-[1.5] break-words whitespace-pre-wrap', className)}>
 			{noteList}
 			{parts.map((part, i) => (
 				<SuggestionPart

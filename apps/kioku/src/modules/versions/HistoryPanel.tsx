@@ -129,7 +129,7 @@ const VersionDiff: React.FC<TVersionDiffProps> = (props) => {
 					Restore
 				</Button>
 			) : null}
-			<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
+			<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) py-1.5">
 				<DiffView before={before} after={after} />
 			</div>
 		</>

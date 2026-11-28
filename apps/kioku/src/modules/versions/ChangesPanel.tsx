@@ -187,7 +187,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				) : null}
 			</div>
 			{isOpen ? (
-				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
+				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) py-1.5">
 					<ChangeDiff root={workspace.root} change={change} />
 				</div>
 			) : null}
@@ -303,7 +303,7 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 				<p className="text-muted-foreground-1 mb-1 pl-[42px] text-xs leading-snug">{file.reason}</p>
 			) : null}
 			{isOpen ? (
-				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
+				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) py-1.5">
 					<SuggestionReview
 						set={set}
 						file={file}

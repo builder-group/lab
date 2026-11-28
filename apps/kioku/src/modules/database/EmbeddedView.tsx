@@ -128,7 +128,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				<Button
 					variant="ghost"
 					onClick={() => workspace.open(folder)}
-					className="text-foreground min-w-0 text-sm font-semibold"
+					className="min-w-0 text-sm font-semibold [--intent-text:var(--fg)]"
 				>
 					<Database className="text-icon-muted" />
 					<span className="truncate">{title}</span>

@@ -1,6 +1,7 @@
 import { FolderOpen } from 'lucide-react';
 import React from 'react';
-import { Button } from '@/components';
+import { Button, cardVariants } from '@/components';
+import { cn } from '@/lib';
 import { SIDEBAR_WIDTH } from './ShellCx';
 
 /**
@@ -25,7 +26,10 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 			<main className="flex min-w-0 flex-1 py-2 pr-2">
 				<div
 					data-tauri-drag-region
-					className="bg-panel shadow-card flex min-w-0 flex-1 items-center justify-center rounded-xl p-8"
+					className={cn(
+						cardVariants({ variant: 'panel' }),
+						'min-w-0 flex-1 items-center justify-center p-8'
+					)}
 				>
 					{!isStuck ? (
 						<p role="status" className="text-muted-foreground-2 animate-pulse text-sm">

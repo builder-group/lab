@@ -62,7 +62,7 @@ export const SearchList = <GValue extends string>(
 
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
-			<div className="border-border-1 flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b px-2 py-1.5">
+			<div className="border-border-1 flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b-[0.5px] px-2 py-1.5">
 				{header}
 				<input
 					autoFocus

@@ -343,7 +343,7 @@ const DateEditor: React.FC<{
 
 	return (
 		<div className="flex flex-col">
-			<div className="border-border-1 flex h-9 items-center border-b px-3 text-sm">
+			<div className="border-border-1 flex h-9 items-center border-b-[0.5px] px-3 text-sm">
 				{date == null ? (
 					<span className="text-muted-foreground-3">Pick a day</span>
 				) : (
@@ -357,7 +357,7 @@ const DateEditor: React.FC<{
 				onPick={pick}
 				className="p-1"
 			/>
-			<div className="border-border-1 flex flex-col border-t p-1">
+			<div className="border-border-1 flex flex-col border-t-[0.5px] p-1">
 				<label className="text-foreground flex h-7 items-center gap-2 px-2 text-sm">
 					<span className="flex-1">End date</span>
 					<Switch

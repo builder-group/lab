@@ -91,10 +91,10 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 		</>
 	);
 	const trigger =
-		'flex h-8 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100';
+		'flex h-8 w-full items-center gap-1.5 rounded px-2 text-left transition-colors duration-100';
 
 	return (
-		<th className={cn('h-8 p-0 font-medium', className)}>
+		<th className={cn('h-8 p-0 font-normal', className)}>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
 			) : (

@@ -2,6 +2,7 @@ import { FileText, Plus, X } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
+	buttonVariants,
 	Calendar,
 	IconButton,
 	Input,
@@ -337,8 +338,10 @@ const FilterValue: React.FC<{
 	);
 };
 
-const VALUE_TRIGGER =
-	'bg-card border-border-2 hover:bg-card-hover data-popup-open:bg-card-hover text-foreground flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border-[0.5px] px-2 text-left text-sm shadow-[inset_0_1px_0_var(--highlight-top),var(--sh-plate)]';
+const VALUE_TRIGGER = cn(
+	buttonVariants({ variant: 'solid', size: 'sm' }),
+	'min-w-0 flex-1 justify-start text-left text-sm font-normal'
+);
 
 /** A page of the related database, stored by title */
 const RowValue: React.FC<{

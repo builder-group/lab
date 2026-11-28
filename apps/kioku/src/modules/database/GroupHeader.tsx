@@ -21,7 +21,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 		>
 			<ChevronRight
 				className={cn(
-					'text-icon-muted ease-out-quint size-3.5 shrink-0 transition-transform duration-150',
+					'text-muted-foreground-3 ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
 					!isCollapsed && 'rotate-90'
 				)}
 			/>

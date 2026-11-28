@@ -1,6 +1,7 @@
 import { useEventCallback } from 'feature-react/state';
 import { Plus } from 'lucide-react';
 import React from 'react';
+import { Button, EmptyState } from '@/components';
 import type { TRow } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, tryOrTell, useWorkspace } from '../workspace';
@@ -82,24 +83,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<GalleryView {...shared} />
 			)}
 			{!page.rows.length && page.total > 0 ? (
-				<p className="text-muted-foreground-2 py-10 text-center text-sm">
-					No pages match the filters
-				</p>
+				<EmptyState title="No pages match the filters" />
 			) : null}
 			{page.matching > page.rows.length ? (
-				<div
-					className={cn(
-						'flex h-8 items-center px-1',
-						type === 'table' && 'border-border-2 border-b-[0.5px]'
-					)}
-				>
-					<button
-						type="button"
-						onClick={loadMore}
-						className="text-muted-foreground-1 hover:bg-secondary hover:text-foreground h-6 rounded-md px-2 text-xs font-medium transition-colors"
-					>
+				<div className="flex h-8 items-center px-1">
+					<Button variant="ghost" size="xs" onClick={loadMore}>
 						Load {Math.min(PAGE_SIZE, page.matching - page.rows.length)} more
-					</button>
+					</Button>
 				</div>
 			) : null}
 			<NewRow

@@ -7,6 +7,7 @@ import {
 	FileText,
 	Monitor,
 	Moon,
+	Palette,
 	PanelLeft,
 	Save,
 	Sun,
@@ -97,7 +98,19 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				label,
 				isSearchOnly: true,
 				run: () => setTheme(theme)
-			}))
+			})),
+			// The component gallery, for comparing with Capy's /design page in a development build
+			...(import.meta.env.DEV
+				? [
+						{
+							id: 'design',
+							icon: Palette,
+							label: 'Design system',
+							isSearchOnly: true,
+							run: () => shell.$isDesignOpen.set(true)
+						}
+					]
+				: [])
 		];
 		const databases = files
 			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))

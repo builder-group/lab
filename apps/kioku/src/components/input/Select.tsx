@@ -43,7 +43,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				className={cn(
 					buttonVariants({ variant, size }),
 					'min-w-0 justify-between pr-1.5 font-normal',
-					variant === 'ghost' && 'text-foreground',
+					variant === 'ghost' && '[--intent-text:var(--fg)]',
 					size === 'xs' ? 'text-xs' : 'text-sm',
 					className
 				)}

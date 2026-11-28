@@ -43,7 +43,7 @@ export const GalleryView: React.FC<TRowViewProps> = (props) => {
 												workspace.open(row.path);
 											}
 										}}
-										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-lg p-3 text-left transition-colors duration-100"
+										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) p-3 text-left transition-colors duration-100"
 									>
 										<span className="text-foreground line-clamp-2 text-sm font-medium">
 											{row.title}

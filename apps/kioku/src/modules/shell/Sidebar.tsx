@@ -7,13 +7,17 @@ import {
 	Ellipsis,
 	FileText,
 	Folder,
+	FolderOpen,
+	Pencil,
 	Plus,
 	Search,
 	Sun,
-	Table2
+	Table2,
+	Trash2
 } from 'lucide-react';
 import React from 'react';
 import {
+	Avatar,
 	IconButton,
 	Kbd,
 	Menu,
@@ -21,7 +25,7 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
-	SidebarResizeHandle,
+	ResizeRail,
 	SidebarRow,
 	SidebarSection,
 	toasts
@@ -60,13 +64,23 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			style={{ width: isOpen ? width : 0 }}
 			className={cn(
 				'relative shrink-0 overflow-hidden',
-				!isResizing && 'ease-out-quint transition-[width] duration-200'
+				!isResizing && 'ease-out-quint transition-[width]',
+				isOpen ? 'duration-base' : 'duration-fast'
 			)}
 		>
-			<div style={{ width }} className="flex h-full flex-col">
+			{/* Like Capy's, the content fades and slides as the sidebar closes, and back in a moment after it opens */}
+			<div
+				style={{ width }}
+				className={cn(
+					'ease-out-quint flex h-full flex-col transition-[opacity,translate]',
+					isOpen
+						? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
+						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
+				)}
+			>
 				{/* The traffic lights and the sidebar button sit in this band */}
 				<div data-tauri-drag-region className="h-[52px] shrink-0" />
-				<div className="flex flex-col gap-px px-2">
+				<div className="flex flex-col gap-px px-2 py-1">
 					<WorkspaceMenu
 						onSwitch={onSwitch}
 						onConnect={() => shell.$isConnectOpen.set(true)}
@@ -93,7 +107,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 				<SidebarSection
 					label="Pages"
-					className="mx-2 mt-4"
+					className="mx-2 mt-3"
 					action={
 						<IconButton
 							label="New page"
@@ -111,13 +125,14 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					))}
 				</div>
 
-				<div className="flex flex-col gap-px px-2 pt-1 pb-2">
+				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
 					<ChangesButton />
 					<SyncButton />
-				</div>
+				</footer>
 			</div>
 			{isOpen ? (
-				<SidebarResizeHandle
+				<ResizeRail
+					label="Resize sidebar"
 					width={width}
 					min={SIDEBAR_WIDTH.min}
 					max={SIDEBAR_WIDTH.max}
@@ -172,11 +187,9 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	return (
 		<Menu>
 			<MenuTrigger render={<SidebarRow className="text-foreground mb-1" />}>
-				<span className="bg-primary text-2xs text-primary-foreground flex size-[18px] shrink-0 items-center justify-center rounded-[5px] font-semibold">
-					{workspace.info.name.charAt(0).toUpperCase()}
-				</span>
+				<Avatar name={workspace.info.name} size="xs" className="-ml-px" />
 				<span className="flex-1 truncate">{workspace.info.name}</span>
-				<ChevronDown className="size-3" />
+				<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 			</MenuTrigger>
 			<MenuContent className="w-56">
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
@@ -284,17 +297,23 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	};
 
 	const actions: TTreeAction[] = [
-		...(canHoldPages ? [{ label: 'New page inside', run: newPageInside }] : []),
-		...(canRename ? [{ label: 'Rename', run: () => setIsRenaming(true) }] : []),
+		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
+		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),
 		...(isNative
 			? [
 					{
 						label: 'Reveal in Finder',
+						icon: FolderOpen,
 						run: () => void revealInFinder(`${workspace.root}/${node.path}`)
 					}
 				]
 			: []),
-		{ label: 'Delete', run: () => void deleteWithUndo(workspace, node), isDanger: true }
+		{
+			label: 'Delete',
+			icon: Trash2,
+			run: () => void deleteWithUndo(workspace, node),
+			isDanger: true
+		}
 	];
 
 	const onContextMenu = (e: React.MouseEvent): void => {
@@ -334,7 +353,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 							canExpand && 'group-hover/row:opacity-0'
 						)}
 					>
-						{emoji != null ? <EmojiIcon icon={emoji} /> : <Icon className="size-4" />}
+						{emoji != null ? <EmojiIcon icon={emoji} /> : <Icon />}
 					</span>
 					{canExpand ? (
 						<button
@@ -349,7 +368,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						>
 							<ChevronRight
 								className={cn(
-									'text-icon-muted size-3.5 transition-transform duration-150',
+									'text-muted-foreground-3 ease-out-quint size-(--icon-sm) transition-transform duration-150',
 									isExpanded && 'rotate-90'
 								)}
 							/>
@@ -410,6 +429,7 @@ interface TTreeItemProps {
 
 interface TTreeAction {
 	label: string;
+	icon: React.FC<{ className?: string }>;
 	run: () => void;
 	isDanger?: boolean;
 }
@@ -431,6 +451,7 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 					<React.Fragment key={action.label}>
 						{action.isDanger === true ? <MenuSeparator /> : null}
 						<MenuItem intent={action.isDanger === true ? 'danger' : 'neutral'} onClick={action.run}>
+							<action.icon />
 							{action.label}
 						</MenuItem>
 					</React.Fragment>

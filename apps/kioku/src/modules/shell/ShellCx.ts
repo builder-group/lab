@@ -3,16 +3,22 @@ import { isNative, onAppMenu, type TAppMenuCommand } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
+/** The Changes and History panel: at least 320px, and at most all but 320px of the window's panel */
+export const PANEL_WIDTH = { min: 320, initial: 400 } as const;
 
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
+const PANEL_WIDTH_KEY = 'kioku:right-panel-width';
 
 /** The window frame around a workspace: sidebar, command palette, and the shortcuts and menu items that drive them */
 export class ShellCx {
 	readonly $isSidebarOpen = createState(localStorage.getItem(OPEN_KEY) !== 'false');
 	readonly $sidebarWidth = createState(readWidth());
+	readonly $panelWidth = createState(readPanelWidth());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
+	/** The component gallery, in development builds only */
+	readonly $isDesignOpen = createState(false);
 
 	private readonly workspace: WorkspaceCx;
 
@@ -73,6 +79,14 @@ export class ShellCx {
 	saveSidebarWidth(): void {
 		localStorage.setItem(WIDTH_KEY, String(this.$sidebarWidth.get()));
 	}
+
+	resizePanel(width: number): void {
+		this.$panelWidth.set(Math.round(Math.max(PANEL_WIDTH.min, width)));
+	}
+
+	savePanelWidth(): void {
+		localStorage.setItem(PANEL_WIDTH_KEY, String(this.$panelWidth.get()));
+	}
 }
 
 // Matched on the physical key, so shortcuts work the same on every keyboard layout
@@ -99,6 +113,11 @@ function shortcutCommand(e: KeyboardEvent): TAppMenuCommand | null {
 function readWidth(): number {
 	const stored = Number(localStorage.getItem(WIDTH_KEY));
 	return Number.isFinite(stored) && stored > 0 ? clampWidth(stored) : SIDEBAR_WIDTH.initial;
+}
+
+function readPanelWidth(): number {
+	const stored = Number(localStorage.getItem(PANEL_WIDTH_KEY));
+	return Number.isFinite(stored) && stored >= PANEL_WIDTH.min ? stored : PANEL_WIDTH.initial;
 }
 
 function clampWidth(width: number): number {
