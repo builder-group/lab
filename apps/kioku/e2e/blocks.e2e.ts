@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, sidebar, test } from './test';
+import type { Locator, Page } from '@playwright/test';
+import { editor, expect, sidebar, test, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
@@ -302,5 +303,117 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => workspace.read('Mixed.md'))
 			.toBe(original.replace('Edit me here.', 'Edit me here. Done'));
+	});
+});
+
+test.describe('block chrome', () => {
+	/** Opens a page written with `text`, as the person's own */
+	async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
+		await workspace.write('Blocks.md', text);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+		await expect(editor(page)).toBeVisible();
+	}
+
+	function handle(page: Page): Locator {
+		return page.getByRole('button', { name: 'Drag to move, click for block actions' });
+	}
+
+	test('should add a block below with + and open the / menu on it', async ({ page, workspace }) => {
+		await openPage(page, workspace, 'First\n\nSecond\n');
+		await editor(page).getByText('First').hover();
+		await page.getByRole('button', { name: 'Add a block below' }).click();
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		await expect(menu).toBeVisible();
+		await expect(editor(page).getByText('Type to filter…')).toBeVisible();
+
+		await page.keyboard.type('heading 2');
+		await expect(menu.getByRole('option').first()).toHaveAccessibleName('Heading 2');
+		await page.keyboard.press('Enter');
+		await expect(menu).toBeHidden();
+		await page.keyboard.type('Middle');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('First\n\n## Middle\n\nSecond\n');
+	});
+
+	test('should filter the / menu as you type and run the first match on Enter', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/bul');
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		await expect(menu.getByRole('group', { name: 'Filtered results' })).toBeVisible();
+		await expect(menu.getByRole('option').first()).toHaveAccessibleName('Bulleted list');
+		await page.keyboard.press('Enter');
+		// Note: typing into a list item before Crepe's list item view has rendered can move the caret, with the
+		// `- ` shortcut too
+		await expect(editor(page).locator('li')).toBeVisible();
+		await page.keyboard.type('Milk');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('Intro\n\n- Milk\n');
+
+		// Characters past the last match close the menu and keep the text
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/zzzz');
+		await expect(menu).toBeHidden();
+	});
+
+	test('should move a block by dragging its handle, as one undo step', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await editor(page).getByText('One').hover();
+		const from = await handle(page).boundingBox();
+		const to = await editor(page).getByText('Three').boundingBox();
+		if (from == null || to == null) {
+			throw new Error('No handle or target');
+		}
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		// Below the middle of the last block
+		await page.mouse.move(to.x + 20, to.y + to.height * 0.8, { steps: 10 });
+		await page.mouse.up();
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('Two\n\nThree\n\nOne\n');
+		await expect(editor(page).locator('.kioku-block-selected')).toHaveText('One');
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nTwo\n\nThree\n');
+	});
+
+	test('should select a block with Esc and delete it with Backspace', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await editor(page).getByText('Two').click();
+		await page.keyboard.press('Escape');
+		await expect(editor(page).locator('.kioku-block-selected')).toHaveText('Two');
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nThree\n');
+	});
+
+	test('should turn a block into another from the block menu', async ({ page, workspace }) => {
+		await openPage(page, workspace, 'One\n\nTwo\n');
+		await editor(page).getByText('One').hover();
+		await handle(page).click();
+		await expect(page.getByRole('textbox', { name: 'Search actions' })).toBeFocused();
+		await page.getByRole('option', { name: 'Turn into' }).hover();
+		await page
+			.getByRole('listbox', { name: 'Turn into' })
+			.getByRole('option', { name: 'Heading 1' })
+			.click();
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\nTwo\n');
+
+		// Searching the menu finds Turn into's blocks too
+		await editor(page).getByText('Two').hover();
+		await handle(page).click();
+		await page.keyboard.type('quote');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\n> Two\n');
 	});
 });

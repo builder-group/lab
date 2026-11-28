@@ -2,7 +2,7 @@ import type { Root } from 'mdast';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { remarkDetails } from './remark-kioku';
+import { blockRemarkPlugins } from '../../blocks';
 
 export interface TBlock {
 	/** The mdast type, or `details` for a toggle */
@@ -11,9 +11,10 @@ export interface TBlock {
 	end: number;
 }
 
-const processor = unified().use(remarkParse).use(remarkGfm).use(remarkDetails);
+// Reads blocks as the editor does, so a toggle or a directive container counts as one block in both
+const processor = unified().use(remarkParse).use(remarkGfm).use(blockRemarkPlugins());
 
-/** The top-level blocks of a Markdown text with their offsets, a toggle counting as one */
+/** The top-level blocks of a Markdown text with their offsets, each of Kioku's blocks counting as one */
 export function splitBlocks(text: string): TBlock[] {
 	const tree = processor.runSync(processor.parse(text)) as Root;
 	return tree.children.flatMap((node) => {
@@ -27,9 +28,9 @@ export function splitBlocks(text: string): TBlock[] {
  * The edited text with the original source of every top-level block the person didn't change.
  *
  * The editor normalizes Markdown (list markers, escapes, table padding), so its output for an unedited page is
- * `baseline`, not `original`. Blocks of `edited` that equal a block of `baseline`, matched in order, are written
- * as their original text, with the original spacing between neighbours that stayed neighbours. Edited and new
- * blocks are written as the editor wrote them. When the original and the baseline don't have the same blocks,
+ * `baseline`, not `original`. Blocks of `edited` that equal a block of `baseline`, matched in order and then
+ * among the rest so moved blocks count too, are written as their original text, with the original spacing
+ * between neighbours that stayed neighbours. Edited and new blocks are written as the editor wrote them. When the original and the baseline don't have the same blocks,
  * such as when the editor merged two lists, the edited text is returned as it is.
  */
 export function preserveBlocks(original: string, baseline: string, edited: string): string {
@@ -45,10 +46,9 @@ export function preserveBlocks(original: string, baseline: string, edited: strin
 		return edited;
 	}
 	const slice = (text: string, block: TBlock): string => text.slice(block.start, block.end);
-	const matches = matchInOrder(
-		normal.map((b) => slice(baseline, b)),
-		next.map((b) => slice(edited, b))
-	);
+	const normalTexts = normal.map((b) => slice(baseline, b));
+	const nextTexts = next.map((b) => slice(edited, b));
+	const matches = matchMoved(normalTexts, nextTexts, matchInOrder(normalTexts, nextTexts));
 
 	let out = '';
 	next.forEach((block, j) => {
@@ -70,6 +70,26 @@ export function preserveBlocks(original: string, baseline: string, edited: strin
 	const editedEnd = edited.slice(next[next.length - 1]?.end ?? edited.length);
 	out += source.length > 0 && originalEnd.trim() === '' ? originalEnd : editedEnd;
 	return out;
+}
+
+/** Pairs blocks left over by the in-order match with an equal unpaired block, so a moved block keeps its text */
+function matchMoved(
+	a: string[],
+	b: string[],
+	matches: (number | undefined)[]
+): (number | undefined)[] {
+	const used = new Set(matches.filter((i) => i != null));
+	return matches.map((match, j) => {
+		if (match != null) {
+			return match;
+		}
+		const i = a.findIndex((text, index) => !used.has(index) && text === b[j]);
+		if (i < 0) {
+			return undefined;
+		}
+		used.add(i);
+		return i;
+	});
 }
 
 /** For each item of `b`, the index of the equal item of `a` it is paired with, by longest common subsequence */

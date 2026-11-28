@@ -3,20 +3,11 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
-import {
-	detailsOpenHtml,
-	parseDetailsOpen,
-	remarkDetails,
-	remarkKiokuBlocks,
-	remarkWikiLinks
-} from './remark-kioku';
+import { detailsOpenHtml, parseDetailsOpen } from './blocks/toggle/toggle';
+import { blockRemarkPlugins, filterBlocks } from './registry';
 
-const processor = unified()
-	.use(remarkParse)
-	.use(remarkGfm)
-	.use(remarkDetails)
-	.use(remarkKiokuBlocks)
-	.use(remarkWikiLinks);
+// The blocks' syntax, then links, as the editor reads Markdown
+const processor = unified().use(remarkParse).use(remarkGfm).use(blockRemarkPlugins());
 
 function parse(text: string): Root {
 	return processor.runSync(processor.parse(text)) as Root;
@@ -29,7 +20,7 @@ function shape(node: unknown): unknown {
 	);
 }
 
-describe('remark-kioku', () => {
+describe('block remark plugins', () => {
 	it('should read a callout’s kind, title and body', () => {
 		const [callout] = parse('> [!tip] Water early\n> Before the sun is up.\n>\n> - one\n').children;
 		expect(shape(callout)).toEqual({
@@ -66,10 +57,10 @@ describe('remark-kioku', () => {
 		expect(parse('<details><summary>T</summary>\n\nBody\n').children[0]?.type).toBe('html');
 	});
 
-	it('should turn kioku-view fences into embedded views and keep other code', () => {
+	it('should turn kioku-view fences into settings blocks and keep other code', () => {
 		const tree = parse('```kioku-view\ndatabase: Notes\n```\n\n```yaml\na: 1\n```\n');
 		expect(shape(tree.children)).toEqual([
-			{ type: 'kiokuView', value: 'database: Notes' },
+			{ type: 'kiokuSettingsBlock', name: 'kioku-view', value: 'database: Notes' },
 			expect.objectContaining({ type: 'code', lang: 'yaml' })
 		]);
 	});
@@ -92,5 +83,26 @@ describe('remark-kioku', () => {
 		const html = detailsOpenHtml('A <b> & c', true);
 		expect(html).toBe('<details open><summary>A &lt;b&gt; &amp; c</summary>');
 		expect(parseDetailsOpen(html)).toEqual({ summary: 'A <b> & c', open: true });
+	});
+});
+
+describe('filterBlocks function', () => {
+	it('should offer every block in the menu without a query', () => {
+		const ids = filterBlocks('').map((block) => block.id);
+		expect(ids).toEqual(
+			expect.arrayContaining(['text', 'h1', 'todo', 'callout', 'view', 'page-link'])
+		);
+	});
+
+	it('should rank names that start with the query first', () => {
+		const ids = filterBlocks('to').map((block) => block.id);
+		expect(ids.slice(0, 2)).toEqual(['todo', 'toggle']);
+	});
+
+	it('should match other words, keywords and Markdown shortcuts', () => {
+		expect(filterBlocks('list')[0]?.id).toBe('bullet');
+		expect(filterBlocks('database')[0]?.id).toBe('view');
+		expect(filterBlocks('---')[0]?.id).toBe('divider');
+		expect(filterBlocks('zzz')).toEqual([]);
 	});
 });

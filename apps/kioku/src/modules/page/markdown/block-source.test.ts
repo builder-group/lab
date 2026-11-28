@@ -108,6 +108,16 @@ describe('preserveBlocks function', () => {
 		expect(removed).toBe('First\n\nLast\n');
 	});
 
+	it('should keep a moved block as written', () => {
+		const original = 'First\n\n* a\n* b\n\nLast\n';
+		const moved = preserveBlocks(
+			original,
+			normalize(original),
+			normalize('First\n\nLast\n\n* a\n* b\n')
+		);
+		expect(moved).toBe('First\n\nLast\n\n* a\n* b\n');
+	});
+
 	it('should write a new page as the editor wrote it', () => {
 		expect(preserveBlocks('', '', 'Hello\n')).toBe('Hello\n');
 	});

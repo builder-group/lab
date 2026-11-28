@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn } from '@/lib';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
-import type { LinkSearch } from './editor/wikilinks';
+import type { LinkSearch } from './editor/link-search';
 
 // Pages listed at once; typing narrows them down
 const SHOWN = 8;

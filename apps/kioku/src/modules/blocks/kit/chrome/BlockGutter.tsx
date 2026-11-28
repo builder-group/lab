@@ -1,0 +1,115 @@
+import { useFeatureState } from 'feature-react/state';
+import { GripVertical, Plus } from 'lucide-react';
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { Tooltip } from '@/components';
+import { cn } from '@/lib';
+import { GUTTER_HEIGHT, type BlockChromeCx } from './BlockChromeCx';
+
+/**
+ * The hovered block's `+` and drag handle, the drop line while dragging and the dragged text following the
+ * pointer. Placed in the editor's frame, so they scroll with the page and nothing moves when they show.
+ */
+export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
+	const { chrome } = props;
+	const gutter = useFeatureState(chrome.$gutter);
+	const drag = useFeatureState(chrome.$drag);
+
+	return (
+		<>
+			{gutter != null && drag == null ? (
+				<div
+					data-block-chrome=""
+					className="absolute z-10 flex items-center gap-0.5"
+					style={{ top: gutter.top, left: gutter.left, height: GUTTER_HEIGHT }}
+				>
+					<Tooltip
+						content={
+							<Hint
+								lines={[
+									['Click', 'to add below'],
+									['Option-click', 'to add above']
+								]}
+							/>
+						}
+					>
+						<button
+							type="button"
+							aria-label="Add a block below"
+							className={GUTTER_BUTTON}
+							onMouseDown={(e) => e.preventDefault()}
+							onClick={(e) => chrome.addBlock(e.altKey)}
+						>
+							<Plus className="size-4" strokeWidth={1.75} />
+						</button>
+					</Tooltip>
+					<Tooltip
+						content={
+							<Hint
+								lines={[
+									['Drag', 'to move'],
+									['Click', 'or ⌘/ to open menu']
+								]}
+							/>
+						}
+					>
+						<button
+							type="button"
+							aria-label="Drag to move, click for block actions"
+							className={cn(GUTTER_BUTTON, 'cursor-grab')}
+							onMouseDown={(e) => e.preventDefault()}
+							onPointerDown={(e) => chrome.pressHandle(e.nativeEvent, e.currentTarget)}
+							onContextMenu={(e) => {
+								e.preventDefault();
+								chrome.openMenuFromHandle(e.currentTarget);
+							}}
+						>
+							<GripVertical className="size-4" strokeWidth={1.75} />
+						</button>
+					</Tooltip>
+				</div>
+			) : null}
+			{drag?.line != null ? (
+				<div
+					aria-hidden
+					className="bg-primary/40 pointer-events-none absolute z-10 h-[3px] rounded-full"
+					style={{ top: drag.line.top, left: drag.line.left, width: drag.line.width }}
+				/>
+			) : null}
+			{drag != null
+				? createPortal(
+						<div
+							aria-hidden
+							className="text-fg pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-[15px] leading-[1.6] whitespace-pre-wrap opacity-40"
+							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
+						>
+							{drag.text}
+						</div>,
+						document.body
+					)
+				: null}
+		</>
+	);
+};
+
+interface TBlockGutterProps {
+	chrome: BlockChromeCx;
+}
+
+const GUTTER_BUTTON =
+	'text-icon hover:bg-secondary hover:text-muted-1 flex h-6 w-[18px] items-center justify-center rounded-[5px] outline-none';
+
+/** Notion's two-line tooltip, each line a bold verb and what it does */
+const Hint: React.FC<{ lines: [string, string][] }> = (props) => {
+	const { lines } = props;
+	return (
+		<span className="block text-center leading-[1.4]">
+			{lines.map(([verb, rest]) => (
+				<span key={verb} className="block">
+					<span className="font-semibold">{verb}</span>
+					<span className="text-bg/65"> {rest}</span>
+				</span>
+			))}
+		</span>
+	);
+};

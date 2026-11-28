@@ -8,7 +8,7 @@ Parts marked _planned_ are designed but not built yet.
 
 - A page is a `.md` file. Its title is the file name without `.md`.
 - Optional YAML frontmatter holds properties. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
-- Kioku keeps the text of every block the person didn't edit, and the frontmatter unless a property changed. Only edited top-level blocks are written in Kioku's Markdown style (`-` bullets, padded tables); a list or table is one block. Opening a page never writes it. If the editor reads the page as different blocks than it has, such as two lists with different markers that it merges into one, the first edit writes the whole page in Kioku's style. See `src/modules/page/markdown/block-source.ts`.
+- Kioku keeps the text of every block the person didn't edit, moved ones included, and the frontmatter unless a property changed. Only edited top-level blocks are written in Kioku's Markdown style (`-` bullets, `---` dividers, padded tables); a list or table is one block. Opening a page never writes it. If the editor reads the page as different blocks than it has, such as two lists with different markers that it merges into one, the first edit writes the whole page in Kioku's style. See `src/modules/page/markdown/block-source.ts`.
 - Folders group pages. Names starting with `.` are ignored.
 
 ### Blocks beyond CommonMark

@@ -1,7 +1,7 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
-import { CALLOUT_ICONS } from '../page/markdown/remark-kioku';
+import { CALLOUT_ICONS } from '../blocks';
 
 /** Shows what changed between two texts, word by word inside edited lines */
 export const DiffView: React.FC<TDiffViewProps> = (props) => {

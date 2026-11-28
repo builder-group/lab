@@ -1,73 +1,12 @@
-import { InputRule } from '@milkdown/kit/prose/inputrules';
-import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import { Plugin, PluginKey, type EditorState } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
-import { $inputRule, $nodeSchema, $prose } from '@milkdown/kit/utils';
+import { $prose } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
-import type { TWikiLinkNode } from '../markdown/remark-kioku';
 
 /*
- * `[[Page]]` links in text: an inline node that keeps the link as written, so `[[Page#Heading|label]]` survives
- * editing. Clicking one opens the page, and typing `[[` opens a page search.
+ * The page search typing `[[` opens. Picking a page replaces the typed text with a page link, the inline node
+ * in `../blocks/wikilink.ts`.
  */
-
-export const wikiLinkSchema = $nodeSchema('wiki_link', () => ({
-	group: 'inline',
-	inline: true,
-	atom: true,
-	selectable: true,
-	attrs: { value: { default: '', validate: 'string' } },
-	parseDOM: [
-		{
-			tag: 'a[data-type="wikilink"]',
-			getAttrs: (dom: HTMLElement) => ({ value: dom.dataset['value'] ?? '' })
-		}
-	],
-	toDOM: (node: ProseNode) => {
-		const value = String(node.attrs['value']);
-		return [
-			'a',
-			{ 'data-type': 'wikilink', 'data-value': value, 'href': '#', 'class': 'kioku-wikilink' },
-			wikiLinkLabel(value)
-		];
-	},
-	parseMarkdown: {
-		match: ({ type }) => type === 'wikiLink',
-		runner: (state, node, type) => {
-			state.addNode(type, { value: (node as unknown as TWikiLinkNode).value });
-		}
-	},
-	toMarkdown: {
-		match: (node) => node.type.name === 'wiki_link',
-		runner: (state, node) => {
-			// Raw, so the brackets aren't escaped
-			state.addNode('html', undefined, `[[${String(node.attrs['value'])}]]`);
-		}
-	}
-}));
-
-/** The text a link shows: its label, otherwise the page name without folder or heading */
-export function wikiLinkLabel(value: string): string {
-	const [target = '', label] = value.split('|');
-	if (label != null && label.trim() !== '') {
-		return label.trim();
-	}
-	return (target.split('#')[0] ?? '').split('/').pop()?.trim() ?? target;
-}
-
-/** The page a link points at, without heading and label */
-export function wikiLinkTarget(value: string): string {
-	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
-}
-
-/** Typing `[[Page]]` by hand makes it a link */
-export const wikiLinkInputRule = $inputRule(
-	(ctx) =>
-		new InputRule(/\[\[([^[\]\n]+)\]\]$/, (state, match, start, end) => {
-			const value = match[1] ?? '';
-			return state.tr.replaceWith(start, end, wikiLinkSchema.type(ctx).create({ value }));
-		})
-);
 
 export interface TLinkQuery {
 	/** Text typed after `[[` */
@@ -178,29 +117,4 @@ function findQuery(state: EditorState, view: EditorView): TLinkQuery | null {
 	const from = $from.pos - match[0].length;
 	const coords = view.coordsAtPos(from);
 	return { query: match[1] ?? '', from, to: $from.pos, left: coords.left, top: coords.bottom };
-}
-
-/** Opens the page a clicked link points at */
-export function wikiLinkClick(onOpen: (value: string) => void) {
-	return $prose(
-		() =>
-			new Plugin({
-				key: new PluginKey('kioku-wikilink-click'),
-				props: {
-					handleDOMEvents: {
-						click: (_view, event) => {
-							const link = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-								'a[data-type="wikilink"]'
-							);
-							if (link == null) {
-								return false;
-							}
-							event.preventDefault();
-							onOpen(link.dataset['value'] ?? '');
-							return true;
-						}
-					}
-				}
-			})
-	);
 }

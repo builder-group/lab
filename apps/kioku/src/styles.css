@@ -408,6 +408,57 @@
 	user-select: text;
 }
 
+/* Block chrome, see src/modules/page/chrome. Notion's blue block selection, over the whole row. */
+.milkdown .ProseMirror .kioku-block-selected {
+	border-radius: 4px;
+	background: color-mix(in oklch, var(--primary) 14%, transparent);
+}
+
+.milkdown .ProseMirror.kioku-has-block-selection {
+	caret-color: transparent;
+}
+
+.milkdown .ProseMirror.kioku-has-block-selection ::selection {
+	background: transparent;
+}
+
+/* The / menu's query as a grey pill, with "Type to search" after the slash until something is typed */
+.milkdown .ProseMirror .kioku-slash-pill {
+	padding: 2px 0 2px 2px;
+	border-radius: 4px;
+	background: var(--secondary);
+}
+
+.milkdown .ProseMirror .kioku-slash-pill-open {
+	border-radius: 4px 0 0 4px;
+}
+
+.milkdown .ProseMirror .kioku-slash-hint {
+	padding: 2px 6px 2px 0;
+	border-radius: 0 4px 4px 0;
+	background: var(--secondary);
+	color: var(--muted-3);
+	pointer-events: none;
+	user-select: none;
+}
+
+.milkdown .ProseMirror .kioku-slash-hint-alone {
+	padding-left: 4px;
+	border-radius: 4px;
+}
+
+/* The empty line's placeholder shows only where the caret is, and not under the / menu's hint */
+.milkdown .ProseMirror:not(:focus) .crepe-placeholder::before,
+.milkdown .ProseMirror.kioku-slash-open .crepe-placeholder::before {
+	content: none;
+}
+
+body.kioku-block-dragging,
+body.kioku-block-dragging * {
+	cursor: grabbing !important;
+	user-select: none;
+}
+
 /* `[[Page]]` links read as page links, not web links */
 .milkdown .ProseMirror a.kioku-wikilink {
 	color: var(--fg);

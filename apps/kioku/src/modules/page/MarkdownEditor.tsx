@@ -3,26 +3,27 @@ import { editorViewOptionsCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/c
 import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { EmbeddedView } from '../database';
 import {
-	calloutSchema,
-	calloutView,
-	EmbedPortals,
-	kiokuRemark,
-	kiokuViewSchema,
-	kiokuViewView,
-	toggleSchema,
-	toggleView
-} from './editor/blocks';
+	BlockChromeCx,
+	blockEditorPlugins,
+	BlockGutter,
+	BlockMenu,
+	BlockPortals,
+	blockSpecById,
+	SlashMenu,
+	SlashMenuCx,
+	type TBlockHost,
+	type TDatabaseViewProps
+} from '../blocks';
+import { EmbeddedView } from '../database';
 import { imagePath } from './editor/images';
-import { SLASH_MENU } from './editor/slash-menu';
-import { LinkSearch, wikiLinkClick, wikiLinkInputRule, wikiLinkSchema } from './editor/wikilinks';
+import { LinkSearch } from './editor/link-search';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { preserveBlocks } from './markdown/block-source';
 
 /**
- * Notion-style block editor over Markdown, with callouts, toggles, embedded database views and `[[links]]`.
- * Recreate it with a new `key` to load other content.
+ * Notion-style block editor over Markdown, with the blocks and block chrome of `src/modules/blocks` and
+ * `[[links]]`. Recreate it with a new `key` to load other content.
  *
  * Note: the editor normalizes Markdown when it serializes (list markers, escapes, spacing), and plugins adjust the
  * document right after loading. Until the person types or clicks in the editor, updates only move the baseline,
@@ -41,9 +42,22 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		const file = imagePath(path, src);
 		return file == null ? src : mediaUrl(file);
 	});
-	const [portals] = React.useState(() => new EmbedPortals());
+	// What blocks may ask of the app
+	const [host] = React.useState<TBlockHost>(() => ({
+		openLink: (value) => handleOpenLink(value),
+		DatabaseView: PageDatabaseView
+	}));
+	const [portals] = React.useState(() => new BlockPortals());
 	const [linkSearch] = React.useState(() => new LinkSearch());
-	const embeds = useFeatureState(portals.$items);
+	const [slash] = React.useState(() => new SlashMenuCx());
+	const [chrome] = React.useState(() => new BlockChromeCx(slash));
+	const frameRef = React.useRef<HTMLDivElement>(null);
+	const portaled = useFeatureState(portals.$items);
+
+	React.useEffect(() => {
+		const frame = frameRef.current;
+		return frame != null ? chrome.mount(frame) : undefined;
+	}, [chrome]);
 
 	React.useEffect(() => {
 		const root = rootRef.current;
@@ -53,41 +67,44 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		let isDisposed = false;
 		let baseline: string | null = null;
 		let hasUserInput = false;
-		const markInput = (): void => {
-			hasUserInput = true;
+		// Input in the editor, or in its block chrome such as the drag handle and block menu
+		const markInput = (event: Event): void => {
+			const target = event.target instanceof Element ? event.target : null;
+			if (
+				target != null &&
+				(root.contains(target) || target.closest('[data-block-chrome]') != null)
+			) {
+				hasUserInput = true;
+			}
 		};
 		const inputEvents = ['keydown', 'pointerdown', 'paste', 'drop'] as const;
-		inputEvents.forEach((name) => root.addEventListener(name, markInput, true));
+		inputEvents.forEach((name) => document.addEventListener(name, markInput, true));
 		const crepe = new Crepe({
 			root,
 			defaultValue: initial,
 			features: {
 				[Crepe.Feature.AI]: false,
 				[Crepe.Feature.Latex]: false,
-				[Crepe.Feature.TopBar]: false
+				[Crepe.Feature.TopBar]: false,
+				// Kioku's own block chrome replaces Crepe's handle and / menu
+				[Crepe.Feature.BlockEdit]: false
 			},
 			featureConfigs: {
-				[Crepe.Feature.Placeholder]: { text: 'Write, or press / for blocks', mode: 'block' },
-				[Crepe.Feature.BlockEdit]: SLASH_MENU,
+				[Crepe.Feature.Placeholder]: { text: 'Press / to insert blocks', mode: 'block' },
 				[Crepe.Feature.ImageBlock]: { proxyDomURL: imageUrl },
 				[Crepe.Feature.ListItem]: CHECKBOXES
 			}
 		});
-		crepe.editor
-			.use(kiokuRemark)
-			.use(calloutSchema)
-			.use(calloutView)
-			.use(toggleSchema)
-			.use(toggleView)
-			.use(kiokuViewSchema)
-			.use(kiokuViewView(portals))
-			.use(wikiLinkSchema)
-			.use(wikiLinkInputRule)
-			.use(wikiLinkClick((value) => handleOpenLink(value)))
-			.use(linkSearch.plugin());
-		// Match the list style most Markdown, and most agents, write
+		crepe.editor.use(blockEditorPlugins({ host, portals }));
+		// Key handlers run in this order: the page search, the / menu, then block selection's keys
+		crepe.editor.use(linkSearch.plugin()).use(slash.plugin()).use(chrome.plugin());
+		// Match the list and rule style most Markdown, and most agents, write
 		crepe.editor.config((ctx) => {
-			ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, bullet: '-' as const }));
+			ctx.update(remarkStringifyOptionsCtx, (prev) => ({
+				...prev,
+				bullet: '-' as const,
+				rule: '-' as const
+			}));
 			ctx.update(editorViewOptionsCtx, (prev) => ({
 				...prev,
 				attributes: { 'role': 'textbox', 'aria-multiline': 'true', 'aria-label': 'Page text' }
@@ -129,7 +146,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			if (handleRef != null && handleRef.current === handle) {
 				handleRef.current = null;
 			}
-			inputEvents.forEach((name) => root.removeEventListener(name, markInput, true));
+			inputEvents.forEach((name) => document.removeEventListener(name, markInput, true));
 			if (crepeRef.current === crepe) {
 				crepeRef.current = null;
 				void crepe.destroy();
@@ -145,21 +162,33 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 
 	return (
 		<>
-			<div ref={rootRef} className="min-h-[50vh]" />
-			{embeds.map((embed) =>
-				createPortal(
-					<EmbeddedView
-						source={embed.source}
-						thisPath={path}
-						readOnly={readOnly}
-						isSelected={embed.isSelected}
-						onSourceChange={embed.setSource}
-						onRemove={embed.remove}
-					/>,
-					embed.dom,
-					String(embed.id)
-				)
-			)}
+			<div ref={frameRef} className="relative">
+				<div ref={rootRef} className="min-h-[50vh]" />
+				<BlockGutter chrome={chrome} />
+			</div>
+			<BlockMenu chrome={chrome} />
+			<SlashMenu slash={slash} />
+			{portaled.map((portal) => {
+				const View = blockSpecById(portal.blockId)?.view;
+				// A block's view may load lazily, such as a renderer it only needs once shown
+				return View != null
+					? createPortal(
+							<React.Suspense fallback={null}>
+								<View
+									host={host}
+									source={portal.source}
+									pagePath={path}
+									readOnly={readOnly}
+									isSelected={portal.isSelected}
+									onSourceChange={portal.setSource}
+									onRemove={portal.remove}
+								/>
+							</React.Suspense>,
+							portal.dom,
+							String(portal.id)
+						)
+					: null;
+			})}
 			<LinkSearchPopup search={linkSearch} />
 		</>
 	);
@@ -185,6 +214,12 @@ export interface TMarkdownEditorHandle {
 }
 
 /** Notion's to-do checkboxes: a 16px rounded square with a hairline, filled with the accent when done */
+/** The database module's view, for database view blocks */
+const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
+	const { pagePath, ...rest } = props;
+	return <EmbeddedView thisPath={pagePath} {...rest} />;
+};
+
 const CHECKBOXES = {
 	checkBoxUncheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4.75" y="4.75" width="14.5" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`,
 	checkBoxCheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" style="fill: var(--primary)"/><path d="M8 12.25l2.75 2.75L16 9.5" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`
