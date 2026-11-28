@@ -9,27 +9,48 @@ import { newRowProperties, shownProperties, type TDatabaseSchema, type TView } f
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
 import type { TDatabaseControls } from './PropertyMenu';
+import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { createRow, setRowValue } from './rows';
 import { TableView } from './TableView';
 import { PAGE_SIZE, rowSections, type useViewRows } from './use-database';
 
 /**
- * A view's rows as a table, list or gallery, grouped when the view groups, with "Load more" and a new row at
- * the end. It takes the rows from `useViewRows`, so a page can show a database's view the same way.
+ * A view's rows as a table, list or gallery, grouped when the view groups, with "Load more" when the view
+ * shows only its first rows and a new row at the end. It takes the rows from `useViewRows`, so a page can show
+ * a database's view the same way.
  */
 export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const { folder, schema, schemas, view, rows, thisPath = null, controls = null } = props;
 	const workspace = useWorkspace();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
-	const { page, error, properties, isStale, reload, loadMore } = rows;
+	const { error, properties, isStale, revision, reload, count, showRows, loadMore } = rows;
+	// Edits show at once, until the rows read after their write arrive
+	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
+	const page = React.useMemo(
+		() =>
+			rows.page == null
+				? null
+				: withEdits(
+						rows.page,
+						edits.filter((edit) => edit.until > revision)
+					),
+		[rows.page, edits, revision]
+	);
+	const columns = React.useMemo(() => shownProperties(view, properties), [view, properties]);
+	const groups = page?.groups;
+	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
 
 	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit
 	const onSetValue = useEventCallback((row: TRow, name: string, value: unknown) => {
+		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
+		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
+		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
 		void tryOrTell(`Couldn't change ${name}`, () =>
 			setRowValue(workspace, row.path, name, value)
 		).then(async () => {
-			reload();
+			const until = reload();
+			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
 			await workspace.versions.refresh();
 		});
 	});
@@ -38,14 +59,15 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			reload
 		);
 	});
-	const onToggleGroup = (key: string): void =>
+	const onToggleGroup = useEventCallback((key: string): void =>
 		setCollapsed((current) => {
 			const next = new Set(current);
 			if (!next.delete(key)) {
 				next.add(key);
 			}
 			return next;
-		});
+		})
+	);
 
 	if (error != null) {
 		return (
@@ -58,37 +80,55 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		// The first query of a big database reads every row into the index
 		return <p className="text-muted-foreground-2 mt-6 animate-pulse text-sm">Loading pages…</p>;
 	}
-	const sections = rowSections(page);
-	const columns = shownProperties(view, properties);
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	const shared = { sections, columns, groupProperty, groupName, collapsed, onToggleGroup };
 	const type = view.type ?? 'table';
 
 	return (
 		<div className={cn('transition-opacity', isStale && 'opacity-70')}>
 			{type === 'table' ? (
 				<TableView
-					{...shared}
 					folder={folder}
+					page={page}
+					items={items}
+					columns={columns}
 					properties={properties}
 					schemas={schemas}
+					groupProperty={groupProperty}
+					groupName={groupName}
 					controls={controls}
+					onShowRows={showRows}
+					onToggleGroup={onToggleGroup}
 					onSetValue={onSetValue}
 					onRename={onRename}
 				/>
 			) : type === 'list' ? (
-				<ListView {...shared} />
+				<ListView
+					page={page}
+					items={items}
+					columns={columns}
+					groupProperty={groupProperty}
+					groupName={groupName}
+					onShowRows={showRows}
+					onToggleGroup={onToggleGroup}
+				/>
 			) : (
-				<GalleryView {...shared} />
+				<GalleryView
+					sections={rowSections(page)}
+					columns={columns}
+					groupProperty={groupProperty}
+					groupName={groupName}
+					collapsed={collapsed}
+					onToggleGroup={onToggleGroup}
+				/>
 			)}
-			{!page.rows.length && page.total > 0 ? (
+			{page.matching === 0 && page.total > 0 ? (
 				<EmptyState title="No pages match the filters" />
 			) : null}
-			{page.matching > page.rows.length ? (
+			{page.matching > count ? (
 				<div className="flex h-8 items-center px-1">
 					<Button variant="ghost" size="xs" onClick={loadMore}>
-						Load {Math.min(PAGE_SIZE, page.matching - page.rows.length)} more
+						Load {Math.min(PAGE_SIZE, page.matching - count)} more
 					</Button>
 				</div>
 			) : null}
@@ -117,6 +157,11 @@ interface TDatabaseContentProps {
 	thisPath?: string | null;
 	/** Header menus that change views and properties, on the database's own page */
 	controls?: TDatabaseControls | null;
+}
+
+interface TPendingEdit extends TCellEdit {
+	/** The rows' revision from which on they show the write, infinite while it runs */
+	until: number;
 }
 
 /** "New page" at the end: type a title and press Enter to add a row and stay in the view */

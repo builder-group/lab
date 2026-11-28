@@ -1,0 +1,107 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { Locator } from '@playwright/test';
+import { expect, rowTitles, sidebar, test, type TWorkspace } from './test';
+
+const ROWS = 1500;
+
+/** Writes a database of `ROWS` rows into the workspace, titled `Row 0001` on, and saves it as a version */
+async function writeBigDatabase(workspace: TWorkspace): Promise<void> {
+	await workspace.write('Dashboard.md', '```kioku-view\ndatabase: Big\n```\n');
+	await fs.mkdir(path.join(workspace.root, 'Big'));
+	await workspace.write(
+		'Big/database.yaml',
+		'properties:\n  - name: Note\n    type: text\n  - name: Steps\n    type: number\n  - name: Done\n    type: checkbox\n'
+	);
+	await Promise.all(
+		Array.from({ length: ROWS }, (_, i) => {
+			const n = i + 1;
+			// Steps peak at row 700, so sorting by them moves it to the top
+			const steps = n === 700 ? 99_999 : n * 10;
+			return workspace.write(
+				`Big/Row ${String(n).padStart(4, '0')}.md`,
+				`---\nNote: Entry ${n}\nSteps: ${steps}\nDone: false\n---\n`
+			);
+		})
+	);
+	workspace.commit();
+}
+
+/** Scrolls the page holding `inside` to its top or its end, the box that scrolls above it */
+async function scrollPage(inside: Locator, to: 'top' | 'end'): Promise<void> {
+	await inside.evaluate((element, end) => {
+		let box = element.parentElement;
+		while (
+			box != null &&
+			!(getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight)
+		) {
+			box = box.parentElement;
+		}
+		box?.scrollTo({ top: end ? box.scrollHeight : 0 });
+	}, to === 'end');
+}
+
+test.describe('big databases', () => {
+	test('should open, scroll to the end, edit, sort and filter 1,500 rows', async ({
+		page,
+		workspace
+	}) => {
+		test.slow();
+		await writeBigDatabase(workspace);
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Big', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Big' })).toBeVisible();
+		await expect(page.getByLabel(`${ROWS} pages`, { exact: true })).toBeVisible();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
+		// Only the rows near the visible part render
+		expect((await rowTitles(page)).length).toBeLessThan(150);
+
+		// The table is as tall as every row, and its end shows the last rows and New page
+		const last = page.getByRole('row').filter({ hasText: `Row ${ROWS}` });
+		// Rows measured on the way can change the height, so it scrolls until the end stays in view
+		await expect(async () => {
+			await scrollPage(grid, 'end');
+			await expect(last).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect(page.getByRole('textbox', { name: 'New page' })).toBeVisible();
+		expect((await rowTitles(page)).length).toBeLessThan(150);
+
+		// A cell at the end edits like one at the top, at once and on disk
+		const done = last.getByRole('checkbox');
+		await done.click();
+		await expect(done).toHaveAttribute('aria-checked', 'true');
+		await expect.poll(() => workspace.read(`Big/Row ${ROWS}.md`)).toContain('Done: true');
+
+		// Sorting and filtering run in the index, over every row
+		await scrollPage(grid, 'top');
+		await grid.getByRole('columnheader', { name: 'Steps' }).getByRole('button').click();
+		await page.getByRole('button', { name: 'Sort descending' }).click();
+		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0700');
+		// The toolbar's Filter, not the one in the column's menu
+		await page.getByRole('button', { name: 'Filter', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Add a filter' }).click();
+		await page.getByRole('textbox', { name: 'Filter value' }).fill('Entry 1234');
+		await expect(page.getByLabel(`1 of ${ROWS} pages`, { exact: true })).toBeVisible();
+		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);
+	});
+
+	test('should show the first rows of a big view in a page, with Load more', async ({
+		page,
+		workspace
+	}) => {
+		test.slow();
+		await writeBigDatabase(workspace);
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Dashboard', exact: true }).click();
+		const view = page.getByRole('region', { name: 'Big · All' });
+		await expect(view.getByRole('button', { name: 'Row 0001' })).toBeVisible();
+		expect(await view.locator('[data-row-title]').count()).toBe(25);
+		await view.getByRole('button', { name: 'Load 100 more' }).click();
+		await expect(async () => {
+			await scrollPage(view, 'end');
+			await expect(view.getByRole('button', { name: 'Row 0125' })).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect(view.getByRole('button', { name: 'Row 0126' })).toHaveCount(0);
+	});
+});

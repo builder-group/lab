@@ -1,77 +1,132 @@
 import { FileText } from 'lucide-react';
 import React from 'react';
-import type { TRow } from '@/environment';
+import type { TRow, TRowPage } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import { readList } from './format';
-import { GroupHeader, groupKey } from './GroupHeader';
+import { GroupHeader } from './GroupHeader';
 import { PropertyValue } from './PropertyValue';
-import type { TRowSection } from './use-database';
+import { rowAt, type TRowItem } from './row-window';
+import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
-/** Rows as one line each, the title on the left and the shown properties on the right, like Notion's list */
-export const ListView: React.FC<TRowViewProps> = (props) => {
-	const { sections, columns, groupProperty, groupName, collapsed, onToggleGroup } = props;
-	const workspace = useWorkspace();
+/**
+ * Rows as one line each, the title on the left and the shown properties on the right, like Notion's list. Only
+ * the lines near the visible part render.
+ */
+export const ListView: React.FC<TListViewProps> = (props) => {
+	const { page, items, columns, groupProperty, groupName, onShowRows, onToggleGroup } = props;
+	const boxRef = React.useRef<HTMLDivElement>(null);
+	const virtual = useVirtualRows(boxRef, items.length, (i) =>
+		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
+	);
+	useShownRows(virtual.items, items, onShowRows);
+	const { measureElement } = virtual.virtualizer;
+	// The group already says it
+	const shown = React.useMemo(
+		() => columns.filter((p) => p !== groupProperty),
+		[columns, groupProperty]
+	);
 	return (
-		<div role="list" aria-label="Pages" className="flex flex-col py-1">
-			{sections.map((section) => {
-				const key = section.group == null ? 'all' : groupKey(section.group.value);
-				const isCollapsed = section.group != null && collapsed.has(key);
-				return (
-					<React.Fragment key={key}>
-						{section.group != null ? (
-							<GroupHeader
-								group={section.group}
-								property={groupProperty}
-								name={groupName}
-								isCollapsed={isCollapsed}
-								onToggle={() => onToggleGroup(key)}
-								className="mt-2"
-							/>
-						) : null}
-						{isCollapsed
-							? null
-							: section.rows.map((row) => (
-									<div
-										key={row.path}
-										// Not a button: url properties inside have their own open button
-										role="link"
-										tabIndex={0}
-										aria-label={row.title}
-										onClick={() => workspace.open(row.path)}
-										onKeyDown={(e) => {
-											if (e.key === 'Enter') {
-												workspace.open(row.path);
-											}
-										}}
-										className="hover:bg-secondary flex h-9 items-center gap-2 rounded-md px-2 text-left transition-colors duration-100"
-									>
-										<FileText className="text-icon-muted size-4 shrink-0" />
-										<span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-											{row.title}
-										</span>
-										<RowProperties
-											row={row}
-											columns={columns.filter((p) => p !== groupProperty)}
-											className="max-w-[60%] justify-end"
-										/>
-									</div>
-								))}
-					</React.Fragment>
-				);
-			})}
+		<div className="py-1">
+			<div
+				ref={boxRef}
+				role="list"
+				aria-label="Pages"
+				className="flex flex-col"
+				style={{ paddingTop: virtual.before, paddingBottom: virtual.after }}
+			>
+				{virtual.items.map((line) => {
+					const item = items[line.index];
+					if (item == null) {
+						return null;
+					}
+					if (item.kind === 'group') {
+						return (
+							<div key={item.key} ref={measureElement} data-index={line.index} className="pt-2">
+								<GroupHeader
+									group={item.group}
+									property={groupProperty}
+									name={groupName}
+									isCollapsed={item.isCollapsed}
+									onToggle={() => onToggleGroup(item.key)}
+								/>
+							</div>
+						);
+					}
+					const row = rowAt(page, item.index);
+					return row == null ? (
+						<div
+							key={`row:${item.index}`}
+							ref={measureElement}
+							data-index={line.index}
+							className="h-9"
+						/>
+					) : (
+						<ListRow
+							key={row.path}
+							line={line.index}
+							measureRef={measureElement}
+							row={row}
+							columns={shown}
+						/>
+					);
+				})}
+			</div>
 		</div>
 	);
 };
 
-export interface TRowViewProps {
-	sections: TRowSection[];
+interface TListViewProps {
+	/** The fetched rows, those around the part in view */
+	page: TRowPage;
+	/** Every line the list shows, see `rowItems` */
+	items: TRowItem[];
 	columns: TProperty[];
 	groupProperty: TProperty | undefined;
 	groupName: string;
-	collapsed: ReadonlySet<string>;
+	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
+}
+
+// Heights before a line is measured
+const ROW_HEIGHT = 36;
+const GROUP_HEIGHT = 40;
+
+const ListRow: React.FC<TListRowProps> = React.memo((props) => {
+	const { line, measureRef, row, columns } = props;
+	const workspace = useWorkspace();
+	return (
+		<div
+			ref={measureRef}
+			data-index={line}
+			// Not a button: url properties inside have their own open button
+			role="link"
+			tabIndex={0}
+			aria-label={row.title}
+			onClick={() => workspace.open(row.path)}
+			onKeyDown={(e) => {
+				if (e.key === 'Enter') {
+					workspace.open(row.path);
+				}
+			}}
+			className="hover:bg-secondary flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-left transition-colors duration-100"
+		>
+			<FileText className="text-icon-muted size-4 shrink-0" />
+			<span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
+				{row.title}
+			</span>
+			<RowProperties row={row} columns={columns} className="max-w-[60%] justify-end" />
+		</div>
+	);
+});
+
+interface TListRowProps {
+	/** The row's place among the list's lines, which the virtualizer measures it by */
+	line: number;
+	measureRef: (element: HTMLDivElement | null) => void;
+	row: TRow;
+	columns: TProperty[];
 }
 
 const LABELLED = new Set<TPropertyType>(['number', 'checkbox', 'rollup', 'formula']);

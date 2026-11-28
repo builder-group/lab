@@ -297,6 +297,7 @@ columns: [Status, Energy]
 - `view` names a saved view. Without it, the block shows all rows.
 - `filter` adds to the saved view's filter. `sort`, `type`, `group_by` and `columns` replace the view's, for this block only, and are written as in views. `group_by: none` turns the view's grouping off, and `columns: []` hides every property.
 - `this` is the page that contains the block.
+- The block shows the view's first 25 rows, and "Load more" adds 100, so a page with several big views opens fast.
 - In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter, sort, grouping or shown properties, rewrites only this block's YAML and keeps its other keys and comments. Only what changed is written, and a sort, grouping or set of columns that matches the view's again is removed from the block. "Linked view of database" in the `/` menu adds one after asking for the database.
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.

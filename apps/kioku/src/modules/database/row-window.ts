@@ -1,0 +1,106 @@
+import type { TRow, TRowGroup, TRowPage } from '@/environment';
+import { groupKey } from './GroupHeader';
+
+/**
+ * Rows a long table fetches beyond those in view on either side, so the rows scrolling into view are there
+ * already and scrolling queries the index again only every half of it
+ */
+export const ROW_MARGIN = 100;
+
+/**
+ * The rows to fetch while rows `start` to `end` (exclusive) are in view: `current` while it holds them with half
+ * the margin to spare, else a window reaching `ROW_MARGIN` beyond them
+ */
+export function rowWindow(current: TRowWindow | null, start: number, end: number): TRowWindow {
+	const spare = ROW_MARGIN / 2;
+	const isHeld =
+		current != null &&
+		start >= (current.offset === 0 ? 0 : current.offset + spare) &&
+		end <= current.offset + current.limit - spare;
+	if (isHeld) {
+		return current;
+	}
+	const offset = Math.max(0, start - ROW_MARGIN);
+	return { offset, limit: end + ROW_MARGIN - offset };
+}
+
+export interface TRowWindow {
+	offset: number;
+	limit: number;
+}
+
+export type TRowItem =
+	| { kind: 'group'; group: TRowGroup; key: string; isCollapsed: boolean }
+	/** `index` is the row's position among all matching rows, in the index's order */
+	| { kind: 'row'; index: number };
+
+/**
+ * The lines a view shows, top to bottom: each group's header, then its rows unless the group is collapsed, of
+ * the first `count` rows. The index sends rows in group order, so a group's rows follow the earlier groups'.
+ */
+export function rowItems(
+	groups: readonly TRowGroup[] | null | undefined,
+	count: number,
+	collapsed: ReadonlySet<string>
+): TRowItem[] {
+	const items: TRowItem[] = [];
+	const pushRows = (from: number, to: number): void => {
+		for (let index = from; index < Math.min(to, count); index++) {
+			items.push({ kind: 'row', index });
+		}
+	};
+	if (groups == null) {
+		pushRows(0, count);
+		return items;
+	}
+	let start = 0;
+	for (const group of groups) {
+		const key = groupKey(group.value);
+		const isCollapsed = collapsed.has(key);
+		items.push({ kind: 'group', group, key, isCollapsed });
+		if (!isCollapsed) {
+			pushRows(start, start + group.count);
+		}
+		start += group.count;
+	}
+	return items;
+}
+
+/** The row at `index` among all matching rows, when `page` holds it */
+export function rowAt(page: TRowPage, index: number): TRow | undefined {
+	return page.rows[index - page.offset];
+}
+
+/** A value just set in a cell, shown until rows read after the write arrive */
+export interface TCellEdit {
+	path: string;
+	name: string;
+	value: unknown;
+}
+
+/** `page` with `edits` laid over its rows; rows without an edit keep their identity, so they don't render again */
+export function withEdits(page: TRowPage, edits: readonly TCellEdit[]): TRowPage {
+	if (!edits.length) {
+		return page;
+	}
+	let isChanged = false;
+	const rows = page.rows.map((row) => {
+		const own = edits.filter((edit) => edit.path === row.path);
+		if (!own.length) {
+			return row;
+		}
+		isChanged = true;
+		const properties = { ...row.properties };
+		for (const edit of own) {
+			properties[edit.name] = edit.value;
+		}
+		return { ...row, properties };
+	});
+	return isChanged ? { ...page, rows } : page;
+}
+
+/** Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it */
+export function rowIndex(page: TRowPage, path: string): number {
+	const found = page.rows.findIndex((row) => row.path === path);
+	return found < 0 ? -1 : found + page.offset;
+}
