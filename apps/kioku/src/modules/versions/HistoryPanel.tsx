@@ -68,13 +68,14 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const { path, version, previous, isOpen, onToggle } = props;
 	const workspace = useWorkspace();
 	return (
-		<div>
+		// The open version's Restore sits at the end of its row, see VersionDiff
+		<div className="relative">
 			<button
 				type="button"
 				onClick={onToggle}
 				className={cn(
 					'hover:bg-secondary flex w-full shrink-0 flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors duration-100',
-					isOpen && 'bg-secondary'
+					isOpen && 'bg-secondary pr-24'
 				)}
 			>
 				<span className="text-fg line-clamp-2 text-sm leading-snug">{version.message}</span>
@@ -114,19 +115,22 @@ const VersionDiff: React.FC<TVersionDiffProps> = (props) => {
 		return null;
 	}
 	return (
-		<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg">
-			<div className="border-border-2 flex h-8 items-center justify-end border-b-[0.5px] px-1">
-				{after != null ? (
-					<Button size="xs" onClick={() => onRestore(after)}>
-						<RotateCcw />
-						Restore
-					</Button>
-				) : null}
-			</div>
-			<div className="py-1.5">
+		<>
+			{after != null ? (
+				<Button
+					size="xs"
+					variant="solid"
+					className="absolute top-1.5 right-1.5"
+					onClick={() => onRestore(after)}
+				>
+					<RotateCcw />
+					Restore
+				</Button>
+			) : null}
+			<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
 				<DiffView before={before} after={after} />
 			</div>
-		</div>
+		</>
 	);
 };
 
