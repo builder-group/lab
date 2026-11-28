@@ -44,11 +44,14 @@ export class VersionsCx {
 	);
 
 	private readonly root: string;
+	private readonly flush: (paths: string[]) => Promise<void>;
 	private lastEditAt = 0;
 	private isPolling = false;
 
-	constructor(root: string) {
+	/** `flush` writes open pages' typing below `paths`, so keeping a suggestion merges with it */
+	constructor(root: string, flush: (paths: string[]) => Promise<void> = async () => {}) {
 		this.root = root;
+		this.flush = flush;
 	}
 
 	mount(): () => void {
@@ -85,8 +88,12 @@ export class VersionsCx {
 
 	// MARK: - Agent suggestions
 
-	/** Keeps suggested files as your own edits. Each is tried, and the first failure is thrown after. */
+	/**
+	 * Keeps suggested files as your own edits. Each is tried, and the first failure is thrown after. Typing on an
+	 * open page is written first, so the suggestion merges with it instead of the save timer writing over it.
+	 */
 	async keepSuggestion(set: string, paths: string[]): Promise<void> {
+		await this.flush(paths);
 		await this.eachThenRefresh(paths, (path) => host.keepSuggestion(this.root, set, path));
 	}
 
@@ -96,6 +103,7 @@ export class VersionsCx {
 
 	/** Keeps one part of an edit: `text` is the base with only that part applied */
 	async keepSuggestionPart(set: string, path: string, text: string): Promise<void> {
+		await this.flush([path]);
 		await this.eachThenRefresh([path], () => host.keepSuggestionPart(this.root, set, path, text));
 	}
 

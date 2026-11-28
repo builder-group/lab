@@ -5,6 +5,11 @@ export interface TPageFile {
 	properties: Record<string, unknown>;
 	/** The frontmatter exactly as written, kept so untouched files stay byte-identical */
 	rawFrontmatter: string | null;
+	/**
+	 * Whether the frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read
+	 * as empty and can't be changed, so writing them never drops the keys that are there.
+	 */
+	isUnreadable: boolean;
 	body: string;
 }
 
@@ -13,19 +18,37 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 export function parsePageFile(text: string): TPageFile {
 	const match = FRONTMATTER.exec(text);
 	if (match == null) {
-		return { properties: {}, rawFrontmatter: null, body: text };
+		return { properties: {}, rawFrontmatter: null, isUnreadable: false, body: text };
 	}
 	let properties: Record<string, unknown> = {};
+	let isUnreadable = false;
 	try {
 		// Core schema keeps dates as plain strings, so they are written back unchanged
 		const loaded = yaml.load(match[1] ?? '', { schema: yaml.CORE_SCHEMA });
 		if (loaded != null && typeof loaded === 'object' && !Array.isArray(loaded)) {
 			properties = loaded as Record<string, unknown>;
+		} else if (loaded != null) {
+			isUnreadable = true;
 		}
 	} catch {
-		// Malformed frontmatter stays as raw text so nothing is lost
+		isUnreadable = true;
 	}
-	return { properties, rawFrontmatter: match[0], body: text.slice(match[0].length) };
+	return {
+		properties,
+		rawFrontmatter: match[0],
+		isUnreadable,
+		body: text.slice(match[0].length)
+	};
+}
+
+/** Thrown when a property would be written to a page whose frontmatter can't be read */
+export class UnreadableFrontmatterError extends Error {
+	constructor(path?: string) {
+		super(
+			`${path == null ? 'The frontmatter' : `The frontmatter of ${path}`} can't be read, so its properties can't be changed. Fix the YAML at the top of the page first.`
+		);
+		this.name = 'UnreadableFrontmatterError';
+	}
 }
 
 export function serializePageFile(file: TPageFile): string {
@@ -38,11 +61,17 @@ export function serializePageFile(file: TPageFile): string {
 	return `---\n${yaml.dump(file.properties, { lineWidth: -1, schema: yaml.CORE_SCHEMA })}---\n${file.body}`;
 }
 
-/** Returns the file with one property changed, rewriting the frontmatter */
+/**
+ * Returns the file with one property changed, rewriting the frontmatter. Throws `UnreadableFrontmatterError`
+ * when the frontmatter can't be read, since rewriting it would keep only the changed property.
+ */
 export function withProperty(file: TPageFile, name: string, value: unknown): TPageFile {
+	if (file.isUnreadable) {
+		throw new UnreadableFrontmatterError();
+	}
 	const { [name]: _previous, ...rest } = file.properties;
 	const properties = value == null || value === '' ? rest : { ...file.properties, [name]: value };
-	return { properties, rawFrontmatter: null, body: file.body };
+	return { properties, rawFrontmatter: null, isUnreadable: false, body: file.body };
 }
 
 export function baseName(path: string): string {

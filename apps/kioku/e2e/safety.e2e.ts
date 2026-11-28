@@ -1,0 +1,156 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { editor, expect, sidebar, test } from './test';
+
+test.describe('data safety', () => {
+	test('should keep the files of a folder without versions and save them as a first one', async ({
+		page
+	}) => {
+		const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-vault-')));
+		const files: Record<string, string> = {
+			'Notes.md': 'My notes\n',
+			'AGENTS.md': 'My own agent rules\n',
+			'Templates/Daily.md': 'My daily template\n',
+			'.gitignore': 'build/\n',
+			'.obsidian/app.json': '{}\n'
+		};
+		for (const [file, content] of Object.entries(files)) {
+			await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
+			await fs.writeFile(path.join(root, file), content);
+		}
+		// A fresh repository, as `git init` leaves it
+		execFileSync('git', ['-C', root, 'init', '-q', '-b', 'main']);
+
+		try {
+			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
+			await expect(sidebar(page).getByRole('button', { name: 'Notes' })).toBeVisible();
+			for (const [file, content] of Object.entries(files)) {
+				expect(await fs.readFile(path.join(root, file), 'utf8')).toBe(content);
+			}
+			await expect(fs.access(path.join(root, 'Welcome to Kioku.md'))).rejects.toThrow();
+			const log = (): string =>
+				execFileSync('git', ['-C', root, 'log', '--format=%s'], { encoding: 'utf8' }).trim();
+			await expect.poll(log).toBe('Start versions');
+			const tracked = execFileSync('git', ['-C', root, 'ls-files'], { encoding: 'utf8' });
+			expect(tracked.trim().split('\n').sort()).toEqual([
+				'.gitignore',
+				'AGENTS.md',
+				'Notes.md',
+				'Templates/Daily.md'
+			]);
+		} finally {
+			await page.close();
+			await fs.rm(root, { recursive: true, force: true });
+		}
+	});
+
+	test('should show unreadable frontmatter read-only and leave it as written', async ({
+		page,
+		workspace
+	}) => {
+		const text = '---\nStatus: Done\nAuthor: [Susanna Clarke\nRating: 5\n---\nA house of tides.\n';
+		await workspace.write('Reading list/Piranesi.md', text);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await page.getByRole('table').getByRole('button', { name: 'Piranesi' }).click();
+
+		await expect(page.getByText("Frontmatter can't be read")).toBeVisible();
+		// Properties don't open for editing, and typing in the page keeps the frontmatter as written
+		await page.locator('[data-property="Rating"]').click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeVisible();
+		await expect(page.locator('[data-property="Rating"] input')).toHaveCount(0);
+		await editor(page).getByText('A house of tides.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Statues.');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toBe(text.replace('tides.', 'tides. Statues.'));
+	});
+
+	test('should write typing before keeping a suggestion on the same page', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Garden plan.md',
+			'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Water more',
+			files: [
+				{
+					path: 'Garden plan.md',
+					text: 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
+					reason: 'Dry summer'
+				}
+			]
+		});
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('button', { name: 'Show page' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		// Keep right away, while the typing still waits for its 300 ms save
+		await page.keyboard.type(' Beans.');
+		await page.getByRole('button', { name: 'Keep', exact: true }).click();
+
+		const both =
+			'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
+		await page.waitForTimeout(1000);
+		expect(await workspace.read('Garden plan.md')).toBe(both);
+		await expect(editor(page)).toContainText('Beans.');
+		await expect(editor(page)).toContainText('Wednesdays');
+	});
+
+	test('should delete a folder with an attachment and undo it', async ({ page, workspace }) => {
+		// Bytes that aren't UTF-8, as in any image
+		const photo = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xd8, 0x00, 0xfe]);
+		await fs.mkdir(path.join(workspace.root, 'Trip'));
+		await workspace.write('Trip/Packing.md', 'Tent\n');
+		await fs.writeFile(path.join(workspace.root, 'Trip/photo.png'), photo);
+		workspace.commit();
+		await workspace.open(page);
+
+		const item = sidebar(page).getByRole('button', { name: 'Trip', exact: true });
+		await item.hover();
+		await item.getByRole('button', { name: 'More' }).click();
+		await page.getByRole('menuitem', { name: 'Delete' }).click();
+		await expect.poll(() => workspace.exists('Trip')).toBe(false);
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => workspace.exists('Trip/Packing.md')).toBe(true);
+		expect(await workspace.read('Trip/Packing.md')).toBe('Tent\n');
+		// The attachment comes back byte for byte through git, or the toast says it didn't
+		await expect
+			.poll(
+				async () =>
+					(await workspace.exists('Trip/photo.png')) ||
+					(await page.getByText("Couldn't put back every attachment").isVisible())
+			)
+			.toBe(true);
+		if (await workspace.exists('Trip/photo.png')) {
+			expect(await fs.readFile(path.join(workspace.root, 'Trip/photo.png'))).toEqual(photo);
+		}
+	});
+
+	test('should lock the cells of a row that changed outside Kioku', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const changed = '---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 4\n---\n';
+		await workspace.write('Reading list/Piranesi.md', changed);
+
+		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
+		await expect(row.getByLabel('Changed outside Kioku')).toBeVisible();
+		await row.locator('[data-property="Author"]').click();
+		await page.keyboard.type('X');
+		await expect(row.getByRole('textbox')).toHaveCount(0);
+		await page.waitForTimeout(500);
+		expect(await workspace.read('Reading list/Piranesi.md')).toBe(changed);
+	});
+});

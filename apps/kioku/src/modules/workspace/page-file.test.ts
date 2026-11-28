@@ -4,6 +4,7 @@ import {
 	pageTitle,
 	parsePageFile,
 	serializePageFile,
+	UnreadableFrontmatterError,
 	withProperty
 } from './page-file';
 
@@ -25,8 +26,20 @@ describe('page files', () => {
 		expect(parsePageFile('# Hi\n')).toEqual({
 			properties: {},
 			rawFrontmatter: null,
+			isUnreadable: false,
 			body: '# Hi\n'
 		});
+	});
+
+	it('should refuse property edits that would drop unreadable frontmatter', () => {
+		const text = '---\nStatus: Reading\nAuthor: [Le Guin\n---\nBody\n';
+		const file = parsePageFile(text);
+		expect(file.isUnreadable).toBe(true);
+		expect(serializePageFile(file)).toBe(text);
+		expect(() => withProperty(file, 'Status', 'Done')).toThrow(UnreadableFrontmatterError);
+		// A list or a sentence where properties belong isn't properties either
+		expect(parsePageFile('---\n- a\n- b\n---\n').isUnreadable).toBe(true);
+		expect(parsePageFile('---\n# only a comment\n---\n').isUnreadable).toBe(false);
 	});
 
 	it('shows journal and review file names as dates', () => {

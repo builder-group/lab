@@ -10,7 +10,7 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { cn } from '@/lib';
-import { joinPath, useWorkspace } from '../workspace';
+import { joinPath, tryOrTell, useWorkspace } from '../workspace';
 import { DATABASE_FILE } from '../workspace/tree';
 import {
 	COMPUTED_TYPES,
@@ -467,7 +467,9 @@ const RelationEditor: React.FC<{
 			query={query}
 			onQueryChange={setQuery}
 			onSelect={(path) =>
-				void workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
+				void tryOrTell(`Couldn't change ${property.name}`, () =>
+					workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
+				)
 			}
 			placeholder={`Link a page from ${target.split('/').pop() ?? target}`}
 			emptyText="No pages"

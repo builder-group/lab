@@ -1,5 +1,5 @@
-import { useEventCallback } from 'feature-react/state';
-import { ArrowUpRight } from 'lucide-react';
+import { useCompute, useEventCallback } from 'feature-react/state';
+import { ArrowUpRight, Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import type { TRow } from '@/environment';
@@ -50,6 +50,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const endedByKeyRef = React.useRef(false);
 	const [cursor, setCursor] = React.useState<TCell | null>(null);
 	const [editing, setEditing] = React.useState<TEditing | null>(null);
+	// Rows changed outside Kioku lock until the change is reviewed, like pages do
+	const lockedKey = useCompute(
+		workspace.versions.$outside,
+		(list) => list.map((change) => change.path).join('\n'),
+		[]
+	);
+	const locked = React.useMemo(() => new Set(lockedKey.split('\n')), [lockedKey]);
 
 	const visible = sections.flatMap((s) =>
 		s.group != null && collapsed.has(groupKey(s.group.value)) ? [] : s.rows
@@ -72,6 +79,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		const property = propertyAt(cell.column);
 		const row = visible.find((r) => r.path === cell.path);
 		setCursor(cell);
+		if (locked.has(cell.path)) {
+			return;
+		}
 		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
 			onSetValue(row, property.name, row.properties[property.name] !== true);
 			return;
@@ -253,6 +263,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												row={row}
 												columns={columns}
 												schemas={schemas}
+												isLocked={locked.has(row.path)}
 												cursorColumn={cursor?.path === row.path ? cursor.column : null}
 												editing={editing?.path === row.path ? editing : null}
 												onSelect={setCursor}
@@ -299,6 +310,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		row,
 		columns,
 		schemas,
+		isLocked,
 		cursorColumn,
 		editing,
 		onSelect,
@@ -341,6 +353,11 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						className="text-fg flex max-w-full items-center gap-1.5 text-left font-medium"
 					>
 						<span className="truncate">{row.title}</span>
+						{isLocked ? (
+							<Bot aria-label="Changed outside Kioku" className="text-attention size-3.5 shrink-0">
+								<title>Changed outside Kioku. Review the change to edit this row again.</title>
+							</Bot>
+						) : null}
 						<ArrowUpRight className="text-icon size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
 					</button>
 				)}
@@ -361,6 +378,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							row={{ folder, path: row.path }}
 							schemas={schemas}
 							variant="cell"
+							readOnly={isLocked}
 							isEditing={isEditing}
 							initialText={isEditing ? editing.initialText : null}
 							onEditingChange={(next) =>
@@ -386,6 +404,8 @@ interface TTableRowProps {
 	row: TRow;
 	columns: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	/** The row changed outside Kioku and waits for review, so its cells don't edit */
+	isLocked: boolean;
 	cursorColumn: number | null;
 	editing: TEditing | null;
 	onSelect: (cell: TCell) => void;

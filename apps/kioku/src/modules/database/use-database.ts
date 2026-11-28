@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TRow, TRowGroup, TRowPage, TRowQuery } from '@/environment';
-import { joinPath, parentPath, useWorkspace } from '../workspace';
+import { joinPath, parentPath, tryOrTell, useWorkspace } from '../workspace';
 import { DATABASE_FILE } from '../workspace/tree';
 import {
 	localDate,
@@ -13,6 +13,7 @@ import {
 	type TProperty,
 	type TView
 } from './database';
+import { refuseOutsideChanges } from './rows';
 
 /** Schema of the database at `folder`, `null` when the folder isn't a database */
 export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
@@ -58,12 +59,24 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		[workspace, schemaPath, properties]
 	);
 
-	/** Changes database.yaml's text, such as with the edits in schema-edit.ts */
+	/**
+	 * Changes database.yaml's text, such as with the edits in schema-edit.ts. A refused write, such as while the
+	 * file changed outside Kioku, is told, and the menus show the file as it is.
+	 */
 	const editSchema = React.useCallback(
 		async (change: (text: string) => string): Promise<void> => {
-			const next = change(await workspace.read(schemaPath));
-			await workspace.write(schemaPath, next);
-			setLoaded({ path: schemaPath, text: next });
+			const isSaved = await tryOrTell("Couldn't change the database", async () => {
+				refuseOutsideChanges(workspace, [schemaPath]);
+				const next = change(await workspace.read(schemaPath));
+				await workspace.write(schemaPath, next);
+				setLoaded({ path: schemaPath, text: next });
+			});
+			if (!isSaved) {
+				const text = await workspace.read(schemaPath).catch(() => null);
+				if (text != null) {
+					setLoaded({ path: schemaPath, text });
+				}
+			}
 			await workspace.versions.refresh();
 		},
 		[workspace, schemaPath]
