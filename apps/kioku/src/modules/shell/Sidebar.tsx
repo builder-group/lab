@@ -91,7 +91,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 				<SidebarSection
 					label="Pages"
-					className="mt-4 px-2"
+					className="mx-2 mt-4"
 					action={
 						<IconButton
 							label="New page"
