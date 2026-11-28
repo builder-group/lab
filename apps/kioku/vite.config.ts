@@ -1,11 +1,31 @@
+import { execSync } from 'node:child_process';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import packageJson from './package.json';
+
+/**
+ * The commit this build came from, read once, so a reviewer can tell which build they have. Uncommitted changes in
+ * the app add "-dirty"; a build outside git says "unknown"
+ */
+function buildCommit(): string {
+	try {
+		const commit = execSync('git rev-parse --short=8 HEAD', { encoding: 'utf8' }).trim();
+		const isDirty = execSync('git status --porcelain -- .', { encoding: 'utf8' }).trim() !== '';
+		return isDirty ? `${commit}-dirty` : commit;
+	} catch {
+		return 'unknown';
+	}
+}
 
 // https://vite.dev/config/
 export default defineConfig({
 	resolve: {
 		tsconfigPaths: true
+	},
+	define: {
+		__APP_VERSION__: JSON.stringify(packageJson.version),
+		__APP_COMMIT__: JSON.stringify(buildCommit())
 	},
 	plugins: [react(), tailwindcss()],
 	clearScreen: false,

@@ -27,7 +27,7 @@ import {
 	toasts
 } from '@/components';
 import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
-import { cn } from '@/lib';
+import { BUILD, cn } from '@/lib';
 import {
 	baseName,
 	JOURNAL_FOLDER,
@@ -180,6 +180,10 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
+				<MenuSeparator />
+				<MenuItem className="text-muted-2 text-xs tabular-nums" onClick={copyBuild}>
+					Kioku {BUILD}
+				</MenuItem>
 			</MenuContent>
 		</Menu>
 	);
@@ -474,6 +478,15 @@ async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<
 			}
 		}
 	});
+}
+
+/** Copies which build this is, for telling which one is under review */
+function copyBuild(): void {
+	const text = `Kioku ${BUILD}`;
+	navigator.clipboard.writeText(text).then(
+		() => toasts.add({ title: `Copied ${text}` }),
+		() => toasts.add({ title: "The build couldn't be copied" })
+	);
 }
 
 /** Shows what isn't in a version yet and opens the Changes panel */
