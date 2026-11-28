@@ -2,10 +2,13 @@
 //! databases and the reverse sides those relations add. `src/modules/database/database.ts` reads the
 //! same files for the app; see `docs/workspace-format.md` for the format.
 
+use crate::folders;
 use crate::formula::{self, Expr};
+use crate::index::{stamp_of, Stamp};
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use yaml_rust2::{Yaml, YamlLoader};
 
 pub const DATABASE_FILE: &str = "database.yaml";
@@ -131,6 +134,8 @@ pub struct Property {
 #[derive(Debug, Clone, Default)]
 pub struct Schema {
     pub properties: Vec<Property>,
+    /// The database's `icon:`, which the sidebar and links show
+    pub icon: Option<String>,
 }
 
 impl Schema {
@@ -152,25 +157,28 @@ impl Schemas {
 
     /// Like `load`, with `database.yaml` texts by folder in place of the files, such as suggested ones
     pub fn load_with(root: &Path, texts: &HashMap<String, String>) -> Result<Schemas, String> {
-        let mut folders = Vec::new();
-        find_databases(root, root, &mut folders);
-        folders.extend(
+        let mut found = folders::databases(root)?;
+        found.extend(
             texts
                 .keys()
-                .filter(|f| !folders.contains(f))
+                .filter(|f| !found.contains(f))
                 .cloned()
                 .collect::<Vec<_>>(),
         );
+        let mut guard = PARSED.lock().map_err(|e| e.to_string())?;
+        let cache = guard
+            .get_or_insert_with(HashMap::new)
+            .entry(root.to_path_buf())
+            .or_default();
         let mut databases = HashMap::new();
-        for folder in folders {
-            let text = match texts.get(&folder) {
-                Some(text) => text.clone(),
-                None => {
-                    fs::read_to_string(root.join(&folder).join(DATABASE_FILE)).unwrap_or_default()
-                }
+        for folder in found {
+            let schema = match texts.get(&folder) {
+                Some(text) => parse(text),
+                None => cached_schema(cache, root, &folder),
             };
-            databases.insert(folder.clone(), parse(&text));
+            databases.insert(folder, schema);
         }
+        cache.retain(|folder, _| databases.contains_key(folder));
         let mut schemas = Schemas { databases };
         schemas.resolve();
         return Ok(schemas);
@@ -248,24 +256,27 @@ impl Schemas {
     }
 }
 
-fn find_databases(root: &Path, dir: &Path, out: &mut Vec<String>) {
-    let Ok(read) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in read.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        let Ok(file_type) = entry.file_type() else {
-            continue;
-        };
-        if name.starts_with('.') || file_type.is_symlink() {
-            continue;
-        }
-        if file_type.is_dir() {
-            find_databases(root, &entry.path(), out);
-        } else if name == DATABASE_FILE && dir != root {
-            out.push(crate::files::relative(root, dir));
+// Parsed `database.yaml` files by workspace and folder, with the stamp they were read at
+static PARSED: Mutex<Option<HashMap<PathBuf, HashMap<String, (Stamp, Schema)>>>> = Mutex::new(None);
+
+/// The folder's schema, parsed again only when its `database.yaml` changed
+fn cached_schema(
+    cache: &mut HashMap<String, (Stamp, Schema)>,
+    root: &Path,
+    folder: &str,
+) -> Schema {
+    let path = root.join(folder).join(DATABASE_FILE);
+    let stamp = fs::metadata(&path).map(|m| stamp_of(&m)).ok();
+    if let (Some(stamp), Some((cached, schema))) = (stamp, cache.get(folder)) {
+        if *cached == stamp && folders::is_settled(stamp) {
+            return schema.clone();
         }
     }
+    let schema = parse(&fs::read_to_string(&path).unwrap_or_default());
+    if let Some(stamp) = stamp {
+        cache.insert(folder.to_string(), (stamp, schema.clone()));
+    }
+    return schema;
 }
 
 /// Reads one `database.yaml`. Unknown types become text, like in the app.
@@ -285,7 +296,11 @@ pub fn parse(text: &str) -> Schema {
             .collect(),
         _ => vec![],
     };
-    return Schema { properties };
+    let icon = doc["icon"]
+        .as_str()
+        .map(|icon| icon.trim().to_string())
+        .filter(|icon| !icon.is_empty());
+    return Schema { properties, icon };
 }
 
 fn parse_kind(item: &Yaml) -> Kind {
@@ -394,5 +409,50 @@ mod tests {
             &pillars.property("Status").unwrap().kind,
             Kind::Status(options) if options[0] == ("Active".to_string(), StatusGroup::Doing)
         ));
+    }
+
+    #[test]
+    fn databases_added_changed_or_removed_after_a_load_are_seen() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |path: &str, text: &str| {
+            let full = dir.path().join(path);
+            fs::create_dir_all(full.parent().unwrap()).unwrap();
+            fs::write(full, text).unwrap();
+        };
+        let names = |schemas: &Schemas, folder: &str| -> Vec<String> {
+            return schemas.get(folder).map_or(vec![], |s| {
+                return s.properties.iter().map(|p| p.name.clone()).collect();
+            });
+        };
+        write(
+            "Books/database.yaml",
+            "properties:\n  - name: Rating\n    type: number\n",
+        );
+        write("Books/Piranesi.md", "Text\n");
+        assert_eq!(
+            names(&Schemas::load(dir.path()).unwrap(), "Books"),
+            ["Rating"]
+        );
+        // Once the stamps are over a second old, loads keep what they read
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        Schemas::load(dir.path()).unwrap();
+
+        write(
+            "Work/Projects/database.yaml",
+            "properties:\n  - name: Stage\n    type: select\n",
+        );
+        write(
+            "Books/database.yaml",
+            "properties:\n  - name: Author\n    type: text\n",
+        );
+        let schemas = Schemas::load(dir.path()).unwrap();
+        assert_eq!(names(&schemas, "Work/Projects"), ["Stage"]);
+        assert_eq!(names(&schemas, "Books"), ["Author"]);
+
+        fs::remove_dir_all(dir.path().join("Work")).unwrap();
+        assert!(Schemas::load(dir.path())
+            .unwrap()
+            .get("Work/Projects")
+            .is_none());
     }
 }

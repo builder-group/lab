@@ -8,6 +8,7 @@ mod connect;
 mod dates;
 mod files;
 mod filter_input;
+mod folders;
 mod formula;
 mod git;
 mod import;

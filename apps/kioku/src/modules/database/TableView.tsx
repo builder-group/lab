@@ -3,15 +3,16 @@ import { ArrowUpRight, Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/components';
-import type { TRow } from '@/environment';
+import type { TRow, TRowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { columnWidth, END_CELL, fittingColumns, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, type TDatabaseSchema, type TProperty } from './database';
-import { GroupHeader, groupKey } from './GroupHeader';
+import { GroupHeader } from './GroupHeader';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
-import type { TRowSection } from './use-database';
+import { rowAt, rowIndex, type TRowItem } from './row-window';
+import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
 // tables
@@ -45,19 +46,21 @@ interface TEditing extends TCell {
 /**
  * Rows as a table, one column per shown property. Cells edit in place like Notion: click or Enter edits,
  * arrow keys and Tab move between cells, Escape leaves, and typing on a text cell starts editing with that key.
+ * Only the rows near the visible part render, so a table of thousands scrolls like a short one.
  */
 export const TableView: React.FC<TTableViewProps> = (props) => {
 	const {
 		folder,
-		sections,
+		page,
+		items,
 		columns: allColumns,
 		properties,
 		schemas,
 		groupProperty,
 		groupName,
-		collapsed,
-		onToggleGroup,
 		controls,
+		onShowRows,
+		onToggleGroup,
 		onSetValue,
 		onRename
 	} = props;
@@ -75,42 +78,76 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	);
 	const locked = React.useMemo(() => new Set(lockedKey.split('\n')), [lockedKey]);
 
-	const visible = sections.flatMap((s) =>
-		s.group != null && collapsed.has(groupKey(s.group.value)) ? [] : s.rows
+	const virtual = useVirtualRows(boxRef, items.length, (i) =>
+		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
 	);
+	useShownRows(virtual.items, items, onShowRows);
+	// The lines holding rows, which the keys move between
+	const rowLines = React.useMemo(
+		() => items.flatMap((item, i) => (item.kind === 'row' ? [i] : [])),
+		[items]
+	);
+	const lineOf = (path: string): number => {
+		const index = rowIndex(page, path);
+		return index < 0 ? -1 : items.findIndex((item) => item.kind === 'row' && item.index === index);
+	};
+	const rowOfLine = (line: number): TRow | undefined => {
+		const item = items[line];
+		return item?.kind === 'row' ? rowAt(page, item.index) : undefined;
+	};
 
-	// Columns take their type's width and Name fits its titles. An embedded view shows the columns that fit
-	// its page's column and a chip opening the database for the rest, rather than scrolling inside the page.
+	// Columns take their type's width and Name fits its titles, growing as longer ones scroll into view. An
+	// embedded view shows the columns that fit its page's column and a chip opening the database for the rest,
+	// rather than scrolling inside the page.
 	const isEmbedded = controls == null;
 	const available = useWidth(boxRef, isEmbedded);
-	const titleWidth = nameWidth(
-		visible.map((row) => row.title),
-		measureTitle
+	const fetchedWidth = React.useMemo(
+		() =>
+			nameWidth(
+				page.rows.map((row) => row.title),
+				measureTitle
+			),
+		[page.rows]
 	);
+	const titleWidth = useWidest(folder, fetchedWidth);
 	// At least as wide as the header's icon and 13px name, so a name such as Start never cuts off
-	const allWidths = allColumns.map((property) =>
-		Math.max(
-			columnWidth(property.type),
-			Math.min(220, Math.ceil((measureTitle(property.name) * 13) / 14) + 36)
-		)
+	const allWidths = React.useMemo(
+		() =>
+			allColumns.map((property) =>
+				Math.max(
+					columnWidth(property.type),
+					Math.min(220, Math.ceil((measureTitle(property.name) * 13) / 14) + 36)
+				)
+			),
+		[allColumns]
 	);
 	const shownCount =
 		isEmbedded && available != null
 			? fittingColumns(titleWidth, allWidths, available)
 			: allColumns.length;
-	const columns = allColumns.slice(0, shownCount);
+	// The same list while scrolling, so rows already rendered don't render again
+	const columns = React.useMemo(() => allColumns.slice(0, shownCount), [allColumns, shownCount]);
 	const hiddenCount = allColumns.length - shownCount;
 	const tableWidth =
 		allWidths.slice(0, shownCount).reduce((sum, w) => sum + w, titleWidth) + END_CELL;
-	const rowIndex = cursor == null ? -1 : visible.findIndex((r) => r.path === cursor.path);
+	const cursorLine = cursor == null ? -1 : lineOf(cursor.path);
 	const columnCount = columns.length + 1;
 
+	const { virtualizer } = virtual;
 	React.useEffect(() => {
-		if (cursor != null) {
-			gridRef.current
-				?.querySelector(`[data-cell="${CSS.escape(`${cursor.path}:${cursor.column}`)}"]`)
-				?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		if (cursor == null) {
+			return;
 		}
+		const cell = gridRef.current?.querySelector(
+			`[data-cell="${CSS.escape(`${cursor.path}:${cursor.column}`)}"]`
+		);
+		if (cell != null) {
+			cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		} else if (cursorLine >= 0) {
+			virtualizer.scrollToIndex(cursorLine);
+		}
+		// Only a moved cursor scrolls, not rows arriving while the person scrolls away from it
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [cursor]);
 
 	const edges = useScrollEdges(gridRef, 'x');
@@ -119,7 +156,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 	const startEditing = useEventCallback((cell: TCell, initialText: string | null): void => {
 		const property = propertyAt(cell.column);
-		const row = visible.find((r) => r.path === cell.path);
+		const row = page.rows.find((r) => r.path === cell.path);
 		setCursor(cell);
 		if (locked.has(cell.path)) {
 			return;
@@ -155,17 +192,21 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
 		// Keys in an editor, also one in a popover, which React passes up the tree
-		if (event.target !== event.currentTarget || editing != null || !visible.length) {
+		if (event.target !== event.currentTarget || editing != null || !rowLines.length) {
 			return;
 		}
 		const move = (rowDelta: number, columnDelta: number): void => {
 			event.preventDefault();
-			if (cursor == null || rowIndex < 0) {
-				setCursor({ path: visible[0]?.path ?? '', column: 0 });
+			const at = rowLines.indexOf(cursorLine);
+			if (cursor == null || at < 0) {
+				const first = rowOfLine(rowLines[0] ?? -1);
+				if (first != null) {
+					setCursor({ path: first.path, column: 0 });
+				}
 				return;
 			}
 			let column = cursor.column + columnDelta;
-			let next = rowIndex + rowDelta;
+			let next = at + rowDelta;
 			// Tab wraps to the next or previous row
 			if (event.key === 'Tab' && column >= columnCount) {
 				column = 0;
@@ -174,7 +215,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				column = columnCount - 1;
 				next--;
 			}
-			const row = visible[Math.max(0, Math.min(visible.length - 1, next))];
+			// A row not fetched yet, after a jump down the table, keeps the cursor where it is
+			const row = rowOfLine(rowLines[Math.max(0, Math.min(rowLines.length - 1, next))] ?? -1);
 			setCursor({
 				path: row?.path ?? cursor.path,
 				column: Math.max(0, Math.min(columnCount - 1, column))
@@ -196,7 +238,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				setCursor(null);
 				return;
 			case 'Enter':
-				if (cursor != null && rowIndex >= 0) {
+				if (cursor != null && cursorLine >= 0) {
 					event.preventDefault();
 					startEditing(cursor, null);
 				}
@@ -209,7 +251,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				return;
 		}
 		const isTyping = event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
-		if (isTyping && cursor != null && rowIndex >= 0) {
+		if (isTyping && cursor != null && cursorLine >= 0) {
 			const typesText =
 				property == null ||
 				isTextType(property.type) ||
@@ -256,100 +298,165 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						))}
 						<col />
 					</colgroup>
-					<thead>
-						<tr className={HEADER_ROW}>
-							<ColumnHeader
-								folder={folder}
-								property={null}
-								properties={properties}
-								schemas={schemas}
-								controls={controls}
-								className={PINNED}
-							/>
-							{columns.map((property) => (
-								<ColumnHeader
-									key={property.name}
-									folder={folder}
-									property={property}
-									properties={properties}
-									schemas={schemas}
-									controls={controls}
-								/>
-							))}
-							<th className="p-0 text-left">
-								{controls != null ? (
-									<AddPropertyButton
-										folder={folder}
-										properties={properties}
-										schemas={schemas}
-										editSchema={controls.editSchema}
-										views={controls.views}
-									/>
-								) : hiddenCount > 0 ? (
-									<button
-										type="button"
-										onClick={() => workspace.open(folder)}
-										className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary ml-1 flex h-6 items-center rounded px-1.5 text-xs whitespace-nowrap transition-colors duration-100"
-									>
-										+{hiddenCount} more
-									</button>
-								) : null}
-							</th>
-						</tr>
-					</thead>
+					<TableHead
+						folder={folder}
+						columns={columns}
+						properties={properties}
+						schemas={schemas}
+						controls={controls}
+						hiddenCount={hiddenCount}
+					/>
 					<tbody>
-						{sections.map((section) => {
-							const key = section.group == null ? 'all' : groupKey(section.group.value);
-							const isCollapsed = section.group != null && collapsed.has(key);
+						{virtual.before > 0 ? (
+							<Spacer height={virtual.before} columns={columnCount + 1} />
+						) : null}
+						{virtual.items.map((line) => {
+							const item = items[line.index];
+							if (item == null) {
+								return null;
+							}
+							if (item.kind === 'group') {
+								return (
+									<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+										<th
+											colSpan={columnCount + 1}
+											scope="colgroup"
+											className="p-0 pt-2 text-left font-normal"
+										>
+											<GroupHeader
+												group={item.group}
+												property={groupProperty}
+												name={groupName}
+												isCollapsed={item.isCollapsed}
+												onToggle={() => onToggleGroup(item.key)}
+												className="bg-section hover:bg-secondary mb-0.5 w-full rounded-(--radius-card)"
+											/>
+										</th>
+									</tr>
+								);
+							}
+							const row = rowAt(page, item.index);
+							if (row == null) {
+								// A row whose window is still on its way, after a jump down the table
+								return (
+									<tr
+										key={`row:${item.index}`}
+										ref={virtualizer.measureElement}
+										data-index={line.index}
+										className={BODY_ROW}
+									>
+										<td colSpan={columnCount + 1} className="h-8" />
+									</tr>
+								);
+							}
 							return (
-								<React.Fragment key={key}>
-									{section.group != null ? (
-										<tr>
-											<th
-												colSpan={columnCount + 1}
-												scope="colgroup"
-												className="p-0 pt-2 text-left font-normal"
-											>
-												<GroupHeader
-													group={section.group}
-													property={groupProperty}
-													name={groupName}
-													isCollapsed={isCollapsed}
-													onToggle={() => onToggleGroup(key)}
-													className="bg-section hover:bg-secondary mb-0.5 w-full rounded-(--radius-card)"
-												/>
-											</th>
-										</tr>
-									) : null}
-									{isCollapsed
-										? null
-										: section.rows.map((row) => (
-												<TableRow
-													key={row.path}
-													folder={folder}
-													row={row}
-													columns={columns}
-													schemas={schemas}
-													isLocked={locked.has(row.path)}
-													cursorColumn={cursor?.path === row.path ? cursor.column : null}
-													editing={editing?.path === row.path ? editing : null}
-													onSelect={setCursor}
-													onStartEditing={startEditing}
-													onStopEditing={stopEditing}
-													onSetValue={onSetValue}
-													onRename={onRename}
-													onOpen={open}
-												/>
-											))}
-								</React.Fragment>
+								<TableRow
+									key={row.path}
+									line={line.index}
+									measureRef={virtualizer.measureElement}
+									folder={folder}
+									row={row}
+									columns={columns}
+									schemas={schemas}
+									isLocked={locked.has(row.path)}
+									cursorColumn={cursor?.path === row.path ? cursor.column : null}
+									editing={editing?.path === row.path ? editing : null}
+									onSelect={setCursor}
+									onStartEditing={startEditing}
+									onStopEditing={stopEditing}
+									onSetValue={onSetValue}
+									onRename={onRename}
+									onOpen={open}
+								/>
 							);
 						})}
+						{virtual.after > 0 ? <Spacer height={virtual.after} columns={columnCount + 1} /> : null}
 					</tbody>
 				</table>
 			</div>
 		</div>
 	);
 };
+
+/** The column headers, apart from the rows so scrolling renders only rows */
+const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
+	const { folder, columns, properties, schemas, controls, hiddenCount } = props;
+	const workspace = useWorkspace();
+	return (
+		<thead>
+			<tr className={HEADER_ROW}>
+				<ColumnHeader
+					folder={folder}
+					property={null}
+					properties={properties}
+					schemas={schemas}
+					controls={controls}
+					className={PINNED}
+				/>
+				{columns.map((property) => (
+					<ColumnHeader
+						key={property.name}
+						folder={folder}
+						property={property}
+						properties={properties}
+						schemas={schemas}
+						controls={controls}
+					/>
+				))}
+				<th className="p-0 text-left">
+					{controls != null ? (
+						<AddPropertyButton
+							folder={folder}
+							properties={properties}
+							schemas={schemas}
+							editSchema={controls.editSchema}
+							views={controls.views}
+						/>
+					) : hiddenCount > 0 ? (
+						<button
+							type="button"
+							onClick={() => workspace.open(folder)}
+							className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary ml-1 flex h-6 items-center rounded px-1.5 text-xs whitespace-nowrap transition-colors duration-100"
+						>
+							+{hiddenCount} more
+						</button>
+					) : null}
+				</th>
+			</tr>
+		</thead>
+	);
+});
+
+interface TTableHeadProps {
+	folder: string;
+	columns: TProperty[];
+	properties: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	controls: TDatabaseControls | null;
+	/** Columns an embedded view leaves out, which "+N more" opens the database for */
+	hiddenCount: number;
+}
+
+// Heights before a line is measured: a row's cells are 32px, a group header adds its top padding
+const ROW_HEIGHT = 32;
+const GROUP_HEIGHT = 44;
+
+/** Room for the rows above or below the rendered ones, so the scroll bar covers the whole table */
+const Spacer: React.FC<{ height: number; columns: number }> = (props) => (
+	<tr aria-hidden>
+		<td colSpan={props.columns} style={{ height: props.height, padding: 0 }} />
+	</tr>
+);
+
+/** The largest `width` since `key` changed, so the Name column doesn't narrow while rows scroll past */
+function useWidest(key: string, width: number): number {
+	const [widest, setWidest] = React.useState({ key, width });
+	const next = widest.key === key ? Math.max(width, widest.width) : width;
+	if (widest.key !== key || next !== widest.width) {
+		setWidest({ key, width: next });
+	}
+	return next;
+}
 
 /** The width of `ref`'s box while `isOn`, following resizes; `null` until measured */
 function useWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): number | null {
@@ -382,7 +489,10 @@ function measureTitle(text: string): number {
 
 interface TTableViewProps {
 	folder: string;
-	sections: TRowSection[];
+	/** The fetched rows, those around the part in view */
+	page: TRowPage;
+	/** Every line the table shows, see `rowItems` */
+	items: TRowItem[];
 	/** The shown properties, in order */
 	columns: TProperty[];
 	/** Every property, for the header menus */
@@ -390,7 +500,7 @@ interface TTableViewProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	groupProperty: TProperty | undefined;
 	groupName: string;
-	collapsed: ReadonlySet<string>;
+	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
 	/** `null` shows the rows without header menus, as an embedded view might */
 	controls: TDatabaseControls | null;
@@ -403,6 +513,8 @@ const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60
 /** One row; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
 const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const {
+		line,
+		measureRef,
 		folder,
 		row,
 		columns,
@@ -425,7 +537,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		);
 
 	return (
-		<tr className={BODY_ROW}>
+		<tr ref={measureRef} data-index={line} className={BODY_ROW}>
 			<td
 				data-cell={`${row.path}:0`}
 				className={cn(cell(0), PINNED)}
@@ -519,6 +631,9 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 });
 
 interface TTableRowProps {
+	/** The row's place among the table's lines, which the virtualizer measures it by */
+	line: number;
+	measureRef: (element: HTMLTableRowElement | null) => void;
 	folder: string;
 	row: TRow;
 	columns: TProperty[];

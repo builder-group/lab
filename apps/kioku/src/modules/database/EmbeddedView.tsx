@@ -8,7 +8,7 @@ import { DatabaseContent } from './DatabaseContent';
 import { embedChange, embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
 import { NewRowButton } from './NewRowButton';
 import type { TViews } from './PropertyMenu';
-import { useDatabaseSchemas, useViewRows } from './use-database';
+import { EMBED_ROWS, useDatabaseSchemas, useViewRows } from './use-database';
 import { ViewBar } from './ViewBar';
 
 /**
@@ -47,7 +47,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
-	const rows = useViewRows(folder ?? '', schema, schemas, view, thisPath);
+	const rows = useViewRows(folder ?? '', schema, schemas, view, thisPath, EMBED_ROWS);
 	const [isFilterOpen, setIsFilterOpen] = React.useState(false);
 
 	const change = (next: TEmbedChange): void =>

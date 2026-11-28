@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TRow, TRowGroup, TRowPage, TRowQuery } from '@/environment';
-import { joinPath, parentPath, tryOrTell, useWorkspace } from '../workspace';
+import { joinPath, parentPath, tryOrTell, useWorkspace, type WorkspaceCx } from '../workspace';
 import { DATABASE_FILE } from '../workspace/tree';
 import {
 	localDate,
@@ -13,6 +13,7 @@ import {
 	type TProperty,
 	type TView
 } from './database';
+import { rowWindow, type TRowWindow } from './row-window';
 import { refuseOutsideChanges } from './rows';
 
 /** Schema of the database at `folder`, `null` when the folder isn't a database */
@@ -116,13 +117,7 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 
 	React.useEffect(() => {
 		let isCurrent = true;
-		const list = paths === '' ? [] : paths.split('\n');
-		void Promise.all(
-			list.map(async (path) => {
-				const text = await workspace.read(path).catch(() => '');
-				return [parentPath(path), parseSchema(text)] as const;
-			})
-		).then((entries) => {
+		void readSchemas(workspace, { paths, changes, diskRevision }).then((entries) => {
 			if (!isCurrent) {
 				return;
 			}
@@ -138,16 +133,58 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	return schemas.map;
 }
 
-/** One page of rows from the index, queried again when files change on disk */
+// The last read of every database.yaml by workspace, shared by the views showing at once, such as a dashboard's
+// embedded ones, so a change reads the files once rather than once per view
+const schemaReads = new WeakMap<
+	WorkspaceCx,
+	{ cause: TSchemaReadCause; entries: Promise<(readonly [string, TDatabaseSchema])[]> }
+>();
+
+interface TSchemaReadCause {
+	paths: string;
+	changes: unknown;
+	diskRevision: number;
+}
+
+function readSchemas(
+	workspace: WorkspaceCx,
+	cause: TSchemaReadCause
+): Promise<(readonly [string, TDatabaseSchema])[]> {
+	const last = schemaReads.get(workspace);
+	const isSame =
+		last != null &&
+		last.cause.paths === cause.paths &&
+		last.cause.changes === cause.changes &&
+		last.cause.diskRevision === cause.diskRevision;
+	if (isSame) {
+		return last.entries;
+	}
+	const list = cause.paths === '' ? [] : cause.paths.split('\n');
+	const entries = Promise.all(
+		list.map(async (path) => {
+			const text = await workspace.read(path).catch(() => '');
+			return [parentPath(path), parseSchema(text)] as const;
+		})
+	);
+	schemaReads.set(workspace, { cause, entries });
+	return entries;
+}
+
+/**
+ * One page of rows from the index, queried again when files change on disk. `reload` queries again and returns
+ * the revision `revision` reaches once those rows show.
+ */
 export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
+	const revisionRef = React.useRef(0);
 	const [revision, setRevision] = React.useState(0);
 	const [page, setPage] = React.useState<{
 		key: string;
 		page: TRowPage;
 		error: string | null;
+		revision: number;
 	} | null>(null);
 	const key = query == null ? null : JSON.stringify(query);
 
@@ -160,7 +197,7 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 			.queryRows(JSON.parse(key) as TRowQuery)
 			.then((result) => {
 				if (isCurrent) {
-					setPage({ key, page: result, error: null });
+					setPage({ key, page: result, error: null, revision });
 				}
 			})
 			.catch((error: unknown) => {
@@ -169,8 +206,9 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 				if (isCurrent) {
 					setPage({
 						key,
-						page: { matching: 0, total: 0, rows: [] },
-						error: error instanceof Error ? error.message : String(error)
+						page: { matching: 0, offset: 0, total: 0, rows: [] },
+						error: error instanceof Error ? error.message : String(error),
+						revision
 					});
 				}
 			});
@@ -179,10 +217,20 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 		};
 	}, [workspace, key, changes, diskRevision, revision]);
 
-	const reload = React.useCallback(() => setRevision((n) => n + 1), []);
+	const reload = React.useCallback(() => {
+		revisionRef.current += 1;
+		setRevision(revisionRef.current);
+		return revisionRef.current;
+	}, []);
+	const shownQuery = React.useMemo(
+		() => (page == null ? null : (JSON.parse(page.key) as TRowQuery)),
+		[page]
+	);
 	// While a new query runs, the rows of the last one stay, so the table doesn't flash empty
 	return {
 		page: page?.page ?? null,
+		shownQuery,
+		revision: page?.revision ?? -1,
 		error: page?.key === key ? (page?.error ?? null) : null,
 		isStale: page?.key !== key,
 		reload
@@ -191,49 +239,82 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 
 interface TDatabaseRowsState {
 	page: TRowPage | null;
+	/** The query `page` answers, the last one until the current one's rows arrive */
+	shownQuery: TRowQuery | null;
+	/** The count of `reload` calls when `page` was queried */
+	revision: number;
 	/** Why the last query failed, such as a filter the index can't read */
 	error: string | null;
 	isStale: boolean;
-	reload: () => void;
+	reload: () => number;
 }
 
-// Rows shown at first and added by "Load more", so big databases open fast
+// Rows "Load more" adds, and the rows a gallery shows at first
 export const PAGE_SIZE = 100;
+
+// Rows a view embedded in a page shows before "Load more", like Notion's load limit, so a page with several
+// big views opens fast
+export const EMBED_ROWS = 25;
 
 /**
  * The rows a view shows, with every property the database has, its own and the reverse sides other databases
- * add. Used by a database's page and, later, by views embedded in pages. `thisPath` is the page showing it.
+ * add. A table or list shows every row but fetches only those around the part in view, which it tells with
+ * `showRows`; a gallery fetches every row it shows. `firstRows` is how many show until "Load more", `null` for
+ * all of them, or `PAGE_SIZE` in a gallery. `thisPath` is the page showing the view.
  */
 export function useViewRows(
 	folder: string,
 	schema: TDatabaseSchema | null,
 	schemas: ReadonlyMap<string, TDatabaseSchema>,
 	view: TView,
-	thisPath: string | null = null
+	thisPath: string | null = null,
+	firstRows: number | null = null
 ): TViewRowsState {
-	const [limit, setLimit] = React.useState({ view: '', rows: PAGE_SIZE });
+	const [cap, setCap] = React.useState<{ view: string; rows: number | null }>({
+		view: '',
+		rows: firstRows
+	});
+	const [inView, setInView] = React.useState<TRowWindow>(() => rowWindow(null, 0, 0));
 	const properties = React.useMemo(
 		() => (schema == null ? [] : [...schema.properties, ...reverseProperties(folder, schemas)]),
 		[folder, schema, schemas]
 	);
 	const viewKey = JSON.stringify(view);
+	const isGallery = view.type === 'gallery';
 	// A different view starts again from the first rows
-	const rowLimit = limit.view === viewKey ? limit.rows : PAGE_SIZE;
+	const rowCap = (cap.view === viewKey ? cap.rows : firstRows) ?? (isGallery ? PAGE_SIZE : null);
+	const fetched =
+		rowCap != null && (isGallery || inView.offset >= rowCap)
+			? { offset: 0, limit: rowCap }
+			: inView;
+	const limit = rowCap == null ? fetched.limit : Math.min(fetched.limit, rowCap - fetched.offset);
 	const query = React.useMemo(
 		() =>
 			schema == null
 				? null
-				: toRowQuery(folder, { ...schema, properties }, view, rowLimit, thisPath),
-		[folder, schema, properties, view, rowLimit, thisPath]
+				: {
+						...toRowQuery(folder, { ...schema, properties }, view, limit, thisPath),
+						offset: fetched.offset
+					},
+		[folder, schema, properties, view, limit, thisPath, fetched.offset]
 	);
-	const { page, error, isStale, reload } = useDatabaseRows(query);
+	const { page, shownQuery, revision, error, reload } = useDatabaseRows(query);
+	const showRows = React.useCallback(
+		(start: number, end: number) => setInView((current) => rowWindow(current, start, end)),
+		[]
+	);
+	const matching = page?.matching ?? 0;
 	return {
 		page,
 		error,
-		isStale,
+		// Rows of another window are no reason to dim the view, only those of other filters or sorts
+		isStale: !isSameView(shownQuery, query),
+		revision,
 		reload,
 		properties,
-		loadMore: () => setLimit({ view: viewKey, rows: rowLimit + PAGE_SIZE })
+		count: rowCap == null ? matching : Math.min(matching, rowCap),
+		showRows,
+		loadMore: () => setCap({ view: viewKey, rows: (rowCap ?? matching) + PAGE_SIZE })
 	};
 }
 
@@ -241,10 +322,23 @@ interface TViewRowsState {
 	page: TRowPage | null;
 	error: string | null;
 	isStale: boolean;
-	reload: () => void;
+	revision: number;
+	reload: () => number;
 	/** The database's properties, then the reverse sides other databases add */
 	properties: TProperty[];
+	/** Rows the view shows before "Load more", of which `page` holds those around the part in view */
+	count: number;
+	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
+	showRows: (start: number, end: number) => void;
 	loadMore: () => void;
+}
+
+function isSameView(a: TRowQuery | null, b: TRowQuery | null): boolean {
+	if (a == null || b == null) {
+		return a === b;
+	}
+	const rest = (q: TRowQuery): string => JSON.stringify({ ...q, offset: 0, limit: 0 });
+	return rest(a) === rest(b);
 }
 
 // Search results shown at once; more narrow down by typing

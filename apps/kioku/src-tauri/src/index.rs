@@ -5,7 +5,9 @@
 //! app's own. Deleting the index loses nothing: it is rebuilt on the next query.
 
 use crate::files;
+use crate::folders;
 use crate::links;
+use crate::schema::Schemas;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -40,6 +42,9 @@ pub struct RowQuery {
     pub sorts: Vec<Sort>,
     #[serde(default)]
     pub group_by: Option<GroupBy>,
+    /// Rows skipped before the first returned, so a long table can fetch only the rows in view
+    #[serde(default)]
+    pub offset: u32,
     pub limit: u32,
     /// The page showing the view, which a relation filter `contains: this` means
     #[serde(default)]
@@ -107,8 +112,10 @@ pub struct GroupBy {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RowPage {
-    /// Rows matching the filters, of which `rows` holds the first `limit`
+    /// Rows matching the filters, of which `rows` holds `limit` from `offset` on
     pub matching: u32,
+    /// The query's `offset`: the position of the first row in `rows` among all matching
+    pub offset: u32,
     /// Rows in the database before filtering
     pub total: u32,
     /// Rows in group order when the query groups, then in sort order
@@ -261,11 +268,7 @@ pub fn fold_text(text: &str) -> String {
 pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Result<(), String> {
     let on_disk = match folder {
         Some(folder) => pages_in(root, folder)?,
-        None => files::list(root)?
-            .into_iter()
-            .filter(|e| !e.is_dir && is_page(&e.path))
-            .map(|e| e.path)
-            .collect(),
+        None => folders::pages(root)?,
     };
     // Immediate, so two refreshes at once take turns instead of failing to upgrade their locks
     let tx = conn
@@ -293,27 +296,48 @@ pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Resu
         }
     }
     let mut seen = HashSet::new();
-    for path in on_disk {
-        let full = root.join(&path);
-        let Ok(meta) = fs::metadata(&full) else {
+    for (path, stamp) in on_disk.iter().zip(stamps(root, &on_disk)) {
+        let full = root.join(path);
+        let Some(stamp) = stamp else {
             continue;
         };
-        let stamp = stamp_of(&meta);
         seen.insert(path.clone());
-        if indexed.get(&path) == Some(&stamp) {
+        if indexed.get(path) == Some(&stamp) {
             continue;
         }
         // A file that isn't UTF-8 text isn't a page
         let Ok(text) = fs::read_to_string(&full) else {
-            delete_page(&tx, &path)?;
+            delete_page(&tx, path)?;
             continue;
         };
-        upsert_page(&tx, &path, &text, stamp)?;
+        upsert_page(&tx, path, &text, stamp)?;
     }
     for path in indexed.keys().filter(|p| !seen.contains(*p)) {
         delete_page(&tx, path)?;
     }
     return tx.commit().map_err(sql);
+}
+
+/// Stamps of `paths`, `None` for files gone. A big database has thousands, so a few threads read them.
+fn stamps(root: &Path, paths: &[String]) -> Vec<Option<Stamp>> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    let chunk = paths.len().div_ceil(threads).max(1);
+    let stamp = |path: &String| fs::metadata(root.join(path)).ok().map(|m| stamp_of(&m));
+    return std::thread::scope(|scope| {
+        let parts: Vec<_> = paths
+            .chunks(chunk)
+            .map(|part| {
+                (
+                    part.len(),
+                    scope.spawn(move || part.iter().map(stamp).collect()),
+                )
+            })
+            .collect();
+        return parts
+            .into_iter()
+            .flat_map(|(len, handle)| handle.join().unwrap_or_else(|_| vec![None; len]))
+            .collect();
+    });
 }
 
 fn pages_in(root: &Path, folder: &str) -> Result<Vec<String>, String> {
@@ -333,15 +357,15 @@ fn pages_in(root: &Path, folder: &str) -> Result<Vec<String>, String> {
     return Ok(paths);
 }
 
-fn is_page(path: &str) -> bool {
+pub fn is_page(path: &str) -> bool {
     return path.to_lowercase().ends_with(".md");
 }
 
 /// Modification time, inode change time and size. Tools like `cp -p` keep the modification time and
 /// coarse file systems round it, but nothing outside the kernel can set the change time.
-type Stamp = (i64, i64, i64);
+pub type Stamp = (i64, i64, i64);
 
-fn stamp_of(meta: &fs::Metadata) -> Stamp {
+pub fn stamp_of(meta: &fs::Metadata) -> Stamp {
     let modified = meta
         .modified()
         .ok()
@@ -591,19 +615,9 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Strin
             icons.insert(path, icon.trim().to_string());
         }
     }
-    for entry in files::list(root)? {
-        let Some(folder) = entry.path.strip_suffix("/database.yaml") else {
-            continue;
-        };
-        let Ok(text) = fs::read_to_string(root.join(&entry.path)) else {
-            continue;
-        };
-        let icon = YamlLoader::load_from_str(&text)
-            .ok()
-            .and_then(|docs| docs.into_iter().next())
-            .and_then(|doc| doc["icon"].as_str().map(|s| s.trim().to_string()));
-        if let Some(icon) = icon.filter(|i| !i.is_empty()) {
-            icons.insert(folder.to_string(), icon);
+    for (folder, schema) in Schemas::load(root)?.databases {
+        if let Some(icon) = schema.icon {
+            icons.insert(folder, icon);
         }
     }
     return Ok(icons);
@@ -717,6 +731,7 @@ mod tests {
             filters: filters.into_iter().map(FilterNode::Condition).collect(),
             sorts,
             group_by: None,
+            offset: 0,
             limit: 100,
             this: None,
             today: None,

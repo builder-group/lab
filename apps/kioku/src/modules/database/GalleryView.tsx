@@ -1,10 +1,12 @@
 import React from 'react';
 import { useWorkspace } from '../workspace';
+import type { TProperty } from './database';
 import { GroupHeader, groupKey } from './GroupHeader';
-import { RowProperties, type TRowViewProps } from './ListView';
+import { RowProperties } from './ListView';
+import type { TRowSection } from './use-database';
 
 /** Rows as cards with the title and the shown properties, like Notion's gallery without covers */
-export const GalleryView: React.FC<TRowViewProps> = (props) => {
+export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const { sections, columns, groupProperty, groupName, collapsed, onToggleGroup } = props;
 	const workspace = useWorkspace();
 	return (
@@ -64,3 +66,13 @@ export const GalleryView: React.FC<TRowViewProps> = (props) => {
 		</div>
 	);
 };
+
+interface TGalleryViewProps {
+	/** Rows fetched from the first on, in their groups */
+	sections: TRowSection[];
+	columns: TProperty[];
+	groupProperty: TProperty | undefined;
+	groupName: string;
+	collapsed: ReadonlySet<string>;
+	onToggleGroup: (key: string) => void;
+}

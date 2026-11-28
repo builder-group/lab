@@ -95,6 +95,8 @@ export interface TRowQuery {
 	/** `property: null` is the page title */
 	sorts: { property: string | null; descending: boolean }[];
 	groupBy: { property: string | null; hideEmpty: boolean } | null;
+	/** Rows skipped before the first returned, 0 when left out */
+	offset?: number;
 	limit: number;
 	/** The page showing the view, which `contains: this` means */
 	this: string | null;
@@ -116,8 +118,10 @@ export interface TRowGroup {
 }
 
 export interface TRowPage {
-	/** Rows matching the filters, of which `rows` holds the first `limit` */
+	/** Rows matching the filters, of which `rows` holds `limit` from `offset` on */
 	matching: number;
+	/** Where `rows` starts among all matching rows */
+	offset: number;
 	/** Rows in the database before filtering */
 	total: number;
 	/** In group order when the query groups, then in sort order */
