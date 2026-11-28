@@ -146,7 +146,7 @@ function wikiLinkView(host: TBlockHost) {
 		dom.dataset['type'] = 'wikilink';
 		dom.dataset['value'] = value;
 		const icon = document.createElement('span');
-		icon.className = 'kioku-wikilink-icon';
+		icon.className = 'kioku-wikilink-icon icon-glyph';
 		icon.setAttribute('aria-hidden', 'true');
 		const label = document.createElement('span');
 		label.className = 'kioku-wikilink-label';
@@ -164,7 +164,9 @@ function wikiLinkView(host: TBlockHost) {
 				icon.replaceChildren(image);
 				delete icon.dataset['glyph'];
 			} else {
-				icon.textContent = next.emoji;
+				const emoji = document.createElement('span');
+				emoji.textContent = next.emoji;
+				icon.replaceChildren(emoji);
 				delete icon.dataset['glyph'];
 			}
 		});

@@ -45,7 +45,8 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.$tree);
 	const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
-	const kind: TTreeKind = path.endsWith('.md') ? 'page' : 'database';
+	const kind: TTreeKind =
+		findNode(tree, path)?.kind ?? (path.endsWith('.md') ? 'page' : 'database');
 	const crumbs = [
 		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
 		{
@@ -83,7 +84,7 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 								path={crumb.icon}
 								companion={crumb.companion}
 								kind={crumb.kind}
-								className="size-3.5 text-[13px]"
+								size="crumb"
 							/>
 							<span className="truncate">{crumb.title}</span>
 						</Button>

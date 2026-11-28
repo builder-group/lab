@@ -7,56 +7,66 @@ import type { TTreeKind } from './tree';
 import { useWorkspace } from './WorkspaceProvider';
 
 /**
- * A page's or database's icon: its emoji or image when it has one, otherwise the icon for its kind. A page with subpages can also take the icon of its `companion`, the database or folder it shows as.
- * `className` sizes it to the text it sits in, so it lines up in the sidebar, tabs and links alike.
+ * A page's or database's icon: its emoji or image when it has one, otherwise the icon for its kind. A page with
+ * subpages can also take the icon of its `companion`, the database or folder it shows as. `size` names where it
+ * sits, so it matches the Lucide icons around it.
  */
 export const PageIcon: React.FC<TPageIconProps> = (props) => {
-	const { path, companion, kind = 'page', className } = props;
+	const { path, companion, kind = 'page', size = 'row', className } = props;
 	const own = usePageIcon(path);
 	const other = usePageIcon(companion);
 	if (own != null) {
-		return <IconGlyph icon={own} owner={path} className={className} />;
+		return <IconGlyph icon={own} owner={path} size={size} className={className} />;
 	}
 	if (other != null && companion != null) {
-		return <IconGlyph icon={other} owner={companion} className={className} />;
+		return <IconGlyph icon={other} owner={companion} size={size} className={className} />;
 	}
 	const Fallback = FALLBACKS[kind];
-	return <Fallback className={cn('text-icon-muted size-4 shrink-0', className)} />;
+	return (
+		<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
+			<Fallback />
+		</span>
+	);
 };
 
 interface TPageIconProps {
 	path: string;
 	companion?: string;
 	kind?: TTreeKind;
+	size?: TIconSize;
 	className?: string;
 }
 
 /**
- * An `icon:` sized like a 16px icon: an emoji, or an image file relative to `owner`, the page or database folder
- * whose icon it is. The image follows the font size, so `text-[72px]` sizes both kinds alike.
+ * Where an icon sits, each with its own `--icon-*` size: in running text, a 28px row such as the sidebar, menus,
+ * search and tabs, a breadcrumb, a page link chip, a database's title or a page's header
+ */
+export type TIconSize = 'inline' | 'row' | 'crumb' | 'link' | 'title' | 'header';
+
+export const ICON_SIZES: Record<TIconSize, string> = {
+	inline: 'size-(--icon-inline)',
+	row: 'size-(--icon-row)',
+	crumb: 'size-(--icon-crumb)',
+	link: 'size-(--icon-link)',
+	title: 'size-(--icon-title)',
+	header: 'size-(--icon-header)'
+};
+
+/**
+ * An `icon:`: an emoji, or an image file relative to `owner`, the page or database folder whose icon it is. Both
+ * scale from the box `size` gives, see `icon-glyph` in styles.css.
  */
 export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
-	const { icon, owner, className } = props;
+	const { icon, owner, size = 'row', className } = props;
 	const workspace = useWorkspace();
 	const isImage = isImageIcon(icon);
 	const file = isImage ? imagePath(iconBase(owner), icon) : null;
 	return (
-		<span
-			aria-hidden
-			className={cn(
-				'flex size-4 shrink-0 items-center justify-center text-[15px] leading-none',
-				className
-			)}
-		>
+		<span aria-hidden className={cn('icon-glyph', ICON_SIZES[size], className)}>
 			{!isImage ? (
-				icon
+				<span>{icon}</span>
 			) : file != null ? (
-				<img
-					src={workspace.mediaUrl(file)}
-					alt=""
-					draggable={false}
-					className="size-[1em] rounded-[0.12em] object-cover"
-				/>
+				<img src={workspace.mediaUrl(file)} alt="" draggable={false} />
 			) : null}
 		</span>
 	);
@@ -66,6 +76,7 @@ interface TIconGlyphProps {
 	icon: string;
 	/** The page's path, or a database's folder */
 	owner: string;
+	size?: TIconSize;
 	className?: string;
 }
 

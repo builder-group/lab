@@ -30,13 +30,15 @@ import type { ShellCx } from './ShellCx';
 
 /**
  * Capy's 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward
- * in a column as wide as the sidebar, then the tabs. Like Notion's, the current tab is part of the panel below it,
- * and tabs share the width from 180px down to 100px, then scroll. Empty space in the band drags the window.
+ * in a column as wide as the sidebar, then the tabs as floating chips. The current tab is a card on the popover
+ * surface; the others sit on the panel surface until hovered. Tabs share the width from 180px down to 100px, then
+ * scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
  */
 export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const { tabs } = useWorkspace();
 	const { list, currentId } = useFeatureState(tabs.$tabs);
+	const shown = useLeavingTabs(list);
 	const isCommandHeld = useIsCommandHeld();
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const startDrag = useTabReorder(tabs, listRef);
@@ -51,30 +53,31 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<div data-tauri-drag-region className="bg-chrome flex h-10 w-full shrink-0 items-center">
 			<TabControls shell={shell} tabs={tabs} />
-			{/*
-			 * Reaches 1px into the panel, where the current tab covers the panel's top edge. The padding left clears
-			 * the panel's rounded corner.
-			 */}
+			{/* The padding keeps the first and last tab's hairline inside the scrolling list */}
 			<div
 				ref={listRef}
 				data-tauri-drag-region
 				role="tablist"
 				aria-label="Tabs"
-				className="scrollbar-hide relative z-10 -mb-px flex h-[calc(100%+1px)] min-w-0 shrink items-end gap-0.5 overflow-x-auto pr-1 pl-3"
+				className="scrollbar-hide flex h-full min-w-0 shrink items-center gap-1.5 overflow-x-auto px-px"
 			>
-				{list.map((tab, index) => (
-					<StripTab
-						key={tab.id}
-						tab={tab}
-						tabs={tabs}
-						isCurrent={tab.id === currentId}
-						isLast={index === list.length - 1}
-						hasOthers={list.length > 1}
-						// ⌘1 to ⌘8 by place, ⌘9 the last, like Capy
-						digit={isCommandHeld ? jumpDigit(index, list.length) : null}
-						onPointerDown={(e) => startDrag(e, tab.id)}
-					/>
-				))}
+				{shown.map(({ tab, isLeaving }) => {
+					const index = list.indexOf(tab);
+					return (
+						<StripTab
+							key={tab.id}
+							tab={tab}
+							tabs={tabs}
+							isCurrent={tab.id === currentId}
+							isLeaving={isLeaving}
+							isLast={index === list.length - 1}
+							hasOthers={list.length > 1}
+							// ⌘1 to ⌘8 by place, ⌘9 the last, like Capy
+							digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
+							onPointerDown={(e) => startDrag(e, tab.id)}
+						/>
+					);
+				})}
 			</div>
 			<IconButton
 				label="New tab"
@@ -88,6 +91,42 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 		</div>
 	);
 };
+
+/**
+ * The tabs to draw: the open ones, and for a moment after closing each closed one in its old place, so it can
+ * shrink away rather than vanish
+ */
+function useLeavingTabs(list: TTab[]): { tab: TTab; isLeaving: boolean }[] {
+	const [leaving, setLeaving] = React.useState<{ tab: TTab; after: string | null }[]>([]);
+	const [previous, setPrevious] = React.useState(list);
+	if (previous !== list) {
+		const ids = new Set(list.map((t) => t.id));
+		const gone = previous
+			.map((tab, i) => ({ tab, after: previous[i - 1]?.id ?? null }))
+			.filter(({ tab }) => !ids.has(tab.id));
+		setPrevious(list);
+		if (gone.length > 0) {
+			setLeaving((current) => [...current, ...gone]);
+		}
+	}
+	React.useEffect(() => {
+		if (!leaving.length) {
+			return;
+		}
+		const timer = window.setTimeout(() => setLeaving([]), 160);
+		return () => window.clearTimeout(timer);
+	}, [leaving]);
+
+	const shown = list.map((tab) => ({ tab, isLeaving: false }));
+	for (const { tab, after } of leaving) {
+		if (shown.some((s) => s.tab.id === tab.id)) {
+			continue;
+		}
+		const at = after == null ? 0 : shown.findIndex((s) => s.tab.id === after) + 1;
+		shown.splice(at > 0 || after == null ? at : shown.length, 0, { tab, isLeaving: true });
+	}
+	return shown;
+}
 
 /** The sidebar toggle and back and forward, lined up with the sidebar after the traffic lights */
 const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
@@ -140,7 +179,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 };
 
 const StripTab: React.FC<TStripTabProps> = (props) => {
-	const { tab, tabs, isCurrent, isLast, hasOthers, digit, onPointerDown } = props;
+	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onPointerDown } = props;
 	const workspace = useWorkspace();
 	const kind = useCompute(
 		workspace.$tree,
@@ -160,6 +199,44 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			() => toasts.add({ title: "The path couldn't be copied", type: 'error' })
 		);
 	};
+
+	const face = (
+		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[inherit] border-[0.5px] border-inherit px-2.5">
+			{review != null ? (
+				<GitCompareArrows className="size-(--icon-row) shrink-0 text-current" />
+			) : tab.path != null ? (
+				<PageIcon path={tab.path} kind={kind} className="text-current" />
+			) : null}
+			<span className="mask-fade-r min-w-0 flex-1 overflow-hidden whitespace-nowrap">{title}</span>
+			{digit != null ? (
+				<Kbd variant="chip" aria-hidden className="shrink-0">
+					{digit}
+				</Kbd>
+			) : null}
+		</span>
+	);
+
+	// Capy's chip: the current tab is a card on the popover surface, the others sit on the panel until hovered.
+	// It grows in from nothing when it opens, and shrinks away when it closes.
+	const chip = cn(
+		'group/tab relative flex h-7 w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
+		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
+		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
+		isCurrent
+			? 'text-foreground shadow-card border-(--card-hairline) [--tab-surface:var(--popover)]'
+			: 'text-tab-inactive-foreground hover:text-tab-hover-foreground border-transparent [--tab-surface:var(--panel)] hover:[--tab-surface:var(--card)]'
+	);
+
+	if (isLeaving) {
+		return (
+			<div
+				aria-hidden
+				className={cn(chip, 'pointer-events-none -mr-1.5 max-w-0 min-w-0 opacity-0')}
+			>
+				{face}
+			</div>
+		);
+	}
 
 	return (
 		<ContextMenu>
@@ -185,36 +262,11 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 								tabs.select(tab.id);
 							}
 						}}
-						className={cn(
-							'group/tab relative flex h-8 w-45 min-w-25 shrink cursor-pointer items-center rounded-t-(--radius-card) bg-(--tab-surface) text-sm font-medium transition-[color,background-color] duration-100 select-none',
-							'focus-visible:outline-ring-inset outline-none data-dragging:z-10',
-							isCurrent
-								? // The panel's surface, edge and shadow, cut off at the bottom where the tab joins the panel
-									'text-foreground shadow-card border-[0.5px] border-b-0 border-(--card-hairline) pb-px [--tab-surface:var(--panel)] [clip-path:inset(-2px_-2px_0_-2px)]'
-								: 'text-tab-inactive-foreground hover:text-tab-hover-foreground mb-px [--tab-surface:transparent] hover:[--tab-surface:color-mix(in_oklch,var(--fg)_6%,var(--bg))]'
-						)}
+						className={chip}
 					/>
 				}
 			>
-				<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5">
-					{review != null ? (
-						<GitCompareArrows className="size-(--icon-sm) shrink-0 text-current" />
-					) : tab.path != null ? (
-						<PageIcon
-							path={tab.path}
-							kind={kind}
-							className="size-(--icon-sm) text-[13px] text-current"
-						/>
-					) : null}
-					<span className="mask-fade-r min-w-0 flex-1 overflow-hidden whitespace-nowrap">
-						{title}
-					</span>
-					{digit != null ? (
-						<Kbd variant="chip" aria-hidden className="shrink-0">
-							{digit}
-						</Kbd>
-					) : null}
-				</span>
+				{face}
 				{digit == null ? (
 					<span className="mask-fade-l pointer-events-none absolute inset-y-0 right-1 flex items-center bg-(--tab-surface) pl-4 opacity-0 transition-[opacity,background-color] duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
 						<Tooltip content="Close tab" shortcut={isCurrent ? '⌘W' : undefined}>
@@ -256,6 +308,8 @@ interface TStripTabProps {
 	tab: TTab;
 	tabs: TabsCx;
 	isCurrent: boolean;
+	/** Closed a moment ago and shrinking away */
+	isLeaving: boolean;
 	isLast: boolean;
 	hasOthers: boolean;
 	/** The ⌘ digit that jumps to the tab, shown while ⌘ is held */

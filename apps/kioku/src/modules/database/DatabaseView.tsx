@@ -51,11 +51,12 @@ export const DatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
 					readOnly={false}
+					layout="inline"
 					onSet={setKey}
 				>
 					{title}
 				</PageHeader>
-				<div className="mt-6">
+				<div className="mt-4">
 					<ViewBar
 						views={views}
 						properties={rows.properties}
