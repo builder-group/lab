@@ -15,8 +15,8 @@ They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter 
 src-tauri/src/
 ├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion` and, in debug builds, `kioku serve`
 ├── lib.rs         declares the three folders and exports what main.rs runs
-├── app/           the Tauri shell: builder, command table, IPC wrappers, dev bridge, menu, window, closing
-├── environment/   the workspaces this run opened, and the lock the commands share
+├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
+├── environment/   the workspaces this run opened, the lock the commands share, where events go
 └── modules/       files, pages, database, index, history, changes, agents, import
 ```
 
@@ -24,21 +24,27 @@ There is no `common/`: every helper belongs to the module that uses it. Add `com
 
 ### Commands
 
-A command is a plain function in its module's `commands.rs`. Most take the workspace's path as `root_path` and return `Result<_, String>`. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `environment/workspace.rs`.
+A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, String>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `environment/workspace.rs`.
 
-- `app/commands.rs` gathers every command into one table.
-- `app/ipc.rs` wraps each one for Tauri. Tauri names a command after its wrapper, so the frontend calls it by that name.
-- `app/bridge.rs` routes the same table for `kioku serve`, the HTTP bridge the web build and the e2e tests use.
+`app/commands.rs` lists every command and event once. Three things come from that table:
 
-So the desktop app, the browser build and the Rust tests run the same code. A command that reads or writes the trust record takes `environment::workspace::LOCK`. Every write also runs under `trust::locked`, the cross-process records lock that `kioku mcp` holds for agents' writes.
+- **The Tauri handler**, in `app/mod.rs`.
+- **The TypeScript bindings**, `src/environment/host/bindings.gen.ts`: `commands.*`, `events.*` and a type for each Rust type they use, under its Rust name. `cargo test export_bindings` writes them, and fails when the file it found was stale, so `test:rust` catches a binding that wasn't committed.
+- **The dev bridge's routes**, in `app/bridge.rs`. `kioku serve` calls a command by its name, with its arguments read by the names specta records, so the bridge has no list of its own. It answers three commands its own way: `launch_workspace` with the folder `serve` was given, `open_workspace` without remembering the folder for `kioku mcp`, and `connect_agent` without changing Claude Code's settings.
+
+The window imports `commands` and `events` from `@/environment`. In the app they go through Tauri. In a plain browser, `src/environment/host/bridge.ts` installs Tauri's IPC mock, which sends each command to the bridge, re-emits the bridge's `/events` stream to the generated listeners, points `convertFileSrc` at the bridge's `/file/` and answers native dialogs as cancelled. So the desktop app, the browser build, the e2e tests and the Rust tests run the same code through the same client.
+
+A command resolves to its value or throws an `Error` whose message is the command's error. `typedError` in `src/environment/host/errors.ts` is the one place that happens on the window's side, and `answer` in `app/bridge.rs` on the bridge's. Large integers are typed as `number`: they are Unix seconds, counts and request ids.
+
+Events go from Rust to the window. One is a type deriving `tauri_specta::Event`, listed in `collect_events!`. A module sends one with `environment::events::emit`, which reaches the window in the app and the bridge's stream under `kioku serve`, and goes nowhere in tests and `kioku mcp`.
+
+A command that reads or writes the trust record takes `environment::workspace::LOCK`. Every write also runs under `trust::locked`, the cross-process records lock that `kioku mcp` holds for agents' writes.
 
 To add a command:
 
-1. Write it in the owning module's `commands.rs`, with its tests beside it.
-2. Add it to `app/commands.rs`.
-3. Add a wrapper in `app/ipc.rs` and list it in `generate_handler!` in `app/mod.rs`.
-4. Add a `route!` entry in `app/bridge.rs`.
-5. Add it to the host interface in `src/environment/host/`: `types.ts`, `tauri.ts` and `http.ts`.
+1. Write it in the owning module's `commands.rs` with `#[tauri::command(async)]` and `#[specta::specta]`, and its tests beside it. Plain `#[tauri::command]` runs it on the main thread in the order calls arrive. Types it takes or returns derive `specta::Type`.
+2. Add it to the table in `app/commands.rs`.
+3. Run `cargo test export_bindings` and call it from the window as `commands.<name>`.
 
 ### Modules
 
