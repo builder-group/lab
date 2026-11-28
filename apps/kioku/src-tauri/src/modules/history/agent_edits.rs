@@ -1,16 +1,17 @@
-//! Agents' edits through `kioku mcp`, and who made them.
+//! Who made agents' edits through `kioku mcp`, and the merges that take their change out again.
 //!
 //! An agent connected through `kioku mcp` writes the workspace's files directly, like Claude Code edits files in
-//! VS Code. Each write is recorded as trusted (see `trust.rs`), so it is no outside change, and credited to the
-//! agent's session in `.git/kioku/attribution.json` until the file is in a version. The person sees it in Changes
-//! under the agent's avatar and discards it like any change not in a version yet. A version of credited files is the
-//! agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see `history::commands::make_version`.
+//! VS Code, through `pages::apply` like the app. Each write is recorded as trusted (see `trust.rs`), so it is no
+//! outside change, and credited to the agent's session in `.git/kioku/attribution.json` until the file is in a
+//! version. The person sees it in Changes under the agent's avatar and discards it like any change not in a version
+//! yet. A version of credited files is the agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see
+//! `history::commands::make_version`.
 //!
 //! Each credit keeps the file as it would be without the session's writes, `before`. Taking the session's change
 //! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
 //! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
 
-use crate::modules::files::{self, trust};
+use crate::modules::files;
 use crate::modules::history::git;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -48,30 +49,6 @@ pub struct Attribution {
     /// Unix seconds of its last write
     #[serde(default)]
     pub time: i64,
-}
-
-/// What an agent does to a file
-#[derive(Debug, Clone)]
-pub enum Edit {
-    /// New text for the file. `base` is the blob id of the text the agent read, `None` for a new file.
-    Text {
-        base: Option<String>,
-        text: String,
-    },
-    Delete,
-    Rename {
-        to: String,
-    },
-}
-
-/// What a write did
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Written {
-    Written,
-    /// The file changed since the agent read it, and its edit was merged with those changes
-    Merged,
-    /// The file already had this text
-    Unchanged,
 }
 
 /// `Attribution::before` of a file the session created
@@ -117,95 +94,6 @@ pub fn disk_blob(root: &Path, rel: &str) -> Result<Option<String>, String> {
         return Ok(None);
     }
     return git::store_file(root, rel).map(Some);
-}
-
-fn read_blob(root: &Path, id: &str) -> Result<Vec<u8>, String> {
-    return git::read_blob_bytes(root, id)?.ok_or_else(|| format!("Missing content {id}"));
-}
-
-/// Writes an agent's edit of `rel` to disk and credits it to the agent. Text written from an older `base` is merged
-/// three ways with what the file has now, and refused where both change the same or neighbouring lines. A file with
-/// a change made outside Kioku waiting for review is refused, since writing over it would make that change the
-/// agent's.
-pub fn write(
-    root: &Path,
-    agent: &Agent,
-    rel: &str,
-    edit: Edit,
-    reason: &str,
-    summary: Option<&str>,
-) -> Result<Written, String> {
-    return trust::locked(root, || {
-        let to = match &edit {
-            Edit::Rename { to } => Some(to.as_str()),
-            _ => None,
-        };
-        for path in [Some(rel), to].into_iter().flatten() {
-            if trust::has_outside_change(root, path)? {
-                return Err(format!(
-                    "{path} has a change made outside Kioku that waits for the person's review. It can't be changed until they keep or discard it."
-                ));
-            }
-        }
-        let current = disk_blob(root, rel)?;
-        let mut touched = vec![rel.to_string()];
-        // A rename's target is checked to be free below, so it had no file
-        let mut found = vec![current.clone()];
-        let mut written = Written::Written;
-        match edit {
-            Edit::Text { base, text } => {
-                let content = match (&current, &base) {
-                    (None, None) => text.into_bytes(),
-                    (Some(_), None) => return Err(format!("{rel} already exists")),
-                    (None, Some(_)) => {
-                        return Err(format!(
-                            "{rel} was deleted since you read it. list_pages shows what exists."
-                        ))
-                    }
-                    (Some(current), Some(base)) if current == base => text.into_bytes(),
-                    (Some(current), Some(base)) => {
-                        let proposed = store_text(root, &text)?;
-                        written = Written::Merged;
-                        merge(root, current, base, &proposed)?.ok_or_else(|| {
-                            format!("{rel} changed since you read it, and your edit overlaps those changes. Read it again and redo the edit.")
-                        })?
-                    }
-                };
-                if let Some(current) = &current {
-                    if read_blob(root, current)? == content {
-                        return Ok(Written::Unchanged);
-                    }
-                }
-                files::write_bytes(root, rel, &content)?;
-            }
-            Edit::Delete => {
-                if current.is_none() {
-                    return Err(format!("No page at {rel}"));
-                }
-                files::remove(root, rel)?;
-            }
-            Edit::Rename { to } => {
-                let target = files::resolve(root, &to)?;
-                if target.exists() {
-                    return Err(format!("{to} already exists"));
-                }
-                let source = files::resolve(root, rel)?;
-                if !source.is_file() {
-                    return Err(format!("No page at {rel}"));
-                }
-                if let Some(parent) = target.parent() {
-                    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-                }
-                fs::rename(&source, &target).map_err(|e| e.to_string())?;
-                touched.push(to);
-                found.push(None);
-            }
-        }
-        trust::record(root, &touched)?;
-        let touched: Vec<(String, Option<String>)> = touched.into_iter().zip(found).collect();
-        attribute(root, &touched, agent, reason, summary)?;
-        return Ok(written);
-    });
 }
 
 /// The file as it would be without the agents' writes credited in `by`, the credits of one file: their change, from
@@ -318,13 +206,14 @@ fn save_attribution(root: &Path, map: &BTreeMap<String, Vec<Attribution>>) -> Re
 }
 
 /// Credits `paths` as they are on disk now to the agent's session, each with the blob id it had before this write.
-/// A summary names every file of the session.
+/// A summary names every file of the session. The caller holds the workspace's lock; `pages::apply` calls it for
+/// every agent's change.
 ///
 /// The credits of a file share one `before`: the file without any agent's writes. The first write sets it to the
 /// file as found. When the file changed since the agents' last write, the person edited it meanwhile, so `before`
 /// takes those edits in: the agents' change so far is taken out of the file as found. Where that isn't clean,
 /// `before` becomes unknown, and the file's change can only be discarded as a whole until it is in a version.
-fn attribute(
+pub fn attribute(
     root: &Path,
     paths: &[(String, Option<String>)],
     agent: &Agent,
@@ -453,16 +342,8 @@ pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Vec<String> 
     return agents;
 }
 
-/// Drops credits for files that match their last version, after a commit, a pull or a discard
-pub fn prune_attribution(root: &Path) -> Result<(), String> {
-    if attribution(root).is_empty() {
-        return Ok(());
-    }
-    let dirty: HashSet<String> = git::status(root)?.into_iter().map(|e| e.path).collect();
-    return trust::locked(root, || retain(root, |path| dirty.contains(path)));
-}
-
-/// `prune_attribution` for a caller that holds the records lock
+/// Drops credits for files that match their last version, after a commit, a pull or a discard. The caller holds
+/// the workspace's lock.
 pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
     if attribution(root).is_empty() {
         return Ok(());
@@ -471,7 +352,7 @@ pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
     return retain(root, |path| dirty.contains(path));
 }
 
-/// Drops the credits for `path`, once the agents' change to it is discarded. The caller holds the records lock.
+/// Drops the credits for `path`, once the agents' change to it is discarded. The caller holds the workspace's lock.
 pub fn forget_locked(root: &Path, path: &str) -> Result<(), String> {
     return retain(root, |p| p != path);
 }
@@ -489,6 +370,10 @@ fn retain(root: &Path, keep: impl Fn(&str) -> bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::KiokuError;
+    use crate::modules::files::trust;
+    use crate::modules::pages::apply::Wrote;
+    use crate::modules::testing::{agent_write as write, Edit};
 
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
@@ -506,7 +391,7 @@ mod tests {
         };
     }
 
-    fn edit(root: &Path, base: Option<String>, text: &str) -> Result<Written, String> {
+    fn edit(root: &Path, base: Option<String>, text: &str) -> Result<Wrote, KiokuError> {
         return write(
             root,
             &agent(),
@@ -540,7 +425,7 @@ mod tests {
 
         assert_eq!(
             edit(root, base.clone(), "one\nTWO\nthree\n"),
-            Ok(Written::Written)
+            Ok(Wrote::Written)
         );
 
         assert_eq!(read(root), "one\nTWO\nthree\n");
@@ -563,7 +448,7 @@ mod tests {
         files::write(root, "Note.md", "one\ntwo\nthree\nfour\n").unwrap();
         trust::trust_current(root, &["Note.md".to_string()]).unwrap();
 
-        assert_eq!(edit(root, base, "ONE\ntwo\nthree\n"), Ok(Written::Merged));
+        assert_eq!(edit(root, base, "ONE\ntwo\nthree\n"), Ok(Wrote::Merged));
         assert_eq!(read(root), "ONE\ntwo\nthree\nfour\n");
     }
 
@@ -575,7 +460,7 @@ mod tests {
         files::write(root, "Note.md", "one\nmine\nthree\n").unwrap();
         trust::trust_current(root, &["Note.md".to_string()]).unwrap();
 
-        let error = edit(root, base, "one\nTWO\nthree\n").unwrap_err();
+        let error = edit(root, base, "one\nTWO\nthree\n").unwrap_err().message;
         assert!(error.contains("changed since you read it"), "{error}");
         assert_eq!(read(root), "one\nmine\nthree\n");
         assert!(attribution(root).is_empty());
@@ -588,7 +473,7 @@ mod tests {
         fs::write(root.join("Note.md"), "edited elsewhere\n").unwrap();
         let base = disk_blob(root, "Note.md").unwrap();
 
-        let error = edit(root, base, "agent\n").unwrap_err();
+        let error = edit(root, base, "agent\n").unwrap_err().message;
         assert!(error.contains("outside Kioku"), "{error}");
         assert_eq!(read(root), "edited elsewhere\n");
     }
@@ -599,10 +484,7 @@ mod tests {
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
 
-        assert_eq!(
-            edit(root, base, "one\ntwo\nthree\n"),
-            Ok(Written::Unchanged)
-        );
+        assert_eq!(edit(root, base, "one\ntwo\nthree\n"), Ok(Wrote::Unchanged));
         assert!(attribution(root).is_empty());
     }
 
@@ -647,7 +529,10 @@ mod tests {
             )
         };
         create("Ideas.md").unwrap();
-        assert!(create("Ideas.md").unwrap_err().contains("already exists"));
+        assert!(create("Ideas.md")
+            .unwrap_err()
+            .message
+            .contains("already exists"));
         write(
             root,
             &agent(),

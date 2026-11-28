@@ -14,17 +14,18 @@ They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter 
 ```txt
 src-tauri/src/
 ├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion` and, in debug builds, `kioku serve`
-├── lib.rs         declares the three folders and exports what main.rs runs
+├── lib.rs         declares the four folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
-├── environment/   the workspaces this run opened, the lock the commands share, where events go
+├── common/        `KiokuError`, the error of every command
+├── environment/   the workspace registry, the lock every change of files runs under, where events go
 └── modules/       files, pages, database, index, history, changes, agents, import
 ```
 
-There is no `common/`: every helper belongs to the module that uses it. Add `common/` when a thin helper serves several unrelated modules.
+`common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it.
 
 ### Commands
 
-A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, String>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `environment/workspace.rs`.
+A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `environment/workspace.rs`.
 
 `app/commands.rs` lists every command and event once. Three things come from that table:
 
@@ -34,11 +35,30 @@ A command is a plain function in its module's `commands.rs`, marked `#[tauri::co
 
 The window imports `commands` and `events` from `@/environment`. In the app they go through Tauri. In a plain browser, `src/environment/host/bridge.ts` installs Tauri's IPC mock, which sends each command to the bridge, re-emits the bridge's `/events` stream to the generated listeners, points `convertFileSrc` at the bridge's `/file/` and answers native dialogs as cancelled. So the desktop app, the browser build, the e2e tests and the Rust tests run the same code through the same client.
 
-A command resolves to its value or throws an `Error` whose message is the command's error. `typedError` in `src/environment/host/errors.ts` is the one place that happens on the window's side, and `answer` in `app/bridge.rs` on the bridge's. Large integers are typed as `number`: they are Unix seconds, counts and request ids.
+A command resolves to its value or throws. Large integers are typed as `number`: they are Unix seconds, counts and request ids.
+
+### Errors
+
+Every command's error is a `KiokuError` (`common/error.rs`): a `kind` and a `message` written for whoever made the call, the person in the app or the agent over MCP.
+
+| Kind               | When                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `outsideChanged`   | The file has a change made outside Kioku waiting for review                  |
+| `changedSinceRead` | The file changed since the caller read it, and the edit overlaps that change |
+| `createdMeanwhile` | A file is where the call means to make one                                   |
+| `deletedSinceRead` | The file the caller edited was deleted since it read it                      |
+| `notFound`         | No file or page at the path                                                  |
+| `invalid`          | The call doesn't fit, such as a path outside the workspace                   |
+| `io`               | Files or the index failed                                                    |
+| `git`              | A git command failed                                                         |
+
+Module code below the commands mostly returns `Result<_, String>`. Such a message becomes `io` at the command through `From<String>`, and history's commands mark git's as `git`. A refusal the window or an agent can act on gets its kind where it is found, mostly in `pages::apply`.
+
+On the window's side, `typedError` in `src/environment/host/errors.ts` throws each error as a `CommandError` with its `kind`, and `isErrorKind(error, kind)` is how call sites branch, such as Undo of a delete skipping a page made again meanwhile. On the bridge's side, `answer` in `app/bridge.rs` sends the same object as `{"error": …}`. `kioku mcp` answers an agent with the message alone.
 
 Events go from Rust to the window. One is a type deriving `tauri_specta::Event`, listed in `collect_events!`. A module sends one with `environment::events::emit`, which reaches the window in the app and the bridge's stream under `kioku serve`, and goes nowhere in tests and `kioku mcp`.
 
-A command that reads or writes the trust record takes `environment::workspace::LOCK`. Every write also runs under `trust::locked`, the cross-process records lock that `kioku mcp` holds for agents' writes.
+A command that changes files goes through `pages::apply`, see "Writing files". One that changes only the records or works through git, such as keeping a reviewed change, saving a version, switching branches or pulling, runs under the same lock, `environment::workspace::locked`. So does the Notion import when it moves its finished files in from its staging folder and saves them as a version.
 
 To add a command:
 
@@ -46,9 +66,40 @@ To add a command:
 2. Add it to the table in `app/commands.rs`.
 3. Run `cargo test export_bindings` and call it from the window as `commands.<name>`.
 
+### Workspaces
+
+`environment::workspace` keeps a registry of the workspaces this run used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. It knows whether the window opened the workspace, which `kioku-file:` serves images from, and whether its edits become a version on close. A module keeps its own state for a workspace there with `Workspace::state::<T>()`, typed by a struct private to the module: the index's connection, the parsed schemas and the last folder walk. So there is no static per module, and a module's state stays its own. There are no session ids: commands take the root path, and the same path always finds the same entry.
+
 ### Modules
 
-- A module never uses `app`. `environment` is shared by all of them.
-- State a module keeps for itself stays in it, such as the index's connections, the parsed schemas, the last folder walk and the workspace whose edits become a version on close.
+- A module never uses `app`. `environment` and `common` are shared by all of them.
+- State a module keeps for a workspace lives in the registry under a type of its own, see "Workspaces".
 - `kioku mcp` (`modules/agents/mcp.rs`) and the importer (`modules/import/`) run without a window, so they call module code directly, never the Tauri wrappers.
 - Command tests share their workspaces and agents' writes through `modules/testing.rs`, built only for tests.
+
+## Writing files
+
+Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply.rs`. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is `You` or `Agent { agent, reason, summary }`; the ops are:
+
+- `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents.
+- `Add { folder, name, bytes }`: an image under a free name.
+- `Rename { from, to }`: a page or folder, with the links and database names that point at it rewritten (`pages/rename.rs`).
+- `Delete { path }`: a page or folder.
+- `Revert { path, scope }`: everything since the last version, only the agents' change, or an outside change back to the person's text. Only the person reverts.
+
+The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
+
+### Guarantees
+
+Each op holds `.git/kioku/records.lock` from its first check to its last record. It is a file lock, so the app, the dev bridge, tests' threads and every `kioku mcp` process wait for each other alike. Under it:
+
+- **No write overwrites one it didn't see.** A write whose base is no longer the file merges three ways with it (`git merge-file`). Where both change the same or neighbouring lines, `Merge::Refuse` refuses with `changedSinceRead`, `Merge::KeepNew` lets the new text take those lines and answers `replaced`, and `Merge::Never` refuses whenever the file moved on. Typing saves with `KeepNew` (`save_page`), cell values and agents' edits with `Refuse`, and discarding parts of a change with `Never`, since those parts were worked out against the text the person saw.
+- **An outside change waits for the person.** A write to a file with a change made outside Kioku is refused with `outsideChanged`, since recording it would make that change the author's. So is renaming or moving it, and an agent's delete. The person can delete it, and bring it back from Changes. A file whose links a rename rewrites keeps its outside change, with the new links, for review.
+- **Every change is recorded.** Each file an op changed goes into the trust record (`files/trust.rs`) as the author's, so it is no outside change. An agent's change is also credited to its session in `.git/kioku/attribution.json` with its reason and the file as it was before (`history/agent_edits.rs`), which is how Discard takes only the agent's change out and how versions split by author.
+- **Nothing changes that doesn't need to.** A write that leaves a file as it is answers `unchanged`, writes nothing and credits nobody.
+
+After the lock is released, `apply` emits `FilesChanged { root, paths, agent }` for the files it changed. The event reaches the window only from the app's own process; `kioku mcp` runs without a window, so the app sees agents' writes through its changes poll and the index's stamps.
+
+### Adding a change
+
+A new kind of change of files is a new `Op`, never a command that writes on its own. Its checks go in `run`'s match, worded for both authors through `refused`, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads the `Done` it gets back.

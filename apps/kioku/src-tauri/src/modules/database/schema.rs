@@ -2,12 +2,13 @@
 //! databases and the reverse sides those relations add. `src/modules/database/database.ts` reads the
 //! same files for the app; see `docs/workspace-format.md` for the format.
 
+use crate::environment::workspace;
 use crate::modules::database::formula::{self, Expr};
 use crate::modules::index::folders;
 use crate::modules::index::{stamp_of, Stamp};
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -165,11 +166,9 @@ impl Schemas {
                 .cloned()
                 .collect::<Vec<_>>(),
         );
-        let mut guard = PARSED.lock().map_err(|e| e.to_string())?;
-        let cache = guard
-            .get_or_insert_with(HashMap::new)
-            .entry(root.to_path_buf())
-            .or_default();
+        let parsed = workspace::get(root).state::<Parsed>();
+        let mut guard = parsed.0.lock().map_err(|e| e.to_string())?;
+        let cache = &mut *guard;
         let mut databases = HashMap::new();
         for folder in found {
             let schema = match texts.get(&folder) {
@@ -256,8 +255,10 @@ impl Schemas {
     }
 }
 
-// Parsed `database.yaml` files by workspace and folder, with the stamp they were read at
-static PARSED: Mutex<Option<HashMap<PathBuf, HashMap<String, (Stamp, Schema)>>>> = Mutex::new(None);
+// Parsed `database.yaml` files by folder, with the stamp they were read at, kept in the workspace's entry of the
+// registry
+#[derive(Default)]
+struct Parsed(Mutex<HashMap<String, (Stamp, Schema)>>);
 
 /// The folder's schema, parsed again only when its `database.yaml` changed
 fn cached_schema(

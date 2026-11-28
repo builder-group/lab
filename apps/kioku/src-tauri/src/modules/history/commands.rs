@@ -1,7 +1,8 @@
 //! The app's commands for versions: saving them, the version on close, branches, sync, and when a page or
 //! some of its lines last changed and who changed them.
 
-use crate::environment::workspace::{root, LOCK};
+use crate::common::KiokuError;
+use crate::environment::workspace::{self, root};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits;
@@ -9,30 +10,36 @@ use crate::modules::history::git::{self, SyncResult, SyncStatus, Version};
 use crate::modules::history::versions;
 use serde::Serialize;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::Ordering;
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
-    return git::read_blob(&root(&root_path)?, &spec);
+pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, KiokuError> {
+    return git::read_blob(&root(&root_path)?, &spec).map_err(KiokuError::git);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+pub fn save_version(
+    root_path: String,
+    paths: Vec<String>,
+    message: String,
+) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
-    let paths = trust::still_yours(&root, &paths)?;
-    // Agents' writes name their agent and session in the version
-    let trailers = agent_edits::trailers(&root, &paths);
-    let message = if trailers.is_empty() {
-        message
-    } else {
-        format!("{message}\n\n{trailers}")
-    };
-    git::commit(&root, &paths, &message)?;
-    trust::prune_clean(&root)?;
-    return agent_edits::prune_attribution(&root);
+    return workspace::locked(&root, || {
+        let paths = trust::still_yours(&root, &paths)?;
+        // Agents' writes name their agent and session in the version
+        let trailers = agent_edits::trailers(&root, &paths);
+        let message = if trailers.is_empty() {
+            message
+        } else {
+            format!("{message}\n\n{trailers}")
+        };
+        git::commit(&root, &paths, &message).map_err(KiokuError::git)?;
+        trust::prune_clean_locked(&root)?;
+        agent_edits::prune_attribution_locked(&root)?;
+        return Ok(());
+    });
 }
 
 /// Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
@@ -45,10 +52,11 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
 /// neighbouring lines, the whole file goes into the agents' version.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, KiokuError> {
     let root = root(&root_path)?;
-    return trust::locked(&root, || make_version_locked(&root, name));
+    return workspace::locked(&root, || {
+        make_version_locked(&root, name).map_err(KiokuError::git)
+    });
 }
 
 fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, String> {
@@ -128,7 +136,7 @@ fn persons_part(
 /// The message the person's own edits not in a version yet would get, `None` when there are none
 #[tauri::command(async)]
 #[specta::specta]
-pub fn version_message(root_path: String) -> Result<Option<String>, String> {
+pub fn version_message(root_path: String) -> Result<Option<String>, KiokuError> {
     let (own, _) = pending_versions(&root(&root_path)?)?;
     return Ok((!own.is_empty()).then(|| message_of(&own)));
 }
@@ -153,25 +161,24 @@ fn message_of(changes: &[Change]) -> String {
     return versions::message(&files);
 }
 
-// The workspace whose edits become a version when the window closes or the app quits, set by the app while
-// versions are automatic
-static CLOSE_VERSION: Mutex<Option<String>> = Mutex::new(None);
-
 /// Sets the workspace whose edits become a version when the window closes or the app quits, `None` for none. Not
 /// async, so calls run in the order the window sends them.
 #[tauri::command]
 #[specta::specta]
-pub fn version_on_close(root_path: Option<String>) -> Result<(), String> {
-    let mut watched = CLOSE_VERSION.lock().map_err(|e| e.to_string())?;
-    *watched = root_path;
+pub fn version_on_close(root_path: Option<String>) -> Result<(), KiokuError> {
+    let root = root_path.as_deref().map(root).transpose()?;
+    workspace::set_version_on_close(root.as_deref());
     return Ok(());
 }
 
 /// Saves the watched workspace's edits as a version, run as the window closes and as the app quits. Here, not
 /// in the window, so it happens even when the page can't run anything any more.
 pub fn close_version() {
-    let watched = CLOSE_VERSION.lock().ok().and_then(|w| w.clone());
-    if let Some(root_path) = watched {
+    let watched = workspace::all()
+        .into_iter()
+        .filter(|w| w.version_on_close.load(Ordering::SeqCst));
+    for workspace in watched {
+        let root_path = workspace.root.to_string_lossy().to_string();
         if let Err(error) = make_version(root_path, None) {
             eprintln!("Couldn't save a version on close: {error}");
         }
@@ -181,63 +188,65 @@ pub fn close_version() {
 /// The local branches, for switching in the workspace menu
 #[tauri::command(async)]
 #[specta::specta]
-pub fn branches(root_path: String) -> Result<Vec<String>, String> {
-    return git::branches(&root(&root_path)?);
+pub fn branches(root_path: String) -> Result<Vec<String>, KiokuError> {
+    return git::branches(&root(&root_path)?).map_err(KiokuError::git);
 }
 
 /// Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
 /// theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
-    let (own, kept) = pending_versions(&root)?;
-    if !own.is_empty() || !kept.is_empty() {
-        return Err("Save a version first, then switch.".to_string());
-    }
-    git::switch_branch(&root, &branch)?;
-    trust::prune_clean(&root)?;
-    return agent_edits::prune_attribution(&root);
+    return workspace::locked(&root, || {
+        let (own, kept) = pending_versions(&root)?;
+        if !own.is_empty() || !kept.is_empty() {
+            return Err(KiokuError::invalid("Save a version first, then switch."));
+        }
+        git::switch_branch(&root, &branch).map_err(KiokuError::git)?;
+        trust::prune_clean_locked(&root)?;
+        agent_edits::prune_attribution_locked(&root)?;
+        return Ok(());
+    });
 }
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
-    return git::log(&root(&root_path)?, path.as_deref(), 200);
+pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, KiokuError> {
+    return git::log(&root(&root_path)?, path.as_deref(), 200).map_err(KiokuError::git);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn sync_status(root_path: String) -> Result<SyncStatus, String> {
-    return git::sync_status(&root(&root_path)?);
+pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
+    return git::sync_status(&root(&root_path)?).map_err(KiokuError::git);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn set_remote(root_path: String, url: String) -> Result<(), String> {
-    return git::set_remote(&root(&root_path)?, url.trim());
+pub fn set_remote(root_path: String, url: String) -> Result<(), KiokuError> {
+    return git::set_remote(&root(&root_path)?, url.trim()).map_err(KiokuError::git);
 }
 
 /// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
 #[tauri::command(async)]
 #[specta::specta]
-pub fn sync(root_path: String) -> Result<SyncResult, String> {
+pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
     let root = root(&root_path)?;
-    if let Some(failure) = git::fetch(&root)? {
+    if let Some(failure) = git::fetch(&root).map_err(KiokuError::git)? {
         return Ok(failure);
     }
-    let pull = {
-        let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let pull = workspace::locked(&root, || {
         let pull = git::pull(&root);
-        trust::prune_clean(&root)?;
-        agent_edits::prune_attribution(&root)?;
-        pull?
-    };
+        trust::prune_clean_locked(&root)?;
+        agent_edits::prune_attribution_locked(&root)?;
+        return pull.map_err(KiokuError::git);
+    })?;
     return match pull {
         git::Pull::Done(result) => Ok(result),
         git::Pull::Push { pulled } => {
-            Ok(git::push(&root)?.unwrap_or(SyncResult::Synced { pulled }))
+            let pushed = git::push(&root).map_err(KiokuError::git)?;
+            Ok(pushed.unwrap_or(SyncResult::Synced { pulled }))
         }
     };
 }
@@ -262,9 +271,9 @@ pub struct LastEdit {
 /// the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, String> {
+pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
+    files::resolve(&root, &path).map_err(KiokuError::invalid)?;
     let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))?
         .into_iter()
         .map(|entry| entry.path)
@@ -312,9 +321,9 @@ pub fn block_edit(
     text: String,
     from: usize,
     to: usize,
-) -> Result<Option<LastEdit>, String> {
+) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
+    files::resolve(&root, &path).map_err(KiokuError::invalid)?;
     let lines = git::blame(&root, &path, &text, from, to)?;
     let unsaved: Vec<&str> = lines
         .iter()
@@ -423,11 +432,11 @@ mod tests {
             session: "s1".to_string(),
         };
         let base = agent_edits::disk_blob(dir.path(), "Plan.md").unwrap();
-        agent_edits::write(
+        agent_write(
             dir.path(),
             &agent,
             "Plan.md",
-            agent_edits::Edit::Text {
+            Edit::Text {
                 base,
                 text: "One\n\nTwo by agent\n".to_string(),
             },
@@ -467,7 +476,7 @@ mod tests {
 
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();
-        // Written by an agent, as `agent_edits::write` leaves it
+        // Written by an agent, as `pages::apply` leaves it
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
         let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();

@@ -2,6 +2,7 @@
 //! longer than a database query in a big workspace, so the last walk is kept and a folder is read again only
 //! once its stamp changed: adding, removing or renaming an entry changes the folder's.
 
+use crate::environment::workspace;
 use crate::modules::database::schema::DATABASE_FILE;
 use crate::modules::index::{is_page, stamp_of, Stamp};
 use std::collections::{HashMap, HashSet};
@@ -10,8 +11,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-// The last walk of each workspace
-static WALKS: Mutex<Option<HashMap<PathBuf, HashMap<PathBuf, Folder>>>> = Mutex::new(None);
+// The last walk, kept in the workspace's entry of the registry
+#[derive(Default)]
+struct Walk(Mutex<HashMap<PathBuf, Folder>>);
 
 struct Folder {
     /// `None` while the folder changed too recently to trust its stamp, see `is_settled`
@@ -51,11 +53,9 @@ pub fn pages(root: &Path) -> Result<Vec<String>, String> {
 
 /// Visits every folder, skipping hidden entries and links like `files::list`
 fn walk(root: &Path, mut visit: impl FnMut(&Folder)) -> Result<(), String> {
-    let mut guard = WALKS.lock().map_err(|e| e.to_string())?;
-    let folders = guard
-        .get_or_insert_with(HashMap::new)
-        .entry(root.to_path_buf())
-        .or_default();
+    let walk = workspace::get(root).state::<Walk>();
+    let mut guard = walk.0.lock().map_err(|e| e.to_string())?;
+    let folders = &mut *guard;
     let mut is_changed = false;
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {

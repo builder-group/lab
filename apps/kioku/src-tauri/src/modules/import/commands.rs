@@ -1,7 +1,8 @@
 //! The app's command for importing a Notion export.
 
+use crate::common::KiokuError;
 use crate::environment::events;
-use crate::environment::workspace::{root, LOCK};
+use crate::environment::workspace::root;
 use crate::modules::import::{self, ImportSummary};
 use std::path::Path;
 
@@ -9,8 +10,12 @@ use std::path::Path;
 /// how far it is as `import-progress` events.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn import_notion(root_path: String, source_path: String) -> Result<ImportSummary, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+pub fn import_notion(root_path: String, source_path: String) -> Result<ImportSummary, KiokuError> {
     let root = root(&root_path)?;
-    return import::import_notion(&root, Path::new(&source_path), &|p| events::emit(&p));
+    let progress = |p| events::emit(&p);
+    return Ok(import::import_notion(
+        &root,
+        Path::new(&source_path),
+        &progress,
+    )?);
 }

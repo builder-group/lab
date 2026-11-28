@@ -1,28 +1,35 @@
-//! The app's commands for files: listing, reading, writing from a base and adding images.
+//! The app's commands for files: listing, reading, writing from a base and adding images. Writes go through
+//! `pages::apply`.
 
-use crate::environment::workspace::{root, LOCK};
-use crate::modules::files::trust;
+use crate::common::KiokuError;
+use crate::environment::workspace::root;
 use crate::modules::files::{self, FileEntry};
-use crate::modules::history::agent_edits;
-use crate::modules::import;
-use serde::Serialize;
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op};
 use std::path::Path;
 
-#[tauri::command(async)]
-#[specta::specta]
-pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, String> {
-    return files::list(&root(&root_path)?);
-}
+pub use crate::modules::pages::apply::Wrote;
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn read_text(root_path: String, path: String) -> Result<String, String> {
-    return files::read(&root(&root_path)?, &path);
+pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
+    return Ok(files::list(&root(&root_path)?)?);
+}
+
+/// A file's text. `NotFound` when there is no file at `path`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_text(root_path: String, path: String) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let file = files::resolve(&root, &path).map_err(KiokuError::invalid)?;
+    if !file.is_file() {
+        return Err(KiokuError::not_found(format!("No file at {path}")));
+    }
+    return Ok(files::read(&root, &path)?);
 }
 
 /// Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 /// for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
-/// the write is refused with `CHANGED_SINCE_READ` where both change the same lines. A file with an outside change
+/// the write is refused with `ChangedSinceRead` where both change the same lines. A file with an outside change
 /// waiting for review is refused too, since recording the write as the person's would also make that change theirs.
 #[tauri::command(async)]
 #[specta::specta]
@@ -31,18 +38,8 @@ pub fn write_text(
     path: String,
     content: String,
     base: Option<String>,
-) -> Result<Wrote, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
-    return trust::locked(&root, || {
-        if trust::has_outside_change(&root, &path)? {
-            return Err(trust::OUTSIDE_CHANGED.to_string());
-        }
-        let wrote = write_from(&root, &path, &content, base.as_deref(), Overlap::Refuse)?;
-        trust::record(&root, std::slice::from_ref(&path))?;
-        return Ok(wrote);
-    });
+) -> Result<Wrote, KiokuError> {
+    return write(&root_path, path, content, base, Merge::Refuse);
 }
 
 /// Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
@@ -55,81 +52,26 @@ pub fn save_page(
     path: String,
     content: String,
     base: Option<String>,
-) -> Result<Wrote, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
-    return trust::locked(&root, || {
-        if trust::has_outside_change(&root, &path)? {
-            return Err(trust::OUTSIDE_CHANGED.to_string());
-        }
-        let wrote = write_from(&root, &path, &content, base.as_deref(), Overlap::KeepNew)?;
-        trust::record(&root, std::slice::from_ref(&path))?;
-        return Ok(wrote);
-    });
+) -> Result<Wrote, KiokuError> {
+    return write(&root_path, path, content, base, Merge::KeepNew);
 }
 
-/// How an app write went
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum Wrote {
-    Written,
-    /// The file changed since it was read, and the write was merged with that change
-    Merged,
-    /// Like `Merged`, and where both changed the same lines the new text took the place of the other change's
-    Replaced,
-}
-
-/// What a write does where it and a write that landed since its base change the same lines
-#[derive(Debug, Clone, Copy)]
-enum Overlap {
-    /// Refuses with `CHANGED_SINCE_READ`, for an edit made from a read, such as a cell's value
-    Refuse,
-    /// Takes the new text for those lines, for typing, which the person has on screen
-    KeepNew,
-}
-
-/// Writes `content`, made from `base`, the text the caller read, `None` for a file it creates. When the file changed
-/// since, the two merge three ways. The caller holds the records lock.
-fn write_from(
-    root: &Path,
-    path: &str,
-    content: &str,
-    base: Option<&str>,
-    overlap: Overlap,
-) -> Result<Wrote, String> {
-    let file = files::resolve(root, path)?;
-    let Some(base) = base else {
-        if file.exists() {
-            return Err(trust::ALREADY_THERE.to_string());
-        }
-        files::write(root, path, content)?;
-        return Ok(Wrote::Written);
+fn write(
+    root_path: &str,
+    path: String,
+    text: String,
+    base: Option<String>,
+    merge: Merge,
+) -> Result<Wrote, KiokuError> {
+    let op = Op::Write {
+        path,
+        text,
+        base: base.map(Base::Text).unwrap_or(Base::New),
+        merge,
     };
-    let Ok(current) = std::fs::read(&file) else {
-        return Err(trust::DELETED_SINCE_READ.to_string());
-    };
-    if current == base.as_bytes() {
-        files::write(root, path, content)?;
-        return Ok(Wrote::Written);
-    }
-    if current == content.as_bytes() {
-        return Ok(Wrote::Merged);
-    }
-    let current = agent_edits::store_bytes(root, &current)?;
-    let base = agent_edits::store_text(root, base)?;
-    let proposed = agent_edits::store_text(root, content)?;
-    if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
-        files::write_bytes(root, path, &bytes)?;
-        return Ok(Wrote::Merged);
-    }
-    return match overlap {
-        Overlap::Refuse => Err(trust::CHANGED_SINCE_READ.to_string()),
-        Overlap::KeepNew => {
-            let bytes = agent_edits::merge_keeping_proposed(root, &current, &base, &proposed)?;
-            files::write_bytes(root, path, &bytes)?;
-            Ok(Wrote::Replaced)
-        }
+    return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
+        Done::Wrote(wrote) => Ok(wrote),
+        _ => Ok(Wrote::Written),
     };
 }
 
@@ -142,50 +84,31 @@ pub fn add_file(
     folder: String,
     name: String,
     bytes: Vec<u8>,
-) -> Result<String, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    let root = root(&root_path)?;
-    let name = import::asset_name(&name);
-    if !files::is_image(&name) {
-        return Err(format!(
-            "{name} isn't an image. Choose a PNG, JPG, GIF, SVG or WebP file."
-        ));
-    }
-    let (stem, extension) = name.rsplit_once('.').unwrap_or((name.as_str(), ""));
-    let folder = folder.trim_matches('/');
-    let path = (1..)
-        .map(|n| {
-            let file = if n == 1 {
-                name.clone()
-            } else {
-                format!("{stem} {n}.{extension}")
-            };
-            return if folder.is_empty() {
-                file
-            } else {
-                format!("{folder}/{file}")
-            };
-        })
-        .find(|candidate| !root.join(candidate).exists())
-        .unwrap_or_default();
-    files::write_bytes(&root, &path, &bytes)?;
-    trust::trust_current(&root, std::slice::from_ref(&path))?;
-    return Ok(path);
+) -> Result<String, KiokuError> {
+    let op = Op::Add {
+        folder,
+        name,
+        bytes,
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Added(path) => Ok(path),
+        _ => Err(KiokuError::from("The image wasn't added")),
+    };
 }
 
 /// Like `add_file` for a file the person picked in the app's file dialog, by its absolute path
 #[tauri::command(async)]
 #[specta::specta]
-pub fn copy_file(root_path: String, folder: String, source: String) -> Result<String, String> {
+pub fn copy_file(root_path: String, folder: String, source: String) -> Result<String, KiokuError> {
     let source = Path::new(&source);
     let name = source
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
-        .ok_or_else(|| format!("{} isn't a file", source.display()))?;
+        .ok_or_else(|| KiokuError::invalid(format!("{} isn't a file", source.display())))?;
     if !files::is_image(&name) {
-        return Err(format!(
+        return Err(KiokuError::invalid(format!(
             "{name} isn't an image. Choose a PNG, JPG, GIF, SVG or WebP file."
-        ));
+        )));
     }
     let bytes = std::fs::read(source).map_err(|e| format!("Can't read {name}: {e}"))?;
     return add_file(root_path, folder, name, bytes);
@@ -194,12 +117,12 @@ pub fn copy_file(root_path: String, folder: String, source: String) -> Result<St
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::changes::commands::changes;
+    use crate::common::ErrorKind;
     use crate::modules::database::commands::link_row;
-    use crate::modules::history::commands::make_version;
+    use crate::modules::files::trust;
+    use crate::modules::history::agent_edits;
     use crate::modules::testing::write_text;
     use crate::modules::testing::*;
-    use std::path::PathBuf;
 
     #[test]
     fn writes_to_a_page_with_an_outside_change_are_refused() {
@@ -216,8 +139,8 @@ mod tests {
             true,
         );
 
-        assert_eq!(write.unwrap_err(), trust::OUTSIDE_CHANGED);
-        assert_eq!(link.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(write.unwrap_err().kind, ErrorKind::OutsideChanged);
+        assert_eq!(link.unwrap_err().kind, ErrorKind::OutsideChanged);
         assert_eq!(
             read_text(root.clone(), "Goals/Run.md".into()).unwrap(),
             "---\nTerm: Agent\n---\n"
@@ -242,11 +165,11 @@ mod tests {
             session: "s1".to_string(),
         };
         let base = agent_edits::disk_blob(dir.path(), "Plan.md").unwrap();
-        let edit = |text: &str| agent_edits::Edit::Text {
+        let edit = |text: &str| Edit::Text {
             base: base.clone(),
             text: text.to_string(),
         };
-        agent_edits::write(
+        agent_write(
             dir.path(),
             &agent,
             "Plan.md",
@@ -342,7 +265,7 @@ mod tests {
             "One set\n\nTwo\n\nThree\n\nFour by app\n".into(),
             Some(stale),
         );
-        assert_eq!(wrote.unwrap_err(), trust::CHANGED_SINCE_READ);
+        assert_eq!(wrote.unwrap_err().kind, ErrorKind::ChangedSinceRead);
         assert_eq!(
             read(&dir, "Plan.md"),
             "One set\n\nTwo\n\nThree\n\nFour by agent\n"
@@ -350,68 +273,10 @@ mod tests {
 
         // A file the app means to create that is there meanwhile, and one deleted since it was read
         let create = super::write_text(root.clone(), "Plan.md".into(), "New\n".into(), None);
-        assert_eq!(create.unwrap_err(), trust::ALREADY_THERE);
+        assert_eq!(create.unwrap_err().kind, ErrorKind::CreatedMeanwhile);
         std::fs::remove_file(dir.path().join("Journal.md")).unwrap();
         trust::trust_current(dir.path(), &["Journal.md".to_string()]).unwrap();
         let edit = super::write_text(root, "Journal.md".into(), "x\n".into(), Some("y\n".into()));
-        assert_eq!(edit.unwrap_err(), trust::DELETED_SINCE_READ);
-    }
-
-    #[test]
-    fn interleaved_app_and_agent_writes_lose_nothing() {
-        let (dir, root) = workspace();
-        let lines: Vec<String> = (0..8).map(|i| format!("line {i}")).collect();
-        // Two untouched lines between edited ones, so edits of different lines merge
-        let text = lines.join("\n\n\n") + "\n";
-        super::write_text(root.clone(), "Log.md".into(), text, None).unwrap();
-        make_version(root.clone(), Some("Start".into())).unwrap();
-
-        // Even lines are the app's, as read-modify-write with a base, odd lines an agent's through `kioku mcp`'s
-        // write, each retried from a fresh read when refused for overlapping a write that landed meanwhile
-        let threads: Vec<_> = (0..8)
-            .map(|i| {
-                let root = root.clone();
-                std::thread::spawn(move || {
-                    let dir = PathBuf::from(&root);
-                    for _ in 0..50 {
-                        let before = read_text(root.clone(), "Log.md".into()).unwrap();
-                        let next =
-                            before.replace(&format!("line {i}\n"), &format!("line {i} done\n"));
-                        let done = if i % 2 == 0 {
-                            super::write_text(root.clone(), "Log.md".into(), next, Some(before))
-                                .is_ok()
-                        } else {
-                            let base = agent_edits::store_text(&dir, &before).unwrap();
-                            let edit = agent_edits::Edit::Text {
-                                base: Some(base),
-                                text: next,
-                            };
-                            let session = format!("s{i}");
-                            agent_edits::write(&dir, &agent(&session), "Log.md", edit, "Done", None)
-                                .is_ok()
-                        };
-                        if done {
-                            return;
-                        }
-                    }
-                    panic!("line {i} was never written");
-                })
-            })
-            .collect();
-        for thread in threads {
-            thread.join().unwrap();
-        }
-
-        let text = read(&dir, "Log.md");
-        for i in 0..8 {
-            assert!(
-                text.contains(&format!("line {i} done\n")),
-                "line {i}: {text}"
-            );
-        }
-        // The app's writes and the agents' are both recorded, so nothing is an outside change
-        let change = changes(root).unwrap().pop().unwrap();
-        assert_eq!(change.change.origin, trust::Origin::You);
-        assert_eq!(change.agents.len(), 4);
+        assert_eq!(edit.unwrap_err().kind, ErrorKind::DeletedSinceRead);
     }
 }

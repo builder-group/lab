@@ -1,0 +1,888 @@
+//! The one way Kioku changes a workspace's files: `apply(root, author, ops)`, for the app's commands and the tools of
+//! `kioku mcp` alike.
+//!
+//! Each op runs under the workspace's lock (`environment::workspace::locked`), from its checks to its records:
+//!
+//! - **Checks.** A file with a change made outside Kioku waiting for review is refused, since recording the write
+//!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
+//!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
+//!   didn't see. `Merge` says how a write takes an overlap.
+//! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert.
+//! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
+//!   an agent credited to its session with its reason (`history::agent_edits`).
+//! - **Event.** `FilesChanged` names the files, for the window.
+//!
+//! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded.
+
+use crate::common::{ErrorKind, KiokuError};
+use crate::environment::{events, workspace};
+use crate::modules::files::{self, trust};
+use crate::modules::history::agent_edits::{self, Agent};
+use crate::modules::history::git;
+use crate::modules::import;
+use crate::modules::pages::rename;
+use serde::Serialize;
+use std::collections::HashSet;
+use std::path::Path;
+
+/// Who makes a change
+#[derive(Debug, Clone)]
+pub enum Author {
+    /// The person, through the app
+    You,
+    /// An agent through `kioku mcp`, with what the change does in its words, and the name of its session's work
+    Agent {
+        agent: Agent,
+        reason: String,
+        summary: Option<String>,
+    },
+}
+
+/// One change of the workspace's files. Paths are workspace-relative.
+#[derive(Debug, Clone)]
+pub enum Op {
+    /// New text for a file, made from `base`
+    Write {
+        path: String,
+        text: String,
+        base: Base,
+        merge: Merge,
+    },
+    /// Adds an image under its own name in `folder`, with ` 2` added when that is taken
+    Add {
+        folder: String,
+        name: String,
+        bytes: Vec<u8>,
+    },
+    /// Renames or moves a page or a folder, and points links and database names at its new place
+    Rename { from: String, to: String },
+    /// Deletes a page or a folder with everything in it
+    Delete { path: String },
+    /// Takes changes not in a version yet out of a file. Only the person reverts.
+    Revert { path: String, scope: Revert },
+}
+
+/// What a write was made from
+#[derive(Debug, Clone)]
+pub enum Base {
+    /// Nothing: the write creates the file
+    New,
+    /// The text the caller read, as the app sends it
+    Text(String),
+    /// The blob id of the text the caller read, as `read_page` gives agents
+    Blob(String),
+}
+
+/// What a write does when the file changed since its base, and both change the same or neighbouring lines
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Merge {
+    /// Refused with `ChangedSinceRead`, for an edit made from a read, such as a cell's value or an agent's edit
+    Refuse,
+    /// The new text takes those lines, for typing, which the person has on screen
+    KeepNew,
+    /// Refused with `ChangedSinceRead` whenever the file is no longer its base, even without an overlap, for an edit
+    /// worked out against the text the person saw, such as discarding parts of a change
+    Never,
+}
+
+/// Which changes a revert takes out
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Revert {
+    /// Everything since the last version, the person's edits and agents' alike
+    All,
+    /// In a file agents wrote, only the agents' change, see `agent_edits::without_agents`; else like `All`
+    Agents,
+    /// An outside change, back to the person's own last text, see `trust::undo`
+    Outside,
+}
+
+/// How a write went
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Wrote {
+    Written,
+    /// The file changed since the write's base, and the write was merged with that change
+    Merged,
+    /// Like `Merged`, and where both changed the same lines the new text took the place of the other change's
+    Replaced,
+    /// The file already had this text, so nothing was written
+    Unchanged,
+}
+
+/// What a revert did to a file
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum Discarded {
+    /// `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it
+    Done { text: Option<String> },
+    /// The agents' change and the person's edits change the same lines, so only the whole file can be discarded
+    Tangled,
+}
+
+/// What an op did
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Done {
+    Wrote(Wrote),
+    /// The path the file was added at
+    Added(String),
+    Renamed,
+    Deleted,
+    Reverted(Discarded),
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Applied {
+    /// How each op went, in order
+    pub done: Vec<Done>,
+    /// Every file the ops wrote, created, moved or removed
+    pub paths: Vec<String>,
+}
+
+/// Files of a workspace that Kioku changed, by the app or, in the same process, an agent
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct FilesChanged {
+    pub root: String,
+    pub paths: Vec<String>,
+    /// The agent that changed them, `None` for the person
+    pub agent: Option<String>,
+}
+
+/// Applies `ops` in order under the workspace's lock, see the module's documentation
+pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, KiokuError> {
+    let mut applied = Applied::default();
+    let result = workspace::locked(root, || {
+        for op in ops {
+            let step = run(root, author, op)?;
+            record(root, author, &step.touched)?;
+            applied
+                .paths
+                .extend(step.touched.into_iter().map(|t| t.path));
+            applied.done.push(step.done);
+        }
+        return Ok::<(), KiokuError>(());
+    });
+    if !applied.paths.is_empty() {
+        events::emit(&FilesChanged {
+            root: root.to_string_lossy().to_string(),
+            paths: applied.paths.clone(),
+            agent: match author {
+                Author::You => None,
+                Author::Agent { agent, .. } => Some(agent.name.clone()),
+            },
+        });
+    }
+    result?;
+    return Ok(applied);
+}
+
+/// `apply` of one op, answering with what it did
+pub fn apply_one(root: &Path, author: &Author, op: Op) -> Result<Done, KiokuError> {
+    let mut applied = apply(root, author, vec![op])?;
+    return applied
+        .done
+        .pop()
+        .ok_or_else(|| KiokuError::from("Nothing was applied"));
+}
+
+/// What one op did, and the files it changed
+struct Step {
+    done: Done,
+    touched: Vec<Touched>,
+}
+
+struct Touched {
+    path: String,
+    /// The file's blob id before the op, `None` for no file, for an agent's credit. Only worked out for agents.
+    found: Option<String>,
+    /// Recorded as the author's. Not for a file with an outside change, which keeps waiting for review, nor for a
+    /// revert, which records the file itself.
+    record: bool,
+}
+
+fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
+    return match op {
+        Op::Write {
+            path,
+            text,
+            base,
+            merge,
+        } => write(root, author, path, text, base, merge),
+        Op::Add {
+            folder,
+            name,
+            bytes,
+        } => add(root, folder, name, bytes),
+        Op::Rename { from, to } => rename(root, author, from, to),
+        Op::Delete { path } => delete(root, author, path),
+        Op::Revert { path, scope } => match author {
+            Author::You => revert(root, path, scope),
+            Author::Agent { .. } => Err(KiokuError::invalid(
+                "Only the person discards changes, in Kioku's Changes",
+            )),
+        },
+    };
+}
+
+/// Records the files an op changed as the author's: trusted, and for an agent credited to its session
+fn record(root: &Path, author: &Author, touched: &[Touched]) -> Result<(), KiokuError> {
+    let recorded: Vec<&Touched> = touched.iter().filter(|t| t.record).collect();
+    if recorded.is_empty() {
+        return Ok(());
+    }
+    let paths: Vec<String> = recorded.iter().map(|t| t.path.clone()).collect();
+    trust::record(root, &paths)?;
+    if let Author::Agent {
+        agent,
+        reason,
+        summary,
+    } = author
+    {
+        let found: Vec<(String, Option<String>)> = recorded
+            .iter()
+            .map(|t| (t.path.clone(), t.found.clone()))
+            .collect();
+        agent_edits::attribute(root, &found, agent, reason, summary.as_deref())?;
+    }
+    return Ok(());
+}
+
+// MARK: - Ops
+
+fn write(
+    root: &Path,
+    author: &Author,
+    path: String,
+    text: String,
+    base: Base,
+    merge: Merge,
+) -> Result<Step, KiokuError> {
+    let file = resolve(root, &path)?;
+    if trust::has_outside_change(root, &path)? {
+        return Err(refused(author, ErrorKind::OutsideChanged, &path));
+    }
+    let current = if file.is_file() {
+        Some(std::fs::read(&file).map_err(|e| format!("Can't read {path}: {e}"))?)
+    } else {
+        None
+    };
+    let found = match (author, &current) {
+        (Author::Agent { .. }, Some(bytes)) => Some(agent_edits::store_bytes(root, bytes)?),
+        _ => None,
+    };
+    let base = match base {
+        Base::New => None,
+        Base::Text(text) => Some(text.into_bytes()),
+        Base::Blob(id) => Some(git::read_blob_bytes(root, &id)?.ok_or_else(|| {
+            KiokuError::invalid(format!("Unknown base {id:?}. Read {path} again."))
+        })?),
+    };
+    let (content, wrote) = match (base, &current) {
+        (None, None) => (text.into_bytes(), Wrote::Written),
+        (None, Some(_)) => return Err(refused(author, ErrorKind::CreatedMeanwhile, &path)),
+        (Some(_), None) => return Err(refused(author, ErrorKind::DeletedSinceRead, &path)),
+        (Some(base), Some(current)) if *current == base => (text.into_bytes(), Wrote::Written),
+        // Already what the write wants, whatever changed since its base
+        (Some(_), Some(current)) if *current == text.as_bytes() => {
+            (text.into_bytes(), Wrote::Unchanged)
+        }
+        (Some(base), Some(current)) => merged(root, author, &path, current, &base, &text, merge)?,
+    };
+    if current.as_deref() == Some(content.as_slice()) {
+        return Ok(Step {
+            done: Done::Wrote(Wrote::Unchanged),
+            touched: Vec::new(),
+        });
+    }
+    files::write_bytes(root, &path, &content)?;
+    return Ok(Step {
+        done: Done::Wrote(wrote),
+        touched: vec![Touched {
+            path,
+            found,
+            record: true,
+        }],
+    });
+}
+
+/// `text`, made from `base`, merged three ways with `current`, the file as it is now
+fn merged(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    current: &[u8],
+    base: &[u8],
+    text: &str,
+    merge: Merge,
+) -> Result<(Vec<u8>, Wrote), KiokuError> {
+    if merge == Merge::Never {
+        return Err(refused(author, ErrorKind::ChangedSinceRead, path));
+    }
+    let current = agent_edits::store_bytes(root, current)?;
+    let base = agent_edits::store_bytes(root, base)?;
+    let proposed = agent_edits::store_text(root, text)?;
+    if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
+        return Ok((bytes, Wrote::Merged));
+    }
+    if merge == Merge::KeepNew {
+        let bytes = agent_edits::merge_keeping_proposed(root, &current, &base, &proposed)?;
+        return Ok((bytes, Wrote::Replaced));
+    }
+    return Err(refused(author, ErrorKind::ChangedSinceRead, path));
+}
+
+fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step, KiokuError> {
+    let name = import::asset_name(&name);
+    if !files::is_image(&name) {
+        return Err(KiokuError::invalid(format!(
+            "{name} isn't an image. Choose a PNG, JPG, GIF, SVG or WebP file."
+        )));
+    }
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((name.as_str(), ""));
+    let folder = folder.trim_matches('/');
+    let path = (1..)
+        .map(|n| {
+            let file = if n == 1 {
+                name.clone()
+            } else {
+                format!("{stem} {n}.{extension}")
+            };
+            return if folder.is_empty() {
+                file
+            } else {
+                format!("{folder}/{file}")
+            };
+        })
+        .find(|candidate| !root.join(candidate).exists())
+        .unwrap_or_default();
+    resolve(root, &path)?;
+    files::write_bytes(root, &path, &bytes)?;
+    return Ok(Step {
+        done: Done::Added(path.clone()),
+        touched: vec![Touched {
+            path,
+            found: None,
+            record: true,
+        }],
+    });
+}
+
+fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step, KiokuError> {
+    let source = resolve(root, &from)?;
+    let target = resolve(root, &to)?;
+    if from == to {
+        return Ok(Step {
+            done: Done::Renamed,
+            touched: Vec::new(),
+        });
+    }
+    if !source.exists() {
+        return Err(refused(author, ErrorKind::NotFound, &from));
+    }
+    if target.exists() && !rename::is_case_change(&from, &to) {
+        return Err(KiokuError::new(
+            ErrorKind::CreatedMeanwhile,
+            format!("{to} already exists"),
+        ));
+    }
+    let before = files::files_below(root, &from)?;
+    // Moving a file with an outside change would record the moved content as the author's
+    let outside: HashSet<String> = trust::changes(root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::Outside)
+        .map(|c| c.path)
+        .collect();
+    if let Some(changed) = before.iter().chain([&to]).find(|p| outside.contains(*p)) {
+        return Err(match author {
+            Author::You if source.is_dir() => KiokuError::new(
+                ErrorKind::OutsideChanged,
+                format!("A page in {from} changed outside Kioku. Review the change first."),
+            ),
+            _ => refused(author, ErrorKind::OutsideChanged, changed),
+        });
+    }
+    let mut touched = Vec::new();
+    for path in before {
+        let found = found(root, author, &path)?;
+        touched.push(Touched {
+            path,
+            found,
+            record: true,
+        });
+    }
+    let (after, rewritten) = rename::move_and_rewrite(root, &from, &to)?;
+    touched.extend(after.into_iter().map(|path| Touched {
+        path,
+        found: None,
+        record: true,
+    }));
+    for (path, text) in rewritten {
+        let found = match author {
+            Author::Agent { .. } => Some(agent_edits::store_text(root, &text)?),
+            Author::You => None,
+        };
+        // A rewritten file with an outside change keeps it, now with the new links, for review
+        let record = !outside.contains(&path);
+        touched.push(Touched {
+            path,
+            found,
+            record,
+        });
+    }
+    // A page moved with its folder can also be rewritten: it is new at its path either way
+    let mut seen = HashSet::new();
+    touched.retain(|t| seen.insert(t.path.clone()));
+    return Ok(Step {
+        done: Done::Renamed,
+        touched,
+    });
+}
+
+fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError> {
+    let file = resolve(root, &path)?;
+    if !file.exists() {
+        return Err(refused(author, ErrorKind::NotFound, &path));
+    }
+    let below = files::files_below(root, &path)?;
+    // The person deletes what they see, outside changes too, and can bring it back from Changes. An agent can't
+    // decide about a change the person hasn't reviewed.
+    if let Author::Agent { .. } = author {
+        for rel in &below {
+            if trust::has_outside_change(root, rel)? {
+                return Err(refused(author, ErrorKind::OutsideChanged, rel));
+            }
+        }
+    }
+    let mut touched = Vec::new();
+    for rel in below {
+        let found = found(root, author, &rel)?;
+        touched.push(Touched {
+            path: rel,
+            found,
+            record: true,
+        });
+    }
+    files::remove(root, &path)?;
+    return Ok(Step {
+        done: Done::Deleted,
+        touched,
+    });
+}
+
+fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> {
+    resolve(root, &path)?;
+    let author = Author::You;
+    if scope == Revert::Outside {
+        trust::undo_locked(root, &path)?;
+        let text = std::fs::read_to_string(root.join(&path)).ok();
+        return Ok(reverted(path, Discarded::Done { text }));
+    }
+    if trust::has_outside_change(root, &path)? {
+        return Err(refused(&author, ErrorKind::OutsideChanged, &path));
+    }
+    let by = agent_edits::attribution(root)
+        .remove(&path)
+        .unwrap_or_default();
+    let content = if scope == Revert::All || by.is_empty() {
+        git::read_blob_bytes(root, &format!("HEAD:{path}"))?
+    } else {
+        let current = agent_edits::disk_blob(root, &path)?;
+        let Some(without) = agent_edits::without_agents(root, current, &by)? else {
+            return Ok(Step {
+                done: Done::Reverted(Discarded::Tangled),
+                touched: Vec::new(),
+            });
+        };
+        match without {
+            Some(id) => Some(git::read_blob_bytes(root, &id)?.ok_or("Missing content")?),
+            None => None,
+        }
+    };
+    match content.as_deref() {
+        Some(content) => files::write_bytes(root, &path, content)?,
+        None => {
+            if root.join(&path).exists() {
+                files::remove(root, &path)?;
+            }
+        }
+    }
+    trust::record(root, std::slice::from_ref(&path))?;
+    agent_edits::forget_locked(root, &path)?;
+    agent_edits::prune_attribution_locked(root)?;
+    let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
+    return Ok(reverted(path, Discarded::Done { text }));
+}
+
+/// A revert's step: it recorded the file itself, so the file is only reported
+fn reverted(path: String, discarded: Discarded) -> Step {
+    return Step {
+        done: Done::Reverted(discarded),
+        touched: vec![Touched {
+            path,
+            found: None,
+            record: false,
+        }],
+    };
+}
+
+// MARK: - Helpers
+
+fn resolve(root: &Path, path: &str) -> Result<std::path::PathBuf, KiokuError> {
+    return files::resolve(root, path).map_err(KiokuError::invalid);
+}
+
+/// A file's blob id before an agent's op, for its credit; not needed for the person's
+fn found(root: &Path, author: &Author, path: &str) -> Result<Option<String>, KiokuError> {
+    return match author {
+        Author::You => Ok(None),
+        Author::Agent { .. } => Ok(agent_edits::disk_blob(root, path)?),
+    };
+}
+
+/// A refusal, worded for the person in the app or for the agent that made the call
+fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
+    let is_agent = matches!(author, Author::Agent { .. });
+    let message = match (kind, is_agent) {
+        (ErrorKind::OutsideChanged, false) => {
+            "This page changed outside Kioku. Review the change first.".to_string()
+        }
+        (ErrorKind::OutsideChanged, true) => format!(
+            "{path} has a change made outside Kioku that waits for the person's review. It can't be changed until they keep or discard it."
+        ),
+        (ErrorKind::ChangedSinceRead, false) => "This changed since it was read, and the edit overlaps those changes. It shows what is there now; make the edit again.".to_string(),
+        (ErrorKind::ChangedSinceRead, true) => format!(
+            "{path} changed since you read it, and your edit overlaps those changes. Read it again and redo the edit."
+        ),
+        (ErrorKind::CreatedMeanwhile, false) => {
+            "A file with this name was made meanwhile, so it was left as it is.".to_string()
+        }
+        (ErrorKind::CreatedMeanwhile, true) => {
+            format!("{path} already exists. Use edit_page to change it.")
+        }
+        (ErrorKind::DeletedSinceRead, false) => "This was deleted since it was read.".to_string(),
+        (ErrorKind::DeletedSinceRead, true) => {
+            format!("{path} was deleted since you read it. list_pages shows what exists.")
+        }
+        (ErrorKind::NotFound, false) => format!("{path} isn't there any more."),
+        (ErrorKind::NotFound, true) => {
+            format!("No page at {path}. list_pages shows what exists.")
+        }
+        (_, _) => path.to_string(),
+    };
+    return KiokuError::new(kind, message);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::agents::mcp::{
+        self, CreatePageArgs, EditPageArgs, ReadPageArgs, RenamePageArgs,
+    };
+    use crate::modules::changes::commands::{changes, discard_change};
+    use crate::modules::files::commands::{read_text, write_text};
+    use crate::modules::history::commands::{make_version, switch_branch};
+    use crate::modules::pages::commands::rename_path;
+    use crate::modules::testing::{
+        agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,
+    };
+    use std::path::PathBuf;
+
+    /// An agent's `read_page`, for its base_id
+    fn base_id(root: &Path, path: &str) -> String {
+        let page = mcp::read_page(
+            root,
+            ReadPageArgs {
+                path: path.to_string(),
+            },
+        )
+        .unwrap();
+        let page: serde_json::Value = serde_json::from_str(&page).unwrap();
+        return page["base_id"].as_str().unwrap().to_string();
+    }
+
+    fn agent_edit(root: &Path, session: &str, path: &str, text: String) -> Result<String, String> {
+        return mcp::edit_page(
+            root,
+            &agent(session),
+            EditPageArgs {
+                path: path.to_string(),
+                base_id: base_id(root, path),
+                edits: None,
+                text: Some(text),
+                properties: None,
+                reason: "Done".to_string(),
+                summary: None,
+            },
+        );
+    }
+
+    fn outside_paths(root: &str) -> Vec<String> {
+        return changes(root.to_string())
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.change.origin == trust::Origin::Outside)
+            .map(|c| c.change.path)
+            .collect();
+    }
+
+    #[test]
+    fn interleaved_app_and_agent_ops_lose_nothing() {
+        let (dir, root) = workspace();
+        let lines: Vec<String> = (0..8).map(|i| format!("line {i}")).collect();
+        // Two untouched lines between edited ones, so edits of different lines merge
+        let text = lines.join("\n\n\n") + "\n";
+        write_text(root.clone(), "Log.md".into(), text, None).unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+
+        // Even threads are the app, odd ones agents through `kioku mcp`'s tools. Each makes a page of its own, then
+        // edits its line of Log.md as read-modify-write from a base, retried from a fresh read when refused for
+        // overlapping a write that landed meanwhile.
+        let threads: Vec<_> = (0..8)
+            .map(|i| {
+                let root = root.clone();
+                std::thread::spawn(move || {
+                    let dir = PathBuf::from(&root);
+                    let session = format!("s{i}");
+                    let page = format!("Notes/Page {i}.md");
+                    if i % 2 == 0 {
+                        write_text(root.clone(), page, format!("By the app {i}\n"), None).unwrap();
+                    } else {
+                        let create = CreatePageArgs {
+                            path: Some(page),
+                            database: None,
+                            title: None,
+                            properties: None,
+                            body: Some(format!("By an agent {i}\n")),
+                            reason: "Start it".to_string(),
+                            summary: None,
+                        };
+                        mcp::create_page(&dir, &agent(&session), create).unwrap();
+                    }
+                    for _ in 0..50 {
+                        let before = read_text(root.clone(), "Log.md".into()).unwrap();
+                        let next =
+                            before.replace(&format!("line {i}\n"), &format!("line {i} done\n"));
+                        let done = if i % 2 == 0 {
+                            write_text(root.clone(), "Log.md".into(), next, Some(before)).is_ok()
+                        } else {
+                            agent_edit(&dir, &session, "Log.md", next).is_ok()
+                        };
+                        if done {
+                            return;
+                        }
+                    }
+                    panic!("line {i} was never written");
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+
+        let text = read(&dir, "Log.md");
+        for i in 0..8 {
+            assert!(
+                text.contains(&format!("line {i} done\n")),
+                "line {i}: {text}"
+            );
+            let page = read(&dir, &format!("Notes/Page {i}.md"));
+            assert!(page.ends_with(&format!(" {i}\n")), "{page}");
+        }
+        // The app's writes and the agents' are all recorded, so nothing is an outside change, and each agent's
+        // session is credited with its page and its line
+        assert!(outside_paths(&root).is_empty());
+        let log = changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .find(|c| c.change.path == "Log.md")
+            .unwrap();
+        assert_eq!(log.agents.len(), 4);
+        let credited = agent_edits::attribution(dir.path());
+        assert_eq!(credited["Notes/Page 1.md"][0].session, "s1");
+        assert!(!credited.contains_key("Notes/Page 0.md"));
+    }
+
+    #[test]
+    fn an_agents_rename_rewrites_links_and_credits_them_to_the_agent() {
+        let (dir, root) = workspace();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+
+        let answer = mcp::rename_page(
+            dir.path(),
+            &agent("s1"),
+            RenamePageArgs {
+                path: "Pillars/Health.md".to_string(),
+                to: "Pillars/Body.md".to_string(),
+                reason: "A clearer name".to_string(),
+                summary: None,
+            },
+        )
+        .unwrap();
+
+        assert!(
+            answer.contains("links to it point at the new name"),
+            "{answer}"
+        );
+        assert_eq!(
+            read(&dir, "Goals/Squat.md"),
+            "---\nPillar: \"[[Body]]\"\nTerm: Short\n---\nFor [[Body#Strength]].\n"
+        );
+        assert_eq!(
+            read(&dir, "Journal.md"),
+            "Felt good, see [[Pillars/Body|my health]] and [[Body]].\n"
+        );
+        // Every file the rename touched is the agent's change, none an outside one
+        assert!(outside_paths(&root).is_empty());
+        let credited = agent_edits::attribution(dir.path());
+        for path in [
+            "Pillars/Health.md",
+            "Pillars/Body.md",
+            "Goals/Squat.md",
+            "Journal.md",
+        ] {
+            assert_eq!(
+                credited[path][0].reasons,
+                vec!["A clearer name".to_string()]
+            );
+        }
+        // Discarding the agent's change to a linking page puts its old link back
+        discard_change(root.clone(), "Journal.md".into()).unwrap();
+        assert_eq!(
+            read(&dir, "Journal.md"),
+            "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n"
+        );
+    }
+
+    #[test]
+    fn each_refusal_has_its_kind() {
+        let (dir, root) = saved_plan();
+        let you = |op: Op| apply_one(dir.path(), &Author::You, op).unwrap_err().kind;
+        let write = |path: &str, base: Base, merge: Merge| Op::Write {
+            path: path.to_string(),
+            text: PLAN.replace("One", "One mine"),
+            base,
+            merge,
+        };
+        let from_plan = || Base::Text(PLAN.to_string());
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("One", "One agent"),
+        );
+
+        // An edit of the lines an agent wrote since the read, and with `Merge::Never` one of other lines too
+        assert_eq!(
+            you(write("Plan.md", from_plan(), Merge::Refuse)),
+            ErrorKind::ChangedSinceRead
+        );
+        let elsewhere = Op::Write {
+            path: "Plan.md".to_string(),
+            text: PLAN.replace("Four", "Four mine"),
+            base: from_plan(),
+            merge: Merge::Never,
+        };
+        assert_eq!(you(elsewhere), ErrorKind::ChangedSinceRead);
+        // A page to make that is there, and a rename onto it
+        assert_eq!(
+            you(write("Plan.md", Base::New, Merge::Refuse)),
+            ErrorKind::CreatedMeanwhile
+        );
+        let onto = Op::Rename {
+            from: "Journal.md".to_string(),
+            to: "Plan.md".to_string(),
+        };
+        assert_eq!(you(onto), ErrorKind::CreatedMeanwhile);
+        // A page deleted since it was read, and one never there
+        assert_eq!(
+            you(write("Gone.md", from_plan(), Merge::Refuse)),
+            ErrorKind::DeletedSinceRead
+        );
+        let missing = Op::Delete {
+            path: "Gone.md".to_string(),
+        };
+        assert_eq!(you(missing), ErrorKind::NotFound);
+        // A page changed outside Kioku, for the person and for an agent, each in their words
+        std::fs::write(dir.path().join("Journal.md"), "From another app\n").unwrap();
+        let journal = || {
+            let base = Base::Text("From another app\n".to_string());
+            return write("Journal.md", base, Merge::Refuse);
+        };
+        assert_eq!(you(journal()), ErrorKind::OutsideChanged);
+        let by_agent = Author::Agent {
+            agent: agent("s1"),
+            reason: "Why".to_string(),
+            summary: None,
+        };
+        let refused = apply_one(dir.path(), &by_agent, journal()).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::OutsideChanged);
+        assert!(
+            refused.message.contains("waits for the person's review"),
+            "{}",
+            refused.message
+        );
+        // A path out of the workspace, and a revert by an agent
+        assert_eq!(
+            you(write("../Out.md", Base::New, Merge::Refuse)),
+            ErrorKind::Invalid
+        );
+        let revert = Op::Revert {
+            path: "Plan.md".to_string(),
+            scope: Revert::All,
+        };
+        let refused = apply_one(dir.path(), &by_agent, revert).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        // The file system and git refusing
+        std::fs::write(dir.path().join("Blocker"), "a file\n").unwrap();
+        assert_eq!(
+            you(write("Blocker/Page.md", Base::New, Merge::Refuse)),
+            ErrorKind::Io
+        );
+        std::fs::remove_file(dir.path().join("Blocker")).unwrap();
+        std::fs::write(
+            dir.path().join("Journal.md"),
+            "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n",
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        let switched = switch_branch(root.clone(), "no-such-branch".into()).unwrap_err();
+        assert_eq!(switched.kind, ErrorKind::Git);
+        // Nothing refused was written
+        assert_eq!(read(&dir, "Plan.md"), PLAN.replace("One", "One agent"));
+        assert!(!dir.path().join("Gone.md").exists());
+    }
+
+    #[test]
+    fn ops_run_in_order_and_stop_at_the_first_refusal() {
+        let (dir, root) = workspace();
+        let ops = vec![
+            Op::Write {
+                path: "A.md".to_string(),
+                text: "a\n".to_string(),
+                base: Base::New,
+                merge: Merge::Refuse,
+            },
+            Op::Rename {
+                from: "A.md".to_string(),
+                to: "B.md".to_string(),
+            },
+            Op::Delete {
+                path: "Gone.md".to_string(),
+            },
+            Op::Write {
+                path: "C.md".to_string(),
+                text: "c\n".to_string(),
+                base: Base::New,
+                merge: Merge::Refuse,
+            },
+        ];
+        let refused = apply(dir.path(), &Author::You, ops).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::NotFound);
+        assert_eq!(read(&dir, "B.md"), "a\n");
+        assert!(!dir.path().join("C.md").exists());
+        assert_eq!(origin_of(&root, "B.md"), Some(trust::Origin::You));
+        // The app's rename command is the same op
+        rename_path(root.clone(), "B.md".into(), "D.md".into()).unwrap();
+        assert_eq!(read(&dir, "D.md"), "a\n");
+    }
+}

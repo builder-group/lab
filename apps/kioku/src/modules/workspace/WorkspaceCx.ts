@@ -2,6 +2,7 @@ import { createComputed, createState } from 'feature-state';
 import { toasts } from '@/components';
 import {
 	commands,
+	isErrorKind,
 	mediaUrl,
 	type Discarded,
 	type DiscardedPart,
@@ -656,9 +657,13 @@ export class WorkspaceCx {
 		await this.versions.refresh();
 
 		return async () => {
-			// Refused for a file made again meanwhile, which stays as it is
+			// A file made again meanwhile stays as it is, and the others still come back
 			for (const [file, content] of contents) {
-				await commands.writeText(this.root, file, content, null);
+				await commands.writeText(this.root, file, content, null).catch((error: unknown) => {
+					if (!isErrorKind(error, 'createdMeanwhile')) {
+						throw error;
+					}
+				});
 			}
 			for (const file of binaries) {
 				await commands
@@ -781,9 +786,10 @@ export class WorkspaceCx {
 				};
 		const written: string[] = [];
 		for (const [path, content] of Object.entries(wanted)) {
+			// A file that can't be read as text is there too
 			const isThere = await commands.readText(this.root, path).then(
 				() => true,
-				() => this.exists(path)
+				(error: unknown) => !isErrorKind(error, 'notFound') || this.exists(path)
 			);
 			if (!isThere) {
 				await commands.writeText(this.root, path, content, null);

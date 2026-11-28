@@ -1,8 +1,9 @@
 //! `kioku serve`: the command table over HTTP for the web build and the e2e tests, in debug builds only.
 //!
 //! - `POST /invoke/<command>` calls a command of `commands.rs` with the JSON arguments Tauri's `invoke` sends,
-//!   camelCase by the Rust argument names. It answers with the command's JSON result, or `{"error": …}` with a
-//!   non-2xx status: 400 for arguments that don't fit, 500 for the command's own error.
+//!   camelCase by the Rust argument names. It answers with the command's JSON result, or `{"error": KiokuError}`
+//!   with a non-2xx status: 400 for arguments that don't fit, 404 for an unknown command, 500 for the command's own
+//!   error.
 //! - `GET /events` streams the events modules raise, such as an import's progress, as server-sent events.
 //! - `GET /file/<path>` serves an image of an opened workspace, like the app's `kioku-file:` protocol.
 //!
@@ -12,6 +13,7 @@
 //! through DNS rebinding.
 
 use super::commands;
+use crate::common::KiokuError;
 use crate::environment::events;
 use crate::environment::workspace::{self, media_file};
 use crate::modules::agents::{self, connect::ConnectResult};
@@ -113,7 +115,7 @@ pub type Call = Box<dyn Fn(&[String], Map<String, Value>) -> Result<Value, Failu
 
 pub enum Failure {
     /// The arguments don't fit the command
-    Arguments(String),
+    Arguments(KiokuError),
     /// The command's own error
     Command(Value),
 }
@@ -129,11 +131,10 @@ pub trait Command<Args> {
 
 macro_rules! command_with {
     ($($arg:ident),*) => {
-        impl<F, T, E, $($arg),*> Command<($($arg,)*)> for F
+        impl<F, T, $($arg),*> Command<($($arg,)*)> for F
         where
-            F: Fn($($arg),*) -> Result<T, E> + Send + Sync + 'static,
+            F: Fn($($arg),*) -> Result<T, KiokuError> + Send + Sync + 'static,
             T: Serialize,
-            E: Serialize,
             $($arg: DeserializeOwned,)*
         {
             #[allow(non_snake_case, unused_mut, unused_variables)]
@@ -163,19 +164,26 @@ fn argument<A: DeserializeOwned>(
 ) -> Result<A, Failure> {
     let name = name.map(String::as_str).unwrap_or_default();
     let value = args.remove(name).unwrap_or(Value::Null);
-    return serde_json::from_value(value).map_err(|e| Failure::Arguments(format!("{name}: {e}")));
+    return serde_json::from_value(value)
+        .map_err(|e| Failure::Arguments(KiokuError::invalid(format!("{name}: {e}"))));
 }
 
-/// A command's result as the bridge sends it. Like Tauri, the error goes to the window as it serializes.
-fn answer<T: Serialize, E: Serialize>(result: Result<T, E>) -> Result<Value, Failure> {
-    return match result {
-        Ok(value) => {
-            serde_json::to_value(value).map_err(|e| Failure::Command(json!(e.to_string())))
-        }
-        Err(error) => Err(Failure::Command(
-            serde_json::to_value(error).unwrap_or_else(|e| json!(e.to_string())),
-        )),
+/// A command's result as the bridge sends it. Like Tauri, the error goes to the window as it serializes, a
+/// `KiokuError` with its kind and message, which `typedError` in `src/environment/host/errors.ts` throws.
+fn answer<T: Serialize>(result: Result<T, KiokuError>) -> Result<Value, Failure> {
+    let error = match result {
+        Ok(value) => match serde_json::to_value(value) {
+            Ok(value) => return Ok(value),
+            Err(e) => KiokuError::from(e.to_string()),
+        },
+        Err(error) => error,
     };
+    return Err(Failure::Command(to_json(&error)));
+}
+
+fn to_json(error: &KiokuError) -> Value {
+    return serde_json::to_value(error)
+        .unwrap_or_else(|_| json!({ "kind": "io", "message": error.message }));
 }
 
 /// The command table, with the commands the bridge answers its own way
@@ -194,7 +202,7 @@ fn routes(config: &Config) -> HashMap<String, Route> {
     let folder = config.workspace.clone();
     replace(
         "launch_workspace",
-        self::call(move || Ok::<_, String>(folder.clone())),
+        self::call(move || Ok::<_, KiokuError>(folder.clone())),
     );
     // Opens without remembering the folder for `kioku mcp`, so a test's workspace never becomes an agent's
     replace("open_workspace", self::call(workspace::open));
@@ -203,7 +211,7 @@ fn routes(config: &Config) -> HashMap<String, Route> {
         "connect_agent",
         self::call(|root_path: String| {
             let setup = agents::commands::agent_setup(root_path)?;
-            return Ok::<_, String>(ConnectResult::NotFound { setup });
+            return Ok::<_, KiokuError>(ConnectResult::NotFound { setup });
         }),
     );
     return routes;
@@ -211,15 +219,17 @@ fn routes(config: &Config) -> HashMap<String, Route> {
 
 fn invoke(bridge: &Bridge, command: &str, body: &str) -> Result<Value, (u16, Value)> {
     let Some(route) = bridge.routes.get(command) else {
-        return Err((404, json!(format!("Unknown command {command}"))));
+        let error = KiokuError::not_found(format!("Unknown command {command}"));
+        return Err((404, to_json(&error)));
     };
     let args = if body.trim().is_empty() {
         Map::new()
     } else {
-        serde_json::from_str(body).map_err(|e| (400, json!(e.to_string())))?
+        serde_json::from_str(body)
+            .map_err(|e| (400, to_json(&KiokuError::invalid(e.to_string()))))?
     };
     return (route.call)(&route.args, args).map_err(|failure| match failure {
-        Failure::Arguments(message) => (400, json!(message)),
+        Failure::Arguments(error) => (400, to_json(&error)),
         Failure::Command(error) => (500, error),
     });
 }
@@ -311,7 +321,8 @@ fn handle(mut request: Request, bridge: &Bridge) {
             let command = command.to_string();
             let mut body = String::new();
             if let Err(e) = request.as_reader().read_to_string(&mut body) {
-                respond(request, 400, &json!({ "error": e.to_string() }), config);
+                let error = to_json(&KiokuError::invalid(e.to_string()));
+                respond(request, 400, &json!({ "error": error }), config);
                 return;
             }
             match invoke(bridge, &command, &body) {
@@ -413,7 +424,8 @@ mod tests {
         let missing = json!({ "rootPath": root, "path": "Missing.md" });
         let (status, error) = call("read_text", missing).unwrap_err();
         assert_eq!(status, 500);
-        assert!(error.is_string());
+        assert_eq!(error["kind"], json!("notFound"));
+        assert!(error["message"].is_string());
 
         assert_eq!(
             call("launch_workspace", json!({})),

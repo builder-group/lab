@@ -7,6 +7,7 @@
 pub mod commands;
 pub mod folders;
 
+use crate::environment::workspace;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::pages::links;
@@ -18,7 +19,7 @@ use serde_json::{Map, Number, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 use unicode_normalization::char::is_combining_mark;
@@ -157,22 +158,23 @@ pub struct SearchHit {
     pub snippet: String,
 }
 
-// One connection per workspace, so queries take turns instead of racing to create or lock the index
-static CONNECTIONS: Mutex<Option<HashMap<PathBuf, Connection>>> = Mutex::new(None);
+// One connection per workspace, kept in its entry of the registry, so queries take turns instead of racing to
+// create or lock the index
+#[derive(Default)]
+struct IndexConnection(Mutex<Option<Connection>>);
 
 /// Runs `work` with the workspace's index connection, opening it on first use
 pub fn with_index<T>(
     root: &Path,
     work: impl FnOnce(&mut Connection) -> Result<T, String>,
 ) -> Result<T, String> {
-    let mut guard = CONNECTIONS.lock().map_err(|e| e.to_string())?;
-    let connections = guard.get_or_insert_with(HashMap::new);
-    let key = root.to_path_buf();
-    if !connections.contains_key(&key) {
-        connections.insert(key.clone(), open(root)?);
+    let index = workspace::get(root).state::<IndexConnection>();
+    let mut guard = index.0.lock().map_err(|e| e.to_string())?;
+    if guard.is_none() {
+        *guard = Some(open(root)?);
     }
-    let conn = connections
-        .get_mut(&key)
+    let conn = guard
+        .as_mut()
         .ok_or_else(|| "Index connection missing".to_string())?;
     return work(conn);
 }

@@ -1,13 +1,14 @@
 //! `kioku mcp`: an MCP server on stdin and stdout for agents such as Claude Code.
 //!
-//! It runs without the app: reading goes straight to the workspace's files and index, and writes go straight to
-//! its files, credited to the agent's session (see `agent_edits.rs`). The person sees them in the app's Changes
-//! under the agent's avatar, and discards them or lets them become a version. The workspace is `KIOKU_WORKSPACE`, or
-//! the one last opened in the app.
+//! It runs without the app: reading goes straight to the workspace's files and index, and writes go to its files
+//! through `pages::apply`, the app's own pipeline, credited to the agent's session (see `agent_edits.rs`). The
+//! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
+//! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
 use crate::modules::database::filter_input;
 use crate::modules::database::schema::{Schemas, DATABASE_FILE};
-use crate::modules::history::agent_edits::{self, Agent, Edit, Written};
+use crate::modules::history::agent_edits::{self, Agent};
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::{files, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -31,6 +32,7 @@ const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
 - Change pages with edit_page, create_page, rename_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
+- rename_page also points links and database names that name the page at its new place, as a rename in the app does.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
@@ -528,15 +530,44 @@ pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
 }
 
 /// What a write did, for the agent
-fn reply(path: &str, written: Written) -> String {
-    return match written {
-        Written::Unchanged => format!("{path} already reads like this, so nothing changed."),
-        Written::Merged => format!(
+fn reply(path: &str, wrote: Wrote) -> String {
+    return match wrote {
+        Wrote::Unchanged => format!("{path} already reads like this, so nothing changed."),
+        Wrote::Merged | Wrote::Replaced => format!(
             "Written. {path} had changed since you read it, so your edit was merged with those changes; read it again before the next edit. It shows in Kioku's Changes as yours until it is in a version."
         ),
-        Written::Written => format!(
+        Wrote::Written => format!(
             "Written. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
         ),
+    };
+}
+
+/// The agent as the author of a write, with its reason and the name of its session's work
+fn author(agent: &Agent, reason: String, summary: Option<String>) -> Author {
+    return Author::Agent {
+        agent: agent.clone(),
+        reason,
+        summary,
+    };
+}
+
+/// Writes `text` through `pages::apply` and tells the agent how it went
+fn write(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    text: String,
+    base: Base,
+) -> Result<String, String> {
+    let op = Op::Write {
+        path: path.to_string(),
+        text,
+        base,
+        merge: Merge::Refuse,
+    };
+    return match apply::apply_one(root, author, op)? {
+        Done::Wrote(wrote) => Ok(reply(path, wrote)),
+        _ => Ok(reply(path, Wrote::Written)),
     };
 }
 
@@ -573,18 +604,14 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
         text = base_text.clone();
     }
     check_views(root, &path, &base_text, &text)?;
-    let written = agent_edits::write(
+    let base = Base::Blob(args.base_id.trim().to_string());
+    return write(
         root,
-        agent,
+        &author(agent, reason, args.summary),
         &path,
-        Edit::Text {
-            base: Some(args.base_id.trim().to_string()),
-            text,
-        },
-        &reason,
-        args.summary.as_deref(),
-    )?;
-    return Ok(reply(&path, written));
+        text,
+        base,
+    );
 }
 
 fn is_schema_file(path: &str) -> bool {
@@ -783,15 +810,13 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         None => body,
     };
     check_views(root, &path, "", &text)?;
-    let written = agent_edits::write(
+    return write(
         root,
-        agent,
+        &author(agent, reason, args.summary),
         &path,
-        Edit::Text { base: None, text },
-        &reason,
-        args.summary.as_deref(),
-    )?;
-    return Ok(reply(&path, written));
+        text,
+        Base::New,
+    );
 }
 
 pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<String, String> {
@@ -801,30 +826,21 @@ pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<S
     if to == path {
         return Err(format!("{path} already has that name"));
     }
-    agent_edits::write(
-        root,
-        agent,
-        &path,
-        Edit::Rename { to: to.clone() },
-        &reason,
-        args.summary.as_deref(),
-    )?;
+    let op = Op::Rename {
+        from: path,
+        to: to.clone(),
+    };
+    apply::apply_one(root, &author(agent, reason, args.summary), op)?;
     return Ok(format!(
-        "Renamed to {to}. Links to it aren't rewritten; edit them with edit_page. It shows in Kioku's Changes as yours until it is in a version."
+        "Renamed to {to}, and links to it point at the new name. It shows in Kioku's Changes as yours until it is in a version."
     ));
 }
 
 pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
-    agent_edits::write(
-        root,
-        agent,
-        &path,
-        Edit::Delete,
-        &reason,
-        args.summary.as_deref(),
-    )?;
+    let op = Op::Delete { path: path.clone() };
+    apply::apply_one(root, &author(agent, reason, args.summary), op)?;
     return Ok(format!(
         "Deleted {path}. It shows in Kioku's Changes as yours until it is in a version, and the person can bring it back there."
     ));
@@ -942,7 +958,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Rename or move a page at once. It shows in Kioku as yours until it is in a version."
+        description = "Rename or move a page at once, with links to it pointed at the new name. It shows in Kioku as yours until it is in a version."
     )]
     async fn rename_page(
         &self,

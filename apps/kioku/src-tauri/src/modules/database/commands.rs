@@ -1,9 +1,11 @@
 //! The app's commands for databases: querying rows and linking rows through relations.
 
-use crate::environment::workspace::{root, LOCK};
+use crate::common::KiokuError;
+use crate::environment::workspace::root;
 use crate::modules::database::schema::{Kind, Schemas};
-use crate::modules::files::{self, trust};
+use crate::modules::files;
 use crate::modules::index::{self, RowPage, RowQuery};
+use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use crate::modules::pages::links;
 use serde_json::Value;
 
@@ -18,8 +20,7 @@ pub fn link_row(
     property: String,
     target: String,
     linked: bool,
-) -> Result<String, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+) -> Result<String, KiokuError> {
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let kind = schemas
@@ -32,41 +33,41 @@ pub fn link_row(
         }) => (path, property, target),
         Some(Kind::Reverse { relation, .. }) => (target, relation, path),
         Some(Kind::Relation { .. }) => {
-            return Err(format!("{property} follows dates, so it can't be edited"))
+            return Err(KiokuError::invalid(format!(
+                "{property} follows dates, so it can't be edited"
+            )))
         }
-        _ => return Err(format!("{property} is not a relation")),
+        _ => return Err(KiokuError::invalid(format!("{property} is not a relation"))),
     };
-    // Read and written under the records lock, so an agent's write to the row can't land in between
-    return trust::locked(&root, || {
-        if trust::has_outside_change(&root, &file)? {
-            return Err(trust::OUTSIDE_CHANGED.to_string());
-        }
-        let text = files::read(&root, &file)?;
-        let (properties, _) = index::parse_page(&text);
-        let mut targets: Vec<String> =
-            links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
-                .into_iter()
-                .filter(|t| !links::names(t, &other))
-                .collect();
-        if linked {
-            let other_page = other.strip_suffix(".md").unwrap_or(&other);
-            targets.push(links::title(other_page).to_string());
-        }
-        files::write(
-            &root,
-            &file,
-            &links::set_property(&text, &relation, &targets),
-        )?;
-        trust::record(&root, std::slice::from_ref(&file))?;
-        return Ok(file.clone());
-    });
+    // Written from the text read here, so an agent's write to the row that lands in between merges with it
+    let text = files::read(&root, &file)?;
+    let (properties, _) = index::parse_page(&text);
+    let mut targets: Vec<String> =
+        links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
+            .into_iter()
+            .filter(|t| !links::names(t, &other))
+            .collect();
+    if linked {
+        let other_page = other.strip_suffix(".md").unwrap_or(&other);
+        targets.push(links::title(other_page).to_string());
+    }
+    let op = Op::Write {
+        path: file.clone(),
+        text: links::set_property(&text, &relation, &targets),
+        base: Base::Text(text),
+        merge: Merge::Refuse,
+    };
+    apply::apply_one(&root, &Author::You, op)?;
+    return Ok(file);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
+pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
     let root = root(&root_path)?;
-    return index::with_index(&root, |conn| index::query_rows(conn, &root, &query));
+    return Ok(index::with_index(&root, |conn| {
+        index::query_rows(conn, &root, &query)
+    })?);
 }
 
 #[cfg(test)]

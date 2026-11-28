@@ -4,6 +4,7 @@
 //! `src/environment/native.ts`. Their accelerators own the shortcuts in the app; only the browser build reads
 //! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window.
 
+use crate::common::KiokuError;
 use serde::Serialize;
 use std::path::Path;
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
@@ -194,10 +195,13 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
 /// Shows a file or folder selected in a Finder window
 #[tauri::command]
 #[specta::specta]
-pub fn reveal_in_finder(path: String) -> Result<(), String> {
+pub fn reveal_in_finder(path: String) -> Result<(), KiokuError> {
     let path = Path::new(&path);
     if !path.is_absolute() || !path.exists() {
-        return Err(format!("{} doesn't exist", path.display()));
+        return Err(KiokuError::not_found(format!(
+            "{} doesn't exist",
+            path.display()
+        )));
     }
     let status = std::process::Command::new("open")
         .arg("-R")
@@ -205,7 +209,7 @@ pub fn reveal_in_finder(path: String) -> Result<(), String> {
         .status()
         .map_err(|e| e.to_string())?;
     if !status.success() {
-        return Err(format!("Finder couldn't show {}", path.display()));
+        return Err(format!("Finder couldn't show {}", path.display()).into());
     }
     return Ok(());
 }
@@ -213,17 +217,19 @@ pub fn reveal_in_finder(path: String) -> Result<(), String> {
 /// Opens a link from a url, email or phone property with the system's default app
 #[tauri::command]
 #[specta::specta]
-pub fn open_url(url: String) -> Result<(), String> {
+pub fn open_url(url: String) -> Result<(), KiokuError> {
     let allowed = ["https://", "http://", "mailto:", "tel:"];
     if !allowed.iter().any(|scheme| url.starts_with(scheme)) {
-        return Err(format!("{url} isn't a web, email or phone link"));
+        return Err(KiokuError::invalid(format!(
+            "{url} isn't a web, email or phone link"
+        )));
     }
     let status = std::process::Command::new("open")
         .arg(&url)
         .status()
         .map_err(|e| e.to_string())?;
     if !status.success() {
-        return Err(format!("Couldn't open {url}"));
+        return Err(format!("Couldn't open {url}").into());
     }
     return Ok(());
 }

@@ -6,64 +6,69 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	/**  Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE` */
-	launchWorkspace: () => typedError<string | null, string>(__TAURI_INVOKE("launch_workspace")),
+	launchWorkspace: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("launch_workspace")),
 	/**  Opens a folder as a workspace, made a git repository if it isn't one, and remembers it for `kioku mcp` */
-	openWorkspace: (path: string) => typedError<WorkspaceInfo, string>(__TAURI_INVOKE("open_workspace", { path })),
-	listFiles: (rootPath: string) => typedError<FileEntry[], string>(__TAURI_INVOKE("list_files", { rootPath })),
-	readText: (rootPath: string, path: string) => typedError<string, string>(__TAURI_INVOKE("read_text", { rootPath, path })),
+	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
+	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
+	/**  A file's text. `NotFound` when there is no file at `path`. */
+	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
 	/**
 	 *  Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 	 *  for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
-	 *  the write is refused with `CHANGED_SINCE_READ` where both change the same lines. A file with an outside change
+	 *  the write is refused with `ChangedSinceRead` where both change the same lines. A file with an outside change
 	 *  waiting for review is refused too, since recording the write as the person's would also make that change theirs.
 	 */
-	writeText: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, string>(__TAURI_INVOKE("write_text", { rootPath, path, content, base })),
+	writeText: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("write_text", { rootPath, path, content, base })),
 	/**
 	 *  Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
 	 *  the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
 	 *  it is what the person sees, and the answer says so, so the page can tell them.
 	 */
-	savePage: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, string>(__TAURI_INVOKE("save_page", { rootPath, path, content, base })),
+	savePage: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("save_page", { rootPath, path, content, base })),
 	/**  Like `add_file` for a file the person picked in the app's file dialog, by its absolute path */
-	copyFile: (rootPath: string, folder: string, source: string) => typedError<string, string>(__TAURI_INVOKE("copy_file", { rootPath, folder, source })),
+	copyFile: (rootPath: string, folder: string, source: string) => typedError<string, KiokuError>(__TAURI_INVOKE("copy_file", { rootPath, folder, source })),
 	/**
 	 *  Adds an image to the workspace, such as a page's uploaded icon or cover, in `folder` under the file's own
 	 *  name, with ` 2` added when that is taken, and returns its path. Only images are accepted.
 	 */
-	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, string>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
-	removePath: (rootPath: string, path: string) => typedError<null, string>(__TAURI_INVOKE("remove_path", { rootPath, path })),
-	renamePath: (rootPath: string, from: string, to: string) => typedError<null, string>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
+	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
+	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
+	renamePath: (rootPath: string, from: string, to: string) => typedError<null, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
 	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.
 	 */
-	changes: (rootPath: string) => typedError<FileChange[], string>(__TAURI_INVOKE("changes", { rootPath })),
+	changes: (rootPath: string) => typedError<FileChange[], KiokuError>(__TAURI_INVOKE("changes", { rootPath })),
 	/**
 	 *  Keeps outside changes as the person's when each file is still what they reviewed, and returns the
 	 *  paths that changed again since, which stay for review
 	 */
-	keepChanges: (rootPath: string, changes: ReviewedChange[]) => typedError<string[], string>(__TAURI_INVOKE("keep_changes", { rootPath, changes })),
-	undoChange: (rootPath: string, path: string) => typedError<null, string>(__TAURI_INVOKE("undo_change", { rootPath, path })),
+	keepChanges: (rootPath: string, changes: ReviewedChange[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("keep_changes", { rootPath, changes })),
+	/**
+	 *  Puts a file with an outside change back to the person's own last text, or its last version when the app never
+	 *  wrote it
+	 */
+	undoChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_change", { rootPath, path })),
 	/**
 	 *  Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
 	 *  agents' alike. `discard_change` keeps the person's.
 	 */
-	revertChange: (rootPath: string, path: string) => typedError<null, string>(__TAURI_INVOKE("revert_change", { rootPath, path })),
+	revertChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("revert_change", { rootPath, path })),
 	/**
 	 *  Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
 	 *  out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
 	 *  see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
 	 *  the person changed goes back to its last version, like `revert_change`.
 	 */
-	discardChange: (rootPath: string, path: string) => typedError<Discarded, string>(__TAURI_INVOKE("discard_change", { rootPath, path })),
+	discardChange: (rootPath: string, path: string) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path })),
 	/**
 	 *  Discards some of a file's changes, as the review showed them in `seen`, the file's text it split. Refused with
-	 *  `CHANGED_SINCE_READ` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
+	 *  `ChangedSinceRead` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
 	 *  reloads and shows the file as it is.
 	 */
-	discardParts: (rootPath: string, path: string, seen: string, parts: DiscardedPart[]) => typedError<null, string>(__TAURI_INVOKE("discard_parts", { rootPath, path, seen, parts })),
-	readBlob: (rootPath: string, spec: string) => typedError<string | null, string>(__TAURI_INVOKE("read_blob", { rootPath, spec })),
-	saveVersion: (rootPath: string, paths: string[], message: string) => typedError<null, string>(__TAURI_INVOKE("save_version", { rootPath, paths, message })),
+	discardParts: (rootPath: string, path: string, seen: string, parts: DiscardedPart[]) => typedError<null, KiokuError>(__TAURI_INVOKE("discard_parts", { rootPath, path, seen, parts })),
+	readBlob: (rootPath: string, spec: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("read_blob", { rootPath, spec })),
+	saveVersion: (rootPath: string, paths: string[], message: string) => typedError<null, KiokuError>(__TAURI_INVOKE("save_version", { rootPath, paths, message })),
 	/**
 	 *  Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
 	 *  another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
@@ -74,26 +79,26 @@ export const commands = {
 	 *  see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
 	 *  neighbouring lines, the whole file goes into the agents' version.
 	 */
-	makeVersion: (rootPath: string, name: string | null) => typedError<number, string>(__TAURI_INVOKE("make_version", { rootPath, name })),
+	makeVersion: (rootPath: string, name: string | null) => typedError<number, KiokuError>(__TAURI_INVOKE("make_version", { rootPath, name })),
 	/**  The message the person's own edits not in a version yet would get, `None` when there are none */
-	versionMessage: (rootPath: string) => typedError<string | null, string>(__TAURI_INVOKE("version_message", { rootPath })),
+	versionMessage: (rootPath: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("version_message", { rootPath })),
 	/**
 	 *  Sets the workspace whose edits become a version when the window closes or the app quits, `None` for none. Not
 	 *  async, so calls run in the order the window sends them.
 	 */
-	versionOnClose: (rootPath: string | null) => typedError<null, string>(__TAURI_INVOKE("version_on_close", { rootPath })),
+	versionOnClose: (rootPath: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("version_on_close", { rootPath })),
 	/**  The local branches, for switching in the workspace menu */
-	branches: (rootPath: string) => typedError<string[], string>(__TAURI_INVOKE("branches", { rootPath })),
+	branches: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("branches", { rootPath })),
 	/**
 	 *  Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
 	 *  theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
 	 */
-	switchBranch: (rootPath: string, branch: string) => typedError<null, string>(__TAURI_INVOKE("switch_branch", { rootPath, branch })),
-	versions: (rootPath: string, path: string | null) => typedError<Version[], string>(__TAURI_INVOKE("versions", { rootPath, path })),
-	syncStatus: (rootPath: string) => typedError<SyncStatus, string>(__TAURI_INVOKE("sync_status", { rootPath })),
-	setRemote: (rootPath: string, url: string) => typedError<null, string>(__TAURI_INVOKE("set_remote", { rootPath, url })),
+	switchBranch: (rootPath: string, branch: string) => typedError<null, KiokuError>(__TAURI_INVOKE("switch_branch", { rootPath, branch })),
+	versions: (rootPath: string, path: string | null) => typedError<Version[], KiokuError>(__TAURI_INVOKE("versions", { rootPath, path })),
+	syncStatus: (rootPath: string) => typedError<SyncStatus, KiokuError>(__TAURI_INVOKE("sync_status", { rootPath })),
+	setRemote: (rootPath: string, url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("set_remote", { rootPath, url })),
 	/**  Holds the lock only for the local steps, so saves don't wait for fetching and pushing */
-	sync: (rootPath: string) => typedError<SyncResult, string>(__TAURI_INVOKE("sync", { rootPath })),
+	sync: (rootPath: string) => typedError<SyncResult, KiokuError>(__TAURI_INVOKE("sync", { rootPath })),
 	/**
 	 *  When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 	 *  at their files' modification time and named by the agents that wrote them; otherwise
@@ -108,7 +113,7 @@ export const commands = {
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
 	isUnsaved: boolean,
-} | null, string>(__TAURI_INVOKE("last_edit", { rootPath, path })),
+} | null, KiokuError>(__TAURI_INVOKE("last_edit", { rootPath, path })),
 	/**
 	 *  When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
 	 *  page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
@@ -124,43 +129,44 @@ export const commands = {
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
 	isUnsaved: boolean,
-} | null, string>(__TAURI_INVOKE("block_edit", { rootPath, path, text, from, to })),
-	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, string>(__TAURI_INVOKE("query_rows", { rootPath, query })),
+} | null, KiokuError>(__TAURI_INVOKE("block_edit", { rootPath, path, text, from, to })),
+	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
 	 */
-	linkRow: (rootPath: string, folder: string, path: string, property: string, target: string, linked: boolean) => typedError<string, string>(__TAURI_INVOKE("link_row", { rootPath, folder, path, property, target, linked })),
-	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], string>(__TAURI_INVOKE("search", { rootPath, text, limit })),
+	linkRow: (rootPath: string, folder: string, path: string, property: string, target: string, linked: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, folder, path, property, target, linked })),
+	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
-	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, string>(__TAURI_INVOKE("page_icons", { rootPath })),
+	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
-	parsePage: (text: string) => typedError<string, string>(__TAURI_INVOKE("parse_page", { text })),
+	parsePage: (text: string) => typedError<string, KiokuError>(__TAURI_INVOKE("parse_page", { text })),
 	/**
 	 *  Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
 	 *  the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
-	serializePage: (edit: string, original: string) => typedError<string, string>(__TAURI_INVOKE("serialize_page", { edit, original })),
-	connectAgent: (rootPath: string) => typedError<ConnectResult, string>(__TAURI_INVOKE("connect_agent", { rootPath })),
-	agentSetup: (rootPath: string) => typedError<AgentSetup, string>(__TAURI_INVOKE("agent_setup", { rootPath })),
+	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	connectAgent: (rootPath: string) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath })),
+	agentSetup: (rootPath: string) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath })),
 	/**
 	 *  Imports a Notion export, a zip or an extracted folder, into the workspace and saves it as a version. Reports
 	 *  how far it is as `import-progress` events.
 	 */
-	importNotion: (rootPath: string, sourcePath: string) => typedError<ImportSummary, string>(__TAURI_INVOKE("import_notion", { rootPath, sourcePath })),
+	importNotion: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("import_notion", { rootPath, sourcePath })),
 	/**  The window has written its typing for request `id` */
-	closingFlushed: (id: number) => typedError<null, string>(__TAURI_INVOKE("closing_flushed", { id })),
+	closingFlushed: (id: number) => typedError<null, KiokuError>(__TAURI_INVOKE("closing_flushed", { id })),
 	/**  Shows a file or folder selected in a Finder window */
-	revealInFinder: (path: string) => typedError<null, string>(__TAURI_INVOKE("reveal_in_finder", { path })),
+	revealInFinder: (path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { path })),
 	/**  Opens a link from a url, email or phone property with the system's default app */
-	openUrl: (url: string) => typedError<null, string>(__TAURI_INVOKE("open_url", { url })),
+	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
 };
 
 /** Events */
 export const events = {
 	appClosing: makeEvent<AppClosing>("app-closing"),
 	appMenu: makeEvent<AppMenu>("app-menu"),
+	filesChanged: makeEvent<FilesChanged>("files-changed"),
 	importProgress: makeEvent<ImportProgress>("import-progress"),
 };
 
@@ -212,7 +218,7 @@ export type ConnectResult =
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
 
-/**  What Discard did to a file */
+/**  What a revert did to a file */
 export type Discarded = 
 /**  `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it */
 { kind: "done"; text: string | null } | 
@@ -229,6 +235,27 @@ export type DiscardedPart = {
 	after: string,
 };
 
+export type ErrorKind = 
+/**
+ *  The file has a change made outside Kioku that waits for review, so nothing writes it until it is kept or
+ *  discarded
+ */
+"outsideChanged" | 
+/**  The file changed since the caller read it, and the edit overlaps that change */
+"changedSinceRead" | 
+/**  A file is where the call means to make one, made since the caller looked */
+"createdMeanwhile" | 
+/**  The file the caller read and edited was deleted since */
+"deletedSinceRead" | 
+/**  No file or page at the path */
+"notFound" | 
+/**  The call itself doesn't fit, such as a path outside the workspace or a value of the wrong type */
+"invalid" | 
+/**  Reading or writing files, or the index, failed */
+"io" | 
+/**  A git command failed */
+"git";
+
 /**  A file not in a version yet, with the agent sessions whose writes are in it */
 export type FileChange = {
 	/**  Empty when only the person changed it, and for an outside change */
@@ -242,6 +269,14 @@ export type FileEntry = {
 };
 
 export type FileState = "added" | "modified" | "deleted";
+
+/**  Files of a workspace that Kioku changed, by the app or, in the same process, an agent */
+export type FilesChanged = {
+	root: string,
+	paths: string[],
+	/**  The agent that changed them, `None` for the person */
+	agent: string | null,
+};
 
 export type Filter = {
 	/**  Property name, or `None` for the page title */
@@ -291,6 +326,12 @@ export type ImportSummary = {
 	attachments: number,
 	skipped: number,
 	seconds: number | null,
+};
+
+export type KiokuError = {
+	kind: ErrorKind,
+	/**  What happened, written for the person, or for the agent when an agent made the call */
+	message: string,
 };
 
 export type LastEdit = {
@@ -424,12 +465,14 @@ export type WorkspaceInfo = {
 	user: string,
 };
 
-/**  How an app write went */
+/**  How a write went */
 export type Wrote = "written" | 
-/**  The file changed since it was read, and the write was merged with that change */
+/**  The file changed since the write's base, and the write was merged with that change */
 "merged" | 
 /**  Like `Merged`, and where both changed the same lines the new text took the place of the other change's */
-"replaced";
+"replaced" | 
+/**  The file already had this text, so nothing was written */
+"unchanged";
 
 /* Tauri Specta runtime */
 import { typedError } from './errors';

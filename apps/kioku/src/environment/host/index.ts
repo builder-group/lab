@@ -14,7 +14,7 @@ if (typeof window !== 'undefined' && !isTauri()) {
  * resolves to its value or throws, see ./errors.ts.
  */
 export * from './bindings.gen';
-export { errorMessage } from './errors';
+export { CommandError, errorMessage, isErrorKind } from './errors';
 
 /**
  * A URL that loads an image or other media file of a workspace the app opened, for `<img src>`. Served by the

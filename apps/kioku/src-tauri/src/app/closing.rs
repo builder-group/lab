@@ -9,6 +9,7 @@
 //!
 //! The app menu's Quit is Kioku's own item for this reason: macOS's standard one ends the app without asking it.
 
+use crate::common::KiokuError;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex};
@@ -107,7 +108,7 @@ pub struct AppClosing(pub u64);
 /// The window has written its typing for request `id`
 #[tauri::command]
 #[specta::specta]
-pub fn closing_flushed(id: u64) -> Result<(), String> {
+pub fn closing_flushed(id: u64) -> Result<(), KiokuError> {
     answer(id);
     return Ok(());
 }
