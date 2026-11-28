@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, notInVersion, sidebar, test, type TWorkspace } from './test';
 
 /** The suggestion's slim bar on its page */
 function suggestionBar(page: Page, agent = 'Claude Code') {
@@ -67,7 +67,7 @@ test.describe('agent suggestions', () => {
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('Tomatoes along the fence.\n\nPeppers by the shed.\n');
 		// A kept file waits with your edits until nothing of its set does, and the list moves down for it
-		await expect(sidebar(page).getByRole('heading', { name: 'Your edits' })).toBeVisible();
+		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await row('Ideas').click();
 		await main.getByRole('button', { name: 'Discard', exact: true }).click();
 		await expect(row('Ideas')).toBeHidden();
@@ -158,7 +158,7 @@ test.describe('agent suggestions', () => {
 		expect(await workspace.read('Welcome.md')).toContain('one jar of marmalade.');
 	});
 
-	test('should show the line diff in Source', async ({ page, workspace }) => {
+	test('should show the line diff in Markdown', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await workspace.suggest({
 			agent: 'Claude Code',
@@ -168,18 +168,18 @@ test.describe('agent suggestions', () => {
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
 		await suggestionBar(page).getByRole('button', { name: 'See diff' }).click();
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Source', exact: true }).click();
+		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
 
 		// The line diff draws inside its own shadow root
 		const line = (type: string) =>
 			main.locator(`diffs-container [data-line][data-line-type="${type}"]`).first();
 		await expect(line('change-deletion')).toContainText('Tomatoes along the fence.');
 		await expect(line('change-addition')).toContainText('Tomatoes by the wall.');
-		await main.getByRole('button', { name: 'Rendered', exact: true }).click();
+		await main.getByRole('button', { name: 'Page', exact: true }).click();
 		await expect(main.locator('diffs-container')).toHaveCount(0);
 	});
 
-	test('should show old and new line numbers in Source, with context in the text colour', async ({
+	test('should show old and new line numbers in Markdown, with context in the text colour', async ({
 		page,
 		workspace
 	}) => {
@@ -200,7 +200,7 @@ test.describe('agent suggestions', () => {
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
 		await suggestionBar(page).getByRole('button', { name: 'See diff' }).click();
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Source', exact: true }).click();
+		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
 
 		// One column, two numbers: old then new, like GitHub's
 		const gutter = (type: string) =>
@@ -418,7 +418,10 @@ test.describe('agent suggestions', () => {
 		const changes = main.getByRole('group', { name: 'Suggested change' });
 		await expect(changes).toHaveCount(2);
 		const viewChange = changes.first();
-		await expect(viewChange.getByText('Notion showed finished books')).toBeVisible();
+		// One author, so every reason reads once in the header
+		await expect(main.getByText('Notion showed finished books')).toBeVisible();
+		await expect(main.getByText('A nudge')).toBeVisible();
+		await expect(viewChange.getByText('Notion showed finished books')).toBeHidden();
 		await expect(viewChange.getByText('Reading list › All books', { exact: true })).toBeVisible();
 		await expect(
 			viewChange.getByText('Reading list › Finished · Gallery · sorted by Rating, highest first')
@@ -426,7 +429,6 @@ test.describe('agent suggestions', () => {
 		await expect(viewChange.getByText('type: gallery')).toBeHidden();
 		await viewChange.getByRole('button', { name: 'Show YAML' }).click();
 		await expect(viewChange.getByText('type: gallery')).toBeVisible();
-		await expect(changes.nth(1).getByText('A nudge')).toBeVisible();
 
 		// Each change is still kept on its own
 		await viewChange.getByRole('button', { name: 'Keep', exact: true }).click();

@@ -1,7 +1,7 @@
 import React from 'react';
 
-/** How a review shows a change: the page rendered with changes marked, or the line diff of its source */
-export type TReviewMode = 'rendered' | 'source';
+/** How a review shows a change: the page with its changes highlighted, or the line diff of its Markdown */
+export type TReviewMode = 'page' | 'markdown';
 export type TDiffStyle = 'unified' | 'split';
 
 export interface TReviewSettings {
@@ -14,7 +14,7 @@ export interface TReviewSettings {
 /** The review view's mode and the line diff's style, kept per device like the code blocks' wrap */
 export function useReviewSettings(): TReviewSettings {
 	const [mode, setMode] = React.useState<TReviewMode>(() =>
-		read(MODE_KEY) === 'source' ? 'source' : 'rendered'
+		read(MODE_KEY) === 'markdown' ? 'markdown' : 'page'
 	);
 	const [diffStyle, setDiffStyle] = React.useState<TDiffStyle>(() =>
 		read(STYLE_KEY) === 'split' ? 'split' : 'unified'

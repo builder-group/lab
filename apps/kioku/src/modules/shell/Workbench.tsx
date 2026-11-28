@@ -108,9 +108,11 @@ interface TWorkbenchProps {
 	onClose: () => void;
 }
 
-/** A review shows a page's unchanged blocks as the page does, through the page's own renderer */
-function renderPageMarkdown(path: string, markdown: string): React.ReactNode {
-	return <PagePart key={markdown} path={path} markdown={markdown} />;
+/** A review shows a page's blocks as the page does, through the page's own renderer, changes marked against `before` */
+function renderPageMarkdown(path: string, markdown: string, before?: string): React.ReactNode {
+	return (
+		<PagePart key={`${before}\u0000${markdown}`} path={path} markdown={markdown} before={before} />
+	);
 }
 
 // Loaded on demand and left out of release builds

@@ -1,4 +1,4 @@
-import { editor, expect, showChanges, sidebar, test } from './test';
+import { editor, expect, notInVersion, showChanges, sidebar, test } from './test';
 
 test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
@@ -13,7 +13,9 @@ test.describe('pages', () => {
 		// The footer asks nothing of the person but a backup, since there is no remote
 		await expect(sidebar(page).getByRole('button', { name: /^Only on this Mac/ })).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: /to review/ })).toBeHidden();
-		await expect((await showChanges(page)).getByText('Nothing to review or save')).toBeVisible();
+		const changes = await showChanges(page);
+		await expect(changes.getByText('Everything is in a version')).toBeVisible();
+		await expect(changes.getByRole('region', { name: 'Waiting for your review' })).toBeHidden();
 	});
 
 	test('should save typing to disk and into a version', async ({ page, workspace }) => {
@@ -27,8 +29,7 @@ test.describe('pages', () => {
 			.toBe('Tomatoes along the fence. Beans by the shed.\n');
 
 		const panel = await showChanges(page);
-		await expect(panel.getByRole('heading', { name: 'Your edits' })).toBeVisible();
-		await expect(panel.getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await expect(panel.getByPlaceholder('Edited Garden plan')).toBeVisible();
 		await panel.getByRole('button', { name: /^Save version/ }).click();
 

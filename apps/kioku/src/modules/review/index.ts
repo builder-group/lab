@@ -1,5 +1,6 @@
 export * from './authors';
 export * from './AuthorAvatar';
+export * from './page-marks';
 export * from './PageReviewBar';
 export * from './review-items';
 export * from './ReviewFrame';

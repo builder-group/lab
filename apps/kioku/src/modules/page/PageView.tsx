@@ -316,7 +316,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					>
 						<PageChanges
 							review={review}
-							renderSame={(markdown) => <PagePart key={markdown} path={path} markdown={markdown} />}
+							renderPart={(markdown, before) => (
+								<PagePart
+									key={`${before}\u0000${markdown}`}
+									path={path}
+									markdown={markdown}
+									before={before}
+								/>
+							)}
 						/>
 					</div>
 				) : null}
@@ -379,9 +386,12 @@ interface TPageViewProps {
 	path: string;
 }
 
-/** A page's Markdown through its own renderer, read-only, for unchanged blocks between changes */
-export const PagePart: React.FC<{ path: string; markdown: string }> = (props) => {
-	const { path, markdown } = props;
+/**
+ * A page's Markdown through its own renderer, read-only: unchanged blocks between changes, or with `before` a
+ * changed part with its changes marked
+ */
+export const PagePart: React.FC<TPagePartProps> = (props) => {
+	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
 	return (
 		<MarkdownEditor
@@ -389,6 +399,7 @@ export const PagePart: React.FC<{ path: string; markdown: string }> = (props) =>
 			path={path}
 			readOnly
 			isPart
+			before={before}
 			onChange={() => {}}
 			onOpenLink={(value) => void workspace.openLink(value)}
 			watchLinkIcon={(value, onIcon) =>
@@ -402,6 +413,12 @@ export const PagePart: React.FC<{ path: string; markdown: string }> = (props) =>
 		/>
 	);
 };
+
+interface TPagePartProps {
+	path: string;
+	markdown: string;
+	before?: string;
+}
 
 /**
  * Opens a `[[link]]` that was ⌘-clicked or middle-clicked in a tab, before the editor opens it in this one. See
