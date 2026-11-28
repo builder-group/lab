@@ -2,24 +2,39 @@
 //!
 //! Items that act inside the window are sent to it as an `app-menu` event with the command's id, see
 //! `src/environment/native.ts`. Their accelerators own the shortcuts in the app; only the browser build reads
-//! them from keydown, see `ShellCx`.
+//! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window.
 
 use std::path::Path;
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Wry};
+use tauri::{AppHandle, Emitter, Manager, Wry};
 
 /// Commands the window runs, with their menu label and shortcut
-const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 5] = [
+const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 10] = [
     ("new_page", "New Page", Some("CmdOrCtrl+N")),
+    ("new_tab", "New Tab", Some("CmdOrCtrl+T")),
     ("open_today", "Today", Some("CmdOrCtrl+J")),
     ("search", "Search…", Some("CmdOrCtrl+K")),
     ("save_version", "Save Version", Some("CmdOrCtrl+S")),
+    ("close_tab", "Close Tab", Some("CmdOrCtrl+W")),
+    (
+        "reopen_closed_tab",
+        "Reopen Closed Tab",
+        Some("CmdOrCtrl+Shift+T"),
+    ),
     (
         "toggle_sidebar",
         "Toggle Sidebar",
         Some("CmdOrCtrl+Backslash"),
     ),
+    ("next_tab", "Next Tab", Some("CmdOrCtrl+Shift+BracketRight")),
+    (
+        "previous_tab",
+        "Previous Tab",
+        Some("CmdOrCtrl+Shift+BracketLeft"),
+    ),
 ];
+
+const CLOSE_WINDOW: &str = "close_window";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
@@ -42,14 +57,24 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .separator()
         .quit()
         .build()?;
+    let close_window = MenuItem::with_id(
+        app,
+        CLOSE_WINDOW,
+        "Close Window",
+        true,
+        Some("CmdOrCtrl+Shift+W"),
+    )?;
     let file_menu = SubmenuBuilder::new(app, "File")
         .item(&item("new_page")?)
+        .item(&item("new_tab")?)
         .item(&item("open_today")?)
         .item(&item("search")?)
         .separator()
         .item(&item("save_version")?)
         .separator()
-        .close_window()
+        .item(&item("close_tab")?)
+        .item(&close_window)
+        .item(&item("reopen_closed_tab")?)
         .build()?;
     let edit_menu = SubmenuBuilder::new(app, "Edit")
         .undo()
@@ -69,6 +94,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .minimize()
         .maximize()
         .separator()
+        .item(&item("previous_tab")?)
+        .item(&item("next_tab")?)
+        .separator()
         .bring_all_to_front()
         .build()?;
     // Lets macOS list the open windows in it
@@ -82,6 +110,16 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
+    if id == CLOSE_WINDOW {
+        let focused = app
+            .webview_windows()
+            .into_values()
+            .find(|window| window.is_focused().unwrap_or(false));
+        if let Some(window) = focused {
+            let _ = window.close();
+        }
+        return;
+    }
     if let Some((command, _, _)) = WINDOW_COMMANDS
         .iter()
         .find(|(command, _, _)| *command == id)

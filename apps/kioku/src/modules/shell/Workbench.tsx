@@ -1,15 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ChevronRight, History, PanelLeft, X } from 'lucide-react';
+import { ChevronRight, History, X } from 'lucide-react';
 import React from 'react';
-import {
-	Button,
-	Card,
-	IconButton,
-	ResizeRail,
-	TrafficLightInset,
-	WindowHeader
-} from '@/components';
-import { hasTrafficLights } from '@/environment';
+import { Button, Card, IconButton, ResizeRail, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabaseView } from '../database';
 import { PageView } from '../page';
@@ -26,10 +18,11 @@ import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { PANEL_WIDTH, ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
+import { TabStrip } from './TabStrip';
 
 /**
- * The open workspace, framed like Capy: the sidebar on the window background, and the open page or database in an
- * inset panel with the changes or history panel inside it, behind a hairline
+ * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, and the current
+ * tab's page or database in an inset panel with the changes or history panel inside it, behind a hairline
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { onSwitch, onClose } = props;
@@ -55,64 +48,48 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isDatabase = openKind === 'database';
 	const isPage = openPath?.endsWith('.md') === true;
 	return (
-		<div className="bg-chrome flex h-full">
-			<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
-			{/* Stays put in the traffic light band whether the sidebar is open or not */}
-			<div className={cn('fixed top-3 z-20', hasTrafficLights ? 'left-[76px]' : 'left-3')}>
-				<IconButton
-					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-					shortcut="⌘\"
-					onClick={() => shell.toggleSidebar()}
-				>
-					<PanelLeft />
-				</IconButton>
-			</div>
-			<main className={cn('isolate flex min-w-0 flex-1 py-2 pr-2', !isSidebarOpen && 'pl-2')}>
-				<Card variant="panel" className="@container min-w-0 flex-1 flex-row">
-					<div className="flex min-w-0 flex-1 flex-col">
-						<WindowHeader
-							className="pr-1.5 pl-4"
-							leading={
-								isSidebarOpen ? null : (
-									// Clears the traffic lights and the sidebar button, which sit over this bar
-									<>
-										<TrafficLightInset className="-ml-2" />
-										<div data-tauri-drag-region className="h-full w-9 shrink-0" />
-									</>
-								)
-							}
-							trailing={
-								isPage && !isDesignOpen ? (
-									<Button
-										variant="ghost"
-										data-selected={panel === 'history' ? '' : undefined}
-										onClick={() => workspace.togglePanel('history')}
-									>
-										<History />
-										History
-									</Button>
-								) : null
-							}
-						>
-							<Breadcrumb path={isDesignOpen ? null : openPath} />
-						</WindowHeader>
-						<div className="relative min-h-0 flex-1 overflow-y-auto">
-							{isDesignOpen && DesignGallery != null ? (
-								<React.Suspense>
-									<DesignGallery />
-								</React.Suspense>
-							) : isDatabase && openPath != null ? (
-								<DatabaseView key={openPath} folder={openPath} />
-							) : isPage && openPath != null ? (
-								<PageView key={openPath} path={openPath} />
-							) : (
-								<EmptyState />
-							)}
+		<div className="bg-chrome flex h-full flex-col">
+			<TabStrip shell={shell} />
+			<div className="flex min-h-0 flex-1">
+				<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
+				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
+					<Card variant="panel" className="@container min-w-0 flex-1 flex-row">
+						<div className="flex min-w-0 flex-1 flex-col">
+							<WindowHeader
+								className="pr-1.5 pl-4"
+								trailing={
+									isPage && !isDesignOpen ? (
+										<Button
+											variant="ghost"
+											data-selected={panel === 'history' ? '' : undefined}
+											onClick={() => workspace.togglePanel('history')}
+										>
+											<History />
+											History
+										</Button>
+									) : null
+								}
+							>
+								<Breadcrumb path={isDesignOpen ? null : openPath} />
+							</WindowHeader>
+							<div className="relative min-h-0 flex-1 overflow-y-auto">
+								{isDesignOpen && DesignGallery != null ? (
+									<React.Suspense>
+										<DesignGallery />
+									</React.Suspense>
+								) : isDatabase && openPath != null ? (
+									<DatabaseView key={openPath} folder={openPath} />
+								) : isPage && openPath != null ? (
+									<PageView key={openPath} path={openPath} />
+								) : (
+									<EmptyState />
+								)}
+							</div>
 						</div>
-					</div>
-					<RightPanel shell={shell} panel={panel} />
-				</Card>
-			</main>
+						<RightPanel shell={shell} panel={panel} />
+					</Card>
+				</main>
+			</div>
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
 		</div>

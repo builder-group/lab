@@ -36,11 +36,13 @@ import {
 	baseName,
 	EmojiIcon,
 	JOURNAL_FOLDER,
+	openTargetOf,
 	pageTitle,
 	REVIEW_FOLDER,
 	TEMPLATE_FOLDER,
 	usePageIcon,
 	useWorkspace,
+	type TOpenTarget,
 	type TTreeNode,
 	type WorkspaceCx
 } from '../workspace';
@@ -54,7 +56,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const tree = useFeatureState(workspace.$tree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
 	const width = useFeatureState(shell.$sidebarWidth);
-	const [isResizing, setIsResizing] = React.useState(false);
+	const isResizing = useFeatureState(shell.$isSidebarResizing);
 
 	return (
 		<nav
@@ -78,9 +80,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				{/* The traffic lights and the sidebar button sit in this band */}
-				<div data-tauri-drag-region className="h-[52px] shrink-0" />
-				<div className="flex flex-col gap-px px-2 py-1">
+				<div className="flex flex-col gap-px px-2 pb-1">
 					<WorkspaceMenu
 						onSwitch={onSwitch}
 						onConnect={() => shell.$isConnectOpen.set(true)}
@@ -136,14 +136,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					width={width}
 					min={SIDEBAR_WIDTH.min}
 					max={SIDEBAR_WIDTH.max}
-					onResize={(next) => {
-						setIsResizing(true);
-						shell.resizeSidebar(next);
-					}}
-					onResizeEnd={() => {
-						setIsResizing(false);
-						shell.saveSidebarWidth();
-					}}
+					onResize={(next) => shell.resizeSidebar(next)}
+					onResizeEnd={() => shell.saveSidebarWidth()}
 				/>
 			) : null}
 		</nav>
@@ -283,12 +277,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	// MARK: - Actions
 
-	const onClick = (): void => {
+	const open = (target: TOpenTarget): void => {
 		if (isFolder) {
 			setIsExpanded(!isExpanded);
 			return;
 		}
-		workspace.open(node.path);
+		workspace.open(node.path, target);
 	};
 
 	const newPageInside = (): void => {
@@ -335,10 +329,25 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			<SidebarRow
 				render={<div role="button" tabIndex={0} aria-label={node.title} />}
 				isActive={isActive}
-				onClick={isRenaming ? undefined : onClick}
+				onClick={(e: React.MouseEvent) => {
+					if (e.button === 0 && !isRenaming) {
+						open(openTargetOf(e));
+					}
+				}}
+				// Middle click opens the page in a tab behind; on mouse down it would start scrolling
+				onMouseDown={(e: React.MouseEvent) => {
+					if (e.button === 1) {
+						e.preventDefault();
+					}
+				}}
+				onMouseUp={(e: React.MouseEvent) => {
+					if (e.button === 1 && !isFolder && !isRenaming) {
+						open('background-tab');
+					}
+				}}
 				onKeyDown={(e: React.KeyboardEvent) => {
 					if (e.key === 'Enter' && !isRenaming) {
-						onClick();
+						open('current-tab');
 					}
 				}}
 				onContextMenu={onContextMenu}

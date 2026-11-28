@@ -17,6 +17,7 @@ import { ChangeDiff, keepOrTell, SuggestionReview } from '../versions';
 import {
 	baseName,
 	frontmatterText,
+	openTargetOf,
 	PageCover,
 	PageHeader,
 	pageTitle,
@@ -26,7 +27,9 @@ import {
 	tellError,
 	useWorkspace,
 	withProperty,
-	type TPageFile
+	type TOpenTarget,
+	type TPageFile,
+	type WorkspaceCx
 } from '../workspace';
 import { MarkdownEditor, type TMarkdownEditorHandle } from './MarkdownEditor';
 
@@ -293,7 +296,19 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				) : isSuggested && !isShowingPage ? (
 					<SuggestionReview set={suggestion.set} file={suggestion.file} className="-mx-3 pb-40" />
 				) : (
-					<div className={cn(schema == null && 'mt-4')}>
+					<div
+						className={cn(schema == null && 'mt-4')}
+						onClickCapture={(e) => {
+							if (e.metaKey) {
+								openLinkInTab(workspace, e, openTargetOf(e));
+							}
+						}}
+						onMouseUpCapture={(e) => {
+							if (e.button === 1) {
+								openLinkInTab(workspace, e, 'background-tab');
+							}
+						}}
+					>
 						<MarkdownEditor
 							key={`${path}:${loadCount}`}
 							initial={file.body}
@@ -313,6 +328,20 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 interface TPageViewProps {
 	path: string;
+}
+
+/**
+ * Opens a `[[link]]` that was ⌘-clicked or middle-clicked in a tab, before the editor opens it in this one. See
+ * `wikiLinkClick` in editor/wikilinks.ts.
+ */
+function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpenTarget): void {
+	const link = (e.target as HTMLElement).closest<HTMLElement>('a[data-type="wikilink"]');
+	if (link == null) {
+		return;
+	}
+	e.preventDefault();
+	e.stopPropagation();
+	void workspace.openLink(link.dataset['value'] ?? '', target);
 }
 
 const SUGGESTION_VERBS: Record<TSuggestionOperation, (agent: string) => string> = {

@@ -74,12 +74,12 @@ A page's title is its file name. Journal and review files are named by date and 
 - `src-tauri/src/`: files, git through the `git` command line, the trust record and the SQLite index
 - `src-tauri/src/commands.rs`: the commands as plain functions, with thin Tauri wrappers; `bridge.rs` serves them over HTTP
 - `src/environment/host/`: the host interface, through Tauri or through the dev bridge over HTTP
-- `src/modules/workspace/`: `WorkspaceCx`, page files, templates, the sidebar tree and the seed workspace
+- `src/modules/workspace/`: `WorkspaceCx`, `TabsCx` (the open tabs, each with its own back and forward, saved per workspace), page files, templates, the sidebar tree and the seed workspace
 - `src/modules/versions/`: `VersionsCx`, change summaries, diffs, and the Changes and History panels
 - `src/modules/page/`, `src/modules/database/`, `src/modules/shell/`: the editor, tables and app frame
 - `src/components/`: the UI library on Base UI with Capy's token names, class strings and variants from `src/styles.css`, in `display/`, `input/`, `layout/` and `provider/`
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states, for comparing with Capy's /design page
-- `src-tauri/src/menu.rs`: the native app menu; items that act in the window arrive there as `app-menu` events
+- `src-tauri/src/menu.rs`: the native app menu; items that act in the window arrive there as `app-menu` events. ⌘W closes the current tab and ⇧⌘W the window. Shortcuts without a menu item, such as ⌘1 to ⌘9 and ⌘[, are read from keydown in both builds, see `ShellCx`
 - `src-tauri/src/import/`: the Notion importer; `e2e/fixtures/notion-export` is a small made-up export in Notion's format for its tests
 
 ## Known limits
