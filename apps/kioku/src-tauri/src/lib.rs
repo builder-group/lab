@@ -7,6 +7,7 @@ mod compute;
 mod connect;
 mod dates;
 mod files;
+mod filter_input;
 mod formula;
 mod git;
 mod import;

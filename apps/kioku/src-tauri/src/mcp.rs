@@ -5,8 +5,9 @@
 //! app. There is no tool to apply a suggestion. The workspace is `KIOKU_WORKSPACE`, or the one last opened
 //! in the app.
 
-use crate::changes::{self, Agent, ChangeSet, FileStatus, Operation, Suggestion};
-use crate::{files, index};
+use crate::changes::{self, Agent, ChangeSet, FileStatus, Note, Operation, Suggestion};
+use crate::schema::Schemas;
+use crate::{files, filter_input, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars::{self, JsonSchema};
@@ -27,12 +28,41 @@ const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
 - Change pages only with suggest_edit, create_page, suggest_rename and suggest_delete. Each is a suggestion the person reviews in Kioku, and nothing changes until they keep it. There is no tool to apply one.
-- Pass the base_id from read_page to suggest_edit. read_page shows your own pending suggestions, so you can build on them; a second suggestion for a page replaces the first.
-- Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
+- Pass the base_id from read_page to suggest_edit. read_page shows your own pending suggestions, so you can build on them: a second suggestion for a page, made from that base_id, joins the first as one change and keeps its reasons. A suggestion that leaves a page as it was is dropped.
+- Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it. Give an edit its own `reason` when it differs from the suggestion's; the person sees it beside that change.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
-- Give every suggestion a short reason, written for the person: what changes and why.
+- Give every suggestion a short reason, written for the person: what changes and why. Name your change set once with `change_set`, such as \"Bring over the Notion views\"; otherwise it is named after your first reason.
 - change_set_status shows what the person kept or undid.
 - Editing files directly also shows up for review, but without your name or reasons. Use the tools.
+
+# Views
+
+Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku-view block. Both read like sentences:
+
+```yaml
+views:
+  - name: Upcoming
+    type: gallery # table, list or gallery
+    filter:
+      - property: Date
+        on_or_after: today
+      - any:
+          - property: Stage
+            in_group: doing
+          - property: Name
+            contains: '<<'
+    sort:
+      - property: Date
+        order: ascending
+    group_by:
+      property: Status
+      hide_empty: true
+    columns: [Status, Date] # shown properties in order
+```
+
+A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `this` in a filter is the page showing the block.
+
+Filter operators: is, is_not, contains, above, below (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), within (today, yesterday, tomorrow, this_week, last_week, next_week, this_month, last_month, this_quarter, last_quarter, past_7_days, past_30_days, past_90_days, next_7_days, next_30_days, this_year, past_year), in_group (todo, doing or done), is_empty (true or false). `Name` is the title. query_database takes the same filters.
 ";
 
 // MARK: - Workspace and identity
@@ -128,12 +158,20 @@ pub struct SearchArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct QueryDatabaseArgs {
-    /// The database folder, such as "Reading list"
+    /// The database folder, such as "Reading list", or its folder name when only one database has it
     pub database: String,
-    /// Conditions rows must all match: {"property": "Status", "op": "is", "value": "Done"}. `property` null is
-    /// the title. `op` is one of is, is_not, contains, above, below, is_empty, is_not_empty.
+    /// Conditions rows must all match, written like database.yaml views: {"property": "Status", "is": "Done"}.
+    /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth.
+    /// Operators: is, is_not, contains (text, or an item of a multi-select or relation), above, below (numbers),
+    /// after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), within (a
+    /// relative date: today, this_week, next_7_days, past_30_days, this_quarter, past_year and more), in_group
+    /// (a status group: todo, doing or done), is_empty (true or false). Examples:
+    /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
+    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "<<"}]}.
+    /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
+    /// are errors that name them.
     pub filters: Option<Vec<Value>>,
-    /// Sorts in order: {"property": "Rating", "descending": true}
+    /// Sorts in order: {"property": "Rating", "order": "descending"}, or {"property": "Rating", "descending": true}
     pub sorts: Option<Vec<Value>>,
     /// At most this many rows, 100 by default
     pub limit: Option<u32>,
@@ -144,6 +182,8 @@ pub struct TextEdit {
     /// Text that appears exactly once in the page
     pub find: String,
     pub replace: String,
+    /// Why this edit, when it differs from the suggestion's reason; shown beside the change in review
+    pub reason: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -159,6 +199,8 @@ pub struct SuggestEditArgs {
     pub properties: Option<Map<String, Value>>,
     /// Why, in a sentence for the person
     pub reason: String,
+    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
+    pub change_set: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -172,6 +214,8 @@ pub struct CreatePageArgs {
     /// Markdown below the properties
     pub body: Option<String>,
     pub reason: String,
+    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
+    pub change_set: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -180,12 +224,16 @@ pub struct SuggestRenameArgs {
     /// The new path, such as "Ideas/Garden plan.md"
     pub to: String,
     pub reason: String,
+    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
+    pub change_set: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct SuggestDeleteArgs {
     pub path: String,
     pub reason: String,
+    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
+    pub change_set: Option<String>,
 }
 
 // MARK: - Tools as plain functions
@@ -310,26 +358,29 @@ pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
 }
 
 pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, String> {
-    let folder = args.database.trim_matches('/').to_string();
-    if !root.join(&folder).join("database.yaml").is_file() {
+    let schemas = Schemas::load(root)?;
+    let Some(folder) = schemas.find_folder(&args.database) else {
         return Err(format!(
-            "{folder} is not a database. list_pages lists them."
+            "{} is not a database. list_pages lists them.",
+            args.database.trim_matches('/')
         ));
-    }
-    let sorts: Vec<Value> = args
+    };
+    let schema = schemas.get(&folder).cloned().unwrap_or_default();
+    let filters = args
+        .filters
+        .unwrap_or_default()
+        .iter()
+        .map(|node| filter_input::filter(&schema, &folder, node))
+        .collect::<Result<Vec<_>, _>>()?;
+    let sorts = args
         .sorts
         .unwrap_or_default()
-        .into_iter()
-        .map(|mut s| {
-            if s.get("descending").is_none() {
-                s["descending"] = json!(false);
-            }
-            return s;
-        })
-        .collect();
+        .iter()
+        .map(|sort| filter_input::sort(&schema, &folder, sort))
+        .collect::<Result<Vec<_>, _>>()?;
     let query: index::RowQuery = serde_json::from_value(json!({
         "folder": folder,
-        "filters": args.filters.unwrap_or_default(),
+        "filters": filters,
         "sorts": sorts,
         "limit": args.limit.unwrap_or(100).min(1000),
     }))
@@ -468,6 +519,11 @@ pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
 }
 
 fn reply(set: &ChangeSet, path: &str) -> String {
+    if !set.pending().any(|f| f.path == path) {
+        return format!(
+            "This leaves {path} as it is, so nothing waits for review. Any earlier suggestion of yours for it is withdrawn."
+        );
+    }
     return format!(
         "Suggested. It waits for the person in Kioku as part of \"{}\" ({} waiting); nothing changes until they keep it. Read {path} again to build on it, or call change_set_status to see what they kept.",
         set.title,
@@ -502,6 +558,26 @@ pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result
     if let Some(properties) = &args.properties {
         text = set_properties(&text, properties);
     }
+    // Properties written the same in other quotes or order change nothing the person would see
+    if is_same_page(&base_text, &text) {
+        text = base_text.clone();
+    }
+    let notes = args
+        .edits
+        .iter()
+        .flatten()
+        .map(|edit| Note {
+            find: Some(edit.find.clone()),
+            replace: Some(edit.replace.clone()),
+            reason: edit
+                .reason
+                .as_deref()
+                .map(str::trim)
+                .filter(|r| !r.is_empty())
+                .unwrap_or(&reason)
+                .to_string(),
+        })
+        .collect();
     let set = changes::suggest(
         root,
         agent,
@@ -512,9 +588,22 @@ pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result
             text: Some(text),
             to: None,
             reason,
+            notes,
+            change_set: args.change_set,
         },
     )?;
     return Ok(reply(&set, &path));
+}
+
+/// Whether two texts of a page hold the same properties and body
+fn is_same_page(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    let (a_properties, a_body) = index::parse_page(a);
+    let (b_properties, b_body) = index::parse_page(b);
+    // Frontmatter that doesn't parse reads as none, so only parsed properties can be compared
+    return !a_properties.is_empty() && a_properties == b_properties && a_body == b_body;
 }
 
 pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<String, String> {
@@ -558,6 +647,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             text: Some(text),
             to: None,
             reason,
+            notes: Vec::new(),
+            change_set: args.change_set,
         },
     )?;
     return Ok(reply(&set, &path));
@@ -574,6 +665,9 @@ pub fn suggest_rename(
     let Some(base) = changes::disk_blob(root, &path)? else {
         return Err(format!("No page at {path}"));
     };
+    if to == path {
+        return Err(format!("{path} already has that name"));
+    }
     if root.join(&to).exists() {
         return Err(format!("{to} already exists"));
     }
@@ -587,6 +681,8 @@ pub fn suggest_rename(
             text: None,
             to: Some(to),
             reason,
+            notes: Vec::new(),
+            change_set: args.change_set,
         },
     )?;
     return Ok(reply(&set, &path));
@@ -612,6 +708,8 @@ pub fn suggest_delete(
             text: None,
             to: None,
             reason,
+            notes: Vec::new(),
+            change_set: args.change_set,
         },
     )?;
     return Ok(reply(&set, &path));
@@ -632,7 +730,8 @@ pub fn change_set_status(root: &Path, agent: &Agent) -> Result<String, String> {
                 FileStatus::Kept => "kept",
                 FileStatus::Undone => "undone",
             };
-            json!({ "path": f.path, "operation": f.operation, "to": f.to, "reason": f.reason, "status": status })
+            let notes: Vec<&str> = f.notes.iter().map(|n| n.reason.as_str()).collect();
+            json!({ "path": f.path, "operation": f.operation, "to": f.to, "reason": f.reason, "notes": notes, "status": status })
         })
         .collect();
     return Ok(to_json(&json!({ "title": set.title, "files": files })));
@@ -887,6 +986,7 @@ mod tests {
         let edits = vec![TextEdit {
             find: "fence".to_string(),
             replace: "wall".to_string(),
+            reason: None,
         }];
         let args = SuggestEditArgs {
             path: "Garden.md".to_string(),
@@ -895,6 +995,7 @@ mod tests {
             text: None,
             properties: None,
             reason: "Fix the location".to_string(),
+            change_set: None,
         };
         let answer = suggest_edit(root, &agent(), args).unwrap();
         assert!(answer.contains("Fix the location"));
@@ -939,6 +1040,7 @@ mod tests {
             text: None,
             properties: Some(properties),
             reason: "Finished it".to_string(),
+            change_set: None,
         };
         suggest_edit(root, &agent(), args).unwrap();
 
@@ -963,10 +1065,12 @@ mod tests {
             edits: Some(vec![TextEdit {
                 find: find.to_string(),
                 replace: "x".to_string(),
+                reason: None,
             }]),
             text: None,
             properties: None,
             reason: "Test".to_string(),
+            change_set: None,
         };
         let base = page["base_id"].as_str().unwrap();
         assert!(suggest_edit(root, &agent(), edit("o", base))
@@ -991,6 +1095,7 @@ mod tests {
             properties: Some(properties),
             body: Some("A house of tides.\n".to_string()),
             reason: "Add the next book".to_string(),
+            change_set: None,
         };
         create_page(root, &agent(), args).unwrap();
 
@@ -1034,6 +1139,120 @@ mod tests {
     }
 
     #[test]
+    fn query_database_reads_view_filters_and_names_mistakes() {
+        let dir = workspace();
+        let root = dir.path();
+        let query = |filters: Vec<Value>| {
+            query_database(
+                root,
+                QueryDatabaseArgs {
+                    database: "Reading list".to_string(),
+                    filters: Some(filters),
+                    sorts: Some(vec![json!({ "property": "Name", "order": "descending" })]),
+                    limit: None,
+                },
+            )
+        };
+        let rows = query(vec![json!({ "any": [
+            { "property": "Status", "is": "Reading" },
+            { "property": "Name", "contains": "nothing like this" }
+        ] })])
+        .unwrap();
+        assert!(rows.contains("Dune"), "{rows}");
+
+        let error = query(vec![json!({ "property": "State", "is": "Reading" })]).unwrap_err();
+        assert!(
+            error.contains("\"State\"") && error.contains("Status"),
+            "{error}"
+        );
+        let error = query(vec![
+            json!({ "property": "Status", "op": "equals", "value": "x" }),
+        ])
+        .unwrap_err();
+        assert!(error.contains("\"equals\""), "{error}");
+    }
+
+    fn edit_args(base_id: &str, edits: Vec<(&str, &str, Option<&str>)>) -> SuggestEditArgs {
+        return SuggestEditArgs {
+            path: "Garden.md".to_string(),
+            base_id: base_id.to_string(),
+            edits: Some(
+                edits
+                    .into_iter()
+                    .map(|(find, replace, reason)| TextEdit {
+                        find: find.to_string(),
+                        replace: replace.to_string(),
+                        reason: reason.map(str::to_string),
+                    })
+                    .collect(),
+            ),
+            text: None,
+            properties: None,
+            reason: "Tidy the garden".to_string(),
+            change_set: None,
+        };
+    }
+
+    #[test]
+    fn edits_keep_their_reasons_across_suggestions_in_a_named_set() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Garden.md");
+        let mut first = edit_args(
+            page["base_id"].as_str().unwrap(),
+            vec![("Tomatoes", "Cherry tomatoes", Some("You grow cherry ones"))],
+        );
+        first.change_set = Some("Plan the garden".to_string());
+        suggest_edit(root, &agent(), first).unwrap();
+
+        let page = read(root, "Garden.md");
+        let second = edit_args(
+            page["base_id"].as_str().unwrap(),
+            vec![("fence", "south fence", None)],
+        );
+        suggest_edit(root, &agent(), second).unwrap();
+
+        let set = changes::session_set(root, "s1").unwrap().unwrap();
+        assert_eq!(set.title, "Plan the garden");
+        let file = &set.files[0];
+        assert_eq!(set.files.len(), 1);
+        let reasons: Vec<&str> = file.notes.iter().map(|n| n.reason.as_str()).collect();
+        assert_eq!(reasons, ["You grow cherry ones", "Tidy the garden"]);
+        let proposed = git::read_blob(root, file.proposed.as_deref().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(proposed, "Cherry tomatoes along the south fence.\n");
+    }
+
+    #[test]
+    fn a_suggestion_that_changes_nothing_waits_for_nothing() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Reading list/Dune.md");
+        let mut properties = Map::new();
+        // Quoted, but the same value
+        properties.insert("Status".to_string(), json!("Reading"));
+        let answer = suggest_edit(
+            root,
+            &agent(),
+            SuggestEditArgs {
+                path: "Reading list/Dune.md".to_string(),
+                base_id: page["base_id"].as_str().unwrap().to_string(),
+                edits: None,
+                text: Some(
+                    "---\nStatus: \"Reading\"\nAuthor: Frank Herbert\n---\nGreat book.\n".into(),
+                ),
+                properties: Some(properties),
+                reason: "Mark it as reading".to_string(),
+                change_set: None,
+            },
+        )
+        .unwrap();
+        assert!(answer.contains("nothing waits"), "{answer}");
+        assert!(changes::open_sets(root).unwrap().is_empty());
+    }
+
+    #[test]
     fn status_reports_what_the_person_kept() {
         let dir = workspace();
         let root = dir.path();
@@ -1046,6 +1265,7 @@ mod tests {
             text: Some("Peppers.\n".to_string()),
             properties: None,
             reason: "Rewrite".to_string(),
+            change_set: None,
         };
         suggest_edit(root, &agent(), args).unwrap();
         suggest_delete(
@@ -1054,6 +1274,7 @@ mod tests {
             SuggestDeleteArgs {
                 path: "AGENTS.md".to_string(),
                 reason: "Unused".to_string(),
+                change_set: None,
             },
         )
         .unwrap();

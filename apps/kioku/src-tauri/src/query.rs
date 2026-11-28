@@ -392,7 +392,7 @@ impl Plan<'_> {
                 let equal = if is_list {
                     format!("coalesce({}, 0)", self.contains_sql(&field, value)?)
                 } else if kind.as_ref().is_some_and(Kind::is_date) {
-                    let p = self.bind(value_text(value)?);
+                    let p = self.bind(self.day_value(value)?);
                     format!("{} = {p}", field.day(false))
                 } else {
                     match coerce(value, kind.as_ref(), is_number)? {
@@ -411,14 +411,15 @@ impl Plan<'_> {
                     _ => format!("({v} IS NULL OR NOT ({equal}))"),
                 })
             }
-            FilterOp::Above | FilterOp::Below => {
-                let op = if filter.op == FilterOp::Above {
-                    ">"
-                } else {
-                    "<"
+            FilterOp::Above | FilterOp::Below | FilterOp::OnOrAfter | FilterOp::OnOrBefore => {
+                let op = match filter.op {
+                    FilterOp::Above => ">",
+                    FilterOp::Below => "<",
+                    FilterOp::OnOrAfter => ">=",
+                    _ => "<=",
                 };
                 if kind.as_ref().is_some_and(Kind::is_date) {
-                    let p = self.bind(value_text(value)?);
+                    let p = self.bind(self.day_value(value)?);
                     return Some(format!("{} {op} {p}", field.day(false)));
                 }
                 let p = match coerce(value, kind.as_ref(), is_number)? {
@@ -429,6 +430,15 @@ impl Plan<'_> {
                 Some(format!("{v} {op} {p}"))
             }
         };
+    }
+
+    /// A date filter's day: `YYYY-MM-DD`, or `today`, `yesterday` or `tomorrow` in the person's time zone
+    fn day_value(&self, value: &Value) -> Option<String> {
+        let text = value_text(value)?;
+        return Some(match dates::relative_day(&text, self.today) {
+            Some(day) => day.to_string(),
+            None => text,
+        });
     }
 
     /// Text contains the value, or a list (multi-select, relation, rollup) has it as an item
@@ -832,6 +842,26 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("Daily", this_week));
         assert_eq!(page.matching, 7);
         assert_eq!(titles(&page)[0], "2026-10-12");
+
+        // Daily runs from 7 September to 5 November 2026
+        let count = |conn: &mut Connection, filters: Value| -> u32 {
+            return run(conn, dir.path(), &query("Daily", filters)).matching;
+        };
+        let quarter = json!([{ "property": "Date", "op": "within", "value": "this_quarter" }]);
+        assert_eq!(count(&mut conn, quarter), 36);
+        let last = json!([{ "property": "Date", "op": "within", "value": "last_quarter" }]);
+        assert_eq!(count(&mut conn, last), 24);
+        let from_today = json!([{ "property": "Date", "op": "on_or_after", "value": "today" }]);
+        assert_eq!(count(&mut conn, from_today), 23);
+        let after_today = json!([{ "property": "Date", "op": "above", "value": "today" }]);
+        assert_eq!(count(&mut conn, after_today), 22);
+        let until = json!([{ "property": "Date", "op": "on_or_before", "value": "yesterday" }]);
+        assert_eq!(count(&mut conn, until), 37);
+        let today = json!([{ "property": "Date", "op": "is", "value": "today" }]);
+        assert_eq!(
+            titles(&run(&mut conn, dir.path(), &query("Daily", today))),
+            ["2026-10-14"]
+        );
 
         let day = json!([{ "property": "Day", "op": "contains", "value": "this" }]);
         let mut this_day = query("Daily Tracking", day);
