@@ -32,6 +32,7 @@ views:
     filter:
       - property: Stage
         in_group: doing
+    columns: [Stage, Category, Hours, Revenue, Link]
   - name: Done
     type: list
     filter:

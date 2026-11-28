@@ -22,6 +22,7 @@ import React from 'react';
 import { Badge, Checkbox, Tooltip } from '@/components';
 import { openLink } from '@/environment';
 import { cn } from '@/lib';
+import { PageIcon } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import {
 	formatDate,
@@ -31,6 +32,7 @@ import {
 	readError,
 	readLinks,
 	readList,
+	urlHost,
 	type TLinkedRow
 } from './format';
 import { OPTION_PILL, optionColor, optionStyle } from './option-colors';
@@ -45,6 +47,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		value,
 		isWrapped = false,
 		isClipped = true,
+		isFullLink = false,
 		onOpenRow,
 		onToggle,
 		className
@@ -128,11 +131,21 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				return null;
 			}
 			const type = property.type;
+			const shown = type === 'url' && !isFullLink ? urlHost(text) : text;
+			const label = (
+				<span className="text-foreground decoration-border-3 truncate text-sm underline underline-offset-2">
+					{shown}
+				</span>
+			);
 			return (
 				<span className={cn('flex min-w-0 items-center gap-1', className)}>
-					<span className="text-foreground decoration-border-3 truncate text-sm underline underline-offset-2">
-						{text}
-					</span>
+					{shown === text ? (
+						label
+					) : (
+						<Tooltip content={text} className="max-w-96 break-all">
+							{label}
+						</Tooltip>
+					)}
 					<button
 						type="button"
 						aria-label={`Open ${text}`}
@@ -198,6 +211,8 @@ interface TPropertyValueProps {
 	 * instead.
 	 */
 	isClipped?: boolean;
+	/** Shows a link's whole address; otherwise its site, with the address on hover */
+	isFullLink?: boolean;
 	/** Makes related pages open on click */
 	onOpenRow?: (path: string) => void;
 	/** Makes a checkbox toggle in place */
@@ -255,12 +270,17 @@ export const RowChip: React.FC<{
 	const { path } = link;
 	const content = (
 		<>
-			<FileText className="text-icon-muted size-3 shrink-0" />
+			{path == null ? (
+				<FileText className="text-icon-muted size-3.5 shrink-0" />
+			) : (
+				<PageIcon path={path} className="size-3.5 text-[13px]" />
+			)}
 			<span className="truncate">{link.title}</span>
 		</>
 	);
+	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
 	const chip = cn(
-		'inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded-md px-1 text-sm',
+		'bg-secondary inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded-md px-1.5 text-sm',
 		path == null ? 'text-muted-foreground-2' : 'text-foreground'
 	);
 	return (
@@ -276,7 +296,7 @@ export const RowChip: React.FC<{
 					}}
 					className={cn(
 						chip,
-						'hover:bg-secondary decoration-border-3 underline-offset-2 transition-colors duration-100 hover:underline'
+						'hover:bg-secondary-hover decoration-border-3 underline-offset-2 transition-colors duration-100 hover:underline'
 					)}
 				>
 					{content}

@@ -82,7 +82,22 @@ default_template: New goal
 | `created`, `edited`     | not stored; the first and last version that touched the file. A file with changes since its last version, or none yet, uses its modification time. |
 | `rollup`, `formula`     | not stored; computed. `format` works as for numbers.                                                                                               |
 
-**Option colours.** Select, multi-select and status options can name a colour, as Notion's do: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`. An option without one, or with another word, gets a colour picked from its name, the same on every device. A status option's dot always shows its group: gray for `todo`, blue for `doing`, green for `done`.
+**Option colours.** Select, multi-select and status options can name a colour, as Notion's do. The app shows them with Notion's tag fills and text, in light and in dark:
+
+| `color:`  | Light fill / text  | Dark fill |
+| --------- | ------------------ | --------- |
+| `default` | 6% black / #32302C | #373737   |
+| `gray`    | #E3E2E0 / #32302C  | #5A5A5A   |
+| `brown`   | #EEE0DA / #442A1E  | #603B2C   |
+| `orange`  | #FADEC9 / #49290E  | #854C1D   |
+| `yellow`  | #FDECC8 / #402C1B  | #89632A   |
+| `green`   | #DBEDDB / #1C3829  | #2B593F   |
+| `blue`    | #D3E5EF / #183347  | #28456C   |
+| `purple`  | #E8DEEE / #412454  | #492F64   |
+| `pink`    | #F5E0E9 / #4C2337  | #69314C   |
+| `red`     | #FFE2DD / #5D1715  | #6E3630   |
+
+Dark text is white at 81%. An option without a colour, or with another word, gets one picked from its name, the same on every device, never `default`. Options listed in `options` take different colours while the nine last: one whose pick an earlier option already has takes the next free colour. A status option's dot shows its group by its fill: an empty ring for `todo`, half filled for `doing`, full for `done`.
 
 ```yaml
 - name: Category
@@ -122,7 +137,7 @@ The index reads `database.yaml` itself, so it knows every type, also the reverse
   formula: formatDate(prop("Date"), "dddd")
 ```
 
-A rollup reads `property` of the rows linked through `relation`, which can be a relation, a reverse side or a date match. `count` counts the linked rows, `count_values` their non-empty values (list items one by one), `sum`, `average`, `min` and `max` use the numbers (`min` and `max` also dates), `checked` and `unchecked` count checkboxes, `percent_checked` is a number from 0 to 1, and `show` lists the values.
+A rollup reads `property` of the rows linked through `relation`, which can be a relation, a reverse side or a date match. `count` counts the linked rows, `count_values` their non-empty values (list items one by one), `sum`, `average`, `min` and `max` use the numbers (`min` and `max` also dates), `checked` and `unchecked` count checkboxes, `percent_checked` is a number from 0 to 1, and `show` lists the values. `property: Name` reads the related rows themselves, so `show` of `Name` lists them as pages, like the relation does, and the app shows them as page chips.
 
 Formulas use a small, Notion-like expression language:
 
@@ -250,6 +265,7 @@ Importers write the format above. The Notion importer (`src-tauri/src/import/`) 
 - **Two-way relations** are stored on the side whose rows have fewer links on average, with the other side as `reverse:`. On a tie, the side whose database folder and property name sort first is stored. The stored side gets the links of both, in case they disagree.
 - **Embedded views** name the database Notion's linked view showed and its sort. A filter is only written when the property it names is a relation to the page showing the view, as `contains: this`; other filter properties are listed in a YAML comment.
 - **Callouts**, which Notion exports as `<aside>` html, become `> [!kind]` callouts without a title, written as the editor writes them. A first emoji that means one of the kinds, such as 💡 for `tip` or ⚠️ for `warning`, sets the kind; another stays as the first text of a `note`.
+- **Option colours** aren't in Notion's export, neither in the CSV nor in the row pages, so imported options get colours picked from their names. Setting `color:` in `database.yaml` brings Notion's back.
 - **The report**, `Imported from Notion.md` at the root, lists counts, each database's inferred types, left-out properties and links that couldn't be resolved.
 
 ## Agents

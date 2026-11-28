@@ -1,11 +1,12 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
-import { ArrowUpRight, Bot, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Button, IconButton } from '@/components';
+import { Button } from '@/components';
 import type { TRow } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { useWorkspace } from '../workspace';
+import { columnWidth, END_CELL, fittingColumns, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader, groupKey } from './GroupHeader';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
@@ -21,34 +22,14 @@ const HEADER_ROW =
 // A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
 	'group [&>td]:bg-panel [&>td]:border-border-1 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color-mix(in_oklch,var(--fg)_4%,var(--panel))]';
-// Name stays in place while the other columns scroll sideways, with a hairline once something is under it
+// Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
+// once something is under it
 const PINNED =
-	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_var(--border-3)]';
+	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_var(--border-3),8px_0_8px_-8px_oklch(0%_0_0/0.16)] dark:group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_var(--border-3),8px_0_8px_-8px_oklch(0%_0_0/0.5)]';
 // Long values run into the cell's right padding and fade out there, like Capy's titles, instead of clipping
 const FADE = 'overflow-hidden mask-fade-r';
 // Types whose cells end in a button or align right, so they keep an ellipsis
 const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
-
-/** Columns never squeeze below what their values need to read, so a narrow panel scrolls instead */
-function columnMinWidth(type: TProperty['type']): string {
-	switch (type) {
-		case 'checkbox':
-			return 'min-w-20';
-		case 'number':
-			return 'min-w-28';
-		case 'date':
-		case 'created':
-		case 'edited':
-		case 'select':
-		case 'status':
-			return 'min-w-36';
-		case 'url':
-		case 'email':
-			return 'min-w-52';
-		default:
-			return 'min-w-44';
-	}
-}
 
 interface TCell {
 	path: string;
@@ -69,7 +50,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const {
 		folder,
 		sections,
-		columns,
+		columns: allColumns,
 		properties,
 		schemas,
 		groupProperty,
@@ -81,6 +62,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onRename
 	} = props;
 	const workspace = useWorkspace();
+	const boxRef = React.useRef<HTMLDivElement>(null);
 	const gridRef = React.useRef<HTMLDivElement>(null);
 	const endedByKeyRef = React.useRef(false);
 	const [cursor, setCursor] = React.useState<TCell | null>(null);
@@ -96,6 +78,24 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const visible = sections.flatMap((s) =>
 		s.group != null && collapsed.has(groupKey(s.group.value)) ? [] : s.rows
 	);
+
+	// Columns take their type's width and Name fits its titles. An embedded view shows the columns that fit
+	// its page's column and a chip opening the database for the rest, rather than scrolling inside the page.
+	const isEmbedded = controls == null;
+	const available = useWidth(boxRef, isEmbedded);
+	const titleWidth = nameWidth(
+		visible.map((row) => row.title),
+		measureTitle
+	);
+	const allWidths = allColumns.map((property) => columnWidth(property.type));
+	const shownCount =
+		isEmbedded && available != null
+			? fittingColumns(titleWidth, allWidths, available)
+			: allColumns.length;
+	const columns = allColumns.slice(0, shownCount);
+	const hiddenCount = allColumns.length - shownCount;
+	const tableWidth =
+		allWidths.slice(0, shownCount).reduce((sum, w) => sum + w, titleWidth) + END_CELL;
 	const rowIndex = cursor == null ? -1 : visible.findIndex((r) => r.path === cursor.path);
 	const columnCount = columns.length + 1;
 
@@ -108,10 +108,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	}, [cursor]);
 
 	const edges = useScrollEdges(gridRef, 'x');
-	const scrollRight = (): void => {
-		const grid = gridRef.current;
-		grid?.scrollBy({ left: grid.clientWidth * 0.6, behavior: 'smooth' });
-	};
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
 	const open = useEventCallback((path: string) => workspace.open(path));
 
@@ -220,7 +216,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	};
 
 	return (
-		<div className="relative">
+		<div ref={boxRef}>
 			<div
 				ref={gridRef}
 				role="grid"
@@ -236,12 +232,24 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						setCursor(null);
 					}
 				}}
-				// Only the end fades: the pinned Name column covers the start
+				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
+				// covers the start
 				data-overflow-end={edges['data-overflow-end']}
 				data-scrolled={edges['data-overflow-start']}
 				className="group/grid scroll-fade-x overflow-x-auto outline-none"
 			>
-				<table className="w-full border-separate border-spacing-0 text-sm">
+				<table
+					// The last column takes what is left, at least the room its button needs
+					style={{ width: `max(100%, ${tableWidth}px)` }}
+					className="table-fixed border-separate border-spacing-0 text-sm"
+				>
+					<colgroup>
+						<col style={{ width: titleWidth }} />
+						{columns.map((property, i) => (
+							<col key={property.name} style={{ width: allWidths[i] }} />
+						))}
+						<col />
+					</colgroup>
 					<thead>
 						<tr className={HEADER_ROW}>
 							<ColumnHeader
@@ -250,7 +258,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								properties={properties}
 								schemas={schemas}
 								controls={controls}
-								className={cn('min-w-72', PINNED)}
+								className={PINNED}
 							/>
 							{columns.map((property) => (
 								<ColumnHeader
@@ -260,10 +268,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									properties={properties}
 									schemas={schemas}
 									controls={controls}
-									className={columnMinWidth(property.type)}
 								/>
 							))}
-							<th className="w-full p-0 text-left">
+							<th className="p-0 text-left">
 								{controls != null ? (
 									<AddPropertyButton
 										folder={folder}
@@ -271,6 +278,14 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										schemas={schemas}
 										controls={controls}
 									/>
+								) : hiddenCount > 0 ? (
+									<button
+										type="button"
+										onClick={() => workspace.open(folder)}
+										className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary ml-1 flex h-6 items-center rounded px-1.5 text-xs whitespace-nowrap transition-colors duration-100"
+									>
+										+{hiddenCount} more
+									</button>
 								) : null}
 							</th>
 						</tr>
@@ -325,28 +340,38 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					</tbody>
 				</table>
 			</div>
-			{/* Gone at the end, where the header's Add a property sits under it */}
-			{edges['data-overflow-end'] != null ? <ScrollCue onClick={scrollRight} /> : null}
 		</div>
 	);
 };
 
-/** A round arrow at the right end of the header row while columns are out of view, scrolling to them */
-const ScrollCue: React.FC<{ onClick: () => void }> = (props) => {
-	const { onClick } = props;
-	return (
-		<IconButton
-			variant="solid"
-			size="2xs"
-			tabIndex={-1}
-			label="Scroll right"
-			onClick={onClick}
-			className="shadow-overlay absolute top-1.5 right-1 z-[2] rounded-full"
-		>
-			<ChevronRight />
-		</IconButton>
-	);
-};
+/** The width of `ref`'s box while `isOn`, following resizes; `null` until measured */
+function useWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): number | null {
+	const [width, setWidth] = React.useState<number | null>(null);
+	React.useLayoutEffect(() => {
+		const box = ref.current;
+		if (!isOn || box == null) {
+			return;
+		}
+		setWidth(box.clientWidth);
+		const observer = new ResizeObserver(() => setWidth(box.clientWidth));
+		observer.observe(box);
+		return () => observer.disconnect();
+	}, [ref, isOn]);
+	return width;
+}
+
+let titleContext: CanvasRenderingContext2D | null = null;
+
+/** A row title's width in px, in the medium 14px weight the Name column shows it in */
+function measureTitle(text: string): number {
+	if (titleContext == null) {
+		titleContext = document.createElement('canvas').getContext('2d');
+		if (titleContext != null) {
+			titleContext.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
+		}
+	}
+	return titleContext?.measureText(text).width ?? text.length * 8;
+}
 
 interface TTableViewProps {
 	folder: string;
@@ -396,7 +421,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		<tr className={BODY_ROW}>
 			<td
 				data-cell={`${row.path}:0`}
-				className={cn(cell(0), PINNED, 'max-w-0')}
+				className={cn(cell(0), PINNED)}
 				onPointerDown={() => onSelect({ path: row.path, column: 0 })}
 			>
 				{editing?.column === 0 ? (
@@ -472,7 +497,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							}
 							onChange={(value) => onSetValue(row, property.name, value)}
 							className={cn(
-								'h-8 max-w-72 pl-2',
+								'h-8 pl-2',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!COMPUTED_TYPES.has(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'

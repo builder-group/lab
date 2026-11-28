@@ -14,10 +14,10 @@ properties:
     relation: Goal Outcomes
     property: Name
     function: count
-  - name: Active habits
+  - name: Routines
     type: rollup
     relation: Habits
-    property: Status
+    property: Name
     function: show
 
 views:

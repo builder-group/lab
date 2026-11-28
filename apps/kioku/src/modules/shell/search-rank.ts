@@ -1,7 +1,7 @@
 /**
  * How well `query` matches `text`, for ranking ⌘K's results: a title that starts with the query first, then one
  * with a word that does, then the query anywhere. Letters scattered through the text in order only match a query
- * of 3 or more characters, and rank after every other kind. `null` when it doesn't match.
+ * of 4 or more characters, and rank after every other kind, so "pil" never finds Progressive overload. `null` when it doesn't match.
  */
 export function matchText(text: string, query: string): TMatch | null {
 	const haystack = text.toLowerCase();
@@ -32,7 +32,7 @@ export interface TMatch {
 
 // Each kind of match outranks every score of the kinds below it
 const TIER = { titlePrefix: 4000, wordPrefix: 3000, substring: 2000 } as const;
-const SCATTERED_MIN = 3;
+const SCATTERED_MIN = 4;
 
 /** Where a word of `haystack` starts with `needle`, `-1` when none does */
 function wordStartIndex(haystack: string, needle: string): number {

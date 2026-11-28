@@ -48,7 +48,8 @@ export function useSyncView(): TSyncView | null {
 				isTrouble: false
 			};
 		case 'idle':
-			return { label: waiting ?? 'Not synced yet', detail: sync.remote, isTrouble: false };
+			// Every version here is on the remote as far as this Mac last saw it
+			return { label: waiting ?? 'Synced', detail: sync.remote, isTrouble: false };
 	}
 }
 

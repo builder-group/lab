@@ -53,4 +53,24 @@ test.describe('command palette', () => {
 		const inPillars = palette.getByRole('group', { name: 'In Pillars' }).getByRole('button');
 		await expect(inPillars).toHaveCount(3);
 	});
+
+	test('should rank Pillars first for "pil" and leave out scattered letters', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('pil');
+		const results = palette.getByRole('button');
+		await expect(results.first()).toHaveAccessibleName(/^Pillars/);
+		// "In page text" arrives last, from the index
+		await expect(palette.getByRole('group', { name: 'In page text' })).toBeVisible();
+		const top = await results.evaluateAll((buttons) =>
+			buttons.slice(0, 3).map((b) => b.textContent ?? '')
+		);
+		expect(top.join('\n')).not.toContain('Progressive overload');
+		await expect(palette.getByRole('button', { name: /^Progressive overload/ })).toBeHidden();
+	});
 });

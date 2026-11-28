@@ -26,26 +26,49 @@ export function isOptionColor(value: unknown): value is TOptionColor {
 
 /**
  * An option's colour: its `color:` in database.yaml, or one picked from its name, so the same option has the
- * same colour everywhere and after every restart, and options of one status group still differ
+ * same colour everywhere and after every restart. Options of one property take different colours while the
+ * palette lasts: one whose pick an option before it already has takes the next free colour.
  */
 export function optionColor(property: TProperty, option: string): TOptionColor {
-	const chosen = property.colors?.[option];
+	const colors = property.colors ?? {};
+	const chosen = colors[option];
 	if (chosen != null) {
 		return chosen;
 	}
-	return PICKED[hash(option.trim().toLowerCase()) % PICKED.length] ?? 'gray';
+	const options = property.options ?? [];
+	if (!options.includes(option)) {
+		return pick(option);
+	}
+	const taken = new Set<TOptionColor>(Object.values(colors));
+	for (const name of options) {
+		if (colors[name] != null) {
+			continue;
+		}
+		let color = pick(name);
+		for (let i = 1; taken.has(color) && i < PICKED.length; i++) {
+			color = PICKED[(PICKED.indexOf(color) + 1) % PICKED.length] ?? color;
+		}
+		if (name === option) {
+			return color;
+		}
+		taken.add(color);
+	}
+	return pick(option);
 }
 
-/**
- * The colour as CSS variables for `OPTION_PILL`: `--option` is the colour, which the fill and text mix with the
- * surface and the text colour, see `--option-fill` in styles.css
- */
+/** The colour as CSS variables for `OPTION_PILL`, a fill and a text colour per theme, see styles.css */
 export function optionStyle(color: TOptionColor): React.CSSProperties {
-	return { '--option': `var(--option-${color})` } as React.CSSProperties;
+	return {
+		'--option-bg': `var(--option-${color}-bg)`,
+		'--option-fg': `var(--option-${color}-fg)`
+	} as React.CSSProperties;
 }
 
-export const OPTION_PILL =
-	'bg-[color-mix(in_oklch,var(--option)_var(--option-fill),transparent)] text-[color-mix(in_oklch,var(--option)_var(--option-ink),var(--fg))]';
+export const OPTION_PILL = 'bg-(--option-bg) text-(--option-fg)';
+
+function pick(option: string): TOptionColor {
+	return PICKED[spread(hash(option.trim().toLowerCase())) % PICKED.length] ?? 'gray';
+}
 
 // FNV-1a, small and stable across runs
 function hash(text: string): number {
@@ -55,4 +78,16 @@ function hash(text: string): number {
 		value = Math.imul(value, 0x01000193);
 	}
 	return value >>> 0;
+}
+
+// MurmurHash3's finalizer, since FNV-1a alone spread short names unevenly over the nine colours: Writing and
+// Money shared one
+function spread(value: number): number {
+	let h = value;
+	h ^= h >>> 16;
+	h = Math.imul(h, 0x85ebca6b);
+	h ^= h >>> 13;
+	h = Math.imul(h, 0xc2b2ae35);
+	h ^= h >>> 16;
+	return h >>> 0;
 }

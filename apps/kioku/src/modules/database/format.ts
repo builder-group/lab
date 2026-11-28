@@ -161,3 +161,13 @@ export function readList(value: unknown): string[] {
 function asObject<T extends object>(value: unknown): T | null {
 	return value != null && typeof value === 'object' && !Array.isArray(value) ? (value as T) : null;
 }
+
+/** A link's site without `www.`, such as `github.com`, or the text itself when it isn't a web address */
+export function urlHost(text: string): string {
+	try {
+		const url = new URL(text);
+		return url.host === '' ? text : url.host.replace(/^www\./, '');
+	} catch {
+		return text;
+	}
+}

@@ -239,8 +239,20 @@ impl<'a> Engine<'a> {
                 function,
             } => {
                 let related = self.related(folder, relation)?;
+                // The title of related rows reads as the pages themselves, so `show` lists them as links
+                let is_title = property == "Name"
+                    && self
+                        .schemas
+                        .get(&related.folder)
+                        .and_then(|s| s.property(property))
+                        .is_none();
+                let target = self.table(&related.folder)?;
                 let mut values = Vec::new();
                 for &j in related.rows[row].iter() {
+                    if is_title {
+                        values.push(page_val(&target.rows[j]));
+                        continue;
+                    }
                     let value = self.value(&related.folder, j, property)?;
                     if let Val::Error(message) = value {
                         return Ok(Val::Error(message));
