@@ -326,12 +326,8 @@ export class WorkspaceCx {
 	async revert(path: string): Promise<void> {
 		// Typing still waiting to save would otherwise land after the revert
 		await this.flushBelow(path);
-		const content = await host.readBlob(this.root, `HEAD:${path}`);
-		if (content == null) {
-			await host.removePath(this.root, path);
-		} else {
-			await host.writeText(this.root, path, content);
-		}
+		// Byte for byte, so images and PDFs come back intact too
+		await host.revertChange(this.root, path);
 		await this.refreshFiles();
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
