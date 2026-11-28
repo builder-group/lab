@@ -62,7 +62,8 @@ export function templatePath(databaseFolder: string, name: string): string {
 
 /**
  * A new page from a template's text: variables filled in, its frontmatter as preset properties and the rest
- * as the body. Embedded views filtering on `this` stay as written, so they mean the new page.
+ * as the body. Embedded views filtering on `this` stay as written, so they mean the new page. Throws when the
+ * template's frontmatter can't be read, rather than starting the page without its properties.
  */
 export function instantiateTemplate(
 	text: string,
@@ -70,7 +71,26 @@ export function instantiateTemplate(
 	title: string
 ): { properties: Record<string, unknown>; body: string } {
 	const file = parsePageFile(renderTemplate(text, date, title));
-	return { properties: file.properties, body: file.body };
+	if (!file.isUnreadable) {
+		return { properties: file.properties, body: file.body };
+	}
+	// A title such as `Plan: Q4` can break the YAML it fills in, so fill in the values after reading it
+	const raw = parsePageFile(text);
+	if (raw.isUnreadable) {
+		throw new Error(
+			`The template's frontmatter can't be read. Fix the YAML at the top of it first.`
+		);
+	}
+	const fill = (value: unknown): unknown =>
+		typeof value === 'string'
+			? renderTemplate(value, date, title)
+			: Array.isArray(value)
+				? value.map(fill)
+				: value;
+	const properties = Object.fromEntries(
+		Object.entries(raw.properties).map(([key, value]) => [key, fill(value)])
+	);
+	return { properties, body: renderTemplate(raw.body, date, title) };
 }
 
 export type TJournalKind = 'daily' | 'weekly';

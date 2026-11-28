@@ -12,7 +12,7 @@ import {
 	MenuShortcut,
 	MenuTrigger
 } from '@/components';
-import { baseName, useWorkspace } from '../workspace';
+import { baseName, tryOrTell, useWorkspace } from '../workspace';
 import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from './database';
 import { createRow, rowTemplates } from './rows';
 
@@ -28,11 +28,16 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const create = async (template?: string | null): Promise<void> => {
 		const full = { ...schema, properties };
 		const thisTitle = thisPath == null ? null : baseName(thisPath);
-		await createRow(workspace, folder, full, 'Untitled', newRowProperties(full, view, thisTitle), {
-			template,
-			shouldOpen: true
-		});
-		onCreated?.();
+		// Such as a template whose frontmatter can't be read
+		const isCreated = await tryOrTell("Couldn't add the page", () =>
+			createRow(workspace, folder, full, 'Untitled', newRowProperties(full, view, thisTitle), {
+				template,
+				shouldOpen: true
+			})
+		);
+		if (isCreated) {
+			onCreated?.();
+		}
 		await workspace.versions.refresh();
 	};
 

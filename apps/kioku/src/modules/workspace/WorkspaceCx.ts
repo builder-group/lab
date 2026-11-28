@@ -19,6 +19,7 @@ import {
 	serializePageFile
 } from './page-file';
 import { seedFiles } from './seed';
+import { tryOrTell } from './tell';
 import {
 	dailyPath,
 	instantiateTemplate,
@@ -190,12 +191,15 @@ export class WorkspaceCx {
 		this.$diskRevision.set((n) => n + 1);
 	}
 
+	// A template whose frontmatter can't be read is told rather than starting the page without its properties
 	async openToday(): Promise<void> {
-		await this.openJournal('daily', new Date());
+		await tryOrTell("Couldn't open today's page", () => this.openJournal('daily', new Date()));
 	}
 
 	async openWeeklyReview(): Promise<void> {
-		await this.openJournal('weekly', new Date());
+		await tryOrTell("Couldn't open this week's review", () =>
+			this.openJournal('weekly', new Date())
+		);
 	}
 
 	/**
@@ -371,7 +375,12 @@ export class WorkspaceCx {
 						...page.properties,
 						[dateProperty]: kind === 'daily' ? isoDate(date) : weekRange(date)
 					};
-		return serializePageFile({ properties, rawFrontmatter: null, body: page.body });
+		return serializePageFile({
+			properties,
+			rawFrontmatter: null,
+			isUnreadable: false,
+			body: page.body
+		});
 	}
 
 	private async flushBelow(path: string): Promise<void> {

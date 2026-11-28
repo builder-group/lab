@@ -49,6 +49,15 @@ describe('templates', () => {
 		);
 	});
 
+	it('should keep a template’s properties when the title breaks its YAML, and refuse unreadable ones', () => {
+		const date = new Date(2026, 10, 27);
+		const page = instantiateTemplate('---\nTopic: "{{title}}"\n---\nBody\n', date, 'Say "hi"');
+		expect(page.properties).toEqual({ Topic: 'Say "hi"' });
+		expect(() => instantiateTemplate('---\nTopic: [open\n---\n', date, 'x')).toThrow(
+			"can't be read"
+		);
+	});
+
 	it('should find a database’s templates in its folder under Templates', () => {
 		expect(templatePath('Areas/Weekly reviews', 'Weekly review')).toBe(
 			'Templates/Weekly reviews/Weekly review.md'
