@@ -50,6 +50,15 @@ describe('TabsCx class', () => {
 		expect(tabs.$path.get()).toBe('D.md');
 	});
 
+	it('should open an empty tab at the end and show it', () => {
+		const tabs = tabsOn('A.md', 'B.md');
+
+		tabs.openEmpty();
+
+		expect(paths(tabs)).toEqual(['A.md', 'B.md', null]);
+		expect(tabs.$current.get().path).toBeNull();
+	});
+
 	it('should select the tab to the right on closing the current one, else the one to the left', () => {
 		const tabs = tabsOn('A.md', 'B.md', 'C.md');
 		tabs.selectAt(1);

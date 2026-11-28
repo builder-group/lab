@@ -70,6 +70,12 @@ export class TabsCx {
 		}));
 	}
 
+	/** Opens an empty tab after the others and shows it, like ⌘T in Notion */
+	openEmpty(): void {
+		const tab = newTab(null);
+		this.update(({ list }) => ({ list: [...list, tab], currentId: tab.id }));
+	}
+
 	select(id: string): void {
 		this.update((tabs) => (tabs.list.some((t) => t.id === id) ? { ...tabs, currentId: id } : tabs));
 	}

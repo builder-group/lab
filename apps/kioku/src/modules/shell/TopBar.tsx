@@ -22,7 +22,7 @@ import {
 	Tooltip
 } from '@/components';
 import { isNative, revealInFinder, type TLastEdit } from '@/environment';
-import { cn, relativeTime } from '@/lib';
+import { cn, relativeTime, useNow } from '@/lib';
 import {
 	findNode,
 	openTargetOf,
@@ -99,19 +99,23 @@ export const PageActions: React.FC<{ path: string; shell: ShellCx }> = (props) =
 	const { path, shell } = props;
 	return (
 		<div className="flex items-center gap-0.5">
-			<LastEdited path={path} onOpen={() => shell.showView('history')} />
+			<LastEdited path={path} shell={shell} />
 			<FavoriteButton path={path} />
 			<PageMenu path={path} shell={shell} />
 		</div>
 	);
 };
 
-/** "Edited 2 min ago by you", or by the agent whose suggestion was kept, and "Unsaved" until a version */
-const LastEdited: React.FC<{ path: string; onOpen: () => void }> = (props) => {
-	const { path, onOpen } = props;
+/**
+ * "Edited 2 min ago by you", or by the agent whose suggestion was kept. Edits are on disk at once, so nothing is
+ * unsaved; an edit not in a version yet says so in the tooltip, and in the line once it has waited long.
+ */
+const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
+	const { path, shell } = props;
 	const workspace = useWorkspace();
 	const { edit, isOutside } = useLastEdit(path);
 	const now = useNow(30_000);
+	useFeatureState(shell.$unversionedSince);
 	if (edit == null) {
 		return null;
 	}
@@ -121,25 +125,23 @@ const LastEdited: React.FC<{ path: string; onOpen: () => void }> = (props) => {
 		? 'outside Kioku'
 		: `by ${edit.agents.length > 0 ? edit.agents.join(', ') : person}`;
 	const at = new Date(edit.time * 1000);
+	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
+	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;
 	return (
 		<Tooltip
 			content={`${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${
-				edit.isUnsaved ? ', not in a version yet' : ''
+				notInVersion != null ? `, ${notInVersion}` : ''
 			}`}
 		>
 			<button
 				type="button"
-				onClick={onOpen}
-				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1.5 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none"
+				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
+				onClick={() => shell.showView('history')}
+				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none"
 			>
-				<span>
-					Edited {relativeTime(edit.time * 1000, now)} {by}
-				</span>
-				{edit.isUnsaved ? (
-					<>
-						<span aria-hidden className="bg-muted-foreground-3 size-[3px] rounded-full" />
-						<span>Unsaved</span>
-					</>
+				<span>{edited}</span>
+				{notInVersion != null && shell.isVersionOverdue(now) ? (
+					<span className="text-muted-foreground-3">· {notInVersion}</span>
 				) : null}
 			</button>
 		</Tooltip>
@@ -180,16 +182,6 @@ function useLastEdit(path: string): { edit: TLastEdit | null; isOutside: boolean
 		edit: result?.path === path ? result.edit : null,
 		isOutside: changeKey.includes(':outside')
 	};
-}
-
-/** The time now, updated every `ms`, for relative times that stay current */
-function useNow(ms: number): number {
-	const [now, setNow] = React.useState(() => Date.now());
-	React.useEffect(() => {
-		const timer = window.setInterval(() => setNow(Date.now()), ms);
-		return () => window.clearInterval(timer);
-	}, [ms]);
-	return now;
 }
 
 const FavoriteButton: React.FC<{ path: string }> = (props) => {

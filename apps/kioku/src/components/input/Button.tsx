@@ -36,8 +36,9 @@ export const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
+				// Disabled, a neutral fill whatever the intent, so it never reads as a soft or pressed accent
 				solid:
-					'border-[var(--intent-border-solid,var(--intent-border,var(--border-2)))] bg-[var(--intent-bg,var(--button))] text-[var(--intent-text-on-bg,var(--fg))] shadow-[inset_0_1px_var(--intent-highlight,var(--highlight-top)),var(--sh-plate)] [--focus-ring:var(--intent-text-on-bg,var(--ring))] hover:bg-[var(--intent-bg-solid-hover,var(--button-hover))] active:shadow-none active:brightness-97 data-popup-open:bg-[var(--intent-bg-solid-hover,var(--button-hover))]',
+					'disabled:bg-secondary data-disabled:bg-secondary disabled:text-muted-foreground-2 data-disabled:text-muted-foreground-2 border-[var(--intent-border-solid,var(--intent-border,var(--border-2)))] bg-[var(--intent-bg,var(--button))] text-[var(--intent-text-on-bg,var(--fg))] shadow-[inset_0_1px_var(--intent-highlight,var(--highlight-top)),var(--sh-plate)] [--focus-ring:var(--intent-text-on-bg,var(--ring))] hover:bg-[var(--intent-bg-solid-hover,var(--button-hover))] active:shadow-none active:brightness-97 disabled:border-transparent disabled:opacity-100 disabled:shadow-none data-disabled:border-transparent data-disabled:opacity-100 data-disabled:shadow-none data-popup-open:bg-[var(--intent-bg-solid-hover,var(--button-hover))]',
 				soft: 'bg-[var(--intent-bg-soft,var(--secondary))] text-[var(--intent-text,var(--fg))] hover:bg-[var(--intent-bg-soft-hover,var(--secondary-hover))] active:brightness-97',
 				ghost:
 					'inactive:data-selected:bg-secondary/50 inactive:data-selected:text-muted-foreground-1 bg-transparent text-[var(--intent-text,var(--muted-foreground-1))] hover:bg-[var(--intent-bg-hover,var(--secondary))] hover:text-[var(--intent-text-hover,var(--fg))] active:brightness-97 data-popup-open:bg-[var(--intent-bg-hover,var(--secondary))] data-popup-open:text-[var(--intent-text-hover,var(--fg))]',

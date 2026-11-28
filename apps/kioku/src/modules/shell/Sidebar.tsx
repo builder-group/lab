@@ -26,6 +26,7 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuSeparator,
+	MenuShortcut,
 	MenuTrigger,
 	ResizeRail,
 	SidebarRow,
@@ -34,7 +35,7 @@ import {
 } from '@/components';
 import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useScrollEdges } from '@/lib';
-import { ReviewSidebar, toReviewCount, useReviewGroups } from '../review';
+import { ReviewSidebar } from '../review';
 import {
 	baseName,
 	IconGlyph,
@@ -52,7 +53,8 @@ import {
 import { importFromNotion } from './import-notion';
 import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
-import { SyncButton } from './SyncButton';
+import { STATE_DOT, StatusFooter } from './StatusFooter';
+import { useSyncView } from './SyncDialog';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
@@ -92,11 +94,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			>
 				{/* Changes take the whole sidebar, so the workspace menu and the footer step aside */}
 				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
-					<WorkspaceMenu
-						onSwitch={onSwitch}
-						onConnect={() => shell.$isConnectOpen.set(true)}
-						onClose={onClose}
-					/>
+					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
 				</div>
 				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
 					<NavRow
@@ -151,15 +149,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					<ReviewSidebar showVersions={view === 'history'} onBack={() => shell.showView('pages')} />
 				) : null}
 
-				<footer
-					className={cn(
-						'border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2',
-						pagesClass
-					)}
-				>
-					<ChangesButton shell={shell} />
-					<SyncButton />
-				</footer>
+				{view === 'pages' ? <StatusFooter shell={shell} /> : null}
 			</div>
 			{isOpen ? (
 				<ResizeRail
@@ -206,9 +196,11 @@ interface TNavRowProps {
 	onClick: () => void;
 }
 
+/** The workspace's menu, also where syncing lives while it needs nothing from the person */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
-	const { onSwitch, onConnect, onClose } = props;
+	const { shell, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
+	const syncView = useSyncView();
 	return (
 		<Menu>
 			<MenuTrigger render={<SidebarRow className="text-foreground mb-1" />}>
@@ -216,13 +208,34 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<span className="flex-1 truncate">{workspace.info.name}</span>
 				<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 			</MenuTrigger>
-			<MenuContent className="w-56">
+			<MenuContent className="w-60">
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (
 					<MenuItem onClick={() => void revealInFinder(workspace.root)}>Reveal in Finder</MenuItem>
 				) : null}
-				<MenuItem onClick={onConnect}>Connect an agent…</MenuItem>
+				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
 				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
+				<MenuSeparator />
+				<MenuItem onClick={() => shell.showView('changes')}>
+					Changes and history
+					<MenuShortcut>⇧⌘G</MenuShortcut>
+				</MenuItem>
+				{syncView == null ? (
+					<MenuItem onClick={() => shell.$isBackupOpen.set(true)}>Back up…</MenuItem>
+				) : (
+					<MenuItem onClick={() => void workspace.versions.sync()}>
+						Sync now
+						<span
+							title={syncView.detail}
+							className={cn(
+								'ml-auto truncate pl-3 text-xs',
+								syncView.isTrouble ? 'text-destructive' : 'text-muted-foreground-2'
+							)}
+						>
+							{syncView.label}
+						</span>
+					</MenuItem>
+				)}
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
@@ -235,8 +248,8 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 };
 
 interface TWorkspaceMenuProps {
+	shell: ShellCx;
 	onSwitch: () => void;
-	onConnect: () => void;
 	onClose: () => void;
 }
 
@@ -297,6 +310,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			list.some((s) => s.file.path === node.path || s.file.path.startsWith(`${node.path}/`)),
 		[node.path]
 	);
+	const dot = marker === 'outside' || isSuggested ? 'review' : marker === 'yours' ? 'yours' : null;
 	// The folder holding this row's children: its own path, or a page's folder of subpages
 	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
 	const holdsOpenPage = useCompute(
@@ -483,11 +497,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						{node.title}
 					</span>
 				)}
-				{marker != null || isSuggested ? (
+				{dot != null ? (
 					<span
+						data-state={dot}
 						className={cn(
 							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
-							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-foreground-3'
+							STATE_DOT[dot]
 						)}
 					/>
 				) : null}
@@ -586,43 +601,3 @@ function copyBuild(): void {
 		() => toasts.add({ title: "The build couldn't be copied", type: 'error' })
 	);
 }
-
-/** Says what waits for review or isn't in a version yet, and switches the sidebar to the changes */
-const ChangesButton: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
-	const groups = useReviewGroups();
-	const view = useFeatureState(shell.$sidebarView);
-	const toReview = toReviewCount(groups);
-	const unsaved = groups.find((g) => g.kind === 'yours')?.items.length ?? 0;
-	const unsavedWords = `${unsaved} ${unsaved === 1 ? 'edit' : 'edits'} not in a version`;
-	const label =
-		toReview > 0
-			? `${toReview} to review${unsaved > 0 ? ` · ${unsaved} unsaved` : ''}`
-			: unsaved > 0
-				? unsavedWords
-				: 'All saved in versions';
-	const isShowingChanges = view !== 'pages';
-	return (
-		<SidebarRow
-			isActive={isShowingChanges}
-			onClick={() => shell.showView(isShowingChanges ? 'pages' : 'changes')}
-			className={cn(toReview > 0 && 'text-foreground')}
-		>
-			<span className="flex size-3.5 shrink-0 items-center justify-center">
-				<span
-					className={cn(
-						'size-1.5 rounded-full',
-						toReview > 0 ? 'bg-attention' : unsaved > 0 ? 'bg-primary' : 'bg-success'
-					)}
-				/>
-			</span>
-			<span className="flex-1 truncate">{label}</span>
-			<Kbd
-				variant="chip"
-				className="opacity-0 transition-opacity duration-100 group-hover/row:opacity-100"
-			>
-				⇧⌘G
-			</Kbd>
-		</SidebarRow>
-	);
-};

@@ -1,4 +1,4 @@
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, showChanges, sidebar, test } from './test';
 
 // The test plays an agent by writing the page's file itself, outside the app
 test.describe('outside changes', () => {
@@ -28,9 +28,9 @@ test.describe('outside changes', () => {
 		await expect(editor(page)).toContainText('An agent added peppers.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
 		// A kept change counts as the person's own, so it goes into the next version
-		await expect(
-			sidebar(page).getByRole('button', { name: '1 edit not in a version' })
-		).toBeVisible();
+		const changes = await showChanges(page);
+		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeVisible();
+		await expect(changes.getByRole('button', { name: 'Garden plan' })).toBeVisible();
 	});
 
 	test("should restore the person's last text when undoing an outside edit", async ({
@@ -54,9 +54,9 @@ test.describe('outside changes', () => {
 		await page.keyboard.press('Meta+BracketLeft');
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
-		await expect(
-			sidebar(page).getByRole('button', { name: '1 edit not in a version' })
-		).toBeVisible();
+		const changes = await showChanges(page);
+		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeVisible();
+		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeHidden();
 	});
 
 	test('should keep an outside edit out of a saved version', async ({ page, workspace }) => {
@@ -68,7 +68,7 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
 		await workspace.write('Welcome.md', 'Rewritten by an agent.\n');
 
-		await sidebar(page).getByRole('button', { name: '1 to review · 1 unsaved' }).click();
+		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
 		const changes = sidebar(page);
 		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeVisible();
 		await changes.getByRole('button', { name: /^Save version/ }).click();

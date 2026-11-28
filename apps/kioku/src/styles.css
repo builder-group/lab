@@ -90,6 +90,8 @@
 	--selection: color-mix(in oklch, var(--primary) 20%, transparent);
 	--block-selection: color-mix(in oklch, var(--primary) 14%, transparent);
 	--selection-text: var(--primary-ink);
+	/* A callout's tint of its kind's colour, stronger in dark so it stands off the page */
+	--callout-fill: 9%;
 	/* Notion's option colours, see src/modules/database/option-colors.ts. A pill fills with `--option-fill` of its
 	 * colour and writes in `--option-ink` of it mixed with the text colour, so one set works in both themes. */
 	--option-default: oklch(72% 0 0);
@@ -148,15 +150,19 @@
 	--z-tooltip: 700;
 }
 
+/*
+ * Capy's dark steps, lifted 2.5% so the window background with the sidebar reads as a dark grey layer under the
+ * panel rather than black, and popovers stand further off the page
+ */
 :root.dark {
 	color-scheme: dark;
-	--bg: oklch(14.03% 0.0022 286.1);
-	--panel: oklch(18.26% 0.002 286.2);
-	--card: oklch(21.82% 0.0019 286.2);
-	--card-hover: oklch(23.97% 0.0019 286.3);
-	--popover: oklch(25.24% 0.0019 286.3);
+	--bg: oklch(16.5% 0.0022 286.1);
+	--panel: oklch(20.5% 0.002 286.2);
+	--card: oklch(24% 0.0019 286.2);
+	--card-hover: oklch(26% 0.0019 286.3);
+	--popover: oklch(27.5% 0.0019 286.3);
 	--popover-hover: oklch(100% 0 0 / 0.065);
-	--input: oklch(21.82% 0.0019 286.2);
+	--input: oklch(24% 0.0019 286.2);
 	--button: color-mix(in srgb, white 7%, var(--bg));
 	--button-hover: color-mix(in srgb, white 10%, var(--bg));
 	--secondary: oklch(100% 0 0 / 0.08);
@@ -198,14 +204,16 @@
 	--diff-del-block: color-mix(in oklch, var(--diff-del) 16%, transparent);
 	--highlight-top: oklch(100% 0 0 / 0.04);
 	--selection: color-mix(in oklch, var(--primary) 42%, transparent);
-	--block-selection: color-mix(in oklch, var(--primary) 30%, transparent);
+	--block-selection: color-mix(in oklch, var(--primary) 20%, transparent);
+	--callout-fill: 14%;
 	--selection-text: var(--fg);
 	--option-fill: 32%;
 	--option-ink: 32%;
 	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
+	/* Deeper than Capy's, so menus and popovers lift off a dark page */
 	--sh-overlay:
-		0 3px 8px oklch(0% 0 0 / 0.13), 0 2px 5px oklch(0% 0 0 / 0.13), 0 1px 1px oklch(0% 0 0 / 0.13);
+		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
 	--sh-sheet: var(--sh-overlay);
 	--sh-row-open: none;
 	--sh-composer:
@@ -681,11 +689,61 @@
 	font-variant-numeric: tabular-nums;
 }
 
-/* A 6px disc, like the browser's own bullet */
+/* Notion's bullets by depth: a 6px disc, then a ring, then a square, and round again */
+.milkdown .milkdown-list-item-block li .label-wrapper .label.bullet {
+	align-items: center;
+}
+
 .milkdown .milkdown-list-item-block li .label-wrapper .label.bullet svg {
-	width: 16px;
-	height: 16px;
-	margin-left: -4px;
+	display: none;
+}
+
+.milkdown .milkdown-list-item-block li .label-wrapper .label.bullet::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	margin-left: 1px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.milkdown
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	li
+	.label-wrapper
+	.label.bullet::before {
+	border: 1.25px solid currentColor;
+	background: none;
+}
+
+.milkdown
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	li
+	.label-wrapper
+	.label.bullet::before {
+	width: 5px;
+	height: 5px;
+	margin-left: 1.5px;
+	border: 0;
+	border-radius: 0.5px;
+	background: currentColor;
+}
+
+.milkdown
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	li
+	.label-wrapper
+	.label.bullet::before {
+	width: 6px;
+	height: 6px;
+	margin-left: 1px;
+	border-radius: 50%;
 }
 
 .milkdown .milkdown-list-item-block li .label-wrapper :is(.checked, .unchecked) svg {
@@ -709,7 +767,10 @@
 	text-decoration-color: var(--border-3);
 }
 
-/* Tables: a hairline card with a panel header, row rules and no column rules, scrolling sideways when wide */
+/*
+ * Tables: a hairline card with an inset header in muted text and row rules, like a database's table, scrolling
+ * sideways when wide. They have no column rules, which a database keeps for editing its cells.
+ */
 .milkdown .milkdown-table-block {
 	margin: 0 0 0.75em;
 }
@@ -737,6 +798,7 @@
 
 .milkdown .milkdown-table-block th {
 	background: var(--inset);
+	color: var(--muted-foreground-1);
 	font-weight: 500;
 }
 
@@ -935,10 +997,12 @@
 	width: 100%;
 }
 
+/* Scaled down to the column and to 360px high, keeping its proportions; Expand shows it at full size */
 .milkdown .ProseMirror .kioku-mermaid-diagram svg {
 	display: block;
 	max-width: 100%;
 	height: auto;
+	max-height: 360px;
 	margin: 0 auto;
 }
 
@@ -1014,7 +1078,7 @@
 	margin: 0 0 0.75em;
 	padding: 10px 14px 10px 10px;
 	border-radius: 8px;
-	background: color-mix(in oklch, var(--callout) 9%, transparent);
+	background: color-mix(in oklch, var(--callout) var(--callout-fill), transparent);
 }
 
 .milkdown .ProseMirror .kioku-callout[data-kind='tip'] {
@@ -1050,7 +1114,9 @@
 	flex: 1;
 }
 
+/* The title sits a line's gap above the body, like Notion's callout lines, not a paragraph's */
 .milkdown .ProseMirror .kioku-callout[data-titled='true'] > .kioku-callout-content > p:first-child {
+	margin-bottom: 0.25em;
 	font-weight: 560;
 }
 

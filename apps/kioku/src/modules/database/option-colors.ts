@@ -19,8 +19,6 @@ export type TOptionColor = (typeof OPTION_COLORS)[number];
 
 // Colours an option without `color:` gets from its name; `default` only shows when written
 const PICKED: readonly TOptionColor[] = OPTION_COLORS.slice(1);
-/** A status option's dot shows its group, whatever the option's colour: gray, blue or green like Notion's */
-export const GROUP_COLORS = { todo: 'gray', doing: 'blue', done: 'green' } as const;
 
 export function isOptionColor(value: unknown): value is TOptionColor {
 	return OPTION_COLORS.includes(value as TOptionColor);

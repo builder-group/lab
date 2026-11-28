@@ -19,17 +19,16 @@ const pageFrameVariants = cva('mx-auto w-full px-12 pt-12 pb-24', {
 			// About 70 characters of body text per line
 			page: 'max-w-[804px]',
 			// Tables need the room
-			wide: 'max-w-[1096px]'
+			wide: 'max-w-[1096px]',
+			/*
+			 * The whole panel with even padding, like Notion's full-width database pages: 96px, down to 48px on a
+			 * narrow panel. The scroll area around the frame is the size container.
+			 */
+			full: 'px-[clamp(48px,8cqw,96px)]'
 		}
 	},
 	defaultVariants: { width: 'page' }
 });
-
-/**
- * Lets wide content, such as a database's table, run from the page column's left edge to the panel's right
- * padding, so database titles start where page titles do. The scroll area around the frame is the size container.
- */
-export const PAGE_BLEED_RIGHT = 'mr-[min(0px,calc((804px_-_100cqw)/2))]';
 
 /** Typography of a page or database title, for a heading or the input that renames it: Notion's 40px bold */
 export const PAGE_TITLE =

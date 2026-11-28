@@ -53,6 +53,7 @@ export interface TVersionFile {
 
 export interface TSyncStatus {
 	remote: string | null;
+	/** Versions the remote doesn't have yet; without a remote, every version */
 	ahead: number;
 	behind: number;
 }

@@ -30,7 +30,8 @@ import type { ShellCx } from './ShellCx';
 
 /**
  * Capy's 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward
- * in a column as wide as the sidebar, then the tabs. Empty space in it drags the window.
+ * in a column as wide as the sidebar, then the tabs. Like Notion's, the current tab is part of the panel below it,
+ * and tabs share the width from 180px down to 100px, then scroll. Empty space in the band drags the window.
  */
 export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -40,15 +41,26 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const startDrag = useTabReorder(tabs, listRef);
 
+	// Keeps the current tab in view when there are more than fit
+	React.useEffect(() => {
+		listRef.current
+			?.querySelector('[role="tab"][aria-selected="true"]')
+			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}, [currentId, list.length]);
+
 	return (
 		<div data-tauri-drag-region className="bg-chrome flex h-10 w-full shrink-0 items-center">
 			<TabControls shell={shell} tabs={tabs} />
+			{/*
+			 * Reaches 1px into the panel, where the current tab covers the panel's top edge. The padding left clears
+			 * the panel's rounded corner.
+			 */}
 			<div
 				ref={listRef}
 				data-tauri-drag-region
 				role="tablist"
 				aria-label="Tabs"
-				className="flex h-full min-w-0 flex-1 items-center gap-1.5 pr-2"
+				className="scrollbar-hide relative z-10 -mb-px flex h-[calc(100%+1px)] min-w-0 shrink items-end gap-0.5 overflow-x-auto pr-1 pl-3"
 			>
 				{list.map((tab, index) => (
 					<StripTab
@@ -63,15 +75,16 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 						onPointerDown={(e) => startDrag(e, tab.id)}
 					/>
 				))}
-				<IconButton
-					label="New tab"
-					shortcut="⌘T"
-					className="shrink-0"
-					onClick={() => shell.run('new_tab')}
-				>
-					<Plus />
-				</IconButton>
 			</div>
+			<IconButton
+				label="New tab"
+				shortcut="⌘T"
+				className="mx-1 shrink-0"
+				onClick={() => shell.run('new_tab')}
+			>
+				<Plus />
+			</IconButton>
+			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
 		</div>
 	);
 };
@@ -173,16 +186,17 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 							}
 						}}
 						className={cn(
-							'group/tab relative flex h-7 w-56 min-w-0 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium transition-[color,background-color,border-color] duration-100 select-none',
+							'group/tab relative flex h-8 w-45 min-w-25 shrink cursor-pointer items-center rounded-t-(--radius-card) bg-(--tab-surface) text-sm font-medium transition-[color,background-color] duration-100 select-none',
 							'focus-visible:outline-ring-inset outline-none data-dragging:z-10',
 							isCurrent
-								? 'text-foreground shadow-card border-(--card-hairline) [--tab-surface:var(--popover)]'
-								: 'text-tab-inactive-foreground hover:text-tab-hover-foreground border-transparent [--tab-surface:var(--panel)] hover:[--tab-surface:var(--card)]'
+								? // The panel's surface, edge and shadow, cut off at the bottom where the tab joins the panel
+									'text-foreground shadow-card border-[0.5px] border-b-0 border-(--card-hairline) pb-px [--tab-surface:var(--panel)] [clip-path:inset(-2px_-2px_0_-2px)]'
+								: 'text-tab-inactive-foreground hover:text-tab-hover-foreground mb-px [--tab-surface:transparent] hover:[--tab-surface:color-mix(in_oklch,var(--fg)_6%,var(--bg))]'
 						)}
 					/>
 				}
 			>
-				<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[inherit] border-[0.5px] border-inherit px-2.5">
+				<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5">
 					{review != null ? (
 						<GitCompareArrows className="size-(--icon-sm) shrink-0 text-current" />
 					) : tab.path != null ? (

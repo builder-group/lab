@@ -70,7 +70,35 @@ test.describe('tabs', () => {
 		await page.keyboard.press('Meta+w');
 		await expect(tabs(page)).toHaveCount(1);
 		await expect(tab(page, 'New tab')).toBeVisible();
-		await expect(page.getByRole('button', { name: "Open today's page" })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Quick actions' })).toBeVisible();
+	});
+
+	test('should open a new tab with ⌘T without creating a file', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		// Outside .git, where the index and git's own files change as they please
+		const files = async (): Promise<string[]> =>
+			(await fs.readdir(workspace.root, { recursive: true })).filter((p) => !p.startsWith('.git'));
+		const before = await files();
+
+		await page.keyboard.press('Meta+t');
+		await expect(tabs(page)).toHaveCount(2);
+		await expect(tab(page, 'New tab')).toHaveAttribute('aria-selected', 'true');
+		const actions = page.getByRole('group', { name: 'Quick actions' });
+		await expect(actions.getByRole('button', { name: /^New page/ })).toBeVisible();
+		await expect(actions.getByRole('button', { name: /^Today/ })).toBeVisible();
+		await expect(actions.getByRole('button', { name: /^Search/ })).toBeVisible();
+		// The pages opened last, the latest first, open in this tab
+		const recent = page.getByRole('region', { name: 'Recent pages' }).getByRole('button');
+		await expect(recent.first()).toHaveAccessibleName(/^Garden plan/);
+		await page.waitForTimeout(1000);
+		expect(await files()).toEqual(before);
+
+		await recent.filter({ hasText: 'Welcome' }).click();
+		await expect(tabs(page)).toHaveCount(2);
+		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(editor(page)).toContainText('one jar of marmalade');
 	});
 
 	test('should go back and forward within a tab', async ({ page, workspace }) => {

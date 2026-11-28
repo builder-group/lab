@@ -33,7 +33,7 @@ import {
 	readList,
 	type TLinkedRow
 } from './format';
-import { GROUP_COLORS, OPTION_PILL, optionColor, optionStyle } from './option-colors';
+import { OPTION_PILL, optionColor, optionStyle } from './option-colors';
 
 /**
  * A property value as it shows in a cell, a list row, a card or a page's properties: options as badges,
@@ -213,14 +213,16 @@ function numberFormat(property: TProperty): TProperty {
 }
 
 /**
- * An option as a badge in its colour, see `optionColor`. Status options also have a dot in their group's colour,
- * so to-do, in progress and complete read apart whatever their options' colours.
+ * An option as a badge in its colour, see `optionColor`. Status options also have a dot in the badge's colour
+ * whose fill shows the group, so to-do, in progress and complete read apart whatever their options' colours: an
+ * empty ring, half filled, then full, like Linear's.
  */
 export const OptionBadge: React.FC<{ property: TProperty; option: string; className?: string }> = (
 	props
 ) => {
 	const { property, option, className } = props;
 	const isStatus = property.type === 'status';
+	const group = property.groups?.[option] ?? 'todo';
 	return (
 		<Badge
 			variant="ghost"
@@ -230,8 +232,12 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 		>
 			{isStatus ? (
 				<span
-					className="size-1.5 shrink-0 rounded-full bg-(--option)"
-					style={optionStyle(GROUP_COLORS[property.groups?.[option] ?? 'todo'])}
+					data-group={group}
+					className={cn(
+						'size-2 shrink-0 rounded-full border-[1.25px] border-current',
+						group === 'doing' && 'bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]',
+						group === 'done' && 'bg-current'
+					)}
 				/>
 			) : null}
 			{option}

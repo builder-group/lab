@@ -558,7 +558,7 @@ fn parse_name_status(text: &str) -> Vec<VersionFile> {
 #[serde(rename_all = "camelCase")]
 pub struct SyncStatus {
     pub remote: Option<String>,
-    /// Versions on this computer that the remote doesn't have yet
+    /// Versions on this computer that the remote doesn't have yet, all of them without a remote
     pub ahead: u32,
     /// Versions on the remote, as of the last sync, that this computer doesn't have yet
     pub behind: u32,
@@ -569,25 +569,29 @@ pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
         .ok()
         .filter(|o| o.ok)
         .map(|o| o.stdout.trim().to_string());
-    if remote.is_none() || !has_commits(root) {
+    if !has_commits(root) {
         return Ok(SyncStatus {
             remote,
             ahead: 0,
             behind: 0,
         });
     }
-    let counts = run(
-        root,
-        &["rev-list", "--left-right", "--count", "HEAD...@{u}"],
-    )?;
-    let (ahead, behind) = if counts.ok {
+    let counts = match remote {
+        Some(_) => Some(run(
+            root,
+            &["rev-list", "--left-right", "--count", "HEAD...@{u}"],
+        )?)
+        .filter(|o| o.ok),
+        None => None,
+    };
+    let (ahead, behind) = if let Some(counts) = counts {
         let mut parts = counts
             .stdout
             .split_whitespace()
             .map(|n| n.parse().unwrap_or(0));
         (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
     } else {
-        // Never pushed: everything is ahead
+        // No remote, or never pushed: everything is ahead
         let all = run_ok(root, &["rev-list", "--count", "HEAD"]).unwrap_or_default();
         (all.trim().parse().unwrap_or(0), 0)
     };

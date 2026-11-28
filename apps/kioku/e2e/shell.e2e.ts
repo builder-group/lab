@@ -75,12 +75,17 @@ test.describe('shell', () => {
 		await page.keyboard.press('Enter');
 
 		await expect(page.getByText(/^Edited .+ by Claude Code$/)).toBeVisible({ timeout: 10_000 });
-		await expect(page.getByText('Unsaved', { exact: true })).toBeVisible();
+		// Edits are on disk, so nothing says unsaved; the line says what isn't in a version yet
+		const notInVersion = page.getByRole('button', {
+			name: /^Edited .+ by Claude Code, not in a version yet$/
+		});
+		await expect(notInVersion).toBeVisible();
+		await expect(page.getByText('Unsaved', { exact: true })).toBeHidden();
 		// The version names the agent in its trailer, and the top bar keeps naming it
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
-		await expect(page.getByText('Unsaved', { exact: true })).toBeHidden({ timeout: 10_000 });
-		await expect(page.getByText(/^Edited .+ by Claude Code$/)).toBeVisible();
+		await expect(notInVersion).toBeHidden({ timeout: 10_000 });
+		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code$/ })).toBeVisible();
 	});
 
 	test('should bold the letters search matched', async ({ page, workspace }) => {

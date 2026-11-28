@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import { GitCompareArrows } from 'lucide-react';
 import React from 'react';
-import { Button, Card, WindowHeader } from '@/components';
+import { Card, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabaseView } from '../database';
 import { PageView } from '../page';
@@ -10,8 +10,10 @@ import { findNode, reviewPlace, reviewTitle, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { MoveDialog } from './MoveDialog';
+import { NewTab } from './NewTab';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
+import { BackupDialog } from './SyncDialog';
 import { TabStrip } from './TabStrip';
 import { Breadcrumb, PageActions } from './TopBar';
 
@@ -77,7 +79,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 								) : isPage && openPath != null ? (
 									<PageView key={openPath} path={openPath} />
 								) : (
-									<EmptyState />
+									<NewTab shell={shell} />
 								)}
 							</div>
 						</div>
@@ -86,6 +88,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			</div>
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
+			<BackupDialog shell={shell} />
 			<MoveDialog shell={shell} />
 		</div>
 	);
@@ -100,14 +103,3 @@ interface TWorkbenchProps {
 const DesignGallery = import.meta.env.DEV
 	? React.lazy(() => import('../design').then((m) => ({ default: m.DesignGallery })))
 	: null;
-
-const EmptyState: React.FC = () => {
-	const workspace = useWorkspace();
-	return (
-		<div className="flex h-full items-center justify-center pb-16">
-			<Button variant="solid" onClick={() => void workspace.openToday()}>
-				Open today's page
-			</Button>
-		</div>
-	);
-};

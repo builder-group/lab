@@ -48,6 +48,16 @@ export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }
 
+/**
+ * Shows Changes in the sidebar with ⇧⌘G and returns the sidebar. The footer only mentions edits that have waited
+ * long for a version, so tests look there for what isn't in one.
+ */
+export async function showChanges(page: Page): Promise<Locator> {
+	await page.keyboard.press('Meta+Shift+g');
+	await expect(sidebar(page).getByRole('button', { name: 'Back to pages' })).toBeVisible();
+	return sidebar(page);
+}
+
 /** The open page's Milkdown editor */
 export function editor(page: Page): Locator {
 	return page.getByRole('textbox', { name: 'Page text' });

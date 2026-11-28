@@ -10,6 +10,7 @@ import {
 	Palette,
 	PanelLeft,
 	Save,
+	Search,
 	Sun,
 	SunMedium,
 	Table2,
@@ -29,6 +30,7 @@ import {
 	type TAncestor
 } from '../workspace';
 import { importFromNotion } from './import-notion';
+import { matchText, snippetText } from './search-rank';
 import type { ShellCx } from './ShellCx';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
@@ -153,22 +155,35 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		const byScore = (list: TItem[]): TItem[] =>
 			list
 				.flatMap((item) => {
-					const found =
-						match(item.label, query) ??
-						scaled(match((item.ancestors ?? []).map((a) => a.title).join(' / '), query, false));
+					const found = matchText(item.label, query);
 					return found == null ? [] : [{ item: { ...item, matches: found.positions }, ...found }];
 				})
 				.sort((a, b) => b.score - a.score)
 				.map((s) => s.item);
-		const matchingPages = byScore(paths.map((path) => pageItem(path))).slice(0, LIST_LIMIT);
-		// Pages whose text matches come last, unless their name already matched
+		const pages = paths.map((path) => pageItem(path));
+		const matchingPages = byScore(pages).slice(0, LIST_LIMIT);
 		const shown = new Set(matchingPages.map((item) => item.id));
+		// Pages found by a parent's name, such as the rows of a database called Pillars, under that parent
+		const byParent = new Map<string, TItem[]>();
+		for (const item of pages) {
+			const parent = item.ancestors?.filter((a) => matchText(a.title, query) != null).at(-1);
+			if (parent == null || shown.has(item.id)) {
+				continue;
+			}
+			byParent.set(parent.title, [...(byParent.get(parent.title) ?? []), item]);
+		}
+		const parentGroups = [...byParent].map(([title, items]) => ({
+			label: `In ${title}`,
+			items: items.slice(0, PARENT_LIMIT).map((item) => ({ ...item, id: `in:${item.id}` }))
+		}));
+		// Pages whose text matches come last, unless their name already matched
 		const byText = hits
 			.filter((hit) => !shown.has(hit.path))
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const all: TGroup[] = [
 			{ label: 'Pages', items: matchingPages },
 			{ label: 'Commands', items: byScore(commands) },
+			...parentGroups,
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
@@ -199,7 +214,8 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 	return (
 		<>
-			<div className="flex h-11 shrink-0 items-center gap-2.5 px-4">
+			<div className="border-border-1 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
+				<Search aria-hidden className="text-icon-muted size-(--icon-base) shrink-0" />
 				<input
 					autoFocus
 					value={query}
@@ -424,6 +440,8 @@ interface TItem {
 // Recent pages shown before typing, and pages listed at most, so a big workspace still opens the palette at once
 const RECENT_COUNT = 5;
 const LIST_LIMIT = 60;
+// Pages shown under a parent whose name matched
+const PARENT_LIMIT = 3;
 
 const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
 	{ theme: 'light', label: 'Light appearance', icon: SunMedium },
@@ -482,14 +500,7 @@ const MATCH_END = '\u0003';
 /** A search snippet with the matched words highlighted, without Markdown symbols */
 const Snippet: React.FC<{ text: string }> = (props) => {
 	const { text } = props;
-	const parts = text
-		.replace(/^\s*(#{1,6}|[-*+]\s+\[[ xX]\]|[-*+]|\d+\.)\s+/gm, '')
-		.replace(/[*_`]+/g, '')
-		// A page link as the text it shows; match marks may sit inside it
-		.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
-		.replace(/<\/?(?:details|summary)[^>]*>/gi, ' ')
-		.replace(/^\s*>\s?(?:\[![\w-]+\][+-]?)?/gm, '')
-		.replace(/\s+/g, ' ')
+	const parts = snippetText(text)
 		.split(MATCH_END)
 		.flatMap((chunk) => {
 			const [before = '', match] = chunk.split(MATCH_START);
@@ -501,7 +512,7 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 				part.startsWith(MATCH_START) ? (
 					// Parts have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-foreground bg-attention/15 rounded-[2px] px-px">
+					<mark key={i} className="text-foreground bg-warning/30 rounded-[2px] px-px">
 						{part.slice(1)}
 					</mark>
 				) : (
@@ -511,52 +522,3 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 		</span>
 	);
 };
-
-interface TMatch {
-	score: number;
-	/** Indexes of the matched characters */
-	positions: number[];
-}
-
-/**
- * How well `query` matches `text`: the query as one run scores most, at the start or a word's start more, then,
- * when `isFuzzy`, its letters in order, earlier and consecutive ones counting more. `null` when it doesn't match.
- */
-function match(text: string, query: string, isFuzzy = true): TMatch | null {
-	const haystack = text.toLowerCase();
-	const needle = query.toLowerCase().trim();
-	if (needle === '') {
-		return null;
-	}
-	const at = haystack.indexOf(needle);
-	if (at >= 0) {
-		const isWordStart = at === 0 || /[\s\-_/([]/.test(haystack[at - 1] ?? '');
-		return {
-			score: 1000 + (at === 0 ? 300 : isWordStart ? 200 : 0) - at,
-			positions: Array.from({ length: needle.length }, (_, i) => at + i)
-		};
-	}
-	if (!isFuzzy) {
-		return null;
-	}
-	const positions: number[] = [];
-	let total = 0;
-	let position = 0;
-	let streak = 0;
-	for (const char of needle.replace(/\s+/g, '')) {
-		const found = haystack.indexOf(char, position);
-		if (found < 0) {
-			return null;
-		}
-		streak = found === position ? streak + 1 : 0;
-		total += 1 + streak * 2 + (found === 0 ? 3 : 0);
-		positions.push(found);
-		position = found + 1;
-	}
-	return { score: total, positions };
-}
-
-/** A match in a page's ancestors ranks below matches in titles and marks nothing in the title */
-function scaled(found: TMatch | null): TMatch | null {
-	return found == null ? null : { score: found.score / 4, positions: [] };
-}

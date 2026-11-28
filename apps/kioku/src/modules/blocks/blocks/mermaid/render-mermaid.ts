@@ -12,6 +12,16 @@ export async function renderMermaid(source: string): Promise<TMermaidResult> {
 		securityLevel: 'strict',
 		theme: 'base',
 		fontFamily: 'Inter Variable, -apple-system, sans-serif',
+		// Sequence diagrams size their text and boxes apart from the theme; Capy's are compact at 13px
+		sequence: {
+			actorFontSize: 13,
+			messageFontSize: 13,
+			noteFontSize: 13,
+			width: 120,
+			height: 40,
+			boxMargin: 8,
+			actorMargin: 40
+		},
 		themeVariables: themeVariables()
 	});
 	try {
@@ -44,7 +54,7 @@ function themeVariables(): Record<string, string> {
 	const fill = tokenColor('--secondary', panel);
 	return {
 		background: panel,
-		fontSize: '14px',
+		fontSize: '13px',
 		primaryColor: card,
 		primaryTextColor: text,
 		primaryBorderColor: border,

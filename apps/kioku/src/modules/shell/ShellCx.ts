@@ -10,6 +10,9 @@ export type TSidebarView = 'pages' | 'changes' | 'history';
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
 const VIEW_KEY = 'kioku:sidebar-view';
+// Edits become a version after 2 minutes without typing, so edits older than this mean auto-save is off or the
+// person kept typing; the footer and top bar then say so
+const VERSION_OVERDUE_MS = 10 * 60_000;
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -23,10 +26,13 @@ export class ShellCx {
 	readonly $sidebarView = createState<TSidebarView>(readView());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
+	readonly $isBackupOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
 	readonly $isDesignOpen = createState(false);
+	/** Since when some of your edits haven't been in a version, `null` while every edit is in one */
+	readonly $unversionedSince = createState<number | null>(null);
 
 	private readonly workspace: WorkspaceCx;
 
@@ -52,10 +58,26 @@ export class ShellCx {
 		};
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
+		const trackYours = (yours: readonly unknown[]): void => {
+			if (!yours.length) {
+				this.$unversionedSince.set(null);
+			} else if (this.$unversionedSince.get() == null) {
+				this.$unversionedSince.set(Date.now());
+			}
+		};
+		trackYours(this.workspace.versions.$yours.get());
+		const unlistenYours = this.workspace.versions.$yours.listen(({ value }) => trackYours(value));
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			unlistenMenu();
+			unlistenYours();
 		};
+	}
+
+	/** Whether some of your edits have waited for a version long enough to mention, at `now` */
+	isVersionOverdue(now: number): boolean {
+		const since = this.$unversionedSince.get();
+		return since != null && now - since >= VERSION_OVERDUE_MS;
 	}
 
 	run(command: TShellCommand): void {
@@ -80,7 +102,7 @@ export class ShellCx {
 				void this.workspace.versions.save();
 				break;
 			case 'new_tab':
-				void this.workspace.openToday('new-tab');
+				tabs.openEmpty();
 				break;
 			case 'close_tab':
 				tabs.close(tabs.$current.get().id);

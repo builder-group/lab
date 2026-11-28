@@ -38,4 +38,29 @@ test.describe('databases', () => {
 			.poll(() => workspace.read('Reading list/database.yaml'))
 			.toMatch(/- name: All books\n\s+sort:\n\s+- property: Rating\n\s+order: ascending/);
 	});
+
+	test('should scroll a wide table sideways with the Name column pinned', async ({
+		page,
+		lifeos
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const name = grid.getByRole('columnheader', { name: 'Name' });
+		const stage = grid.getByRole('columnheader', { name: 'Stage' });
+		await expect(name).toBeVisible();
+		const x = async (locator: typeof name): Promise<number> =>
+			(await locator.boundingBox())?.x ?? Number.NaN;
+		const [nameBefore, stageBefore] = [await x(name), await x(stage)];
+
+		// The cue scrolls to the columns out of view
+		await grid.locator('..').getByRole('button', { name: 'Scroll right' }).click();
+		await expect.poll(() => x(stage)).toBeLessThan(stageBefore - 100);
+		expect(await x(name)).toBe(nameBefore);
+		// At the end, the cue leads back
+		await grid.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+		await expect(grid.locator('..').getByRole('button', { name: 'Scroll back' })).toBeVisible();
+		expect(await x(name)).toBe(nameBefore);
+	});
 });

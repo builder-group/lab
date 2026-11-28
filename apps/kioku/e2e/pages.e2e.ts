@@ -1,4 +1,4 @@
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, showChanges, sidebar, test } from './test';
 
 test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
@@ -10,9 +10,10 @@ test.describe('pages', () => {
 		// Longer than the 300 ms save delay and one poll of the change list
 		await page.waitForTimeout(2000);
 		expect(await workspace.read('Welcome.md')).toBe(before);
-		await expect(
-			sidebar(page).getByRole('button', { name: 'All saved in versions' })
-		).toBeVisible();
+		// The footer asks nothing of the person but a backup, since there is no remote
+		await expect(sidebar(page).getByRole('button', { name: /^Only on this Mac/ })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: /to review/ })).toBeHidden();
+		await expect((await showChanges(page)).getByText('Everything is saved')).toBeVisible();
 	});
 
 	test('should save typing to disk and into a version', async ({ page, workspace }) => {
@@ -25,20 +26,19 @@ test.describe('pages', () => {
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('Tomatoes along the fence. Beans by the shed.\n');
 
-		await sidebar(page).getByRole('button', { name: '1 edit not in a version' }).click();
-		const panel = sidebar(page);
+		const panel = await showChanges(page);
 		await expect(panel.getByRole('heading', { name: 'Your edits' })).toBeVisible();
 		await expect(panel.getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await expect(panel.getByPlaceholder('Edit Garden plan')).toBeVisible();
 		await panel.getByRole('button', { name: /^Save version/ }).click();
 
 		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
-		// Changes take the whole sidebar; back at the pages, the footer says all is saved
+		// Changes take the whole sidebar; back at the pages, the page's row no longer has a dot
 		await expect(panel.getByText('Everything is saved')).toBeVisible();
 		await panel.getByRole('button', { name: 'Back to pages' }).click();
 		await expect(
-			sidebar(page).getByRole('button', { name: 'All saved in versions' })
-		).toBeVisible();
+			sidebar(page).getByRole('button', { name: 'Garden plan' }).locator('[data-state]')
+		).toBeHidden();
 	});
 
 	test('should create, rename and delete a page', async ({ page, workspace }) => {

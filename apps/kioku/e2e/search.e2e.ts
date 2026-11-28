@@ -20,4 +20,37 @@ test.describe('command palette', () => {
 		await palette.getByRole('button', { name: /^Welcome.*marmalade/ }).click();
 		await expect(title).toHaveValue('Welcome');
 	});
+
+	test('should rank a title prefix above a word prefix and a substring', async ({
+		page,
+		workspace
+	}) => {
+		for (const name of ['Spill notes', 'Rapid pilot', 'Pillow fort']) {
+			await workspace.write(`${name}.md`, 'Notes.\n');
+		}
+		workspace.commit();
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('pil');
+		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
+		await expect(pages).toHaveCount(3);
+		await expect(pages.nth(0)).toHaveAccessibleName(/^Pillow fort/);
+		await expect(pages.nth(1)).toHaveAccessibleName(/^Rapid pilot/);
+		await expect(pages.nth(2)).toHaveAccessibleName(/^Spill notes/);
+	});
+
+	test('should group pages found by their parent under it, at most 3', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('pillars');
+		await expect(
+			palette.getByRole('group', { name: 'Pages' }).getByRole('button', { name: /^Pillars/ })
+		).toBeVisible();
+		const inPillars = palette.getByRole('group', { name: 'In Pillars' }).getByRole('button');
+		await expect(inPillars).toHaveCount(3);
+	});
 });

@@ -1,8 +1,8 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
-import { ArrowUpRight, Bot } from 'lucide-react';
+import { ArrowUpRight, Bot, ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Button } from '@/components';
+import { Button, IconButton } from '@/components';
 import type { TRow } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { useWorkspace } from '../workspace';
@@ -12,18 +12,43 @@ import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
 import type { TRowSection } from './use-database';
 
-// Notion-style cell editing keeps hairline column edges to aim at; rows use Capy's hover pill instead of rules
+// Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
+// tables
 const COLUMN_DIVIDER = 'border-border-1 border-l-[0.5px]';
-// Capy's header: a section-coloured pill
+// The header fill of the page's Markdown tables, opaque so the pinned Name column covers what scrolls under it
 const HEADER_ROW =
-	'text-muted-foreground-1 text-left text-xs [&>th]:bg-section [&>th:first-child]:rounded-l-(--radius-card) [&>th:last-child]:rounded-r-(--radius-card)';
-// Capy's row hover: the same pill, under the row's cells
+	'text-muted-foreground-1 text-left text-xs [&>th]:bg-(--inset) [&>th:first-child]:rounded-l-(--radius-card) [&>th:last-child]:rounded-r-(--radius-card)';
+// A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
-	'group [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-section [&>td:first-child]:rounded-l [&>td:last-child]:rounded-r';
+	'group [&>td]:bg-panel [&>td]:border-border-1 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color-mix(in_oklch,var(--fg)_4%,var(--panel))]';
+// Name stays in place while the other columns scroll sideways, with a hairline once something is under it
+const PINNED =
+	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_var(--border-3)]';
 // Long values run into the cell's right padding and fade out there, like Capy's titles, instead of clipping
 const FADE = 'overflow-hidden mask-fade-r';
 // Types whose cells end in a button or align right, so they keep an ellipsis
 const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
+
+/** Columns never squeeze below what their values need to read, so a narrow panel scrolls instead */
+function columnMinWidth(type: TProperty['type']): string {
+	switch (type) {
+		case 'checkbox':
+			return 'min-w-20';
+		case 'number':
+			return 'min-w-28';
+		case 'date':
+		case 'created':
+		case 'edited':
+		case 'select':
+		case 'status':
+			return 'min-w-36';
+		case 'url':
+		case 'email':
+			return 'min-w-52';
+		default:
+			return 'min-w-44';
+	}
+}
 
 interface TCell {
 	path: string;
@@ -83,6 +108,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	}, [cursor]);
 
 	const edges = useScrollEdges(gridRef, 'x');
+	const scrollBy = (direction: 1 | -1): void => {
+		const grid = gridRef.current;
+		grid?.scrollBy({ left: direction * grid.clientWidth * 0.6, behavior: 'smooth' });
+	};
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
 	const open = useEventCallback((path: string) => workspace.open(path));
 
@@ -191,108 +220,140 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	};
 
 	return (
-		<div
-			ref={gridRef}
-			role="grid"
-			tabIndex={0}
-			aria-label="Pages"
-			onKeyDown={onKeyDown}
-			// Editors, also those in popovers, pass their keys up the React tree first
-			onKeyDownCapture={(e) => {
-				endedByKeyRef.current = ['Enter', 'Escape', 'Tab'].includes(e.key);
-			}}
-			onBlur={(e) => {
-				if (editing == null && !e.currentTarget.contains(e.relatedTarget)) {
-					setCursor(null);
-				}
-			}}
-			{...edges}
-			className="scroll-fade-x overflow-x-auto outline-none"
-		>
-			<table className="w-full border-separate border-spacing-0 text-sm">
-				<thead>
-					<tr className={HEADER_ROW}>
-						<ColumnHeader
-							folder={folder}
-							property={null}
-							properties={properties}
-							schemas={schemas}
-							controls={controls}
-							className="min-w-56"
-						/>
-						{columns.map((property) => (
+		<div className="relative">
+			<div
+				ref={gridRef}
+				role="grid"
+				tabIndex={0}
+				aria-label="Pages"
+				onKeyDown={onKeyDown}
+				// Editors, also those in popovers, pass their keys up the React tree first
+				onKeyDownCapture={(e) => {
+					endedByKeyRef.current = ['Enter', 'Escape', 'Tab'].includes(e.key);
+				}}
+				onBlur={(e) => {
+					if (editing == null && !e.currentTarget.contains(e.relatedTarget)) {
+						setCursor(null);
+					}
+				}}
+				// Only the end fades: the pinned Name column covers the start
+				data-overflow-end={edges['data-overflow-end']}
+				data-scrolled={edges['data-overflow-start']}
+				className="group/grid scroll-fade-x overflow-x-auto outline-none"
+			>
+				<table className="w-full border-separate border-spacing-0 text-sm">
+					<thead>
+						<tr className={HEADER_ROW}>
 							<ColumnHeader
-								key={property.name}
 								folder={folder}
-								property={property}
+								property={null}
 								properties={properties}
 								schemas={schemas}
 								controls={controls}
-								className="min-w-36"
+								className={cn('min-w-72', PINNED)}
 							/>
-						))}
-						<th className="w-full p-0 text-left">
-							{controls != null ? (
-								<AddPropertyButton
+							{columns.map((property) => (
+								<ColumnHeader
+									key={property.name}
 									folder={folder}
+									property={property}
 									properties={properties}
 									schemas={schemas}
 									controls={controls}
+									className={columnMinWidth(property.type)}
 								/>
-							) : null}
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{sections.map((section) => {
-						const key = section.group == null ? 'all' : groupKey(section.group.value);
-						const isCollapsed = section.group != null && collapsed.has(key);
-						return (
-							<React.Fragment key={key}>
-								{section.group != null ? (
-									<tr>
-										<th
-											colSpan={columnCount + 1}
-											scope="colgroup"
-											className="p-0 pt-2 text-left font-normal"
-										>
-											<GroupHeader
-												group={section.group}
-												property={groupProperty}
-												name={groupName}
-												isCollapsed={isCollapsed}
-												onToggle={() => onToggleGroup(key)}
-												className="bg-section hover:bg-secondary mb-0.5 w-full rounded-(--radius-card)"
-											/>
-										</th>
-									</tr>
+							))}
+							<th className="w-full p-0 text-left">
+								{controls != null ? (
+									<AddPropertyButton
+										folder={folder}
+										properties={properties}
+										schemas={schemas}
+										controls={controls}
+									/>
 								) : null}
-								{isCollapsed
-									? null
-									: section.rows.map((row) => (
-											<TableRow
-												key={row.path}
-												folder={folder}
-												row={row}
-												columns={columns}
-												schemas={schemas}
-												isLocked={locked.has(row.path)}
-												cursorColumn={cursor?.path === row.path ? cursor.column : null}
-												editing={editing?.path === row.path ? editing : null}
-												onSelect={setCursor}
-												onStartEditing={startEditing}
-												onStopEditing={stopEditing}
-												onSetValue={onSetValue}
-												onRename={onRename}
-												onOpen={open}
-											/>
-										))}
-							</React.Fragment>
-						);
-					})}
-				</tbody>
-			</table>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{sections.map((section) => {
+							const key = section.group == null ? 'all' : groupKey(section.group.value);
+							const isCollapsed = section.group != null && collapsed.has(key);
+							return (
+								<React.Fragment key={key}>
+									{section.group != null ? (
+										<tr>
+											<th
+												colSpan={columnCount + 1}
+												scope="colgroup"
+												className="p-0 pt-2 text-left font-normal"
+											>
+												<GroupHeader
+													group={section.group}
+													property={groupProperty}
+													name={groupName}
+													isCollapsed={isCollapsed}
+													onToggle={() => onToggleGroup(key)}
+													className="bg-section hover:bg-secondary mb-0.5 w-full rounded-(--radius-card)"
+												/>
+											</th>
+										</tr>
+									) : null}
+									{isCollapsed
+										? null
+										: section.rows.map((row) => (
+												<TableRow
+													key={row.path}
+													folder={folder}
+													row={row}
+													columns={columns}
+													schemas={schemas}
+													isLocked={locked.has(row.path)}
+													cursorColumn={cursor?.path === row.path ? cursor.column : null}
+													editing={editing?.path === row.path ? editing : null}
+													onSelect={setCursor}
+													onStartEditing={startEditing}
+													onStopEditing={stopEditing}
+													onSetValue={onSetValue}
+													onRename={onRename}
+													onOpen={open}
+												/>
+											))}
+								</React.Fragment>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
+			{edges['data-overflow-end'] != null || edges['data-overflow-start'] != null ? (
+				<ScrollCue
+					direction={edges['data-overflow-end'] != null ? 1 : -1}
+					onClick={(direction) => scrollBy(direction)}
+				/>
+			) : null}
 		</div>
+	);
+};
+
+/**
+ * A round arrow at the right end of the header row while columns are out of view: it scrolls to more columns, or
+ * back once the last one shows
+ */
+const ScrollCue: React.FC<{ direction: 1 | -1; onClick: (direction: 1 | -1) => void }> = (
+	props
+) => {
+	const { direction, onClick } = props;
+	return (
+		<IconButton
+			variant="solid"
+			size="2xs"
+			tabIndex={-1}
+			label={direction === 1 ? 'Scroll right' : 'Scroll back'}
+			onClick={() => onClick(direction)}
+			className="shadow-overlay absolute top-1.5 right-1 z-[2] rounded-full"
+		>
+			{direction === 1 ? <ChevronRight /> : <ChevronLeft />}
+		</IconButton>
 	);
 };
 
@@ -344,7 +405,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		<tr className={BODY_ROW}>
 			<td
 				data-cell={`${row.path}:0`}
-				className={cn(cell(0), 'relative max-w-0')}
+				className={cn(cell(0), PINNED, 'max-w-0')}
 				onPointerDown={() => onSelect({ path: row.path, column: 0 })}
 			>
 				{editing?.column === 0 ? (
