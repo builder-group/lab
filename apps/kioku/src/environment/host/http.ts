@@ -52,6 +52,7 @@ export function createHttpHost(
 		changes: (rootPath) => invoke<TChange[]>('changes', { rootPath }),
 		keepChanges: (rootPath, paths) => invoke<undefined>('keep_changes', { rootPath, paths }),
 		undoChange: (rootPath, path) => invoke<undefined>('undo_change', { rootPath, path }),
+		revertChange: (rootPath, path) => invoke<undefined>('revert_change', { rootPath, path }),
 		readBlob: (rootPath, spec) => invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath, paths, message) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),

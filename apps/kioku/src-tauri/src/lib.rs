@@ -40,6 +40,7 @@ pub fn run() {
             commands::ipc::changes,
             commands::ipc::keep_changes,
             commands::ipc::undo_change,
+            commands::ipc::revert_change,
             commands::ipc::read_blob,
             commands::ipc::save_version,
             commands::ipc::versions,

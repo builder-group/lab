@@ -52,7 +52,10 @@ fn save(root: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
-    return fs::write(path, json).map_err(|e| e.to_string());
+    // Write then rename, so a crash or the changes poll never sees half a record
+    let step = path.with_extension("json.tmp");
+    fs::write(&step, json).map_err(|e| e.to_string())?;
+    return fs::rename(&step, &path).map_err(|e| e.to_string());
 }
 
 /// Records the current content of `rels` as made by the person
@@ -139,16 +142,18 @@ pub fn still_yours(root: &Path, paths: &[String]) -> Result<Vec<String>, String>
         .collect());
 }
 
-/// Puts a file back to its trusted content, or its last version when the app never wrote it
+/// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte
 pub fn undo(root: &Path, rel: &str) -> Result<(), String> {
     let map = load(root);
     let restore = match map.get(rel) {
         Some(value) if value == DELETED => None,
-        Some(oid) => git::read_blob(root, oid)?,
-        None => git::read_blob(root, &format!("HEAD:{rel}"))?,
+        Some(oid) => Some(git::read_blob_bytes(root, oid)?.ok_or_else(|| {
+            format!("Can't find your last version of {rel}, so it was left as it is")
+        })?),
+        None => git::read_blob_bytes(root, &format!("HEAD:{rel}"))?,
     };
     match restore {
-        Some(content) => crate::files::write(root, rel, &content)?,
+        Some(content) => crate::files::write_bytes(root, rel, &content)?,
         None => {
             if root.join(rel).exists() {
                 crate::files::remove(root, rel)?;
@@ -211,6 +216,29 @@ mod tests {
         assert_eq!(fs::read_to_string(root.join("Note.md")).unwrap(), "mine\n");
         assert!(!root.join("New.md").exists());
         assert_eq!(origin_of(root, "Note.md"), Some(Origin::You));
+    }
+
+    #[test]
+    fn undo_restores_files_that_are_not_text_byte_for_byte() {
+        let dir = workspace();
+        let root = dir.path();
+        let image: &[u8] = &[
+            0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0xfe, 0x80,
+        ];
+        let saved: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xc3, 0x28, 0xa0, 0xa1];
+        crate::files::write_bytes(root, "logo.png", saved).unwrap();
+        git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
+        crate::files::write_bytes(root, "mine.png", image).unwrap();
+        trust_current(root, &["mine.png".to_string()]).unwrap();
+        fs::write(root.join("logo.png"), "agent\n").unwrap();
+        fs::write(root.join("mine.png"), "agent\n").unwrap();
+
+        // From the last version, and from the person's own last write
+        undo(root, "logo.png").unwrap();
+        undo(root, "mine.png").unwrap();
+
+        assert_eq!(fs::read(root.join("logo.png")).unwrap(), saved);
+        assert_eq!(fs::read(root.join("mine.png")).unwrap(), image);
     }
 
     #[test]

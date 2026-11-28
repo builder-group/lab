@@ -183,6 +183,8 @@ export interface THost {
 	changes: (rootPath: string) => Promise<TChange[]>;
 	keepChanges: (rootPath: string, paths: string[]) => Promise<void>;
 	undoChange: (rootPath: string, path: string) => Promise<void>;
+	/** Puts a file back to its last version byte for byte, or removes it when it is new */
+	revertChange: (rootPath: string, path: string) => Promise<void>;
 	readBlob: (rootPath: string, spec: string) => Promise<string | null>;
 	saveVersion: (rootPath: string, paths: string[], message: string) => Promise<void>;
 	versions: (rootPath: string, path: string | null) => Promise<TVersion[]>;

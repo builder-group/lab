@@ -14,6 +14,13 @@ pub struct GitOutput {
     pub stderr: String,
 }
 
+/// Like `GitOutput`, with stdout as bytes, for file content that may not be text
+pub struct GitBytes {
+    pub ok: bool,
+    pub stdout: Vec<u8>,
+    pub stderr: String,
+}
+
 pub fn run(root: &Path, args: &[&str]) -> Result<GitOutput, String> {
     return run_with_input(root, args, None);
 }
@@ -23,6 +30,15 @@ pub fn run_with_input(
     args: &[&str],
     input: Option<&[u8]>,
 ) -> Result<GitOutput, String> {
+    let output = run_bytes(root, args, input)?;
+    return Ok(GitOutput {
+        ok: output.ok,
+        stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+        stderr: output.stderr,
+    });
+}
+
+pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<GitBytes, String> {
     let mut command = Command::new("git");
     command
         // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
@@ -47,9 +63,9 @@ pub fn run_with_input(
         stdin.write_all(bytes).map_err(|e| e.to_string())?;
     }
     let output = child.wait_with_output().map_err(|e| e.to_string())?;
-    return Ok(GitOutput {
+    return Ok(GitBytes {
         ok: output.status.success(),
-        stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+        stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
     });
 }
@@ -93,9 +109,15 @@ pub fn hash_files(root: &Path, rels: &[String]) -> Result<Vec<String>, String> {
     return Ok(out.lines().map(|l| l.trim().to_string()).collect());
 }
 
-/// Content of `spec`, either a blob id or `<rev>:<path>`, or `None` when it doesn't exist
+/// Content of `spec`, either a blob id or `<rev>:<path>`, as text to show, or `None` when it doesn't
+/// exist. Bytes that aren't UTF-8 are replaced, so never write this back; `read_blob_bytes` is exact.
 pub fn read_blob(root: &Path, spec: &str) -> Result<Option<String>, String> {
-    let output = run(root, &["cat-file", "blob", spec])?;
+    return Ok(read_blob_bytes(root, spec)?.map(|b| String::from_utf8_lossy(&b).to_string()));
+}
+
+/// Content of `spec` exactly as stored, or `None` when it doesn't exist
+pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, String> {
+    let output = run_bytes(root, &["cat-file", "blob", spec], None)?;
     if !output.ok {
         return Ok(None);
     }

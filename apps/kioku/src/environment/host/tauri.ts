@@ -34,6 +34,8 @@ export function createTauriHost(): THost {
 			invoke<undefined>('keep_changes', { rootPath, paths }),
 		undoChange: (rootPath: string, path: string) =>
 			invoke<undefined>('undo_change', { rootPath, path }),
+		revertChange: (rootPath: string, path: string) =>
+			invoke<undefined>('revert_change', { rootPath, path }),
 		readBlob: (rootPath: string, spec: string) =>
 			invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath: string, paths: string[], message: string) =>

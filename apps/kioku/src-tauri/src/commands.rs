@@ -71,6 +71,22 @@ pub fn write_text(root_path: String, path: String, content: String) -> Result<()
     return trust::trust_current(&root, &[path]);
 }
 
+/// Puts a file back to its last version byte for byte, or removes it when it is new
+pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    match git::read_blob_bytes(&root, &format!("HEAD:{path}"))? {
+        Some(content) => files::write_bytes(&root, &path, &content)?,
+        None => {
+            if root.join(&path).exists() {
+                files::remove(&root, &path)?;
+            }
+        }
+    }
+    return trust::trust_current(&root, &[path]);
+}
+
 pub fn remove_path(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
@@ -379,6 +395,11 @@ pub mod ipc {
     }
 
     #[tauri::command]
+    pub async fn revert_change(root_path: String, path: String) -> Result<(), String> {
+        return super::revert_change(root_path, path);
+    }
+
+    #[tauri::command]
     pub async fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
         return super::read_blob(root_path, spec);
     }
@@ -617,5 +638,29 @@ mod tests {
             true,
         );
         assert!(error.is_err());
+    }
+
+    fn origin_of(root: &str, path: &str) -> Option<trust::Origin> {
+        return changes(root.to_string())
+            .unwrap()
+            .into_iter()
+            .find(|c| c.path == path)
+            .map(|c| c.origin);
+    }
+
+    #[test]
+    fn revert_restores_files_that_are_not_text_byte_for_byte() {
+        let (dir, root) = workspace();
+        let image: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xff, 0xfe, 0x80];
+        files::write_bytes(dir.path(), "logo.png", image).unwrap();
+        trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
+        git::commit(dir.path(), &["logo.png".to_string()], "Logo").unwrap();
+        files::write_bytes(dir.path(), "logo.png", b"edited").unwrap();
+        trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
+
+        revert_change(root.clone(), "logo.png".into()).unwrap();
+
+        assert_eq!(std::fs::read(dir.path().join("logo.png")).unwrap(), image);
+        assert_eq!(origin_of(&root, "logo.png"), None);
     }
 }

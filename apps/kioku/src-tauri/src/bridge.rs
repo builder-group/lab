@@ -151,6 +151,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         changes(root_path: String),
         keep_changes(root_path: String, paths: Vec<String>),
         undo_change(root_path: String, path: String),
+        revert_change(root_path: String, path: String),
         read_blob(root_path: String, spec: String),
         save_version(root_path: String, paths: Vec<String>, message: String),
         versions(root_path: String, path: Option<String>),
