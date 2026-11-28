@@ -191,6 +191,19 @@ export interface TImportProgress {
 	total: number;
 }
 
+/** When a page last changed and who changed it. See `last_edit` in src-tauri/src/commands.rs */
+export interface TLastEdit {
+	/** Unix seconds */
+	time: number;
+	/** The agents whose suggestions made the edit, empty when it was the person's */
+	agents: string[];
+	/** The page has changes that aren't in a version yet */
+	isUnsaved: boolean;
+}
+
+/** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
+export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
+
 /** What the app needs from its host: files on disk and git. See src-tauri/src/commands.rs */
 export interface THost {
 	launchWorkspace: () => Promise<string | null>;
@@ -218,6 +231,10 @@ export interface THost {
 	search: (rootPath: string, text: string, limit: number) => Promise<TSearchHit[]>;
 	/** Icons by path: pages from `icon:` in their frontmatter, databases by folder from `database.yaml` */
 	pageIcons: (rootPath: string) => Promise<Record<string, string>>;
+	/** `null` for a page with neither unsaved changes nor versions */
+	lastEdit: (rootPath: string, path: string) => Promise<TLastEdit | null>;
+	/** Adds an image to `folder` under a free name and returns its path */
+	addFile: (rootPath: string, folder: string, file: TAddedFile) => Promise<string>;
 	suggestions: (rootPath: string) => Promise<TChangeSet[]>;
 	keepSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
 	/**

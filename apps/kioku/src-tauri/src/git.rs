@@ -352,16 +352,28 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
         return Ok(Vec::new());
     }
     let limit_arg = format!("-n{limit}");
-    let mut args = vec![
-        "log",
-        "--format=%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1e",
-        limit_arg.as_str(),
-    ];
+    let mut args = vec!["log", LOG_FORMAT, limit_arg.as_str()];
     if let Some(rel) = rel {
         args.extend(["--follow", "--", rel]);
     }
-    let out = run_ok(root, &args)?;
-    let versions = out
+    return Ok(parse_log(&run_ok(root, &args)?));
+}
+
+/// The last version that touched `rel`, a file or a folder. Unlike `log` it doesn't follow renames, which git
+/// does only for a single file.
+pub fn last_version(root: &Path, rel: &str) -> Result<Option<Version>, String> {
+    if !has_commits(root) {
+        return Ok(None);
+    }
+    let out = run_ok(root, &["log", LOG_FORMAT, "-n1", "--", rel])?;
+    return Ok(parse_log(&out).into_iter().next());
+}
+
+const LOG_FORMAT: &str =
+    "--format=%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1e";
+
+fn parse_log(out: &str) -> Vec<Version> {
+    return out
         .split('\x1e')
         .filter_map(|record| {
             let fields: Vec<&str> = record.trim().split('\x1f').collect();
@@ -385,7 +397,6 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
             });
         })
         .collect();
-    return Ok(versions);
 }
 
 #[derive(Debug, Clone, Serialize)]

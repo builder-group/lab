@@ -27,6 +27,8 @@ mod values;
 #[cfg(test)]
 mod tests;
 
+pub use names::asset_name;
+
 use crate::files;
 use crate::git;
 use crate::index::fold_text;

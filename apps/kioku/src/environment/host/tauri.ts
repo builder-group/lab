@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type {
+	TAddedFile,
 	TAgentSetup,
 	TChange,
 	TChangeSet,
@@ -7,6 +8,7 @@ import type {
 	TFileEntry,
 	THost,
 	TImportSummary,
+	TLastEdit,
 	TReviewedChange,
 	TRowPage,
 	TRowQuery,
@@ -55,6 +57,14 @@ export function createTauriHost(): THost {
 		search: (rootPath: string, text: string, limit: number) =>
 			invoke<TSearchHit[]>('search', { rootPath, text, limit }),
 		pageIcons: (rootPath: string) => invoke<Record<string, string>>('page_icons', { rootPath }),
+		lastEdit: (rootPath: string, path: string) =>
+			invoke<TLastEdit | null>('last_edit', { rootPath, path }),
+		addFile: async (rootPath: string, folder: string, file: TAddedFile) => {
+			if (!('source' in file)) {
+				throw new Error('The app adds files the person picked in its file dialog');
+			}
+			return invoke<string>('copy_file', { rootPath, folder, source: file.source });
+		},
 		suggestions: (rootPath: string) => invoke<TChangeSet[]>('suggestions', { rootPath }),
 		keepSuggestion: (rootPath: string, set: string, path: string) =>
 			invoke<undefined>('keep_suggestion', { rootPath, set, path }),

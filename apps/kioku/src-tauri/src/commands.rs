@@ -468,6 +468,112 @@ pub fn page_icons(root_path: String) -> Result<HashMap<String, String>, String> 
     return index::with_index(&root, |conn| index::icons(conn, &root));
 }
 
+// MARK: - Last edit and attachments
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastEdit {
+    /// Unix seconds
+    pub time: i64,
+    /// The agents whose suggestions made the edit, empty when it was the person's
+    pub agents: Vec<String>,
+    /// The page has changes that aren't in a version yet
+    pub is_unsaved: bool,
+}
+
+/// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
+/// at their files' modification time and named by the agents whose kept suggestions are among them; otherwise
+/// the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
+pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, String> {
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))?
+        .into_iter()
+        .map(|entry| entry.path)
+        .collect();
+    if !unsaved.is_empty() {
+        let modified = unsaved
+            .iter()
+            .filter_map(|rel| {
+                std::fs::metadata(root.join(rel))
+                    .and_then(|m| m.modified())
+                    .ok()
+            })
+            .max()
+            .unwrap_or_else(std::time::SystemTime::now);
+        let time = modified
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let agents = changes::attributed_agents(&root, &unsaved);
+        return Ok(Some(LastEdit {
+            time,
+            agents,
+            is_unsaved: true,
+        }));
+    }
+    let version = git::last_version(&root, &path)?;
+    return Ok(version.map(|v| LastEdit {
+        time: v.time,
+        agents: v.agents,
+        is_unsaved: false,
+    }));
+}
+
+/// Adds an image to the workspace, such as a page's uploaded icon or cover, in `folder` under the file's own
+/// name, with ` 2` added when that is taken, and returns its path. Only images are accepted.
+pub fn add_file(
+    root_path: String,
+    folder: String,
+    name: String,
+    bytes: Vec<u8>,
+) -> Result<String, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let name = import::asset_name(&name);
+    if !files::is_image(&name) {
+        return Err(format!(
+            "{name} isn't an image. Choose a PNG, JPG, GIF, SVG or WebP file."
+        ));
+    }
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((name.as_str(), ""));
+    let folder = folder.trim_matches('/');
+    let path = (1..)
+        .map(|n| {
+            let file = if n == 1 {
+                name.clone()
+            } else {
+                format!("{stem} {n}.{extension}")
+            };
+            return if folder.is_empty() {
+                file
+            } else {
+                format!("{folder}/{file}")
+            };
+        })
+        .find(|candidate| !root.join(candidate).exists())
+        .unwrap_or_default();
+    files::write_bytes(&root, &path, &bytes)?;
+    trust::trust_current(&root, std::slice::from_ref(&path))?;
+    return Ok(path);
+}
+
+/// Like `add_file` for a file the person picked in the app's file dialog, by its absolute path
+pub fn copy_file(root_path: String, folder: String, source: String) -> Result<String, String> {
+    let source = Path::new(&source);
+    let name = source
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .ok_or_else(|| format!("{} isn't a file", source.display()))?;
+    if !files::is_image(&name) {
+        return Err(format!(
+            "{name} isn't an image. Choose a PNG, JPG, GIF, SVG or WebP file."
+        ));
+    }
+    let bytes = std::fs::read(source).map_err(|e| format!("Can't read {name}: {e}"))?;
+    return add_file(root_path, folder, name, bytes);
+}
+
 // MARK: - Agent suggestions, see changes.rs
 
 /// Change sets with suggestions waiting for review, newest first
@@ -721,6 +827,20 @@ pub mod ipc {
     }
 
     #[tauri::command]
+    pub async fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, String> {
+        return super::last_edit(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn copy_file(
+        root_path: String,
+        folder: String,
+        source: String,
+    ) -> Result<String, String> {
+        return super::copy_file(root_path, folder, source);
+    }
+
+    #[tauri::command]
     pub async fn connect_agent(root_path: String) -> Result<ConnectResult, String> {
         return super::connect_agent(root_path);
     }
@@ -965,6 +1085,77 @@ mod tests {
             .map(|c| c.path)
             .collect();
         assert!(outside.is_empty(), "{outside:?}");
+    }
+
+    #[test]
+    fn last_edit_names_the_agent_of_unsaved_and_saved_changes() {
+        let (dir, root) = workspace();
+        let paths: Vec<String> = ["Journal.md", "Goals/Run.md"].map(String::from).to_vec();
+        git::commit(dir.path(), &paths, "Start").unwrap();
+        let edit = last_edit(root.clone(), "Journal.md".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!((edit.agents.len(), edit.is_unsaved), (0, false));
+
+        // A kept suggestion is attributed until the next version, which then carries the trailer
+        write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
+        let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
+        let edit = last_edit(root.clone(), "Journal.md".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (edit.agents, edit.is_unsaved),
+            (vec!["Claude Code".to_string()], true)
+        );
+        save_version(
+            root.clone(),
+            vec!["Journal.md".into()],
+            "Edit journal".into(),
+        )
+        .unwrap();
+        let edit = last_edit(root.clone(), "Journal.md".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (edit.agents, edit.is_unsaved),
+            (vec!["Claude Code".to_string()], false)
+        );
+
+        // A database by its folder
+        let goals = last_edit(root.clone(), "Goals".into()).unwrap().unwrap();
+        assert!(goals.is_unsaved);
+        assert_eq!(last_edit(root, "Nothing.md".into()).unwrap(), None);
+    }
+
+    #[test]
+    fn adds_images_next_to_a_page_under_a_free_name() {
+        let (dir, root) = workspace();
+        let first = add_file(
+            root.clone(),
+            "Trip".into(),
+            "pho/to.PNG".into(),
+            b"a".to_vec(),
+        );
+        assert_eq!(first.unwrap(), "Trip/pho to.png");
+        let second = add_file(
+            root.clone(),
+            "Trip".into(),
+            "pho to.png".into(),
+            b"b".to_vec(),
+        );
+        assert_eq!(second.unwrap(), "Trip/pho to 2.png");
+        assert_eq!(
+            std::fs::read(dir.path().join("Trip/pho to 2.png")).unwrap(),
+            b"b"
+        );
+        // The app wrote it, so it is the person's change, not one to review
+        assert_eq!(
+            origin_of(&root, "Trip/pho to.png"),
+            Some(trust::Origin::You)
+        );
+        assert!(add_file(root.clone(), "".into(), "notes.md".into(), b"x".to_vec()).is_err());
+        assert!(add_file(root, "../out".into(), "a.png".into(), b"x".to_vec()).is_err());
     }
 
     #[test]

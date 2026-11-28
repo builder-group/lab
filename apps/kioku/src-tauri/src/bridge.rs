@@ -178,6 +178,9 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         query_rows(root_path: String, query: crate::index::RowQuery),
         search(root_path: String, text: String, limit: u32),
         page_icons(root_path: String),
+        last_edit(root_path: String, path: String),
+        // The browser can't hand over a path, so it sends the file's bytes
+        add_file(root_path: String, folder: String, name: String, bytes: Vec<u8>),
         suggestions(root_path: String),
         keep_suggestion(root_path: String, set: String, path: String),
         keep_suggestion_on_top(root_path: String, set: String, path: String),

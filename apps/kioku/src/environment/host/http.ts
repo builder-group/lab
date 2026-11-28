@@ -6,6 +6,7 @@ import type {
 	TFileEntry,
 	THost,
 	TImportSummary,
+	TLastEdit,
 	TRowPage,
 	TRowQuery,
 	TSearchHit,
@@ -65,6 +66,19 @@ export function createHttpHost(
 		queryRows: (rootPath, query: TRowQuery) => invoke<TRowPage>('query_rows', { rootPath, query }),
 		search: (rootPath, text, limit) => invoke<TSearchHit[]>('search', { rootPath, text, limit }),
 		pageIcons: (rootPath) => invoke<Record<string, string>>('page_icons', { rootPath }),
+		lastEdit: (rootPath, path) => invoke<TLastEdit | null>('last_edit', { rootPath, path }),
+		// A browser can't name a file on disk, so it sends the bytes
+		addFile: async (rootPath, folder, file) => {
+			if ('source' in file) {
+				throw new Error('The browser adds files by their bytes');
+			}
+			return invoke<string>('add_file', {
+				rootPath,
+				folder,
+				name: file.name,
+				bytes: Array.from(file.bytes)
+			});
+		},
 		suggestions: (rootPath) => invoke<TChangeSet[]>('suggestions', { rootPath }),
 		keepSuggestion: (rootPath, set, path) =>
 			invoke<undefined>('keep_suggestion', { rootPath, set, path }),

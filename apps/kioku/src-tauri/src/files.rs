@@ -100,6 +100,11 @@ pub fn read_media(root: &Path, rel: &str) -> Result<(Vec<u8>, &'static str), Str
     return Ok((bytes, kind));
 }
 
+/// Whether `rel` names an image the app shows, such as a page's icon or cover
+pub fn is_image(rel: &str) -> bool {
+    return media_type(rel).is_some_and(|kind| kind.starts_with("image/"));
+}
+
 fn media_type(rel: &str) -> Option<&'static str> {
     let extension = rel.rsplit_once('.')?.1.to_ascii_lowercase();
     return Some(match extension.as_str() {

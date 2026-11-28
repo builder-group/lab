@@ -858,6 +858,18 @@ pub fn trailers(root: &Path, paths: &[String]) -> String {
         .join("\n");
 }
 
+/// The agents whose kept suggestions are among `paths` and not in a version yet
+pub fn attributed_agents(root: &Path, paths: &[String]) -> Vec<String> {
+    let map = load_attribution(root);
+    let mut agents: Vec<String> = Vec::new();
+    for by in paths.iter().filter_map(|p| map.get(p)).flatten() {
+        if !agents.contains(&by.agent) {
+            agents.push(by.agent.clone());
+        }
+    }
+    return agents;
+}
+
 /// Drops attribution of files that match their last version, after a commit or pull
 pub fn prune_attribution(root: &Path) -> Result<(), String> {
     let mut map = load_attribution(root);
