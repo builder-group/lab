@@ -1,6 +1,7 @@
 //! Notion exports callouts as `<aside>` html, usually with the callout's emoji as the first text. They become
 //! Kioku's `> [!kind]` callouts, written the way the editor writes one without a title, so editing elsewhere in
-//! the page leaves them as imported.
+//! the page leaves them as imported. The emoji picks the kind when it means one, and stays the callout's emoji as
+//! `{icon=…}` when it isn't that kind's own, so the callout looks as it did in Notion.
 
 /// Turns every `<aside>` … `</aside>` block, nested ones and those indented in lists too, into a callout.
 /// Asides in code blocks, without a closing tag or sharing a line with text stay as written.
@@ -69,10 +70,14 @@ fn callout(inner: &[String], indent: &str) -> Vec<String> {
     };
     let mut lines: Vec<String> = body.to_vec();
     let mut kind = "note";
+    let mut icon = None;
     if let Some(first) = lines.first_mut() {
         let (emoji, rest) = split_emoji(first);
-        if let Some(mapped) = emoji.and_then(kind_of) {
-            kind = mapped;
+        if let Some(emoji) = emoji {
+            kind = kind_of(emoji);
+            if plain(emoji) != plain(kind_icon(kind)) {
+                icon = Some(emoji.to_string());
+            }
             *first = rest.to_string();
         }
     }
@@ -83,7 +88,10 @@ fn callout(inner: &[String], indent: &str) -> Vec<String> {
             lines.remove(0);
         }
     }
-    let mut out = vec![format!("{indent}> [!{kind}]")];
+    let mut out = vec![match icon {
+        Some(icon) => format!("{indent}> [!{kind}] {{icon={icon}}}"),
+        None => format!("{indent}> [!{kind}]"),
+    }];
     let mut was_blank = false;
     for line in lines {
         let is_blank = line.trim().is_empty();
@@ -100,17 +108,31 @@ fn callout(inner: &[String], indent: &str) -> Vec<String> {
     return out;
 }
 
-/// The callout kind Notion's emoji stands for, when one of Kioku's kinds says the same
-fn kind_of(emoji: &str) -> Option<&'static str> {
-    let base = emoji.trim_end_matches('\u{fe0f}');
-    return match base {
-        "💡" => Some("tip"),
-        "⚠" => Some("warning"),
-        "❗" | "‼" | "❕" | "📌" => Some("important"),
-        "🚫" | "⛔" | "❌" | "🛑" => Some("caution"),
-        "ℹ" | "📝" => Some("note"),
-        _ => None,
+/// The callout kind Notion's emoji stands for. 💡, Notion's default, and emoji without a kind are notes.
+fn kind_of(emoji: &str) -> &'static str {
+    return match plain(emoji) {
+        "✅" | "✔" => "tip",
+        "⚠" => "warning",
+        "❗" | "‼" | "❕" | "📌" => "important",
+        "🚫" | "⛔" | "❌" | "🛑" => "caution",
+        _ => "note",
     };
+}
+
+/// The emoji a callout of the kind shows without an icon of its own, as `CALLOUT_ICONS` in the app has them
+fn kind_icon(kind: &str) -> &'static str {
+    return match kind {
+        "tip" => "✅",
+        "warning" => "⚠️",
+        "important" => "❗️",
+        "caution" => "🛑",
+        _ => "💡",
+    };
+}
+
+/// An emoji without its variation selector, which Notion and the app write differently
+fn plain(emoji: &str) -> &str {
+    return emoji.trim_end_matches('\u{fe0f}');
 }
 
 /// The emoji a line starts with, with its variation selector, skin tone and joined parts, and the text after it
@@ -213,16 +235,21 @@ mod tests {
         let text = "Intro\n<aside>\n💡 Water **early**, see [[Garden]]\n\nSecond paragraph\n\n- one\n- two\n</aside>\nAfter";
         assert_eq!(
             asides_to_callouts(text),
-            "Intro\n\n> [!tip]\n> Water **early**, see [[Garden]]\n>\n> Second paragraph\n>\n> - one\n> - two\n\nAfter"
+            "Intro\n\n> [!note]\n> Water **early**, see [[Garden]]\n>\n> Second paragraph\n>\n> - one\n> - two\n\nAfter"
         );
-        // An emoji without a kind stays as the first text, one alone too
+        // Any other emoji is the callout's icon, one alone too
         assert_eq!(
             asides_to_callouts("<aside>\n👉 [[Inbox]]\n</aside>\n"),
-            "> [!note]\n> 👉 [[Inbox]]\n"
+            "> [!note] {icon=👉}\n> [[Inbox]]\n"
         );
         assert_eq!(
             asides_to_callouts("<aside>\n💪🏽\n\n</aside>"),
-            "> [!note]\n> 💪🏽"
+            "> [!note] {icon=💪🏽}"
+        );
+        // A kind's emoji other than its own keeps the kind and the look
+        assert_eq!(
+            asides_to_callouts("<aside>\n⛔ Closed on Mondays\n</aside>"),
+            "> [!caution] {icon=⛔}\n> Closed on Mondays"
         );
         assert_eq!(
             asides_to_callouts("<aside>\n⚠️\n\nMind the gap\n</aside>"),
@@ -235,7 +262,7 @@ mod tests {
         let text = "- Item\n    \n    <aside>\n    ℹ️ Note\n    \n    <aside>\n    🕜 Inner\n    </aside>\n    </aside>\n    ";
         assert_eq!(
             asides_to_callouts(text),
-            "- Item\n    \n    > [!note]\n    > Note\n    >\n    > > [!note]\n    > > 🕜 Inner\n    "
+            "- Item\n    \n    > [!note] {icon=ℹ️}\n    > Note\n    >\n    > > [!note] {icon=🕜}\n    > > Inner\n    "
         );
     }
 

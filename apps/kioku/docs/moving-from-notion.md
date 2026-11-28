@@ -14,7 +14,8 @@ The import:
 
 - **Pages:** keeps the page tree. A page with subpages becomes `Name.md` next to a `Name/` folder, and the sidebar shows them as one row.
 - **Databases:** turns each database into a folder with `database.yaml`, with one `.md` row per page. Property types are guessed from the values, and relations become `[[links]]` with the reverse side computed.
-- **Callouts and links:** turns `<aside>` callouts into callouts and links between pages into `[[links]]`. Images and files are copied next to their pages.
+- **Callouts and links:** turns `<aside>` callouts into callouts with their emoji, and links between pages into `[[links]]`. Images and files are copied next to their pages.
+- **Dates:** turns @ mentions of dates into Kioku's, `@2026-12-02`, and names daily pages titled `@December 30, 2023` by their day, `2023-12-30`.
 - **Linked views:** brings Notion's linked database views in as ` ```kioku-view ` blocks.
 - **Report and version:** writes a report, `Imported from Notion.md`, and saves everything as one version, "Import from Notion".
 

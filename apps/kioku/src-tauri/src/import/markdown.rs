@@ -133,6 +133,8 @@ pub struct Rewriter<'a> {
     pub view: &'a mut dyn FnMut(&str, &ViewNote) -> Vec<String>,
     /// A database whose views are taken out of the text, for its own page: they become its saved views
     pub own_database: Option<String>,
+    /// The day of the export, for Notion's relative date mentions such as `@Today`
+    pub today: Option<chrono::NaiveDate>,
     pub stats: BodyStats,
 }
 
@@ -204,12 +206,19 @@ impl Rewriter<'_> {
         return Some((folder, indent.to_string()));
     }
 
+    /// Rewrites a line's links, and the date mentions in its text outside links and code
     fn rewrite_line(&mut self, line: &str) -> String {
         let mut out = String::with_capacity(line.len());
+        // Text since the last link or code span, whose date mentions are rewritten as a whole
+        let mut text = String::new();
         let mut i = 0;
         let bytes = line.as_bytes();
         while i < line.len() {
             let c = bytes[i];
+            if c == b'`' || c == b'[' || c == b'!' {
+                out.push_str(&super::mentions::rewrite_mentions(&text, self.today));
+                text.clear();
+            }
             if c == b'`' {
                 // Code spans stay as written
                 let run = line[i..].bytes().take_while(|b| *b == b'`').count();
@@ -236,9 +245,10 @@ impl Rewriter<'_> {
                 }
             }
             let next = line[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
-            out.push_str(&line[i..i + next]);
+            text.push_str(&line[i..i + next]);
             i += next;
         }
+        out.push_str(&super::mentions::rewrite_mentions(&text, self.today));
         return out;
     }
 
@@ -250,7 +260,10 @@ impl Rewriter<'_> {
             Target::Page { target, title } if !link.is_image => {
                 self.stats.links += 1;
                 let label = clean_label(link.text);
-                if label.is_empty() || label == title {
+                // A link to a daily page shows its title, the mention of its day
+                let is_title = label == title
+                    || super::mentions::title_day(&label, self.today).as_ref() == Some(&title);
+                if label.is_empty() || is_title {
                     format!("[[{target}]]")
                 } else {
                     format!("[[{target}|{label}]]")
@@ -520,6 +533,30 @@ mod tests {
     }
 
     #[test]
+    fn rewrites_date_mentions_outside_code() {
+        // As the export writes them: a mention in text, in a callout, in code, and a link to a daily page
+        let body = "Planned on @May 5, 2025 9:30 AM for @Today.\n<aside>\n🌱 Sow by @March 1, 2026 → March 14, 2026\n</aside>\n`@May 5, 2025` and [@December 30, 2023](Daily%20(DB)/@December%2030,%202023%205b0e.md)";
+        let mut resolve = |_: &str| -> Target {
+            return Target::Page {
+                target: "2023-12-30".into(),
+                title: "2023-12-30".into(),
+            };
+        };
+        let mut view = |_: &str, _: &ViewNote| -> Vec<String> { Vec::new() };
+        let mut rewriter = Rewriter {
+            resolve: &mut resolve,
+            view: &mut view,
+            own_database: None,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 8, 31),
+            stats: BodyStats::default(),
+        };
+        assert_eq!(
+            rewriter.rewrite(body),
+            "Planned on @2025-05-05T09:30 for @2026-08-31.\n\n> [!note] {icon=🌱}\n> Sow by @2026-03-01/2026-03-14\n\n`@May 5, 2025` and [[2023-12-30]]"
+        );
+    }
+
+    #[test]
     fn rewrites_links_and_views() {
         let body = "Intro [Health](Pillars%20(DB)/Health%201a2b.md), [me](Pillars%20(DB)/Health%201a2b.md) and [Gone](Old%209f.md).\n\n![](Intro/Untitled.png)\n\n    [Untitled](Goals%20(DB)%203c4d_all.csv)\n    \n    filters: \n    GDRi\n    *Pillar\n    sort: \n    *Due: descending\n\n```\n[Health](Pillars%20(DB)/Health%201a2b.md)\n```\n`[x](Pillars%20(DB)/Health%201a2b.md)`";
         let mut resolve = |href: &str| -> Target {
@@ -550,6 +587,7 @@ mod tests {
             resolve: &mut resolve,
             view: &mut view,
             own_database: None,
+            today: None,
             stats: BodyStats::default(),
         };
         let out = rewriter.rewrite(body);

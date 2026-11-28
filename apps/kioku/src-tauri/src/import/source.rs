@@ -3,6 +3,7 @@
 //! in memory. A part zip inside the download is copied to a temporary file first, because a zip can only
 //! be read with seeking.
 
+use chrono::NaiveDate;
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -23,6 +24,9 @@ enum Location {
 
 pub struct Export {
     pub entries: Vec<Entry>,
+    /// The day Notion made the export, from the zip's entries, for mentions such as `@Today`. An extracted
+    /// folder's files carry the day they were extracted, so it is unknown for a folder.
+    pub day: Option<NaiveDate>,
     archives: Vec<ZipArchive<File>>,
     // Deleted when the export is dropped
     _temp: Vec<TempFile>,
@@ -41,6 +45,7 @@ impl Export {
     pub fn empty() -> Export {
         return Export {
             entries: Vec::new(),
+            day: None,
             archives: Vec::new(),
             _temp: Vec::new(),
         };
@@ -49,6 +54,7 @@ impl Export {
     pub fn open(source: &Path) -> Result<Export, String> {
         let mut export = Export {
             entries: Vec::new(),
+            day: None,
             archives: Vec::new(),
             _temp: Vec::new(),
         };
@@ -76,6 +82,15 @@ impl Export {
             let Some(path) = clean_path(&entry_name(file.name_raw(), file.name())) else {
                 continue;
             };
+            // Zip's earliest time, 1 January 1980, is what writers put when they record none
+            let day = file
+                .last_modified()
+                .filter(|t| t.year() > 1980)
+                .and_then(|time| {
+                    let (year, month, day) = (time.year(), time.month(), time.day());
+                    return NaiveDate::from_ymd_opt(year.into(), month.into(), day.into());
+                });
+            self.day = self.day.max(day);
             // Notion splits big exports into part zips at the top of the download. A zip deeper down is
             // an attachment.
             if is_outer && !path.contains('/') && path.to_lowercase().ends_with(".zip") {

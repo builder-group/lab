@@ -109,10 +109,10 @@ fn imports_a_zipped_export_with_its_parts() {
     ));
     // Links in code stay as written
     assert!(home.contains("```\n[Health](LifeOS/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
-    // A callout's `<aside>`, its emoji as the kind
+    // A callout's `<aside>`, with Notion's default emoji as a note's
     assert_eq!(
         read(root, "Café Notes.md"),
-        "Notes from the café.\n\n> [!tip]\n> Order the bowl for [[Health]]\n>\n> - oat milk\n"
+        "Notes from the café.\n\n> [!note]\n> Order the bowl for [[Health]]\n>\n> - oat milk\n"
     );
     assert_eq!(read(root, "Home 2/Ideas.md"), "What if pages were files?\n");
     assert_eq!(
@@ -402,4 +402,58 @@ fn strips_db_from_property_names_unless_taken() {
     assert_eq!(property_name("Tags (DB)", &columns), "Tags (DB)");
     assert_eq!(property_name("Name (DB)", &columns), "Name (Notion)");
     assert_eq!(property_name(" (DB)", &columns), " (DB)");
+}
+
+/// A daily database as the real export has it: rows titled with a mention of their day, `@Today` among them,
+/// zipped on the day of the export
+#[test]
+fn names_daily_pages_by_their_day_and_turns_mentions_into_dates() {
+    let temp = tempfile::tempdir().unwrap();
+    let id = |n: u32| format!("3c{n:030}");
+    let files = [
+        (
+            format!("Daily (DB) {}.md", id(1)),
+            format!(
+                "# Daily (DB)\n\n[Daily (DB)](Daily%20(DB)%20{}_all.csv)\n",
+                id(1)
+            ),
+        ),
+        (
+            format!("Daily (DB) {}_all.csv", id(1)),
+            "Name,Date\n\"@December 30, 2023\",\"December 30, 2023\"\n@Today,\"August 31, 2026\"\n"
+                .to_string(),
+        ),
+        (
+            format!("Daily (DB)/@December 30, 2023 {}.md", id(2)),
+            "# @December 30, 2023\n\nDate: December 30, 2023\n\nCall the bank @January 4, 2024 9:30 AM.\n"
+                .to_string(),
+        ),
+        (
+            format!("Daily (DB)/@Today {}.md", id(3)),
+            format!(
+                "# @Today\n\nDate: August 31, 2026\n\nAs on [@December 30, 2023](@December%2030,%202023%20{}.md), back @Tomorrow.\n",
+                id(2)
+            ),
+        ),
+    ];
+    let zip_path = temp.path().join("export.zip");
+    let mut writer = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+    let options = SimpleFileOptions::default()
+        .last_modified_time(zip::DateTime::from_date_and_time(2026, 8, 31, 6, 11, 0).unwrap());
+    for (path, content) in files {
+        writer.start_file(path, options).unwrap();
+        writer.write_all(content.as_bytes()).unwrap();
+    }
+    writer.finish().unwrap();
+
+    let (dir, _) = import_into(&zip_path);
+    let root = dir.path();
+    assert_eq!(
+        read(root, "Daily/2023-12-30.md"),
+        "---\nDate: 2023-12-30\n---\nCall the bank @2024-01-04T09:30.\n"
+    );
+    assert_eq!(
+        read(root, "Daily/2026-08-31.md"),
+        "---\nDate: 2026-08-31\n---\nAs on [[2023-12-30]], back @2026-09-01.\n"
+    );
 }

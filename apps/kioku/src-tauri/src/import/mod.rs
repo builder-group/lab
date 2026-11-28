@@ -14,11 +14,14 @@
 //!   two-way relation; the side with fewer links per row is stored, with the other one as its `reverse:`.
 //! - **Links** between pages become wikilinks, attachments are copied, and database links on their own
 //!   line, how Notion exports inline databases and linked views, become ` ```kioku-view ` blocks.
+//! - **Date mentions** become `@2026-12-02`, and pages titled with only a mention of their day are named by
+//!   it, see `mentions.rs`. Callouts keep their emoji, see `callouts.rs`.
 //! - **The report**, `Imported from Notion.md`, lists counts, inferred types and what couldn't be
 //!   imported. The import is saved as one version.
 
 mod callouts;
 mod markdown;
+mod mentions;
 mod names;
 mod report;
 mod source;
@@ -269,6 +272,8 @@ struct Import<'a> {
     stats: BodyStats,
     /// Where files are written until the import is complete, see `Staging`
     staging: PathBuf,
+    /// The day of the export, for Notion's relative date mentions such as `@Today`
+    today: Option<chrono::NaiveDate>,
 }
 
 /// A database property's name from its CSV column: without the " (DB)" some name their relations with, as
@@ -365,6 +370,7 @@ impl<'a> Import<'a> {
             written: Vec::new(),
             stats: BodyStats::default(),
             staging: Staging::path_for(root),
+            today: export.day,
         };
         let mut view_csvs = Vec::new();
         for (entry, item) in export.entries.iter().enumerate() {
@@ -513,6 +519,10 @@ impl<'a> Import<'a> {
                 .clone()
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| page.name.clone());
+            // A daily page titled with a mention of its day is named by the day
+            if let Some(day) = mentions::title_day(&page.title, self.today) {
+                page.title = day;
+            }
             page.has_text = has_text;
             if page.row_of.is_some() {
                 page.first_paragraph = split
@@ -869,7 +879,8 @@ impl<'a> Import<'a> {
                 if let Some(target) = page.and_then(|page| self.pages[page].row_of) {
                     *targets.entry(target).or_default() += 1;
                 }
-                row.push((item.title, page));
+                let title = mentions::title_day(&item.title, self.today).unwrap_or(item.title);
+                row.push((title, page));
             }
             resolved.push((*p, row));
         }
@@ -1155,6 +1166,7 @@ impl<'a> Import<'a> {
             resolve: &mut resolve,
             view: &mut view,
             own_database: own,
+            today: self.today,
             stats: BodyStats::default(),
         };
         let text = rewriter.rewrite(body);
