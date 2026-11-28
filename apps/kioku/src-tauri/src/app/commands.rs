@@ -8,8 +8,11 @@ pub use crate::modules::changes::commands::{
     DiscardedPart, ReviewedChange,
 };
 pub use crate::modules::database::commands::{link_row, query_rows};
+// Only the bridge calls `add_file`: the browser can't hand over a path, so it sends the file's bytes
+#[cfg(debug_assertions)]
+pub use crate::modules::files::commands::add_file;
 pub use crate::modules::files::commands::{
-    add_file, copy_file, list_files, read_text, save_page, write_text,
+    copy_file, list_files, read_text, save_page, write_text,
 };
 pub use crate::modules::history::commands::{
     block_edit, branches, last_edit, make_version, read_blob, save_version, set_remote,
