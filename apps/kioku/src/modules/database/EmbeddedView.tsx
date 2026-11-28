@@ -1,43 +1,21 @@
-import {
-	ArrowDownUp,
-	ArrowUpRight,
-	ChevronDown,
-	Database,
-	ListFilter,
-	Rows3,
-	Settings2,
-	Trash2
-} from 'lucide-react';
+import { ArrowUpRight, Database, Trash2 } from 'lucide-react';
 import React from 'react';
-import {
-	Button,
-	IconButton,
-	Menu,
-	MenuContent,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuTrigger,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	SearchList
-} from '@/components';
+import { Button, IconButton, SearchList } from '@/components';
 import { cn } from '@/lib';
-import { pageTitle, useWorkspace } from '../workspace';
+import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import { embedChange, embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
-import { FilterEditor } from './FilterEditor';
-import { countConditions } from './filters';
 import { NewRowButton } from './NewRowButton';
 import type { TViews } from './PropertyMenu';
 import { useDatabaseSchemas, useViewRows } from './use-database';
-import { ColumnsEditor, GroupEditor, SortEditor } from './ViewBar';
+import { ViewBar } from './ViewBar';
 
 /**
- * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database and view
- * as its title, the rows, a new row at the end, and its own filter and sort written back into the block.
- * A view that fails to show says why in its place, and the rest of the page stays.
+ * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database's name,
+ * then the same toolbar as the database's page, the rows and a new row at the end. Its view, filters, sorts,
+ * grouping and columns are written back into the block. A view that fails to show says why in its place, and the
+ * rest of the page stays.
  */
 export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
 	<EmbedErrorBoundary source={props.source}>
@@ -45,8 +23,8 @@ export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
 	</EmbedErrorBoundary>
 );
 
-// The view menu's "All", which no view can be named
-const ALL_ROWS = '\u0000all';
+// The first tab, the database's rows without a saved view's settings
+const ALL_LABEL = 'All';
 
 interface TEmbeddedViewProps {
 	/** The block's YAML */
@@ -70,6 +48,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
 	const rows = useViewRows(folder ?? '', schema, schemas, view, thisPath);
+	const [isFilterOpen, setIsFilterOpen] = React.useState(false);
 
 	const change = (next: TEmbedChange): void =>
 		onSourceChange(withEmbed(source, next, rows.properties));
@@ -99,162 +78,90 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		filters: spec.filters.filters,
 		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {})
 	};
+	// The view tabs: All, then the database's saved views, the shown one carrying this block's own settings
+	const tabs = [{ ...DEFAULT_VIEW, name: ALL_LABEL }, ...views.filter((v) => v.name !== ALL_LABEL)];
+	const activeIndex =
+		saved == null
+			? 0
+			: Math.max(
+					0,
+					tabs.findIndex((v) => v.name === saved.name)
+				);
 	const localViews: TViews = {
-		views: [local],
+		views: tabs.map((v, i) => (i === activeIndex ? local : v)),
 		view: local,
-		activeIndex: 0,
-		select: () => undefined,
+		activeIndex,
+		select: (name) =>
+			change({ view: name === ALL_LABEL && !views.some((v) => v.name === name) ? null : name }),
 		change: () => undefined,
 		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
 		addView: () => '',
 		renameView: () => undefined,
 		removeView: () => undefined
 	};
-	const filterCount = countConditions(local);
-	const sortCount = spec.sorts?.length ?? 0;
 	const { page } = rows;
 	const total = page?.total ?? 0;
 	const matching = page?.matching ?? 0;
+	const count = page == null ? '' : matching === total ? String(total) : `${matching} of ${total}`;
+	const countLabel = `${matching} ${matching === 1 ? 'page' : 'pages'}`;
+	const name = (
+		<Button
+			variant="ghost"
+			onClick={() => workspace.open(folder)}
+			className="-ml-2 max-w-48 min-w-0 shrink-0 text-sm font-semibold [--intent-text:var(--fg)]"
+		>
+			<PageIcon path={folder} kind="database" />
+			<span className="truncate">{title}</span>
+		</Button>
+	);
 
 	return (
 		<section
 			aria-label={`${title} · ${viewLabel}`}
-			className={cn(
-				'group/embed rounded-md transition-shadow',
-				isSelected && 'ring-primary/40 ring-2'
-			)}
+			className={cn('rounded-md transition-shadow', isSelected && 'ring-primary/40 ring-2')}
 		>
-			<header className="border-border-2 flex h-9 items-center gap-0.5 border-b-[0.5px]">
-				<Button
-					variant="ghost"
-					onClick={() => workspace.open(folder)}
-					className="min-w-0 text-sm font-semibold [--intent-text:var(--fg)]"
-				>
-					<Database className="text-icon-muted" />
-					<span className="truncate">{title}</span>
-				</Button>
-				<Menu>
-					<MenuTrigger
-						disabled={readOnly}
-						render={<Button variant="ghost" aria-label={`View: ${viewLabel}`} />}
-					>
-						{viewLabel}
-						<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
-					</MenuTrigger>
-					<MenuContent>
-						<MenuRadioGroup
-							value={saved?.name ?? ALL_ROWS}
-							onValueChange={(name: string) => change({ view: name === ALL_ROWS ? null : name })}
-						>
-							<MenuRadioItem value={ALL_ROWS}>All</MenuRadioItem>
-							{views
-								.filter((v) => v !== DEFAULT_VIEW)
-								.map((v) => (
-									<MenuRadioItem key={v.name} value={v.name}>
-										{v.name}
-									</MenuRadioItem>
-								))}
-						</MenuRadioGroup>
-					</MenuContent>
-				</Menu>
-				<span className="flex-1" />
-				{/*
-				 * Like Notion, a view's tools show while the pointer is over it, so a dashboard stays calm. The row count
-				 * sits at the end until then, and the tools take its place.
-				 */}
-				<div className="group/tools relative flex h-7 items-center">
+			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
+			{readOnly ? (
+				<header className="border-border-2 flex h-9 items-center gap-1 border-b-[0.5px]">
+					{name}
+					<span className="text-muted-foreground-1 truncate text-xs">{viewLabel}</span>
+					<span className="flex-1" />
 					<span
-						aria-label={`${matching} ${matching === 1 ? 'page' : 'pages'}`}
-						className="text-muted-foreground-2 mr-1 text-xs tabular-nums transition-opacity group-focus-within/tools:opacity-0 group-hover/embed:opacity-0 group-has-[[data-popup-open]]/tools:opacity-0"
+						aria-label={countLabel}
+						className="text-muted-foreground-2 text-xs whitespace-nowrap tabular-nums"
 					>
-						{page == null ? '' : matching === total ? total : `${matching} of ${total}`}
+						{count}
 					</span>
-					<div className="absolute right-0 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/embed:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
-						{readOnly ? null : (
-							<>
-								<Popover>
-									<PopoverTrigger
-										render={
-											<IconButton
-												label={filterCount > 0 ? `${filterCount} filters` : 'Filter'}
-												intent={filterCount > 0 ? 'accent' : 'neutral'}
-											/>
-										}
-									>
-										<ListFilter />
-									</PopoverTrigger>
-									<PopoverContent align="end">
-										<FilterEditor
-											views={localViews}
-											properties={rows.properties}
-											schemas={schemas}
-										/>
-									</PopoverContent>
-								</Popover>
-								<Popover>
-									<PopoverTrigger
-										render={
-											<IconButton label="Sort" intent={sortCount > 0 ? 'accent' : 'neutral'} />
-										}
-									>
-										<ArrowDownUp />
-									</PopoverTrigger>
-									<PopoverContent align="end">
-										<SortEditor views={localViews} properties={rows.properties} />
-									</PopoverContent>
-								</Popover>
-								<Popover>
-									<PopoverTrigger
-										render={
-											<IconButton
-												label={
-													view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'
-												}
-												intent={spec.groupBy !== undefined ? 'accent' : 'neutral'}
-											/>
-										}
-									>
-										<Rows3 />
-									</PopoverTrigger>
-									<PopoverContent align="end" className="w-64">
-										<GroupEditor views={localViews} properties={rows.properties} />
-									</PopoverContent>
-								</Popover>
-								<Popover>
-									<PopoverTrigger
-										render={
-											<IconButton
-												label="Properties"
-												intent={spec.columns != null ? 'accent' : 'neutral'}
-											/>
-										}
-									>
-										<Settings2 />
-									</PopoverTrigger>
-									<PopoverContent align="end" className="w-64">
-										<ColumnsEditor views={localViews} properties={rows.properties} />
-									</PopoverContent>
-								</Popover>
-							</>
-						)}
-						<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
-							<ArrowUpRight />
-						</IconButton>
-						{readOnly ? null : (
-							<div className="ml-1">
-								<NewRowButton
-									folder={folder}
-									schema={schema}
-									properties={rows.properties}
-									view={view}
-									thisPath={thisPath}
-									onCreated={rows.reload}
-								/>
-							</div>
-						)}
-					</div>
-				</div>
-			</header>
+				</header>
+			) : (
+				<ViewBar
+					views={localViews}
+					properties={rows.properties}
+					schemas={schemas}
+					count={count}
+					countLabel={countLabel}
+					isFilterOpen={isFilterOpen}
+					setIsFilterOpen={setIsFilterOpen}
+					leading={name}
+					canEditViews={false}
+					isCompact
+					trailing={
+						<>
+							<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
+								<ArrowUpRight />
+							</IconButton>
+							<NewRowButton
+								folder={folder}
+								schema={schema}
+								properties={rows.properties}
+								view={view}
+								thisPath={thisPath}
+								onCreated={rows.reload}
+							/>
+						</>
+					}
+				/>
+			)}
 			<DatabaseContent
 				folder={folder}
 				schema={schema}

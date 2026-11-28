@@ -87,7 +87,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		visible.map((row) => row.title),
 		measureTitle
 	);
-	const allWidths = allColumns.map((property) => columnWidth(property.type));
+	// At least as wide as the header's icon, name and sort arrow, so a name such as Start never cuts off
+	const allWidths = allColumns.map((property) =>
+		Math.max(columnWidth(property.type), Math.min(220, Math.ceil(measureTitle(property.name)) + 56))
+	);
 	const shownCount =
 		isEmbedded && available != null
 			? fittingColumns(titleWidth, allWidths, available)
