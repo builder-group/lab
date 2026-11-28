@@ -1,22 +1,10 @@
 import { useFeatureState } from 'feature-react/state';
 import { ArrowLeft, Ellipsis } from 'lucide-react';
 import React from 'react';
-import {
-	IconButton,
-	Menu,
-	MenuCheckboxItem,
-	MenuContent,
-	MenuGroup,
-	MenuLabel,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuSeparator,
-	MenuTrigger,
-	SidebarRow
-} from '@/components';
-import { IDLE_MINUTES, type TIdleMinutes } from '../versions/VersionsCx';
+import { IconButton, Menu, MenuContent, MenuItem, MenuTrigger, SidebarRow } from '@/components';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { ChangesView } from './ChangesView';
+import { VersionSettingsDialog } from './VersionSettingsDialog';
 
 /**
  * The sidebar's changes and history, like VS Code's source control and its graph, with a row back to the pages.
@@ -61,55 +49,23 @@ interface TReviewSidebarProps {
 	onBack: () => void;
 }
 
-/** Settings of Changes, which are rarely changed and so stay out of the list. Kept per workspace on this device. */
+/**
+ * Changes' ⋯ menu. How versions are made is rarely changed, so it stays out of the list in a dialog of its own,
+ * until the app's Settings page takes it.
+ */
 const ChangesMenu: React.FC = () => {
-	const { versions } = useWorkspace();
-	const settings = useFeatureState(versions.$settings);
+	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
 	return (
-		<Menu>
-			<MenuTrigger render={<IconButton label="More actions" />}>
-				<Ellipsis />
-			</MenuTrigger>
-			<MenuContent align="end" className="w-56">
-				<MenuGroup>
-					<MenuLabel>Versions</MenuLabel>
-					<MenuRadioGroup
-						value={settings.isAutomatic ? 'automatic' : 'manual'}
-						onValueChange={(value) => versions.setSettings({ isAutomatic: value === 'automatic' })}
-					>
-						<MenuRadioItem value="automatic" closeOnClick>
-							Automatic
-						</MenuRadioItem>
-						<MenuRadioItem value="manual" closeOnClick>
-							Only when I save
-						</MenuRadioItem>
-					</MenuRadioGroup>
-				</MenuGroup>
-				{settings.isAutomatic ? (
-					<MenuGroup>
-						<MenuLabel>After idle for</MenuLabel>
-						<MenuRadioGroup
-							value={settings.idleMinutes}
-							onValueChange={(value) =>
-								versions.setSettings({ idleMinutes: value as TIdleMinutes })
-							}
-						>
-							{IDLE_MINUTES.map((minutes) => (
-								<MenuRadioItem key={minutes} value={minutes} closeOnClick>
-									{minutes} min
-								</MenuRadioItem>
-							))}
-						</MenuRadioGroup>
-					</MenuGroup>
-				) : null}
-				<MenuSeparator />
-				<MenuCheckboxItem
-					checked={settings.isBackupAfterVersion}
-					onCheckedChange={(checked) => versions.setSettings({ isBackupAfterVersion: checked })}
-				>
-					Back up after each version
-				</MenuCheckboxItem>
-			</MenuContent>
-		</Menu>
+		<>
+			<Menu>
+				<MenuTrigger render={<IconButton label="More actions" />}>
+					<Ellipsis />
+				</MenuTrigger>
+				<MenuContent align="end" className="w-48">
+					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
+				</MenuContent>
+			</Menu>
+			<VersionSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+		</>
 	);
 };

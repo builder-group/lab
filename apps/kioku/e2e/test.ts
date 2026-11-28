@@ -58,6 +58,11 @@ export async function showChanges(page: Page): Promise<Locator> {
 	return sidebar(page);
 }
 
+/** Changes' section of your own edits not in a version yet */
+export function notInVersion(page: Page): Locator {
+	return sidebar(page).getByRole('region', { name: 'Not in a version yet' });
+}
+
 /** The open page's Milkdown editor */
 export function editor(page: Page): Locator {
 	return page.getByRole('textbox', { name: 'Page text' });

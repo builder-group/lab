@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, sidebar, test, type TWorkspace } from './test';
+import { expect, notInVersion, sidebar, test, type TWorkspace } from './test';
 
 /** Two versions of Garden plan and one of Welcome after the fixture's first, then Garden plan's history open */
 async function openHistory(page: Page, workspace: TWorkspace): Promise<void> {
@@ -49,7 +49,7 @@ test.describe('page history', () => {
 		await main.getByRole('button', { name: 'Compare with now' }).click();
 		await expect(main.getByText('Marks what Restore would change')).toBeVisible();
 		// Against now, the line diff reads from the page today to the version
-		await main.getByRole('button', { name: 'Source', exact: true }).click();
+		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
 		const line = (type: string) =>
 			main.locator(`diffs-container [data-line][data-line-type="${type}"]`).first();
 		await expect(line('change-deletion')).toContainText('Tomatoes by the wall.');
@@ -73,7 +73,7 @@ test.describe('page history', () => {
 		await expect(
 			page.getByRole('main').getByText('edited this · not in a version yet')
 		).toBeVisible();
-		await expect(sidebar(page).getByRole('heading', { name: 'Your edits' })).toBeVisible();
+		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await sidebar(page).getByRole('button', { name: 'Back to pages' }).click();
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toBe('Edited Garden plan');

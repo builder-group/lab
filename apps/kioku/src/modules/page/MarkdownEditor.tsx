@@ -21,6 +21,7 @@ import {
 	type TMoved
 } from '../blocks';
 import { EmbeddedView } from '../database';
+import { pageMarks } from '../review';
 import { imagePath } from '../workspace';
 import { LinkSearch } from './editor/link-search';
 import { LinkSearchPopup } from './LinkSearchPopup';
@@ -43,6 +44,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		path,
 		readOnly,
 		isPart = false,
+		before,
 		onChange,
 		onOpenLink,
 		watchLinkIcon,
@@ -144,6 +146,9 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		crepe.editor.use(blockEditorPlugins({ host, portals }));
 		// Key handlers run in this order: the page search, the / menu, then block selection's keys
 		crepe.editor.use(linkSearch.plugin()).use(slash.plugin()).use(chrome.plugin());
+		if (before != null) {
+			crepe.editor.use(pageMarks(before));
+		}
 		// Match the list and rule style most Markdown, and most agents, write
 		crepe.editor.config((ctx) => {
 			ctx.update(remarkStringifyOptionsCtx, (prev) => ({
@@ -156,7 +161,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 				attributes: {
 					'role': 'textbox',
 					'aria-multiline': 'true',
-					'aria-label': isPart ? 'Unchanged text' : 'Page text'
+					'aria-label': before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text'
 				}
 			}));
 		});
@@ -263,6 +268,8 @@ interface TMarkdownEditorProps {
 	readOnly: boolean;
 	/** Unchanged blocks between a suggestion's changes: as tall as its text, and not the page's text */
 	isPart?: boolean;
+	/** The part's text before a change, to mark what changed in it, see `pageMarks` */
+	before?: string;
 	onChange: (markdown: string) => void;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;

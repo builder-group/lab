@@ -8,7 +8,7 @@ import { pageTitle, useWorkspace } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint, type TAuthor } from './authors';
 import { ChangeActions, KeepDiscard } from './ChangeActions';
-import { RenderedDiff } from './RenderedDiff';
+import { RenderedDiff, type TRenderPart } from './RenderedDiff';
 import {
 	changeReasons,
 	keepOutside,
@@ -232,11 +232,11 @@ function suggestionWords(
 }
 
 /**
- * The page with its waiting change in place: unchanged blocks through the page's own renderer, `renderSame`, and
+ * The page with its waiting change in place: blocks through the page's own renderer, `renderPart`, and
  * each change marked with the agent's reason beside it and, with more than one, its own Keep and Discard on hover
  */
 export const PageChanges: React.FC<TPageChangesProps> = (props) => {
-	const { review, renderSame } = props;
+	const { review, renderPart } = props;
 	if (review.kind === 'outside') {
 		return (
 			<div className={authorTint({ kind: 'outside' }).className}>
@@ -244,7 +244,7 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 					parts={review.parts}
 					changeLabel="Outside change"
 					isWhole
-					renderSame={renderSame}
+					renderPart={renderPart}
 				/>
 			</div>
 		);
@@ -259,7 +259,7 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 				parts={review.parts}
 				changeLabel="Suggested change"
 				isWhole
-				renderSame={renderSame}
+				renderPart={renderPart}
 				reasonsFor={(changes) => changeReasons(file, review.before ?? '', changes, fallback)}
 				renderActions={(changes) =>
 					actions.hasPartActions ? (
@@ -276,7 +276,7 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 
 interface TPageChangesProps {
 	review: TPageReview;
-	renderSame: (markdown: string) => React.ReactNode;
+	renderPart: TRenderPart;
 }
 
 /** Whether the page can show its change in place: an edit whose base is the page as it is on disk */

@@ -10,12 +10,13 @@ import type { TReviewSettings } from './use-review-settings';
 
 /**
  * A review in the main area: who made the change, when and why, then a toolbar that stays at the top while the page
- * scrolls, with what is compared, Rendered or Source, the counts and the actions, then the change. The change's
+ * scrolls, with what is compared on the left, the counts, Page or Markdown and the actions on the right, then the
+ * change. Who made it shows once, here; per-change reasons stay out of a review with one author. The change's
  * marks take the colour of `authors[0]`, the agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const { authors, byline, settings, scope, caption, actions, counts, children } = props;
-	const isWide = settings.mode === 'source' && settings.diffStyle === 'split';
+	const isWide = settings.mode === 'markdown' && settings.diffStyle === 'split';
 	const tint = authorTint(authors[0]);
 	return (
 		<div
@@ -29,8 +30,9 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 			<ReviewByline authors={authors}>{byline}</ReviewByline>
 			<div className="bg-panel border-border-1 sticky top-0 z-20 -mx-2 mt-4 flex min-h-11 flex-wrap items-center gap-2 border-b-[0.5px] px-2 py-1.5">
 				{scope}
-				<SegmentedControl value={settings.mode} onValueChange={settings.setMode} options={MODES} />
-				{settings.mode === 'source' ? (
+				<span className="flex-1" />
+				<ChangeStats counts={counts} />
+				{settings.mode === 'markdown' ? (
 					<IconButton
 						label={settings.diffStyle === 'split' ? 'Show in one column' : 'Show side by side'}
 						data-selected={settings.diffStyle === 'split' ? '' : undefined}
@@ -41,8 +43,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 						<Columns2 />
 					</IconButton>
 				) : null}
-				<span className="flex-1" />
-				<ChangeStats counts={counts} />
+				<SegmentedControl value={settings.mode} onValueChange={settings.setMode} options={MODES} />
 				{actions != null ? <div className="flex shrink-0 gap-1.5">{actions}</div> : null}
 			</div>
 			{caption != null ? (
@@ -69,8 +70,8 @@ interface TReviewFrameProps {
 }
 
 const MODES = [
-	{ value: 'rendered', label: 'Rendered' },
-	{ value: 'source', label: 'Source' }
+	{ value: 'page', label: 'Page' },
+	{ value: 'markdown', label: 'Markdown' }
 ] as const;
 
 /**
@@ -128,11 +129,11 @@ export const ChangeStats: React.FC<{ counts: TLineCounts | null }> = (props) => 
 };
 
 /**
- * Renders a page's unchanged Markdown through the page's own renderer, read-only. The page module provides it, see
- * `Workbench`, so a review shows a page as the page does.
+ * Renders a page's Markdown through the page's own renderer, read-only, with its changes against `before` marked
+ * when given. The page module provides it, see `Workbench`, so a review shows a page as the page does.
  */
 export const PageMarkdownContext = React.createContext<
-	((path: string, markdown: string) => React.ReactNode) | null
+	((path: string, markdown: string, before?: string) => React.ReactNode) | null
 >(null);
 
 /**

@@ -151,9 +151,9 @@ interface TChangeReviewProps {
 }
 
 /**
- * A file's change, rendered or as source. Rendered, a page shows whole as the page does, with its changes marked in
- * place; `isCompact` collapses unchanged stretches instead, for a version's several files. `database.yaml` reads
- * in words.
+ * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
+ * highlighted in place; `isCompact` collapses unchanged stretches instead, for a version's several files.
+ * `database.yaml` reads in words.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	const { path, before, after, settings, changeLabel, isCompact = false } = props;
@@ -164,7 +164,7 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 			<EmptyState variant="panel" title="This file isn't text, so its change can't show here" />
 		);
 	}
-	if (settings.mode === 'source') {
+	if (settings.mode === 'markdown') {
 		return <SourceDiff path={path} before={before} after={after} diffStyle={settings.diffStyle} />;
 	}
 	if (path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`)) {
@@ -184,8 +184,10 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 				changeLabel={changeLabel}
 				isWhole
 				isScrolledToFirst
-				renderSame={
-					renderMarkdown == null ? undefined : (markdown) => renderMarkdown(path, markdown)
+				renderPart={
+					renderMarkdown == null
+						? undefined
+						: (markdown, old) => renderMarkdown(path, markdown, old)
 				}
 			/>
 		</PageSnapshot>

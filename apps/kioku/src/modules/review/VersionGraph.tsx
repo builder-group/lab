@@ -1,9 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import { host, type TVersion } from '@/environment';
 import { cn, relativeTime } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget, type WorkspaceCx } from '../workspace';
+import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint } from './authors';
 import { openReviewFrom } from './review-actions';
 import { reviewGroups } from './review-items';
@@ -12,51 +12,35 @@ import { useVersions } from './use-review-data';
 import { graphRows, versionWho, type TGraphRow } from './version-graph';
 
 /**
- * Versions like VS Code's source control graph: one quiet row each, a dot on one line, the message and who, and the
- * branch at the tip. Runs of small versions by one person fold into one row. Of the whole workspace a version opens
+ * Versions like VS Code's source control graph: one quiet row each, a dot on one line, or the agent's avatar for a
+ * version that kept its suggestions, the message and who, and the branch at the tip. Runs of small versions by one person fold into one row. Of the whole workspace a version opens
  * in place into its files, each opening its change in that version; of one page, `path`, a version opens directly.
  */
 export const VersionGraph: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	const [isOpen, setIsOpen] = React.useState(true);
-	const versions = useVersions(isOpen ? path : undefined);
+	const versions = useVersions(path);
 	const branch = useFeatureState(workspace.versions.$sync).branch;
 	const rows = React.useMemo(
 		() => (versions == null ? [] : graphRows(versions, workspace.info.user)),
 		[versions, workspace]
 	);
+	if (versions != null && !versions.length) {
+		return <p className="text-muted-foreground-2 px-2 text-xs leading-6">No versions yet</p>;
+	}
 	return (
-		<section aria-label="Versions" className="flex flex-col">
-			<button
-				type="button"
-				aria-expanded={isOpen}
-				onClick={() => setIsOpen(!isOpen)}
-				className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset flex h-6 shrink-0 items-center gap-1 rounded px-2 text-left text-xs font-medium transition-colors duration-100 outline-none"
-			>
-				<ChevronRight
-					className={cn('size-3 transition-transform duration-150', isOpen && 'rotate-90')}
+		<div role="list" aria-label="Version graph" className="flex flex-col">
+			{rows.map((row, i) => (
+				<GraphRow
+					key={row.kind === 'run' ? `run:${row.versions[0]?.id}` : row.version.id}
+					row={row}
+					path={path}
+					branch={branch}
+					hasAbove={i > 0}
+					hasBelow={i < rows.length - 1}
 				/>
-				Versions
-			</button>
-			{isOpen && versions != null && !versions.length ? (
-				<p className="text-muted-foreground-2 px-2 py-0.5 text-xs">No versions yet</p>
-			) : null}
-			{isOpen ? (
-				<div role="list" aria-label="Version graph" className="flex flex-col">
-					{rows.map((row, i) => (
-						<GraphRow
-							key={row.kind === 'run' ? `run:${row.versions[0]?.id}` : row.version.id}
-							row={row}
-							path={path}
-							branch={branch}
-							hasAbove={i > 0}
-							hasBelow={i < rows.length - 1}
-						/>
-					))}
-				</div>
-			) : null}
-		</section>
+			))}
+		</div>
 	);
 };
 
@@ -133,11 +117,10 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	const target = versionTarget(version, path);
 	const isActive = path != null && isSameReview(openReview, target);
-	// Dots take the colour of who made the version, an agent's in its avatar's hue
+	// Dots take the colour of who made the version; a version of kept suggestions shows the agent's avatar
+	const agent = version.agents[0] ?? null;
 	const tint = authorTint(
-		version.agents[0] != null
-			? { kind: 'agent', name: version.agents[0] }
-			: { kind: 'person', name: version.author }
+		agent != null ? { kind: 'agent', name: agent } : { kind: 'person', name: version.author }
 	);
 	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
 		dateStyle: 'medium',
@@ -159,15 +142,18 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				>
 					<Gutter
 						dot={dot}
+						agent={agent}
 						hasAbove={hasAbove}
 						hasBelow={hasBelow || isOpen}
 						className={tint.className}
 						style={tint.style}
 					/>
 					<span className="text-foreground min-w-0 shrink truncate">{version.message}</span>
-					<span className="text-muted-foreground-2 min-w-0 flex-1 truncate text-xs">{who}</span>
+					<span className="text-muted-foreground-2 max-w-[45%] shrink-0 truncate text-xs">
+						{who}
+					</span>
 					{branch != null ? (
-						<span className="bg-secondary text-muted-foreground-1 border-border-2 shrink-0 rounded border-[0.5px] px-1.5 text-[11px] leading-4">
+						<span className="bg-secondary text-muted-foreground-1 border-border-2 ml-auto shrink-0 rounded border-[0.5px] px-1.5 text-[11px] leading-4">
 							{branch}
 						</span>
 					) : null}
@@ -220,9 +206,12 @@ const VersionFiles: React.FC<{ version: TVersion; hasBelow: boolean }> = (props)
 
 type TDot = 'tip' | 'version' | 'run';
 
-/** The graph's line through a row and the row's dot on it: a ring at the tip, a stack for folded versions */
+/**
+ * The graph's line through a row and the row's dot on it: a ring at the tip, a stack for folded versions, and the
+ * agent's avatar for a version that kept its suggestions
+ */
 const Gutter: React.FC<TGutterProps> = (props) => {
-	const { dot, hasAbove, hasBelow, className, style } = props;
+	const { dot, agent = null, hasAbove, hasBelow, className, style } = props;
 	return (
 		<span
 			aria-hidden
@@ -232,16 +221,20 @@ const Gutter: React.FC<TGutterProps> = (props) => {
 			<span
 				className={cn('w-0 flex-1 border-l', hasAbove ? 'border-border-3' : 'border-transparent')}
 			/>
-			<span
-				className={cn(
-					'shrink-0 rounded-full',
-					dot === 'tip'
-						? 'size-2.5 border-[1.5px] border-(--suggestion)'
-						: dot === 'run'
-							? 'bg-muted-foreground-3 outline-muted-foreground-3 size-1.5 outline-1 outline-offset-1'
-							: 'size-2 bg-(--suggestion)'
-				)}
-			/>
+			{agent != null ? (
+				<AuthorAvatar author={{ kind: 'agent', name: agent }} />
+			) : (
+				<span
+					className={cn(
+						'shrink-0 rounded-full',
+						dot === 'tip'
+							? 'size-2.5 border-[1.5px] border-(--suggestion)'
+							: dot === 'run'
+								? 'bg-muted-foreground-3 outline-muted-foreground-3 size-1.5 outline-1 outline-offset-1'
+								: 'size-2 bg-(--suggestion)'
+					)}
+				/>
+			)}
 			<span
 				className={cn('w-0 flex-1 border-l', hasBelow ? 'border-border-3' : 'border-transparent')}
 			/>
@@ -251,6 +244,7 @@ const Gutter: React.FC<TGutterProps> = (props) => {
 
 interface TGutterProps {
 	dot: TDot;
+	agent?: string | null;
 	hasAbove: boolean;
 	hasBelow: boolean;
 	className?: string;

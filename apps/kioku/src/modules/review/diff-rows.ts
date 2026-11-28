@@ -365,3 +365,29 @@ export function blocksText(blocks: TDiffBlock[]): string {
 		.map(rowText)
 		.join('\n')}\n`;
 }
+
+/** The Markdown of changed blocks as they were, `before`, or as they are now, `after` */
+export function sideText(blocks: TDiffBlock[], side: 'before' | 'after'): string {
+	const lines = blocks
+		.flatMap((b) => b.rows)
+		.flatMap((row): string[] => {
+			switch (row.kind) {
+				case 'same':
+					return [row.text];
+				case 'added':
+					return side === 'after' ? [row.text] : [];
+				case 'removed':
+					return side === 'before' ? [row.text] : [];
+				case 'edited':
+					return [
+						row.words
+							.filter((w) => (side === 'after' ? !w.removed : !w.added))
+							.map((w) => w.value)
+							.join('')
+					];
+				default:
+					return [];
+			}
+		});
+	return `${lines.join('\n')}\n`;
+}

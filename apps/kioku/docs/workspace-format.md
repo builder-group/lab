@@ -331,7 +331,7 @@ Its message is generated from the files' titles, up to three and then a count: `
 - **Agents' changes.** Kept suggestions are never mixed with the person's edits. Keeping one first commits the person's edits so far, then once nothing of the change set waits, its kept files become a version named by the set's title, with `Kioku-Agent:` and `Kioku-Session:` trailers. Kept files that still wait at a break become such a version after the person's.
 - **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
 - **Backup.** With a remote, the app pulls and pushes after each version in the background. A failure shows in the sidebar's foot.
-- **Settings.** Automatic versions or only when the person saves, the idle time, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`.
+- **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
 - **Branches.** Versions go on the current branch. The sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
 
 ## Files Kioku keeps in `.git/kioku/`

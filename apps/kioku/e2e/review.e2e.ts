@@ -1,4 +1,4 @@
-import { editor, expect, showChanges, sidebar, test } from './test';
+import { editor, expect, notInVersion, showChanges, sidebar, test } from './test';
 
 // The test plays an agent by writing the page's file itself, outside the app
 test.describe('outside changes', () => {
@@ -33,9 +33,8 @@ test.describe('outside changes', () => {
 		await expect(editor(page)).toContainText('An agent added peppers.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
 		// A kept change counts as the person's own, so it goes into the next version
-		const changes = await showChanges(page);
-		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeVisible();
-		await expect(changes.getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		await showChanges(page);
+		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
 	});
 
 	test("should restore the person's last text when discarding an outside edit", async ({
@@ -60,7 +59,7 @@ test.describe('outside changes', () => {
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
 		const changes = await showChanges(page);
-		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeVisible();
+		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeHidden();
 	});
 
@@ -82,6 +81,6 @@ test.describe('outside changes', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
 		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeVisible();
-		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeHidden();
+		await expect(notInVersion(page).getByText('Everything is in a version')).toBeVisible();
 	});
 });

@@ -3,19 +3,13 @@ import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import type { TChangeSet, TFileSuggestion } from '@/environment';
 import { relativeTime } from '@/lib';
-import {
-	changeCount,
-	changeEnds,
-	noteMatches,
-	splitPage,
-	type TSuggestionPart
-} from '../versions/hunks';
+import { changeCount, changeEnds, splitPage, type TSuggestionPart } from '../versions/hunks';
 import { DATABASE_FILE, pageTitle, useWorkspace } from '../workspace';
 import type { TAuthor } from './authors';
-import { ChangeActions, ChangeReasons, KeepDiscard } from './ChangeActions';
+import { ChangeActions, KeepDiscard } from './ChangeActions';
 import type { TChangePart } from './diff-rows';
 import { RenderedDiff } from './RenderedDiff';
-import { changeReasons, suggestionActions, unique, useReviewKeys } from './review-actions';
+import { suggestionActions, unique, useReviewKeys } from './review-actions';
 import type { TReviewItem } from './review-items';
 import { BylineText, PageMarkdownContext, PageSnapshot, ReviewFrame } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
@@ -24,7 +18,7 @@ import type { TReviewSettings } from './use-review-settings';
 import { SchemaChanges } from './ViewChanges';
 
 /**
- * An agent's suggestion for one file: the agent and its reasons like a GitHub review, then the change, which is
+ * An agent's suggestion for one file: the agent and all its reasons once in the header, then the change, which is
  * kept or discarded as a whole or, with more than one, change by change
  */
 export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
@@ -64,15 +58,10 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 
 	// MARK: - Reasons
 
-	const notes = file.notes ?? [];
-	// Reasons of later suggestions about the whole file, and of edits no change holds any more
-	const fileReasons = unique(
-		notes
-			.filter((n) => n.find == null || !parts.some((p) => noteMatches(n, p, before ?? '')))
-			.map((n) => n.reason)
-	).filter((reason) => reason !== file.reason);
-	const partReasons = (changes: TChangePart[]): string[] =>
-		changeReasons(file, before ?? '', changes, null);
+	// Every reason the agent gave, said once in the header: one author made the whole change
+	const reasons = unique((file.notes ?? []).map((n) => n.reason)).filter(
+		(reason) => reason !== file.reason
+	);
 	const builtOn = useBuiltOn(set, file);
 
 	// MARK: - UI
@@ -85,12 +74,11 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 			changeLabel="Suggested change"
 			isWhole={isPage}
 			isScrolledToFirst={isPage}
-			renderSame={
+			renderPart={
 				isPage && renderMarkdown != null
-					? (markdown) => renderMarkdown(file.path, markdown)
+					? (markdown, old) => renderMarkdown(file.path, markdown, old)
 					: undefined
 			}
-			reasonsFor={partReasons}
 			renderActions={partActions}
 		/>
 	);
@@ -114,7 +102,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 							Builds on “{builtOn.title}” from {builtOn.agent}, which waits for review
 						</p>
 					) : null}
-					{fileReasons.map((reason) => (
+					{reasons.map((reason) => (
 						<p key={reason} className="text-muted-foreground-1 mt-1">
 							{reason}
 						</p>
@@ -129,20 +117,15 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 					<span className="bg-diff-add-emphasis rounded-sm px-0.5">{pageTitle(file.to ?? '')}</span>
 				</p>
 			) : null}
-			{before === undefined || after === undefined ? null : settings.mode === 'source' ? (
+			{before === undefined || after === undefined ? null : settings.mode === 'markdown' ? (
 				<SourceDiff<TChangePart>
 					path={file.path}
 					before={before}
 					after={after}
 					diffStyle={settings.diffStyle}
-					annotations={sourceAnnotations(parts, (part) =>
-						actions.hasPartActions || partReasons([part]).length > 0 ? part : null
-					)}
+					annotations={sourceAnnotations(parts, (part) => (actions.hasPartActions ? part : null))}
 					renderAnnotation={(annotation) => (
-						<div className="flex items-start gap-3 px-3 py-2 font-sans">
-							<div className="min-w-0 flex-1">
-								<ChangeReasons reasons={partReasons([annotation.metadata])} />
-							</div>
+						<div className="flex justify-end px-3 py-2 font-sans">
 							{partActions([annotation.metadata.index])}
 						</div>
 					)}
