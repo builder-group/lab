@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { defaultValueCtx, Editor, rootCtx } from '@milkdown/kit/core';
+import { imageBlockComponent } from '@milkdown/kit/component/image-block';
+import { defaultValueCtx, Editor, editorViewCtx, rootCtx } from '@milkdown/kit/core';
 import { commonmark } from '@milkdown/kit/preset/commonmark';
 import { gfm } from '@milkdown/kit/preset/gfm';
 import { getMarkdown, insert } from '@milkdown/kit/utils';
@@ -23,6 +24,7 @@ async function openEditor(markdown: string): Promise<Editor> {
 		})
 		.use(commonmark)
 		.use(gfm)
+		.use(imageBlockComponent)
 		.use(blockEditorPlugins({ host, portals: new BlockPortals() }));
 	editors.push(editor);
 	return editor.create();
@@ -56,6 +58,12 @@ sequenceDiagram
 database: Notes
 \`\`\`
 
+![A photo](photo.png)
+
+![](plain.png)
+
+![0.50](sized.png)
+
 Last paragraph.
 `;
 
@@ -72,6 +80,17 @@ describe('editor round trip', () => {
 		);
 		expect(markdown).toContain('```mermaid\nsequenceDiagram\n  step->>machine: dispatch\n```');
 		expect(markdown).toContain('```kioku-view\ndatabase: Notes\n```');
+		// Crepe's image block used to write its size ratio over the alt text
+		const images: string[] = [];
+		editor.action((ctx) =>
+			ctx.get(editorViewCtx).state.doc.descendants((node) => {
+				if (node.type.name === 'image-block') {
+					images.push(String(node.attrs['alt']));
+				}
+			})
+		);
+		expect(images).toEqual(['A photo', '', '0.50']);
+		expect(markdown).toContain('![A photo](photo.png)\n\n![](plain.png)\n\n![0.50](sized.png)');
 	});
 
 	it('should read the same blocks back from what it wrote', async () => {
@@ -84,6 +103,9 @@ describe('editor round trip', () => {
 			'math',
 			'kiokuFence',
 			'kiokuFence',
+			'paragraph',
+			'paragraph',
+			'paragraph',
 			'paragraph'
 		]);
 	});

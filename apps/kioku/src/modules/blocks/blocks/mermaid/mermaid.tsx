@@ -62,8 +62,10 @@ const MermaidHeader: TPortalView<TSourceViewProps> = (props) => {
 					<DialogHeader>
 						<DialogTitle>Diagram</DialogTitle>
 					</DialogHeader>
-					<DialogBody className="kioku-mermaid-stage min-h-0 flex-1 overflow-auto">
-						<MermaidDiagram source={source} />
+					<DialogBody className="min-h-0 flex-1 pt-0">
+						<div className="kioku-mermaid-stage bg-panel border-border-1 min-h-0 flex-1 rounded-(--radius-card) border-[0.5px] p-4">
+							<MermaidDiagram source={source} />
+						</div>
 					</DialogBody>
 				</DialogContent>
 			</Dialog>

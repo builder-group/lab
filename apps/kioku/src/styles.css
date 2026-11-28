@@ -848,8 +848,7 @@
 	width: 100%;
 }
 
-.milkdown .ProseMirror .kioku-mermaid-diagram svg,
-.kioku-mermaid-stage svg {
+.milkdown .ProseMirror .kioku-mermaid-diagram svg {
 	display: block;
 	max-width: 100%;
 	height: auto;
@@ -901,10 +900,23 @@
 	stroke-width: 0.5px;
 }
 
-.kioku-mermaid-stage {
-	display: flex;
-	align-items: center;
-	justify-content: center;
+/* WebKit doesn't pass a text's baseline on to its spans, which left Mermaid's labels above the middle of their boxes */
+:is(.kioku-mermaid-diagram, .kioku-mermaid-stage) svg text[dominant-baseline='central'] > tspan {
+	dominant-baseline: central;
+}
+
+/* Expanded, the diagram fills the dialog at its own proportions */
+.kioku-mermaid-stage :is(.kioku-mermaid, .kioku-mermaid-diagram, .kioku-mermaid-diagram > div) {
+	width: 100%;
+	height: 100%;
+}
+
+.kioku-mermaid-stage svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	/* Mermaid caps its width inline at the diagram's own size */
+	max-width: none !important;
 }
 
 /* Callouts: a tinted box with the kind's icon, like Notion's */
