@@ -473,6 +473,7 @@
             "type": "table"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",

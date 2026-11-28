@@ -24,6 +24,7 @@ use crate::ast::{
     Align, Block, BlockKind, Cell, Document, Frontmatter, Line, List, ListKind, Row, Span, Task,
 };
 use crate::attrs;
+use crate::layout::{self, Chain, Seg};
 
 /// How often the text may be adjusted and parsed again; each pass fixes every case the previous one found
 const MAX_PASSES: usize = 4;
@@ -247,7 +248,7 @@ impl<'t> Ctx<'t> {
         });
         Document {
             frontmatter,
-            blocks: self.blocks(root),
+            blocks: self.blocks(root, &Chain::default()),
         }
     }
 
@@ -270,7 +271,7 @@ impl<'t> Ctx<'t> {
     }
 
     /// The blocks inside a container, with each list's items in its place
-    fn blocks<'a>(&self, parent: &'a AstNode<'a>) -> Vec<Block> {
+    fn blocks<'a>(&self, parent: &'a AstNode<'a>, chain: &Chain) -> Vec<Block> {
         let mut blocks = Vec::new();
         for child in parent.children() {
             let data = child.data.borrow();
@@ -299,26 +300,30 @@ impl<'t> Ctx<'t> {
                         tight: list.tight,
                     };
                     drop(data);
-                    blocks.extend(child.children().map(|item| self.item(item, &info)));
+                    blocks.extend(child.children().map(|item| self.item(item, &info, chain)));
                 }
                 _ => {
                     drop(data);
-                    blocks.push(self.block(child));
+                    blocks.push(self.block(child, chain));
                 }
             }
         }
         blocks
     }
 
-    fn item<'a>(&self, node: &'a AstNode<'a>, list: &List) -> Block {
+    fn item<'a>(&self, node: &'a AstNode<'a>, list: &List, chain: &Chain) -> Block {
         let data = node.data.borrow();
         let span = self.block_span(data.sourcepos);
-        let task = match &data.value {
-            NodeValue::TaskItem(task) => Some(Task {
-                span: self.span(task.symbol_sourcepos),
-                checked: task.symbol.is_some(),
-            }),
-            _ => None,
+        let (task, padding) = match &data.value {
+            NodeValue::TaskItem(task) => (
+                Some(Task {
+                    span: self.span(task.symbol_sourcepos),
+                    checked: task.symbol.is_some(),
+                }),
+                None,
+            ),
+            NodeValue::Item(list) => (None, Some(list.padding)),
+            _ => (None, None),
         };
         drop(data);
         let source = &self.text[span.0..span.1];
@@ -330,17 +335,47 @@ impl<'t> Ctx<'t> {
                 source[..digits].parse().ok(),
             ),
         };
+        let lead = self.lead(span.0, chain);
+        // comrak keeps the padding of items only, not of to-dos
+        let indent = padding.unwrap_or_else(|| self.indent(marker));
         let kind = BlockKind::Item {
             list: list.clone(),
             marker,
             number,
             task,
-            children: self.blocks(node),
+            indent,
+            lead,
+            children: self.blocks(node, &chain.with(Seg::Space(lead + indent))),
         };
         Block { span, kind }
     }
 
-    fn block<'a>(&self, node: &'a AstNode<'a>) -> Block {
+    /// Columns of spaces before the block starting at `at`, beyond its containers' prefixes
+    fn lead(&self, at: usize, chain: &Chain) -> usize {
+        let (line_start, _) = self.line_around(at);
+        let line = &self.text[line_start..];
+        let col = layout::column(line, at - line_start);
+        col.saturating_sub(layout::strip(line, chain, true).col)
+    }
+
+    /// Columns from a list marker's start to its item's content, by CommonMark's rule: the marker and the spaces
+    /// after it, or the marker and one space when the line ends there or five or more spaces follow
+    fn indent(&self, marker: Span) -> usize {
+        let (line_start, line_end) = self.line_around(marker.0);
+        let line = &self.text[line_start..line_end];
+        let start = layout::column(line, marker.0 - line_start);
+        let end = layout::column(line, marker.1 - line_start);
+        let rest = &line[marker.1 - line_start..];
+        let spaces = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+        let after = layout::column(line, marker.1 - line_start + spaces) - end;
+        if rest.trim().is_empty() || after >= 5 {
+            end - start + 1
+        } else {
+            end - start + after
+        }
+    }
+
+    fn block<'a>(&self, node: &'a AstNode<'a>, chain: &Chain) -> Block {
         let data = node.data.borrow();
         let span = self.block_span(data.sourcepos);
         let pos = data.sourcepos;
@@ -371,7 +406,7 @@ impl<'t> Ctx<'t> {
             NodeValue::BlockQuote => {
                 drop(data);
                 BlockKind::Quote {
-                    children: self.blocks(node),
+                    children: self.blocks(node, &chain.with(Seg::Quote)),
                 }
             }
             NodeValue::Callout(callout) => {
@@ -383,12 +418,13 @@ impl<'t> Ctx<'t> {
                     comrak::nodes::CalloutFold::None => None,
                 };
                 drop(data);
-                self.callout(node, kind, metadata, fold)
+                self.callout(node, kind, metadata, fold, &chain.with(Seg::Quote))
             }
             NodeValue::BlockDirective(directive) => {
                 let fence = directive.fence_length;
                 drop(data);
-                self.directive(node, span, fence)
+                let inner = chain.with(Seg::Space(self.lead(span.0, chain)));
+                self.directive(node, span, fence, &inner)
             }
             NodeValue::CodeBlock(code) => {
                 let info = code.info.clone();
@@ -465,6 +501,7 @@ impl<'t> Ctx<'t> {
         kind: String,
         metadata: Option<String>,
         fold: Option<char>,
+        chain: &Chain,
     ) -> BlockKind {
         let mut title = None;
         let mut attrs = None;
@@ -488,7 +525,7 @@ impl<'t> Ctx<'t> {
                 });
             }
         }
-        let children = self.blocks(node);
+        let children = self.blocks(node, chain);
         BlockKind::Callout {
             kind,
             metadata,
@@ -500,7 +537,13 @@ impl<'t> Ctx<'t> {
     }
 
     /// `:::name Title {attrs}`: the name, title and attributes come from the fence line, the rest from comrak
-    fn directive<'a>(&self, node: &'a AstNode<'a>, span: Span, fence: usize) -> BlockKind {
+    fn directive<'a>(
+        &self,
+        node: &'a AstNode<'a>,
+        span: Span,
+        fence: usize,
+        chain: &Chain,
+    ) -> BlockKind {
         let (_, line_end) = self.line_around(span.0);
         let after = span.0 + fence;
         let line = &self.text[after..line_end];
@@ -552,7 +595,7 @@ impl<'t> Ctx<'t> {
             title,
             attrs,
             closed,
-            children: self.blocks(node),
+            children: self.blocks(node, chain),
         }
     }
 

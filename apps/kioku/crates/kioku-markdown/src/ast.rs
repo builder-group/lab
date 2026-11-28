@@ -85,6 +85,13 @@ pub enum BlockKind {
         number: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         task: Option<Task>,
+        /// Columns from the marker's start to where the item's blocks start: 2 for `- [ ] task`, 4 for `10. ` or
+        /// `-   `. Lines after the first are indented by this much, plus `lead`.
+        indent: usize,
+        /// Columns of spaces before the marker beyond its container's prefix, as for a list written four spaces in
+        /// under `- `
+        #[serde(default, skip_serializing_if = "is_zero")]
+        lead: usize,
         children: Vec<Block>,
     },
     Quote {
@@ -336,6 +343,10 @@ pub enum InlineKind {
 
 fn is_false(value: &bool) -> bool {
     !*value
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 fn is_true(value: &bool) -> bool {

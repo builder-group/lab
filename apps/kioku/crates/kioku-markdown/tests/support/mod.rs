@@ -1,0 +1,295 @@
+//! Edits the serializer tests and the LifeOS run make, and how they judge the result.
+//!
+//! - `untouched`: every top-level block kept
+//! - `opened`: every container written from its parse with its origin, every leaf block kept, which exercises the
+//!   heads, gaps and tails of written containers
+//! - `written`: every node written out in full, down to its text, with origins
+//! - `edit_deepest`: one inline text at the deepest level changed, with or without the rest of its line kept
+
+#![allow(dead_code)]
+
+use kioku_markdown::{
+    check, parse, serialize, Block, BlockKind, Document, EditBlock, EditDocument, EditInline,
+    EditInlineKind, EditInlineNode, EditKind, EditNode, Inline, InlineKind, Output, Span,
+};
+use serde_json::Value;
+
+pub fn untouched(document: &Document) -> EditDocument {
+    EditDocument::untouched(document)
+}
+
+pub fn opened(document: &Document) -> EditDocument {
+    fn open(block: &Block) -> EditBlock {
+        if has_children(block) {
+            EditBlock::Node(Box::new(EditNode::from_block(block, &open)))
+        } else {
+            EditBlock::keep(block)
+        }
+    }
+    EditDocument {
+        frontmatter: untouched(document).frontmatter,
+        blocks: document.blocks.iter().map(open).collect(),
+    }
+}
+
+pub fn written(document: &Document) -> EditDocument {
+    EditDocument {
+        frontmatter: untouched(document).frontmatter,
+        blocks: document.blocks.iter().map(EditBlock::written).collect(),
+    }
+}
+
+fn has_children(block: &Block) -> bool {
+    matches!(
+        block.kind,
+        BlockKind::Item { .. }
+            | BlockKind::Quote { .. }
+            | BlockKind::Callout { .. }
+            | BlockKind::Directive { .. }
+    )
+}
+
+fn children(block: &Block) -> &[Block] {
+    match &block.kind {
+        BlockKind::Item { children, .. }
+        | BlockKind::Quote { children }
+        | BlockKind::Callout { children, .. }
+        | BlockKind::Directive { children, .. } => children,
+        _ => &[],
+    }
+}
+
+/// The deepest block with a line of text, the last of them, as the path of child indices to it
+pub fn deepest(document: &Document) -> Option<Vec<usize>> {
+    fn walk(blocks: &[Block], path: &mut Vec<usize>, best: &mut Option<Vec<usize>>) {
+        for (i, block) in blocks.iter().enumerate() {
+            path.push(i);
+            let has_line = matches!(
+                &block.kind,
+                BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } if !content.is_empty()
+            );
+            if has_line && best.as_ref().is_none_or(|b| path.len() >= b.len()) {
+                *best = Some(path.clone());
+            }
+            walk(children(block), path, best);
+            path.pop();
+        }
+    }
+    let mut best = None;
+    walk(&document.blocks, &mut Vec::new(), &mut best);
+    best
+}
+
+/// The block at `path`
+pub fn at<'a>(document: &'a Document, path: &[usize]) -> &'a Block {
+    let mut block = &document.blocks[path[0]];
+    for &i in &path[1..] {
+        block = &children(block)[i];
+    }
+    block
+}
+
+/// What the edit adds to the line: `x` after a text ending in a letter or digit, else ` x`, so the edit doesn't
+/// change what the text before it reads as, such as a date mention before a full stop
+fn appended(content: &[Inline]) -> (Option<Span>, &'static str) {
+    match content.last() {
+        Some(Inline {
+            span,
+            kind: InlineKind::Text { text },
+        }) if text.ends_with(char::is_alphanumeric) => (Some(*span), "x"),
+        Some(Inline {
+            span,
+            kind: InlineKind::Text { .. },
+        }) => (Some(*span), " x"),
+        _ => (None, " x"),
+    }
+}
+
+/// The page with one character added to the end of the deepest line: the edit for `serialize`, and the tree the
+/// output must read back as. `keep_line` keeps the line's other inline nodes as spans; otherwise the whole line
+/// is written out.
+pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocument, Document)> {
+    let path = deepest(document)?;
+    let mut expected = document.clone();
+    {
+        let mut block = &mut expected.blocks[path[0]];
+        for &i in &path[1..] {
+            block = match &mut block.kind {
+                BlockKind::Item { children, .. }
+                | BlockKind::Quote { children }
+                | BlockKind::Callout { children, .. }
+                | BlockKind::Directive { children, .. } => &mut children[i],
+                _ => unreachable!("the path runs through containers"),
+            };
+        }
+        let content = match &mut block.kind {
+            BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => content,
+            _ => unreachable!("the path ends at a line"),
+        };
+        match appended(content) {
+            (Some(_), add) => {
+                if let Some(Inline {
+                    kind: InlineKind::Text { text },
+                    ..
+                }) = content.last_mut()
+                {
+                    text.push_str(add);
+                }
+            }
+            (None, add) => content.push(Inline {
+                span: Span::default(),
+                kind: InlineKind::Text { text: add.into() },
+            }),
+        }
+    }
+
+    fn rebuild(block: &Block, path: &[usize], keep_line: bool) -> EditBlock {
+        if path.is_empty() {
+            let mut node = EditNode::from_block(block, &EditBlock::keep);
+            let content = match &mut node.kind {
+                EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => content,
+                _ => unreachable!("the path ends at a line"),
+            };
+            let original = match &block.kind {
+                BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
+                    content
+                }
+                _ => unreachable!("the path ends at a line"),
+            };
+            if keep_line {
+                *content = original.iter().map(EditInline::keep).collect();
+            }
+            match appended(original) {
+                (Some(span), add) => {
+                    let last = original.last().expect("a last node");
+                    let InlineKind::Text { text } = &last.kind else {
+                        unreachable!("text last");
+                    };
+                    *content.last_mut().expect("a last node") =
+                        EditInline::Node(Box::new(EditInlineNode {
+                            span: Some(span),
+                            kind: EditInlineKind::Text {
+                                text: format!("{text}{add}"),
+                            },
+                        }));
+                }
+                (None, add) => content.push(EditInline::Node(Box::new(EditInlineNode {
+                    span: None,
+                    kind: EditInlineKind::Text { text: add.into() },
+                }))),
+            }
+            return EditBlock::Node(Box::new(node));
+        }
+        let next = path[0];
+        let child_edits: Vec<EditBlock> = children(block)
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                if i == next {
+                    rebuild(c, &path[1..], keep_line)
+                } else {
+                    EditBlock::keep(c)
+                }
+            })
+            .collect();
+        let mut node = EditNode::from_block(block, &EditBlock::keep);
+        match &mut node.kind {
+            EditKind::Item { children, .. }
+            | EditKind::Quote { children }
+            | EditKind::Callout { children, .. }
+            | EditKind::Directive { children, .. } => *children = child_edits,
+            _ => unreachable!("the path runs through containers"),
+        }
+        EditBlock::Node(Box::new(node))
+    }
+
+    let mut edit = untouched(document);
+    edit.blocks[path[0]] = rebuild(&document.blocks[path[0]], &path[1..], keep_line);
+    Some((edit, expected))
+}
+
+/// Lines of `a` and `b` that differ, when both have as many lines; `None` when the line count changed
+pub fn changed_lines(a: &str, b: &str) -> Option<usize> {
+    let (a, b): (Vec<&str>, Vec<&str>) = (a.split('\n').collect(), b.split('\n').collect());
+    (a.len() == b.len()).then(|| a.iter().zip(&b).filter(|(x, y)| x != y).count())
+}
+
+/// The tree as JSON without spans, lists by kind and marker, leads dropped and neighbouring text joined, for
+/// comparing what two pages mean
+pub fn meaning(document: &Document) -> Value {
+    fn clean(value: &Value) -> Value {
+        match value {
+            Value::Object(map) => {
+                let mut out = serde_json::Map::new();
+                for (key, value) in map {
+                    match key.as_str() {
+                        "span" | "marker" | "source" | "yaml" | "lead" => {}
+                        "list" => {
+                            out.insert(
+                                key.clone(),
+                                Value::String(format!("{}{}", value["kind"], value["delimiter"])),
+                            );
+                        }
+                        _ => {
+                            out.insert(key.clone(), clean(value));
+                        }
+                    }
+                }
+                Value::Object(out)
+            }
+            Value::Array(items) => {
+                let mut out: Vec<Value> = Vec::new();
+                for item in items.iter().map(clean) {
+                    let is_text = |v: &Value| v.get("type").and_then(Value::as_str) == Some("text");
+                    match out.last_mut() {
+                        Some(last) if is_text(last) && is_text(&item) => {
+                            let joined = format!(
+                                "{}{}",
+                                last["text"].as_str().unwrap_or_default(),
+                                item["text"].as_str().unwrap_or_default()
+                            );
+                            last["text"] = Value::String(joined);
+                        }
+                        _ => out.push(item),
+                    }
+                }
+                Value::Array(out)
+            }
+            _ => value.clone(),
+        }
+    }
+    clean(&serde_json::to_value(&document.blocks).expect("blocks serialize"))
+}
+
+/// Serializes and guards, as the save path does
+pub fn save(edit: &EditDocument, original: &str) -> Result<Output, String> {
+    let output = serialize(edit, original).map_err(|e| format!("serialize: {e}"))?;
+    check(original, &output.text, &output.changes).map_err(|e| format!("guard: {e}"))?;
+    Ok(output)
+}
+
+/// Every placed span matches the output's parse: the same blocks at the same bytes
+pub fn placed_match(output: &Output) -> Result<(), String> {
+    let document = parse(&output.text);
+    fn walk(placed: &[kioku_markdown::Placed], blocks: &[Block]) -> Result<(), String> {
+        let placed: Vec<_> = placed.iter().filter(|p| !p.span.is_empty()).collect();
+        if placed.len() != blocks.len() {
+            return Err(format!(
+                "{} placed blocks, {} parsed",
+                placed.len(),
+                blocks.len()
+            ));
+        }
+        for (p, b) in placed.iter().zip(blocks) {
+            if p.span != b.span {
+                return Err(format!("placed at {:?}, parsed at {:?}", p.span, b.span));
+            }
+            if matches!(b.kind, BlockKind::Table { .. }) {
+                continue;
+            }
+            walk(&p.children, children(b))?;
+        }
+        Ok(())
+    }
+    walk(&output.blocks, &document.blocks)
+}

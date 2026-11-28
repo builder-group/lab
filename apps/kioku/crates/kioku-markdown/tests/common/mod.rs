@@ -420,14 +420,15 @@ fn inlines_value(nodes: &[Inline]) -> Value {
 }
 
 /// The node as JSON for comparing: without spans when `offset` is `None`, else with spans shifted back by it. A
-/// list item's list is left out: alone, an item is a list of its own.
+/// list item's list and every block's lead are left out: alone, an item is a list of its own, at no indent.
 fn shape(value: &Value, offset: Option<i64>) -> Value {
     match value {
         Value::Object(map) => {
             let mut out = serde_json::Map::new();
             for (key, value) in map {
                 let is_span = matches!(key.as_str(), "span" | "marker" | "source" | "yaml");
-                if key == "list" {
+                if key == "lead" {
+                } else if key == "list" {
                     out.insert(
                         key.clone(),
                         Value::String(value["kind"].to_string() + &value["delimiter"].to_string()),
