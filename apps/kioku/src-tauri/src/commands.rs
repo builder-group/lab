@@ -714,11 +714,16 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
         git::commit_with(root, &paths_of(&own), &blobs, &message)?;
         saved += 1;
     }
-    // A file whose change was the person's alone is in their version already
-    let paths: Vec<String> = git::status_of(root, &paths_of(&kept))?
-        .into_iter()
-        .map(|entry| entry.path)
-        .collect();
+    // A file whose change was the person's alone is in their version already. Asked only for the agents' files,
+    // since `status_of` without paths lists every change, outside ones too.
+    let paths: Vec<String> = if kept.is_empty() {
+        Vec::new()
+    } else {
+        git::status_of(root, &paths_of(&kept))?
+            .into_iter()
+            .map(|entry| entry.path)
+            .collect()
+    };
     if !paths.is_empty() {
         let message = name
             .filter(|_| !has_yours)
@@ -2106,6 +2111,25 @@ mod tests {
         assert_eq!(messages[0], "Why | Claude Code");
         assert_eq!(messages[1], "Edited Plan |");
         assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_without_agents_leaves_outside_changes_out() {
+        let (dir, root) = saved_plan();
+        let before = read(&dir, "Plan.md");
+        save_page(
+            root.clone(),
+            "Plan.md".into(),
+            before.replace("One\n", "One typed\n"),
+            Some(before),
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("Journal.md"), "From another app\n").unwrap();
+
+        assert_eq!(make_version(root.clone(), None).unwrap(), 1);
+        let left = changes(root).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].change.origin, trust::Origin::Outside);
     }
 
     #[test]

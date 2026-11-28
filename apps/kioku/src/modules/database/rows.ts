@@ -65,12 +65,13 @@ export async function setRowValue(
 	value: unknown
 ): Promise<void> {
 	refuseOutsideChanges(workspace, [path]);
-	const text = await workspace.read(path);
-	const file = parsePageFile(text);
-	if (file.isUnreadable) {
-		throw new UnreadableFrontmatterError(baseName(path));
-	}
-	await workspace.write(path, serializePageFile(withProperty(file, name, value)), text);
+	await workspace.update(path, (text) => {
+		const file = parsePageFile(text);
+		if (file.isUnreadable) {
+			throw new UnreadableFrontmatterError(baseName(path));
+		}
+		return serializePageFile(withProperty(file, name, value));
+	});
 }
 
 /** Throws when one of `paths` has an outside change waiting for review, with the message Rust gives */

@@ -71,6 +71,15 @@ function fakeWorkspace(
 			files[path] = content;
 			return Promise.resolve();
 		},
+		update: (path: string, change: (text: string) => string) => {
+			const text = files[path] ?? '';
+			const next = change(text);
+			if (next !== text) {
+				writes.push(path);
+				files[path] = next;
+			}
+			return Promise.resolve();
+		},
 		queryRows: () =>
 			Promise.resolve({
 				matching: Object.keys(files).length,

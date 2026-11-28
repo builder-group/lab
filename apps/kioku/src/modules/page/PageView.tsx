@@ -77,9 +77,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// MARK: - Loading and saving
 
 	const flush = React.useCallback(async () => {
-		// A save on its way finishes first, so a close or a rename that flushes waits for it too
-		await savingRef.current;
-		// The editor reports typing a moment after it, so take what it holds now
+		// The editor reports typing a moment after it, so take what it holds now, before anything waits: a flush
+		// as the page closes runs while its editor unmounts
 		const typed = editorRef.current?.currentText() ?? null;
 		const current = fileRef.current;
 		if (typed != null && current != null && typed !== current.body) {
@@ -92,8 +91,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				pendingRef.current = { text, timer: 0 };
 			}
 		}
+		// A save on its way finishes first, so a close or a rename that flushes waits for it too, and saves stay
+		// in order, each from the text the one before wrote
+		await savingRef.current;
 		const pending = pendingRef.current;
 		if (pending == null) {
+			// Another flush took it, and its save may have started meanwhile
+			await savingRef.current;
 			return;
 		}
 		window.clearTimeout(pending.timer);

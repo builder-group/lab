@@ -68,6 +68,8 @@ export class WorkspaceCx {
 	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
+	// The last edit of each file queued through `update`
+	private readonly updates = new Map<string, Promise<void>>();
 	// The page whose editor takes the caret once it shows, such as today's page just opened
 	private bodyFocus: string | null = null;
 
@@ -273,6 +275,32 @@ export class WorkspaceCx {
 		// A page waiting in memory isn't on disk yet, so it is created
 		await host.writeText(this.root, path, content, this.drafts.has(path) ? null : base);
 		await this.afterWrite(path);
+	}
+
+	/**
+	 * Changes a file by `change`, given the file's text as read now, and writes the result from that text. Edits of
+	 * one file through here run one after another, so two quick edits of a row, such as two picks in a date picker,
+	 * never both start from the same text, which Rust would refuse for the second.
+	 */
+	async update(path: string, change: (text: string) => string): Promise<void> {
+		const previous = this.updates.get(path) ?? Promise.resolve();
+		const run = previous
+			.catch(() => {})
+			.then(async () => {
+				const text = await this.read(path);
+				const next = change(text);
+				if (next !== text) {
+					await this.write(path, next, text);
+				}
+			});
+		this.updates.set(path, run);
+		try {
+			await run;
+		} finally {
+			if (this.updates.get(path) === run) {
+				this.updates.delete(path);
+			}
+		}
 	}
 
 	/**
