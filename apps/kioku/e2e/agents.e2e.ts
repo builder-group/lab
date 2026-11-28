@@ -75,6 +75,66 @@ test.describe('agent suggestions', () => {
 		expect(await workspace.read('Welcome.md')).toContain('one jar of marmalade.');
 	});
 
+	test('should say what changed views do, with their YAML one click away', async ({
+		page,
+		workspace
+	}) => {
+		const view = (lines: string): string =>
+			`\`\`\`kioku-view\ndatabase: Reading list\n${lines}\n\`\`\`\n`;
+		await workspace.write('Books.md', `Shelf:\n\n${view('view: All books')}\nThe end.\n`);
+		workspace.commit();
+		await workspace.open(page);
+		const schema = await workspace.read('Reading list/database.yaml');
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Bring over the Notion views',
+			files: [
+				{
+					path: 'Books.md',
+					text: `Shelf:\n\n${view('view: Finished\ntype: gallery\nsort:\n  - property: Rating\n    order: descending')}\nThe end. Read more.\n`,
+					reason: 'Match the Notion page',
+					notes: [
+						{
+							find: 'view: All books',
+							replace: 'view: Finished',
+							reason: 'Notion showed finished books'
+						},
+						{ find: 'The end.', replace: 'The end. Read more.', reason: 'A nudge' }
+					]
+				},
+				{
+					path: 'Reading list/database.yaml',
+					text: `${schema}  - name: Inbox\n    filter:\n      - property: Status\n        is_empty: true\n`,
+					reason: 'Add the Inbox view'
+				}
+			]
+		});
+
+		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		const changes = page.getByRole('main').getByRole('group', { name: 'Suggested change' });
+		await expect(changes).toHaveCount(2);
+		const viewChange = changes.first();
+		await expect(viewChange.getByText('Notion showed finished books')).toBeVisible();
+		await expect(viewChange.getByText('Reading list › All books', { exact: true })).toBeVisible();
+		await expect(
+			viewChange.getByText('Reading list › Finished · Gallery · sorted by Rating, highest first')
+		).toBeVisible();
+		await expect(viewChange.getByText('type: gallery')).toBeHidden();
+		await viewChange.getByRole('button', { name: 'Show YAML' }).click();
+		await expect(viewChange.getByText('type: gallery')).toBeVisible();
+		await expect(changes.nth(1).getByText('A nudge')).toBeVisible();
+
+		// Each change is still kept on its own
+		await viewChange.getByRole('button', { name: 'Keep', exact: true }).click();
+		await expect.poll(() => workspace.read('Books.md')).toContain('type: gallery');
+		expect(await workspace.read('Books.md')).toContain('The end.\n');
+
+		await sidebar(page).getByRole('button', { name: '2 to review' }).click();
+		const set = page.getByRole('region', { name: 'Suggested by Claude Code' });
+		await expect(set.getByText('Adds view: Inbox')).toBeVisible();
+		await expect(set.getByText('Table · Status is empty')).toBeVisible();
+	});
+
 	test('should refuse a change that overlaps your edit', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await workspace.suggest({

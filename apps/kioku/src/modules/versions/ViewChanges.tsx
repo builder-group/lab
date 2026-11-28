@@ -1,0 +1,150 @@
+import { ArrowRight } from 'lucide-react';
+import React from 'react';
+import { Button } from '@/components';
+import { cn } from '@/lib';
+// Note: imported directly, since the database module's barrel reaches back to this one
+import { resolveDatabase, reverseProperties } from '../database/database';
+import { describeEmbed, describeSchemaChange, type TSchemaChange } from '../database/describe-view';
+import { parseEmbed } from '../database/embed';
+import { useDatabaseSchemas } from '../database/use-database';
+import { DiffView } from './DiffView';
+
+/**
+ * A changed ` ```kioku-view ` block in words, "Media › Inbox · Gallery · Date is within next 7 days" before and
+ * after, with its YAML behind Show YAML
+ */
+export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
+	const { before, after } = props;
+	const schemas = useDatabaseSchemas();
+	const words = (block: string): string | null => {
+		if (block === '') {
+			return null;
+		}
+		const spec = parseEmbed(blockSource(block));
+		const folders = [...schemas.keys()];
+		const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
+		const schema = folder == null ? null : schemas.get(folder);
+		const properties =
+			folder == null || schema == null
+				? []
+				: [...schema.properties, ...reverseProperties(folder, schemas)];
+		return describeEmbed(spec, properties);
+	};
+	const old = words(before);
+	const next = words(after);
+	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
+	return (
+		<Explained before={before} after={after}>
+			{label != null ? <p className="text-muted-1 text-xs">{label}</p> : null}
+			<BeforeAfter before={old} after={next} />
+		</Explained>
+	);
+};
+
+interface TViewBlockChangeProps {
+	/** The whole block with its fence lines, or '' when it is new or removed */
+	before: string;
+	after: string;
+}
+
+/** A database.yaml change in words, "Adds views: Inbox, Active", with its YAML behind Show YAML */
+export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
+	const { before, after } = props;
+	const changes = React.useMemo(() => describeSchemaChange(before, after), [before, after]);
+	if (!changes.length) {
+		// Only comments or formatting changed, which only the YAML shows
+		return <DiffView before={before} after={after} />;
+	}
+	return (
+		<Explained before={before} after={after}>
+			{changes.map((change) => (
+				<SchemaChangeLine key={change.label} change={change} />
+			))}
+		</Explained>
+	);
+};
+
+interface TSchemaChangesProps {
+	before: string;
+	after: string;
+}
+
+const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
+	const { change } = props;
+	return (
+		<div className="flex flex-col gap-0.5">
+			<p className="text-fg text-sm font-medium">{change.label}</p>
+			{change.items?.map((item) => (
+				<p key={item.name} className="text-fg pl-3 text-sm">
+					<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{item.words}</span>
+				</p>
+			))}
+			{change.before != null || change.after != null ? (
+				<div className="pl-3">
+					<BeforeAfter before={change.before ?? null} after={change.after ?? null} />
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+/** A change in words, with its raw text one click away */
+const Explained: React.FC<{ before: string; after: string; children: React.ReactNode }> = (
+	props
+) => {
+	const { before, after, children } = props;
+	const [isShowingYaml, setIsShowingYaml] = React.useState(false);
+	return (
+		<div className="border-attention bg-attention-tint/50 flex flex-col gap-1 border-l-2 px-3 py-1.5 text-sm whitespace-normal">
+			{children}
+			<Button
+				size="xs"
+				aria-expanded={isShowingYaml}
+				className="text-muted-1 -ml-2 self-start"
+				onClick={() => setIsShowingYaml(!isShowingYaml)}
+			>
+				{isShowingYaml ? 'Hide YAML' : 'Show YAML'}
+			</Button>
+			{isShowingYaml ? (
+				<DiffView
+					before={before}
+					after={after}
+					className="bg-card -mx-3 rounded-md py-1 whitespace-pre-wrap"
+				/>
+			) : null}
+		</div>
+	);
+};
+
+const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (props) => {
+	const { before, after } = props;
+	return (
+		<div className="flex flex-col gap-0.5">
+			{before != null ? (
+				<p
+					className={cn(
+						'rounded-[2px]',
+						after == null
+							? 'bg-diff-del text-diff-del-fg line-through'
+							: 'text-muted-1 line-through'
+					)}
+				>
+					{before}
+				</p>
+			) : null}
+			{before != null && after != null ? (
+				<ArrowRight aria-label="becomes" className="text-muted-2 size-3" />
+			) : null}
+			{after != null ? (
+				<p>
+					<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{after}</span>
+				</p>
+			) : null}
+		</div>
+	);
+};
+
+/** A view block's YAML, without its fence lines */
+function blockSource(block: string): string {
+	return block.replace(/^```kioku-view[^\n]*\n/, '').replace(/\n?```\s*$/, '');
+}

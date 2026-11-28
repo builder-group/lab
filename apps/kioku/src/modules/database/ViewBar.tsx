@@ -324,7 +324,7 @@ const SORT_DIRECTIONS = [
 const NO_GROUP = '\u0000none';
 
 /** Group rows by a select, status, multi-select, relation or checkbox, in option order */
-const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const { groupBy } = views.view;
 	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
@@ -381,7 +381,7 @@ const ROW_HEIGHT = 28;
  * Which properties the view shows and in what order, like Notion's Properties menu. Shown ones are dragged by
  * their handle to reorder.
  */
-const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const shown = shownProperties(views.view, properties);
 	const hidden = properties.filter((p) => !shown.includes(p));

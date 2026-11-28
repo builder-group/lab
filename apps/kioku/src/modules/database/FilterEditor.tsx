@@ -15,13 +15,17 @@ import { cn } from '@/lib';
 import {
 	conditionsFor,
 	localDate,
+	RELATIVE_DAYS,
+	relativeDay,
 	resolveDatabase,
+	STATUS_GROUPS,
 	TITLE,
 	type TDatabaseSchema,
 	type TFilter,
 	type TFilterNode,
 	type TProperty
 } from './database';
+import { dayLabel, describeFilter } from './describe-view';
 import {
 	filterRoot,
 	groupOf,
@@ -34,9 +38,7 @@ import {
 	type TConjunction,
 	type TFilterRoot
 } from './filters';
-import { formatDay } from './format';
 import type { TViews } from './PropertyMenu';
-import { STATUS_GROUPS } from './PropertyValue';
 import { useRowSearch } from './use-database';
 
 /**
@@ -175,7 +177,7 @@ const FilterList: React.FC<{
 						</div>
 					) : (
 						<p className="text-muted-1 flex h-7 min-w-0 flex-1 items-center truncate px-2 text-sm">
-							{describeGroup(node)}
+							{describeFilter(node, properties)}
 						</p>
 					)}
 					<IconButton
@@ -191,20 +193,6 @@ const FilterList: React.FC<{
 		</div>
 	);
 };
-
-/** A group nested deeper than the editor shows, as one line such as "Status is empty or Name contains <<" */
-function describeGroup(node: TFilterNode): string {
-	if (isCondition(node)) {
-		const label =
-			conditionsFor('text').find((c) => c.op === node.op)?.label ?? node.op.replaceAll('_', ' ');
-		return `${node.property} ${label}${node.value != null ? ` ${String(node.value)}` : ''}`;
-	}
-	const group = groupOf(node);
-	const joined = group.items
-		.map(describeGroup)
-		.join(group.conjunction === 'all' ? ' and ' : ' or ');
-	return `(${joined})`;
-}
 
 const FilterRow: React.FC<{
 	filter: TFilter;
@@ -398,24 +386,43 @@ const RowValue: React.FC<{
 	);
 };
 
-/** A day for is, before and after, picked on a calendar */
+/**
+ * A day for is, before and after, picked on a calendar, or Today, Yesterday or Tomorrow, which move with the
+ * day like Notion's relative dates
+ */
 const DayValue: React.FC<{ value: string; onChange: (value: unknown) => void }> = (props) => {
 	const { value, onChange } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const [today] = React.useState(() => localDate(new Date()));
+	const [now] = React.useState(() => new Date());
+	const today = localDate(now);
+	const relative = relativeDay(value, now);
+	const pick = (day: string): void => {
+		onChange(day);
+		setIsOpen(false);
+	};
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger className={cn(VALUE_TRIGGER, 'tabular-nums')}>
-				{value === '' ? <span className="text-muted-3">Pick a day</span> : formatDay(value)}
+				{value === '' ? <span className="text-muted-3">Pick a day</span> : dayLabel(value)}
 			</PopoverTrigger>
 			<PopoverContent className="w-64">
+				<div className="mb-1 flex gap-1">
+					{[...RELATIVE_DAYS.keys()].map((day) => (
+						<Button
+							key={day}
+							size="xs"
+							aria-pressed={value === day}
+							className={cn('flex-1', value === day && 'text-primary-ink')}
+							onClick={() => pick(day)}
+						>
+							{dayLabel(day)}
+						</Button>
+					))}
+				</div>
 				<Calendar
-					start={value === '' ? null : value.slice(0, 10)}
+					start={relative ?? (value === '' ? null : value.slice(0, 10))}
 					today={today}
-					onPick={(day) => {
-						onChange(day);
-						setIsOpen(false);
-					}}
+					onPick={pick}
 				/>
 			</PopoverContent>
 		</Popover>

@@ -81,10 +81,15 @@ export const RELATIVE_DATES: { value: string; label: string }[] = [
 	{ value: 'next_week', label: 'Next week' },
 	{ value: 'this_month', label: 'This month' },
 	{ value: 'last_month', label: 'Last month' },
+	{ value: 'this_quarter', label: 'This quarter' },
+	{ value: 'last_quarter', label: 'Last quarter' },
 	{ value: 'past_7_days', label: 'Past 7 days' },
 	{ value: 'past_30_days', label: 'Past 30 days' },
+	{ value: 'past_90_days', label: 'Past 90 days' },
 	{ value: 'next_7_days', label: 'Next 7 days' },
-	{ value: 'this_year', label: 'This year' }
+	{ value: 'next_30_days', label: 'Next 30 days' },
+	{ value: 'this_year', label: 'This year' },
+	{ value: 'past_year', label: 'Past year' }
 ];
 
 /** Conditions that need no value besides the one they carry */

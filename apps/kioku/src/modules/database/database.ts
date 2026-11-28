@@ -21,6 +21,13 @@ export type TPropertyType =
 	| 'formula';
 
 export type TStatusGroup = 'todo' | 'doing' | 'done';
+
+/** Status groups in order with their names in Notion */
+export const STATUS_GROUPS: { group: TStatusGroup; label: string }[] = [
+	{ group: 'todo', label: 'To-do' },
+	{ group: 'doing', label: 'In progress' },
+	{ group: 'done', label: 'Complete' }
+];
 export type TNumberFormat = 'number' | 'percent' | 'currency';
 
 export interface TProperty {
@@ -119,7 +126,7 @@ const TYPES = new Set<TPropertyType>([
 	'phone',
 	...COMPUTED_TYPES
 ]);
-const STATUS_GROUPS = new Set<TStatusGroup>(['todo', 'doing', 'done']);
+const GROUP_NAMES = new Set<TStatusGroup>(['todo', 'doing', 'done']);
 
 export function parseSchema(text: string): TDatabaseSchema {
 	const loaded = loadYaml(text) as {
@@ -230,7 +237,7 @@ function parseProperty(name: string, item: Record<string, unknown>): TProperty {
 			property.groups = Object.fromEntries(
 				options.map((o) => [
 					o.name,
-					STATUS_GROUPS.has(o.group as TStatusGroup) ? (o.group as TStatusGroup) : 'todo'
+					GROUP_NAMES.has(o.group as TStatusGroup) ? (o.group as TStatusGroup) : 'todo'
 				])
 			);
 		}
@@ -257,7 +264,7 @@ function parseProperty(name: string, item: Record<string, unknown>): TProperty {
  *         - property: Status
  *           is: Done
  *         - property: Finished
- *           after: 2026-01-01
+ *           on_or_after: 2026-01-01
  *       sort:
  *         - property: Rating
  *           order: descending
@@ -270,6 +277,8 @@ const FILTER_KEYS: Record<string, TFilterOp> = {
 	after: 'above',
 	below: 'below',
 	before: 'below',
+	on_or_after: 'on_or_after',
+	on_or_before: 'on_or_before',
 	in_group: 'in_group',
 	within: 'within'
 };
@@ -315,8 +324,10 @@ function parseView(item: TYamlView, fallbackName: string): TView {
 			? [{ property: s.property, descending: s.order === 'descending' }]
 			: [];
 	});
-	const groupBy = asObject<{ property?: unknown; hide_empty?: unknown }>(item.group_by);
-	if (typeof groupBy?.property === 'string') {
+	// `group_by: Status` is short for `group_by: { property: Status }`, and `group_by: none` groups by nothing
+	const groupBy: { property?: unknown; hide_empty?: unknown } | null =
+		typeof item.group_by === 'string' ? { property: item.group_by } : asObject(item.group_by);
+	if (typeof groupBy?.property === 'string' && groupBy.property !== 'none') {
 		view.groupBy = { property: groupBy.property, hideEmpty: groupBy.hide_empty === true };
 	}
 	if (Array.isArray(item.columns)) {
@@ -483,6 +494,24 @@ export function toRowQuery(
 	return { folder, filters, sorts, groupBy, limit, this: thisPath, today: localDate(new Date()) };
 }
 
+/** Days a date filter takes besides a date, in the person's time zone, by their distance from today */
+export const RELATIVE_DAYS = new Map([
+	['today', 0],
+	['yesterday', -1],
+	['tomorrow', 1]
+]);
+
+/** `today`, `yesterday` or `tomorrow` as `YYYY-MM-DD`, `null` for anything else */
+export function relativeDay(value: string, now: Date): string | null {
+	const offset = RELATIVE_DAYS.get(value);
+	if (offset == null) {
+		return null;
+	}
+	const day = new Date(now);
+	day.setDate(day.getDate() + offset);
+	return localDate(day);
+}
+
 /** `YYYY-MM-DD` in this computer's time zone, so relative dates follow the person's day */
 export function localDate(date: Date): string {
 	const pad = (n: number): string => String(n).padStart(2, '0');
@@ -522,7 +551,9 @@ export function newRowProperties(
 		if (property == null || value == null || property.isReverse === true) {
 			return;
 		}
-		if (filter.op === 'is' && property.type !== 'relation') {
+		if (filter.op === 'is' && property.type === 'date') {
+			properties[filter.property] = relativeDay(String(value), new Date()) ?? value;
+		} else if (filter.op === 'is' && property.type !== 'relation') {
 			properties[filter.property] = property.type === 'multi_select' ? [value] : value;
 		} else if (filter.op === 'in_group' && property.type === 'status') {
 			// The group's first option, like Notion
@@ -611,6 +642,8 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 				{ label: 'is', op: 'is' },
 				{ label: 'is before', op: 'below' },
 				{ label: 'is after', op: 'above' },
+				{ label: 'is on or before', op: 'on_or_before' },
+				{ label: 'is on or after', op: 'on_or_after' },
 				{ label: 'is within', op: 'within' },
 				...empty
 			];

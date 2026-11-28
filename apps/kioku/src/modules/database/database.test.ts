@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_VIEW,
+	localDate,
 	newRowProperties,
 	parseInput,
 	parseSchema,
+	relativeDay,
 	toRowQuery,
 	withViews,
 	type TView
@@ -179,6 +181,45 @@ describe('databases', () => {
 	it('gives a new row the values its view filters for', () => {
 		const schema = parseSchema(SCHEMA);
 		expect(newRowProperties(schema, schema.views[0] ?? DEFAULT_VIEW)).toEqual({ Status: 'Done' });
+	});
+
+	it('reads relative days and on-or-after filters and writes them back as written', () => {
+		const text = `properties:
+  - name: Date
+    type: date
+views:
+  - name: Upcoming
+    filter:
+      - property: Date
+        on_or_after: today
+      - property: Date
+        before: tomorrow
+    group_by: Date
+`;
+		const schema = parseSchema(text);
+		const [view] = schema.views;
+		expect(view?.filters).toEqual([
+			{ property: 'Date', op: 'on_or_after', value: 'today' },
+			{ property: 'Date', op: 'below', value: 'tomorrow' }
+		]);
+		expect(view?.groupBy).toEqual({ property: 'Date', hideEmpty: false });
+		const written = withViews(text, schema.views, schema.properties);
+		expect(written).toContain('on_or_after: today');
+		expect(written).toContain('before: tomorrow');
+		expect(parseSchema(written).views).toEqual(schema.views);
+	});
+
+	it('gives a new row the day a relative date filter asks for', () => {
+		const schema = parseSchema('properties:\n  - name: Date\n    type: date\n');
+		const view: TView = {
+			name: 'Today',
+			filters: [{ property: 'Date', op: 'is', value: 'today' }],
+			sorts: []
+		};
+		const now = new Date();
+		expect(newRowProperties(schema, view)).toEqual({ Date: localDate(now) });
+		expect(relativeDay('yesterday', new Date(2026, 2, 1))).toBe('2026-02-28');
+		expect(relativeDay('2026-02-28', now)).toBeNull();
 	});
 
 	it('stores numbers as numbers and empty input as nothing', () => {

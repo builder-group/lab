@@ -220,13 +220,6 @@ const STATUS_DOTS: Record<TStatusGroup, string> = {
 	done: 'bg-success'
 };
 
-/** Status groups in order with their names in Notion */
-export const STATUS_GROUPS: { group: TStatusGroup; label: string }[] = [
-	{ group: 'todo', label: 'To-do' },
-	{ group: 'doing', label: 'In progress' },
-	{ group: 'done', label: 'Complete' }
-];
-
 /** A related page; opens it when `onOpen` is given and the link names a row */
 export const RowChip: React.FC<{
 	link: TLinkedRow;

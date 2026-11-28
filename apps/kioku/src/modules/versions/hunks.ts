@@ -1,4 +1,5 @@
-import { diffLines } from 'diff';
+import { diffArrays } from 'diff';
+import type { TSuggestionNote } from '@/environment';
 
 /**
  * A suggested edit split into parts the person keeps or undoes one at a time. Unchanged text and changed
@@ -33,7 +34,10 @@ export function splitFrontmatter(text: string): [string, string] {
 	return match == null ? ['', text] : [match[0], text.slice(match[0].length)];
 }
 
-/** `line` is where the part starts in the base, from 0 */
+/**
+ * `line` is where the part starts in the base, from 0. Text splits by lines, but a ` ```kioku-view ` block is one
+ * piece and a change of its own, so review can say what the view becomes.
+ */
 export function splitParts(
 	base: string,
 	proposed: string,
@@ -43,29 +47,139 @@ export function splitParts(
 	const parts: TSuggestionPart[] = [];
 	let line = firstLine;
 	let index = firstIndex;
-	for (const change of diffLines(base, proposed)) {
-		const last = parts.at(-1);
+	let run: [string[], string[]] | null = null;
+	const endRun = (): void => {
+		if (run == null) {
+			return;
+		}
+		for (const [before, after] of splitAtViews(run[0], run[1])) {
+			parts.push({
+				kind: 'change',
+				index: index++,
+				before: before.join(''),
+				after: after.join(''),
+				line
+			});
+			line += lineCount(before);
+		}
+		run = null;
+	};
+	for (const change of diffArrays(pieces(base), pieces(proposed))) {
 		if (!change.added && !change.removed) {
-			parts.push({ kind: 'same', text: change.value, line });
-			line += change.count;
+			endRun();
+			parts.push({ kind: 'same', text: change.value.join(''), line });
+			line += lineCount(change.value);
 			continue;
 		}
 		// A removal and an addition next to each other are one change
-		const current =
-			last?.kind === 'change'
-				? last
-				: { kind: 'change' as const, index: index++, before: '', after: '', line };
-		if (current !== last) {
-			parts.push(current);
-		}
-		if (change.removed) {
-			current.before += change.value;
-			line += change.count;
+		run ??= [[], []];
+		run[change.removed ? 0 : 1].push(...change.value);
+	}
+	endRun();
+	return parts;
+}
+
+/** Lines with their line breaks, as `diffLines` reads them, with each ` ```kioku-view ` block as one piece */
+function pieces(text: string): string[] {
+	const split = text.split(/(\n|\r\n)/);
+	if (split.at(-1) === '') {
+		split.pop();
+	}
+	const result: string[] = [];
+	let view: string | null = null;
+	for (let i = 0; i < split.length; i += 2) {
+		const line = `${split[i] ?? ''}${split[i + 1] ?? ''}`;
+		if (view != null) {
+			view += line;
+			if (/^```\s*$/.test(line)) {
+				result.push(view);
+				view = null;
+			}
+		} else if (isViewBlock(line)) {
+			view = line;
 		} else {
-			current.after += change.value;
+			result.push(line);
 		}
 	}
-	return parts;
+	if (view != null) {
+		result.push(view);
+	}
+	return result;
+}
+
+/** Whether a piece of a page starts a ` ```kioku-view ` block */
+export function isViewBlock(text: string): boolean {
+	return /^```kioku-view[ \t]*(\r?\n|$)/.test(text);
+}
+
+/**
+ * A changed run split so each view block is a change of its own. Both sides keep their order, so the parts'
+ * befores still join to the base and their afters to the suggestion.
+ */
+function splitAtViews(before: string[], after: string[]): [string[], string[]][] {
+	const old = segments(before);
+	const next = segments(after);
+	const count = Math.max(old.views.length, next.views.length);
+	if (count === 0) {
+		return [[before, after]];
+	}
+	// Text after a side's last view waits for the end, after the other side's remaining views
+	const text = (side: TSegments, i: number): string[] =>
+		i === count
+			? (side.text[side.views.length] ?? [])
+			: i < side.views.length
+				? (side.text[i] ?? [])
+				: [];
+	const result: [string[], string[]][] = [];
+	for (let i = 0; i <= count; i++) {
+		result.push([text(old, i), text(next, i)]);
+		if (i < count) {
+			result.push([old.views.slice(i, i + 1), next.views.slice(i, i + 1)]);
+		}
+	}
+	return result.filter(([b, a]) => b.length > 0 || a.length > 0);
+}
+
+interface TSegments {
+	/** The text before the first view, between views, and after the last */
+	text: string[][];
+	views: string[];
+}
+
+function segments(side: string[]): TSegments {
+	const result: TSegments = { text: [[]], views: [] };
+	for (const piece of side) {
+		if (isViewBlock(piece)) {
+			result.views.push(piece);
+			result.text.push([]);
+		} else {
+			result.text.at(-1)?.push(piece);
+		}
+	}
+	return result;
+}
+
+function lineCount(pieces: string[]): number {
+	return pieces.reduce((sum, piece) => {
+		const breaks = piece.split('\n').length - 1;
+		return sum + (piece.endsWith('\n') ? breaks : breaks + 1);
+	}, 0);
+}
+
+/**
+ * Whether a note's edit is in this part: the part's new text and the edit's replacement hold one another, or,
+ * for an edit that only removes, its old text and what the edit found
+ */
+export function noteMatches(note: TSuggestionNote, part: TSuggestionPart): boolean {
+	if (part.kind === 'same' || note.find == null) {
+		return false;
+	}
+	const overlaps = (a: string, b: string): boolean =>
+		a !== '' && b !== '' && (a.includes(b) || b.includes(a));
+	const replace = (note.replace ?? '').trim();
+	return replace !== ''
+		? overlaps(part.after.trim(), replace)
+		: overlaps(part.before.trim(), note.find.trim());
 }
 
 export function changeCount(parts: TSuggestionPart[]): number {

@@ -56,6 +56,8 @@ export type TFilterOp =
 	| 'contains'
 	| 'above'
 	| 'below'
+	| 'on_or_after'
+	| 'on_or_before'
 	| 'is_empty'
 	| 'is_not_empty'
 	| 'in_group'
@@ -127,9 +129,19 @@ export interface TFileSuggestion {
 	proposed: string | null;
 	/** The new path of a rename */
 	to?: string;
+	/** Why, from the first suggestion for the file */
 	reason: string;
+	/** Reasons for single edits, and for later suggestions that built on the first */
+	notes?: TSuggestionNote[];
 	status: 'pending' | 'kept' | 'undone';
 	partlyKept: boolean;
+}
+
+/** A reason for part of a suggestion; `find` and `replace` are its edit's texts, missing for the whole file */
+export interface TSuggestionNote {
+	find?: string;
+	replace?: string;
+	reason: string;
 }
 
 /** An agent session's suggestions */
