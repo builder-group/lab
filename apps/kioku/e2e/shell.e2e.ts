@@ -63,7 +63,16 @@ test.describe('shell', () => {
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
 		await expect(page.getByText('Edited just now by you')).toBeVisible();
-		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).first().click();
+		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
+		const set = sidebar(page).getByRole('region', { name: 'Suggested by Claude Code' });
+		const row = set.getByRole('group', { name: 'Garden plan', exact: true });
+		await row.hover();
+		await row.getByRole('button', { name: 'Keep', exact: true }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Peppers by the shed.');
+		// Back on the page
+		await page.keyboard.press('Meta+k');
+		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Garden plan');
+		await page.keyboard.press('Enter');
 
 		await expect(page.getByText(/^Edited .+ by Claude Code$/)).toBeVisible({ timeout: 10_000 });
 		await expect(page.getByText('Unsaved', { exact: true })).toBeVisible();

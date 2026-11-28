@@ -32,21 +32,16 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 	const { block } = props;
 	switch (block.kind) {
 		case 'same':
-			return <ProseLines text={block.text} className="text-muted-foreground-1 px-3" />;
+			return <ProseLines text={block.text} className="text-foreground" />;
 		case 'skip':
-			return <SkippedLines count={block.lines} />;
+			return <UnchangedLines text={block.text} />;
 		case 'added':
-			return (
-				<ProseLines
-					text={block.text}
-					className="border-diff-add bg-diff-add-wash text-foreground border-l-2 px-3"
-				/>
-			);
+			return <ProseLines text={block.text} className={cn(BLOCK, 'bg-diff-add-block')} />;
 		case 'removed':
 			return (
 				<ProseLines
 					text={block.text}
-					className="border-diff-del bg-diff-del-wash text-muted-foreground-1 decoration-diff-del/50 border-l-2 px-3 line-through"
+					className={cn(BLOCK, 'bg-diff-del-block text-muted-foreground-1')}
 				/>
 			);
 		case 'edited':
@@ -54,12 +49,30 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 	}
 };
 
-const SkippedLines: React.FC<{ count: number }> = (props) => {
-	const { count } = props;
+// Capy's rendered diff: whole added or removed blocks on a light wash, changed words on a stronger one
+const BLOCK = 'text-foreground -mx-1.5 rounded-sm px-1.5';
+
+/**
+ * "N unchanged lines" on a hairline, like Capy's, showing the lines when clicked. In a page's review, the lines
+ * next to a change show beside it, see `UnchangedText`.
+ */
+export const UnchangedLines: React.FC<{ text: string }> = (props) => {
+	const { text } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	if (isOpen) {
+		return <ProseLines text={text} className="text-foreground" />;
+	}
+	const count = text.split('\n').length;
 	return (
-		<div className="text-2xs text-muted-foreground-2 px-3 py-0.5 select-none">
-			{count} unchanged lines
-		</div>
+		<button
+			type="button"
+			onClick={() => setIsOpen(true)}
+			className="group/skip text-2xs text-muted-foreground-2 hover:text-foreground my-2 flex h-6 w-full items-center gap-2 transition-colors duration-100 select-none"
+		>
+			<span className="bg-border-1 h-px flex-1" />
+			{count} unchanged {count === 1 ? 'line' : 'lines'}
+			<span className="bg-border-1 h-px flex-1" />
+		</button>
 	);
 };
 
@@ -73,7 +86,7 @@ const EditedLine: React.FC<{ parts: Change[] }> = (props) => {
 			? [{ ...first, value: first.value.slice(style.prefix) }, ...parts.slice(1)]
 			: parts;
 	return (
-		<div className="border-attention bg-attention/15/50 text-foreground border-l-2 px-3">
+		<div className="text-foreground">
 			<ProseLine style={{ ...style, suffix: 0, isBlank: false, isHidden: false }}>
 				{shown.map((part, i) => (
 					<span
@@ -81,8 +94,8 @@ const EditedLine: React.FC<{ parts: Change[] }> = (props) => {
 						// eslint-disable-next-line @eslint-react/no-array-index-key
 						key={i}
 						className={cn(
-							part.added && 'bg-diff-add-wash text-diff-add rounded-[2px]',
-							part.removed && 'bg-diff-del-wash text-diff-del rounded-[2px] line-through'
+							part.added && 'bg-diff-add-emphasis rounded-sm',
+							part.removed && 'bg-diff-del-emphasis decoration-diff-del/50 rounded-sm line-through'
 						)}
 					>
 						{part.value}
@@ -118,28 +131,28 @@ export const ProseLines: React.FC<{ text: string; className: string }> = (props)
 };
 
 /**
- * Unchanged text around a change: whole when short, otherwise the lines next to the changes with a count of
- * those left out, like a diff's context
+ * Unchanged text between changes: whole when short, otherwise the lines next to the changes with the rest
+ * collapsed into "N unchanged lines", like a diff's context
  */
-export const ContextLines: React.FC<TContextLinesProps> = (props) => {
-	const { text, isFirst, isLast, className } = props;
+export const UnchangedText: React.FC<TUnchangedTextProps> = (props) => {
+	const { text, isFirst, isLast } = props;
 	return contextBlocks(text, isFirst, isLast).map((block, i) =>
 		block.kind === 'skip' ? (
+			// Blocks have no identity beyond their order
 			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<SkippedLines key={i} count={block.lines} />
+			<UnchangedLines key={i} text={block.text} />
 		) : block.kind === 'same' ? (
 			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<ProseLines key={i} text={block.text} className={className} />
+			<ProseLines key={i} text={block.text} className="text-foreground" />
 		) : null
 	);
 };
 
-interface TContextLinesProps {
+interface TUnchangedTextProps {
 	text: string;
 	/** Nothing comes before it, so it needs no lines at its start */
 	isFirst: boolean;
 	isLast: boolean;
-	className: string;
 }
 
 const ProseLine: React.FC<{ style: TLineStyle; children: React.ReactNode }> = (props) => {
@@ -303,8 +316,7 @@ const INLINE =
 	/(\[\[[^[\]\n]+?\]\]|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+?\*\*|`[^`\n]+`|(?<![*\w])\*[^*\s][^*\n]*?\*(?![*\w]))/g;
 
 type TBlock =
-	| { kind: 'same' | 'added' | 'removed'; text: string }
-	| { kind: 'skip'; lines: number }
+	| { kind: 'same' | 'added' | 'removed' | 'skip'; text: string }
 	| { kind: 'edited'; parts: Change[] };
 
 const CONTEXT = 2;
@@ -325,10 +337,15 @@ function toBlocks(before: string, after: string): TBlock[] {
 			const added = trimEnd(next.value).split('\n');
 			const paired = Math.min(removed.length, added.length);
 			for (let line = 0; line < paired; line++) {
-				blocks.push({
-					kind: 'edited',
-					parts: diffWordsWithSpace(removed[line] ?? '', added[line] ?? '')
-				});
+				const old = removed[line] ?? '';
+				const next = added[line] ?? '';
+				const parts = diffWordsWithSpace(old, next);
+				// A line rewritten through reads better as the old line and the new one than as mixed words
+				if (isMostlyKept(parts, old, next)) {
+					blocks.push({ kind: 'edited', parts });
+				} else {
+					blocks.push({ kind: 'removed', text: old }, { kind: 'added', text: next });
+				}
 			}
 			if (removed.length > paired) {
 				blocks.push({ kind: 'removed', text: removed.slice(paired).join('\n') });
@@ -348,6 +365,14 @@ function toBlocks(before: string, after: string): TBlock[] {
 	return blocks;
 }
 
+/** Whether at least about half of the longer line stays, so marking words inside it helps */
+function isMostlyKept(parts: Change[], before: string, after: string): boolean {
+	const kept = parts
+		.filter((p) => !p.added && !p.removed)
+		.reduce((sum, p) => sum + p.value.trim().length, 0);
+	return kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
+}
+
 function contextBlocks(text: string, isFirst: boolean, isLast: boolean): TBlock[] {
 	const lines = trimEnd(text).split('\n');
 	const keepStart = isFirst ? 0 : CONTEXT;
@@ -359,7 +384,7 @@ function contextBlocks(text: string, isFirst: boolean, isLast: boolean): TBlock[
 	if (keepStart > 0) {
 		blocks.push({ kind: 'same', text: lines.slice(0, keepStart).join('\n') });
 	}
-	blocks.push({ kind: 'skip', lines: lines.length - keepStart - keepEnd });
+	blocks.push({ kind: 'skip', text: lines.slice(keepStart, lines.length - keepEnd).join('\n') });
 	if (keepEnd > 0) {
 		blocks.push({ kind: 'same', text: lines.slice(-keepEnd).join('\n') });
 	}

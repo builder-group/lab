@@ -34,6 +34,8 @@ pub struct WorkspaceInfo {
     pub name: String,
     /// True when the folder has no versions yet, so the app should set it up
     pub is_new: bool,
+    /// The name the person's versions are saved under, git's `user.name`
+    pub user: String,
 }
 
 pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
@@ -51,7 +53,13 @@ pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
             opened.push(path);
         }
     }
-    return Ok(WorkspaceInfo { is_new, path, name });
+    let user = git::user_name(&root);
+    return Ok(WorkspaceInfo {
+        is_new,
+        path,
+        name,
+        user,
+    });
 }
 
 // Workspaces opened in this run, the only ones `media_file` serves from
@@ -477,6 +485,8 @@ pub struct LastEdit {
     pub time: i64,
     /// The agents whose suggestions made the edit, empty when it was the person's
     pub agents: Vec<String>,
+    /// The name the version was saved under, `None` for unsaved changes, which are this person's
+    pub author: Option<String>,
     /// The page has changes that aren't in a version yet
     pub is_unsaved: bool,
 }
@@ -509,13 +519,15 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, St
         return Ok(Some(LastEdit {
             time,
             agents,
+            author: None,
             is_unsaved: true,
         }));
     }
-    let version = git::last_version(&root, &path)?;
+    let version = git::log(&root, Some(&path), 1)?.into_iter().next();
     return Ok(version.map(|v| LastEdit {
         time: v.time,
         agents: v.agents,
+        author: Some(v.author),
         is_unsaved: false,
     }));
 }

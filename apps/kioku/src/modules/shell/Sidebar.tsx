@@ -28,12 +28,14 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	ResizeRail,
+	SegmentedControl,
 	SidebarRow,
 	SidebarSection,
 	toasts
 } from '@/components';
 import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useScrollEdges } from '@/lib';
+import { ReviewSidebar, toReviewCount, useReviewGroups } from '../review';
 import {
 	baseName,
 	IconGlyph,
@@ -50,7 +52,7 @@ import {
 } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { deleteWithUndo, nodeOf } from './page-actions';
-import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
+import { SIDEBAR_WIDTH, type ShellCx, type TSidebarView } from './ShellCx';
 import { SyncButton } from './SyncButton';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
@@ -62,6 +64,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
+	const view = useFeatureState(shell.$sidebarView);
+	// The pages stay mounted while Changes shows, so folders keep their expanded state
+	const pagesClass = view !== 'pages' && 'hidden';
 
 	return (
 		<nav
@@ -92,6 +97,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						onConnect={() => shell.$isConnectOpen.set(true)}
 						onClose={onClose}
 					/>
+					<ViewSwitch view={view} onView={(next) => shell.showView(next)} />
+				</div>
+				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
 					<NavRow
 						icon={Search}
 						label="Search"
@@ -114,7 +122,10 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				<div
 					ref={treeRef}
 					{...treeEdges}
-					className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+					className={cn(
+						'scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2',
+						pagesClass
+					)}
 				>
 					<Favorites />
 					<SidebarSection
@@ -137,9 +148,12 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						))}
 					</div>
 				</div>
+				{view !== 'pages' ? (
+					<ReviewSidebar view={view} onView={(next) => shell.showView(next)} />
+				) : null}
 
 				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
-					<ChangesButton />
+					<ChangesButton shell={shell} />
 					<SyncButton />
 				</footer>
 			</div>
@@ -162,6 +176,25 @@ interface TSidebarProps {
 	onSwitch: () => void;
 	onClose: () => void;
 }
+
+/** Switches the sidebar between the pages and the changes, like VS Code's activity bar */
+const ViewSwitch: React.FC<{ view: TSidebarView; onView: (view: TSidebarView) => void }> = (
+	props
+) => {
+	const { view, onView } = props;
+	const count = toReviewCount(useReviewGroups());
+	return (
+		<SegmentedControl
+			value={view === 'pages' ? 'pages' : 'changes'}
+			onValueChange={(next) => onView(next === 'pages' ? 'pages' : 'changes')}
+			options={[
+				{ value: 'pages', label: 'Pages' },
+				{ value: 'changes', label: count > 0 ? `Changes · ${count}` : 'Changes' }
+			]}
+			className="mt-1 mb-1 w-full [&>button]:flex-1"
+		/>
+	);
+};
 
 const NavRow: React.FC<TNavRowProps> = (props) => {
 	const { icon: Icon, label, shortcut, onClick } = props;
@@ -569,40 +602,42 @@ function copyBuild(): void {
 	);
 }
 
-/** Shows what isn't in a version yet and opens the Changes panel */
-const ChangesButton: React.FC = () => {
-	const workspace = useWorkspace();
-	// Agent suggestions and outside changes both wait for the person
-	const outside =
-		useFeatureState(workspace.versions.$outside).length +
-		useFeatureState(workspace.versions.$pendingSuggestions).length;
-	const yours = useFeatureState(workspace.versions.$yours).length;
-	const panel = useFeatureState(workspace.$panel);
-
+/** Says what waits for review or isn't in a version yet, and switches the sidebar to the changes */
+const ChangesButton: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	const groups = useReviewGroups();
+	const view = useFeatureState(shell.$sidebarView);
+	const toReview = toReviewCount(groups);
+	const unsaved = groups.find((g) => g.kind === 'yours')?.items.length ?? 0;
+	const unsavedWords = `${unsaved} ${unsaved === 1 ? 'edit' : 'edits'} not in a version`;
 	const label =
-		outside > 0
-			? `${outside} to review`
-			: yours > 0
-				? `${yours} ${yours === 1 ? 'edit' : 'edits'} not in a version`
+		toReview > 0
+			? `${toReview} to review${unsaved > 0 ? ` · ${unsaved} unsaved` : ''}`
+			: unsaved > 0
+				? unsavedWords
 				: 'All saved in versions';
+	const isShowingChanges = view !== 'pages';
 	return (
 		<SidebarRow
-			isActive={panel === 'changes'}
-			onClick={() => workspace.togglePanel('changes')}
-			className={cn(outside > 0 && 'text-foreground')}
+			isActive={isShowingChanges}
+			onClick={() => shell.showView(isShowingChanges ? 'pages' : 'changes')}
+			className={cn(toReview > 0 && 'text-foreground')}
 		>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				<span
 					className={cn(
 						'size-1.5 rounded-full',
-						outside > 0 ? 'bg-attention' : yours > 0 ? 'bg-primary' : 'bg-success'
+						toReview > 0 ? 'bg-attention' : unsaved > 0 ? 'bg-primary' : 'bg-success'
 					)}
 				/>
 			</span>
 			<span className="flex-1 truncate">{label}</span>
-			{outside > 0 && yours > 0 ? (
-				<span className="text-muted-foreground-2 text-xs">+{yours}</span>
-			) : null}
+			<Kbd
+				variant="chip"
+				className="opacity-0 transition-opacity duration-100 group-hover/row:opacity-100"
+			>
+				⇧⌘G
+			</Kbd>
 		</SidebarRow>
 	);
 };

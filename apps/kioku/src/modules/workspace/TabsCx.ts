@@ -1,13 +1,18 @@
 import { createComputed, createState } from 'feature-state';
+import { isReviewPlace, parseReviewPlace, renameReviewPlace } from './review-place';
 
 /**
- * The open tabs of a workspace, like Notion's: each shows a page or database and has its own back and forward
- * history. The current tab's path is what the window shows, see `WorkspaceCx.$openPath`.
+ * The open tabs of a workspace, like Notion's: each shows a page, a database or a review, and has its own back and
+ * forward history. The current tab's place is what the window shows, see `WorkspaceCx.$openPath`.
  */
 export class TabsCx {
 	readonly $tabs = createState<TTabs>(singleTab(null));
 	readonly $current = createComputed(this.$tabs, currentTab);
-	readonly $path = createComputed(this.$current, (tab) => tab.path);
+	/** The current tab's page or database, `null` while it shows a review */
+	readonly $path = createComputed(this.$current, (tab) =>
+		tab.path == null || isReviewPlace(tab.path) ? null : tab.path
+	);
+	readonly $review = createComputed(this.$current, (tab) => parseReviewPlace(tab.path));
 
 	// Tabs closed by the person, the latest last, for Reopen Closed Tab
 	private closed: TClosedTab[] = [];
@@ -21,7 +26,8 @@ export class TabsCx {
 	 * Restores the tabs saved for this workspace, leaving out pages that no longer exist. With none left, one tab
 	 * shows `fallback`.
 	 */
-	load(exists: (path: string) => boolean, fallback: string | null): void {
+	load(isPage: (path: string) => boolean, fallback: string | null): void {
+		const exists = keepReviews(isPage);
 		const saved = parseTabs(readStorage(this.storageKey));
 		const list = (saved?.list ?? []).flatMap((tab) =>
 			tab.path != null && !exists(tab.path) ? [] : [pruneHistory(tab, exists)]
@@ -48,7 +54,10 @@ export class TabsCx {
 		return this.$tabs.listen(({ value }) => save(value));
 	}
 
-	/** Shows `path` in the current tab, in a new tab, or in a new tab behind the current one */
+	/**
+	 * Shows `path` in the current tab, in a new tab, or in a new tab behind the current one. `path` can also be a
+	 * review's place, see `reviewPlace`.
+	 */
 	open(path: string, target: TOpenTarget = 'current-tab'): void {
 		if (target === 'current-tab') {
 			this.navigate(path);
@@ -173,8 +182,10 @@ export class TabsCx {
 
 	/** Follows a renamed page or folder in every tab, its history and the closed tabs */
 	followRename(from: string, to: string): void {
-		const rename = (path: string): string =>
+		const renamePath = (path: string): string =>
 			path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
+		const rename = (place: string): string =>
+			isReviewPlace(place) ? renameReviewPlace(place, renamePath) : renamePath(place);
 		const renameTab = (tab: TTab): TTab => ({
 			...tab,
 			path: tab.path == null ? null : rename(tab.path),
@@ -187,9 +198,11 @@ export class TabsCx {
 
 	/**
 	 * Closes tabs whose page no longer exists, such as one deleted here, by an agent or by a pull, and forgets it
-	 * in every history. These aren't offered by Reopen Closed Tab.
+	 * in every history. These aren't offered by Reopen Closed Tab. Reviews stay, since what they show can be a
+	 * suggested page that doesn't exist yet or one that was deleted.
 	 */
-	keepExisting(exists: (path: string) => boolean): void {
+	keepExisting(isPage: (path: string) => boolean): void {
+		const exists = keepReviews(isPage);
 		this.closed = this.closed.filter(
 			(closed) => closed.tab.path == null || exists(closed.tab.path)
 		);
@@ -270,7 +283,7 @@ export class TabsCx {
 
 export interface TTab {
 	id: string;
-	/** The page or database the tab shows, `null` for an empty tab */
+	/** The page or database the tab shows, or a review's place, `null` for an empty tab */
 	path: string | null;
 	/** Paths shown before in this tab, the latest last */
 	back: string[];
@@ -301,6 +314,10 @@ interface TClosedTab {
 
 const HISTORY_LIMIT = 50;
 const CLOSED_LIMIT = 20;
+
+function keepReviews(isPage: (path: string) => boolean): (place: string) => boolean {
+	return (place) => isReviewPlace(place) || isPage(place);
+}
 
 function newTab(path: string | null): TTab {
 	return { id: crypto.randomUUID(), path, back: [], forward: [] };

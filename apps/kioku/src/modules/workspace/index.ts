@@ -5,6 +5,7 @@ export * from './image-upload';
 export * from './media-path';
 export * from './page-file';
 export * from './PageHeader';
+export * from './review-place';
 export * from './TabsCx';
 export * from './tell';
 export * from './templates';

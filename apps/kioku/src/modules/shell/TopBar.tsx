@@ -94,39 +94,32 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 	);
 };
 
-/**
- * The top bar's right side for a page or database: when it was edited and by whom, other actions such as
- * History, then its star and its menu
- */
-export const PageActions: React.FC<TPageActionsProps> = (props) => {
-	const { path, shell, children } = props;
+/** The top bar's right side for a page or database: when it was edited and by whom, its star and its menu */
+export const PageActions: React.FC<{ path: string; shell: ShellCx }> = (props) => {
+	const { path, shell } = props;
 	return (
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} />
-			{children}
 			<FavoriteButton path={path} />
 			<PageMenu path={path} shell={shell} />
 		</div>
 	);
 };
 
-interface TPageActionsProps {
-	path: string;
-	shell: ShellCx;
-	children?: React.ReactNode;
-}
-
 /** "Edited 2 min ago by you", or by the agent whose suggestion was kept, and "Unsaved" until a version */
 const LastEdited: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
+	const workspace = useWorkspace();
 	const { edit, isOutside } = useLastEdit(path);
 	const now = useNow(30_000);
 	if (edit == null) {
 		return null;
 	}
+	// Agents first, then whoever saved the version: you, or someone whose versions came with a sync
+	const person = edit.author == null || edit.author === workspace.info.user ? 'you' : edit.author;
 	const by = isOutside
 		? 'outside Kioku'
-		: `by ${edit.agents.length > 0 ? edit.agents.join(', ') : 'you'}`;
+		: `by ${edit.agents.length > 0 ? edit.agents.join(', ') : person}`;
 	const at = new Date(edit.time * 1000);
 	return (
 		<Tooltip

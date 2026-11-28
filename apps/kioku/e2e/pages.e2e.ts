@@ -26,7 +26,7 @@ test.describe('pages', () => {
 			.toBe('Tomatoes along the fence. Beans by the shed.\n');
 
 		await sidebar(page).getByRole('button', { name: '1 edit not in a version' }).click();
-		const panel = page.getByRole('complementary');
+		const panel = sidebar(page);
 		await expect(panel.getByRole('heading', { name: 'Your edits' })).toBeVisible();
 		await expect(panel.getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await expect(panel.getByPlaceholder('Edit Garden plan')).toBeVisible();
