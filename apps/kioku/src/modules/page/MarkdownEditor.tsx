@@ -30,7 +30,7 @@ import { preserveBlocks } from './markdown/block-source';
  * editing one paragraph leaves the rest as written.
  */
 export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
-	const { initial, path, readOnly, onChange, onOpenLink } = props;
+	const { initial, path, readOnly, onChange, onOpenLink, handleRef } = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const crepeRef = React.useRef<Crepe | null>(null);
 	const handleChange = useEventCallback(onChange);
@@ -87,6 +87,10 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		});
 		crepe.on((listener) => {
 			listener.markdownUpdated((_ctx, markdown) => {
+				// Reported a moment after typing, so it can arrive after the page loaded other text
+				if (isDisposed) {
+					return;
+				}
 				if (baseline == null || !hasUserInput) {
 					baseline = markdown;
 					return;
@@ -102,9 +106,21 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			baseline = crepe.getMarkdown();
 			crepeRef.current = crepe;
 			crepe.setReadonly(readOnly);
+			if (handleRef != null) {
+				handleRef.current = handle;
+			}
 		});
+		const handle: TMarkdownEditorHandle = {
+			currentText: () =>
+				isDisposed || baseline == null || !hasUserInput
+					? null
+					: preserveBlocks(initial, baseline, crepe.getMarkdown())
+		};
 		return () => {
 			isDisposed = true;
+			if (handleRef != null && handleRef.current === handle) {
+				handleRef.current = null;
+			}
 			inputEvents.forEach((name) => root.removeEventListener(name, markInput, true));
 			if (crepeRef.current === crepe) {
 				crepeRef.current = null;
@@ -149,4 +165,11 @@ interface TMarkdownEditorProps {
 	onChange: (markdown: string) => void;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
+	/** Set while the editor is ready, to read typing it hasn't reported through `onChange` yet */
+	handleRef?: React.RefObject<TMarkdownEditorHandle | null>;
+}
+
+export interface TMarkdownEditorHandle {
+	/** The text as `onChange` would report it now, `null` before the person typed */
+	currentText: () => string | null;
 }
