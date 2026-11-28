@@ -1,8 +1,9 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { host } from '@/environment';
-import { WorkspaceCx, WorkspaceProvider } from '../workspace';
+import { tellError, WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { importFromNotion } from './import-notion';
+import { Opening } from './Opening';
 import { Welcome } from './Welcome';
 import { Workbench } from './Workbench';
 
@@ -11,21 +12,38 @@ const RECENT_KEY = 'kioku:recent-workspaces';
 
 export const App: React.FC = () => {
 	const [workspace, setWorkspace] = React.useState<WorkspaceCx | null>(null);
-	const [error, setError] = React.useState<string | null>(null);
-	const [isLoading, setIsLoading] = React.useState(true);
+	// The folder being opened, shown while there is no workspace yet, and why it failed
+	const [opening, setOpening] = React.useState<TOpeningState | null>({ path: null, error: null });
 	const hasStartedRef = React.useRef(false);
+	// Only the latest open counts, so a slow one that ends after choosing another folder is dropped
+	const attemptRef = React.useRef(0);
+	const workspaceRef = React.useRef(workspace);
+	React.useEffect(() => {
+		workspaceRef.current = workspace;
+	}, [workspace]);
 
 	const openPath = React.useCallback(async (path: string): Promise<WorkspaceCx | null> => {
-		setError(null);
+		const attempt = ++attemptRef.current;
+		setOpening({ path, error: null });
 		try {
 			const cx = await WorkspaceCx.open(path);
+			if (attempt !== attemptRef.current) {
+				return null;
+			}
 			localStorage.setItem(LAST_KEY, path);
 			const recent = [path, ...readRecent().filter((p) => p !== path)].slice(0, 5);
 			localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
 			setWorkspace(cx);
+			setOpening(null);
 			return cx;
 		} catch (e) {
-			setError(String(e));
+			if (attempt === attemptRef.current) {
+				setOpening({ path, error: e instanceof Error ? e.message : String(e) });
+				// While another workspace shows, the window keeps it and tells
+				if (workspaceRef.current != null) {
+					tellError(`Couldn't open ${path.split('/').pop() ?? path}`, e);
+				}
+			}
 			return null;
 		}
 	}, []);
@@ -61,37 +79,55 @@ export const App: React.FC = () => {
 			const path = (await host.launchWorkspace()) ?? localStorage.getItem(LAST_KEY);
 			if (path != null) {
 				await openPath(path);
+			} else {
+				setOpening(null);
 			}
 		};
-		void start().finally(() => setIsLoading(false));
+		void start().catch((e: unknown) => setOpening({ path: null, error: String(e) }));
 	}, [openPath]);
 
-	if (isLoading) {
-		return null;
-	}
-	if (workspace == null) {
+	if (workspace != null) {
 		return (
-			<Welcome
-				recent={readRecent()}
-				error={error}
+			<WorkspaceProvider key={workspace.root} workspace={workspace}>
+				<Workbench
+					onSwitch={() => void choose()}
+					onClose={() => {
+						localStorage.removeItem(LAST_KEY);
+						setOpening(null);
+						setWorkspace(null);
+					}}
+				/>
+			</WorkspaceProvider>
+		);
+	}
+	if (opening != null) {
+		return (
+			<Opening
+				path={opening.path}
+				error={opening.error}
 				onChoose={() => void choose()}
-				onImport={() => void importNew()}
-				onOpen={(p) => void openPath(p)}
+				onBack={() => {
+					// A slow open that finishes later is dropped
+					attemptRef.current++;
+					setOpening(null);
+				}}
 			/>
 		);
 	}
 	return (
-		<WorkspaceProvider key={workspace.root} workspace={workspace}>
-			<Workbench
-				onSwitch={() => void choose()}
-				onClose={() => {
-					localStorage.removeItem(LAST_KEY);
-					setWorkspace(null);
-				}}
-			/>
-		</WorkspaceProvider>
+		<Welcome
+			recent={readRecent()}
+			onChoose={() => void choose()}
+			onImport={() => void importNew()}
+			onOpen={(p) => void openPath(p)}
+		/>
 	);
 };
+
+interface TOpeningState {
+	path: string | null;
+	error: string | null;
+}
 
 function readRecent(): string[] {
 	try {

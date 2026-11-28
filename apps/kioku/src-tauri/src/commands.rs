@@ -44,7 +44,7 @@ pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| path.clone());
-    let is_new = !git::has_commits(&root);
+    let is_new = !git::try_has_commits(&root)?;
     if let Ok(mut opened) = OPENED.lock() {
         let path = path.trim_end_matches('/').to_string();
         if !opened.contains(&path) {
