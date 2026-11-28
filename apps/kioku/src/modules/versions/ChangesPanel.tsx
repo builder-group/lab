@@ -290,7 +290,13 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 			) : null}
 			{isOpen ? (
 				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
-					<SuggestionReview set={set} file={file} hasPartActions={false} className="text-[13px]" />
+					<SuggestionReview
+						set={set}
+						file={file}
+						hasPartActions={false}
+						isCompact
+						className="text-[13px]"
+					/>
 				</div>
 			) : null}
 		</div>

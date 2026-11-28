@@ -6,6 +6,7 @@ import type { EditorView, NodeView } from '@milkdown/kit/prose/view';
 import { $nodeSchema, $view } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
 import {
+	CALLOUT_ICONS,
 	detailsOpenHtml,
 	KIOKU_VIEW_LANGUAGE,
 	remarkDetails,
@@ -114,16 +115,6 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 		}
 	}
 }));
-
-const CALLOUT_ICONS: Record<string, string> = {
-	note: '💡',
-	info: 'ℹ️',
-	tip: '✅',
-	important: '❗️',
-	warning: '⚠️',
-	caution: '🛑',
-	danger: '🛑'
-};
 
 export const calloutView: MilkdownPlugin = $view(
 	calloutSchema.node,

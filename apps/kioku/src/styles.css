@@ -269,6 +269,13 @@
 	margin-top: 16px;
 }
 
+/* A done to-do reads as done, like Notion's: muted and struck through, its sub-items left as they are */
+.milkdown .list-item:has(> .label-wrapper .checked) > .children > .content-dom > p {
+	color: var(--muted-2);
+	text-decoration: line-through;
+	text-decoration-color: var(--border-3);
+}
+
 /* Callouts: a tinted box with the kind's icon, like Notion's */
 .milkdown .ProseMirror .kioku-callout {
 	--callout: var(--muted-2);

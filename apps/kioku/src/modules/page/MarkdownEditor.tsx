@@ -69,7 +69,8 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			featureConfigs: {
 				[Crepe.Feature.Placeholder]: { text: 'Write, or press / for blocks', mode: 'block' },
 				[Crepe.Feature.BlockEdit]: SLASH_MENU,
-				[Crepe.Feature.ImageBlock]: { proxyDomURL: imageUrl }
+				[Crepe.Feature.ImageBlock]: { proxyDomURL: imageUrl },
+				[Crepe.Feature.ListItem]: CHECKBOXES
 			}
 		});
 		crepe.editor
@@ -182,3 +183,9 @@ export interface TMarkdownEditorHandle {
 	/** The text as `onChange` would report it now, `null` before the person typed */
 	currentText: () => string | null;
 }
+
+/** Notion's to-do checkboxes: a 16px rounded square with a hairline, filled with the accent when done */
+const CHECKBOXES = {
+	checkBoxUncheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4.75" y="4.75" width="14.5" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`,
+	checkBoxCheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" style="fill: var(--primary)"/><path d="M8 12.25l2.75 2.75L16 9.5" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};

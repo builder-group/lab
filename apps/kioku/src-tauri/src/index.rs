@@ -22,7 +22,7 @@ use unicode_normalization::UnicodeNormalization;
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 3;
+const VERSION: i64 = 4;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -441,16 +441,39 @@ fn title_of(path: &str) -> String {
 }
 
 /// Property values as words, so searching for an author finds the row
+/// Property values as words for search and its snippets: lists by item, page links by their text
 fn property_text(properties: &Map<String, Value>) -> String {
-    return properties
-        .values()
-        .map(|v| match v {
-            Value::String(s) => s.clone(),
-            Value::Null => String::new(),
-            other => other.to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join(" ");
+    let mut words = Vec::new();
+    for value in properties.values() {
+        push_value_text(value, &mut words);
+    }
+    return words.join(" ");
+}
+
+fn push_value_text(value: &Value, words: &mut Vec<String>) {
+    match value {
+        Value::Null => {}
+        Value::String(s) => words.push(link_text(s)),
+        Value::Array(items) => items.iter().for_each(|item| push_value_text(item, words)),
+        Value::Object(map) => map.values().for_each(|item| push_value_text(item, words)),
+        other => words.push(other.to_string()),
+    }
+}
+
+/// `[[Folder/Page|label]]` as `label`, `[[Folder/Page]]` as `Page`, other text as it is
+fn link_text(text: &str) -> String {
+    let Some(inner) = text
+        .trim()
+        .strip_prefix("[[")
+        .and_then(|rest| rest.strip_suffix("]]"))
+    else {
+        return text.to_string();
+    };
+    if let Some((_, label)) = inner.split_once('|') {
+        return label.to_string();
+    }
+    let target = inner.split('#').next().unwrap_or(inner);
+    return target.rsplit('/').next().unwrap_or(target).to_string();
 }
 
 /// Splits YAML frontmatter from the body, like `parsePageFile` in `page-file.ts`
@@ -888,6 +911,20 @@ mod tests {
         assert!(search(&mut conn, dir.path(), "  \"  ", 10)
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn property_text_reads_lists_and_page_links_as_words() {
+        let properties = serde_json::json!({
+            "Tags": ["Fitness", "Outdoors"],
+            "Goals": ["[[Goal Outcomes/Sub-four marathon]]", "[[Squat 100 kg|Squat]]"],
+            "Hours": 6,
+            "Done": null
+        });
+        assert_eq!(
+            property_text(properties.as_object().unwrap()),
+            "Sub-four marathon Squat 6 Fitness Outdoors"
+        );
     }
 
     /// `cargo test --release -- --ignored --nocapture` prints how long a big database takes
