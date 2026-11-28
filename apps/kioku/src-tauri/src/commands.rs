@@ -532,6 +532,55 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, St
     }));
 }
 
+/// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
+/// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
+/// first: credited to the agents whose kept suggestion wrote all of them, else they are the person's. Otherwise
+/// the newest version among the lines', named by its `Kioku-Agent:` trailers.
+pub fn block_edit(
+    root_path: String,
+    path: String,
+    text: String,
+    from: usize,
+    to: usize,
+) -> Result<Option<LastEdit>, String> {
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    let lines = git::blame(&root, &path, &text, from, to)?;
+    let unsaved: Vec<&str> = lines
+        .iter()
+        .filter(|line| line.commit.is_none())
+        .map(|line| line.text.as_str())
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    if !unsaved.is_empty() {
+        let time = std::fs::metadata(root.join(&path))
+            .and_then(|m| m.modified())
+            .unwrap_or_else(|_| std::time::SystemTime::now())
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        return Ok(Some(LastEdit {
+            time,
+            agents: changes::agents_with_lines(&root, &path, &unsaved),
+            author: None,
+            is_unsaved: true,
+        }));
+    }
+    let newest = lines
+        .iter()
+        .filter_map(|line| line.commit.as_ref().map(|id| (line.time, id)))
+        .max();
+    let Some((_, id)) = newest else {
+        return Ok(None);
+    };
+    return Ok(git::version(&root, id)?.map(|v| LastEdit {
+        time: v.time,
+        agents: v.agents,
+        author: Some(v.author),
+        is_unsaved: false,
+    }));
+}
+
 /// Adds an image to the workspace, such as a page's uploaded icon or cover, in `folder` under the file's own
 /// name, with ` 2` added when that is taken, and returns its path. Only images are accepted.
 pub fn add_file(
@@ -844,6 +893,17 @@ pub mod ipc {
     }
 
     #[tauri::command]
+    pub async fn block_edit(
+        root_path: String,
+        path: String,
+        text: String,
+        from: usize,
+        to: usize,
+    ) -> Result<Option<LastEdit>, String> {
+        return super::block_edit(root_path, path, text, from, to);
+    }
+
+    #[tauri::command]
     pub async fn copy_file(
         root_path: String,
         folder: String,
@@ -1138,6 +1198,59 @@ mod tests {
         let goals = last_edit(root.clone(), "Goals".into()).unwrap().unwrap();
         assert!(goals.is_unsaved);
         assert_eq!(last_edit(root, "Nothing.md".into()).unwrap(), None);
+    }
+
+    #[test]
+    fn block_edit_credits_lines_to_their_version_or_the_kept_suggestion() {
+        let (dir, root) = workspace();
+        write_text(root.clone(), "Plan.md".into(), "One\n\nTwo\n".into()).unwrap();
+        save_version(root.clone(), vec!["Plan.md".into()], "Start plan".into()).unwrap();
+        let edit = |text: &str, from: usize, to: usize| {
+            block_edit(root.clone(), "Plan.md".into(), text.into(), from, to)
+                .unwrap()
+                .unwrap()
+        };
+        let saved = edit("One\n\nTwo\n", 3, 3);
+        assert_eq!((saved.is_unsaved, saved.agents.len()), (false, 0));
+        assert!(saved.author.is_some());
+
+        // Typing in the editor, not yet written, makes that block unsaved and leaves the others as they were
+        assert!(edit("One\n\nTwo typed\n", 3, 3).is_unsaved);
+        assert!(!edit("One\n\nTwo typed\n", 1, 1).is_unsaved);
+
+        // An agent's kept suggestion is credited to it before and after the next version
+        let set = r#"{"id":"s1","agent":"Claude Code","session":"s1","title":"Plan","created":1,"updated":1,"files":[{"path":"Plan.md","operation":"edit","base":null,"proposed":"PROPOSED","reason":"Why","status":"kept","partlyKept":false}]}"#;
+        let proposed = changes::store_text(dir.path(), "One\n\nTwo by agent\n").unwrap();
+        std::fs::create_dir_all(dir.path().join(".git/kioku/changes")).unwrap();
+        std::fs::write(
+            dir.path().join(".git/kioku/changes/s1.json"),
+            set.replace("PROPOSED", &proposed),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join(".git/kioku/attribution.json"),
+            r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#,
+        )
+        .unwrap();
+        write_text(
+            root.clone(),
+            "Plan.md".into(),
+            "One\n\nTwo by agent\n".into(),
+        )
+        .unwrap();
+        let kept = edit("One\n\nTwo by agent\n", 3, 3);
+        assert_eq!(
+            (kept.agents.clone(), kept.is_unsaved),
+            (vec!["Claude Code".to_string()], true)
+        );
+        save_version(root.clone(), vec!["Plan.md".into()], "Edit plan".into()).unwrap();
+        let saved = edit("One\n\nTwo by agent\n", 3, 3);
+        assert_eq!(
+            (saved.agents, saved.is_unsaved),
+            (vec!["Claude Code".to_string()], false)
+        );
+        // The first block is still the person's own version
+        assert!(edit("One\n\nTwo by agent\n", 1, 1).agents.is_empty());
     }
 
     #[test]

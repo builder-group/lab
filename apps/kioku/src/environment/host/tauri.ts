@@ -59,6 +59,8 @@ export function createTauriHost(): THost {
 		pageIcons: (rootPath: string) => invoke<Record<string, string>>('page_icons', { rootPath }),
 		lastEdit: (rootPath: string, path: string) =>
 			invoke<TLastEdit | null>('last_edit', { rootPath, path }),
+		blockEdit: (rootPath: string, path: string, text: string, from: number, to: number) =>
+			invoke<TLastEdit | null>('block_edit', { rootPath, path, text, from, to }),
 		addFile: async (rootPath: string, folder: string, file: TAddedFile) => {
 			if (!('source' in file)) {
 				throw new Error('The app adds files the person picked in its file dialog');

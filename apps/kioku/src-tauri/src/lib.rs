@@ -53,6 +53,7 @@ pub fn run() {
             commands::ipc::search,
             commands::ipc::page_icons,
             commands::ipc::last_edit,
+            commands::ipc::block_edit,
             commands::ipc::copy_file,
             commands::ipc::suggestions,
             commands::ipc::keep_suggestion,

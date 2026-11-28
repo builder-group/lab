@@ -67,6 +67,8 @@ export function createHttpHost(
 		search: (rootPath, text, limit) => invoke<TSearchHit[]>('search', { rootPath, text, limit }),
 		pageIcons: (rootPath) => invoke<Record<string, string>>('page_icons', { rootPath }),
 		lastEdit: (rootPath, path) => invoke<TLastEdit | null>('last_edit', { rootPath, path }),
+		blockEdit: (rootPath, path, text, from, to) =>
+			invoke<TLastEdit | null>('block_edit', { rootPath, path, text, from, to }),
 		// A browser can't name a file on disk, so it sends the bytes
 		addFile: async (rootPath, folder, file) => {
 			if ('source' in file) {

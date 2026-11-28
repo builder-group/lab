@@ -396,6 +396,115 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
     return Ok(versions);
 }
 
+/// One version by its commit id
+pub fn version(root: &Path, id: &str) -> Result<Option<Version>, String> {
+    let out = run_ok(
+        root,
+        &[
+            "log",
+            "-z",
+            "--name-status",
+            "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f",
+            "-n1",
+            id,
+        ],
+    )?;
+    return Ok(out.split('\x1e').find_map(parse_version));
+}
+
+/// A line of `git blame`: the version that last changed it, `None` when that change isn't in a version
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlameLine {
+    pub commit: Option<String>,
+    /// Unix seconds of the version, 0 for a change not in one
+    pub time: i64,
+    pub text: String,
+}
+
+/// Blames lines `from` to `to`, counted from 1, of `contents` as the text of `rel`, such as a page as the editor
+/// holds it before it is written. A file that is in no version yet has every line unsaved.
+pub fn blame(
+    root: &Path,
+    rel: &str,
+    contents: &str,
+    from: usize,
+    to: usize,
+) -> Result<Vec<BlameLine>, String> {
+    let lines: Vec<&str> = contents.lines().collect();
+    let to = to.min(lines.len());
+    if from == 0 || from > to {
+        return Ok(Vec::new());
+    }
+    let unsaved = || {
+        lines[from - 1..to]
+            .iter()
+            .map(|text| BlameLine {
+                commit: None,
+                time: 0,
+                text: text.to_string(),
+            })
+            .collect()
+    };
+    if !has_commits(root) {
+        return Ok(unsaved());
+    }
+    let range = format!("{from},{to}");
+    let output = run_with_input(
+        root,
+        &[
+            "blame",
+            "--porcelain",
+            "-L",
+            &range,
+            "--contents",
+            "-",
+            "--",
+            rel,
+        ],
+        Some(contents.as_bytes()),
+    )?;
+    if !output.ok {
+        // Such as a page that isn't in the last version
+        return if output.stderr.contains("no such path") {
+            Ok(unsaved())
+        } else {
+            Err(output.stderr)
+        };
+    }
+    return Ok(parse_blame(&output.stdout));
+}
+
+/// `git blame --porcelain`: per line a header naming its commit, the commit's details the first time it shows,
+/// then the line after a tab
+fn parse_blame(out: &str) -> Vec<BlameLine> {
+    let mut times: HashMap<String, i64> = HashMap::new();
+    let mut lines = Vec::new();
+    let mut commit = String::new();
+    for line in out.lines() {
+        if let Some(text) = line.strip_prefix('\t') {
+            let is_saved = !commit.bytes().all(|b| b == b'0');
+            lines.push(BlameLine {
+                commit: is_saved.then(|| commit.clone()),
+                time: if is_saved {
+                    times.get(&commit).copied().unwrap_or(0)
+                } else {
+                    0
+                },
+                text: text.to_string(),
+            });
+        } else if let Some(time) = line.strip_prefix("author-time ") {
+            times.insert(commit.clone(), time.trim().parse().unwrap_or(0));
+        } else if let Some(id) = line
+            .split(' ')
+            .next()
+            .filter(|id| id.len() >= 40 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            commit = id.to_string();
+        }
+    }
+    return lines;
+}
+
 fn parse_version(record: &str) -> Option<Version> {
     let (header, files) = record.split_once('\0').unwrap_or((record, ""));
     let fields: Vec<&str> = header.split('\x1f').collect();

@@ -870,6 +870,36 @@ pub fn attributed_agents(root: &Path, paths: &[String]) -> Vec<String> {
     return agents;
 }
 
+/// The agents, among those attributed for `rel` until the next version, whose kept suggestion for it has every
+/// one of `lines`, so a block of unsaved lines can be credited to the agent that wrote them
+pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Vec<String> {
+    let attributed = attributed_agents(root, &[rel.to_string()]);
+    if attributed.is_empty() {
+        return Vec::new();
+    }
+    let mut agents: Vec<String> = Vec::new();
+    for set in list(root).unwrap_or_default() {
+        if !attributed.contains(&set.agent) || agents.contains(&set.agent) {
+            continue;
+        }
+        let kept = set
+            .files
+            .iter()
+            .find(|f| f.path == rel && (f.status == FileStatus::Kept || f.partly_kept));
+        let Some(proposed) = kept.and_then(|f| f.proposed.as_deref()) else {
+            continue;
+        };
+        let Ok(Some(text)) = git::read_blob(root, proposed) else {
+            continue;
+        };
+        let suggested: Vec<&str> = text.lines().collect();
+        if lines.iter().all(|line| suggested.contains(line)) {
+            agents.push(set.agent.clone());
+        }
+    }
+    return agents;
+}
+
 /// Drops attribution of files that match their last version, after a commit or pull
 pub fn prune_attribution(root: &Path) -> Result<(), String> {
     let mut map = load_attribution(root);

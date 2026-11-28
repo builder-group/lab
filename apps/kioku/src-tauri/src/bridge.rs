@@ -179,6 +179,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         search(root_path: String, text: String, limit: u32),
         page_icons(root_path: String),
         last_edit(root_path: String, path: String),
+        block_edit(root_path: String, path: String, text: String, from: usize, to: usize),
         // The browser can't hand over a path, so it sends the file's bytes
         add_file(root_path: String, folder: String, name: String, bytes: Vec<u8>),
         suggestions(root_path: String),

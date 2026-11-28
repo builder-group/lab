@@ -248,6 +248,17 @@ export interface THost {
 	pageIcons: (rootPath: string) => Promise<Record<string, string>>;
 	/** `null` for a page with neither unsaved changes nor versions */
 	lastEdit: (rootPath: string, path: string) => Promise<TLastEdit | null>;
+	/**
+	 * When lines `from` to `to` of a page, counted from 1, last changed and who changed them, with `text` as the
+	 * page's text in the editor now
+	 */
+	blockEdit: (
+		rootPath: string,
+		path: string,
+		text: string,
+		from: number,
+		to: number
+	) => Promise<TLastEdit | null>;
 	/** Adds an image to `folder` under a free name and returns its path */
 	addFile: (rootPath: string, folder: string, file: TAddedFile) => Promise<string>;
 	suggestions: (rootPath: string) => Promise<TChangeSet[]>;
