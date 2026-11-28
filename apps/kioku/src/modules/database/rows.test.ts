@@ -62,7 +62,11 @@ function fakeWorkspace(
 		writes,
 		versions: { $outside: createState(changes) },
 		read: (path: string) => Promise.resolve(files[path] ?? ''),
-		write: (path: string, content: string) => {
+		// Each write must carry the text it was made from, which Rust merges a write that landed since with
+		write: (path: string, content: string, base: string | null) => {
+			if (base !== (files[path] ?? null)) {
+				return Promise.reject(new Error(`${path} was written from text it doesn't have`));
+			}
 			writes.push(path);
 			files[path] = content;
 			return Promise.resolve();

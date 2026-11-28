@@ -1,6 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
-import { host } from '@/environment';
+import { host, onAppClosing } from '@/environment';
 import { tellError, WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { Opening } from './Opening';
@@ -21,6 +21,8 @@ export const App: React.FC = () => {
 	React.useEffect(() => {
 		workspaceRef.current = workspace;
 	}, [workspace]);
+	// Closing the window or quitting writes the open pages' typing first, also without a workspace open
+	React.useEffect(() => onAppClosing(async () => workspaceRef.current?.flushAll()), []);
 
 	const openPath = React.useCallback(async (path: string): Promise<WorkspaceCx | null> => {
 		const attempt = ++attemptRef.current;

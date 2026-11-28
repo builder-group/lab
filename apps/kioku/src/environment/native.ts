@@ -64,6 +64,22 @@ export function onImportProgress(handler: (progress: TImportProgress) => void): 
 	return () => void unlisten.then((stop) => stop());
 }
 
+/**
+ * Runs `flush` when the window closes or the app quits, then tells the app it may go on, so typing not written yet
+ * reaches disk before the close version. The app waits at most a couple of seconds. See src-tauri/src/closing.rs.
+ */
+export function onAppClosing(flush: () => Promise<void>): () => void {
+	if (!isNative) {
+		return () => {};
+	}
+	const unlisten = listen<number>('app-closing', (event) => {
+		void flush()
+			.catch((error: unknown) => console.error(error))
+			.finally(() => void invoke('closing_flushed', { id: event.payload }));
+	});
+	return () => void unlisten.then((stop) => stop());
+}
+
 /** Items of the app menu that act in the window. See src-tauri/src/menu.rs */
 export type TAppMenuCommand =
 	| 'toggle_sidebar'

@@ -40,6 +40,25 @@ export interface TAgentEdit {
 	time: number;
 }
 
+/**
+ * How a write went: `merged` when the file changed since it was read and the two merged, `replaced` when the new
+ * text also took the place of lines that change changed too. See `commands::Wrote`.
+ */
+export type TWrote = 'written' | 'merged' | 'replaced';
+
+/**
+ * What Discard did. `done` with the file's text now, `null` when it is gone or not text; `tangled` when the agents'
+ * change and the person's edits change the same lines, so only the whole file can be discarded.
+ */
+export type TDiscarded = { kind: 'done'; text: string | null } | { kind: 'tangled' };
+
+/** One change to discard: its text `after` in the file from `line`, counted from 0, and `before`, its last version */
+export interface TDiscardedPart {
+	line: number;
+	before: string;
+	after: string;
+}
+
 /** An outside change as the person reviewed it: `id` is the blob they saw, `null` for a deletion */
 export interface TReviewedChange {
 	path: string;
@@ -212,12 +231,35 @@ export interface THost {
 	/** A URL that loads an image or other media file of a workspace the app opened, for `<img src>` */
 	mediaUrl: (rootPath: string, path: string) => string;
 	readText: (rootPath: string, path: string) => Promise<string>;
-	writeText: (rootPath: string, path: string, content: string) => Promise<void>;
+	/**
+	 * Writes a file made from `base`, the text read from it, `null` for a new file. Merged with a write that landed
+	 * since, and refused where both change the same lines.
+	 */
+	writeText: (
+		rootPath: string,
+		path: string,
+		content: string,
+		base: string | null
+	) => Promise<TWrote>;
 	/**
 	 * Writes a page's text typed from `base`, the text the page last read or wrote, merged with an agent's write
-	 * that landed since
+	 * that landed since. Where both change the same lines the typing wins.
 	 */
-	savePage: (rootPath: string, path: string, content: string, base: string | null) => Promise<void>;
+	savePage: (
+		rootPath: string,
+		path: string,
+		content: string,
+		base: string | null
+	) => Promise<TWrote>;
+	/** Discards the agents' change to a file, keeping the person's edits, or the person's change when only theirs */
+	discardChange: (rootPath: string, path: string) => Promise<TDiscarded>;
+	/** Discards some changes of a file, refused when the file is no longer `seen`, the text they were split from */
+	discardParts: (
+		rootPath: string,
+		path: string,
+		seen: string,
+		parts: TDiscardedPart[]
+	) => Promise<void>;
 	removePath: (rootPath: string, path: string) => Promise<void>;
 	renamePath: (rootPath: string, from: string, to: string) => Promise<void>;
 	changes: (rootPath: string) => Promise<TChange[]>;

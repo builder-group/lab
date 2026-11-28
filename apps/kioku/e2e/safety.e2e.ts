@@ -99,6 +99,34 @@ test.describe('data safety', () => {
 		await expect(editor(page)).toContainText('Beans.');
 	});
 
+	test("should keep an agent's edit that lands between a cell's read and its write", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const withNote =
+			'---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 5\n---\nA house of tides.\n';
+		// The cell has read the row; the agent writes it before the cell's write reaches Rust
+		await page.route(
+			'**/invoke/write_text',
+			async (route) => {
+				await workspace.agent().edit('Reading list/Piranesi.md', withNote, 'Add a note');
+				await route.continue();
+			},
+			{ times: 1 }
+		);
+
+		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
+		await row.locator('[data-property="Author"]').click();
+		await page.keyboard.type('Ursula');
+		await page.keyboard.press('Enter');
+
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toBe('---\nStatus: Done\nAuthor: Ursula\nRating: 5\n---\nA house of tides.\n');
+	});
+
 	test('should delete a folder with an attachment and undo it', async ({ page, workspace }) => {
 		// Bytes that aren't UTF-8, as in any image
 		const photo = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xd8, 0x00, 0xfe]);

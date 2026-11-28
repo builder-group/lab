@@ -218,7 +218,7 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
     return Ok(Some(output.stdout));
 }
 
-#[cfg(test)]
+/// Blob id of `rel` in the last version, `None` when it has no such file
 pub fn head_blob_id(root: &Path, rel: &str) -> Option<String> {
     let spec = format!("HEAD:{rel}");
     return run(root, &["rev-parse", "-q", "--verify", &spec])
@@ -313,14 +313,38 @@ pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, Stri
 }
 
 pub fn commit(root: &Path, paths: &[String], message: &str) -> Result<(), String> {
-    if paths.is_empty() {
+    return commit_with(root, paths, &[], message);
+}
+
+/// Like `commit`, with the files in `blobs` saved as the given blob ids instead of as they are on disk, `None` for a
+/// file the version deletes
+pub fn commit_with(
+    root: &Path,
+    paths: &[String],
+    blobs: &[(String, Option<String>)],
+    message: &str,
+) -> Result<(), String> {
+    if paths.is_empty() && blobs.is_empty() {
         return Err("Nothing to save".to_string());
     }
     // Stage exactly the given paths, so changes still waiting for review stay out of the version
     run_ok(root, &["reset", "-q"]).ok();
-    let mut add = vec!["add", "-A", "--"];
-    add.extend(paths.iter().map(|s| s.as_str()));
-    run_ok(root, &add)?;
+    if !paths.is_empty() {
+        let mut add = vec!["add", "-A", "--"];
+        add.extend(paths.iter().map(|s| s.as_str()));
+        run_ok(root, &add)?;
+    }
+    for (path, blob) in blobs {
+        match blob {
+            Some(id) => {
+                let info = format!("100644,{id},{path}");
+                run_ok(root, &["update-index", "--add", "--cacheinfo", &info])?;
+            }
+            None => {
+                run_ok(root, &["update-index", "--force-remove", "--", path])?;
+            }
+        }
+    }
 
     // Note: signing is off because a passphrase prompt can't show from the app
     let mut args: Vec<&str> = vec!["-c", "commit.gpgsign=false"];

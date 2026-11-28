@@ -1,7 +1,10 @@
+use tauri::Manager;
+
+mod agent_edits;
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
 #[cfg(debug_assertions)]
-mod agent_edits;
 mod bridge;
+mod closing;
 mod commands;
 mod compute;
 mod connect;
@@ -45,6 +48,9 @@ pub fn run() {
             commands::ipc::keep_changes,
             commands::ipc::undo_change,
             commands::ipc::revert_change,
+            commands::ipc::discard_change,
+            commands::ipc::discard_parts,
+            closing::closing_flushed,
             commands::ipc::read_blob,
             commands::ipc::save_version,
             commands::ipc::make_version,
@@ -78,15 +84,20 @@ pub fn run() {
             window::show_main(app.handle())?;
             return Ok(());
         })
-        // Closing the window or quitting is a natural break, so the person's edits become a version
-        .on_window_event(|_window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
-                commands::close_version();
+        // Closing the window or quitting is a natural break, so the person's edits become a version, once the
+        // window has written its typing, see `closing.rs`
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if let Some(webview) = window.app_handle().get_webview_window(window.label()) {
+                    api.prevent_close();
+                    closing::close_window(webview);
+                }
             }
         })
         .build(tauri::generate_context!())
         .expect("Error while building tauri application")
         .run(|_app, event| {
+            // Also for ends that don't ask the window, such as Quit in the Dock or logging out
             if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
                 commands::close_version();
             }

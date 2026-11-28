@@ -4,13 +4,16 @@ import {
 	host,
 	type TAddedFile,
 	type TChange,
+	type TDiscarded,
+	type TDiscardedPart,
 	type TFileEntry,
 	type TImportSummary,
 	type TLastEdit,
 	type TRowPage,
 	type TRowQuery,
 	type TSearchHit,
-	type TWorkspaceInfo
+	type TWorkspaceInfo,
+	type TWrote
 } from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
@@ -160,8 +163,9 @@ export class WorkspaceCx {
 
 	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
 	async setFavorite(path: string, isFavorite: boolean): Promise<void> {
-		const text = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : '';
-		await this.write(SETTINGS_FILE, withFavorite(text, path, isFavorite));
+		const base = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : null;
+		const text = base ?? '';
+		await this.write(SETTINGS_FILE, withFavorite(text, path, isFavorite), base);
 		this.$favorites.set(readFavorites(withFavorite(text, path, isFavorite)));
 	}
 
@@ -261,13 +265,29 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Writes a file. With `base`, the text a page's editor started from, typing merges with an agent's write that
-	 * landed on disk since, see `commands::save_page`.
+	 * Writes a file made from `base`, the text `read` gave for it, `null` for a file this creates. A write that landed
+	 * since, such as an agent's, merges with it; where both change the same lines Rust refuses, so nothing is
+	 * overwritten. See `commands::write_text`.
 	 */
-	async write(path: string, content: string, base?: string | null): Promise<void> {
-		await (base !== undefined && !this.drafts.has(path)
-			? host.savePage(this.root, path, content, base)
-			: host.writeText(this.root, path, content));
+	async write(path: string, content: string, base: string | null): Promise<void> {
+		// A page waiting in memory isn't on disk yet, so it is created
+		await host.writeText(this.root, path, content, this.drafts.has(path) ? null : base);
+		await this.afterWrite(path);
+	}
+
+	/**
+	 * Writes a page's typing from `base`, the text its editor started from. A write that landed since merges with it,
+	 * and where both change the same lines the typing wins and the answer is `replaced`. See `commands::save_page`.
+	 */
+	async savePage(path: string, content: string, base: string | null): Promise<TWrote> {
+		const wrote = this.drafts.has(path)
+			? await host.writeText(this.root, path, content, null)
+			: await host.savePage(this.root, path, content, base);
+		await this.afterWrite(path);
+		return wrote;
+	}
+
+	private async afterWrite(path: string): Promise<void> {
 		this.drafts.delete(path);
 		this.versions.noteEdit();
 		if (!this.isOnDisk(path)) {
@@ -283,7 +303,7 @@ export class WorkspaceCx {
 		if (this.isOnDisk(path)) {
 			return false;
 		}
-		await this.write(path, this.drafts.get(path) ?? content);
+		await this.write(path, this.drafts.get(path) ?? content, null);
 		await this.versions.refresh();
 		return true;
 	}
@@ -292,7 +312,7 @@ export class WorkspaceCx {
 	private async writeDraft(path: string): Promise<void> {
 		const draft = this.drafts.get(path);
 		if (draft != null) {
-			await this.write(path, draft);
+			await this.write(path, draft, null);
 		}
 	}
 
@@ -305,14 +325,14 @@ export class WorkspaceCx {
 		await this.flushBelow(path);
 		const before = await this.read(path);
 		const after = appendBlocks(before, markdown);
-		await this.write(path, after);
+		await this.write(path, after, before);
 		this.$diskRevision.set((n) => n + 1);
 		return async () => {
 			await this.flushBelow(path);
 			if ((await this.read(path)) !== after) {
 				throw new Error(`${pageTitle(path)} changed since, so the blocks stay there too.`);
 			}
-			await this.write(path, before);
+			await this.write(path, before, after);
 			this.$diskRevision.set((n) => n + 1);
 		};
 	}
@@ -333,7 +353,7 @@ export class WorkspaceCx {
 		shouldOpen = true
 	): Promise<string> {
 		const path = this.freePath(folder, fileNameFromTitle(title));
-		await this.write(path, content);
+		await this.write(path, content, null);
 		if (shouldOpen) {
 			this.open(path);
 		}
@@ -492,7 +512,7 @@ export class WorkspaceCx {
 	async duplicate(path: string): Promise<string> {
 		await this.flushBelow(path);
 		const next = this.freePath(parentPath(path), baseName(path));
-		await this.write(next, await this.read(path));
+		await this.write(next, await this.read(path), null);
 		await this.versions.refresh();
 		this.open(next);
 		return next;
@@ -528,7 +548,7 @@ export class WorkspaceCx {
 			const text = await this.read(SETTINGS_FILE);
 			const renamed = moves.reduce((t, [from, to]) => withFavoritesRenamed(t, from, to), text);
 			if (renamed !== text) {
-				await this.write(SETTINGS_FILE, renamed);
+				await this.write(SETTINGS_FILE, renamed, text);
 			}
 		}
 		await this.refreshFiles();
@@ -548,7 +568,7 @@ export class WorkspaceCx {
 		const text = await this.read(schemaPath);
 		const renamed = withTemplateRenamed(text, baseName(path), baseName(next));
 		if (renamed !== text) {
-			await this.write(schemaPath, renamed);
+			await this.write(schemaPath, renamed, text);
 			await this.repeats.run();
 		}
 	}
@@ -572,8 +592,8 @@ export class WorkspaceCx {
 				next = withProperty(next, key, folder + value.slice(old.length));
 			}
 		}
-		if (next !== file) {
-			await this.write(path, serializePageFile(next));
+		if (next !== file && text != null) {
+			await this.write(path, serializePageFile(next), text);
 		}
 	}
 
@@ -601,8 +621,9 @@ export class WorkspaceCx {
 		await this.versions.refresh();
 
 		return async () => {
+			// Refused for a file made again meanwhile, which stays as it is
 			for (const [file, content] of contents) {
-				await host.writeText(this.root, file, content);
+				await host.writeText(this.root, file, content, null);
 			}
 			for (const file of binaries) {
 				await host.revertChange(this.root, file).catch((error: unknown) => console.error(error));
@@ -631,20 +652,52 @@ export class WorkspaceCx {
 		this.$diskRevision.set((n) => n + 1);
 	}
 
-	/** Puts one of your edited files back to its last version */
+	/** Puts a changed file back to its last version, the person's edits and agents' alike */
 	async revert(path: string): Promise<void> {
 		// Typing still waiting to save would otherwise land after the revert
 		await this.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
 		await host.revertChange(this.root, path);
-		await this.refreshFiles();
+		await this.afterDiskChange();
+	}
+
+	/**
+	 * Discards a file's change: in a file agents wrote, only the agents' change, keeping the person's edits; in one
+	 * only the person changed, all of it. See `commands::discard_change`.
+	 */
+	async discard(path: string): Promise<TDiscarded> {
+		await this.flushBelow(path);
+		const discarded = await host.discardChange(this.root, path);
+		await this.afterDiskChange();
+		return discarded;
+	}
+
+	/** Discards some of a file's changes, split from `seen`, the file's text then. See `commands::discard_parts`. */
+	async discardParts(path: string, seen: string, parts: TDiscardedPart[]): Promise<void> {
+		await this.flushBelow(path);
+		try {
+			await host.discardParts(this.root, path, seen, parts);
+		} finally {
+			// Also when refused, so the review shows the file as it is now
+			await this.afterDiskChange();
+		}
+	}
+
+	/** Writes `content` as the person's edit, from `base`, the text the caller last saw, `null` for no file */
+	async restore(path: string, content: string, base: string | null): Promise<void> {
+		await this.flushBelow(path);
+		await this.write(path, content, base);
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
 	}
 
-	async restore(path: string, content: string): Promise<void> {
-		await this.flushBelow(path);
-		await this.write(path, content);
+	/** Writes every open page's typing, such as before the window closes */
+	flushAll(): Promise<void> {
+		return this.flushBelow('');
+	}
+
+	private async afterDiskChange(): Promise<void> {
+		await this.refreshFiles();
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
 	}
@@ -696,7 +749,7 @@ export class WorkspaceCx {
 				() => this.exists(path)
 			);
 			if (!isThere) {
-				await host.writeText(this.root, path, content);
+				await host.writeText(this.root, path, content, null);
 				written.push(path);
 			}
 		}

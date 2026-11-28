@@ -4,6 +4,8 @@ import type {
 	TAgentSetup,
 	TChange,
 	TConnectResult,
+	TDiscarded,
+	TDiscardedPart,
 	TFileEntry,
 	THost,
 	TImportSummary,
@@ -15,7 +17,8 @@ import type {
 	TSyncResult,
 	TSyncStatus,
 	TVersion,
-	TWorkspaceInfo
+	TWorkspaceInfo,
+	TWrote
 } from './types';
 
 /** Calls into the Rust commands in src-tauri/src/commands.rs */
@@ -29,9 +32,13 @@ export function createTauriHost(): THost {
 		listFiles: (rootPath: string) => invoke<TFileEntry[]>('list_files', { rootPath }),
 		readText: (rootPath: string, path: string) => invoke<string>('read_text', { rootPath, path }),
 		savePage: (rootPath: string, path: string, content: string, base: string | null) =>
-			invoke<undefined>('save_page', { rootPath, path, content, base }),
-		writeText: (rootPath: string, path: string, content: string) =>
-			invoke<undefined>('write_text', { rootPath, path, content }),
+			invoke<TWrote>('save_page', { rootPath, path, content, base }),
+		writeText: (rootPath: string, path: string, content: string, base: string | null) =>
+			invoke<TWrote>('write_text', { rootPath, path, content, base }),
+		discardChange: (rootPath: string, path: string) =>
+			invoke<TDiscarded>('discard_change', { rootPath, path }),
+		discardParts: (rootPath: string, path: string, seen: string, parts: TDiscardedPart[]) =>
+			invoke<undefined>('discard_parts', { rootPath, path, seen, parts }),
 		removePath: (rootPath: string, path: string) =>
 			invoke<undefined>('remove_path', { rootPath, path }),
 		renamePath: (rootPath: string, from: string, to: string) =>

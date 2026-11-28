@@ -181,6 +181,30 @@ export function applyParts(parts: TSuggestionPart[], include: (index: number) =>
 		.join('');
 }
 
+/**
+ * The changes with the line each starts at in the new text, counted from 0, for discarding them in Rust, which checks
+ * each one's `after` is there. See `commands::discard_parts`.
+ */
+export function partsAt(parts: TSuggestionPart[]): TPartAt[] {
+	const result: TPartAt[] = [];
+	let line = 0;
+	for (const part of parts) {
+		const text = part.kind === 'same' ? part.text : part.after;
+		if (part.kind !== 'same') {
+			result.push({ index: part.index, line, before: part.before, after: part.after });
+		}
+		line += text.split('\n').length - 1;
+	}
+	return result;
+}
+
+export interface TPartAt {
+	index: number;
+	line: number;
+	before: string;
+	after: string;
+}
+
 export interface TPropertyChange {
 	name: string;
 	before: string | null;
