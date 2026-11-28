@@ -34,7 +34,9 @@ export const HistoryPanel: React.FC = () => {
 
 	if (path == null) {
 		return (
-			<p className="text-muted-2 px-4 py-10 text-center text-sm">Open a page to see its history</p>
+			<p className="text-muted-foreground-2 px-4 py-10 text-center text-sm">
+				Open a page to see its history
+			</p>
 		);
 	}
 	const hasUnsaved = changes.some((c) => c.path === path);
@@ -42,13 +44,13 @@ export const HistoryPanel: React.FC = () => {
 	return (
 		<div className="flex h-full flex-col gap-px overflow-y-auto px-2 pb-4">
 			{hasUnsaved ? (
-				<div className="text-muted-1 flex h-8 shrink-0 items-center gap-2 px-2 text-sm">
+				<div className="text-muted-foreground-1 flex h-8 shrink-0 items-center gap-2 px-2 text-sm">
 					<span className="bg-primary size-1.5 rounded-full" />
 					Not in a version yet
 				</div>
 			) : null}
 			{versions != null && !versions.length ? (
-				<p className="text-muted-2 px-2 py-10 text-center text-sm">No versions yet</p>
+				<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">No versions yet</p>
 			) : null}
 			{versions?.map((version, i) => (
 				<VersionRow
@@ -78,8 +80,8 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 					isOpen && 'bg-secondary pr-24'
 				)}
 			>
-				<span className="text-fg line-clamp-2 text-sm leading-snug">{version.message}</span>
-				<span className="text-2xs text-muted-2">
+				<span className="text-foreground line-clamp-2 text-sm leading-snug">{version.message}</span>
+				<span className="text-2xs text-muted-foreground-2">
 					{relativeTime(version.time * 1000)} ·{' '}
 					{version.agents.length > 0
 						? `suggested by ${version.agents.join(', ')}, kept by you`
@@ -127,7 +129,7 @@ const VersionDiff: React.FC<TVersionDiffProps> = (props) => {
 					Restore
 				</Button>
 			) : null}
-			<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
+			<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) py-1.5">
 				<DiffView before={before} after={after} />
 			</div>
 		</>

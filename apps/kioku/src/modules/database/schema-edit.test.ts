@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSchema, withViews } from './database';
 import {
+	withDatabaseKey,
 	withKeyRenamed,
 	withOptions,
 	withPropertyAdded,
@@ -132,5 +133,26 @@ describe('schema edits', () => {
 		);
 		expect(withKeyRenamed('---\n"A: b": 1\n---\n', 'A: b', 'C')).toBe('---\nC: 1\n---\n');
 		expect(withKeyRenamed('no frontmatter', 'A', 'B')).toBe('no frontmatter');
+	});
+});
+
+describe('withDatabaseKey', () => {
+	it('puts an icon first and keeps the comment and properties', () => {
+		const next = withDatabaseKey(SCHEMA, 'icon', '🧭');
+		expect(next.split('\n').slice(0, 3)).toEqual([
+			'# The areas of life everything else serves',
+			'icon: 🧭',
+			'properties:'
+		]);
+		expect(parseSchema(next).properties.map((p) => p.name)).toEqual(
+			parseSchema(SCHEMA).properties.map((p) => p.name)
+		);
+	});
+
+	it('changes and removes it', () => {
+		const withIcon = withDatabaseKey(SCHEMA, 'icon', '🧭');
+		expect(withDatabaseKey(withIcon, 'icon', '📚')).toContain('icon: 📚');
+		expect(withDatabaseKey(withIcon, 'icon', null)).toBe(withDatabaseKey(SCHEMA, 'icon', null));
+		expect(withDatabaseKey(withIcon, 'icon', null)).not.toContain('icon:');
 	});
 });

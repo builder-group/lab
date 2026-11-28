@@ -2,14 +2,29 @@ import { Toggle as TogglePrimitive } from '@base-ui/react/toggle';
 import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group';
 import React from 'react';
 import { cn } from '@/lib';
+import { buttonVariants } from './Button';
 
-/** Picks one of two to four options shown side by side, such as Light, Dark and System */
+/**
+ * Picks one of two to four options shown side by side, such as Light, Dark and System. Capy's segmented control: a
+ * card under the chosen option slides to the next one.
+ */
 export const SegmentedControl = <GValue extends string>(
 	props: TSegmentedControlProps<GValue>
 ): React.ReactElement => {
 	const { value, onValueChange, options, className } = props;
+	const groupRef = React.useRef<HTMLDivElement>(null);
+	const [indicator, setIndicator] = React.useState<{ left: number; width: number } | null>(null);
+
+	React.useLayoutEffect(() => {
+		const selected = groupRef.current?.querySelector<HTMLElement>('[data-selected]');
+		if (selected != null) {
+			setIndicator({ left: selected.offsetLeft, width: selected.offsetWidth });
+		}
+	}, [value, options]);
+
 	return (
 		<ToggleGroupPrimitive
+			ref={groupRef}
 			value={[value]}
 			onValueChange={(next, details) => {
 				const selected = next[next.length - 1] as GValue | undefined;
@@ -21,15 +36,28 @@ export const SegmentedControl = <GValue extends string>(
 				onValueChange(selected);
 			}}
 			className={cn(
-				'bg-secondary inline-flex h-7 items-center gap-0.5 rounded-md p-0.5',
+				'border-border-2 bg-secondary relative flex w-fit items-center gap-0.5 rounded-lg border-[0.5px] p-0.5',
 				className
 			)}
 		>
+			{indicator != null ? (
+				<span
+					aria-hidden
+					style={{ left: indicator.left, width: indicator.width }}
+					className="bg-card shadow-card duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded transition-[left,width]"
+				/>
+			) : null}
 			{options.map((option) => (
 				<TogglePrimitive
 					key={option.value}
 					value={option.value}
-					className="text-muted-1 hover:text-fg data-pressed:bg-card data-pressed:text-fg inline-flex h-6 items-center rounded-[5px] px-2.5 text-xs font-medium transition-colors duration-100 data-pressed:shadow-[inset_0_1px_0_var(--highlight-top),var(--shadow-plate)]"
+					data-selected={option.value === value ? '' : undefined}
+					className={cn(
+						buttonVariants({ variant: 'segmented', size: 'xs' }),
+						// The sliding card draws the chosen one
+						'relative data-selected:bg-transparent data-selected:shadow-none',
+						indicator == null && 'data-selected:bg-card data-selected:shadow-card'
+					)}
 				>
 					{option.label}
 				</TogglePrimitive>

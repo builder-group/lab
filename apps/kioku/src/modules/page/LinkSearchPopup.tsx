@@ -93,14 +93,14 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 						{option.path == null ? `New page “${option.value}”` : pageTitle(option.path)}
 					</span>
 					{option.path != null && parentPath(option.path) !== '' ? (
-						<span className="text-muted-3 max-w-28 truncate text-xs">
+						<span className="text-muted-foreground-3 max-w-28 truncate text-xs">
 							{parentPath(option.path)}
 						</span>
 					) : null}
 				</div>
 			))}
 			{!options.length ? (
-				<p className="text-muted-2 px-2 py-1.5 text-sm">Type a page name</p>
+				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">Type a page name</p>
 			) : null}
 		</div>,
 		document.body

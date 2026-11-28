@@ -16,7 +16,7 @@ import {
 	type TDatabaseViewProps
 } from '../blocks';
 import { EmbeddedView } from '../database';
-import { imagePath } from './editor/images';
+import { imagePath } from '../workspace';
 import { LinkSearch } from './editor/link-search';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { preserveBlocks } from './markdown/block-source';

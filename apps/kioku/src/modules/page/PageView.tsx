@@ -1,13 +1,24 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import { Bot } from 'lucide-react';
 import React from 'react';
-import { Button, PAGE_TITLE, PageFrame } from '@/components';
+import {
+	Alert,
+	AlertAction,
+	AlertDescription,
+	AlertTitle,
+	Button,
+	PAGE_TITLE,
+	PageFrame
+} from '@/components';
 import type { TSuggestionOperation } from '@/environment';
 import { cn } from '@/lib';
 import { PropertyList, useDatabaseSchema } from '../database';
 import { ChangeDiff, keepOrTell, SuggestionReview } from '../versions';
 import {
 	baseName,
+	frontmatterText,
+	PageCover,
+	PageHeader,
 	pageTitle,
 	parentPath,
 	parsePageFile,
@@ -155,38 +166,41 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return null;
 	}
 	const suggestionBar = isSuggested ? (
-		<div className="bg-attention-tint mt-6 mb-4 flex min-h-10 items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-3">
-			<Bot className="text-attention size-4 shrink-0" />
-			<p className="text-fg min-w-0 flex-1 text-sm">
-				<span className="font-medium">
-					{SUGGESTION_VERBS[suggestion.file.operation](suggestion.set.agent)}
-				</span>
-				<span className="text-muted-1"> · {suggestion.file.reason}</span>
-			</p>
-			{file != null && suggestion.file.operation !== 'rename' ? (
-				<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : suggestionKey)}>
-					{isShowingPage ? 'Show suggestion' : 'Show page'}
+		<Alert color="attention" className="mt-6 mb-4">
+			<Bot />
+			<AlertTitle>{SUGGESTION_VERBS[suggestion.file.operation](suggestion.set.agent)}</AlertTitle>
+			<AlertDescription>{suggestion.file.reason}</AlertDescription>
+			<AlertAction>
+				{file != null && suggestion.file.operation !== 'rename' ? (
+					<Button
+						variant="ghost"
+						size="xs"
+						onClick={() => setPageShownFor(isShowingPage ? null : suggestionKey)}
+					>
+						{isShowingPage ? 'Show suggestion' : 'Show page'}
+					</Button>
+				) : null}
+				<Button
+					variant="ghost"
+					size="xs"
+					onClick={() => void workspace.versions.undoSuggestion(suggestion.set.id, [path])}
+				>
+					Undo
 				</Button>
-			) : null}
-			<Button
-				size="xs"
-				onClick={() => void workspace.versions.undoSuggestion(suggestion.set.id, [path])}
-			>
-				Undo
-			</Button>
-			<Button
-				size="xs"
-				variant="solid"
-				onClick={() =>
-					void keepOrTell(() => workspace.versions.keepSuggestion(suggestion.set.id, [path]), {
-						versions: workspace.versions,
-						set: suggestion.set.id
-					})
-				}
-			>
-				Keep
-			</Button>
-		</div>
+				<Button
+					size="xs"
+					variant="solid"
+					onClick={() =>
+						void keepOrTell(() => workspace.versions.keepSuggestion(suggestion.set.id, [path]), {
+							versions: workspace.versions,
+							set: suggestion.set.id
+						})
+					}
+				>
+					Keep
+				</Button>
+			</AlertAction>
+		</Alert>
 	) : null;
 	if (file == null) {
 		return (
@@ -199,71 +213,101 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			</PageFrame>
 		);
 	}
+	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
+		const current = fileRef.current ?? file;
+		if (current.isUnreadable) {
+			return;
+		}
+		const next = withProperty(current, name, value);
+		setFile(next);
+		save(next);
+		if (name === 'icon') {
+			workspace.showIcon(path, value);
+		}
+	};
+	const cover = frontmatterText(file.properties, 'cover');
+	const isHeaderReadOnly = isPending || file.isUnreadable;
 	return (
-		<PageFrame className="pb-0">
-			<PageTitle path={path} />
-			{schema != null ? (
-				<PropertyList
-					path={path}
-					schema={schema}
-					values={file.properties}
-					readOnly={isPending}
-					isUnreadable={file.isUnreadable}
-					onChange={(name, value) => {
-						const current = fileRef.current ?? file;
-						if (current.isUnreadable) {
-							return;
-						}
-						const next = withProperty(current, name, value);
-						setFile(next);
-						save(next);
-					}}
-				/>
+		<>
+			{cover != null ? (
+				<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
 			) : null}
-
-			{isPending ? (
-				<div className="bg-attention-tint mt-6 mb-4 flex h-10 items-center gap-2 rounded-lg pr-1.5 pl-3">
-					<Bot className="text-attention size-4 shrink-0" />
-					<p className="text-fg min-w-0 flex-1 truncate text-sm font-medium">
-						Changed outside Kioku
-					</p>
-					<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : outsideId)}>
-						{isShowingPage ? 'Show changes' : 'Show page'}
-					</Button>
-					<Button size="xs" onClick={() => void workspace.undo(path)}>
-						Undo
-					</Button>
-					<Button
-						size="xs"
-						variant="solid"
-						onClick={() => void workspace.versions.keep(outside != null ? [outside] : [])}
-					>
-						Keep
-					</Button>
-				</div>
-			) : null}
-
-			{suggestionBar}
-
-			{isPending && !isShowingPage ? (
-				<ChangeDiff root={workspace.root} change={outside} className="-mx-3 pb-40 text-[15px]" />
-			) : isSuggested && !isShowingPage ? (
-				<SuggestionReview set={suggestion.set} file={suggestion.file} className="-mx-3 pb-40" />
-			) : (
-				<div className={cn(schema == null && 'mt-4')}>
-					<MarkdownEditor
-						key={`${path}:${loadCount}`}
-						initial={file.body}
+			<PageFrame className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}>
+				<PageHeader
+					icon={frontmatterText(file.properties, 'icon')}
+					hasCover={cover != null}
+					readOnly={isHeaderReadOnly}
+					onSet={setFrontmatter}
+				>
+					<PageTitle path={path} />
+				</PageHeader>
+				{schema != null ? (
+					<PropertyList
 						path={path}
+						schema={schema}
+						values={file.properties}
 						readOnly={isPending}
-						handleRef={editorRef}
-						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
-						onOpenLink={(value) => void workspace.openLink(value)}
-						mediaUrl={(file) => workspace.mediaUrl(file)}
+						isUnreadable={file.isUnreadable}
+						onChange={(name, value) => {
+							const current = fileRef.current ?? file;
+							if (current.isUnreadable) {
+								return;
+							}
+							const next = withProperty(current, name, value);
+							setFile(next);
+							save(next);
+						}}
 					/>
-				</div>
-			)}
-		</PageFrame>
+				) : null}
+
+				{isPending ? (
+					<Alert color="attention" className="mt-6 mb-4">
+						<Bot />
+						<AlertTitle>Changed outside Kioku</AlertTitle>
+						<AlertAction>
+							<Button
+								variant="ghost"
+								size="xs"
+								onClick={() => setPageShownFor(isShowingPage ? null : outsideId)}
+							>
+								{isShowingPage ? 'Show changes' : 'Show page'}
+							</Button>
+							<Button variant="ghost" size="xs" onClick={() => void workspace.undo(path)}>
+								Undo
+							</Button>
+							<Button
+								size="xs"
+								variant="solid"
+								onClick={() => void workspace.versions.keep(outside != null ? [outside] : [])}
+							>
+								Keep
+							</Button>
+						</AlertAction>
+					</Alert>
+				) : null}
+
+				{suggestionBar}
+
+				{isPending && !isShowingPage ? (
+					<ChangeDiff root={workspace.root} change={outside} className="-mx-3 pb-40 text-[16px]" />
+				) : isSuggested && !isShowingPage ? (
+					<SuggestionReview set={suggestion.set} file={suggestion.file} className="-mx-3 pb-40" />
+				) : (
+					<div className={cn(schema == null && 'mt-4')}>
+						<MarkdownEditor
+							key={`${path}:${loadCount}`}
+							initial={file.body}
+							path={path}
+							readOnly={isPending}
+							handleRef={editorRef}
+							onChange={(body) => save({ ...(fileRef.current ?? file), body })}
+							onOpenLink={(value) => void workspace.openLink(value)}
+							mediaUrl={(file) => workspace.mediaUrl(file)}
+						/>
+					</div>
+				)}
+			</PageFrame>
+		</>
 	);
 };
 

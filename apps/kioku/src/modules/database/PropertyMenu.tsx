@@ -91,10 +91,10 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 		</>
 	);
 	const trigger =
-		'flex h-8 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100';
+		'flex h-8 w-full items-center gap-1.5 rounded px-2 text-left transition-colors duration-100';
 
 	return (
-		<th className={cn('h-8 p-0 font-medium', className)}>
+		<th className={cn('h-8 p-0 font-normal', className)}>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
 			) : (
@@ -104,7 +104,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 					>
 						{label}
 					</PopoverTrigger>
-					<PopoverContent className="w-64">
+					<PopoverContent className="w-64 p-1">
 						<PropertyMenu
 							folder={folder}
 							property={property}
@@ -193,6 +193,7 @@ const PropertyMenu: React.FC<
 			{isOwn ? (
 				<div className="flex flex-col gap-1 p-1">
 					<Input
+						size="sm"
 						defaultValue={name}
 						aria-label="Property name"
 						onBlur={(e) => void rename(e.currentTarget.value)}
@@ -220,7 +221,7 @@ const PropertyMenu: React.FC<
 				<PopoverItem onClick={() => setIsEditingOptions(true)}>
 					<Tags />
 					Edit options
-					<ChevronRight className="ml-auto" />
+					<ChevronRight className="text-muted-foreground-3 ml-auto" />
 				</PopoverItem>
 			) : null}
 			{isOwn ? <PopoverSeparator /> : null}
@@ -279,7 +280,7 @@ const PropertyMenu: React.FC<
 				<>
 					<PopoverSeparator />
 					<PopoverItem
-						variant="danger"
+						intent="danger"
 						onClick={() => {
 							onDone();
 							void editSchema((text) => withPropertyRemoved(text, name));
@@ -325,7 +326,7 @@ const PropertySettings: React.FC<{
 		void editSchema((text) => withPropertyConfig(text, property.name, config));
 	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
-	const fieldLabel = 'text-muted-2 w-16 shrink-0 text-xs';
+	const fieldLabel = 'text-muted-foreground-2 w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
 		const target = property.database == null ? null : resolveDatabase(property.database, folders);
@@ -345,6 +346,7 @@ const PropertySettings: React.FC<{
 					<div className={row}>
 						<span className={fieldLabel}>Shown as</span>
 						<Input
+							size="sm"
 							defaultValue={property.reverse ?? ''}
 							placeholder={`Not on ${target?.split('/').pop() ?? 'the other side'}`}
 							aria-label="Name on the related database"
@@ -360,6 +362,7 @@ const PropertySettings: React.FC<{
 		return (
 			<>
 				<Input
+					size="sm"
 					defaultValue={property.formula ?? ''}
 					placeholder='prop("Done") / prop("Goal")'
 					aria-label="Formula"
@@ -439,7 +442,7 @@ const NumberFormat: React.FC<{ property: TProperty; set: (config: TPropertyConfi
 	const row = 'flex items-center gap-2';
 	return (
 		<div className={row}>
-			<span className="text-muted-2 w-16 shrink-0 text-xs">Format</span>
+			<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">Format</span>
 			<Select
 				value={property.format ?? 'number'}
 				options={FORMATS}
@@ -514,7 +517,8 @@ const OptionsEditor: React.FC<{
 		<div key={option.name} className="group flex h-8 items-center gap-1 px-1">
 			<OptionBadge property={property} option={option.name} className="shrink-0" />
 			<Input
-				variant="ghost"
+				size="sm"
+				variant="cell"
 				defaultValue={option.name}
 				aria-label={`Rename ${option.name}`}
 				onBlur={(e) => void rename(option.name, e.currentTarget.value)}
@@ -563,6 +567,7 @@ const OptionsEditor: React.FC<{
 				: options.map(optionRow)}
 			<div className="flex items-center gap-1 p-1">
 				<Input
+					size="sm"
 					value={draft}
 					placeholder="Add an option"
 					aria-label="Add an option"
@@ -614,9 +619,10 @@ export const AddPropertyButton: React.FC<{
 					</IconButton>
 				}
 			/>
-			<PopoverContent align="end" className="w-56">
+			<PopoverContent align="end" className="w-56 p-1">
 				<div className="p-1">
 					<Input
+						size="sm"
 						autoFocus
 						value={name}
 						placeholder="Property name"

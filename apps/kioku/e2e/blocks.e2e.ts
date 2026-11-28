@@ -119,7 +119,7 @@ test.describe('blocks', () => {
 		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
 		const inbox = page.getByRole('region', { name: 'Notes · Inbox' });
 		await inbox.getByRole('button', { name: 'View: Inbox' }).click();
-		await page.getByRole('menuitemcheckbox', { name: 'All' }).click();
+		await page.getByRole('menuitemradio', { name: 'All' }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
 			.poll(() => lifeos.read('LifeOS.md'))

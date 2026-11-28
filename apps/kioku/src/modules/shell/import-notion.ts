@@ -15,7 +15,7 @@ export async function importFromNotion(workspace: WorkspaceCx): Promise<void> {
 	if (typeof source !== 'string') {
 		return;
 	}
-	const id = toasts.add({ title: 'Importing from Notion…', timeout: 0 });
+	const id = toasts.add({ title: 'Importing from Notion…', type: 'loading', timeout: 0 });
 	const stop = onImportProgress((progress) => {
 		const counted = progress.total > 0 ? `: ${progress.done} of ${progress.total}` : '';
 		toasts.update(id, { description: `${progress.phase}${counted}` });
@@ -24,12 +24,14 @@ export async function importFromNotion(workspace: WorkspaceCx): Promise<void> {
 		const summary = await workspace.importNotion(source);
 		toasts.update(id, {
 			title: 'Imported from Notion',
+			type: 'success',
 			description: `${summary.pages} pages, ${summary.databases} databases, ${summary.rows} rows`,
 			timeout: 6000
 		});
 	} catch (e) {
 		toasts.update(id, {
 			title: "Couldn't import from Notion",
+			type: 'error',
 			description: String(e),
 			timeout: 10000
 		});

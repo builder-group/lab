@@ -47,6 +47,8 @@ export class WorkspaceCx {
 	readonly versions: VersionsCx;
 	readonly $files = createState<TFileEntry[]>([]);
 	readonly $tree = createComputed(this.$files, buildTree);
+	/** Page and database icons by path, see `host.pageIcons` */
+	readonly $icons = createState<Record<string, string>>({});
 	readonly $openPath = createState<string | null>(null);
 	readonly $panel = createState<TSidePanel>(null);
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
@@ -101,10 +103,22 @@ export class WorkspaceCx {
 	}
 
 	async refreshFiles(): Promise<void> {
-		const files = await host.listFiles(this.root);
+		const [files, icons] = await Promise.all([
+			host.listFiles(this.root),
+			host.pageIcons(this.root).catch(() => this.$icons.get())
+		]);
 		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
 			this.$files.set(files);
 		}
+		if (JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
+			this.$icons.set(icons);
+		}
+	}
+
+	/** Shows a new icon right away; the next refresh reads it back from the file */
+	showIcon(path: string, icon: string | null): void {
+		const { [path]: _previous, ...rest } = this.$icons.get();
+		this.$icons.set(icon == null ? rest : { ...rest, [path]: icon });
 	}
 
 	/**

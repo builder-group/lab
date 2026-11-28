@@ -36,6 +36,7 @@ const RULES: &str = "# Working in Kioku
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it. Give an edit its own `reason` when it differs from the suggestion's; the person sees it beside that change.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
+- A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
 - Give every suggestion a short reason, written for the person: what changes and why. Name your change set once with `change_set`, such as \"Bring over the Notion views\"; otherwise it is named after your first reason.
 - change_set_status shows what the person kept or undid.
 - Editing files directly also shows up for review, but without your name or reasons. Use the tools.

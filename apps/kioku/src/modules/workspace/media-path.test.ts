@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imagePath } from './images';
+import { imagePath } from './media-path';
 
 describe('imagePath function', () => {
 	it('should resolve a percent-encoded path next to the page', () => {

@@ -11,9 +11,14 @@ import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
 import type { TRowSection } from './use-database';
 
-// Capy's table: 32px rows split by hairlines
-const DIVIDER = 'border-border-2 border-b-[0.5px]';
-const COLUMN_DIVIDER = 'border-border-2 border-l-[0.5px]';
+// Notion-style cell editing keeps hairline column edges to aim at; rows use Capy's hover pill instead of rules
+const COLUMN_DIVIDER = 'border-border-1 border-l-[0.5px]';
+// Capy's header: a section-coloured pill
+const HEADER_ROW =
+	'text-muted-foreground-1 text-left text-xs [&>th]:bg-section [&>th:first-child]:rounded-l-(--radius-card) [&>th:last-child]:rounded-r-(--radius-card)';
+// Capy's row hover: the same pill, under the row's cells
+const BODY_ROW =
+	'group [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-section [&>td:first-child]:rounded-l [&>td:last-child]:rounded-r';
 
 interface TCell {
 	path: string;
@@ -197,9 +202,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			}}
 			className="overflow-x-auto outline-none"
 		>
-			<table className="w-full border-collapse text-sm">
+			<table className="w-full border-separate border-spacing-0 text-sm">
 				<thead>
-					<tr className={cn(DIVIDER, 'text-muted-2 text-left text-xs')}>
+					<tr className={HEADER_ROW}>
 						<ColumnHeader
 							folder={folder}
 							property={null}
@@ -216,10 +221,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								properties={properties}
 								schemas={schemas}
 								controls={controls}
-								className={cn(COLUMN_DIVIDER, 'min-w-36')}
+								className="min-w-36"
 							/>
 						))}
-						<th className={cn(COLUMN_DIVIDER, 'w-full p-0 text-left')}>
+						<th className="w-full p-0 text-left">
 							{controls != null ? (
 								<AddPropertyButton
 									folder={folder}
@@ -238,11 +243,11 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						return (
 							<React.Fragment key={key}>
 								{section.group != null ? (
-									<tr className={DIVIDER}>
+									<tr>
 										<th
 											colSpan={columnCount + 1}
 											scope="colgroup"
-											className="p-0 pt-3 text-left font-normal"
+											className="p-0 pt-2 text-left font-normal"
 										>
 											<GroupHeader
 												group={section.group}
@@ -250,6 +255,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												name={groupName}
 												isCollapsed={isCollapsed}
 												onToggle={() => onToggleGroup(key)}
+												className="bg-section hover:bg-secondary mb-0.5 w-full rounded-(--radius-card)"
 											/>
 										</th>
 									</tr>
@@ -328,7 +334,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		);
 
 	return (
-		<tr className={cn(DIVIDER, 'group hover:bg-card-hover transition-colors duration-100')}>
+		<tr className={BODY_ROW}>
 			<td
 				data-cell={`${row.path}:0`}
 				className={cn(cell(0), 'max-w-0 px-2')}
@@ -350,7 +356,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						type="button"
 						tabIndex={-1}
 						onClick={() => onOpen(row.path)}
-						className="text-fg flex max-w-full items-center gap-1.5 text-left font-medium"
+						className="text-foreground flex max-w-full items-center gap-1.5 text-left font-medium"
 					>
 						<span className="truncate">{row.title}</span>
 						{isLocked ? (
@@ -358,7 +364,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								<title>Changed outside Kioku. Review the change to edit this row again.</title>
 							</Bot>
 						) : null}
-						<ArrowUpRight className="text-icon size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
+						<ArrowUpRight className="text-icon-muted size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
 					</button>
 				)}
 			</td>
@@ -453,7 +459,7 @@ const TitleEditor: React.FC<{
 					commit(true);
 				}
 			}}
-			className="text-fg h-8 w-full bg-transparent text-sm font-medium outline-none"
+			className="text-foreground h-8 w-full bg-transparent text-sm font-medium outline-none"
 		/>
 	);
 };

@@ -130,7 +130,7 @@ test.describe('database views', () => {
 
 		// The layout switches in the view's menu
 		await page.getByRole('button', { name: 'At home' }).click();
-		await page.getByRole('menuitemcheckbox', { name: 'Table' }).click();
+		await page.getByRole('menuitemradio', { name: 'Table' }).click();
 		await expect(page.getByRole('columnheader', { name: 'Bundle' })).toBeVisible();
 
 		// Active pillars as cards grouped by Category

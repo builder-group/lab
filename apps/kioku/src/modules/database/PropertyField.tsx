@@ -135,7 +135,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					}}
 				/>
 			) : isEmpty && variant === 'property' ? (
-				<span className="text-muted-3 text-sm">{canEdit ? 'Empty' : ''}</span>
+				<span className="text-muted-foreground-3 text-sm">{canEdit ? 'Empty' : ''}</span>
 			) : (
 				display
 			)}
@@ -201,7 +201,7 @@ const TextEditor: React.FC<{
 					commit(true);
 				}
 			}}
-			className="text-fg h-full w-full min-w-0 bg-transparent text-sm outline-none"
+			className="text-foreground h-full w-full min-w-0 bg-transparent text-sm outline-none"
 		/>
 	);
 };
@@ -289,7 +289,7 @@ const OptionEditor: React.FC<{
 									type="button"
 									aria-label={`Remove ${option}`}
 									onClick={() => toggle(option)}
-									className="text-icon hover:text-fg flex size-4 items-center justify-center"
+									className="text-icon-muted hover:text-foreground flex size-4 items-center justify-center"
 								>
 									<X className="size-3" />
 								</button>
@@ -343,11 +343,11 @@ const DateEditor: React.FC<{
 
 	return (
 		<div className="flex flex-col">
-			<div className="border-border-1 flex h-9 items-center border-b px-3 text-sm">
+			<div className="border-border-1 flex h-9 items-center border-b-[0.5px] px-3 text-sm">
 				{date == null ? (
-					<span className="text-muted-3">Pick a day</span>
+					<span className="text-muted-foreground-3">Pick a day</span>
 				) : (
-					<span className="text-fg">{formatDate(date)}</span>
+					<span className="text-foreground">{formatDate(date)}</span>
 				)}
 			</div>
 			<Calendar
@@ -357,8 +357,8 @@ const DateEditor: React.FC<{
 				onPick={pick}
 				className="p-1"
 			/>
-			<div className="border-border-1 flex flex-col border-t p-1">
-				<label className="text-fg flex h-7 items-center gap-2 px-2 text-sm">
+			<div className="border-border-1 flex flex-col border-t-[0.5px] p-1">
+				<label className="text-foreground flex h-7 items-center gap-2 px-2 text-sm">
 					<span className="flex-1">End date</span>
 					<Switch
 						checked={isRange}
@@ -372,6 +372,7 @@ const DateEditor: React.FC<{
 					/>
 				</label>
 				<Button
+					variant="ghost"
 					size="xs"
 					className="justify-start"
 					disabled={date == null}
@@ -426,7 +427,7 @@ const RelationEditor: React.FC<{
 		isSelected: linkedPaths.has(link.path),
 		content: (
 			<>
-				<FileText className="text-icon size-3.5" />
+				<FileText className="text-icon-muted size-3.5" />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
 					<button
@@ -437,7 +438,7 @@ const RelationEditor: React.FC<{
 							e.stopPropagation();
 							workspace.open(link.path);
 						}}
-						className="text-icon hover:text-fg ml-auto flex size-5 shrink-0 items-center justify-center rounded-md"
+						className="text-icon-muted hover:text-foreground ml-auto flex size-5 shrink-0 items-center justify-center rounded-md"
 					>
 						<ArrowUpRight className="size-3.5" />
 					</button>
@@ -456,7 +457,7 @@ const RelationEditor: React.FC<{
 
 	if (target == null) {
 		return (
-			<p className="text-muted-2 px-3 py-2.5 text-sm">
+			<p className="text-muted-foreground-2 px-3 py-2.5 text-sm">
 				{property.database ?? 'The related database'} isn't in this workspace
 			</p>
 		);

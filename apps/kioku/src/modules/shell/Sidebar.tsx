@@ -7,13 +7,17 @@ import {
 	Ellipsis,
 	FileText,
 	Folder,
+	FolderOpen,
+	Pencil,
 	Plus,
 	Search,
 	Sun,
-	Table2
+	Table2,
+	Trash2
 } from 'lucide-react';
 import React from 'react';
 import {
+	Avatar,
 	IconButton,
 	Kbd,
 	Menu,
@@ -21,7 +25,7 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
-	SidebarResizeHandle,
+	ResizeRail,
 	SidebarRow,
 	SidebarSection,
 	toasts
@@ -30,10 +34,12 @@ import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from
 import { BUILD, cn } from '@/lib';
 import {
 	baseName,
+	EmojiIcon,
 	JOURNAL_FOLDER,
 	pageTitle,
 	REVIEW_FOLDER,
 	TEMPLATE_FOLDER,
+	usePageIcon,
 	useWorkspace,
 	type TTreeNode,
 	type WorkspaceCx
@@ -58,13 +64,23 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			style={{ width: isOpen ? width : 0 }}
 			className={cn(
 				'relative shrink-0 overflow-hidden',
-				!isResizing && 'ease-out-quint transition-[width] duration-200'
+				!isResizing && 'ease-out-quint transition-[width]',
+				isOpen ? 'duration-base' : 'duration-fast'
 			)}
 		>
-			<div style={{ width }} className="flex h-full flex-col">
+			{/* Like Capy's, the content fades and slides as the sidebar closes, and back in a moment after it opens */}
+			<div
+				style={{ width }}
+				className={cn(
+					'ease-out-quint flex h-full flex-col transition-[opacity,translate]',
+					isOpen
+						? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
+						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
+				)}
+			>
 				{/* The traffic lights and the sidebar button sit in this band */}
 				<div data-tauri-drag-region className="h-[52px] shrink-0" />
-				<div className="flex flex-col gap-px px-2">
+				<div className="flex flex-col gap-px px-2 py-1">
 					<WorkspaceMenu
 						onSwitch={onSwitch}
 						onConnect={() => shell.$isConnectOpen.set(true)}
@@ -91,7 +107,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 				<SidebarSection
 					label="Pages"
-					className="mx-2 mt-4"
+					className="mx-2 mt-3"
 					action={
 						<IconButton
 							label="New page"
@@ -109,13 +125,14 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					))}
 				</div>
 
-				<div className="flex flex-col gap-px px-2 pt-1 pb-2">
+				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
 					<ChangesButton />
 					<SyncButton />
-				</div>
+				</footer>
 			</div>
 			{isOpen ? (
-				<SidebarResizeHandle
+				<ResizeRail
+					label="Resize sidebar"
 					width={width}
 					min={SIDEBAR_WIDTH.min}
 					max={SIDEBAR_WIDTH.max}
@@ -146,7 +163,12 @@ const NavRow: React.FC<TNavRowProps> = (props) => {
 			<Icon />
 			<span className="flex-1 truncate">{label}</span>
 			{shortcut != null ? (
-				<Kbd className="opacity-0 transition-opacity group-hover/row:opacity-100">{shortcut}</Kbd>
+				<Kbd
+					variant="chip"
+					className="ml-auto opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+				>
+					{shortcut}
+				</Kbd>
 			) : null}
 		</SidebarRow>
 	);
@@ -164,12 +186,10 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const workspace = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger render={<SidebarRow className="text-fg mb-1" />}>
-				<span className="bg-primary text-2xs text-on-primary flex size-[18px] shrink-0 items-center justify-center rounded-[5px] font-semibold">
-					{workspace.info.name.charAt(0).toUpperCase()}
-				</span>
+			<MenuTrigger render={<SidebarRow className="text-foreground mb-1" />}>
+				<Avatar name={workspace.info.name} size="xs" className="-ml-px" />
 				<span className="flex-1 truncate">{workspace.info.name}</span>
-				<ChevronDown className="size-3" />
+				<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 			</MenuTrigger>
 			<MenuContent className="w-56">
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
@@ -181,7 +201,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
-				<MenuItem className="text-muted-2 text-xs tabular-nums" onClick={copyBuild}>
+				<MenuItem className="text-muted-foreground-2 text-xs tabular-nums" onClick={copyBuild}>
 					Kioku {BUILD}
 				</MenuItem>
 			</MenuContent>
@@ -251,6 +271,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
+	const ownEmoji = usePageIcon(node.path);
+	const companionEmoji = usePageIcon(node.companion);
+	const emoji = ownEmoji ?? companionEmoji;
 	const Icon =
 		node.kind === 'database'
 			? Table2
@@ -274,17 +297,23 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	};
 
 	const actions: TTreeAction[] = [
-		...(canHoldPages ? [{ label: 'New page inside', run: newPageInside }] : []),
-		...(canRename ? [{ label: 'Rename', run: () => setIsRenaming(true) }] : []),
+		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
+		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),
 		...(isNative
 			? [
 					{
 						label: 'Reveal in Finder',
+						icon: FolderOpen,
 						run: () => void revealInFinder(`${workspace.root}/${node.path}`)
 					}
 				]
 			: []),
-		{ label: 'Delete', run: () => void deleteWithUndo(workspace, node), isDanger: true }
+		{
+			label: 'Delete',
+			icon: Trash2,
+			run: () => void deleteWithUndo(workspace, node),
+			isDanger: true
+		}
 	];
 
 	const onContextMenu = (e: React.MouseEvent): void => {
@@ -316,33 +345,36 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				style={{ paddingLeft: 8 + depth * 12 }}
 				className="pr-1"
 			>
-				{isFolder ? (
-					<ChevronRight
+				{/* Notion's leading slot: the row's icon, which turns into the chevron on hover when it holds pages */}
+				<span className="relative -ml-0.5 flex size-5 shrink-0 items-center justify-center">
+					<span
 						className={cn(
-							'text-muted-3 -mx-0.5 size-3 transition-transform duration-150',
-							isExpanded && 'rotate-90'
+							'flex items-center justify-center',
+							canExpand && 'group-hover/row:opacity-0'
 						)}
-					/>
-				) : canExpand ? (
-					// A page with subpages opens on click; its chevron alone shows or hides them
-					<button
-						type="button"
-						aria-label={isExpanded ? 'Hide subpages' : 'Show subpages'}
-						onClick={(e) => {
-							e.stopPropagation();
-							setIsExpanded(!isExpanded);
-						}}
-						className="hover:bg-secondary-hover -mx-0.5 flex size-3 shrink-0 items-center justify-center rounded-[3px]"
 					>
-						<ChevronRight
-							className={cn(
-								'text-muted-3 size-3 transition-transform duration-150',
-								isExpanded && 'rotate-90'
-							)}
-						/>
-					</button>
-				) : null}
-				<Icon />
+						{emoji != null ? <EmojiIcon icon={emoji} /> : <Icon />}
+					</span>
+					{canExpand ? (
+						<button
+							type="button"
+							tabIndex={-1}
+							aria-label={isExpanded ? 'Hide pages inside' : 'Show pages inside'}
+							onClick={(e) => {
+								e.stopPropagation();
+								setIsExpanded(!isExpanded);
+							}}
+							className="hover:bg-secondary-hover absolute inset-0 hidden items-center justify-center rounded-[4px] group-hover/row:flex"
+						>
+							<ChevronRight
+								className={cn(
+									'text-muted-foreground-3 ease-out-quint size-(--icon-sm) transition-transform duration-150',
+									isExpanded && 'rotate-90'
+								)}
+							/>
+						</button>
+					) : null}
+				</span>
 				{isRenaming ? (
 					<RenameInput
 						initial={node.title}
@@ -357,7 +389,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<span
 						className={cn(
 							'min-w-0 flex-1 truncate',
-							node.path === TEMPLATE_FOLDER && 'text-muted-2'
+							node.path === TEMPLATE_FOLDER && 'text-muted-foreground-2'
 						)}
 					>
 						{node.title}
@@ -367,7 +399,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<span
 						className={cn(
 							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
-							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-3'
+							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-foreground-3'
 						)}
 					/>
 				) : null}
@@ -397,6 +429,7 @@ interface TTreeItemProps {
 
 interface TTreeAction {
 	label: string;
+	icon: React.FC<{ className?: string }>;
 	run: () => void;
 	isDanger?: boolean;
 }
@@ -417,10 +450,8 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 				{actions.map((action) => (
 					<React.Fragment key={action.label}>
 						{action.isDanger === true ? <MenuSeparator /> : null}
-						<MenuItem
-							variant={action.isDanger === true ? 'danger' : 'default'}
-							onClick={action.run}
-						>
+						<MenuItem intent={action.isDanger === true ? 'danger' : 'neutral'} onClick={action.run}>
+							<action.icon />
 							{action.label}
 						</MenuItem>
 					</React.Fragment>
@@ -454,7 +485,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-fg bg-card shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-foreground bg-card shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };
@@ -484,8 +515,8 @@ async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<
 function copyBuild(): void {
 	const text = `Kioku ${BUILD}`;
 	navigator.clipboard.writeText(text).then(
-		() => toasts.add({ title: `Copied ${text}` }),
-		() => toasts.add({ title: "The build couldn't be copied" })
+		() => toasts.add({ title: `Copied ${text}`, type: 'success' }),
+		() => toasts.add({ title: "The build couldn't be copied", type: 'error' })
 	);
 }
 
@@ -509,7 +540,7 @@ const ChangesButton: React.FC = () => {
 		<SidebarRow
 			isActive={panel === 'changes'}
 			onClick={() => workspace.togglePanel('changes')}
-			className={cn(outside > 0 && 'text-fg')}
+			className={cn(outside > 0 && 'text-foreground')}
 		>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				<span
@@ -520,7 +551,9 @@ const ChangesButton: React.FC = () => {
 				/>
 			</span>
 			<span className="flex-1 truncate">{label}</span>
-			{outside > 0 && yours > 0 ? <span className="text-muted-2 text-xs">+{yours}</span> : null}
+			{outside > 0 && yours > 0 ? (
+				<span className="text-muted-foreground-2 text-xs">+{yours}</span>
+			) : null}
 		</SidebarRow>
 	);
 };

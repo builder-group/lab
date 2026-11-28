@@ -11,12 +11,14 @@ import {
 	type LucideIcon
 } from 'lucide-react';
 import React from 'react';
+import { Input } from '@/components';
 import {
 	OVERLAY_LABEL,
 	OVERLAY_MOTION,
 	OVERLAY_ROW,
 	OVERLAY_SEPARATOR,
-	OVERLAY_SURFACE
+	OVERLAY_SURFACE,
+	OVERLAY_TRAILING
 } from '@/components/overlay';
 import { cn } from '@/lib';
 import type { TBlockSpec } from '../../types';
@@ -187,7 +189,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				align="start"
 				sideOffset={6}
 				collisionAvoidance={{ side: 'flip', align: 'shift' }}
-				className="z-[550]"
+				className="z-(--z-overlay-content) outline-none"
 			>
 				<PopoverPrimitive.Popup
 					data-block-chrome=""
@@ -196,7 +198,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					onKeyDown={onKeyDown}
 					className={cn(OVERLAY_SURFACE, OVERLAY_MOTION, 'relative w-[260px] p-1')}
 				>
-					<input
+					<Input
 						autoFocus
 						value={query}
 						onChange={(e) => {
@@ -206,7 +208,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						}}
 						placeholder="Search actions…"
 						aria-label="Search actions"
-						className="border-border-2 bg-secondary placeholder:text-muted-3 focus:border-primary mb-1 h-7 w-full rounded-md border-[0.5px] px-2 text-sm outline-none"
+						size="sm"
+						className="mb-1"
 					/>
 					<div role="listbox" aria-label="Block actions">
 						{needle === '' ? <div className={OVERLAY_LABEL}>{info.label}</div> : null}
@@ -230,22 +233,21 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 										}
 									}}
 									onClick={row.run}
-									className={cn(
-										OVERLAY_ROW,
-										row.isDanger === true &&
-											'data-highlighted:text-danger data-highlighted:[&_svg]:text-danger'
-									)}
+									data-intent={row.isDanger === true ? 'danger' : undefined}
+									className={OVERLAY_ROW}
 								>
 									<row.icon />
 									<span className="min-w-0 flex-1 truncate">
 										{row.label}
 										{row.detail != null ? (
-											<span className="text-muted-3"> · {row.detail}</span>
+											<span className="text-muted-foreground-3"> · {row.detail}</span>
 										) : null}
 									</span>
-									{row.isSubmenu === true ? <ChevronRight className="text-muted-3" /> : null}
-									{row.shortcut != null ? (
-										<span className="text-muted-3 text-xs">{row.shortcut}</span>
+									{row.isSubmenu === true || row.shortcut != null ? (
+										<span className={OVERLAY_TRAILING}>
+											{row.shortcut}
+											{row.isSubmenu === true ? <ChevronRight /> : null}
+										</span>
 									) : null}
 								</div>
 								{row.isSubmenu === true && isSubmenuOpen ? (
@@ -259,7 +261,9 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								) : null}
 							</React.Fragment>
 						))}
-						{!rows.length ? <p className="text-muted-2 px-2 py-1.5 text-sm">No actions</p> : null}
+						{!rows.length ? (
+							<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No actions</p>
+						) : null}
 					</div>
 				</PopoverPrimitive.Popup>
 			</PopoverPrimitive.Positioner>
@@ -296,7 +300,7 @@ const TurnIntoMenu: React.FC<{
 					>
 						<spec.icon />
 						<span className="min-w-0 flex-1 truncate">{spec.label}</span>
-						{spec.id === current ? <Check className="text-fg absolute right-2" /> : null}
+						{spec.id === current ? <Check className="text-foreground absolute right-2" /> : null}
 					</div>
 				))}
 			</div>

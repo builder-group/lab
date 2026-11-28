@@ -2,6 +2,7 @@ import { FileText, Plus, X } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
+	buttonVariants,
 	Calendar,
 	IconButton,
 	Input,
@@ -53,7 +54,7 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 
 	return (
 		// Room for a rule's fields once there is one; until then only as wide as its buttons
-		<div className={cn('flex flex-col gap-1 p-1', root.items.length > 0 && 'w-[552px]')}>
+		<div className={cn('flex flex-col gap-1', root.items.length > 0 && 'w-[544px]')}>
 			<FilterList
 				root={root}
 				onChange={setRoot}
@@ -63,6 +64,7 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 			/>
 			<div className="flex items-center gap-1">
 				<Button
+					variant="ghost"
 					size="xs"
 					onClick={() => setRoot({ ...root, items: [...root.items, newFilter(first, properties)] })}
 				>
@@ -70,6 +72,7 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 					Add a filter
 				</Button>
 				<Button
+					variant="ghost"
 					size="xs"
 					onClick={() =>
 						setRoot({
@@ -125,7 +128,7 @@ const FilterList: React.FC<{
 				// Filters have no identity beyond their place in the list
 				// eslint-disable-next-line @eslint-react/no-array-index-key
 				<div key={i} className="flex items-start gap-1">
-					<div className="text-muted-2 flex h-7 w-16 shrink-0 items-center text-xs">
+					<div className="text-muted-foreground-2 flex h-7 w-16 shrink-0 items-center text-xs">
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
@@ -135,7 +138,7 @@ const FilterList: React.FC<{
 								label="And or Or"
 								options={CONJUNCTIONS}
 								onValueChange={(conjunction) => onChange({ ...root, conjunction })}
-								className="text-muted-1 w-16 text-xs"
+								className="text-muted-foreground-1 w-16 text-xs"
 							/>
 						) : (
 							<span className="px-2">{root.conjunction === 'all' ? 'And' : 'Or'}</span>
@@ -158,6 +161,7 @@ const FilterList: React.FC<{
 								depth={depth + 1}
 							/>
 							<Button
+								variant="ghost"
 								size="xs"
 								className="self-start"
 								onClick={() => {
@@ -176,7 +180,7 @@ const FilterList: React.FC<{
 							</Button>
 						</div>
 					) : (
-						<p className="text-muted-1 flex h-7 min-w-0 flex-1 items-center truncate px-2 text-sm">
+						<p className="text-muted-foreground-1 flex h-7 min-w-0 flex-1 items-center truncate px-2 text-sm">
 							{describeFilter(node, properties)}
 						</p>
 					)}
@@ -322,6 +326,7 @@ const FilterValue: React.FC<{
 	}
 	return (
 		<Input
+			size="sm"
 			autoFocus
 			inputMode={type === 'number' || type === 'rollup' ? 'decimal' : undefined}
 			value={text}
@@ -333,8 +338,10 @@ const FilterValue: React.FC<{
 	);
 };
 
-const VALUE_TRIGGER =
-	'bg-card border-border-2 hover:bg-card-hover data-popup-open:bg-card-hover text-fg flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border-[0.5px] px-2 text-left text-sm shadow-[inset_0_1px_0_var(--highlight-top),var(--shadow-plate)]';
+const VALUE_TRIGGER = cn(
+	buttonVariants({ variant: 'solid', size: 'sm' }),
+	'min-w-0 flex-1 justify-start text-left text-sm font-normal'
+);
 
 /** A page of the related database, stored by title */
 const RowValue: React.FC<{
@@ -350,10 +357,10 @@ const RowValue: React.FC<{
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger className={VALUE_TRIGGER}>
 				{value === '' ? (
-					<span className="text-muted-3">Choose a page</span>
+					<span className="text-muted-foreground-3">Choose a page</span>
 				) : (
 					<>
-						<FileText className="text-icon size-3.5 shrink-0" />
+						<FileText className="text-icon-muted size-3.5 shrink-0" />
 						<span className="truncate">{value === 'this' ? 'This page' : value}</span>
 					</>
 				)}
@@ -366,7 +373,7 @@ const RowValue: React.FC<{
 						isSelected: r.title === value,
 						content: (
 							<>
-								<FileText className="text-icon size-3.5" />
+								<FileText className="text-icon-muted size-3.5" />
 								<span className="truncate">{r.title}</span>
 							</>
 						)
@@ -403,12 +410,17 @@ const DayValue: React.FC<{ value: string; onChange: (value: unknown) => void }> 
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger className={cn(VALUE_TRIGGER, 'tabular-nums')}>
-				{value === '' ? <span className="text-muted-3">Pick a day</span> : dayLabel(value)}
+				{value === '' ? (
+					<span className="text-muted-foreground-3">Pick a day</span>
+				) : (
+					dayLabel(value)
+				)}
 			</PopoverTrigger>
 			<PopoverContent className="w-64">
 				<div className="mb-1 flex gap-1">
 					{[...RELATIVE_DAYS.keys()].map((day) => (
 						<Button
+							variant="ghost"
 							key={day}
 							size="xs"
 							aria-pressed={value === day}

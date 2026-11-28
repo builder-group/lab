@@ -106,6 +106,10 @@ export interface TDatabaseSchema {
 	views: TView[];
 	/** The template a new row starts from, by its name in `Templates/<database name>/` */
 	defaultTemplate?: string;
+	/** An emoji, as `icon:` on a page */
+	icon?: string;
+	/** A built-in cover's name or an image path relative to the database folder, as `cover:` on a page */
+	cover?: string;
 }
 
 /** The title column. Files name their pages, so the title isn't a property in frontmatter */
@@ -133,6 +137,8 @@ export function parseSchema(text: string): TDatabaseSchema {
 		properties?: unknown;
 		views?: unknown;
 		default_template?: unknown;
+		icon?: unknown;
+		cover?: unknown;
 	};
 	const rawProperties: unknown[] = Array.isArray(loaded.properties) ? loaded.properties : [];
 	const properties = rawProperties.flatMap((value): TProperty[] => {
@@ -152,6 +158,12 @@ export function parseSchema(text: string): TDatabaseSchema {
 	const schema: TDatabaseSchema = { properties, views: views.length ? views : [DEFAULT_VIEW] };
 	if (typeof loaded.default_template === 'string' && loaded.default_template.trim() !== '') {
 		schema.defaultTemplate = loaded.default_template;
+	}
+	for (const key of ['icon', 'cover'] as const) {
+		const value = loaded[key];
+		if (typeof value === 'string' && value.trim() !== '') {
+			schema[key] = value.trim();
+		}
 	}
 	return schema;
 }

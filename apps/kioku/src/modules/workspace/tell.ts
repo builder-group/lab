@@ -5,7 +5,11 @@ import { toasts } from '@/components';
  * fails silently
  */
 export function tellError(title: string, error: unknown): void {
-	toasts.add({ title, description: error instanceof Error ? error.message : String(error) });
+	toasts.add({
+		title,
+		description: error instanceof Error ? error.message : String(error),
+		type: 'error'
+	});
 }
 
 /** Runs `action` and tells the person when it fails. Resolves to whether it worked. */

@@ -40,15 +40,15 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	if (file.operation === 'delete') {
 		return (
 			<div className={cn('opacity-60', className)}>
-				<ProseLines text={before ?? ''} className="text-muted-1 px-3 line-through" />
+				<ProseLines text={before ?? ''} className="text-muted-foreground-1 px-3 line-through" />
 			</div>
 		);
 	}
 	if (file.operation === 'rename') {
 		return (
-			<div className={cn('text-fg flex items-center gap-2 px-3', className)}>
+			<div className={cn('text-foreground flex items-center gap-2 px-3', className)}>
 				{pageTitle(file.path)}
-				<ArrowRight className="text-muted-2 size-4" />
+				<ArrowRight className="text-muted-foreground-2 size-4" />
 				{pageTitle(file.to ?? '')}
 			</div>
 		);
@@ -71,7 +71,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	}
 	const noteList =
 		fileNotes.length > 0 ? (
-			<ul className="text-muted-1 mb-1 flex flex-col px-3 text-xs leading-snug whitespace-normal">
+			<ul className="text-muted-foreground-1 mb-1 flex flex-col px-3 text-xs leading-snug whitespace-normal">
 				{fileNotes.map((reason) => (
 					<li key={reason}>{reason}</li>
 				))}
@@ -79,7 +79,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		) : null;
 	if (file.path === DATABASE_FILE || file.path.endsWith(`/${DATABASE_FILE}`)) {
 		return (
-			<div className={cn('text-[15px] leading-[1.55] break-words', className)}>
+			<div className={cn('text-[16px] leading-[1.5] break-words', className)}>
 				{noteList}
 				<SchemaChanges before={before ?? ''} after={after ?? ''} />
 			</div>
@@ -91,7 +91,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		void keepOrTell(action);
 	};
 	return (
-		<div className={cn('text-[15px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
+		<div className={cn('text-[16px] leading-[1.5] break-words whitespace-pre-wrap', className)}>
 			{noteList}
 			{parts.map((part, i) => (
 				<SuggestionPart
@@ -164,10 +164,10 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 				text={part.text}
 				isFirst={context.isFirst}
 				isLast={context.isLast}
-				className="text-muted-1 px-3"
+				className="text-muted-foreground-1 px-3"
 			/>
 		) : (
-			<ProseLines text={trimEnd(part.text)} className="text-fg px-3" />
+			<ProseLines text={trimEnd(part.text)} className="text-foreground px-3" />
 		);
 	}
 	return (
@@ -178,7 +178,10 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 		>
 			<div className="min-w-0 flex-1">
 				{reasons.map((reason) => (
-					<p key={reason} className="text-muted-1 px-3 text-xs leading-snug whitespace-normal">
+					<p
+						key={reason}
+						className="text-muted-foreground-1 px-3 text-xs leading-snug whitespace-normal"
+					>
 						{reason}
 					</p>
 				))}
@@ -193,7 +196,7 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 			</div>
 			{onKeep != null && onUndo != null ? (
 				<div className="flex shrink-0 gap-1 pl-2">
-					<Button size="xs" onClick={onUndo}>
+					<Button variant="ghost" size="xs" onClick={onUndo}>
 						Undo
 					</Button>
 					<Button size="xs" variant="solid" onClick={onKeep}>
@@ -220,27 +223,27 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 	const { before, after } = props;
 	const changes = propertyChanges(before, after);
 	return (
-		<div className="border-attention bg-attention-tint/50 flex flex-col gap-0.5 border-l-2 px-3 py-1 text-sm">
+		<div className="border-attention bg-attention/15/50 flex flex-col gap-0.5 border-l-2 px-3 py-1 text-sm">
 			{changes.map((change) => (
 				<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
-					<span className="text-muted-1">{change.name}:</span>
+					<span className="text-muted-foreground-1">{change.name}:</span>
 					{change.before != null ? (
 						<span
 							className={cn(
 								'rounded-[2px]',
 								change.after == null
-									? 'bg-diff-del text-diff-del-fg line-through'
-									: 'text-muted-1 line-through'
+									? 'bg-diff-del-wash text-diff-del line-through'
+									: 'text-muted-foreground-1 line-through'
 							)}
 						>
 							{change.before}
 						</span>
 					) : null}
 					{change.before != null && change.after != null ? (
-						<ArrowRight className="text-muted-2 size-3 self-center" />
+						<ArrowRight className="text-muted-foreground-2 size-3 self-center" />
 					) : null}
 					{change.after != null ? (
-						<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{change.after}</span>
+						<span className="bg-diff-add-wash text-diff-add rounded-[2px]">{change.after}</span>
 					) : null}
 				</div>
 			))}
@@ -273,6 +276,7 @@ export async function keepOrTell(
 			onTop != null && error instanceof SuggestionError && message.includes('Keep it on top');
 		toasts.add({
 			title: "Couldn't keep a change",
+			type: 'error',
 			description: message,
 			...(canKeepOnTop
 				? {
@@ -295,6 +299,7 @@ async function keepOnTop(versions: VersionsCx, set: string, path: string): Promi
 	if (!isKept) {
 		toasts.add({
 			title: 'Shown against the page as it is now',
+			type: 'warning',
 			description:
 				'It changes the same lines as what you kept, so review it again: each change shows what it would replace.'
 		});

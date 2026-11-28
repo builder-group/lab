@@ -7,9 +7,9 @@ import {
 	FileText,
 	Monitor,
 	Moon,
+	Palette,
 	PanelLeft,
 	Save,
-	Search,
 	Sun,
 	SunMedium,
 	Table2,
@@ -20,7 +20,7 @@ import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { TSearchHit } from '@/environment';
 import { cn } from '@/lib';
-import { DATABASE_FILE, pageTitle, parentPath, useWorkspace } from '../workspace';
+import { DATABASE_FILE, EmojiIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { importFromNotion } from './import-notion';
 import type { ShellCx } from './ShellCx';
 
@@ -43,6 +43,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const workspace = useWorkspace();
 	const { setTheme } = useTheme();
 	const files = useFeatureState(workspace.$files);
+	const icons = useFeatureState(workspace.$icons);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -97,7 +98,19 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				label,
 				isSearchOnly: true,
 				run: () => setTheme(theme)
-			}))
+			})),
+			// The component gallery, for comparing with Capy's /design page in a development build
+			...(import.meta.env.DEV
+				? [
+						{
+							id: 'design',
+							icon: Palette,
+							label: 'Design system',
+							isSearchOnly: true,
+							run: () => shell.$isDesignOpen.set(true)
+						}
+					]
+				: [])
 		];
 		const databases = files
 			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
@@ -106,6 +119,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			...databases.map((path) => ({
 				id: path,
 				icon: Table2,
+				emoji: icons[path],
 				label: pageTitle(path),
 				detail: parentPath(path),
 				run: () => workspace.open(path)
@@ -115,6 +129,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				.map((f) => ({
 					id: f.path,
 					icon: FileText,
+					emoji: icons[f.path],
 					label: pageTitle(f.path),
 					detail: parentPath(f.path),
 					run: () => workspace.open(f.path)
@@ -140,6 +155,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			.map((hit): TItem => ({
 				id: `text:${hit.path}`,
 				icon: TextSearch,
+				emoji: icons[hit.path],
 				label: pageTitle(hit.path),
 				snippet: hit.snippet,
 				run: () => workspace.open(hit.path)
@@ -150,7 +166,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [files, query, hits, workspace, shell, setTheme]);
+	}, [files, icons, query, hits, workspace, shell, setTheme]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -177,8 +193,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-border-1 flex h-11 shrink-0 items-center gap-2.5 border-b px-4">
-				<Search className="text-icon size-4 shrink-0" />
+			<div className="flex h-11 shrink-0 items-center gap-2.5 px-4">
 				<input
 					autoFocus
 					value={query}
@@ -198,19 +213,27 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					}}
 					placeholder="Search pages or type a command"
 					aria-label="Search pages or type a command"
-					className="text-fg placeholder:text-muted-3 h-full flex-1 bg-transparent text-sm outline-none"
+					className="text-foreground placeholder:text-muted-foreground-3 h-full w-full min-w-0 flex-1 bg-transparent text-sm font-normal outline-none"
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
-			<div ref={listRef} className="max-h-[min(440px,55vh)] overflow-y-auto p-1.5">
+			<div
+				ref={listRef}
+				className="max-h-[min(400px,60vh)] min-h-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
+			>
 				{!items.length ? (
-					<p className="text-muted-2 px-3 py-10 text-center text-sm">
+					<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">
 						{isSearching ? 'Searching…' : 'No matches'}
 					</p>
 				) : null}
 				{groups.map((group, g) => (
-					<div key={group.label} role="group" aria-label={group.label}>
-						<p className="text-muted-2 flex h-7 items-center px-2.5 text-xs font-medium">
+					<div
+						key={group.label}
+						role="group"
+						aria-label={group.label}
+						className="flex flex-col gap-px"
+					>
+						<p className="text-muted-foreground-2 flex min-h-7 items-center px-2.5 text-xs font-medium">
 							{group.label}
 						</p>
 						{group.items.map((item, i) => {
@@ -229,7 +252,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					</div>
 				))}
 			</div>
-			<div className="border-border-1 text-muted-2 flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
+			<div className="border-border-1 text-muted-foreground-2 flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -258,14 +281,18 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={() => onRun(item)}
 			className={cn(
-				'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left outline-none',
+				'flex h-(--h-palette-row) w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				isActive && 'bg-popover-hover'
 			)}
 		>
-			<Icon className="text-icon size-4 shrink-0" />
-			<span className="text-fg shrink-0 truncate text-sm">{item.label}</span>
+			{item.emoji != null ? (
+				<EmojiIcon icon={item.emoji} />
+			) : (
+				<Icon className="text-icon-muted size-(--icon-base) shrink-0" />
+			)}
+			<span className="text-foreground shrink-0 truncate text-sm">{item.label}</span>
 			{item.detail != null && item.detail !== '' ? (
-				<span className="text-muted-2 min-w-0 truncate text-xs">{item.detail}</span>
+				<span className="text-muted-foreground-2 min-w-0 truncate text-xs">{item.detail}</span>
 			) : null}
 			{item.snippet != null ? <Snippet text={item.snippet} /> : null}
 			<span className="flex-1" />
@@ -290,6 +317,8 @@ interface TGroup {
 interface TItem {
 	id: string;
 	icon: LucideIcon;
+	/** The page's emoji, shown instead of `icon` */
+	emoji?: string;
 	label: string;
 	detail?: string;
 	/** Text around a match inside the page */
@@ -371,12 +400,12 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 			return match == null ? [before] : [before, MATCH_START + match];
 		});
 	return (
-		<span className="text-muted-2 min-w-0 truncate text-xs">
+		<span className="text-muted-foreground-2 min-w-0 truncate text-xs">
 			{parts.map((part, i) =>
 				part.startsWith(MATCH_START) ? (
 					// Parts have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-fg bg-attention-tint rounded-[2px] px-px">
+					<mark key={i} className="text-foreground bg-attention/15 rounded-[2px] px-px">
 						{part.slice(1)}
 					</mark>
 				) : (

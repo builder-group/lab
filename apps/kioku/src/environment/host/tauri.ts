@@ -54,6 +54,7 @@ export function createTauriHost(): THost {
 			invoke<TRowPage>('query_rows', { rootPath, query }),
 		search: (rootPath: string, text: string, limit: number) =>
 			invoke<TSearchHit[]>('search', { rootPath, text, limit }),
+		pageIcons: (rootPath: string) => invoke<Record<string, string>>('page_icons', { rootPath }),
 		suggestions: (rootPath: string) => invoke<TChangeSet[]>('suggestions', { rootPath }),
 		keepSuggestion: (rootPath: string, set: string, path: string) =>
 			invoke<undefined>('keep_suggestion', { rootPath, set, path }),

@@ -47,8 +47,8 @@ export const ListView: React.FC<TRowViewProps> = (props) => {
 										}}
 										className="hover:bg-secondary flex h-9 items-center gap-2 rounded-md px-2 text-left transition-colors duration-100"
 									>
-										<FileText className="text-icon size-4 shrink-0" />
-										<span className="text-fg min-w-0 flex-1 truncate text-sm font-medium">
+										<FileText className="text-icon-muted size-4 shrink-0" />
+										<span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
 											{row.title}
 										</span>
 										<RowProperties
@@ -103,12 +103,12 @@ export const RowProperties: React.FC<{
 				<span key={property.name} className="flex max-w-full min-w-0 items-center gap-1.5">
 					{/* A bare number or checkbox says nothing without its name */}
 					{LABELLED.has(property.type) ? (
-						<span className="text-muted-2 shrink-0 text-xs">{property.name}</span>
+						<span className="text-muted-foreground-2 shrink-0 text-xs">{property.name}</span>
 					) : null}
 					<PropertyValue
 						property={property}
 						value={row.properties[property.name]}
-						className={cn('min-w-0', !isStacked && 'text-muted-1 shrink')}
+						className={cn('min-w-0', !isStacked && 'text-muted-foreground-1 shrink')}
 					/>
 				</span>
 			))}

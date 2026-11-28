@@ -571,6 +571,44 @@ pub fn linking_pages(
     return Ok((paths, others > 0));
 }
 
+/// Icons by path: `icon:` in a page's frontmatter, and in a database's `database.yaml` keyed by its folder.
+/// The sidebar, tabs and links show them, so one call returns all of them.
+pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
+    refresh(conn, root, None)?;
+    let mut icons = HashMap::new();
+    let mut statement = conn
+        .prepare(
+            "SELECT path, json_extract(properties, '$.icon') FROM pages
+             WHERE json_type(properties, '$.icon') = 'text'",
+        )
+        .map_err(sql)?;
+    let rows = statement
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .map_err(sql)?;
+    for row in rows {
+        let (path, icon) = row.map_err(sql)?;
+        if !icon.trim().is_empty() {
+            icons.insert(path, icon.trim().to_string());
+        }
+    }
+    for entry in files::list(root)? {
+        let Some(folder) = entry.path.strip_suffix("/database.yaml") else {
+            continue;
+        };
+        let Ok(text) = fs::read_to_string(root.join(&entry.path)) else {
+            continue;
+        };
+        let icon = YamlLoader::load_from_str(&text)
+            .ok()
+            .and_then(|docs| docs.into_iter().next())
+            .and_then(|doc| doc["icon"].as_str().map(|s| s.trim().to_string()));
+        if let Some(icon) = icon.filter(|i| !i.is_empty()) {
+            icons.insert(folder.to_string(), icon);
+        }
+    }
+    return Ok(icons);
+}
+
 /// Full-text search over titles, property values and page text, best matches first
 pub fn search(
     conn: &mut Connection,
@@ -654,6 +692,23 @@ mod tests {
         write(dir.path(), "Books/Untitled.md", "No frontmatter at all\n");
         let conn = open(dir.path()).unwrap();
         return (dir, conn);
+    }
+
+    #[test]
+    fn icons_come_from_frontmatter_and_database_files() {
+        let (dir, mut conn) = workspace();
+        write(dir.path(), "Trips.md", "---\nicon: 🧭\n---\nWhere next\n");
+        write(dir.path(), "Notes.md", "---\nicon: ''\n---\n");
+        write(
+            dir.path(),
+            "Books/database.yaml",
+            "icon: 📚\nproperties:\n  - name: Status\n    type: select\n",
+        );
+        let icons = icons(&mut conn, dir.path()).unwrap();
+        assert_eq!(icons.get("Trips.md").map(String::as_str), Some("🧭"));
+        assert_eq!(icons.get("Books").map(String::as_str), Some("📚"));
+        assert!(!icons.contains_key("Notes.md"));
+        assert!(!icons.contains_key("Books/Piranesi.md"));
     }
 
     fn query(filters: Vec<Filter>, sorts: Vec<Sort>) -> RowQuery {

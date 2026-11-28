@@ -216,6 +216,8 @@ export interface THost {
 	sync: (rootPath: string) => Promise<TSyncResult>;
 	queryRows: (rootPath: string, query: TRowQuery) => Promise<TRowPage>;
 	search: (rootPath: string, text: string, limit: number) => Promise<TSearchHit[]>;
+	/** Icons by path: pages from `icon:` in their frontmatter, databases by folder from `database.yaml` */
+	pageIcons: (rootPath: string) => Promise<Record<string, string>>;
 	suggestions: (rootPath: string) => Promise<TChangeSet[]>;
 	keepSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
 	/**

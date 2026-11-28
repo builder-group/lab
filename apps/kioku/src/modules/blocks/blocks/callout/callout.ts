@@ -23,7 +23,7 @@ export const callout: TBlockSpec = {
 	remark: [remarkCallouts],
 	editor: () => [calloutSchema, calloutView, htmlContainer('callout')],
 	nesting: { callout: 1 },
-	menu: { group: 'Kioku', hint: '> [!note]', keywords: ['note', 'tip', 'warning', 'admonition'] },
+	menu: { group: 'Kioku', keywords: ['note', 'tip', 'warning', 'admonition'] },
 	turnInto: (parts, schema) => {
 		const kind = parts.node.type.name === 'callout' ? parts.node.attrs : { kind: 'note' };
 		const node = schema.nodes['callout']?.create(kind, [

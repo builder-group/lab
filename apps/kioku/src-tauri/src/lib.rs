@@ -51,6 +51,7 @@ pub fn run() {
             commands::ipc::query_rows,
             commands::ipc::link_row,
             commands::ipc::search,
+            commands::ipc::page_icons,
             commands::ipc::suggestions,
             commands::ipc::keep_suggestion,
             commands::ipc::keep_suggestion_on_top,

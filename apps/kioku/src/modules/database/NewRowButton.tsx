@@ -9,7 +9,7 @@ import {
 	MenuItem,
 	MenuLabel,
 	MenuSeparator,
-	MenuShortcut,
+	MenuTrailing,
 	MenuTrigger
 } from '@/components';
 import { baseName, tryOrTell, useWorkspace } from '../workspace';
@@ -44,7 +44,8 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	return (
 		<div className="flex items-center">
 			<Button
-				variant="primary"
+				variant="solid"
+				intent="accent"
 				className="rounded-r-none pr-2"
 				onClick={() => void create()}
 				aria-label={`New page in ${baseName(folder)}`}
@@ -55,7 +56,8 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				<MenuTrigger
 					render={
 						<Button
-							variant="primary"
+							variant="solid"
+							intent="accent"
 							className="ml-px rounded-l-none px-1"
 							aria-label="Choose a template"
 						/>
@@ -70,7 +72,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 							<MenuItem key={name} onClick={() => void create(name)}>
 								<FileText />
 								{name}
-								{name === schema.defaultTemplate ? <MenuShortcut>Default</MenuShortcut> : null}
+								{name === schema.defaultTemplate ? <MenuTrailing>Default</MenuTrailing> : null}
 							</MenuItem>
 						))}
 					</MenuGroup>

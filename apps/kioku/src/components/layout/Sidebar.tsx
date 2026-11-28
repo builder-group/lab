@@ -4,7 +4,8 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * A 28px sidebar row: 14px icon, 13px medium label in the first muted tone, a secondary fill when active. While
+ * Capy's 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone, a
+ * secondary fill when active. While
  * the window is in the background, the active fill fades like macOS source lists. Renders a button unless `render`
  * says otherwise, such as a div for rows that hold buttons of their own.
  */
@@ -17,9 +18,9 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 			{
 				'data-active': isActive ? '' : undefined,
 				'className': cn(
-					'group/row text-muted-1 hover:bg-secondary hover:text-fg flex h-7 w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors duration-100 select-none',
-					"[&_svg:not([class*='text-'])]:text-icon [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
-					'data-active:bg-secondary data-active:text-fg inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-1',
+					'group/row text-muted-foreground-1 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset flex h-7 w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
+					"[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+					'data-active:bg-secondary data-active:text-foreground inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-foreground-1',
 					className
 				)
 			} as React.ComponentProps<'button'>,
@@ -35,7 +36,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 	const { label, action, className } = props;
 	return (
 		<div className={cn('group/section flex h-7 shrink-0 items-center pr-1 pl-2', className)}>
-			<span className="text-muted-2 flex-1 truncate text-xs font-medium">{label}</span>
+			<span className="text-muted-foreground-2 flex-1 truncate text-xs font-medium">{label}</span>
 			{action != null ? (
 				<div className="opacity-0 transition-opacity group-hover/section:opacity-100 has-focus-visible:opacity-100">
 					{action}
@@ -51,9 +52,15 @@ export interface TSidebarSectionProps {
 	className?: string;
 }
 
-/** The sidebar's right edge, dragged to resize it between `min` and `max` */
-export const SidebarResizeHandle: React.FC<TSidebarResizeHandleProps> = (props) => {
-	const { width, min, max, onResize, onResizeEnd } = props;
+/**
+ * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. A
+ * thin pill shows where it is while it has keyboard focus. `edge` is the side of the pane it sits on: the sidebar's
+ * right edge, or the left edge of a panel on the right.
+ */
+export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
+	const { edge = 'right', label, width, min, max, onResize, onResizeEnd, className } = props;
+	const direction = edge === 'right' ? 1 : -1;
+	const clamp = (next: number): number => Math.round(Math.min(max, Math.max(min, next)));
 
 	const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
 		e.preventDefault();
@@ -61,9 +68,10 @@ export const SidebarResizeHandle: React.FC<TSidebarResizeHandleProps> = (props) 
 		const target = e.currentTarget;
 		target.setPointerCapture(e.pointerId);
 		document.body.style.cursor = 'col-resize';
+		document.body.style.userSelect = 'none';
 		let last = width;
 		const onMove = (move: PointerEvent): void => {
-			last = Math.round(Math.min(max, Math.max(min, width + move.clientX - startX)));
+			last = clamp(width + (move.clientX - startX) * direction);
 			onResize(last);
 		};
 		const onUp = (): void => {
@@ -71,6 +79,7 @@ export const SidebarResizeHandle: React.FC<TSidebarResizeHandleProps> = (props) 
 			target.removeEventListener('pointerup', onUp);
 			target.removeEventListener('pointercancel', onUp);
 			document.body.style.cursor = '';
+			document.body.style.userSelect = '';
 			onResizeEnd?.(last);
 		};
 		target.addEventListener('pointermove', onMove);
@@ -78,23 +87,45 @@ export const SidebarResizeHandle: React.FC<TSidebarResizeHandleProps> = (props) 
 		target.addEventListener('pointercancel', onUp);
 	};
 
+	const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+			return;
+		}
+		e.preventDefault();
+		const next = clamp(width + (e.key === 'ArrowRight' ? 16 : -16) * direction);
+		onResize(next);
+		onResizeEnd?.(next);
+	};
+
 	return (
 		<div
 			role="separator"
+			tabIndex={0}
+			aria-label={label}
 			aria-orientation="vertical"
 			aria-valuenow={width}
 			aria-valuemin={min}
 			aria-valuemax={max}
 			onPointerDown={onPointerDown}
-			className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize"
+			onKeyDown={onKeyDown}
+			className={cn(
+				'absolute inset-y-0 z-10 cursor-col-resize touch-none outline-none',
+				"after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:content-[''] focus-visible:after:bg-(--ring)",
+				edge === 'right' ? '-right-2 w-4' : 'left-0 w-2',
+				className
+			)}
 		/>
 	);
 };
 
-export interface TSidebarResizeHandleProps {
+export interface TResizeRailProps {
+	edge?: 'right' | 'left';
+	/** Names what it resizes, such as "Resize sidebar" */
+	label: string;
 	width: number;
 	min: number;
 	max: number;
 	onResize: (width: number) => void;
 	onResizeEnd?: (width: number) => void;
+	className?: string;
 }

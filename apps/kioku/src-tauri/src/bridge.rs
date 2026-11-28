@@ -177,6 +177,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         sync(root_path: String),
         query_rows(root_path: String, query: crate::index::RowQuery),
         search(root_path: String, text: String, limit: u32),
+        page_icons(root_path: String),
         suggestions(root_path: String),
         keep_suggestion(root_path: String, set: String, path: String),
         keep_suggestion_on_top(root_path: String, set: String, path: String),

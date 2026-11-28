@@ -20,13 +20,15 @@ import {
 import React from 'react';
 import {
 	Button,
+	buttonVariants,
 	IconButton,
 	Menu,
-	MenuCheckboxItem,
 	MenuContent,
 	MenuGroup,
 	MenuItem,
 	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
 	Popover,
@@ -61,17 +63,18 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const { view } = views;
 	const activeFilters = countConditions(view);
 	const activeSorts = view.sorts.length;
-	const active = 'text-primary-ink hover:text-primary-ink data-popup-open:text-primary-ink';
 
 	return (
 		<div className="border-border-2 flex h-10 items-center gap-1 border-b-[0.5px]">
 			<ViewTabs views={views} />
 			<span className="flex-1" />
-			<span aria-label={countLabel} className="text-muted-2 mr-1 text-xs tabular-nums">
+			<span aria-label={countLabel} className="text-muted-foreground-2 mr-1 text-xs tabular-nums">
 				{count}
 			</span>
 			<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-				<PopoverTrigger render={<Button className={cn(activeFilters > 0 && active)} />}>
+				<PopoverTrigger
+					render={<Button variant="ghost" intent={activeFilters > 0 ? 'accent' : 'neutral'} />}
+				>
 					<ListFilter />
 					{activeFilters > 0
 						? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
@@ -82,7 +85,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				</PopoverContent>
 			</Popover>
 			<Popover>
-				<PopoverTrigger render={<Button className={cn(activeSorts > 0 && active)} />}>
+				<PopoverTrigger
+					render={<Button variant="ghost" intent={activeSorts > 0 ? 'accent' : 'neutral'} />}
+				>
 					<ArrowDownUp />
 					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
 				</PopoverTrigger>
@@ -95,7 +100,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					render={
 						<IconButton
 							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-							className={cn(view.groupBy != null && active)}
+							intent={view.groupBy != null ? 'accent' : 'neutral'}
 						/>
 					}
 				>
@@ -133,8 +138,8 @@ interface TViewBarProps {
 	trailing?: React.ReactNode;
 }
 
-const TAB =
-	'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-100 [&_svg]:size-3.5 [&_svg]:shrink-0';
+// Capy's tabs: ghost buttons, the shown one marked `data-selected`
+const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
 
 const LAYOUTS: { type: TViewType; label: string; icon: React.FC<{ className?: string }> }[] = [
 	{ type: 'table', label: 'Table', icon: Table2 },
@@ -171,7 +176,8 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 									setRenaming(null);
 								}
 							}}
-							className={cn(TAB, 'text-fg bg-secondary w-32')}
+							data-selected=""
+							className={cn(TAB, 'w-32')}
 						/>
 					);
 				}
@@ -181,9 +187,9 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 							key={view.name}
 							type="button"
 							onClick={() => views.select(view.name)}
-							className={cn(TAB, 'text-muted-2 hover:bg-secondary hover:text-fg')}
+							className={TAB}
 						>
-							<Icon className="text-icon" />
+							<Icon />
 							{view.name}
 						</button>
 					);
@@ -191,30 +197,30 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 				// The shown view opens its menu, like Notion
 				return (
 					<Menu key={view.name}>
-						<MenuTrigger className={cn(TAB, 'bg-secondary text-fg')}>
-							<Icon className="text-icon" />
+						<MenuTrigger data-selected="" className={TAB}>
+							<Icon />
 							{view.name}
-							<ChevronDown className="text-icon size-3!" />
+							<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
 							<MenuGroup>
 								<MenuLabel>Layout</MenuLabel>
-								{LAYOUTS.map((layout) => (
-									<MenuCheckboxItem
-										key={layout.type}
-										closeOnClick
-										checked={(view.type ?? 'table') === layout.type}
-										onCheckedChange={() =>
-											views.updateView((v) => ({
-												...v,
-												type: layout.type === 'table' ? undefined : layout.type
-											}))
-										}
-									>
-										<layout.icon />
-										{layout.label}
-									</MenuCheckboxItem>
-								))}
+								<MenuRadioGroup
+									value={view.type ?? 'table'}
+									onValueChange={(type: TViewType) =>
+										views.updateView((v) => ({
+											...v,
+											type: type === 'table' ? undefined : type
+										}))
+									}
+								>
+									{LAYOUTS.map((layout) => (
+										<MenuRadioItem key={layout.type} value={layout.type} closeOnClick>
+											<layout.icon />
+											{layout.label}
+										</MenuRadioItem>
+									))}
+								</MenuRadioGroup>
 							</MenuGroup>
 							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
@@ -229,7 +235,7 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 							</MenuItem>
 							<MenuSeparator />
 							<MenuItem
-								variant="danger"
+								intent="danger"
 								disabled={views.views.length <= 1}
 								onClick={() => views.removeView(views.activeIndex)}
 							>
@@ -264,7 +270,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 
 	return (
 		// Room for a sort's fields once there is one; until then only as wide as its button
-		<div className={cn('flex flex-col gap-1 p-1', sorts.length > 0 && 'w-[352px]')}>
+		<div className={cn('flex flex-col gap-1', sorts.length > 0 && 'w-[344px]')}>
 			{sorts.map((sort, i) => (
 				<div key={sort.property} className="flex items-center gap-1">
 					<Select
@@ -303,6 +309,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 				</div>
 			))}
 			<Button
+				variant="ghost"
 				size="xs"
 				className="justify-start"
 				disabled={unused == null}
@@ -330,9 +337,9 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 	const { groupBy } = views.view;
 	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
 	return (
-		<div className="flex flex-col gap-1 p-1">
+		<div className="flex flex-col gap-1">
 			<div className="flex items-center gap-2">
-				<span className="text-muted-2 w-20 shrink-0 px-1 text-xs">Group by</span>
+				<span className="text-muted-foreground-2 w-20 shrink-0 px-1 text-xs">Group by</span>
 				<Select
 					value={groupBy?.property ?? NO_GROUP}
 					label="Group by"
@@ -357,7 +364,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 			</div>
 			<label
 				className={cn(
-					'text-fg flex h-7 items-center gap-2 px-1 text-sm',
+					'text-foreground flex h-7 items-center gap-2 px-1 text-sm',
 					groupBy == null && 'opacity-55'
 				)}
 			>
@@ -402,13 +409,13 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 		}
 	}
 
-	const row = 'text-fg flex h-7 items-center gap-2 rounded-md px-1 text-sm';
+	const row = 'text-foreground flex h-7 items-center gap-2 rounded-md px-1 text-sm';
 	return (
-		<div className="flex flex-col p-1">
+		<div className="flex flex-col">
 			{unknown.length > 0 ? (
 				<p
 					role="note"
-					className="text-muted-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
+					className="text-muted-foreground-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
 				>
 					<TriangleAlert className="text-attention mt-px size-3 shrink-0" />
 					<span>
@@ -420,7 +427,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
-				<Button size="xs" disabled={!shown.length} onClick={() => setColumns([])}>
+				<Button variant="ghost" size="xs" disabled={!shown.length} onClick={() => setColumns([])}>
 					Hide all
 				</Button>
 			</div>
@@ -432,7 +439,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 				>
 					<span
 						aria-label={`Move ${property.name}`}
-						className="text-icon flex cursor-grab touch-none items-center active:cursor-grabbing"
+						className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
 						onPointerDown={(e) => {
 							e.currentTarget.setPointerCapture(e.pointerId);
 							setDrag({ from: i, to: i, startY: e.clientY });
@@ -471,7 +478,11 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 				<>
 					<div className="mt-2 flex items-center">
 						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
-						<Button size="xs" onClick={() => setColumns(properties.map((p) => p.name))}>
+						<Button
+							variant="ghost"
+							size="xs"
+							onClick={() => setColumns(properties.map((p) => p.name))}
+						>
 							Show all
 						</Button>
 					</div>
@@ -479,7 +490,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 						<div key={property.name} className={row}>
 							<span className="w-3.5" />
 							<PropertyIcon property={property} />
-							<span className="text-muted-1 flex-1 truncate">{property.name}</span>
+							<span className="text-muted-foreground-1 flex-1 truncate">{property.name}</span>
 							<IconButton
 								label={`Show ${property.name}`}
 								size="2xs"

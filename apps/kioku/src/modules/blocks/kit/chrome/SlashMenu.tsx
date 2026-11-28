@@ -1,7 +1,13 @@
 import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
+import {
+	OVERLAY_BUTTON_ROW,
+	OVERLAY_LABEL,
+	OVERLAY_ROW,
+	OVERLAY_SURFACE,
+	OVERLAY_TRAILING
+} from '@/components/overlay';
 import { cn } from '@/lib';
 import { BLOCK_GROUPS, filterBlocks } from '../../registry';
 import type { TBlockSpec } from '../../types';
@@ -106,11 +112,11 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 			<div className="border-border-1 border-t p-1">
 				<button
 					type="button"
-					className={cn(OVERLAY_ROW, 'hover:bg-popover-hover text-muted-1')}
+					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted-foreground-1')}
 					onClick={() => slash.close()}
 				>
 					<span className="flex-1">Close menu</span>
-					<span className="text-muted-3 text-xs">esc</span>
+					<span className={OVERLAY_TRAILING}>esc</span>
 				</button>
 			</div>
 		</div>,
@@ -146,7 +152,9 @@ const SlashRow: React.FC<{
 			<Icon className="size-4" strokeWidth={1.75} />
 			<span className="min-w-0 flex-1 truncate">{item.label}</span>
 			{item.menu?.hint != null ? (
-				<span className="text-muted-3 font-mono text-xs">{item.menu.hint}</span>
+				<span className={cn(OVERLAY_TRAILING, 'text-muted-foreground-3 font-mono text-xs')}>
+					{item.menu.hint}
+				</span>
 			) : null}
 		</div>
 	);

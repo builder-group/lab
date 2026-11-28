@@ -1,6 +1,7 @@
 import { FolderOpen } from 'lucide-react';
 import React from 'react';
-import { Button } from '@/components';
+import { Button, cardVariants } from '@/components';
+import { cn } from '@/lib';
 import { SIDEBAR_WIDTH } from './ShellCx';
 
 /**
@@ -25,27 +26,30 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 			<main className="flex min-w-0 flex-1 py-2 pr-2">
 				<div
 					data-tauri-drag-region
-					className="bg-panel shadow-card flex min-w-0 flex-1 items-center justify-center rounded-xl p-8"
+					className={cn(
+						cardVariants({ variant: 'panel' }),
+						'min-w-0 flex-1 items-center justify-center p-8'
+					)}
 				>
 					{!isStuck ? (
-						<p role="status" className="text-muted-2 animate-pulse text-sm">
+						<p role="status" className="text-muted-foreground-2 animate-pulse text-sm">
 							{name == null ? 'Opening…' : `Opening ${name}…`}
 						</p>
 					) : (
 						<div role="alert" className="flex max-w-sm flex-col items-start gap-1">
-							<p className="text-fg text-sm font-medium">
+							<p className="text-foreground text-sm font-medium">
 								{error == null
 									? `Opening “${name}” is taking long`
 									: name == null
 										? 'Couldn’t open the workspace'
 										: `Couldn’t open “${name}”`}
 							</p>
-							<p className="text-muted-1 text-sm">
+							<p className="text-muted-foreground-1 text-sm">
 								{error ??
 									'Git may be waiting for permission to read this folder, or another app is using it.'}
 							</p>
 							<div className="mt-3 flex gap-1">
-								<Button variant="primary" size="base" onClick={onChoose}>
+								<Button variant="solid" intent="accent" size="base" onClick={onChoose}>
 									<FolderOpen />
 									Choose another folder
 								</Button>

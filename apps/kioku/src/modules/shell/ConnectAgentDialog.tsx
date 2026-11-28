@@ -6,12 +6,14 @@ import {
 	Dialog,
 	DialogBody,
 	DialogContent,
+	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	Spinner
 } from '@/components';
 import { host, type TAgentSetup } from '@/environment';
+import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
@@ -74,29 +76,31 @@ const ConnectBody: React.FC = () => {
 		<>
 			<DialogHeader>
 				<DialogTitle>Connect an agent</DialogTitle>
-			</DialogHeader>
-			<DialogBody className="flex flex-col gap-2 text-sm">
-				<p className="text-muted-1">
+				<DialogDescription>
 					Agents read your pages and suggest changes. Each one waits under Changes until you keep or
 					undo it.
-				</p>
-				{state.kind === 'connected' ? (
-					<p className="text-fg flex items-center gap-1.5">
-						<Check className="text-success size-4" />
-						Connected. Start a new Claude Code session to use Kioku.
-					</p>
-				) : null}
-				{state.kind === 'failed' ? (
-					<p className="text-attention break-words">{state.message}</p>
-				) : null}
-			</DialogBody>
-			<DialogFooter>
-				<Button disabled={setup == null} onClick={() => void copy()}>
+				</DialogDescription>
+			</DialogHeader>
+			{state.kind === 'connected' || state.kind === 'failed' ? (
+				<DialogBody className="text-sm">
+					{state.kind === 'connected' ? (
+						<p className="text-foreground flex items-center gap-1.5">
+							<Check className="text-success size-4" />
+							Connected. Start a new Claude Code session to use Kioku.
+						</p>
+					) : (
+						<p className="text-attention break-words">{state.message}</p>
+					)}
+				</DialogBody>
+			) : null}
+			<DialogFooter className={cn(state.kind !== 'connected' && state.kind !== 'failed' && 'pt-5')}>
+				<Button variant="ghost" disabled={setup == null} onClick={() => void copy()}>
 					{hasCopied ? <Check /> : <Copy />}
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
 				</Button>
 				<Button
-					variant="primary"
+					variant="solid"
+					intent="accent"
 					disabled={state.kind === 'connecting'}
 					onClick={() => void connect()}
 				>

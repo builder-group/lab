@@ -141,20 +141,21 @@ const ConnectDialog: React.FC<{ isOpen: boolean; onClose: () => void }> = (props
 						onKeyDown={(e) => e.key === 'Enter' && void connect()}
 						placeholder="git@github.com:you/notes.git"
 						aria-label="Repository address"
-						className="font-mono text-xs"
+						font="mono"
 					/>
 					{failure != null && !isBusy ? (
-						<p className="bg-danger-soft text-danger mt-2 rounded-md px-2.5 py-2 text-xs">
+						<p className="bg-destructive-soft text-destructive mt-2 rounded-md px-2.5 py-2 text-xs">
 							{failure}
 						</p>
 					) : null}
 				</DialogBody>
 				<DialogFooter>
-					<Button size="base" onClick={onClose}>
+					<Button variant="ghost" size="base" onClick={onClose}>
 						Cancel
 					</Button>
 					<Button
-						variant="primary"
+						variant="solid"
+						intent="accent"
 						size="base"
 						disabled={url.trim() === '' || isBusy}
 						onClick={() => void connect()}

@@ -10,10 +10,12 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import {
+	Button,
 	IconButton,
 	Menu,
-	MenuCheckboxItem,
 	MenuContent,
+	MenuRadioGroup,
+	MenuRadioItem,
 	MenuTrigger,
 	Popover,
 	PopoverContent,
@@ -42,6 +44,9 @@ export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
 		<EmbeddedViewContent {...props} />
 	</EmbedErrorBoundary>
 );
+
+// The view menu's "All", which no view can be named
+const ALL_ROWS = '\u0000all';
 
 interface TEmbeddedViewProps {
 	/** The block's YAML */
@@ -107,7 +112,6 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	};
 	const filterCount = countConditions(local);
 	const sortCount = spec.sorts?.length ?? 0;
-	const active = 'text-primary-ink hover:text-primary-ink data-popup-open:text-primary-ink';
 	const { page } = rows;
 	const total = page?.total ?? 0;
 	const matching = page?.matching ?? 0;
@@ -121,43 +125,36 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			)}
 		>
 			<header className="border-border-2 flex h-9 items-center gap-0.5 border-b-[0.5px]">
-				<button
-					type="button"
+				<Button
+					variant="ghost"
 					onClick={() => workspace.open(folder)}
-					className="hover:bg-secondary text-fg flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-[560] transition-colors"
+					className="min-w-0 text-sm font-semibold [--intent-text:var(--fg)]"
 				>
-					<Database className="text-icon size-3.5 shrink-0" />
+					<Database className="text-icon-muted" />
 					<span className="truncate">{title}</span>
-				</button>
+				</Button>
 				<Menu>
 					<MenuTrigger
 						disabled={readOnly}
-						render={
-							<button
-								type="button"
-								aria-label={`View: ${viewLabel}`}
-								className="text-muted-1 hover:bg-secondary hover:text-fg flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors [&_svg]:size-3"
-							/>
-						}
+						render={<Button variant="ghost" aria-label={`View: ${viewLabel}`} />}
 					>
 						{viewLabel}
-						<ChevronDown />
+						<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 					</MenuTrigger>
 					<MenuContent>
-						<MenuCheckboxItem checked={saved == null} onClick={() => change({ view: null })}>
-							All
-						</MenuCheckboxItem>
-						{views
-							.filter((v) => v !== DEFAULT_VIEW)
-							.map((v) => (
-								<MenuCheckboxItem
-									key={v.name}
-									checked={saved?.name === v.name}
-									onClick={() => change({ view: v.name })}
-								>
-									{v.name}
-								</MenuCheckboxItem>
-							))}
+						<MenuRadioGroup
+							value={saved?.name ?? ALL_ROWS}
+							onValueChange={(name: string) => change({ view: name === ALL_ROWS ? null : name })}
+						>
+							<MenuRadioItem value={ALL_ROWS}>All</MenuRadioItem>
+							{views
+								.filter((v) => v !== DEFAULT_VIEW)
+								.map((v) => (
+									<MenuRadioItem key={v.name} value={v.name}>
+										{v.name}
+									</MenuRadioItem>
+								))}
+						</MenuRadioGroup>
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
@@ -168,7 +165,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				<div className="group/tools relative flex h-7 items-center">
 					<span
 						aria-label={`${matching} ${matching === 1 ? 'page' : 'pages'}`}
-						className="text-muted-2 mr-1 text-xs tabular-nums transition-opacity group-focus-within/tools:opacity-0 group-hover/embed:opacity-0 group-has-[[data-popup-open]]/tools:opacity-0"
+						className="text-muted-foreground-2 mr-1 text-xs tabular-nums transition-opacity group-focus-within/tools:opacity-0 group-hover/embed:opacity-0 group-has-[[data-popup-open]]/tools:opacity-0"
 					>
 						{page == null ? '' : matching === total ? total : `${matching} of ${total}`}
 					</span>
@@ -180,7 +177,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 										render={
 											<IconButton
 												label={filterCount > 0 ? `${filterCount} filters` : 'Filter'}
-												className={cn(filterCount > 0 && active)}
+												intent={filterCount > 0 ? 'accent' : 'neutral'}
 											/>
 										}
 									>
@@ -196,7 +193,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 								</Popover>
 								<Popover>
 									<PopoverTrigger
-										render={<IconButton label="Sort" className={cn(sortCount > 0 && active)} />}
+										render={
+											<IconButton label="Sort" intent={sortCount > 0 ? 'accent' : 'neutral'} />
+										}
 									>
 										<ArrowDownUp />
 									</PopoverTrigger>
@@ -211,7 +210,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 												label={
 													view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'
 												}
-												className={cn(spec.groupBy !== undefined && active)}
+												intent={spec.groupBy !== undefined ? 'accent' : 'neutral'}
 											/>
 										}
 									>
@@ -226,7 +225,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 										render={
 											<IconButton
 												label="Properties"
-												className={cn(spec.columns != null && active)}
+												intent={spec.columns != null ? 'accent' : 'neutral'}
 											/>
 										}
 									>
@@ -294,8 +293,8 @@ class EmbedErrorBoundary extends React.Component<
 	override render(): React.ReactNode {
 		if (this.state.error != null) {
 			return (
-				<p role="alert" className="text-muted-1 flex h-9 items-center gap-1.5 text-sm">
-					<Database className="text-icon size-3.5 shrink-0" />
+				<p role="alert" className="text-muted-foreground-1 flex h-9 items-center gap-1.5 text-sm">
+					<Database className="text-icon-muted size-3.5 shrink-0" />
 					Couldn’t show this view: {this.state.error}
 				</p>
 			);
@@ -320,8 +319,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
-			<p className="text-muted-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
-				<Database className="text-icon size-3.5 shrink-0" />
+			<p className="text-muted-foreground-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
+				<Database className="text-icon-muted size-3.5 shrink-0" />
 				{missing}
 			</p>
 		);
@@ -335,8 +334,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			)}
 		>
 			<div className="flex h-8 items-center gap-1.5 px-2">
-				<Database className="text-icon size-3.5" />
-				<p className="text-muted-1 flex-1 text-sm">
+				<Database className="text-icon-muted size-3.5" />
+				<p className="text-muted-foreground-1 flex-1 text-sm">
 					{missing == null ? 'Select a database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (

@@ -80,7 +80,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				? createPortal(
 						<div
 							aria-hidden
-							className="text-fg pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-[15px] leading-[1.6] whitespace-pre-wrap opacity-40"
+							className="text-foreground pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-[15px] leading-[1.6] whitespace-pre-wrap opacity-40"
 							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
 						>
 							{drag.text}
@@ -97,7 +97,7 @@ interface TBlockGutterProps {
 }
 
 const GUTTER_BUTTON =
-	'text-icon hover:bg-secondary hover:text-muted-1 flex h-6 w-[18px] items-center justify-center rounded-[5px] outline-none';
+	'text-icon-muted hover:bg-secondary hover:text-muted-foreground-1 flex h-6 w-[18px] items-center justify-center rounded-[5px] outline-none';
 
 /** Notion's two-line tooltip, each line a bold verb and what it does */
 const Hint: React.FC<{ lines: [string, string][] }> = (props) => {
@@ -107,7 +107,7 @@ const Hint: React.FC<{ lines: [string, string][] }> = (props) => {
 			{lines.map(([verb, rest]) => (
 				<span key={verb} className="block">
 					<span className="font-semibold">{verb}</span>
-					<span className="text-bg/65"> {rest}</span>
+					<span className="text-muted-foreground-2"> {rest}</span>
 				</span>
 			))}
 		</span>

@@ -1,4 +1,7 @@
+export * from './Alert';
+export * from './Avatar';
 export * from './Badge';
+export * from './EmptyState';
 export * from './Kbd';
 export * from './Popover';
 export * from './Spinner';

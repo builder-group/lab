@@ -21,12 +21,12 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 		>
 			<ChevronRight
 				className={cn(
-					'text-icon ease-out-quint size-3.5 shrink-0 transition-transform duration-150',
+					'text-muted-foreground-3 ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
 					!isCollapsed && 'rotate-90'
 				)}
 			/>
 			<GroupLabel value={group.value} property={property} name={name} />
-			<span className="text-muted-2 text-xs tabular-nums">{group.count}</span>
+			<span className="text-muted-foreground-2 text-xs tabular-nums">{group.count}</span>
 		</button>
 	);
 };
@@ -46,19 +46,21 @@ const GroupLabel: React.FC<{ value: unknown; property: TProperty | undefined; na
 ) => {
 	const { value, property, name } = props;
 	if (value == null || value === '') {
-		return <span className="text-muted-2 truncate">No {name}</span>;
+		return <span className="text-muted-foreground-2 truncate">No {name}</span>;
 	}
 	const type = property?.type;
 	if (type === 'checkbox') {
 		return (
-			<span className="text-fg">{value === true || value === 1 ? 'Checked' : 'Unchecked'}</span>
+			<span className="text-foreground">
+				{value === true || value === 1 ? 'Checked' : 'Unchecked'}
+			</span>
 		);
 	}
 	if (property != null && (type === 'select' || type === 'status' || type === 'multi_select')) {
 		return <OptionBadge property={property} option={String(value)} />;
 	}
 	const text = typeof value === 'string' ? linkTitle(value) : formatValue(value, property);
-	return <span className="text-fg truncate font-medium">{text}</span>;
+	return <span className="text-foreground truncate font-medium">{text}</span>;
 };
 
 /** A stable key for a group's value, for remembering which groups are folded */

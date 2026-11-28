@@ -1,0 +1,156 @@
+import {
+	EmojiPicker as Picker,
+	type EmojiData,
+	type EmojiDataResolver,
+	type EmojiPickerListComponents
+} from 'frimousse';
+import { Shuffle } from 'lucide-react';
+import React from 'react';
+import { cn } from '@/lib';
+import { Tooltip } from '../display';
+import { Button } from './Button';
+import { inputVariants } from './Input';
+
+/**
+ * Notion's emoji picker: a filter field, a random pick and Remove on top, then the emoji by category. The emoji
+ * data ships with the app, so it works offline.
+ */
+export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
+	const { onPick, onRemove, className } = props;
+	return (
+		<Picker.Root
+			className={cn('flex h-[340px] w-[348px] flex-col', className)}
+			columns={COLUMNS}
+			resolveEmojiData={resolveEmojiData}
+			onEmojiSelect={({ emoji }) => onPick(emoji)}
+		>
+			<div className="flex items-center gap-1 p-1.5 pb-1">
+				<Picker.Search
+					autoFocus
+					placeholder="Filter…"
+					aria-label="Filter emoji"
+					className={cn(inputVariants({ size: 'sm' }), '[&::-webkit-search-cancel-button]:hidden')}
+				/>
+				<Tooltip content="Random">
+					<Button
+						size="sm"
+						variant="ghost"
+						className="size-7 shrink-0 px-0"
+						aria-label="Random emoji"
+						onClick={() => void randomEmoji().then(onPick)}
+					>
+						<Shuffle />
+					</Button>
+				</Tooltip>
+				{onRemove != null ? (
+					<Button size="sm" variant="ghost" className="shrink-0" onClick={onRemove}>
+						Remove
+					</Button>
+				) : null}
+			</div>
+			<Picker.Viewport className="relative min-h-0 flex-1 outline-none">
+				<Picker.Loading className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
+					Loading…
+				</Picker.Loading>
+				<Picker.Empty className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
+					No emoji found
+				</Picker.Empty>
+				<Picker.List className="pb-1.5 select-none" components={LIST_COMPONENTS} />
+			</Picker.Viewport>
+		</Picker.Root>
+	);
+};
+
+export interface TEmojiPickerProps {
+	onPick: (emoji: string) => void;
+	/** Shows Remove, for clearing an icon that is set */
+	onRemove?: () => void;
+	className?: string;
+}
+
+const COLUMNS = 10;
+
+const LIST_COMPONENTS: EmojiPickerListComponents = {
+	CategoryHeader: ({ category, ...rest }) => (
+		<div
+			className="bg-popover text-muted-foreground-2 flex h-7 items-center px-2.5 text-xs font-medium"
+			{...rest}
+		>
+			{category.label}
+		</div>
+	),
+	Row: ({ children, ...rest }) => (
+		<div className="scroll-my-1.5 px-1.5" {...rest}>
+			{children}
+		</div>
+	),
+	Emoji: ({ emoji, ...rest }) => (
+		<button
+			className="data-active:bg-popover-hover flex size-8 items-center justify-center rounded-md text-xl leading-none"
+			{...rest}
+		>
+			{emoji.emoji}
+		</button>
+	)
+};
+
+// Emoji newer than this may not render on the macOS versions Kioku runs on
+const MAX_EMOJI_VERSION = 16;
+
+let loading: Promise<EmojiData> | null = null;
+
+/** Builds frimousse's data from the bundled emojibase files, loaded on first use, in the shape its CDN loader makes */
+const resolveEmojiData: EmojiDataResolver = () => {
+	loading ??= (async () => {
+		const [{ default: emojis }, { default: messages }] = await Promise.all([
+			import('emojibase-data/en/data.json'),
+			import('emojibase-data/en/messages.json')
+		]);
+		const flags = messages.subgroups.find((s) => s.key === 'country-flag')?.order;
+		const toneNames = ['light', 'medium-light', 'medium', 'medium-dark', 'dark'] as const;
+		return {
+			locale: 'en',
+			categories: messages.groups
+				.filter((group) => group.key !== 'component')
+				.map((group) => ({ index: group.order, label: capitalize(group.message) })),
+			skinTones: Object.fromEntries(
+				messages.skinTones.map((tone) => [tone.key, capitalize(tone.message)])
+			) as EmojiData['skinTones'],
+			emojis: emojis
+				.filter((e) => e.group != null && e.group !== 2 && e.version <= MAX_EMOJI_VERSION)
+				.map((e) => ({
+					emoji: e.emoji,
+					category: e.group ?? 0,
+					label: capitalize(e.label),
+					version: e.version,
+					tags: e.tags ?? [],
+					countryFlag: flags != null && e.subgroup === flags ? true : undefined,
+					skins: skinsOf(e.skins, toneNames)
+				}))
+		};
+	})();
+	return loading;
+};
+
+/** Any emoji, as Notion's "Add icon" picks one */
+export async function randomEmoji(): Promise<string> {
+	const data = await resolveEmojiData('en', {});
+	return data.emojis[Math.floor(Math.random() * data.emojis.length)]?.emoji ?? '📄';
+}
+
+function skinsOf(
+	skins: { emoji: string; tone?: number | number[] }[] | undefined,
+	names: readonly (keyof EmojiData['skinTones'])[]
+): EmojiData['skinTones'] | undefined {
+	const single = skins?.filter((s) => typeof s.tone === 'number');
+	if (single == null || single.length === 0) {
+		return undefined;
+	}
+	return Object.fromEntries(
+		single.map((s) => [names[(s.tone as number) - 1], s.emoji])
+	) as EmojiData['skinTones'];
+}
+
+function capitalize(text: string): string {
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -1,6 +1,7 @@
 export * from './Button';
 export * from './Calendar';
 export * from './Checkbox';
+export * from './EmojiPicker';
 export * from './Input';
 export * from './Menu';
 export * from './Picker';
