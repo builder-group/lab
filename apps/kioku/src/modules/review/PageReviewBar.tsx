@@ -250,8 +250,10 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 		);
 	}
 	const { set, file, actions } = review;
-	// The bar says the set's title, so a reason that only repeats it isn't said again
+	// The bar says the set's title, so a reason that only repeats it isn't said again. The file's reason stands in
+	// for changes without one of their own, said once, at the first change.
 	const fallback = file.reason !== set.title ? file.reason : null;
+	const first = review.parts.find((p) => p.kind !== 'same');
 	const tint = authorTint({ kind: 'agent', name: set.agent });
 	return (
 		<div className={tint.className} style={tint.style}>
@@ -260,7 +262,14 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 				changeLabel="Suggested change"
 				isWhole
 				renderPart={renderPart}
-				reasonsFor={(changes) => changeReasons(file, review.before ?? '', changes, fallback)}
+				reasonsFor={(changes) =>
+					changeReasons(
+						file,
+						review.before ?? '',
+						changes,
+						first != null && changes.includes(first) ? fallback : null
+					)
+				}
 				renderActions={(changes) =>
 					actions.hasPartActions ? (
 						<ChangeActions
