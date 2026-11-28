@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyParts, changeCount, propertyChanges, splitPage, splitParts } from './hunks';
+import { applyParts, changeCount, partsAt, propertyChanges, splitPage, splitParts } from './hunks';
 
 describe('splitParts', () => {
 	const base = 'One\nTwo\nThree\nFour\n';
@@ -33,6 +33,22 @@ describe('splitParts', () => {
 		expect(applyParts(parts, () => false)).toBe(base);
 		expect(applyParts(parts, () => true)).toBe(proposed);
 		expect(applyParts(parts, (i) => i === 2)).toBe(`${base}${view('Done')}`);
+	});
+
+	it('should give each change the line it starts at in the new text', () => {
+		const parts = splitPage(
+			'---\nStatus: Reading\n---\nOne\nTwo\n',
+			'---\nStatus: Done\n---\nOne\nTWO\n'
+		);
+		expect(partsAt(parts)).toEqual([
+			{
+				index: 0,
+				line: 0,
+				before: '---\nStatus: Reading\n---\n',
+				after: '---\nStatus: Done\n---\n'
+			},
+			{ index: 1, line: 4, before: 'Two\n', after: 'TWO\n' }
+		]);
 	});
 
 	it('should treat a new page as one change', () => {

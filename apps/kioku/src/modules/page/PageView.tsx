@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { PAGE_TITLE, PageFrame } from '@/components';
+import { PAGE_TITLE, PageFrame, toasts } from '@/components';
 import { cn } from '@/lib';
 import type { TLinkIcon } from '../blocks';
 import { PropertyList, TemplateBanner, TemplatePicker, useDatabaseSchema } from '../database';
@@ -68,6 +68,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// The file's text as the page last read or wrote it, which typing merges from with an agent's write since
 	const diskTextRef = React.useRef<string | null>(null);
 	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
+	const savingRef = React.useRef<Promise<void> | null>(null);
 	const editorRef = React.useRef<TMarkdownEditorHandle | null>(null);
 	// Bumped when a write was refused, so the page shows what is on disk again
 	const [refusedCount, setRefusedCount] = React.useState(0);
@@ -76,7 +77,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// MARK: - Loading and saving
 
 	const flush = React.useCallback(async () => {
-		// The editor reports typing a moment after it, so take what it holds now
+		// The editor reports typing a moment after it, so take what it holds now, before anything waits: a flush
+		// as the page closes runs while its editor unmounts
 		const typed = editorRef.current?.currentText() ?? null;
 		const current = fileRef.current;
 		if (typed != null && current != null && typed !== current.body) {
@@ -89,20 +91,35 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				pendingRef.current = { text, timer: 0 };
 			}
 		}
+		// A save on its way finishes first, so a close or a rename that flushes waits for it too, and saves stay
+		// in order, each from the text the one before wrote
+		await savingRef.current;
 		const pending = pendingRef.current;
 		if (pending == null) {
+			// Another flush took it, and its save may have started meanwhile
+			await savingRef.current;
 			return;
 		}
 		window.clearTimeout(pending.timer);
 		pendingRef.current = null;
-		try {
-			await workspace.write(path, pending.text, diskTextRef.current);
-			diskTextRef.current = pending.text;
-		} catch (error) {
-			// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
-			tellError("Couldn't save this page", error);
-			lastWrittenRef.current = null;
-			setRefusedCount((n) => n + 1);
+		const saving = (async (): Promise<void> => {
+			try {
+				const wrote = await workspace.savePage(path, pending.text, diskTextRef.current);
+				diskTextRef.current = pending.text;
+				if (wrote === 'replaced') {
+					tellReplaced(workspace, path);
+				}
+			} catch (error) {
+				// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
+				tellError("Couldn't save this page", error);
+				lastWrittenRef.current = null;
+				setRefusedCount((n) => n + 1);
+			}
+		})();
+		savingRef.current = saving;
+		await saving;
+		if (savingRef.current === saving) {
+			savingRef.current = null;
 		}
 	}, [workspace, path]);
 
@@ -406,6 +423,21 @@ function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpe
 	e.preventDefault();
 	e.stopPropagation();
 	void workspace.openLink(link.dataset['value'] ?? '', target);
+}
+
+/**
+ * Tells the person their typing took the place of lines an agent changed at the same time, so that edit isn't lost
+ * without a word. See `commands::save_page`.
+ */
+function tellReplaced(workspace: WorkspaceCx, path: string): void {
+	const change = workspace.versions.$changes.get().find((c) => c.path === path);
+	const agents = [...new Set((change?.agents ?? []).map((edit) => edit.agent))];
+	const who = agents.length > 0 ? agents.join(' and ') : 'Another edit';
+	toasts.add({
+		title: `Your typing replaced part of ${agents.length > 0 ? `${who}’s edit` : 'another edit'}`,
+		description: `${who} changed the same lines of ${pageTitle(path)} while you typed. Your text is there now.`,
+		type: 'warning'
+	});
 }
 
 /** A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it */

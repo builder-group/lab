@@ -43,6 +43,44 @@ test.describe('agent edits', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(PEPPERS);
 	});
 
+	test("should keep your typing in the page when discarding an agent's change", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Garden plan.md',
+			'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await workspace
+			.agent()
+			.edit(
+				'Garden plan.md',
+				'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
+				'Dry summer'
+			);
+		await expect(editor(page)).toContainText('Wednesdays');
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Beans.');
+		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans.');
+
+		await showChanges(page);
+		const row = changeRow(page, 'Garden plan');
+		await row.hover();
+		await row.getByRole('button', { name: 'Discard changes' }).click();
+
+		const yours = 'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays.\n';
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yours);
+		await expect(editor(page)).not.toContainText('Wednesdays');
+		await expect(editor(page)).toContainText('Beans.');
+		// Still your change, no longer the agent's
+		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeHidden();
+		await expect(row.getByLabel('Modified')).toBeVisible();
+	});
+
 	test('should open an agent edit as the page, with who made it in the header', async ({
 		page,
 		workspace

@@ -36,6 +36,7 @@ const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 11] = [
 ];
 
 const CLOSE_WINDOW: &str = "close_window";
+const QUIT: &str = "quit";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
@@ -56,7 +57,14 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .hide_others()
         .show_all()
         .separator()
-        .quit()
+        // Kioku's own, so quitting waits for the window to write its typing, see `closing.rs`
+        .item(&MenuItem::with_id(
+            app,
+            QUIT,
+            "Quit Kioku",
+            true,
+            Some("CmdOrCtrl+Q"),
+        )?)
         .build()?;
     let close_window = MenuItem::with_id(
         app,
@@ -112,6 +120,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
+    if id == QUIT {
+        crate::closing::quit(app);
+        return;
+    }
     if id == CLOSE_WINDOW {
         let focused = app
             .webview_windows()

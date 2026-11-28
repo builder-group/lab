@@ -5,6 +5,10 @@
 //! agent's session in `.git/kioku/attribution.json` until the file is in a version. The person sees it in Changes
 //! under the agent's avatar and discards it like any change not in a version yet. A version of credited files is the
 //! agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see `commands::make_version`.
+//!
+//! Each credit keeps the file as it would be without the session's writes, `before`. Taking the session's change
+//! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
+//! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
 
 use crate::{files, git, trust};
 use serde::{Deserialize, Serialize};
@@ -36,6 +40,10 @@ pub struct Attribution {
     /// Blob id of the file as the agent last wrote it, `None` when it deleted or moved it
     #[serde(default)]
     pub written: Option<String>,
+    /// Blob id of the file as it would be without this session's writes, `NO_FILE` when there was no file. `None` in
+    /// a credit from before Kioku kept it, whose change can only be discarded with the whole file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
     /// Unix seconds of its last write
     #[serde(default)]
     pub time: i64,
@@ -65,6 +73,9 @@ pub enum Written {
     Unchanged,
 }
 
+/// `Attribution::before` of a file the session created
+pub const NO_FILE: &str = "";
+
 fn kioku_dir(root: &Path) -> PathBuf {
     return root.join(".git").join("kioku");
 }
@@ -87,6 +98,15 @@ pub fn store_text(root: &Path, text: &str) -> Result<String, String> {
         return Err(output.stderr);
     }
     return Ok(output.stdout.trim().to_string());
+}
+
+/// Stores `bytes` as a blob and returns its id
+pub fn store_bytes(root: &Path, bytes: &[u8]) -> Result<String, String> {
+    let output = git::run_bytes(root, &["hash-object", "-w", "--stdin"], Some(bytes))?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
+    return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
 }
 
 /// Blob id of a file on disk, stored so it can be read back later, or `None` when there is no file
@@ -128,6 +148,8 @@ pub fn write(
         }
         let current = disk_blob(root, rel)?;
         let mut touched = vec![rel.to_string()];
+        // A rename's target is checked to be free below, so it had no file
+        let mut found = vec![current.clone()];
         let mut written = Written::Written;
         match edit {
             Edit::Text { base, text } => {
@@ -175,12 +197,58 @@ pub fn write(
                 }
                 fs::rename(&source, &target).map_err(|e| e.to_string())?;
                 touched.push(to);
+                found.push(None);
             }
         }
         trust::record(root, &touched)?;
+        let touched: Vec<(String, Option<String>)> = touched.into_iter().zip(found).collect();
         attribute(root, &touched, agent, reason, summary)?;
         return Ok(written);
     });
+}
+
+/// The file as it would be without the agents' writes credited in `by`, the credits of one file: their change, from
+/// `before` to the newest write, is taken out of `current` by a three-way merge. Blob ids, `None` for no file.
+/// `Ok(None)` when that can't be done cleanly: the person's edits and the agents' change the same or neighbouring
+/// lines, one side deleted a file the other edited, or the credits have no `before`.
+pub fn without_agents(
+    root: &Path,
+    current: Option<String>,
+    by: &[Attribution],
+) -> Result<Option<Option<String>>, String> {
+    // `attribute` keeps the session that wrote last at the end
+    let Some(newest) = by.last() else {
+        return Ok(Some(current));
+    };
+    let Some(before) = shared_before(by) else {
+        return Ok(None);
+    };
+    return take_out(root, current, newest.written.clone(), before);
+}
+
+/// The `before` every credit of a file holds, `Some(None)` for no file and `None` when it isn't known
+fn shared_before(by: &[Attribution]) -> Option<Option<String>> {
+    let before = by.first()?.before.as_ref()?;
+    return Some((before != NO_FILE).then(|| before.clone()));
+}
+
+/// `current` with the change from `before` to `written` taken out, see `without_agents`
+fn take_out(
+    root: &Path,
+    current: Option<String>,
+    written: Option<String>,
+    before: Option<String>,
+) -> Result<Option<Option<String>>, String> {
+    if current == written {
+        return Ok(Some(before));
+    }
+    let (Some(current), Some(written), Some(before)) = (current, written, before) else {
+        return Ok(None);
+    };
+    return match merge(root, &current, &written, &before)? {
+        Some(bytes) => Ok(Some(Some(store_bytes(root, &bytes)?))),
+        None => Ok(None),
+    };
 }
 
 /// Three-way merge of the file's `current` text and the `proposed` text, both blob ids from `base`. `None` when they
@@ -197,6 +265,32 @@ pub fn merge(
         None,
     )?;
     return Ok(output.ok.then_some(output.stdout));
+}
+
+/// `merge` where the lines both change take `proposed`'s text, and the rest merges as usual
+pub fn merge_keeping_proposed(
+    root: &Path,
+    current: &str,
+    base: &str,
+    proposed: &str,
+) -> Result<Vec<u8>, String> {
+    let output = git::run_bytes(
+        root,
+        &[
+            "merge-file",
+            "-p",
+            "--theirs",
+            "--object-id",
+            current,
+            base,
+            proposed,
+        ],
+        None,
+    )?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
+    return Ok(output.stdout);
 }
 
 // MARK: - Attribution
@@ -222,39 +316,53 @@ fn save_attribution(root: &Path, map: &BTreeMap<String, Vec<Attribution>>) -> Re
     return fs::rename(&step, &path).map_err(|e| e.to_string());
 }
 
-/// Credits `paths` as they are on disk now to the agent's session. A summary names every file of the session.
+/// Credits `paths` as they are on disk now to the agent's session, each with the blob id it had before this write.
+/// A summary names every file of the session.
+///
+/// The credits of a file share one `before`: the file without any agent's writes. The first write sets it to the
+/// file as found. When the file changed since the agents' last write, the person edited it meanwhile, so `before`
+/// takes those edits in: the agents' change so far is taken out of the file as found. Where that isn't clean,
+/// `before` becomes unknown, and the file's change can only be discarded as a whole until it is in a version.
 fn attribute(
     root: &Path,
-    paths: &[String],
+    paths: &[(String, Option<String>)],
     agent: &Agent,
     reason: &str,
     summary: Option<&str>,
 ) -> Result<(), String> {
     let mut map = attribution(root);
     let summary = summary.map(str::trim).filter(|s| !s.is_empty());
-    for path in paths {
+    for (path, found) in paths {
         let written = disk_blob(root, path)?;
         let list = map.entry(path.clone()).or_default();
-        let index = match list.iter().position(|a| a.session == agent.session) {
-            Some(index) => index,
-            None => {
-                list.push(Attribution {
-                    agent: agent.name.clone(),
-                    session: agent.session.clone(),
-                    reasons: Vec::new(),
-                    summary: None,
-                    written: None,
-                    time: 0,
-                });
-                list.len() - 1
-            }
+        let before = match list.last() {
+            None => Some(found.clone().unwrap_or_else(|| NO_FILE.to_string())),
+            Some(last) if last.written == *found => list[0].before.clone(),
+            Some(_) => without_agents(root, found.clone(), list)?
+                .map(|text| text.unwrap_or_else(|| NO_FILE.to_string())),
         };
-        let by = &mut list[index];
+        let mut by = match list.iter().position(|a| a.session == agent.session) {
+            Some(index) => list.remove(index),
+            None => Attribution {
+                agent: agent.name.clone(),
+                session: agent.session.clone(),
+                reasons: Vec::new(),
+                summary: None,
+                written: None,
+                before: None,
+                time: 0,
+            },
+        };
         if !reason.is_empty() && !by.reasons.iter().any(|r| r == reason) {
             by.reasons.push(reason.to_string());
         }
         by.written = written;
         by.time = now();
+        // The session that wrote last goes at the end, see `without_agents`
+        list.push(by);
+        for credit in list.iter_mut() {
+            credit.before = before.clone();
+        }
     }
     if let Some(summary) = summary {
         for by in map.values_mut().flatten() {
@@ -350,15 +458,31 @@ pub fn prune_attribution(root: &Path) -> Result<(), String> {
         return Ok(());
     }
     let dirty: HashSet<String> = git::status(root)?.into_iter().map(|e| e.path).collect();
-    return trust::locked(root, || {
-        let mut map = attribution(root);
-        let before = map.len();
-        map.retain(|path, _| dirty.contains(path));
-        if map.len() != before {
-            save_attribution(root, &map)?;
-        }
+    return trust::locked(root, || retain(root, |path| dirty.contains(path)));
+}
+
+/// `prune_attribution` for a caller that holds the records lock
+pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
+    if attribution(root).is_empty() {
         return Ok(());
-    });
+    }
+    let dirty: HashSet<String> = git::status(root)?.into_iter().map(|e| e.path).collect();
+    return retain(root, |path| dirty.contains(path));
+}
+
+/// Drops the credits for `path`, once the agents' change to it is discarded. The caller holds the records lock.
+pub fn forget_locked(root: &Path, path: &str) -> Result<(), String> {
+    return retain(root, |p| p != path);
+}
+
+fn retain(root: &Path, keep: impl Fn(&str) -> bool) -> Result<(), String> {
+    let mut map = attribution(root);
+    let before = map.len();
+    map.retain(|path, _| keep(path));
+    if map.len() != before {
+        save_attribution(root, &map)?;
+    }
+    return Ok(());
 }
 
 #[cfg(test)]
@@ -413,7 +537,10 @@ mod tests {
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
 
-        assert_eq!(edit(root, base, "one\nTWO\nthree\n"), Ok(Written::Written));
+        assert_eq!(
+            edit(root, base.clone(), "one\nTWO\nthree\n"),
+            Ok(Written::Written)
+        );
 
         assert_eq!(read(root), "one\nTWO\nthree\n");
         // Trusted, so it waits as a change not in a version yet, not as an outside change
@@ -423,6 +550,8 @@ mod tests {
         assert_eq!(by[0].agent, "Claude Code");
         assert_eq!(by[0].reasons, vec!["Shout two".to_string()]);
         assert_eq!(by[0].written, disk_blob(root, "Note.md").unwrap());
+        // The file before the agent's first write, for taking its change out again
+        assert_eq!(by[0].before, base);
     }
 
     #[test]

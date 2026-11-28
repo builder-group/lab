@@ -52,8 +52,9 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 			if (properties == null) {
 				return;
 			}
-			const next = withViews(await workspace.read(schemaPath), views, properties);
-			await workspace.write(schemaPath, next);
+			const text = await workspace.read(schemaPath);
+			const next = withViews(text, views, properties);
+			await workspace.write(schemaPath, next, text);
 			setLoaded({ path: schemaPath, text: next });
 			await workspace.versions.refresh();
 		},
@@ -68,8 +69,9 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		async (change: (text: string) => string): Promise<void> => {
 			const isSaved = await tryOrTell("Couldn't change the database", async () => {
 				refuseOutsideChanges(workspace, [schemaPath]);
-				const next = change(await workspace.read(schemaPath));
-				await workspace.write(schemaPath, next);
+				const text = await workspace.read(schemaPath);
+				const next = change(text);
+				await workspace.write(schemaPath, next, text);
 				setLoaded({ path: schemaPath, text: next });
 			});
 			if (!isSaved) {

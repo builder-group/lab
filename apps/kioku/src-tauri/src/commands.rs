@@ -97,28 +97,19 @@ pub fn read_text(root_path: String, path: String) -> Result<String, String> {
     return files::read(&root(&root_path)?, &path);
 }
 
-/// Refuses to write a file with an outside change waiting for review, since recording the write as the
-/// person's would also make that change theirs
-pub fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
-    if trust::has_outside_change(&root, &path)? {
-        return Err(trust::OUTSIDE_CHANGED.to_string());
-    }
-    files::write(&root, &path, &content)?;
-    return trust::trust_current(&root, &[path]);
-}
+// Every write below runs under `trust::locked`, the cross-process records lock that agents' writes through
+// `kioku mcp` hold too, so an agent's write never lands between a command's check of a file and its write.
 
-/// Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
-/// the file meanwhile, the typing is merged with its write, and where both change the same lines the typing wins.
-/// Holds the records lock, so an agent's write can't land between the read and the write.
-pub fn save_page(
+/// Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
+/// for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
+/// the write is refused with `CHANGED_SINCE_READ` where both change the same lines. A file with an outside change
+/// waiting for review is refused too, since recording the write as the person's would also make that change theirs.
+pub fn write_text(
     root_path: String,
     path: String,
     content: String,
     base: Option<String>,
-) -> Result<(), String> {
+) -> Result<Wrote, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     files::resolve(&root, &path)?;
@@ -126,59 +117,253 @@ pub fn save_page(
         if trust::has_outside_change(&root, &path)? {
             return Err(trust::OUTSIDE_CHANGED.to_string());
         }
-        let current = agent_edits::disk_blob(&root, &path)?;
-        let merged = match (base, current) {
-            (Some(base), Some(current)) => {
-                let base = agent_edits::store_text(&root, &base)?;
-                let proposed = agent_edits::store_text(&root, &content)?;
-                if current == base || current == proposed {
-                    None
-                } else {
-                    agent_edits::merge(&root, &current, &base, &proposed)?
-                }
-            }
-            _ => None,
-        };
-        match merged {
-            Some(bytes) => files::write_bytes(&root, &path, &bytes)?,
-            None => files::write(&root, &path, &content)?,
-        }
-        return trust::record(&root, &[path]);
+        let wrote = write_from(&root, &path, &content, base.as_deref(), Overlap::Refuse)?;
+        trust::record(&root, std::slice::from_ref(&path))?;
+        return Ok(wrote);
     });
 }
 
-/// Puts a file back to its last version byte for byte, or removes it when it is new
+/// Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
+/// the file meanwhile, the typing is merged with its write. Where both change the same lines the typing wins, since
+/// it is what the person sees, and the answer says so, so the page can tell them.
+pub fn save_page(
+    root_path: String,
+    path: String,
+    content: String,
+    base: Option<String>,
+) -> Result<Wrote, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    return trust::locked(&root, || {
+        if trust::has_outside_change(&root, &path)? {
+            return Err(trust::OUTSIDE_CHANGED.to_string());
+        }
+        let wrote = write_from(&root, &path, &content, base.as_deref(), Overlap::KeepNew)?;
+        trust::record(&root, std::slice::from_ref(&path))?;
+        return Ok(wrote);
+    });
+}
+
+/// How an app write went
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Wrote {
+    Written,
+    /// The file changed since it was read, and the write was merged with that change
+    Merged,
+    /// Like `Merged`, and where both changed the same lines the new text took the place of the other change's
+    Replaced,
+}
+
+/// What a write does where it and a write that landed since its base change the same lines
+#[derive(Debug, Clone, Copy)]
+enum Overlap {
+    /// Refuses with `CHANGED_SINCE_READ`, for an edit made from a read, such as a cell's value
+    Refuse,
+    /// Takes the new text for those lines, for typing, which the person has on screen
+    KeepNew,
+}
+
+/// Writes `content`, made from `base`, the text the caller read, `None` for a file it creates. When the file changed
+/// since, the two merge three ways. The caller holds the records lock.
+fn write_from(
+    root: &Path,
+    path: &str,
+    content: &str,
+    base: Option<&str>,
+    overlap: Overlap,
+) -> Result<Wrote, String> {
+    let file = files::resolve(root, path)?;
+    let Some(base) = base else {
+        if file.exists() {
+            return Err(trust::ALREADY_THERE.to_string());
+        }
+        files::write(root, path, content)?;
+        return Ok(Wrote::Written);
+    };
+    let Ok(current) = std::fs::read(&file) else {
+        return Err(trust::DELETED_SINCE_READ.to_string());
+    };
+    if current == base.as_bytes() {
+        files::write(root, path, content)?;
+        return Ok(Wrote::Written);
+    }
+    if current == content.as_bytes() {
+        return Ok(Wrote::Merged);
+    }
+    let current = agent_edits::store_bytes(root, &current)?;
+    let base = agent_edits::store_text(root, base)?;
+    let proposed = agent_edits::store_text(root, content)?;
+    if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
+        files::write_bytes(root, path, &bytes)?;
+        return Ok(Wrote::Merged);
+    }
+    return match overlap {
+        Overlap::Refuse => Err(trust::CHANGED_SINCE_READ.to_string()),
+        Overlap::KeepNew => {
+            let bytes = agent_edits::merge_keeping_proposed(root, &current, &base, &proposed)?;
+            files::write_bytes(root, path, &bytes)?;
+            Ok(Wrote::Replaced)
+        }
+    };
+}
+
+/// Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
+/// agents' alike. `discard_change` keeps the person's.
 pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     files::resolve(&root, &path)?;
-    if trust::has_outside_change(&root, &path)? {
-        return Err(trust::OUTSIDE_CHANGED.to_string());
-    }
-    match git::read_blob_bytes(&root, &format!("HEAD:{path}"))? {
-        Some(content) => files::write_bytes(&root, &path, &content)?,
+    return trust::locked(&root, || {
+        if trust::has_outside_change(&root, &path)? {
+            return Err(trust::OUTSIDE_CHANGED.to_string());
+        }
+        let head = git::read_blob_bytes(&root, &format!("HEAD:{path}"))?;
+        put(&root, &path, head.as_deref())?;
+        trust::record(&root, std::slice::from_ref(&path))?;
+        agent_edits::forget_locked(&root, &path)?;
+        return agent_edits::prune_attribution_locked(&root);
+    });
+}
+
+/// Writes `content` to `path`, or removes the file for `None`
+fn put(root: &Path, path: &str, content: Option<&[u8]>) -> Result<(), String> {
+    match content {
+        Some(content) => files::write_bytes(root, path, content)?,
         None => {
-            if root.join(&path).exists() {
-                files::remove(&root, &path)?;
+            if root.join(path).exists() {
+                files::remove(root, path)?;
             }
         }
     }
-    trust::trust_current(&root, &[path])?;
-    // A discarded agent edit is no longer the agent's
-    return agent_edits::prune_attribution(&root);
+    return Ok(());
+}
+
+/// What Discard did to a file
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum Discarded {
+    /// `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it
+    Done { text: Option<String> },
+    /// The agents' change and the person's edits change the same lines, so only the whole file can be discarded
+    Tangled,
+}
+
+/// Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
+/// out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
+/// see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
+/// the person changed goes back to its last version, like `revert_change`.
+pub fn discard_change(root_path: String, path: String) -> Result<Discarded, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    return trust::locked(&root, || {
+        if trust::has_outside_change(&root, &path)? {
+            return Err(trust::OUTSIDE_CHANGED.to_string());
+        }
+        let by = agent_edits::attribution(&root)
+            .remove(&path)
+            .unwrap_or_default();
+        let content = if by.is_empty() {
+            git::read_blob_bytes(&root, &format!("HEAD:{path}"))?
+        } else {
+            let current = agent_edits::disk_blob(&root, &path)?;
+            let Some(without) = agent_edits::without_agents(&root, current, &by)? else {
+                return Ok(Discarded::Tangled);
+            };
+            match without {
+                Some(id) => Some(git::read_blob_bytes(&root, &id)?.ok_or("Missing content")?),
+                None => None,
+            }
+        };
+        put(&root, &path, content.as_deref())?;
+        trust::record(&root, std::slice::from_ref(&path))?;
+        agent_edits::forget_locked(&root, &path)?;
+        agent_edits::prune_attribution_locked(&root)?;
+        let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
+        return Ok(Discarded::Done { text });
+    });
+}
+
+/// One change of a file to discard, as the review splits the file against its last version: `after` is the change's
+/// text in the file, starting at line `line` counted from 0, and `before` what the last version has there
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct DiscardedPart {
+    pub line: usize,
+    pub before: String,
+    pub after: String,
+}
+
+/// Discards some of a file's changes, as the review showed them in `seen`, the file's text it split. Refused with
+/// `CHANGED_SINCE_READ` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
+/// reloads and shows the file as it is.
+pub fn discard_parts(
+    root_path: String,
+    path: String,
+    seen: String,
+    parts: Vec<DiscardedPart>,
+) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let file = files::resolve(&root, &path)?;
+    return trust::locked(&root, || {
+        if trust::has_outside_change(&root, &path)? {
+            return Err(trust::OUTSIDE_CHANGED.to_string());
+        }
+        if std::fs::read(&file).ok().as_deref() != Some(seen.as_bytes()) {
+            return Err(trust::CHANGED_SINCE_READ.to_string());
+        }
+        let text = without_parts(&seen, &parts).ok_or(trust::CHANGED_SINCE_READ)?;
+        files::write(&root, &path, &text)?;
+        trust::record(&root, std::slice::from_ref(&path))?;
+        return agent_edits::prune_attribution_locked(&root);
+    });
+}
+
+/// `text` with each part's `after` at its line put back to its `before`, `None` when a part doesn't match
+fn without_parts(text: &str, parts: &[DiscardedPart]) -> Option<String> {
+    // Byte offsets where each line starts, and the end
+    let mut starts: Vec<usize> = std::iter::once(0)
+        .chain(text.match_indices('\n').map(|(i, _)| i + 1))
+        .collect();
+    if starts.last() != Some(&text.len()) {
+        starts.push(text.len());
+    }
+    let mut sorted: Vec<&DiscardedPart> = parts.iter().collect();
+    sorted.sort_by_key(|p| p.line);
+    let mut result = String::with_capacity(text.len());
+    let mut done = 0;
+    for part in sorted {
+        let start = *starts.get(part.line)?;
+        if start < done || !text[start..].starts_with(&part.after) {
+            return None;
+        }
+        result.push_str(&text[done..start]);
+        result.push_str(&part.before);
+        done = start + part.after.len();
+    }
+    result.push_str(&text[done..]);
+    return Some(result);
 }
 
 pub fn remove_path(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
-    let below = files::files_below(&root, &path)?;
-    files::remove(&root, &path)?;
-    return trust::trust_current(&root, &below);
+    return trust::locked(&root, || {
+        let below = files::files_below(&root, &path)?;
+        files::remove(&root, &path)?;
+        return trust::record(&root, &below);
+    });
 }
 
 pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
+    return trust::locked(&root, || rename_locked(&root, from, to));
+}
+
+fn rename_locked(root: &Path, from: String, to: String) -> Result<(), String> {
     let source = files::resolve(&root, &from)?;
     let target = files::resolve(&root, &to)?;
     // On case-insensitive disks `Note.md` exists when renaming `note.md` to it, and that's the same file
@@ -228,7 +413,7 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), St
     touched.extend(after);
     // A rewritten file with an outside change keeps it, now with the new links, for review
     touched.extend(rewritten.into_iter().filter(|p| !outside.contains(p)));
-    return trust::trust_current(&root, &touched);
+    return trust::record(&root, &touched);
 }
 
 /// Points links to renamed pages at their new names, in the same operation, and returns the files changed.
@@ -387,27 +572,30 @@ pub fn link_row(
         }
         _ => return Err(format!("{property} is not a relation")),
     };
-    if trust::has_outside_change(&root, &file)? {
-        return Err(trust::OUTSIDE_CHANGED.to_string());
-    }
-    let text = files::read(&root, &file)?;
-    let (properties, _) = index::parse_page(&text);
-    let mut targets: Vec<String> =
-        links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
-            .into_iter()
-            .filter(|t| !links::names(t, &other))
-            .collect();
-    if linked {
-        let other_page = other.strip_suffix(".md").unwrap_or(&other);
-        targets.push(links::title(other_page).to_string());
-    }
-    files::write(
-        &root,
-        &file,
-        &links::set_property(&text, &relation, &targets),
-    )?;
-    trust::trust_current(&root, std::slice::from_ref(&file))?;
-    return Ok(file);
+    // Read and written under the records lock, so an agent's write to the row can't land in between
+    return trust::locked(&root, || {
+        if trust::has_outside_change(&root, &file)? {
+            return Err(trust::OUTSIDE_CHANGED.to_string());
+        }
+        let text = files::read(&root, &file)?;
+        let (properties, _) = index::parse_page(&text);
+        let mut targets: Vec<String> =
+            links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
+                .into_iter()
+                .filter(|t| !links::names(t, &other))
+                .collect();
+        if linked {
+            let other_page = other.strip_suffix(".md").unwrap_or(&other);
+            targets.push(links::title(other_page).to_string());
+        }
+        files::write(
+            &root,
+            &file,
+            &links::set_property(&text, &relation, &targets),
+        )?;
+        trust::record(&root, std::slice::from_ref(&file))?;
+        return Ok(file.clone());
+    });
 }
 
 /// A file not in a version yet, with the agent sessions whose writes are in it
@@ -491,10 +679,18 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
 /// another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
 /// names the person's version, or the agents' when there are no edits of the person's. Returns how many versions
 /// it saved.
+///
+/// A file both changed splits by author: the person's version has it as it would be without the agents' change,
+/// see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
+/// neighbouring lines, the whole file goes into the agents' version.
 pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
-    let (own, kept) = pending_versions(&root)?;
+    return trust::locked(&root, || make_version_locked(&root, name));
+}
+
+fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, String> {
+    let (own, kept) = pending_versions(root)?;
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
     }
@@ -503,25 +699,68 @@ pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, St
         .map(str::trim)
         .filter(|n| !n.is_empty())
         .map(String::from);
+    let split = persons_part(root, &kept)?;
     let mut saved = 0;
-    if !own.is_empty() {
-        let message = name.clone().unwrap_or_else(|| message_of(&own));
-        git::commit(&root, &paths_of(&own), &message)?;
+    let has_yours = !own.is_empty() || !split.is_empty();
+    if has_yours {
+        let mut files: Vec<(&str, git::FileState)> =
+            own.iter().map(|c| (c.path.as_str(), c.state)).collect();
+        files.extend(split.iter().map(|(path, state, _)| (path.as_str(), *state)));
+        let message = name.clone().unwrap_or_else(|| versions::message(&files));
+        let blobs: Vec<(String, Option<String>)> = split
+            .iter()
+            .map(|(path, _, blob)| (path.clone(), blob.clone()))
+            .collect();
+        git::commit_with(root, &paths_of(&own), &blobs, &message)?;
         saved += 1;
     }
-    if !kept.is_empty() {
-        let paths = paths_of(&kept);
+    // A file whose change was the person's alone is in their version already. Asked only for the agents' files,
+    // since `status_of` without paths lists every change, outside ones too.
+    let paths: Vec<String> = if kept.is_empty() {
+        Vec::new()
+    } else {
+        git::status_of(root, &paths_of(&kept))?
+            .into_iter()
+            .map(|entry| entry.path)
+            .collect()
+    };
+    if !paths.is_empty() {
         let message = name
-            .filter(|_| own.is_empty())
-            .or_else(|| agent_edits::version_title(&root, &paths))
+            .filter(|_| !has_yours)
+            .or_else(|| agent_edits::version_title(root, &paths))
             .unwrap_or_else(|| message_of(&kept));
-        let trailers = agent_edits::trailers(&root, &paths);
-        git::commit(&root, &paths, &format!("{message}\n\n{trailers}"))?;
+        let trailers = agent_edits::trailers(root, &paths);
+        git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
         saved += 1;
     }
-    trust::prune_clean(&root)?;
-    agent_edits::prune_attribution(&root)?;
+    trust::prune_clean_locked(root)?;
+    agent_edits::prune_attribution_locked(root)?;
     return Ok(saved);
+}
+
+/// The person's edits in files agents wrote too: each file as it would be without the agents' change, when that
+/// differs from its last version, with the state that is for the version and its blob id, `None` for no file
+fn persons_part(
+    root: &Path,
+    kept: &[Change],
+) -> Result<Vec<(String, git::FileState, Option<String>)>, String> {
+    let mut attribution = agent_edits::attribution(root);
+    let mut split = Vec::new();
+    for change in kept {
+        let by = attribution.remove(&change.path).unwrap_or_default();
+        let Some(without) = agent_edits::without_agents(root, change.id.clone(), &by)? else {
+            continue;
+        };
+        let head = git::head_blob_id(root, &change.path);
+        let state = match (&head, &without) {
+            (_, x) if *x == head => continue,
+            (None, _) => git::FileState::Added,
+            (Some(_), None) => git::FileState::Deleted,
+            (Some(_), Some(_)) => git::FileState::Modified,
+        };
+        split.push((change.path.clone(), state, without));
+    }
+    return Ok(split);
 }
 
 /// The message the person's own edits not in a version yet would get, `None` when there are none
@@ -849,8 +1088,9 @@ pub mod ipc {
         root_path: String,
         path: String,
         content: String,
-    ) -> Result<(), String> {
-        return super::write_text(root_path, path, content);
+        base: Option<String>,
+    ) -> Result<Wrote, String> {
+        return super::write_text(root_path, path, content, base);
     }
 
     #[tauri::command]
@@ -859,8 +1099,23 @@ pub mod ipc {
         path: String,
         content: String,
         base: Option<String>,
-    ) -> Result<(), String> {
+    ) -> Result<Wrote, String> {
         return super::save_page(root_path, path, content, base);
+    }
+
+    #[tauri::command]
+    pub async fn discard_change(root_path: String, path: String) -> Result<Discarded, String> {
+        return super::discard_change(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn discard_parts(
+        root_path: String,
+        path: String,
+        seen: String,
+        parts: Vec<DiscardedPart>,
+    ) -> Result<(), String> {
+        return super::discard_parts(root_path, path, seen, parts);
     }
 
     #[tauri::command]
@@ -1044,6 +1299,12 @@ pub mod ipc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Writes a file the way the app does, from the text it has now
+    fn write_text(root: String, path: String, content: String) -> Result<Wrote, String> {
+        let base = read_text(root.clone(), path.clone()).ok();
+        return super::write_text(root, path, content, base);
+    }
 
     fn workspace() -> (tempfile::TempDir, String) {
         let dir = tempfile::tempdir().unwrap();
@@ -1289,15 +1550,21 @@ mod tests {
         // Typed from the text before the agent's write
         let typed = "One typed\n\nTwo\n\nThree\n";
         let before = Some("One\n\nTwo\n\nThree\n".to_string());
-        save_page(root.clone(), "Plan.md".into(), typed.into(), before.clone()).unwrap();
+        assert_eq!(
+            save_page(root.clone(), "Plan.md".into(), typed.into(), before.clone()),
+            Ok(Wrote::Merged)
+        );
         assert_eq!(
             std::fs::read_to_string(dir.path().join("Plan.md")).unwrap(),
             "One typed\n\nTwo\n\nThree by agent\n"
         );
-        // Where both change the same lines, the typing wins
+        // Where both change the same lines, the typing wins, and the answer says so
         let typed = "One typed\n\nTwo\n\nThree typed\n";
         let before = Some("One typed\n\nTwo\n\nThree\n".to_string());
-        save_page(root, "Plan.md".into(), typed.into(), before).unwrap();
+        assert_eq!(
+            save_page(root, "Plan.md".into(), typed.into(), before),
+            Ok(Wrote::Replaced)
+        );
         assert_eq!(
             std::fs::read_to_string(dir.path().join("Plan.md")).unwrap(),
             typed
@@ -1584,5 +1851,354 @@ mod tests {
             vec!["main".to_string(), "trip".to_string()]
         );
         assert!(switch_branch(root, "--orphan".into()).is_err());
+    }
+
+    // MARK: - Writes from a base, discard and authorship
+
+    fn agent(session: &str) -> agent_edits::Agent {
+        return agent_edits::Agent {
+            name: "Claude Code".to_string(),
+            session: session.to_string(),
+        };
+    }
+
+    /// Writes `text` as the agent's edit of `path`, from the file as it is now
+    fn agent_writes(root: &Path, session: &str, path: &str, text: &str) {
+        let base = agent_edits::disk_blob(root, path).unwrap();
+        let edit = agent_edits::Edit::Text {
+            base,
+            text: text.to_string(),
+        };
+        agent_edits::write(root, &agent(session), path, edit, "Why", None).unwrap();
+    }
+
+    fn read(dir: &tempfile::TempDir, path: &str) -> String {
+        return std::fs::read_to_string(dir.path().join(path)).unwrap();
+    }
+
+    /// A page with lines far enough apart that edits of different lines merge
+    const PLAN: &str = "One\n\nTwo\n\nThree\n\nFour\n";
+
+    fn saved_plan() -> (tempfile::TempDir, String) {
+        let (dir, root) = workspace();
+        super::write_text(root.clone(), "Plan.md".into(), PLAN.into(), None).unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+        return (dir, root);
+    }
+
+    #[test]
+    fn a_write_from_an_older_read_merges_with_an_agents_write_or_is_refused() {
+        let (dir, root) = saved_plan();
+        // The app reads the file, then an agent's write lands before the app writes
+        let read_by_app = read(&dir, "Plan.md");
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            "One\n\nTwo\n\nThree\n\nFour by agent\n",
+        );
+
+        let wrote = super::write_text(
+            root.clone(),
+            "Plan.md".into(),
+            "One set\n\nTwo\n\nThree\n\nFour\n".into(),
+            Some(read_by_app.clone()),
+        );
+        assert_eq!(wrote, Ok(Wrote::Merged));
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One set\n\nTwo\n\nThree\n\nFour by agent\n"
+        );
+
+        // The same lines: refused, and the agent's write stays
+        let stale = "One set\n\nTwo\n\nThree\n\nFour\n".to_string();
+        let wrote = super::write_text(
+            root.clone(),
+            "Plan.md".into(),
+            "One set\n\nTwo\n\nThree\n\nFour by app\n".into(),
+            Some(stale),
+        );
+        assert_eq!(wrote.unwrap_err(), trust::CHANGED_SINCE_READ);
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One set\n\nTwo\n\nThree\n\nFour by agent\n"
+        );
+
+        // A file the app means to create that is there meanwhile, and one deleted since it was read
+        let create = super::write_text(root.clone(), "Plan.md".into(), "New\n".into(), None);
+        assert_eq!(create.unwrap_err(), trust::ALREADY_THERE);
+        std::fs::remove_file(dir.path().join("Journal.md")).unwrap();
+        trust::trust_current(dir.path(), &["Journal.md".to_string()]).unwrap();
+        let edit = super::write_text(root, "Journal.md".into(), "x\n".into(), Some("y\n".into()));
+        assert_eq!(edit.unwrap_err(), trust::DELETED_SINCE_READ);
+    }
+
+    #[test]
+    fn interleaved_app_and_agent_writes_lose_nothing() {
+        let (dir, root) = workspace();
+        let lines: Vec<String> = (0..8).map(|i| format!("line {i}")).collect();
+        // Two untouched lines between edited ones, so edits of different lines merge
+        let text = lines.join("\n\n\n") + "\n";
+        super::write_text(root.clone(), "Log.md".into(), text, None).unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+
+        // Even lines are the app's, as read-modify-write with a base, odd lines an agent's through `kioku mcp`'s
+        // write, each retried from a fresh read when refused for overlapping a write that landed meanwhile
+        let threads: Vec<_> = (0..8)
+            .map(|i| {
+                let root = root.clone();
+                std::thread::spawn(move || {
+                    let dir = PathBuf::from(&root);
+                    for _ in 0..50 {
+                        let before = read_text(root.clone(), "Log.md".into()).unwrap();
+                        let next =
+                            before.replace(&format!("line {i}\n"), &format!("line {i} done\n"));
+                        let done = if i % 2 == 0 {
+                            super::write_text(root.clone(), "Log.md".into(), next, Some(before))
+                                .is_ok()
+                        } else {
+                            let base = agent_edits::store_text(&dir, &before).unwrap();
+                            let edit = agent_edits::Edit::Text {
+                                base: Some(base),
+                                text: next,
+                            };
+                            let session = format!("s{i}");
+                            agent_edits::write(&dir, &agent(&session), "Log.md", edit, "Done", None)
+                                .is_ok()
+                        };
+                        if done {
+                            return;
+                        }
+                    }
+                    panic!("line {i} was never written");
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+
+        let text = read(&dir, "Log.md");
+        for i in 0..8 {
+            assert!(
+                text.contains(&format!("line {i} done\n")),
+                "line {i}: {text}"
+            );
+        }
+        // The app's writes and the agents' are both recorded, so nothing is an outside change
+        let change = changes(root).unwrap().pop().unwrap();
+        assert_eq!(change.change.origin, trust::Origin::You);
+        assert_eq!(change.agents.len(), 4);
+    }
+
+    #[test]
+    fn discarding_an_agents_change_keeps_the_persons_typing() {
+        let (dir, root) = saved_plan();
+        let type_into = |from: &str, to: &str| {
+            let before = read(&dir, "Plan.md");
+            let next = before.replace(from, to);
+            save_page(root.clone(), "Plan.md".into(), next, Some(before)).unwrap();
+        };
+        // Typing before the agent's writes, between them and after them
+        type_into("One\n", "One typed\n");
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &read(&dir, "Plan.md").replace("Two\n", "Two by agent\n"),
+        );
+        type_into("Three\n", "Three typed\n");
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &read(&dir, "Plan.md").replace("Four\n", "Four by agent\n"),
+        );
+        type_into("Three typed\n", "Three typed again\n");
+
+        let discarded = discard_change(root.clone(), "Plan.md".into()).unwrap();
+
+        let kept = "One typed\n\nTwo\n\nThree typed again\n\nFour\n";
+        assert_eq!(
+            discarded,
+            Discarded::Done {
+                text: Some(kept.to_string())
+            }
+        );
+        assert_eq!(read(&dir, "Plan.md"), kept);
+        // No longer the agent's, still the person's change
+        let change = changes(root.clone()).unwrap().pop().unwrap();
+        assert!(change.agents.is_empty());
+        // Discarding again puts back the last version
+        discard_change(root, "Plan.md".into()).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), PLAN);
+    }
+
+    #[test]
+    fn discarding_an_agents_change_that_overlaps_the_typing_changes_nothing() {
+        let (dir, root) = saved_plan();
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("Two\n", "Two by agent\n"),
+        );
+        let before = read(&dir, "Plan.md");
+        let typed = before.replace("Two by agent\n", "Two by agent, and typed\n");
+        save_page(root.clone(), "Plan.md".into(), typed.clone(), Some(before)).unwrap();
+
+        assert_eq!(
+            discard_change(root.clone(), "Plan.md".into()),
+            Ok(Discarded::Tangled)
+        );
+        assert_eq!(read(&dir, "Plan.md"), typed);
+        // Discarding the whole file is still there
+        revert_change(root, "Plan.md".into()).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), PLAN);
+    }
+
+    #[test]
+    fn discarding_an_agents_new_page_removes_it_and_its_deletion_brings_the_page_back() {
+        let (dir, root) = saved_plan();
+        let create = agent_edits::Edit::Text {
+            base: None,
+            text: "Agent's\n".to_string(),
+        };
+        agent_edits::write(dir.path(), &agent("s1"), "Ideas.md", create, "Start", None).unwrap();
+        let delete = agent_edits::Edit::Delete;
+        agent_edits::write(dir.path(), &agent("s1"), "Plan.md", delete, "Tidy", None).unwrap();
+
+        discard_change(root.clone(), "Ideas.md".into()).unwrap();
+        discard_change(root.clone(), "Plan.md".into()).unwrap();
+
+        assert!(!dir.path().join("Ideas.md").exists());
+        assert_eq!(read(&dir, "Plan.md"), PLAN);
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_splits_a_file_both_changed_by_author() {
+        let (dir, root) = saved_plan();
+        let before = read(&dir, "Plan.md");
+        save_page(
+            root.clone(),
+            "Plan.md".into(),
+            before.replace("One\n", "One typed\n"),
+            Some(before),
+        )
+        .unwrap();
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &read(&dir, "Plan.md").replace("Four\n", "Four by agent\n"),
+        );
+
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+
+        let at = |rev: &str| git::read_blob(dir.path(), &format!("{rev}:Plan.md")).unwrap();
+        // The person's version has their line only, the agent's the file as it is
+        assert_eq!(
+            at("HEAD~1").as_deref(),
+            Some("One typed\n\nTwo\n\nThree\n\nFour\n")
+        );
+        assert_eq!(
+            at("HEAD").as_deref(),
+            Some("One typed\n\nTwo\n\nThree\n\nFour by agent\n")
+        );
+        let messages = log_messages(dir.path());
+        // The agent's version is named by its reason
+        assert_eq!(messages[0], "Why | Claude Code");
+        assert_eq!(messages[1], "Edited Plan |");
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_without_agents_leaves_outside_changes_out() {
+        let (dir, root) = saved_plan();
+        let before = read(&dir, "Plan.md");
+        save_page(
+            root.clone(),
+            "Plan.md".into(),
+            before.replace("One\n", "One typed\n"),
+            Some(before),
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("Journal.md"), "From another app\n").unwrap();
+
+        assert_eq!(make_version(root.clone(), None).unwrap(), 1);
+        let left = changes(root).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].change.origin, trust::Origin::Outside);
+    }
+
+    #[test]
+    fn a_version_of_a_file_whose_edits_overlap_is_the_agents_whole() {
+        let (dir, root) = saved_plan();
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("Two\n", "Two by agent\n"),
+        );
+        let before = read(&dir, "Plan.md");
+        let typed = before.replace("Two by agent\n", "Two by agent, and typed\n");
+        save_page(root.clone(), "Plan.md".into(), typed, Some(before)).unwrap();
+
+        assert_eq!(make_version(root, None).unwrap(), 1);
+        assert_eq!(log_messages(dir.path())[0], "Why | Claude Code");
+        assert_eq!(log_messages(dir.path()).len(), 2);
+    }
+
+    #[test]
+    fn discarding_parts_needs_the_file_as_the_review_saw_it() {
+        let (dir, root) = saved_plan();
+        let seen = "One changed\n\nTwo\n\nThree\n\nFour changed\n".to_string();
+        super::write_text(
+            root.clone(),
+            "Plan.md".into(),
+            seen.clone(),
+            Some(PLAN.into()),
+        )
+        .unwrap();
+        let part = |line: usize, before: &str, after: &str| DiscardedPart {
+            line,
+            before: before.to_string(),
+            after: after.to_string(),
+        };
+
+        // A part that isn't where the review put it
+        let wrong = discard_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen.clone(),
+            vec![part(2, "Four\n", "Four changed\n")],
+        );
+        assert_eq!(wrong.unwrap_err(), trust::CHANGED_SINCE_READ);
+
+        discard_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen.clone(),
+            vec![part(6, "Four\n", "Four changed\n")],
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One changed\n\nTwo\n\nThree\n\nFour\n"
+        );
+
+        // The file changed since the review read it
+        let stale = discard_parts(
+            root,
+            "Plan.md".into(),
+            seen,
+            vec![part(0, "One\n", "One changed\n")],
+        );
+        assert_eq!(stale.unwrap_err(), trust::CHANGED_SINCE_READ);
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One changed\n\nTwo\n\nThree\n\nFour\n"
+        );
     }
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { toasts } from '@/components';
-import { host } from '@/environment';
+import { host, type TDiscarded } from '@/environment';
 import {
 	openTargetOf,
 	pageTitle,
@@ -32,29 +32,77 @@ export async function keepOutside(workspace: WorkspaceCx, path: string): Promise
 }
 
 /**
- * Discards a file's change: one made outside Kioku goes back to your own last text, any other to its last version.
- * A text file's change can be brought back from the toast.
+ * Discards a file's change: one made outside Kioku goes back to your own last text. In a file agents wrote, only
+ * their change goes and your edits stay; where the two overlap, the toast offers to discard the whole file. Any
+ * other change goes back to its last version. A text file's change can be brought back from the toast. Resolves to
+ * whether it discarded.
  */
-export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<void> {
+export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<boolean> {
 	if (item.isOutside) {
 		await workspace.undo(item.path);
-		return;
+		return true;
 	}
 	const text =
 		item.after != null && isText(item.path) ? await readText(workspace, item.path) : null;
+	let discarded: TDiscarded;
 	try {
-		await workspace.revert(item.path);
+		discarded = await workspace.discard(item.path);
+	} catch (error) {
+		tellError("Couldn't discard the change", error);
+		return false;
+	}
+	if (discarded.kind === 'tangled') {
+		const agents = [...new Set(item.agents.map((edit) => edit.agent))].join(' and ');
+		const id = toasts.add({
+			title: `Your edits and ${agents}’s change overlap`,
+			description: `They change the same lines of ${pageTitle(item.path)}, so ${agents}’s change can’t be discarded alone.`,
+			type: 'warning',
+			actionProps: {
+				children: 'Discard all',
+				onClick: () => {
+					toasts.close(id);
+					void discardWhole(workspace, item.path, text);
+				}
+			}
+		});
+		return false;
+	}
+	tellDiscarded(workspace, item.path, text, discarded.text);
+	return true;
+}
+
+/** Puts a file back to its last version, your edits too, with Undo in the toast */
+async function discardWhole(
+	workspace: WorkspaceCx,
+	path: string,
+	text: string | null
+): Promise<void> {
+	try {
+		await workspace.revert(path);
 	} catch (error) {
 		tellError("Couldn't discard the change", error);
 		return;
 	}
+	tellDiscarded(workspace, path, text, await readText(workspace, path));
+}
+
+/** `text` is the file before the discard, `now` after it, from which Undo writes `text` back */
+function tellDiscarded(
+	workspace: WorkspaceCx,
+	path: string,
+	text: string | null,
+	now: string | null
+): void {
 	toasts.add({
-		title: `Discarded changes to ${pageTitle(item.path)}`,
+		title: `Discarded changes to ${pageTitle(path)}`,
 		...(text != null
 			? {
 					actionProps: {
 						children: 'Undo',
-						onClick: () => void workspace.restore(item.path, text)
+						onClick: () =>
+							void workspace.restore(path, text, now).catch((error: unknown) => {
+								tellError("Couldn't bring the change back", error);
+							})
 					}
 				}
 			: {})

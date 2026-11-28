@@ -265,7 +265,8 @@ const OptionEditor: React.FC<{
 		const text = await workspace.read(path);
 		await workspace.write(
 			path,
-			withOptions(text, property.name, [...options.map((o) => ({ name: o })), { name }])
+			withOptions(text, property.name, [...options.map((o) => ({ name: o })), { name }]),
+			text
 		);
 		await workspace.versions.refresh();
 		toggle(name);

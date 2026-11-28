@@ -24,6 +24,17 @@ const DELETED: &str = "deleted";
 /// The error for a write to a file whose outside change waits for review
 pub const OUTSIDE_CHANGED: &str = "This page changed outside Kioku. Review the change first.";
 
+/// The error for an app write made from text that changed since, where the two change the same lines
+pub const CHANGED_SINCE_READ: &str =
+    "This changed since it was read, and the edit overlaps those changes. It shows what is there now; make the edit again.";
+
+/// The error for a file the app means to create, when one is there already
+pub const ALREADY_THERE: &str =
+    "A file with this name was made meanwhile, so it was left as it is.";
+
+/// The error for an app write made from text whose file was deleted since
+pub const DELETED_SINCE_READ: &str = "This was deleted since it was read.";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Origin {
@@ -267,15 +278,24 @@ fn recheck_outside_locked(root: &Path, list: Vec<Change>) -> Result<Vec<Change>,
 pub fn prune_clean(root: &Path) -> Result<(), String> {
     let dirty: std::collections::HashSet<String> =
         git::status(root)?.into_iter().map(|e| e.path).collect();
-    return locked(root, || {
-        let mut map = load(root);
-        let before = map.len();
-        map.retain(|path, _| dirty.contains(path));
-        if map.len() != before {
-            save(root, &map)?;
-        }
-        return Ok(());
-    });
+    return locked(root, || retain(root, &dirty));
+}
+
+/// `prune_clean` for a caller that holds the lock
+pub fn prune_clean_locked(root: &Path) -> Result<(), String> {
+    let dirty: std::collections::HashSet<String> =
+        git::status(root)?.into_iter().map(|e| e.path).collect();
+    return retain(root, &dirty);
+}
+
+fn retain(root: &Path, dirty: &std::collections::HashSet<String>) -> Result<(), String> {
+    let mut map = load(root);
+    let before = map.len();
+    map.retain(|path, _| dirty.contains(path));
+    if map.len() != before {
+        save(root, &map)?;
+    }
+    return Ok(());
 }
 
 /// Paths among `paths` whose content on disk is still the person's own, so a save never commits an edit

@@ -56,7 +56,7 @@ export async function deleteTemplate(
 		const after = withTemplateRemoved(before, name);
 		const restore = await workspace.remove(templatePath(folder, name));
 		if (after !== before) {
-			await workspace.write(schemaPath, after);
+			await workspace.write(schemaPath, after, before);
 			await workspace.repeats.run();
 		}
 		await workspace.versions.refresh();
@@ -70,7 +70,7 @@ export async function deleteTemplate(
 						await restore();
 						// Its settings come back unless database.yaml changed since
 						if (after !== before && (await workspace.read(schemaPath)) === after) {
-							await workspace.write(schemaPath, before);
+							await workspace.write(schemaPath, before, after);
 							await workspace.versions.refresh();
 						}
 					});

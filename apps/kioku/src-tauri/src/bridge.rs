@@ -162,8 +162,15 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         open_workspace(path: String),
         list_files(root_path: String),
         read_text(root_path: String, path: String),
-        write_text(root_path: String, path: String, content: String),
+        write_text(root_path: String, path: String, content: String, base: Option<String>),
         save_page(root_path: String, path: String, content: String, base: Option<String>),
+        discard_change(root_path: String, path: String),
+        discard_parts(
+            root_path: String,
+            path: String,
+            seen: String,
+            parts: Vec<commands::DiscardedPart>,
+        ),
         remove_path(root_path: String, path: String),
         rename_path(root_path: String, from: String, to: String),
         changes(root_path: String),
@@ -256,7 +263,7 @@ mod tests {
         let info = call("open_workspace", json!({ "path": root })).unwrap();
         assert_eq!(info["isNew"], json!(true));
         let write = json!({ "rootPath": root, "path": "Note.md", "content": "Hi\n" });
-        assert_eq!(call("write_text", write), Ok(Value::Null));
+        assert_eq!(call("write_text", write), Ok(json!("written")));
         let read = json!({ "rootPath": root, "path": "Note.md" });
         assert_eq!(call("read_text", read), Ok(json!("Hi\n")));
         let changes = call("changes", json!({ "rootPath": root })).unwrap();

@@ -55,7 +55,8 @@ export interface TCreateRowOptions {
 
 /**
  * Sets one property in a row's frontmatter; `null` removes it. Refuses a row whose frontmatter can't be read
- * or that changed outside Kioku, since the write would drop or overwrite what is there.
+ * or that changed outside Kioku, since the write would drop or overwrite what is there. The write carries the text
+ * it was made from, so an agent's edit that lands between the read and the write merges with it, or refuses it.
  */
 export async function setRowValue(
 	workspace: WorkspaceCx,
@@ -64,11 +65,13 @@ export async function setRowValue(
 	value: unknown
 ): Promise<void> {
 	refuseOutsideChanges(workspace, [path]);
-	const file = parsePageFile(await workspace.read(path));
-	if (file.isUnreadable) {
-		throw new UnreadableFrontmatterError(baseName(path));
-	}
-	await workspace.write(path, serializePageFile(withProperty(file, name, value)));
+	await workspace.update(path, (text) => {
+		const file = parsePageFile(text);
+		if (file.isUnreadable) {
+			throw new UnreadableFrontmatterError(baseName(path));
+		}
+		return serializePageFile(withProperty(file, name, value));
+	});
 }
 
 /** Throws when one of `paths` has an outside change waiting for review, with the message Rust gives */
@@ -117,7 +120,7 @@ export async function renameKeyInRows(
 		const text = texts[i] ?? '';
 		const next = withKeyRenamed(text, from, to);
 		if (next !== text) {
-			await workspace.write(path, next);
+			await workspace.write(path, next, text);
 		}
 	}
 }
@@ -133,13 +136,16 @@ export async function renameOptionInRows(
 	const paths = await matchingRows(workspace, folder, { property, op: 'is', value: from });
 	refuseOutsideChanges(workspace, paths);
 	const files = await Promise.all(
-		paths.map(async (path) => [path, parsePageFile(await workspace.read(path))] as const)
+		paths.map(async (path) => {
+			const text = await workspace.read(path);
+			return [path, parsePageFile(text), text] as const;
+		})
 	);
 	const unreadable = files.find(([, file]) => file.isUnreadable);
 	if (unreadable != null) {
 		throw new UnreadableFrontmatterError(baseName(unreadable[0]));
 	}
-	for (const [path, file] of files) {
+	for (const [path, file, text] of files) {
 		const value = file.properties[property];
 		const next = Array.isArray(value)
 			? value.flatMap((item: unknown) => (item === from ? (to == null ? [] : [to]) : [item]))
@@ -150,7 +156,8 @@ export async function renameOptionInRows(
 			path,
 			serializePageFile(
 				withProperty(file, property, Array.isArray(next) && !next.length ? null : next)
-			)
+			),
+			text
 		);
 	}
 }

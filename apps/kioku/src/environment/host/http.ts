@@ -2,6 +2,7 @@ import type {
 	TAgentSetup,
 	TChange,
 	TConnectResult,
+	TDiscarded,
 	TFileEntry,
 	THost,
 	TImportSummary,
@@ -12,7 +13,8 @@ import type {
 	TSyncResult,
 	TSyncStatus,
 	TVersion,
-	TWorkspaceInfo
+	TWorkspaceInfo,
+	TWrote
 } from './types';
 
 /**
@@ -48,9 +50,12 @@ export function createHttpHost(
 			`${bridgeUrl}/file/${encodeURIComponent(`${rootPath.replace(/\/+$/, '')}/${path}`)}`,
 		readText: (rootPath, path) => invoke<string>('read_text', { rootPath, path }),
 		savePage: (rootPath, path, content, base) =>
-			invoke<undefined>('save_page', { rootPath, path, content, base }),
-		writeText: (rootPath, path, content) =>
-			invoke<undefined>('write_text', { rootPath, path, content }),
+			invoke<TWrote>('save_page', { rootPath, path, content, base }),
+		writeText: (rootPath, path, content, base) =>
+			invoke<TWrote>('write_text', { rootPath, path, content, base }),
+		discardChange: (rootPath, path) => invoke<TDiscarded>('discard_change', { rootPath, path }),
+		discardParts: (rootPath, path, seen, parts) =>
+			invoke<undefined>('discard_parts', { rootPath, path, seen, parts }),
 		removePath: (rootPath, path) => invoke<undefined>('remove_path', { rootPath, path }),
 		renamePath: (rootPath, from, to) => invoke<undefined>('rename_path', { rootPath, from, to }),
 		changes: (rootPath) => invoke<TChange[]>('changes', { rootPath }),

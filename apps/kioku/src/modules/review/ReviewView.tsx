@@ -4,7 +4,7 @@ import React from 'react';
 import { Button, EmptyState, IconButton, toasts } from '@/components';
 import type { TVersion, TVersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
-import { applyParts, changeCount, splitPage } from '../versions/hunks';
+import { changeCount, partsAt, splitPage } from '../versions/hunks';
 import {
 	DATABASE_FILE,
 	pageTitle,
@@ -67,11 +67,19 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 		!item.isOutside && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
 	const discard = (): void => {
-		void discardChange(workspace, item).then(() => workspace.tabs.closeReview());
+		void discardChange(workspace, item).then((isDiscarded) => {
+			if (isDiscarded) {
+				workspace.tabs.closeReview();
+			}
+		});
 	};
+	// Rust puts the parts back in the file only while it is still the text they were split from
 	const discardParts = (changes: number[]): void => {
-		const text = applyParts(parts, (i) => !changes.includes(i));
-		void workspace.restore(item.path, text).catch((error: unknown) => {
+		if (after == null) {
+			return;
+		}
+		const chosen = partsAt(parts).filter((part) => changes.includes(part.index));
+		void workspace.discardParts(item.path, after, chosen).catch((error: unknown) => {
 			tellError("Couldn't discard the change", error);
 		});
 	};
@@ -304,11 +312,12 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 
 	const restore = async (): Promise<void> => {
-		if (after == null) {
+		if (after == null || now === undefined) {
 			return;
 		}
 		try {
-			await workspace.restore(file.path, after);
+			// From the page as compared, so an edit that landed since merges or refuses the restore
+			await workspace.restore(file.path, after, now);
 		} catch (error) {
 			// Such as a page changed outside Kioku meanwhile, which Rust refuses to write over
 			tellError("Couldn't restore this version", error);
