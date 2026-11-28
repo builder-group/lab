@@ -3,7 +3,7 @@
  * back, and its answer. They mirror `crates/kioku-markdown/src/ast.rs`, `edit.rs` and `serialize/mod.rs`; the crate's
  * README describes them. Spans are byte offsets `[start, end)` into the text that was parsed.
  *
- * Note: written by hand until the crate's types are generated, see `docs/architecture.md`
+ * Note: written by hand until the crate derives specta types; the commands pass the trees as JSON text meanwhile
  */
 
 export type TSpan = [number, number];

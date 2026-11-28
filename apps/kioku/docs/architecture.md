@@ -5,7 +5,7 @@
 The Rust code is a Cargo workspace at `apps/kioku` with two members:
 
 - `src-tauri`, the app.
-- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. `src-tauri` doesn't depend on it.
+- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. `src-tauri` uses it only in `modules/markdown`, for the editor kernel's `parse_page` and `serialize_page`.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root as before, and the bundle lands in `target/release/bundle/`.
 
@@ -18,7 +18,7 @@ src-tauri/src/
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
 ├── environment/   the workspace registry, the lock every change of files runs under, where events go
-└── modules/       files, pages, database, index, history, changes, agents, import
+└── modules/       files, pages, database, index, history, changes, agents, import, markdown
 ```
 
 `common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it.
@@ -103,3 +103,63 @@ After the lock is released, `apply` emits `FilesChanged { root, paths, agent }` 
 ### Adding a change
 
 A new kind of change of files is a new `Op`, never a command that writes on its own. Its checks go in `run`'s match, worded for both authors through `refused`, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads the `Done` it gets back.
+
+## Editor
+
+Pages are edited by one of two engines. Milkdown (`src/modules/page/MarkdownEditor.tsx`) is the default. The kernel, `src/modules/editor`, is Kioku's own layer straight on ProseMirror, and runs pages while `kioku.editor=kernel` is in localStorage or Vite starts with `VITE_KIOKU_EDITOR=kernel` (`flag.ts`). It replaces Milkdown once it passes the editor behaviour checklist and a dry run over real pages.
+
+```txt
+src/modules/editor/
+├── KernelEditor.tsx     the page's editor: MarkdownEditor's props and the reused chrome
+├── KernelEditorCx.ts    one page's view: saving through the engine, outside changes, paste
+├── markdown/            the crate's JSON shapes (`ast.ts`) and the two calls (`host.ts`)
+├── spec/                block specs (`types.ts`) and the registry that looks them up
+├── blocks/              the kernel's built-in blocks, see docs/blocks.md
+├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer
+├── ops/                 block operations and the keys
+├── state/               view state outside the file: open toggles
+├── view/                the block view, placeholders and empty-block hints
+├── chrome/              the block chrome and / menu on the kernel
+└── testing/             the crate's answers for unit tests
+```
+
+### The document
+
+One `block` node for every kind of block, holding its first line (`line`, rich text), its code (`code_text`) or an atom, then optionally a `group` of nested blocks. The kind is an attribute, so moving, nesting, selecting and dragging are one code path for list items, toggles, callouts and quotes alike. Which kinds may hold blocks comes from their specs, limited to the forms Markdown can nest under; Tab and drops refuse elsewhere. Lists exist only in the file: consecutive items are sibling blocks.
+
+A block the kernel has no spec for, such as a table until it has its own block, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Inline nodes without an editor of their own yet, such as page links and dates, are atoms kept as written.
+
+### Reading and saving
+
+The kernel never parses or writes Markdown itself; `kioku-markdown` does both, through `parse_page` and `serialize_page` (`src-tauri/src/modules/markdown`). The page view still saves the file through `save_page`, so every write keeps the merge and trust rules of "Writing files".
+
+- **Reading** (`model/read.ts`) builds the document from the crate's tree. Every block and line keeps its span and the revision of the text it refers to; every top-level inline piece of a line carries an `origin` mark: where it stood, relative to the line, and the form it was read as.
+- **Saving** (`model/write.ts`) builds the crate's edit tree a moment after typing. A block that is still the node read or saved last is `{span}`, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it, and a moved block keeps its node. A changed block is written out naming its origin, with its untouched children and inline pieces kept. A block turned into another Markdown form is written without its origin, since the crate would keep bytes the new form can't hold. `serialize_page` runs the crate's write guard before it answers, so a serializer bug can't change a block the person didn't touch.
+- **The answer** (`model/place.ts`) gives every block's new span in the edit tree's shape. The kernel takes them into the document in one step outside the undo history, without parsing the new text, mapped past typing done meanwhile. A line keeps its pieces' origins while its bytes are the same, and moves to a fresh key otherwise, which makes them count as new.
+- **Revisions** (`model/page-source.ts`): spans count only for the text they were read from or saved as. A node that undo brings back from before a save carries an older revision, so it is written out rather than copied from where it used to be.
+- **Flush on close**: the page view's flush waits for the kernel's save (`settle`) before it writes.
+
+### Outside changes
+
+A new text on disk reaches the open editor as a new `initial`, and the kernel stays mounted. It parses the text, keeps the top-level blocks before and after the change whose bytes are the same, moving their spans, and replaces the ones between in one step outside the undo history, waiting while an IME composes. The caret, scroll, open toggles and undo of the kept blocks stay.
+
+Note: blocks typed into since the last save count as changed there; merging them with the outside text is the save path's (`save_page`), which runs first.
+
+### View state
+
+Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). Every toggle shows closed when a page opens and a new toggle opens; when the editor closes, the open ones are kept for the session by their index paths in the page. Nothing is written to the file.
+
+### Chrome
+
+The gutter, block menu and `/` menu popups of `src/modules/blocks/kit/chrome` are reused as they are. `KernelChromeCx` and `KernelSlashCx` implement `BlockChromeCx`'s and `SlashMenuCx`'s public members on the kernel's document, and name blocks to the menus by their `/` menu ids, such as `h2`.
+
+### Tests
+
+- Unit tests run against the crate's real answers, recorded in `testing/fixtures.json`. After a change to the crate or to what the tests send, build the crate's example, record them again and review the diff:
+
+  ```sh
+  cargo build --example json -p kioku-markdown
+  KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor
+  ```
+
+- The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`. Toggles are written `:::toggle` there, as the kernel reads them.
