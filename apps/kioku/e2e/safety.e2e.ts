@@ -92,12 +92,17 @@ test.describe('data safety', () => {
 			]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await page.getByRole('status').getByRole('button', { name: 'Edit page' }).click();
-		await editor(page).getByText('Tomatoes along the fence.').click();
+		// Clicking the unchanged text edits the page as it is on disk, with the caret there
+		await page
+			.getByRole('main')
+			.getByRole('textbox', { name: 'Unchanged text' })
+			.getByText('Tomatoes along the fence.')
+			.click();
+		await expect(editor(page)).toBeFocused();
 		await page.keyboard.press('End');
 		// Keep right away, while the typing still waits for its 300 ms save
 		await page.keyboard.type(' Beans.');
-		await page.getByRole('status').getByRole('button', { name: 'Review' }).click();
+		await page.getByRole('status').getByRole('button', { name: 'See diff' }).click();
 		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
 
 		const both =

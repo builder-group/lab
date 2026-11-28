@@ -1,5 +1,7 @@
 import { Crepe } from '@milkdown/crepe';
-import { editorViewOptionsCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core';
+import { editorViewCtx, editorViewOptionsCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core';
+import type { Node as ProseNode } from '@milkdown/kit/prose/model';
+import { TextSelection } from '@milkdown/kit/prose/state';
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import {
@@ -186,7 +188,21 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			currentText: () =>
 				isDisposed || baseline == null || !hasUserInput
 					? null
-					: preserveBlocks(initial, baseline, crepe.getMarkdown())
+					: preserveBlocks(initial, baseline, crepe.getMarkdown()),
+			focus: (at) => {
+				if (isDisposed) {
+					return;
+				}
+				crepe.editor.action((ctx) => {
+					const view = ctx.get(editorViewCtx);
+					const pos = at != null ? textPos(view.state.doc, at.text, at.offset) : null;
+					if (pos != null) {
+						const { tr } = view.state;
+						view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos)).scrollIntoView());
+					}
+					view.focus();
+				});
+			}
 		};
 		readerRef.current = {
 			body: () => handle.currentText() ?? initial,
@@ -252,6 +268,26 @@ interface TMarkdownEditorProps {
 export interface TMarkdownEditorHandle {
 	/** The text as `onChange` would report it now, `null` before the person typed */
 	currentText: () => string | null;
+	/** Focuses the editor, with the caret `offset` characters into the first text block that reads `text` */
+	focus: (at: { text: string; offset: number } | null) => void;
+}
+
+/** The position `offset` characters into the first text block that reads `text`, if there is one */
+function textPos(doc: ProseNode, text: string, offset: number): number | null {
+	let found: number | null = null;
+	doc.descendants((node, pos) => {
+		if (found != null) {
+			return false;
+		}
+		if (node.isTextblock) {
+			if (node.textContent === text) {
+				found = pos + 1 + Math.min(offset, node.content.size);
+			}
+			return false;
+		}
+		return true;
+	});
+	return found;
 }
 
 interface TReader {

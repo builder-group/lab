@@ -137,7 +137,7 @@ test.describe('agent suggestions', () => {
 		await expect(
 			page.getByRole('main').getByRole('group', { name: 'Suggested change' })
 		).toHaveCount(2);
-		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		await suggestionBar(page).getByRole('button', { name: 'See diff' }).click();
 		const main = page.getByRole('main');
 		const changes = main.getByRole('group', { name: 'Suggested change' });
 		await expect(changes).toHaveCount(2);
@@ -161,7 +161,7 @@ test.describe('agent suggestions', () => {
 			files: [{ path: 'Garden plan.md', text: 'Tomatoes by the wall.\n', reason: 'Sunnier' }]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		await suggestionBar(page).getByRole('button', { name: 'See diff' }).click();
 		const main = page.getByRole('main');
 		await main.getByRole('button', { name: 'Source', exact: true }).click();
 
@@ -193,7 +193,7 @@ test.describe('agent suggestions', () => {
 			]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		await suggestionBar(page).getByRole('button', { name: 'See diff' }).click();
 		const main = page.getByRole('main');
 		await main.getByRole('button', { name: 'Source', exact: true }).click();
 
@@ -257,12 +257,55 @@ test.describe('agent suggestions', () => {
 		await expect(changes).toHaveCount(1);
 		await expect(suggestionBar(page)).toContainText('suggests a change');
 
-		// Edit page shows the page as it is on disk, to keep writing while the rest waits
-		await suggestionBar(page).getByRole('button', { name: 'Edit page' }).click();
+		// E shows the page as it is on disk, to keep writing while the rest waits
+		await page.keyboard.press('e');
 		await expect(editor(page)).toContainText('as you type, instantly');
 		await expect(editor(page)).toContainText('one jar of marmalade.');
+		await expect(suggestionBar(page)).toContainText('the suggestion still waits');
 		await suggestionBar(page).getByRole('button', { name: 'Show changes' }).click();
 		await expect(changes).toHaveCount(1);
+	});
+
+	test('should edit the page as it is on disk from a click into its text, and show the changes again', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await suggestWelcome(workspace);
+		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		const changes = page.getByRole('main').getByRole('group', { name: 'Suggested change' });
+		await expect(changes).toHaveCount(2);
+		// The bar floats over the top of the page, so the title doesn't move when the suggestion comes
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		const bar = await suggestionBar(page).boundingBox();
+		const titleBox = await title.boundingBox();
+		expect(bar != null && titleBox != null && bar.y + bar.height <= titleBox.y).toBe(true);
+
+		await page
+			.getByRole('main')
+			.getByRole('textbox', { name: 'Unchanged text' })
+			.getByText('Everything here is a plain file')
+			.click();
+		await expect(editor(page)).toBeVisible();
+		await expect(editor(page)).toBeFocused();
+		await expect(changes).toHaveCount(0);
+		await expect(suggestionBar(page)).toContainText('Editing the page; the suggestion still waits');
+
+		await suggestionBar(page).getByRole('button', { name: 'Show changes' }).click();
+		await expect(changes).toHaveCount(2);
+		await expect(editor(page)).toBeHidden();
+		await expect(suggestionBar(page)).toContainText('suggests 2 changes');
+
+		// The caret lands where the text was clicked, in its first word
+		await page
+			.getByRole('main')
+			.getByRole('textbox', { name: 'Unchanged text' })
+			.getByText('Everything here is a plain file')
+			.click({ position: { x: 30, y: 10 } });
+		await page.keyboard.type('Z');
+		await expect
+			.poll(() => workspace.read('Welcome.md'))
+			.toMatch(/^Ev[a-z]*Z[a-z]* here is a plain file in a folder you own\.$/m);
 	});
 
 	test("should discard every change from the page's bar", async ({ page, workspace }) => {
@@ -430,14 +473,17 @@ test.describe('agent suggestions', () => {
 			files: [{ path: 'Garden plan.md', text: 'Tomatoes by the wall.\n', reason: 'Sunnier' }]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		// Edit page shows the page as it is on disk, to write on while the suggestion waits
-		await suggestionBar(page).getByRole('button', { name: 'Edit page' }).click();
+		// E shows the page as it is on disk, to write on while the suggestion waits
+		await expect(
+			page.getByRole('main').getByRole('group', { name: 'Suggested change' })
+		).toBeVisible();
+		await page.keyboard.press('e');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans too.');
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans too.');
 
-		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		await suggestionBar(page).getByRole('button', { name: 'See diff' }).click();
 		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect(page.getByText("Couldn't keep a change")).toBeVisible();
 		expect(await workspace.read('Garden plan.md')).toContain('Beans too.');

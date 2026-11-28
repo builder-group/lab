@@ -1,13 +1,12 @@
 import { useCompute } from 'feature-react/state';
+import { FilePen, PencilLine } from 'lucide-react';
 import React from 'react';
 import { Button } from '@/components';
 import type { TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
 import { changeCount, splitPage, type TSuggestionPart } from '../versions/hunks';
 import { pageTitle, useWorkspace } from '../workspace';
-import { AuthorAvatar } from './AuthorAvatar';
-import type { TAuthor } from './authors';
-import { ChangeActions, ChangeReasons, KeepDiscard } from './ChangeActions';
+import { ChangeActions, KeepDiscard } from './ChangeActions';
 import { RenderedDiff } from './RenderedDiff';
 import {
 	changeReasons,
@@ -82,10 +81,10 @@ export function usePageReview(path: string): TPageReview | null {
 }
 
 /**
- * The slim bar on top of a page with a change waiting, like a shared document's suggestions: who suggests how
- * many changes and why, Keep and Discard for all of them, the review with its Source, and Edit page to keep
- * writing on the page as it is on disk while the suggestion waits. ⌘↵ and ⌘⌫ keep or discard the focused change,
- * or all of them.
+ * The slim bar over the top of a page with a change waiting, like a shared document's suggestions: who suggests how
+ * many changes and why, a quiet See diff that opens the review, and Discard and Keep for all of them. While the
+ * person edits the page as it is on disk, it says the suggestion still waits and offers Show changes to go back.
+ * ⌘↵ and ⌘⌫ keep or discard the focused change, or all of them.
  */
 export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 	const { review, isEditing, onEditingChange, className } = props;
@@ -112,8 +111,6 @@ export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 	};
 	useReviewKeys(keep, discard);
 
-	const author: TAuthor =
-		review.kind === 'outside' ? { kind: 'outside' } : { kind: 'agent', name: review.set.agent };
 	const target =
 		review.kind === 'outside'
 			? { kind: 'outside' as const, path: review.path }
@@ -125,14 +122,14 @@ export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 				review.kind === 'outside' ? 'Changed outside Kioku' : `Suggested by ${review.set.agent}`
 			}
 			className={cn(
-				'bg-card shadow-card flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) pr-1.5 pl-3 text-sm',
+				'bg-card shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) pr-1.5 pl-3 text-sm',
 				className
 			)}
 		>
 			<span className="flex min-w-0 flex-1 items-center gap-1.5">
-				<AuthorAvatar author={author} hasTooltip />
 				{review.kind === 'outside' ? (
 					<>
+						<FilePen aria-hidden className="text-attention size-(--icon-sm) shrink-0" />
 						<span className="text-foreground shrink-0 font-medium">Changed outside Kioku</span>
 						<span className="text-muted-foreground-1 truncate">
 							· read-only until you review it
@@ -140,28 +137,48 @@ export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 					</>
 				) : (
 					<>
+						<PencilLine aria-hidden className="text-suggestion size-(--icon-sm) shrink-0" />
 						<span className="text-foreground shrink-0 font-medium">{review.set.agent}</span>
-						<span className="text-muted-foreground-1 shrink-0">
-							{suggestionWords(review, count)}
-						</span>
-						<span className="text-muted-foreground-2 truncate" title={review.set.title}>
-							· {review.set.title}
-						</span>
+						{isEditing ? (
+							<span className="text-muted-foreground-2 truncate">
+								Editing the page; the suggestion still waits
+							</span>
+						) : (
+							<>
+								<span className="text-muted-foreground-1 shrink-0">
+									{suggestionWords(review, count)}
+								</span>
+								<span className="text-muted-foreground-2 truncate" title={review.set.title}>
+									· {review.set.title}
+								</span>
+							</>
+						)}
 					</>
 				)}
 			</span>
 			<span className="flex shrink-0 items-center gap-1">
-				<Button variant="ghost" size="xs" onClick={() => workspace.openReview(target)}>
-					Review
-				</Button>
-				{onEditingChange != null ? (
-					<Button variant="ghost" size="xs" onClick={() => onEditingChange(!isEditing)}>
-						{isEditing ? 'Show changes' : 'Edit page'}
+				{isEditing && onEditingChange != null ? (
+					<Button
+						variant="bare"
+						size="xs"
+						className={QUIET_LINK}
+						onClick={() => onEditingChange(false)}
+					>
+						Show changes
 					</Button>
-				) : null}
+				) : (
+					<Button
+						variant="bare"
+						size="xs"
+						className={QUIET_LINK}
+						onClick={() => workspace.openReview(target)}
+					>
+						See diff
+					</Button>
+				)}
 				<KeepDiscard
 					size="xs"
-					isAll={count > 1}
+					isAll={count > 1 && !isEditing}
 					onKeep={() => keep(null)}
 					onDiscard={() => discard(null)}
 				/>
@@ -170,8 +187,12 @@ export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 	);
 };
 
+// See diff and Show changes: quiet, so Keep and Discard lead
+const QUIET_LINK = 'underline-offset-2 hover:underline';
+
 interface TPageReviewBarProps {
 	review: TPageReview;
+	/** The person edits the page as it is on disk while the suggestion waits */
 	isEditing: boolean;
 	/** Switches between the changes and the page as it is on disk; `null` when only one of them can show */
 	onEditingChange: ((isEditing: boolean) => void) | null;
@@ -214,7 +235,6 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 		);
 	}
 	const { set, file, actions } = review;
-	const author: TAuthor = { kind: 'agent', name: set.agent };
 	// The bar says the set's title, so a reason that only repeats it isn't said again
 	const fallback = file.reason !== set.title ? file.reason : null;
 	return (
@@ -223,12 +243,7 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 			changeLabel="Suggested change"
 			isWhole
 			renderSame={renderSame}
-			renderAside={(changes) => (
-				<ChangeReasons
-					author={author}
-					reasons={changeReasons(file, review.before ?? '', changes, fallback)}
-				/>
-			)}
+			reasonsFor={(changes) => changeReasons(file, review.before ?? '', changes, fallback)}
 			renderActions={(changes) =>
 				actions.hasPartActions ? (
 					<ChangeActions

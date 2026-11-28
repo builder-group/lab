@@ -35,7 +35,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		() => (before === undefined || after === undefined ? [] : splitPage(before ?? '', after ?? '')),
 		[before, after]
 	);
-	const author: TAuthor = { kind: 'agent', name: set.agent };
+	const author: TAuthor = { kind: 'agent', name: set.agent, session: set.session };
 	const count = changeCount(parts);
 	const isSchema = file.path === DATABASE_FILE || file.path.endsWith(`/${DATABASE_FILE}`);
 
@@ -125,7 +125,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 					renderAnnotation={(annotation) => (
 						<div className="flex items-start gap-3 px-3 py-2 font-sans">
 							<div className="min-w-0 flex-1">
-								<ChangeReasons author={author} reasons={partReasons([annotation.metadata])} />
+								<ChangeReasons reasons={partReasons([annotation.metadata])} />
 							</div>
 							{partActions([annotation.metadata.index])}
 						</div>
@@ -137,9 +137,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 				<RenderedDiff
 					parts={parts}
 					changeLabel="Suggested change"
-					renderAside={(changes) => (
-						<ChangeReasons author={author} reasons={partReasons(changes)} />
-					)}
+					reasonsFor={partReasons}
 					renderActions={partActions}
 				/>
 			)}

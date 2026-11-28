@@ -6,7 +6,7 @@ import type { TVersion } from '@/environment';
  */
 export type TAuthor =
 	| { kind: 'you'; name: string }
-	| { kind: 'agent'; name: string }
+	| { kind: 'agent'; name: string; session?: string }
 	| { kind: 'person'; name: string }
 	| { kind: 'outside' };
 
@@ -37,22 +37,42 @@ export function versionByline(version: TVersion, user: string): string {
 }
 
 /**
- * Each agent's colour, the same every time for the same name. Picked from the palette's hues, never a company's
- * brand colour.
+ * An agent's two letters, so agents that start alike stay apart: CC for Claude Code, CX for Codex, CU for Cursor,
+ * otherwise the first letters of two words or the first two letters
  */
-export function agentHue(name: string): string {
+export function agentInitials(name: string): string {
+	const known = KNOWN_INITIALS[name.trim().toLowerCase()];
+	if (known != null) {
+		return known;
+	}
+	const words = name
+		.trim()
+		.split(/\s+/)
+		.filter((word) => word !== '');
+	const letters =
+		words.length > 1
+			? `${words[0]?.[0] ?? ''}${words[1]?.[0] ?? ''}`
+			: (words[0] ?? '').slice(0, 2);
+	return letters.toUpperCase();
+}
+
+const KNOWN_INITIALS: Record<string, string> = {
+	'claude code': 'CC',
+	'codex': 'CX',
+	'cursor': 'CU'
+};
+
+/**
+ * Each agent's hue in OKLCH degrees, the same every time for the same name, for its avatar's muted fill. None near
+ * the diff's red and green, the suggestion purple or the selection blue, and never a company's brand colour.
+ */
+export function agentHue(name: string): number {
 	let hash = 0;
 	for (const char of name) {
 		hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
 	}
-	return AGENT_HUES[hash % AGENT_HUES.length] ?? 'var(--purple)';
+	return AGENT_HUES[hash % AGENT_HUES.length] ?? 210;
 }
 
-const AGENT_HUES = [
-	'var(--purple)',
-	'var(--orange)',
-	'var(--info)',
-	'var(--pink)',
-	'var(--lime)',
-	'var(--complete)'
-];
+// Orange to slate blue, seven so Claude Code, Codex and Cursor each get their own
+const AGENT_HUES = [55, 75, 215, 240, 100, 195, 175];

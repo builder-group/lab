@@ -77,8 +77,11 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 						</PopoverContent>
 					</Popover>
 				) : null}
-				{readOnly || (hasIcon && hasCover) ? (
+				{hasIcon && hasCover ? (
 					<div className="h-2" />
+				) : readOnly ? (
+					// As tall as Add icon and Add cover, so the title stays put when the page turns read-only
+					<div className={cn('h-8', hasIcon && 'mt-1')} />
 				) : (
 					<div
 						className={cn(

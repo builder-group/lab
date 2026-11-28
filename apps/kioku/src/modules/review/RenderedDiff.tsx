@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import { isViewBlock, propertyChanges, type TSuggestionPart } from '../versions/hunks';
+import { ChangeReasons } from './ChangeActions';
 import { blocksText, diffSegments, type TChangePart } from './diff-rows';
 import { DiffBlocks } from './DiffView';
 import { ViewBlockChange } from './ViewChanges';
@@ -10,11 +11,11 @@ import { ViewBlockChange } from './ViewChanges';
  * A page's change rendered like the page, after Capy's rendered Markdown diff and a shared document's suggestions:
  * new text highlighted, removed text struck through, and each changed block marked by a bar in the margin. A
  * review collapses long unchanged stretches; `isWhole` shows the whole page, with `renderSame` drawing unchanged
- * blocks through the page's own renderer. `renderAside` adds the agent's reasons above a change and
- * `renderActions` its Keep and Discard, shown on hover or focus.
+ * blocks through the page's own renderer. `reasonsFor` gives the agent's reasons, shown above a change, and
+ * `renderActions` its Keep and Discard, shown on hover or focus at its top right.
  */
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
-	const { parts, changeLabel, isWhole = false, renderSame, renderAside, renderActions } = props;
+	const { parts, changeLabel, isWhole = false, renderSame, reasonsFor, renderActions } = props;
 	const segments = React.useMemo(() => diffSegments(parts, isWhole), [parts, isWhole]);
 	const changeParts = (indexes: number[]): TChangePart[] =>
 		parts.filter((p): p is TChangePart => p.kind !== 'same' && indexes.includes(p.index));
@@ -38,7 +39,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						label={changeLabel}
 						mark={segment.mark}
 						changes={segment.changes}
-						aside={renderAside?.(changeParts(segment.changes))}
+						reasons={reasonsFor?.(changeParts(segment.changes)) ?? []}
 						actions={renderActions?.(segment.changes)}
 					>
 						<DiffBlocks
@@ -59,18 +60,19 @@ interface TRenderedDiffProps {
 	/** Every unchanged line, for the page itself, rather than only those next to a change */
 	isWhole?: boolean;
 	renderSame?: (markdown: string) => React.ReactNode;
-	renderAside?: (changes: TChangePart[]) => React.ReactNode;
+	reasonsFor?: (changes: TChangePart[]) => string[];
 	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
 /**
- * A changed section with Capy's 3px bar 16px left of the text: green when it only adds, red when it only removes,
- * the review accent otherwise. With actions it takes focus, so ⌘↵ and ⌘⌫ act on it.
+ * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks: green when it only adds, red
+ * when it only removes, the suggestion purple otherwise. The agent's reasons go above the blocks, and Keep and
+ * Discard float at the top right on hover, so a change without reasons has no empty row. With actions it takes
+ * focus, so ⌘↵ and ⌘⌫ act on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
-	const { label, mark, changes, aside, actions, children } = props;
+	const { label, mark, changes, reasons, actions, children } = props;
 	const hasActions = actions != null && actions !== false;
-	const hasAside = aside != null && aside !== false;
 	return (
 		<div
 			role="group"
@@ -78,28 +80,26 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 			data-change={mark}
 			data-changes={changes.join(' ')}
 			tabIndex={hasActions ? 0 : undefined}
-			className={cn(
-				'group/change relative my-1 flow-root rounded-sm outline-none',
-				'before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full',
-				'focus-visible:outline-ring',
-				mark === 'add'
-					? 'before:bg-diff-add'
-					: mark === 'del'
-						? 'before:bg-diff-del'
-						: 'before:bg-primary'
-			)}
+			className="group/change focus-visible:outline-ring relative my-1 flow-root rounded-sm outline-none"
 		>
-			{hasAside || hasActions ? (
-				<div className="mb-1 flex min-h-6 items-start gap-3 whitespace-normal">
-					<div className="min-w-0 flex-1">{aside}</div>
-					{hasActions ? (
-						<div className="opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
-							{actions}
-						</div>
-					) : null}
+			<ChangeReasons reasons={reasons} className={cn('mb-1', hasActions && 'pr-40')} />
+			<div
+				className={cn(
+					'relative before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full',
+					mark === 'add'
+						? 'before:bg-diff-add'
+						: mark === 'del'
+							? 'before:bg-diff-del'
+							: 'before:bg-suggestion'
+				)}
+			>
+				{children}
+			</div>
+			{hasActions ? (
+				<div className="bg-card shadow-overlay absolute top-0 right-0 z-10 rounded-md p-0.5 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
+					{actions}
 				</div>
 			) : null}
-			{children}
 		</div>
 	);
 };
@@ -108,7 +108,7 @@ interface TChangeSectionProps {
 	label: string;
 	mark: 'add' | 'del' | 'change';
 	changes: number[];
-	aside: React.ReactNode;
+	reasons: string[];
 	actions: React.ReactNode;
 	children: React.ReactNode;
 }

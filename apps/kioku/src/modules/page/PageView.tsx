@@ -1,4 +1,4 @@
-import { useCompute, useFeatureState } from 'feature-react/state';
+import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn } from '@/lib';
@@ -62,8 +62,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// The file's text as last read or written, which a suggestion shows in place only while it is its base
 	const [diskText, setDiskText] = React.useState<string | null>(null);
 	const review = usePageReview(path);
-	// The change set whose suggestion the person put aside with Edit page, to write on the page meanwhile
+	// The change set whose suggestion the person put aside to write on the page meanwhile, by clicking its text or E
 	const [editingSet, setEditingSet] = React.useState<string | null>(null);
+	// Where the caret goes once the editor shows: the block of text clicked and how far into it
+	const caretRef = React.useRef<{ text: string; offset: number } | null>(null);
 
 	// MARK: - Loading and saving
 
@@ -161,12 +163,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// MARK: - UI
 
 	// A change from outside Kioku keeps the page read-only until it is reviewed. An agent's suggestion waits
-	// outside the file: the page shows it in place, and Edit page shows the page to write on meanwhile.
+	// outside the file: the page shows it in place, and clicking its text or E shows the page to write on meanwhile.
 	const isPending = outside != null;
 	const isEditing = review?.kind === 'suggestion' && editingSet === review.set.id;
 	const canShow = canShowInPlace(review, diskText);
 	const isInPlace = canShow && !isEditing;
-	const setEditing = (next: boolean): void => {
+	const canEdit = review?.kind === 'suggestion' && canShow;
+	const setEditing = useEventCallback((next: boolean): void => {
 		if (review?.kind !== 'suggestion') {
 			return;
 		}
@@ -176,22 +179,63 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 		// Typing goes to disk first, so the changes show against what was typed
 		void flush().then(() => setEditingSet(null));
+	});
+
+	// E edits the page, like clicking its text, unless something else takes typing
+	React.useEffect(() => {
+		if (!isInPlace || !canEdit) {
+			return;
+		}
+		const onKey = (event: KeyboardEvent): void => {
+			const isPlain = !event.metaKey && !event.ctrlKey && !event.altKey;
+			if (event.key !== 'e' || !isPlain || takesTyping(event.target) || event.defaultPrevented) {
+				return;
+			}
+			event.preventDefault();
+			caretRef.current = null;
+			setEditing(true);
+		};
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [isInPlace, canEdit, setEditing]);
+
+	// The editor takes focus once it shows, with the caret where the text was clicked
+	React.useEffect(() => {
+		if (isEditing) {
+			editorRef.current?.focus(caretRef.current);
+			caretRef.current = null;
+		}
+	}, [isEditing]);
+
+	// A click into the unchanged text edits the page there; a click on a change focuses it for ⌘↵ and ⌘⌫
+	const editFromClick = (event: React.MouseEvent): void => {
+		const target = event.target instanceof Element ? event.target : null;
+		const isControl = target?.closest('a, button, input, [data-change]') != null;
+		if (!canEdit || isControl || window.getSelection()?.isCollapsed === false) {
+			return;
+		}
+		caretRef.current = caretAt(event.clientX, event.clientY);
+		setEditing(true);
 	};
+
+	// Floats over the top of the page, where the header's Add icon row is, so the page doesn't move when it comes
 	const bar =
 		review != null ? (
-			<div className="sticky top-0 z-20 mx-auto w-full max-w-[804px] px-12 pt-3">
-				<PageReviewBar
-					review={review}
-					isEditing={isEditing}
-					onEditingChange={review.kind === 'suggestion' && canShow ? setEditing : null}
-				/>
+			<div className="sticky top-0 z-20 h-0">
+				<div className="mx-auto w-full max-w-[804px] px-12 pt-1.5">
+					<PageReviewBar
+						review={review}
+						isEditing={isEditing}
+						onEditingChange={canEdit ? setEditing : null}
+					/>
+				</div>
 			</div>
 		) : null;
 	if (file == null) {
 		return suggestion?.file.operation === 'create' ? (
 			<>
 				{bar}
-				<PageFrame className="pt-8 pb-0">
+				<PageFrame className="pt-12 pb-0">
 					<PageTitle path={path} />
 				</PageFrame>
 			</>
@@ -247,7 +291,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				) : null}
 
 				{isInPlace && review != null ? (
-					<div className={cn(schema == null ? 'mt-4' : 'mt-6')}>
+					<div
+						className={cn(schema == null ? 'mt-4' : 'mt-6', canEdit && 'cursor-text')}
+						onClick={editFromClick}
+					>
 						<PageChanges
 							review={review}
 							renderSame={(markdown) => <PagePart key={markdown} path={path} markdown={markdown} />}
@@ -255,7 +302,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					</div>
 				) : null}
 				<div
-					// The editor stays while the changes show, so Edit page brings back the caret where it was
+					// The editor stays while the changes show, so editing again brings back the caret where it was
 					hidden={isInPlace}
 					className={cn(schema == null && 'mt-4')}
 					onClickCapture={(e) => {
@@ -349,6 +396,34 @@ function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpe
 	e.preventDefault();
 	e.stopPropagation();
 	void workspace.openLink(link.dataset['value'] ?? '', target);
+}
+
+/** Whether a key pressed on `target` types into it, such as in an input or the editor */
+function takesTyping(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLElement &&
+		(target.isContentEditable || target.closest('input, textarea, select, [role="dialog"]') != null)
+	);
+}
+
+/**
+ * The block of text at a point and how many characters into it, read from the page's unchanged blocks, so the
+ * editor can put the caret there. WebKit's `caretRangeFromPoint`, which the app's WKWebView has.
+ */
+function caretAt(x: number, y: number): { text: string; offset: number } | null {
+	const range = document.caretRangeFromPoint(x, y);
+	const node = range?.startContainer ?? null;
+	const block = (node instanceof Element ? node : node?.parentElement)?.closest(
+		'p, h1, h2, h3, h4, h5, h6, td, th'
+	);
+	if (range == null || node == null || block == null) {
+		return null;
+	}
+	// The characters before the point within the block
+	const before = document.createRange();
+	before.setStart(block, 0);
+	before.setEnd(node, range.startOffset);
+	return { text: block.textContent, offset: before.toString().length };
 }
 
 /** A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it */

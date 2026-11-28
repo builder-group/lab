@@ -1,8 +1,7 @@
-import { Check, X } from 'lucide-react';
+import { Check, MessageSquareText, X } from 'lucide-react';
 import React from 'react';
 import { Button, IconButton, Tooltip } from '@/components';
-import { AuthorAvatar } from './AuthorAvatar';
-import type { TAuthor } from './authors';
+import { cn } from '@/lib';
 
 /** The labelled Keep and Discard of a page's bar or a review's header, with their shortcuts in the tooltips */
 export const KeepDiscard: React.FC<TKeepDiscardProps> = (props) => {
@@ -68,15 +67,23 @@ interface TQuickActionsProps {
 	onDiscard: () => void;
 }
 
-/** The agent's reasons for a change, like a comment on a line in a GitHub review */
-export const ChangeReasons: React.FC<{ author: TAuthor; reasons: string[] }> = (props) => {
-	const { author, reasons } = props;
+/**
+ * The agent's reasons for a change, like a comment on a line in a GitHub review: small and muted, so it doesn't read
+ * as the page's text. The page's bar or the review's card names the agent.
+ */
+export const ChangeReasons: React.FC<{ reasons: string[]; className?: string }> = (props) => {
+	const { reasons, className } = props;
 	if (!reasons.length) {
 		return null;
 	}
 	return (
-		<div className="text-muted-foreground-1 flex min-w-0 items-start gap-1.5 text-sm leading-snug">
-			<AuthorAvatar author={author} className="mt-0.5" />
+		<div
+			className={cn(
+				'text-muted-foreground-1 flex min-w-0 items-start gap-1.5 text-[13px] leading-snug whitespace-normal',
+				className
+			)}
+		>
+			<MessageSquareText aria-hidden className="text-suggestion mt-0.5 size-3.5 shrink-0" />
 			<div className="min-w-0">
 				{reasons.map((reason) => (
 					<p key={reason}>{reason}</p>

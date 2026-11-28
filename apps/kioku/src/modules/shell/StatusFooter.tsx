@@ -119,7 +119,7 @@ interface TFooterLine {
 
 /** The colour of each state, shared with the dots on the sidebar's page rows */
 export const STATE_DOT: Record<Exclude<TFooterState, 'local'>, string> = {
-	review: 'bg-primary',
+	review: 'bg-suggestion',
 	trouble: 'bg-destructive',
 	yours: 'bg-muted-foreground-3'
 };

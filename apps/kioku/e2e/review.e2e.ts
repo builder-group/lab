@@ -16,9 +16,11 @@ test.describe('outside changes', () => {
 		const change = page.getByRole('main').getByRole('group', { name: 'Outside change' });
 		await expect(change).toContainText('An agent added peppers.');
 		await expect(editor(page)).toBeHidden();
-		await expect(page.getByRole('button', { name: 'Edit page' })).toBeHidden();
+		await change.click();
+		await page.keyboard.press('e');
+		await expect(editor(page)).toBeHidden();
 
-		await bar.getByRole('button', { name: 'Review' }).click();
+		await bar.getByRole('button', { name: 'See diff' }).click();
 		const main = page.getByRole('main');
 		await expect(main.getByText('An agent added peppers.')).toBeVisible();
 		await expect(main.getByText("Kioku didn't make this change")).toBeVisible();
@@ -49,7 +51,7 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
 
 		await workspace.write('Garden plan.md', 'Rewritten by an agent.\n');
-		await page.getByRole('status').getByRole('button', { name: 'Review' }).click();
+		await page.getByRole('status').getByRole('button', { name: 'See diff' }).click();
 		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
 
 		// Discard brings back the unsaved typing, not the last version

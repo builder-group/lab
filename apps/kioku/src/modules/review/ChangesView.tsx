@@ -178,7 +178,7 @@ function groupHeader(
 				label: `Suggested by ${group.set.agent}`,
 				name: group.set.agent,
 				detail: relativeTime(group.set.updated * 1000),
-				author: { kind: 'agent', name: group.set.agent }
+				author: { kind: 'agent', name: group.set.agent, session: group.set.session }
 			};
 		case 'outside':
 			return {

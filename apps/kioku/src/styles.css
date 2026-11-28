@@ -77,6 +77,14 @@
 	--lime: oklch(63% 0.18 128);
 	/* Kioku's own: things that wait for the person, such as changes made outside the app */
 	--attention: oklch(72% 0.19 41);
+	/*
+	 * "An agent suggests this": the margin bar of a suggested change, the "to review" dots and the suggestion bar's
+	 * icon. Capy's purple, apart from the selection blue and the diff green and red.
+	 */
+	--suggestion: var(--purple);
+	/* Lightness and chroma of an agent avatar's muted fill and its ink, see `agent-avatar` */
+	--agent-fill-lc: 93% 0.035;
+	--agent-ink-lc: 44% 0.09;
 	--diff-add: oklch(56% 0.15 142.85);
 	--diff-del: oklch(55% 0.15 27);
 	--diff-add-wash: color-mix(in lab, var(--card) 94%, var(--diff-add));
@@ -194,6 +202,9 @@
 	--warning-fg: oklch(87% 0.145 96);
 	--warning-subtle: color-mix(in oklch, var(--warning) 11%, transparent);
 	--progress: oklch(85% 0.14 95);
+	--suggestion: oklch(68% 0.17 292);
+	--agent-fill-lc: 34% 0.04;
+	--agent-ink-lc: 86% 0.07;
 	--diff-add: oklch(68% 0.14 142.85);
 	--diff-del: oklch(66% 0.14 25);
 	--diff-add-wash: color-mix(in lab, var(--card) 90%, var(--diff-add));
@@ -265,6 +276,7 @@
 	--color-pink: var(--pink);
 	--color-orange: var(--orange);
 	--color-lime: var(--lime);
+	--color-suggestion: var(--suggestion);
 	--color-diff-add: var(--diff-add);
 	--color-diff-del: var(--diff-del);
 	--color-diff-add-wash: var(--diff-add-wash);
@@ -406,6 +418,12 @@
 	&[data-overflow-end] {
 		--fade-end: 40px;
 	}
+}
+
+/* An agent's avatar in its own hue, `--agent-hue` on the element, as a muted fill with darker or lighter ink */
+@utility agent-avatar {
+	background-color: oklch(var(--agent-fill-lc) var(--agent-hue, 250));
+	color: oklch(var(--agent-ink-lc) var(--agent-hue, 250));
 }
 
 @utility scroll-fade-y {
