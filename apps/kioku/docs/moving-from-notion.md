@@ -1,0 +1,49 @@
+# Moving from Notion
+
+Kioku imports a Notion workspace from Notion's own export. Notion's export leaves some things out, and an agent connected to both apps can bring those over afterwards.
+
+## 1. Export from Notion
+
+In Notion, open Settings → Export. Choose Markdown & CSV, include subpages and files, and download the zip. Big workspaces export as one zip that contains part zips. Kioku reads either kind without unpacking.
+
+## 2. Import
+
+In Kioku, choose Import from Notion… from the workspace menu, from ⌘K, or on the Welcome screen for a new folder, then pick the zip. You can also run `kioku import-notion <workspace folder> <zip or folder>` in a terminal.
+
+The import:
+
+- **Pages:** keeps the page tree. A page with subpages becomes `Name.md` next to a `Name/` folder, and the sidebar shows them as one row.
+- **Databases:** turns each database into a folder with `database.yaml`, with one `.md` row per page. Property types are guessed from the values, and relations become `[[links]]` with the reverse side computed.
+- **Callouts and links:** turns `<aside>` callouts into callouts and links between pages into `[[links]]`. Images and files are copied next to their pages.
+- **Linked views:** brings Notion's linked database views in as ` ```kioku-view ` blocks.
+- **Report and version:** writes a report, `Imported from Notion.md`, and saves everything as one version, "Import from Notion".
+
+## 3. What the export leaves out
+
+Notion's export has no:
+
+- view filters
+- option order or colours
+- status groups
+- formula or rollup definitions
+
+So after an import:
+
+- **Embedded views** show all rows until they get filters.
+- **Status properties** arrive as selects. The report lists the likely ones.
+- **Options** are in alphabetical order.
+- **Formulas and rollups** arrive as their last values, as plain text or numbers.
+
+## 4. Bring the rest over with an agent
+
+Connect Claude Code, or another MCP-capable agent, to both Notion (with Notion's connector) and Kioku (with Connect an agent… in Kioku). Then ask it something like:
+
+> Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, suggest the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them. Don't change anything in Notion.
+
+The agent reads Notion and suggests changes through Kioku's MCP tools. Each suggestion waits under Needs your review with the agent's reason, and you keep or undo it per change, per page or all at once. Nothing reaches your files until you keep it.
+
+## Known gaps
+
+- Formulas and rollups need to be declared again in `database.yaml` (see `workspace-format.md`). An agent can do this from Notion's definitions.
+- Notion's "title contains `<<`" style markers lose the `<`, because file names can't hold it everywhere. Date filters such as `within: this_week` replace them.
+- Timeline, board and calendar layouts import as tables.
