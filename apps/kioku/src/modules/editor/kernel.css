@@ -239,7 +239,11 @@
 	pointer-events: none;
 }
 
-.kioku-kernel .ProseMirror:not(:focus) [data-kind='text'] > .kk-content > .kk-line[data-placeholder]::before,
+.kioku-kernel
+	.ProseMirror:not(:focus)
+	[data-kind='text']
+	> .kk-content
+	> .kk-line[data-placeholder]::before,
 .kioku-kernel .ProseMirror.kioku-slash-open .kk-line[data-placeholder]::before {
 	content: none;
 }

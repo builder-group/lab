@@ -113,7 +113,8 @@ export const toggle = defineBlock({
 		}))
 	],
 	shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
-	placeholder: (attrs) => (attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle'),
+	placeholder: (attrs) =>
+		attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle',
 	emptyHint: 'Empty toggle. Click or drop blocks inside.',
 	viewState: { open: { whenNew: true } },
 	view: { lead: 'triangle', className: 'kioku-toggle' }
@@ -168,4 +169,15 @@ export const code = defineBlock({
 });
 
 /** The blocks the kernel knows, in the order menus list them */
-export const BASIC_BLOCKS = [text, heading, bulleted, numbered, todo, toggle, code, quote, callout, divider];
+export const BASIC_BLOCKS = [
+	text,
+	heading,
+	bulleted,
+	numbered,
+	todo,
+	toggle,
+	code,
+	quote,
+	callout,
+	divider
+];

@@ -3,7 +3,13 @@ import type { EditorState, Transaction } from '@milkdown/kit/prose/state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, schema } from '../model/schema';
 import { withDefaults, type BlockRegistry } from '../spec/registry';
-import { hasLine, holdsBlocks, isCode, type TBlockAttrs, type TBlockDefinition } from '../spec/types';
+import {
+	hasLine,
+	holdsBlocks,
+	isCode,
+	type TBlockAttrs,
+	type TBlockDefinition
+} from '../spec/types';
 
 /*
  * Block operations on the kernel's document, as keys, menus and drag and drop call them. A block is a `block` node
@@ -90,7 +96,11 @@ export function selectionRange(doc: Node, from: number, to: number): TBlockRange
 	let first: TBlock | null = a;
 	let last: TBlock | null = b;
 	// Lift the deeper one until both share a parent
-	while (first != null && last != null && doc.resolve(first.pos).parent !== doc.resolve(last.pos).parent) {
+	while (
+		first != null &&
+		last != null &&
+		doc.resolve(first.pos).parent !== doc.resolve(last.pos).parent
+	) {
 		const depthA = doc.resolve(first.pos).depth;
 		const depthB = doc.resolve(last.pos).depth;
 		if (depthA >= depthB) {
@@ -133,13 +143,20 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 	}
 	const first = emptyLine().copy(line ?? Fragment.empty);
 	return schema.nodes['block']!.create(
-		{ kind: spec.id, data, lineFrom: 'native' in spec.markdown && spec.markdown.native === 'callout' ? 'child' : null },
+		{
+			kind: spec.id,
+			data,
+			lineFrom: 'native' in spec.markdown && spec.markdown.native === 'callout' ? 'child' : null
+		},
 		first
 	);
 }
 
 /** A new empty block like the one at the caret makes on Enter: another item of a list, text after anything else */
-export function nextKind(registry: BlockRegistry, kind: string): { spec: TBlockDefinition; attrs: TBlockAttrs } {
+export function nextKind(
+	registry: BlockRegistry,
+	kind: string
+): { spec: TBlockDefinition; attrs: TBlockAttrs } {
 	const spec = registry.get(kind);
 	const isItem = spec != null && 'native' in spec.markdown && spec.markdown.native === 'item';
 	return isItem ? { spec, attrs: {} } : { spec: registry.get('text')!, attrs: {} };
@@ -166,7 +183,12 @@ export function removeRange(tr: Transaction, range: TBlockRange): number {
 }
 
 /** Puts blocks into `holder`, first or last among its blocks, making its group when it has none */
-export function insertInto(tr: Transaction, holderPos: number, blocks: readonly Node[], isFirst: boolean): TBlockRange {
+export function insertInto(
+	tr: Transaction,
+	holderPos: number,
+	blocks: readonly Node[],
+	isFirst: boolean
+): TBlockRange {
 	const holder = tr.doc.nodeAt(holderPos)!;
 	const size = blocks.reduce((sum, b) => sum + b.nodeSize, 0);
 	const group = groupOf({ pos: holderPos, node: holder });
@@ -181,12 +203,18 @@ export function insertInto(tr: Transaction, holderPos: number, blocks: readonly 
 }
 
 /** Where blocks go: before the block at a position, or into a holder as its first or last blocks */
-export type TDropTarget = { before: number } | { after: number } | { into: number; isFirst: boolean };
+export type TDropTarget =
+	{ before: number } | { after: number } | { into: number; isFirst: boolean };
 
 /** Moves a range to a target, keeping each block's node so its bytes travel with it; `null` when it can't */
-export function moveRange(tr: Transaction, range: TBlockRange, target: TDropTarget): TBlockRange | null {
+export function moveRange(
+	tr: Transaction,
+	range: TBlockRange,
+	target: TDropTarget
+): TBlockRange | null {
 	const blocks = rangeBlocks(tr.doc, range).map((b) => b.node);
-	const anchor = 'before' in target ? target.before : 'after' in target ? target.after : target.into;
+	const anchor =
+		'before' in target ? target.before : 'after' in target ? target.after : target.into;
 	if (anchor >= range.from && anchor < range.to) {
 		return null;
 	}
@@ -205,9 +233,17 @@ export function moveRange(tr: Transaction, range: TBlockRange, target: TDropTarg
 }
 
 /** Tab: into the block above as its last blocks, when that block holds blocks */
-export function indent(tr: Transaction, range: TBlockRange, registry: BlockRegistry): TBlockRange | null {
+export function indent(
+	tr: Transaction,
+	range: TBlockRange,
+	registry: BlockRegistry
+): TBlockRange | null {
 	const before = tr.doc.resolve(range.from).nodeBefore;
-	if (before == null || before.type.name !== 'block' || !holdsBlocks(registry.get(blockAttrs(before).kind))) {
+	if (
+		before == null ||
+		before.type.name !== 'block' ||
+		!holdsBlocks(registry.get(blockAttrs(before).kind))
+	) {
 		return null;
 	}
 	return moveRange(tr, range, { into: range.from - before.nodeSize, isFirst: false });
@@ -223,7 +259,11 @@ export function outdent(tr: Transaction, range: TBlockRange): TBlockRange | null
 }
 
 /** ⌘⇧↑ and ⌘⇧↓: past the sibling above or below, or out of the parent at its edge */
-export function shiftRange(tr: Transaction, range: TBlockRange, direction: -1 | 1): TBlockRange | null {
+export function shiftRange(
+	tr: Transaction,
+	range: TBlockRange,
+	direction: -1 | 1
+): TBlockRange | null {
 	const $from = tr.doc.resolve(range.from);
 	const $to = tr.doc.resolve(range.to);
 	if (direction < 0) {
@@ -279,13 +319,25 @@ export function turnInto(
 	const current = blockAttrs(node);
 	const from = registry.get(current.kind);
 	const first = node.firstChild;
-	if (from == null || first == null || first.type.name === 'atom' || !(hasLine(spec) || isCode(spec))) {
+	if (
+		from == null ||
+		first == null ||
+		first.type.name === 'atom' ||
+		!(hasLine(spec) || isCode(spec))
+	) {
 		return false;
 	}
-	const colors = spec.colors === true ? { color: current.data['color'], background: current.data['background'] } : {};
+	const colors =
+		spec.colors === true
+			? { color: current.data['color'], background: current.data['background'] }
+			: {};
 	const data = withDefaults(spec, { ...colors, ...attrs });
 	const isCallout = 'native' in spec.markdown && spec.markdown.native === 'callout';
-	const lineFrom = isCallout ? (current.lineFrom === 'title' && from.id === spec.id ? 'title' : 'child') : current.lineFrom;
+	const lineFrom = isCallout
+		? current.lineFrom === 'title' && from.id === spec.id
+			? 'title'
+			: 'child'
+		: current.lineFrom;
 	if (!holdsBlocks(spec)) {
 		liftChildren(tr, pos);
 	}

@@ -1,13 +1,19 @@
 import { dropCursor } from '@milkdown/kit/prose/dropcursor';
 import { history } from '@milkdown/kit/prose/history';
 import type { Node } from '@milkdown/kit/prose/model';
-import { EditorState, Selection, TextSelection, type Plugin, type Transaction } from '@milkdown/kit/prose/state';
+import {
+	EditorState,
+	Selection,
+	TextSelection,
+	type Plugin,
+	type Transaction
+} from '@milkdown/kit/prose/state';
 import { Mapping } from '@milkdown/kit/prose/transform';
 import { EditorView } from '@milkdown/kit/prose/view';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
-import { emptyBlock } from './model/read';
 import { PageSource } from './model/page-source';
+import { emptyBlock } from './model/read';
 import { schema } from './model/schema';
 import { keysPlugin } from './ops/keys';
 import type { BlockRegistry } from './spec/registry';
@@ -88,7 +94,8 @@ export class KernelEditorCx {
 				'aria-label': this.options.label
 			},
 			nodeViews: {
-				block: (node, view, getPos, decorations) => new BlockView(node, view, getPos, registry, decorations)
+				block: (node, view, getPos, decorations) =>
+					new BlockView(node, view, getPos, registry, decorations)
 			},
 			dispatchTransaction: (tr) => this.apply(tr)
 		});
@@ -218,7 +225,8 @@ export class KernelEditorCx {
 		const kept: number[] = [];
 		const respan = (index: number, freshIndex: number): void => {
 			const block = old[index]!;
-			const delta = document.blocks[freshIndex]!.span[0] - (block.node.attrs['span'] as [number, number])[0];
+			const delta =
+				document.blocks[freshIndex]!.span[0] - (block.node.attrs['span'] as [number, number])[0];
 			shiftSpans(tr, block.pos, block.node, delta, this.source.rev);
 			kept.push(block.pos);
 		};

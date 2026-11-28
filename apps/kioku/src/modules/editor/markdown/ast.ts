@@ -20,7 +20,13 @@ export type TMdBlock = { span: TSpan } & (
 	| { type: 'heading'; level: number; setext?: boolean; content: TMdInline[]; attrs?: TMdAttrs }
 	| {
 			type: 'item';
-			list: { span: TSpan; kind: 'bullet' | 'ordered'; delimiter: string; start?: number; tight: boolean };
+			list: {
+				span: TSpan;
+				kind: 'bullet' | 'ordered';
+				delimiter: string;
+				start?: number;
+				tight: boolean;
+			};
 			marker: TSpan;
 			number?: number;
 			task?: { span: TSpan; checked: boolean };
@@ -156,7 +162,13 @@ export type TEditInlineNode = { span?: TSpan } & (
 	| { type: 'emph' | 'strong' | 'strike' | 'highlight'; children: TEditInline[] }
 	| { type: 'link'; url: string; title?: string; autolink?: boolean; children: TEditInline[] }
 	| { type: 'image'; url: string; title?: string; children: TEditInline[] }
-	| { type: 'wiki_link'; target: string; heading?: string; embed?: boolean; children: TEditInline[] }
+	| {
+			type: 'wiki_link';
+			target: string;
+			heading?: string;
+			embed?: boolean;
+			children: TEditInline[];
+	  }
 	| { type: 'date'; value: string }
 	| { type: 'span'; attrs: TEditAttrs; children: TEditInline[] }
 	| { type: 'math'; text: string; display?: boolean }
@@ -192,7 +204,13 @@ export function inlineToEdit(node: TMdInline): TEditInlineNode {
 		case 'highlight':
 			return { type: node.type, children: children(node.children) };
 		case 'link':
-			return { type: 'link', url: node.url, title: node.title, autolink: node.autolink, children: children(node.children) };
+			return {
+				type: 'link',
+				url: node.url,
+				title: node.title,
+				autolink: node.autolink,
+				children: children(node.children)
+			};
 		case 'image':
 			return { type: 'image', url: node.url, title: node.title, children: children(node.children) };
 		case 'wiki_link':
@@ -206,7 +224,11 @@ export function inlineToEdit(node: TMdInline): TEditInlineNode {
 		case 'date':
 			return { type: 'date', value: node.value };
 		case 'span':
-			return { type: 'span', attrs: { entries: node.attrs.entries }, children: children(node.children) };
+			return {
+				type: 'span',
+				attrs: { entries: node.attrs.entries },
+				children: children(node.children)
+			};
 		case 'math':
 			return { type: 'math', text: node.text, display: node.display };
 		case 'text':
@@ -268,7 +290,13 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 		case 'code':
 			return { type: 'code', info: block.info, text: block.text, closed: block.closed };
 		case 'fence':
-			return { type: 'fence', name: block.name, info: block.info, text: block.text, closed: block.closed };
+			return {
+				type: 'fence',
+				name: block.name,
+				info: block.info,
+				text: block.text,
+				closed: block.closed
+			};
 		case 'math':
 			return { type: 'math', text: block.text, closed: block.closed };
 		case 'table':

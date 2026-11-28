@@ -41,10 +41,16 @@ export class BlockView implements NodeView {
 
 	/** Clicks on the lead act on the block; the editor never sees them, so the caret stays where it was */
 	stopEvent(event: Event): boolean {
-		return this.lead != null && event.target instanceof globalThis.Node && this.lead.contains(event.target);
+		return (
+			this.lead != null &&
+			event.target instanceof globalThis.Node &&
+			this.lead.contains(event.target)
+		);
 	}
 
-	ignoreMutation(mutation: MutationRecord | { type: 'selection'; target: globalThis.Node }): boolean {
+	ignoreMutation(
+		mutation: MutationRecord | { type: 'selection'; target: globalThis.Node }
+	): boolean {
 		return this.lead != null && this.lead.contains(mutation.target);
 	}
 
@@ -79,7 +85,9 @@ export class BlockView implements NodeView {
 	}
 
 	private makeLead(lead: string): HTMLElement {
-		const element = document.createElement(lead === 'triangle' || lead === 'checkbox' ? 'button' : 'span');
+		const element = document.createElement(
+			lead === 'triangle' || lead === 'checkbox' ? 'button' : 'span'
+		);
 		element.className = 'kk-lead';
 		element.dataset['lead'] = lead;
 		element.contentEditable = 'false';
@@ -140,7 +148,7 @@ export class BlockView implements NodeView {
 
 function setData(dom: HTMLElement, key: string, value: unknown): void {
 	if (value == null) {
-		delete dom.dataset[key];
+		dom.removeAttribute(`data-${key}`);
 	} else {
 		dom.dataset[key] = String(value);
 	}

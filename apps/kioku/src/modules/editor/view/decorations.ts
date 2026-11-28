@@ -25,20 +25,34 @@ export function decorationsPlugin(registry: BlockRegistry): Plugin {
 					const spec = registry.get(attrs.kind);
 					const line = node.firstChild;
 					if (spec != null && line?.type.name === 'line' && line.content.size === 0) {
-						const text = typeof spec.placeholder === 'function' ? spec.placeholder(attrs.data) : spec.placeholder;
+						const text =
+							typeof spec.placeholder === 'function'
+								? spec.placeholder(attrs.data)
+								: spec.placeholder;
 						const isCaret = state.selection.empty && head.parent === line;
 						if (text != null && (spec.id !== 'text' || isCaret)) {
-							items.push(Decoration.node(pos + 1, pos + 1 + line.nodeSize, { 'data-placeholder': text }));
+							items.push(
+								Decoration.node(pos + 1, pos + 1 + line.nodeSize, { 'data-placeholder': text })
+							);
 						}
 					}
-					if (spec?.emptyHint != null && node.childCount === 1 && line != null && isOpen(state, pos)) {
+					if (
+						spec?.emptyHint != null &&
+						node.childCount === 1 &&
+						line != null &&
+						isOpen(state, pos)
+					) {
 						const hint = spec.emptyHint;
 						items.push(
-							Decoration.widget(pos + 1 + line.nodeSize, (view, getPos) => emptyHint(view, getPos, hint), {
-								side: 1,
-								key: `empty-${hint}`,
-								ignoreSelection: true
-							})
+							Decoration.widget(
+								pos + 1 + line.nodeSize,
+								(view, getPos) => emptyHint(view, getPos, hint),
+								{
+									side: 1,
+									key: `empty-${hint}`,
+									ignoreSelection: true
+								}
+							)
 						);
 					}
 					return true;

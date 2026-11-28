@@ -77,7 +77,11 @@ export const schema = new Schema({
 				lineFrom: { default: null },
 				md: { default: null }
 			},
-			toDOM: (node) => ['div', { 'class': 'kk-block', 'data-kind': node.attrs['kind'] as string }, 0]
+			toDOM: (node) => [
+				'div',
+				{ 'class': 'kk-block', 'data-kind': node.attrs['kind'] as string },
+				0
+			]
 		},
 		line: {
 			content: 'inline*',
@@ -97,7 +101,11 @@ export const schema = new Schema({
 			attrs: { text: { default: '' } },
 			toDOM: (node) => [
 				'div',
-				{ 'class': 'kk-atom', 'contenteditable': 'false', 'data-text': node.attrs['text'] as string },
+				{
+					'class': 'kk-atom',
+					'contenteditable': 'false',
+					'data-text': node.attrs['text'] as string
+				},
 				node.attrs['text'] as string
 			]
 		},
@@ -124,7 +132,7 @@ export const schema = new Schema({
 			attrs: { md: { default: null }, label: { default: '' } },
 			toDOM: (node) => [
 				'span',
-				{ 'class': 'kk-inline-atom', 'contenteditable': 'false' },
+				{ class: 'kk-inline-atom', contenteditable: 'false' },
 				node.attrs['label'] as string
 			]
 		}

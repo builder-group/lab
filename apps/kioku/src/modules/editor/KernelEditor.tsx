@@ -26,7 +26,16 @@ import './kernel.css';
  * `docs/architecture.md`, "Editor".
  */
 export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
-	const { initial, path, readOnly, onChange, lastEdit, moveTo, handleRef, PagePicker = NoPagePicker } = props;
+	const {
+		initial,
+		path,
+		readOnly,
+		onChange,
+		lastEdit,
+		moveTo,
+		handleRef,
+		PagePicker = NoPagePicker
+	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
 	const readOnlyRef = React.useRef(readOnly);
@@ -51,7 +60,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				REGISTRY,
 				{
 					bytesOf: (blocks) => editorRef.current?.bytesOf(blocks.map((b) => b.node)) ?? null,
-					writeBlocks: (blocks) => editorRef.current?.writeBlocks(blocks.map((b) => b.node)) ?? Promise.resolve(''),
+					writeBlocks: (blocks) =>
+						editorRef.current?.writeBlocks(blocks.map((b) => b.node)) ?? Promise.resolve(''),
 					lastEdit: async (blocks) => {
 						const lines = editorRef.current?.linesOf(blocks.map((b) => b.node));
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
@@ -131,7 +141,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				<div
 					ref={rootRef}
 					data-ready={isReady ? '' : undefined}
-					className={cn('milkdown kioku-kernel min-h-[50vh]', 'duration-fast opacity-0 transition-opacity data-ready:opacity-100')}
+					className={cn(
+						'milkdown kioku-kernel min-h-[50vh]',
+						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
+					)}
 				/>
 				<BlockGutter chrome={chrome} />
 			</div>

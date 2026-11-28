@@ -1,6 +1,14 @@
 import type { Node } from '@milkdown/kit/prose/model';
-import type { TMdAttr, TMdAttrs, TMdBlock, TMdDocument, TMdInline, TMdLine, TSpan } from '../markdown/ast';
-import { attrsSig, entryAttrs, nativeOf, type BlockRegistry, withDefaults } from '../spec/registry';
+import type {
+	TMdAttr,
+	TMdAttrs,
+	TMdBlock,
+	TMdDocument,
+	TMdInline,
+	TMdLine,
+	TSpan
+} from '../markdown/ast';
+import { attrsSig, entryAttrs, nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../spec/types';
 import { readInlines } from './inline';
 import { newLineKey, schema, type TBlockNodeAttrs } from './schema';
@@ -10,38 +18,61 @@ import { newLineKey, schema, type TBlockNodeAttrs } from './schema';
  * its span, and each inline piece its origin, so a save writes untouched parts as their bytes. Blocks no spec claims,
  * such as tables until they have their own block, become `source` blocks that show and keep their bytes.
  */
-export function readDocument(document: TMdDocument, text: string, registry: BlockRegistry, rev: number): Node {
+export function readDocument(
+	document: TMdDocument,
+	text: string,
+	registry: BlockRegistry,
+	rev: number
+): Node {
 	const blocks = document.blocks.map((block) => readBlock(block, text, registry, rev));
 	return schema.nodes['doc']!.create(null, blocks.length > 0 ? blocks : [emptyBlock()]);
 }
 
 /** A block of the tree of `text`, revision `rev` of the page's text, which its spans and its lines' refer to */
-export function readBlock(block: TMdBlock, text: string, registry: BlockRegistry, rev: number): Node {
+export function readBlock(
+	block: TMdBlock,
+	text: string,
+	registry: BlockRegistry,
+	rev: number
+): Node {
 	readRev = rev;
 	const spec = registry.claim(block);
 	if (spec == null) {
 		return sourceBlock(block, text);
 	}
-	const children = (blocks: readonly TMdBlock[]): Node[] => blocks.map((b) => readBlock(b, text, registry, rev));
+	const children = (blocks: readonly TMdBlock[]): Node[] =>
+		blocks.map((b) => readBlock(b, text, registry, rev));
 	const make = (
 		attrs: Partial<TBlockNodeAttrs>,
 		first: Node,
 		nested: readonly TMdBlock[]
 	): Node => {
-		const content = nested.length > 0 ? [first, schema.nodes['group']!.create(null, children(nested))] : [first];
-		return schema.nodes['block']!.create({ kind: spec.id, span: block.span, rev, read: spec.id, ...attrs }, content);
+		const content =
+			nested.length > 0 ? [first, schema.nodes['group']!.create(null, children(nested))] : [first];
+		return schema.nodes['block']!.create(
+			{ kind: spec.id, span: block.span, rev, read: spec.id, ...attrs },
+			content
+		);
 	};
 	switch (block.type) {
 		case 'paragraph':
 			return make(attrsOf(spec, {}, block.attrs), lineOf(block.span, block.content), []);
 		case 'heading':
 			return make(
-				{ ...attrsOf(spec, { level: block.level }, block.attrs), form: { setext: block.setext === true } },
+				{
+					...attrsOf(spec, { level: block.level }, block.attrs),
+					form: { setext: block.setext === true }
+				},
 				lineOf(block.span, block.content),
 				[]
 			);
 		case 'item': {
-			const native = block.task != null ? { checked: block.task.checked } : block.number != null ? { number: block.number } : {};
+			const native =
+				block.task != null
+					? { checked: block.task.checked }
+					: block.number != null
+						? { number: block.number }
+						: {};
 			return firstLineBlock(spec, native, block.children, make);
 		}
 		case 'quote':
@@ -95,18 +126,29 @@ function firstLineBlock(
 ): Node {
 	const [first, ...rest] = blocks;
 	if (first?.type === 'paragraph') {
-		return make({ ...attrsOf(spec, native, first.attrs), lineFrom: 'child' }, lineOf(first.span, first.content), rest);
+		return make(
+			{ ...attrsOf(spec, native, first.attrs), lineFrom: 'child' },
+			lineOf(first.span, first.content),
+			rest
+		);
 	}
 	return make({ ...attrsOf(spec, native, undefined), lineFrom: 'child' }, emptyLine(), blocks);
 }
 
 /** The block's attributes: native ones, then `{key=value}` ones the spec reads, the rest kept as written */
-function attrsOf(spec: TBlockDefinition, native: TBlockAttrs, attrs: TMdAttrs | undefined): Partial<TBlockNodeAttrs> {
+function attrsOf(
+	spec: TBlockDefinition,
+	native: TBlockAttrs,
+	attrs: TMdAttrs | undefined
+): Partial<TBlockNodeAttrs> {
 	const { data, extra } = splitEntries(spec, attrs?.entries ?? []);
 	return {
 		data: withDefaults(spec, { ...native, ...data }),
 		extra,
-		attrsOrigin: attrs != null ? { span: attrs.span, entries: attrs.entries, sig: attrsSig(spec, data, extra) } : null
+		attrsOrigin:
+			attrs != null
+				? { span: attrs.span, entries: attrs.entries, sig: attrsSig(spec, data, extra) }
+				: null
 	};
 }
 
@@ -121,7 +163,12 @@ export function splitEntries(
 	for (const entry of entries) {
 		if ('key' in entry && known.includes(entry.key)) {
 			const type = spec.attrs?.[entry.key]?.type;
-			data[entry.key] = type === 'number' ? Number(entry.value) : type === 'boolean' ? entry.value === 'true' : entry.value;
+			data[entry.key] =
+				type === 'number'
+					? Number(entry.value)
+					: type === 'boolean'
+						? entry.value === 'true'
+						: entry.value;
 		} else {
 			extra.push(entry);
 		}
@@ -134,7 +181,10 @@ let readRev = 0;
 
 function lineOf(span: TSpan, content: readonly TMdInline[]): Node {
 	const key = newLineKey();
-	return schema.nodes['line']!.create({ span, key, rev: readRev }, readInlines(content, span[0], key));
+	return schema.nodes['line']!.create(
+		{ span, key, rev: readRev },
+		readInlines(content, span[0], key)
+	);
 }
 
 function titleLine(title: TMdLine): Node {

@@ -34,7 +34,9 @@ export class BlockRegistry {
 	slashIdOf(spec: TBlockDefinition, attrs: TBlockAttrs): string | null {
 		// Entries without presets match anything, so the one with the most presets that all hold wins
 		const ranked = (spec.slash ?? [])
-			.filter((entry) => Object.entries(entry.attrs ?? {}).every(([key, value]) => attrs[key] === value))
+			.filter((entry) =>
+				Object.entries(entry.attrs ?? {}).every(([key, value]) => attrs[key] === value)
+			)
 			.sort((a, b) => Object.keys(b.attrs ?? {}).length - Object.keys(a.attrs ?? {}).length);
 		return ranked[0]?.id ?? null;
 	}
@@ -51,7 +53,8 @@ export class BlockRegistry {
 					if (block.type !== 'item') {
 						return false;
 					}
-					const list = block.task != null ? 'todo' : block.list.kind === 'ordered' ? 'ordered' : 'bullet';
+					const list =
+						block.task != null ? 'todo' : block.list.kind === 'ordered' ? 'ordered' : 'bullet';
 					return form.list === list;
 				}
 				if ('directive' in form) {
@@ -62,7 +65,9 @@ export class BlockRegistry {
 				}
 				return block.type === 'code' && form.code === (block.lang ?? '');
 			}) ??
-			(block.type === 'code' ? this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*') : null) ??
+			(block.type === 'code'
+				? this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*')
+				: null) ??
 			null
 		);
 	}
@@ -79,7 +84,9 @@ export const NATIVE_ATTRS: Record<string, readonly string[]> = {
 /** The attribute names a spec reads from `{key=value}`, colours included */
 export function entryAttrs(spec: TBlockDefinition): string[] {
 	const native = nativeOf(spec);
-	const own = Object.keys(spec.attrs ?? {}).filter((key) => !(NATIVE_ATTRS[native] ?? []).includes(key));
+	const own = Object.keys(spec.attrs ?? {}).filter(
+		(key) => !(NATIVE_ATTRS[native] ?? []).includes(key)
+	);
 	return spec.colors === true ? ['color', 'background', ...own] : own;
 }
 
@@ -116,6 +123,10 @@ export function givenAttrs(spec: TBlockDefinition, data: TBlockAttrs): TBlockAtt
 }
 
 /** What a block's `{…}` say, to tell whether they changed since they were read */
-export function attrsSig(spec: TBlockDefinition, data: TBlockAttrs, extra: readonly unknown[]): string {
+export function attrsSig(
+	spec: TBlockDefinition,
+	data: TBlockAttrs,
+	extra: readonly unknown[]
+): string {
 	return JSON.stringify([givenAttrs(spec, data), extra]);
 }

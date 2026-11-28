@@ -112,20 +112,28 @@ export function writeBlock(
 	}
 	// A block turned into another Markdown form is new to the crate: its origin's bytes don't fit the new form
 	const readSpec = attrs.read != null ? registry.get(attrs.read) : null;
-	const isSameForm = attrs.read === attrs.kind || (readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
+	const isSameForm =
+		attrs.read === attrs.kind ||
+		(readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
 	const origin = isSameForm ? (span ?? undefined) : undefined;
 	if (spec == null || line == null) {
 		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec);
-		return { edit: { ...edit, span: origin }, plan: { pos, isKeep: false, line: null, children: [] } };
+		return {
+			edit: { ...edit, span: origin },
+			plan: { pos, isKeep: false, line: null, children: [] }
+		};
 	}
 
 	const lineSpan = isSameForm ? spanAt(line, text.rev) : null;
 	const isLinePristine = lineSpan != null && text.isPristine(line);
 	const inline = isLinePristine ? null : writeInlines(line, lineSpan);
 	// A kept line that is a block of its own is sent as `{span}`; elsewhere it is its pieces
-	const pieces = (): TEditInline[] =>
-		inline?.content ?? writeInlines(line, lineSpan).content;
-	const linePlan = (place: TLinePlan['place']): TLinePlan => ({ pos: pos + 1, place, isKept: inline?.isKept ?? true });
+	const pieces = (): TEditInline[] => inline?.content ?? writeInlines(line, lineSpan).content;
+	const linePlan = (place: TLinePlan['place']): TLinePlan => ({
+		pos: pos + 1,
+		place,
+		isKept: inline?.isKept ?? true
+	});
 	const blockAttrsEdit = writeAttrs(spec, node, origin != null);
 
 	const lineBlock = (attrsEdit: TEditAttrs | undefined): TEditBlock | null => {
@@ -137,7 +145,9 @@ export function writeBlock(
 		}
 		return { type: 'paragraph', span: lineSpan ?? undefined, content: pieces(), attrs: attrsEdit };
 	};
-	const withLine = (attrsEdit: TEditAttrs | undefined): { children: TEditBlock[]; line: TLinePlan } => {
+	const withLine = (
+		attrsEdit: TEditAttrs | undefined
+	): { children: TEditBlock[]; line: TLinePlan } => {
 		const first = lineBlock(attrsEdit);
 		return {
 			children: first != null ? [first, ...children] : children,
@@ -168,7 +178,8 @@ export function writeBlock(
 		edit = {
 			type: 'item',
 			list: form.list === 'ordered' ? 'ordered' : 'bullet',
-			number: form.list === 'ordered' && typeof data['number'] === 'number' ? data['number'] : undefined,
+			number:
+				form.list === 'ordered' && typeof data['number'] === 'number' ? data['number'] : undefined,
 			task: form.list === 'todo' ? data['checked'] === true : undefined,
 			children: parts.children
 		};
@@ -226,14 +237,21 @@ function sourceEdit(node: Node): TEditNode {
 }
 
 /** The block's `{…}`: kept as written when the attributes they give are unchanged, else in Kioku's order */
-function writeAttrs(spec: TBlockDefinition, node: Node, isCurrent: boolean): TEditAttrs | undefined {
+function writeAttrs(
+	spec: TBlockDefinition,
+	node: Node,
+	isCurrent: boolean
+): TEditAttrs | undefined {
 	const attrs = blockAttrs(node);
 	const origin = isCurrent ? attrs.attrsOrigin : null;
 	if (origin != null && origin.sig === attrsSig(spec, attrs.data, attrs.extra)) {
 		return { span: origin.span, entries: origin.entries as TMdAttr[] };
 	}
 	const entries: TMdAttr[] = [
-		...Object.entries(givenAttrs(spec, attrs.data)).map(([key, value]) => ({ key, value: String(value) })),
+		...Object.entries(givenAttrs(spec, attrs.data)).map(([key, value]) => ({
+			key,
+			value: String(value)
+		})),
 		...(attrs.extra as TMdAttr[])
 	];
 	return entries.length > 0 ? { entries } : undefined;

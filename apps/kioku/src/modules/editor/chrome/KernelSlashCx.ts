@@ -2,7 +2,14 @@ import type { MilkdownPlugin } from '@milkdown/kit/ctx';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view';
 import { toasts } from '@/components';
-import { $recentBlocks, contentBounds, filterBlocks, SlashMenuCx, type TBlockSpec, type TSlashMenu } from '../../blocks';
+import {
+	$recentBlocks,
+	contentBounds,
+	filterBlocks,
+	SlashMenuCx,
+	type TBlockSpec,
+	type TSlashMenu
+} from '../../blocks';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode } from '../spec/types';
@@ -73,9 +80,14 @@ export class KernelSlashCx extends SlashMenuCx {
 			return;
 		}
 		const { spec, attrs } = found;
-		const isEmptyLine = line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
+		const isEmptyLine =
+			line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
 		const isText = hasLine(spec) || isCode(spec);
-		if (isText && (isEmptyLine || isTurnInto) && turnInto(tr, line.pos, spec, attrs, this.registry)) {
+		if (
+			isText &&
+			(isEmptyLine || isTurnInto) &&
+			turnInto(tr, line.pos, spec, attrs, this.registry)
+		) {
 			if (spec.viewState?.open.whenNew === true) {
 				setOpen(tr, [line.pos], true);
 			}
@@ -141,7 +153,9 @@ export class KernelSlashCx extends SlashMenuCx {
 						return false;
 					}
 					view.dispatch(
-						view.state.tr.insertText(text, from, to).setMeta(SLASH_KEY, { from, trigger: 'slash' } satisfies TAnchor)
+						view.state.tr
+							.insertText(text, from, to)
+							.setMeta(SLASH_KEY, { from, trigger: 'slash' } satisfies TAnchor)
 					);
 					return true;
 				},
@@ -292,7 +306,10 @@ function decorations(state: EditorState): DecorationSet | null {
 				head,
 				() => {
 					const span = document.createElement('span');
-					span.className = anchor.trigger === 'slash' ? 'kioku-slash-hint' : 'kioku-slash-hint kioku-slash-hint-alone';
+					span.className =
+						anchor.trigger === 'slash'
+							? 'kioku-slash-hint'
+							: 'kioku-slash-hint kioku-slash-hint-alone';
 					span.textContent = hint;
 					return span;
 				},

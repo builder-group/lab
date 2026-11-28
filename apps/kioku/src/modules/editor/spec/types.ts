@@ -94,7 +94,12 @@ export function defineBlock(definition: TBlockDefinition): TBlockDefinition {
 
 /** Whether a block may hold nested blocks */
 export function holdsBlocks(spec: TBlockDefinition | null | undefined): boolean {
-	return spec != null && typeof spec.content === 'object' && 'line' in spec.content && spec.content.holds === 'blocks';
+	return (
+		spec != null &&
+		typeof spec.content === 'object' &&
+		'line' in spec.content &&
+		spec.content.holds === 'blocks'
+	);
 }
 
 export function hasLine(spec: TBlockDefinition | null | undefined): boolean {

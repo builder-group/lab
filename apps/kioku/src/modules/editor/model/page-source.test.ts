@@ -84,7 +84,9 @@ describe('PageSource class', () => {
 		// Assert
 		expect(source.text).toBe(firstOutput.text);
 		expect(writtenPaths(secondSave.edit.blocks)).toEqual([[2, 0]]);
-		expect(output.text).toBe(PAGE.replace('Tent', 'Tent (big)').replace('Check in', 'Check in at 3'));
+		expect(output.text).toBe(
+			PAGE.replace('Tent', 'Tent (big)').replace('Check in', 'Check in at 3')
+		);
 	});
 
 	it('should keep a toggle title’s pieces after a save that wrote the toggle', async () => {

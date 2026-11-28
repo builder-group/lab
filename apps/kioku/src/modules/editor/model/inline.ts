@@ -1,5 +1,11 @@
 import type { Mark, Node } from '@milkdown/kit/prose/model';
-import { inlineToEdit, type TEditInline, type TEditInlineNode, type TMdInline, type TSpan } from '../markdown/ast';
+import {
+	inlineToEdit,
+	type TEditInline,
+	type TEditInlineNode,
+	type TMdInline,
+	type TSpan
+} from '../markdown/ast';
 import { schema } from './schema';
 
 /*
@@ -58,7 +64,13 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 		case 'link':
 			return children(
 				node.children,
-				with_(m['link']!.create({ url: node.url, title: node.title ?? '', autolink: node.autolink ?? false }))
+				with_(
+					m['link']!.create({
+						url: node.url,
+						title: node.title ?? '',
+						autolink: node.autolink ?? false
+					})
+				)
 			);
 		default:
 			return [atomOf(node, marks)];
@@ -117,7 +129,9 @@ export function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
 function leafOf(node: Node): TEditInlineNode {
 	if (node.isText) {
 		const text = node.text ?? '';
-		return node.marks.some((mark) => mark.type.name === 'code') ? { type: 'code', text } : { type: 'text', text };
+		return node.marks.some((mark) => mark.type.name === 'code')
+			? { type: 'code', text }
+			: { type: 'text', text };
 	}
 	switch (node.type.name) {
 		case 'hard_break':
@@ -150,7 +164,12 @@ function mergeText(nodes: TEditInlineNode[]): TEditInlineNode[] {
 	const out: TEditInlineNode[] = [];
 	for (const node of nodes) {
 		const last = out.at(-1);
-		if (last != null && (last.type === 'text' || last.type === 'code') && last.type === node.type && 'text' in node) {
+		if (
+			last != null &&
+			(last.type === 'text' || last.type === 'code') &&
+			last.type === node.type &&
+			'text' in node
+		) {
 			out[out.length - 1] = { ...last, text: last.text + node.text };
 		} else {
 			out.push(node);
@@ -163,7 +182,10 @@ function mergeText(nodes: TEditInlineNode[]): TEditInlineNode[] {
  * A line's content for the edit tree: pieces whose content is still what they read as are kept by their span, the
  * rest written out. `isKept` says every piece was kept, so the line's bytes didn't change.
  */
-export function writeInlines(line: Node, lineSpan: TSpan | null): { content: TEditInline[]; isKept: boolean } {
+export function writeInlines(
+	line: Node,
+	lineSpan: TSpan | null
+): { content: TEditInline[]; isKept: boolean } {
 	const key = line.attrs['key'] as number;
 	const content: TEditInline[] = [];
 	let isKept = true;
@@ -177,7 +199,9 @@ export function writeInlines(line: Node, lineSpan: TSpan | null): { content: TEd
 			} else {
 				isKept = false;
 				const md = origin.attrs['md'] as TMdInline;
-				content.push(...(written.length === 1 ? [withOrigins(written[0]!, md, span[0] - md.span[0])] : written));
+				content.push(
+					...(written.length === 1 ? [withOrigins(written[0]!, md, span[0] - md.span[0])] : written)
+				);
 			}
 		} else {
 			isKept = false;
@@ -191,7 +215,11 @@ export function writeInlines(line: Node, lineSpan: TSpan | null): { content: TEd
  * The line's content in runs of one origin. New text that shares a mark with the piece beside it, such as a word
  * typed at the end of `_lines_`, joins that piece, so it is written as one emphasis rather than two.
  */
-function pieces(line: Node, key: number, lineSpan: TSpan | null): { origin: Mark | null; nodes: Node[] }[] {
+function pieces(
+	line: Node,
+	key: number,
+	lineSpan: TSpan | null
+): { origin: Mark | null; nodes: Node[] }[] {
 	const runs: { origin: Mark | null; nodes: Node[] }[] = [];
 	line.forEach((node) => {
 		const origin = originOf(node, key, lineSpan);
@@ -237,7 +265,9 @@ function withOrigins(node: TEditInlineNode, origin: TMdInline, shift: number): T
 }
 
 function sharesWrap(a: Node, b: Node): boolean {
-	return a.marks.some((mark) => (WRAPS as readonly string[]).includes(mark.type.name) && mark.isInSet(b.marks));
+	return a.marks.some(
+		(mark) => (WRAPS as readonly string[]).includes(mark.type.name) && mark.isInSet(b.marks)
+	);
 }
 
 function sameMark(a: Mark | null, b: Mark | null): boolean {

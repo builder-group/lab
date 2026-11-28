@@ -66,7 +66,9 @@ export function viewStatePlugin(path: string): Plugin<TOpen> {
 				for (const pos of open) {
 					const node = state.doc.nodeAt(pos);
 					if (node != null) {
-						decorations.push(Decoration.node(pos, pos + node.nodeSize, { 'data-open': '' }, { open: true }));
+						decorations.push(
+							Decoration.node(pos, pos + node.nodeSize, { 'data-open': '' }, { open: true })
+						);
 					}
 				}
 				return DecorationSet.create(state.doc, decorations);

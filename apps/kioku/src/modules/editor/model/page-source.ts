@@ -66,7 +66,16 @@ export class PageSource {
 	 */
 	place(tr: Transaction, save: TSave, output: TMdOutput, mapping: Mapping): number[] {
 		this.next(output.text, output.frontmatter ?? null);
-		return placeOutput(tr, save.plan, output.blocks, save.doc, mapping, save.original, output.text, this.rev);
+		return placeOutput(
+			tr,
+			save.plan,
+			output.blocks,
+			save.doc,
+			mapping,
+			save.original,
+			output.text,
+			this.rev
+		);
 	}
 
 	/** Records the nodes at `positions` of `doc` as equal to the text again, after `place` */

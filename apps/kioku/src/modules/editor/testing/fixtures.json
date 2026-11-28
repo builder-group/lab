@@ -1299,5 +1299,1092 @@
 			}
 		],
 		"text": "# Plans\n\n- **Packing** list {color=blue}\n  - Tent\n    * Pegs and _lines!_\n  - Stove\n\n:::toggle Day 1: Arrival {level=2}\nCheck in\n:::\n\n> [!tip] Remember\n> Water\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
+	},
+	"{\"parse\":\"- One\\n\\nPara\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									2,
+									5
+								],
+								"text": "One",
+								"type": "text"
+							}
+						],
+						"span": [
+							2,
+							5
+						],
+						"type": "paragraph"
+					}
+				],
+				"indent": 2,
+				"list": {
+					"delimiter": "-",
+					"kind": "bullet",
+					"span": [
+						0,
+						5
+					],
+					"tight": true
+				},
+				"marker": [
+					0,
+					1
+				],
+				"span": [
+					0,
+					5
+				],
+				"type": "item"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							7,
+							11
+						],
+						"text": "Para",
+						"type": "text"
+					}
+				],
+				"span": [
+					7,
+					11
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[2,5]},{\"span\":[7,11]}],\"span\":[0,5]}]},\"original\":\"- One\\n\\nPara\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"span": [
+							2,
+							5
+						]
+					},
+					{
+						"span": [
+							9,
+							13
+						]
+					}
+				],
+				"span": [
+					0,
+					13
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					5,
+					7
+				],
+				"output": [
+					5,
+					9
+				]
+			},
+			{
+				"original": [
+					11,
+					12
+				],
+				"output": [
+					13,
+					14
+				]
+			}
+		],
+		"text": "- One\n\n  Para\n"
+	},
+	"{\"parse\":\"One\\n\\nTwo\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "One",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							5,
+							8
+						],
+						"text": "Two",
+						"type": "text"
+					}
+				],
+				"span": [
+					5,
+					8
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"parse\":\":::toggle Tog\\nChild\\n:::\\n\\nAfter\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									14,
+									19
+								],
+								"text": "Child",
+								"type": "text"
+							}
+						],
+						"span": [
+							14,
+							19
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					0,
+					23
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								10,
+								13
+							],
+							"text": "Tog",
+							"type": "text"
+						}
+					],
+					"span": [
+						10,
+						13
+					]
+				},
+				"type": "directive"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							25,
+							30
+						],
+						"text": "After",
+						"type": "text"
+					}
+				],
+				"span": [
+					25,
+					30
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"directive\",\"name\":\"toggle\",\"title\":[{\"span\":[10,13]}],\"children\":[{\"span\":[14,19]},{\"span\":[25,30]}],\"span\":[0,23]}]},\"original\":\":::toggle Tog\\nChild\\n:::\\n\\nAfter\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"span": [
+							14,
+							19
+						]
+					},
+					{
+						"span": [
+							21,
+							26
+						]
+					}
+				],
+				"span": [
+					0,
+					30
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					19,
+					25
+				],
+				"output": [
+					19,
+					21
+				]
+			},
+			{
+				"original": [
+					30,
+					31
+				],
+				"output": [
+					26,
+					31
+				]
+			}
+		],
+		"text": ":::toggle Tog\nChild\n\nAfter\n:::\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"directive\",\"name\":\"toggle\",\"title\":[{\"span\":[10,13]}],\"children\":[{\"span\":[14,19]}],\"span\":[0,30]},{\"span\":[21,26]}]},\"original\":\":::toggle Tog\\nChild\\n\\nAfter\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"span": [
+							14,
+							19
+						]
+					}
+				],
+				"span": [
+					0,
+					23
+				]
+			},
+			{
+				"span": [
+					25,
+					30
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					19,
+					21
+				],
+				"output": [
+					19,
+					25
+				]
+			},
+			{
+				"original": [
+					26,
+					31
+				],
+				"output": [
+					30,
+					31
+				]
+			}
+		],
+		"text": ":::toggle Tog\nChild\n:::\n\nAfter\n"
+	},
+	"{\"parse\":\"* One\\n    * Nested\\n\\nTwo\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									2,
+									5
+								],
+								"text": "One",
+								"type": "text"
+							}
+						],
+						"span": [
+							2,
+							5
+						],
+						"type": "paragraph"
+					},
+					{
+						"children": [
+							{
+								"content": [
+									{
+										"span": [
+											12,
+											18
+										],
+										"text": "Nested",
+										"type": "text"
+									}
+								],
+								"span": [
+									12,
+									18
+								],
+								"type": "paragraph"
+							}
+						],
+						"indent": 2,
+						"lead": 2,
+						"list": {
+							"delimiter": "*",
+							"kind": "bullet",
+							"span": [
+								10,
+								18
+							],
+							"tight": true
+						},
+						"marker": [
+							10,
+							11
+						],
+						"span": [
+							10,
+							18
+						],
+						"type": "item"
+					}
+				],
+				"indent": 2,
+				"list": {
+					"delimiter": "*",
+					"kind": "bullet",
+					"span": [
+						0,
+						18
+					],
+					"tight": true
+				},
+				"marker": [
+					0,
+					1
+				],
+				"span": [
+					0,
+					18
+				],
+				"type": "item"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							20,
+							23
+						],
+						"text": "Two",
+						"type": "text"
+					}
+				],
+				"span": [
+					20,
+					23
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[20,23]},{\"span\":[0,18]}]},\"original\":\"* One\\n    * Nested\\n\\nTwo\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							7,
+							10
+						]
+					},
+					{
+						"children": [
+							{
+								"span": [
+									17,
+									23
+								]
+							}
+						],
+						"span": [
+							15,
+							23
+						]
+					}
+				],
+				"span": [
+					5,
+					23
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					20
+				],
+				"output": [
+					0,
+					0
+				]
+			},
+			{
+				"original": [
+					23,
+					24
+				],
+				"output": [
+					3,
+					24
+				]
+			}
+		],
+		"text": "Two\n\n* One\n    * Nested\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"span\":[0,3]},{\"span\":[5,8]}]},\"original\":\"One\\n\\nTwo\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"span": [
+					5,
+					8
+				]
+			},
+			{
+				"span": [
+					10,
+					13
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					3,
+					9
+				],
+				"output": [
+					3,
+					14
+				]
+			}
+		],
+		"text": "One\n\nOne\n\nTwo\n"
+	},
+	"{\"parse\":\":::toggle Empty\\n:::\\n\\nMove me\\n\"}": {
+		"blocks": [
+			{
+				"children": [],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					0,
+					19
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								10,
+								15
+							],
+							"text": "Empty",
+							"type": "text"
+						}
+					],
+					"span": [
+						10,
+						15
+					]
+				},
+				"type": "directive"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							21,
+							28
+						],
+						"text": "Move me",
+						"type": "text"
+					}
+				],
+				"span": [
+					21,
+					28
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"directive\",\"name\":\"toggle\",\"title\":[{\"span\":[10,15]}],\"children\":[{\"span\":[21,28]}],\"span\":[0,19]}]},\"original\":\":::toggle Empty\\n:::\\n\\nMove me\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"span": [
+							16,
+							23
+						]
+					}
+				],
+				"span": [
+					0,
+					27
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					15,
+					21
+				],
+				"output": [
+					15,
+					16
+				]
+			},
+			{
+				"original": [
+					28,
+					29
+				],
+				"output": [
+					23,
+					28
+				]
+			}
+		],
+		"text": ":::toggle Empty\nMove me\n:::\n"
+	},
+	"{\"parse\":\":::toggle Tog\\nChild\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									14,
+									19
+								],
+								"text": "Child",
+								"type": "text"
+							}
+						],
+						"span": [
+							14,
+							19
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					0,
+					23
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								10,
+								13
+							],
+							"text": "Tog",
+							"type": "text"
+						}
+					],
+					"span": [
+						10,
+						13
+					]
+				},
+				"type": "directive"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Tog\"}]},{\"span\":[14,19]}]},\"original\":\":::toggle Tog\\nChild\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"span": [
+					5,
+					10
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					14
+				],
+				"output": [
+					0,
+					5
+				]
+			},
+			{
+				"original": [
+					19,
+					24
+				],
+				"output": [
+					10,
+					11
+				]
+			}
+		],
+		"text": "Tog\n\nChild\n"
+	},
+	"{\"parse\":\"- [ ] Task with _style_\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									6,
+									16
+								],
+								"text": "Task with ",
+								"type": "text"
+							},
+							{
+								"children": [
+									{
+										"span": [
+											17,
+											22
+										],
+										"text": "style",
+										"type": "text"
+									}
+								],
+								"span": [
+									16,
+									23
+								],
+								"type": "emph"
+							}
+						],
+						"span": [
+							6,
+							23
+						],
+						"type": "paragraph"
+					}
+				],
+				"indent": 2,
+				"list": {
+					"delimiter": "-",
+					"kind": "bullet",
+					"span": [
+						0,
+						23
+					],
+					"tight": true
+				},
+				"marker": [
+					0,
+					1
+				],
+				"span": [
+					0,
+					23
+				],
+				"task": {
+					"checked": false,
+					"span": [
+						3,
+						4
+					]
+				},
+				"type": "item"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[6,23]}],\"span\":[0,23]}]},\"original\":\"- [ ] Task with _style_\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"span": [
+							2,
+							19
+						]
+					}
+				],
+				"span": [
+					0,
+					19
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					6
+				],
+				"output": [
+					0,
+					2
+				]
+			}
+		],
+		"text": "- Task with _style_\n"
+	},
+	"{\"parse\":\"One\\n\\n- Two\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "One",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			},
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									7,
+									10
+								],
+								"text": "Two",
+								"type": "text"
+							}
+						],
+						"span": [
+							7,
+							10
+						],
+						"type": "paragraph"
+					}
+				],
+				"indent": 2,
+				"list": {
+					"delimiter": "-",
+					"kind": "bullet",
+					"span": [
+						5,
+						10
+					],
+					"tight": true
+				},
+				"marker": [
+					5,
+					6
+				],
+				"span": [
+					5,
+					10
+				],
+				"type": "item"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"type\":\"paragraph\",\"span\":[7,10],\"content\":[{\"span\":[7,10]},{\"type\":\"text\",\"text\":\"!\"}]}],\"span\":[5,10]}]},\"original\":\"One\\n\\n- Two\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							7,
+							11
+						]
+					}
+				],
+				"span": [
+					5,
+					11
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					7,
+					10
+				],
+				"output": [
+					7,
+					11
+				]
+			}
+		],
+		"text": "One\n\n- Two!\n"
+	},
+	"{\"parse\":\":::toggle Tog\\nInside\\n:::\\n\\nMiddle\\n\\nLast\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									14,
+									20
+								],
+								"text": "Inside",
+								"type": "text"
+							}
+						],
+						"span": [
+							14,
+							20
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					0,
+					24
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								10,
+								13
+							],
+							"text": "Tog",
+							"type": "text"
+						}
+					],
+					"span": [
+						10,
+						13
+					]
+				},
+				"type": "directive"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							26,
+							32
+						],
+						"text": "Middle",
+						"type": "text"
+					}
+				],
+				"span": [
+					26,
+					32
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							34,
+							38
+						],
+						"text": "Last",
+						"type": "text"
+					}
+				],
+				"span": [
+					34,
+					38
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"parse\":\":::toggle Tog\\nInside\\n:::\\n\\nMiddle, by an agent\\n\\nLast\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									14,
+									20
+								],
+								"text": "Inside",
+								"type": "text"
+							}
+						],
+						"span": [
+							14,
+							20
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					0,
+					24
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								10,
+								13
+							],
+							"text": "Tog",
+							"type": "text"
+						}
+					],
+					"span": [
+						10,
+						13
+					]
+				},
+				"type": "directive"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							26,
+							45
+						],
+						"text": "Middle, by an agent",
+						"type": "text"
+					}
+				],
+				"span": [
+					26,
+					45
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							47,
+							51
+						],
+						"text": "Last",
+						"type": "text"
+					}
+				],
+				"span": [
+					47,
+					51
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,24]},{\"span\":[26,45]},{\"type\":\"paragraph\",\"content\":[{\"span\":[47,51]},{\"type\":\"text\",\"text\":\".\"}],\"span\":[47,51]}]},\"original\":\":::toggle Tog\\nInside\\n:::\\n\\nMiddle, by an agent\\n\\nLast\\n\"}": {
+		"blocks": [
+			{
+				"children": [
+					{
+						"span": [
+							14,
+							20
+						]
+					}
+				],
+				"span": [
+					0,
+					24
+				]
+			},
+			{
+				"span": [
+					26,
+					45
+				]
+			},
+			{
+				"span": [
+					47,
+					52
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					47,
+					51
+				],
+				"output": [
+					47,
+					52
+				]
+			}
+		],
+		"text": ":::toggle Tog\nInside\n:::\n\nMiddle, by an agent\n\nLast.\n"
 	}
 }

@@ -12,7 +12,13 @@ import {
 } from '@milkdown/kit/prose/state';
 import { blockAttrs, schema } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
-import { hasLine, holdsBlocks, isCode, type TBlockAttrs, type TBlockDefinition } from '../spec/types';
+import {
+	hasLine,
+	holdsBlocks,
+	isCode,
+	type TBlockAttrs,
+	type TBlockDefinition
+} from '../spec/types';
 import { isOpen, setOpen, toggleOpen } from '../state/view-state';
 import {
 	blockAround,
@@ -47,7 +53,12 @@ export function keysPlugin(registry: BlockRegistry): Plugin[] {
 		}
 	}
 	return [
-		new Plugin({ props: { handleTextInput: (view, from, to, text) => shortcutTyped(view.state, from, to, text, registry, view.dispatch) } }),
+		new Plugin({
+			props: {
+				handleTextInput: (view, from, to, text) =>
+					shortcutTyped(view.state, from, to, text, registry, view.dispatch)
+			}
+		}),
 		keymap({
 			...turnKeys,
 			'Enter': chainCommands(newlineInCode, deleteSelectionFirst(enter(registry))),
@@ -67,7 +78,9 @@ export function keysPlugin(registry: BlockRegistry): Plugin[] {
 // MARK: - Enter
 
 /** Enter on a line, after the selection is deleted */
-function enter(registry: BlockRegistry): (tr: Transaction, state: EditorState) => Transaction | null {
+function enter(
+	registry: BlockRegistry
+): (tr: Transaction, state: EditorState) => Transaction | null {
 	return (tr, state) => {
 		const { $from } = tr.selection;
 		if ($from.parent.type.name !== 'line') {
@@ -80,12 +93,16 @@ function enter(registry: BlockRegistry): (tr: Transaction, state: EditorState) =
 			return null;
 		}
 		const isEmpty = $from.parent.content.size === 0;
-		const isLeaving = isEmpty && ['bullet', 'numbered', 'todo', 'toggle', 'quote'].includes(spec.id);
+		const isLeaving =
+			isEmpty && ['bullet', 'numbered', 'todo', 'toggle', 'quote'].includes(spec.id);
 		if (isLeaving) {
 			// An empty item nested in another item lifts first, then turns into text
 			const parent = parentBlock(tr.doc, block.pos);
 			const parentSpec = parent != null ? registry.get(blockAttrs(parent.node).kind) : null;
-			const isNestedItem = parentSpec != null && 'native' in parentSpec.markdown && parentSpec.markdown.native === 'item';
+			const isNestedItem =
+				parentSpec != null &&
+				'native' in parentSpec.markdown &&
+				parentSpec.markdown.native === 'item';
 			if (isNestedItem && block.node.childCount === 1) {
 				const moved = outdent(tr, blockRange(block));
 				return moved != null ? tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)) : null;
@@ -97,14 +114,19 @@ function enter(registry: BlockRegistry): (tr: Transaction, state: EditorState) =
 		const rest = tr.doc.slice($from.pos, end).content;
 		const group = groupOf(block);
 		const isToggle = spec.viewState?.open != null;
-		const isShowingGroup = holdsBlocks(spec) && (isToggle ? isOpen(state, tr.mapping.invert().map(block.pos)) : group != null || spec.id === 'callout' || spec.id === 'quote');
-		const next = isShowingGroup && !isItem(spec)
-			? { spec: registry.get('text')!, attrs: {} as TBlockAttrs }
-			: isToggle
-				? { spec, attrs: { level: attrs.data['level'] } }
-				: spec.id === 'heading'
-					? { spec: registry.get('text')!, attrs: {} }
-					: nextKind(registry, spec.id);
+		const isShowingGroup =
+			holdsBlocks(spec) &&
+			(isToggle
+				? isOpen(state, tr.mapping.invert().map(block.pos))
+				: group != null || spec.id === 'callout' || spec.id === 'quote');
+		const next =
+			isShowingGroup && !isItem(spec)
+				? { spec: registry.get('text')!, attrs: {} as TBlockAttrs }
+				: isToggle
+					? { spec, attrs: { level: attrs.data['level'] } }
+					: spec.id === 'heading'
+						? { spec: registry.get('text')!, attrs: {} }
+						: nextKind(registry, spec.id);
 		const made = newBlock(next.spec, next.attrs, rest);
 		tr.delete($from.pos, end);
 		if (isShowingGroup) {
@@ -124,7 +146,9 @@ function isItem(spec: TBlockDefinition): boolean {
 	return 'native' in spec.markdown && spec.markdown.native === 'item';
 }
 
-function deleteSelectionFirst(run: (tr: Transaction, state: EditorState) => Transaction | null): Command {
+function deleteSelectionFirst(
+	run: (tr: Transaction, state: EditorState) => Transaction | null
+): Command {
 	return (state, dispatch) => {
 		const tr = state.tr;
 		if (!state.selection.empty) {
@@ -233,7 +257,11 @@ function backspace(registry: BlockRegistry): Command {
 	};
 }
 
-function liftOut(state: EditorState, block: TBlock, dispatch: ((tr: Transaction) => void) | undefined): boolean {
+function liftOut(
+	state: EditorState,
+	block: TBlock,
+	dispatch: ((tr: Transaction) => void) | undefined
+): boolean {
 	const tr = state.tr;
 	const moved = outdent(tr, blockRange(block));
 	if (moved != null) {
@@ -264,12 +292,22 @@ function lineAbove(state: EditorState, block: TBlock): TBlock | null {
 /** Delete at a line's end pulls the next line's text up, when that block holds nothing else */
 const deleteForward: Command = (state, dispatch) => {
 	const { $from, empty } = state.selection;
-	if (!empty || $from.parent.type.name !== 'line' || $from.parentOffset !== $from.parent.content.size) {
+	if (
+		!empty ||
+		$from.parent.type.name !== 'line' ||
+		$from.parentOffset !== $from.parent.content.size
+	) {
 		return false;
 	}
 	const block = blockAround(state.doc, $from.pos)!;
-	const next = groupOf(block) != null ? null : state.doc.resolve(block.pos + block.node.nodeSize).nodeAfter;
-	if (next == null || next.type.name !== 'block' || next.firstChild?.type.name !== 'line' || next.childCount > 1) {
+	const next =
+		groupOf(block) != null ? null : state.doc.resolve(block.pos + block.node.nodeSize).nodeAfter;
+	if (
+		next == null ||
+		next.type.name !== 'block' ||
+		next.firstChild?.type.name !== 'line' ||
+		next.childCount > 1
+	) {
 		return true;
 	}
 	const tr = state.tr;
@@ -332,7 +370,11 @@ function turnCaret(registry: BlockRegistry, spec: TBlockDefinition, attrs: TBloc
 		if (spec.viewState?.open.whenNew === true) {
 			setOpen(tr, [block.pos], true);
 		}
-		dispatch?.(tr.setSelection(Selection.near(tr.doc.resolve(Math.min(state.selection.from, tr.doc.content.size)))));
+		dispatch?.(
+			tr.setSelection(
+				Selection.near(tr.doc.resolve(Math.min(state.selection.from, tr.doc.content.size)))
+			)
+		);
 		return true;
 	};
 }
@@ -401,4 +443,3 @@ function shortcutTyped(
 	}
 	return false;
 }
-

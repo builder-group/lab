@@ -4,6 +4,7 @@ import { PAGE_TITLE, PageFrame, toasts } from '@/components';
 import { cn } from '@/lib';
 import type { TLinkIcon } from '../blocks';
 import { PropertyList, TemplateBanner, TemplatePicker, useDatabaseSchema } from '../database';
+import { isKernelEditor, KernelEditor, type TKernelEditorHandle } from '../editor';
 import { canShowInPlace, PageChanges, PageReviewBar, usePageReview } from '../review';
 import {
 	baseName,
@@ -30,7 +31,6 @@ import {
 	type TPageFile,
 	type WorkspaceCx
 } from '../workspace';
-import { isKernelEditor, KernelEditor, type TKernelEditorHandle } from '../editor';
 import { MarkdownEditor } from './MarkdownEditor';
 import { PagePicker } from './PagePicker';
 

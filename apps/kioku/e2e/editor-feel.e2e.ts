@@ -518,7 +518,9 @@ function read(workspace: TWorkspace): Promise<string> {
  */
 function toggle(title: string, ...blocks: string[]): string {
 	if (isKernel) {
-		return [`:::toggle ${title}`, ...(blocks.length > 0 ? [blocks.join('\n\n')] : []), ':::'].join('\n');
+		return [`:::toggle ${title}`, ...(blocks.length > 0 ? [blocks.join('\n\n')] : []), ':::'].join(
+			'\n'
+		);
 	}
 	const body = blocks.map((block) => `${block}\n\n`).join('');
 	return `<details><summary>${title}</summary>\n\n${body}</details>`;

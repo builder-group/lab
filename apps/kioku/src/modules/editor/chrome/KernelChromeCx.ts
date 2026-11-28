@@ -1,10 +1,17 @@
 import type { MilkdownPlugin } from '@milkdown/kit/ctx';
-import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from '@milkdown/kit/prose/state';
+import {
+	Plugin,
+	PluginKey,
+	Selection,
+	TextSelection,
+	type EditorState,
+	type Transaction
+} from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view';
 import { toasts } from '@/components';
 import {
-	BlockChromeCx,
 	belowHeader,
+	BlockChromeCx,
 	blockSpecById,
 	contentArea,
 	GUTTER_HEIGHT,
@@ -99,7 +106,9 @@ export class KernelChromeCx extends BlockChromeCx {
 
 	override describe(range: TBlockRange): { block: TBlock; spec: TBlockSpec | null }[] {
 		const doc = this.editor?.state.doc;
-		return doc != null ? rangeBlocks(doc, range).map((block) => ({ block, spec: this.menuSpec(block) })) : [];
+		return doc != null
+			? rangeBlocks(doc, range).map((block) => ({ block, spec: this.menuSpec(block) }))
+			: [];
 	}
 
 	override turnIntoTargets(range: TBlockRange): TBlockSpec[] {
@@ -119,7 +128,8 @@ export class KernelChromeCx extends BlockChromeCx {
 		for (const block of doc != null ? rangeBlocks(doc, range) : []) {
 			const attrs = blockAttrs(block.node);
 			if (this.registry.get(attrs.kind)?.colors === true) {
-				const pick = (key: string): string | null => (attrs.data[key] as string | undefined) ?? null;
+				const pick = (key: string): string | null =>
+					(attrs.data[key] as string | undefined) ?? null;
 				return { color: pick('color'), background: pick('background'), attributes: '' };
 			}
 		}
@@ -134,7 +144,11 @@ export class KernelChromeCx extends BlockChromeCx {
 			if (this.registry.get(attrs.kind)?.colors === true) {
 				// Notion's choice: a text colour or a background, never both; `default` clears both
 				const value = color !== 'default' ? color : undefined;
-				const data = { ...attrs.data, color: key === 'color' ? value : undefined, background: key === 'background' ? value : undefined };
+				const data = {
+					...attrs.data,
+					color: key === 'color' ? value : undefined,
+					background: key === 'background' ? value : undefined
+				};
 				tr.setNodeMarkup(block.pos, undefined, { ...attrs, data });
 			}
 		});
@@ -148,7 +162,9 @@ export class KernelChromeCx extends BlockChromeCx {
 			return;
 		}
 		const isEmptyText =
-			blockAttrs(block.node).kind === 'text' && block.node.firstChild?.content.size === 0 && block.node.childCount === 1;
+			blockAttrs(block.node).kind === 'text' &&
+			block.node.firstChild?.content.size === 0 &&
+			block.node.childCount === 1;
 		if (isEmptyText) {
 			this.slashMenu.openAt(view, block.pos + 2);
 			return;
@@ -295,7 +311,11 @@ export class KernelChromeCx extends BlockChromeCx {
 				}
 			});
 		} catch (error) {
-			toasts.add({ title: "Couldn't move the blocks", description: errorText(error), type: 'error' });
+			toasts.add({
+				title: "Couldn't move the blocks",
+				description: errorText(error),
+				type: 'error'
+			});
 		}
 	}
 
@@ -500,7 +520,11 @@ export class KernelChromeCx extends BlockChromeCx {
 	 * holds blocks, into an open empty block on its hint, and out to a parent's level when the pointer is left of a
 	 * last nested block
 	 */
-	private dropAtPointer(range: TBlockRange, x: number, y: number): { target: TDropTarget; line: TLine } | null {
+	private dropAtPointer(
+		range: TBlockRange,
+		x: number,
+		y: number
+	): { target: TDropTarget; line: TLine } | null {
 		const view = this.editor;
 		const frame = this.frameEl;
 		if (view == null || frame == null) {
@@ -545,7 +569,10 @@ export class KernelChromeCx extends BlockChromeCx {
 		}
 		const textLeft = this.textLeftOf(block, rect);
 		if (holdsBlocks(this.registry.get(blockAttrs(block.node).kind)) && x > textLeft + 40) {
-			return { target: { into: block.pos, isFirst: false }, line: lineAt(rect.bottom, textLeft + 24) };
+			return {
+				target: { into: block.pos, isFirst: false },
+				line: lineAt(rect.bottom, textLeft + 24)
+			};
 		}
 		// Left of a last nested block: after its parent, as far out as the pointer is
 		let after: TBlock = block;
@@ -555,7 +582,12 @@ export class KernelChromeCx extends BlockChromeCx {
 			const isLast = $after.index() === $after.parent.childCount - 1;
 			const parent = parentBlock(view.state.doc, after.pos);
 			const parentDom = parent != null ? view.nodeDOM(parent.pos) : null;
-			if (!isLast || parent == null || !(parentDom instanceof HTMLElement) || x >= afterRect.left - 8) {
+			if (
+				!isLast ||
+				parent == null ||
+				!(parentDom instanceof HTMLElement) ||
+				x >= afterRect.left - 8
+			) {
 				break;
 			}
 			after = parent;
@@ -596,7 +628,8 @@ export class KernelChromeCx extends BlockChromeCx {
 		}
 		const content = view.dom.getBoundingClientRect();
 		const { x, y } = mouse;
-		const isNear = y >= content.top && y <= content.bottom && x >= content.left - 96 && x <= content.right + 32;
+		const isNear =
+			y >= content.top && y <= content.bottom && x >= content.left - 96 && x <= content.right + 32;
 		const block = isNear ? this.blockAtPointer2(x, y) : null;
 		const dom = block != null ? view.nodeDOM(block.pos) : null;
 		if (block == null || !(dom instanceof HTMLElement)) {
@@ -693,7 +726,11 @@ export class KernelChromeCx extends BlockChromeCx {
 	private pressOutside(event: PointerEvent): void {
 		const view = this.editor;
 		const target = event.target as Element | null;
-		if (target != null && this.slashMenu.$menu.get() != null && target.closest('[data-slash-menu]') == null) {
+		if (
+			target != null &&
+			this.slashMenu.$menu.get() != null &&
+			target.closest('[data-slash-menu]') == null
+		) {
 			this.slashMenu.close();
 		}
 		if (view == null || this.selected() == null || target == null) {
@@ -733,7 +770,9 @@ export class KernelChromeCx extends BlockChromeCx {
 		}
 		tr.setMeta(SELECTED_KEY, range);
 		if (range != null) {
-			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(range.from + 2, tr.doc.content.size))));
+			tr.setSelection(
+				Selection.near(tr.doc.resolve(Math.min(range.from + 2, tr.doc.content.size)))
+			);
 		}
 		view.dispatch(tr.scrollIntoView());
 		view.focus();
@@ -765,7 +804,12 @@ export class KernelChromeCx extends BlockChromeCx {
 			this.openMenu(range, this.anchorOf(range));
 			return true;
 		}
-		if (mod && event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && range != null) {
+		if (
+			mod &&
+			event.shiftKey &&
+			(event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+			range != null
+		) {
 			this.moveKeepingCaret(view, range, event.key === 'ArrowUp' ? -1 : 1, selected == null);
 			return true;
 		}
@@ -818,7 +862,12 @@ export class KernelChromeCx extends BlockChromeCx {
 			}
 			case 'ArrowUp':
 			case 'ArrowDown': {
-				const next = this.stepSelection(view.state, selected, event.key === 'ArrowUp' ? -1 : 1, event.shiftKey);
+				const next = this.stepSelection(
+					view.state,
+					selected,
+					event.key === 'ArrowUp' ? -1 : 1,
+					event.shiftKey
+				);
 				if (next != null) {
 					this.select(next);
 				}
@@ -837,7 +886,12 @@ export class KernelChromeCx extends BlockChromeCx {
 	}
 
 	/** Arrows move the block selection, Shift extends it; past a nested group's edge it grows to the parent's level */
-	private stepSelection(state: EditorState, selected: TBlockRange, direction: -1 | 1, isExtending: boolean): TBlockRange | null {
+	private stepSelection(
+		state: EditorState,
+		selected: TBlockRange,
+		direction: -1 | 1,
+		isExtending: boolean
+	): TBlockRange | null {
 		const { doc } = state;
 		const $edge = doc.resolve(direction < 0 ? selected.from : selected.to);
 		const next = direction < 0 ? $edge.nodeBefore : $edge.nodeAfter;
@@ -863,7 +917,8 @@ export class KernelChromeCx extends BlockChromeCx {
 		const block = blockAround(state.doc, state.selection.from);
 		const start = block != null ? lineStart(block) : null;
 		const end = block != null ? lineEnd(block) : null;
-		const isLineSelected = start != null && end != null && state.selection.from === start && state.selection.to === end;
+		const isLineSelected =
+			start != null && end != null && state.selection.from === start && state.selection.to === end;
 		if (this.selected() == null && start != null && end != null && !isLineSelected && end > start) {
 			view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, start, end)));
 			return true;
@@ -875,13 +930,20 @@ export class KernelChromeCx extends BlockChromeCx {
 	private copySelected(range: TBlockRange, isCut: boolean): void {
 		void this.markdownOf(range)
 			.then((markdown) => navigator.clipboard.writeText(markdown))
-			.catch((error: unknown) => toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' }));
+			.catch((error: unknown) =>
+				toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' })
+			);
 		if (isCut) {
 			this.remove(range);
 		}
 	}
 
-	private moveKeepingCaret(view: EditorView, range: TBlockRange, direction: -1 | 1, isCaret: boolean): void {
+	private moveKeepingCaret(
+		view: EditorView,
+		range: TBlockRange,
+		direction: -1 | 1,
+		isCaret: boolean
+	): void {
 		const offset = view.state.selection.from - range.from;
 		const tr = view.state.tr;
 		const moved = shiftRange(tr, range, direction);
@@ -900,7 +962,12 @@ export class KernelChromeCx extends BlockChromeCx {
 		const gutter = this.$gutter.get();
 		const frame = this.frameEl?.getBoundingClientRect();
 		if (gutter != null && gutter.pos === range.from && frame != null) {
-			return new DOMRect(frame.left + gutter.left + GUTTER_WIDTH / 2, frame.top + gutter.top, 18, GUTTER_HEIGHT);
+			return new DOMRect(
+				frame.left + gutter.left + GUTTER_WIDTH / 2,
+				frame.top + gutter.top,
+				18,
+				GUTTER_HEIGHT
+			);
 		}
 		const dom = this.editor?.nodeDOM(range.from);
 		const rect = dom instanceof HTMLElement ? dom.getBoundingClientRect() : new DOMRect();
