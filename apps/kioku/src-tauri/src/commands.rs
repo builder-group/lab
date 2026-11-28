@@ -909,4 +909,32 @@ mod tests {
         assert_eq!(std::fs::read(dir.path().join("logo.png")).unwrap(), image);
         assert_eq!(origin_of(&root, "logo.png"), None);
     }
+
+    #[test]
+    fn revert_brings_back_attachments_of_a_deleted_folder() {
+        let (dir, root) = workspace();
+        let image: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xff, 0xfe, 0x80];
+        let pdf: &[u8] = b"%PDF-1.7\n\x00\xe2\xe3\xcf\xd3\n";
+        files::write_bytes(dir.path(), "Trip/photo.png", image).unwrap();
+        files::write_bytes(dir.path(), "Trip/plan.pdf", pdf).unwrap();
+        let both = ["Trip/photo.png".to_string(), "Trip/plan.pdf".to_string()];
+        trust::trust_current(dir.path(), &both).unwrap();
+        git::commit(dir.path(), &both, "Trip").unwrap();
+        remove_path(root.clone(), "Trip".into()).unwrap();
+
+        // The person's own delete, undone file by file
+        for file in &both {
+            revert_change(root.clone(), file.clone()).unwrap();
+        }
+
+        assert_eq!(
+            std::fs::read(dir.path().join("Trip/photo.png")).unwrap(),
+            image
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("Trip/plan.pdf")).unwrap(),
+            pdf
+        );
+        assert_eq!(origin_of(&root, "Trip/photo.png"), None);
+    }
 }
