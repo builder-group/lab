@@ -1,3 +1,4 @@
+import yaml from 'js-yaml';
 import {
 	conditionsFor,
 	DEFAULT_VIEW,
@@ -197,6 +198,10 @@ export interface TSchemaChange {
  * formatting aren't described; the raw YAML shows them.
  */
 export function describeSchemaChange(before: string, after: string): TSchemaChange[] {
+	// A file that doesn't parse reads as empty, which would say every property and view is removed
+	if (!isYaml(before) || !isYaml(after)) {
+		return [];
+	}
 	const old = parseSchema(before);
 	const next = parseSchema(after);
 	const views = (schema: typeof old): TView[] => schema.views.filter((v) => v !== DEFAULT_VIEW);
@@ -216,6 +221,15 @@ export function describeSchemaChange(before: string, after: string): TSchemaChan
 		});
 	}
 	return changes;
+}
+
+function isYaml(text: string): boolean {
+	try {
+		yaml.load(text, { schema: yaml.CORE_SCHEMA });
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 function describeList<T extends { name: string }>(

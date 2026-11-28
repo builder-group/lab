@@ -91,7 +91,8 @@ views:
 		]);
 	});
 
-	it('should say nothing for a change only to comments', () => {
+	it('should say nothing for a change only to comments or one that breaks the file', () => {
 		expect(describeSchemaChange(MEDIA, `# Media\n${MEDIA}`)).toEqual([]);
+		expect(describeSchemaChange(MEDIA, `${MEDIA}views: [unclosed`)).toEqual([]);
 	});
 });

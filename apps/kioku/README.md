@@ -87,6 +87,7 @@ A page's title is its file name. Journal and review files are named by date and 
 - Merge conflicts on sync are detected but not resolved in the app.
 - A direct file edit by an agent that lands within 300 ms of the person typing on the same page can be overwritten. Suggestions through `kioku mcp` can't, since they wait outside the file.
 - Agent suggestions are reviewed by text lines: a change inside a table or long paragraph is one change, and a frontmatter change is kept or undone as a whole.
+- An edit's reason shows beside the change whose new text holds the edit's replacement, so a very short replacement can show its reason beside another change too.
 - The app notices suggestions with its 1.5 s poll; there is no socket ping yet.
 - History of a renamed page lists versions from before the rename but can't show or restore them.
 - Symlinks in the workspace are ignored, and the app never reads or writes through one.
