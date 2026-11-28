@@ -53,6 +53,7 @@ pub fn run() {
             commands::ipc::search,
             commands::ipc::suggestions,
             commands::ipc::keep_suggestion,
+            commands::ipc::keep_suggestion_on_top,
             commands::ipc::undo_suggestion,
             commands::ipc::keep_suggestion_part,
             commands::ipc::undo_suggestion_part,

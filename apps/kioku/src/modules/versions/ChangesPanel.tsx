@@ -220,7 +220,12 @@ const ChangeSetSection: React.FC<{ set: TChangeSet }> = (props) => {
 						<Button
 							size="xs"
 							variant="solid"
-							onClick={() => void keepOrTell(() => versions.keepSuggestion(set.id, paths))}
+							onClick={() =>
+								void keepOrTell(() => versions.keepSuggestion(set.id, paths), {
+									versions,
+									set: set.id
+								})
+							}
 						>
 							Keep all
 						</Button>
@@ -278,7 +283,10 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 					size="xs"
 					variant="solid"
 					onClick={() =>
-						void keepOrTell(() => workspace.versions.keepSuggestion(set.id, [file.path]))
+						void keepOrTell(() => workspace.versions.keepSuggestion(set.id, [file.path]), {
+							versions: workspace.versions,
+							set: set.id
+						})
 					}
 				>
 					Keep

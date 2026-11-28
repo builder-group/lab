@@ -14,6 +14,7 @@ import {
 	Settings2,
 	Table2,
 	Trash2,
+	TriangleAlert,
 	X
 } from 'lucide-react';
 import React from 'react';
@@ -388,6 +389,10 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
 	const setColumns = (columns: string[]): void => views.updateView((v) => ({ ...v, columns }));
 	const names = shown.map((p) => p.name);
+	// Columns naming no property, such as after a rename outside Kioku; the title shows anyway
+	const unknown = (views.view.columns ?? []).filter(
+		(name) => name !== 'Name' && !properties.some((p) => p.name === name)
+	);
 
 	const ordered = [...shown];
 	if (drag != null) {
@@ -400,6 +405,19 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 	const row = 'text-fg flex h-7 items-center gap-2 rounded-md px-1 text-sm';
 	return (
 		<div className="flex flex-col p-1">
+			{unknown.length > 0 ? (
+				<p
+					role="note"
+					className="text-muted-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
+				>
+					<TriangleAlert className="text-attention mt-px size-3 shrink-0" />
+					<span>
+						{unknown.length === 1 ? 'No property is named ' : 'No properties are named '}
+						{unknown.map((name) => `“${name}”`).join(', ')}, so{' '}
+						{unknown.length === 1 ? 'it doesn’t show' : 'they don’t show'}.
+					</span>
+				</p>
+			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
 				<Button size="xs" disabled={!shown.length} onClick={() => setColumns([])}>

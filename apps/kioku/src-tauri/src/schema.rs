@@ -147,12 +147,28 @@ pub struct Schemas {
 
 impl Schemas {
     pub fn load(root: &Path) -> Result<Schemas, String> {
+        return Schemas::load_with(root, &HashMap::new());
+    }
+
+    /// Like `load`, with `database.yaml` texts by folder in place of the files, such as suggested ones
+    pub fn load_with(root: &Path, texts: &HashMap<String, String>) -> Result<Schemas, String> {
         let mut folders = Vec::new();
         find_databases(root, root, &mut folders);
+        folders.extend(
+            texts
+                .keys()
+                .filter(|f| !folders.contains(f))
+                .cloned()
+                .collect::<Vec<_>>(),
+        );
         let mut databases = HashMap::new();
         for folder in folders {
-            let text =
-                fs::read_to_string(root.join(&folder).join(DATABASE_FILE)).unwrap_or_default();
+            let text = match texts.get(&folder) {
+                Some(text) => text.clone(),
+                None => {
+                    fs::read_to_string(root.join(&folder).join(DATABASE_FILE)).unwrap_or_default()
+                }
+            };
             databases.insert(folder.clone(), parse(&text));
         }
         let mut schemas = Schemas { databases };

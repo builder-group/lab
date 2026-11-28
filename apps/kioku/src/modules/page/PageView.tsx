@@ -178,7 +178,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				size="xs"
 				variant="solid"
 				onClick={() =>
-					void keepOrTell(() => workspace.versions.keepSuggestion(suggestion.set.id, [path]))
+					void keepOrTell(() => workspace.versions.keepSuggestion(suggestion.set.id, [path]), {
+						versions: workspace.versions,
+						set: suggestion.set.id
+					})
 				}
 			>
 				Keep

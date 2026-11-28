@@ -520,7 +520,7 @@ fn key_text(key: Yaml) -> Option<String> {
     };
 }
 
-fn to_json(value: Yaml) -> Value {
+pub fn to_json(value: Yaml) -> Value {
     return match value {
         Yaml::String(s) => Value::String(s),
         Yaml::Integer(i) => Value::Number(i.into()),

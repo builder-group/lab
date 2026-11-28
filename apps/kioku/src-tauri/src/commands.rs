@@ -474,6 +474,17 @@ pub fn keep_suggestion(root_path: String, set: String, path: String) -> Result<(
     return changes::keep(&root(&root_path)?, &set, &path);
 }
 
+/// Keeps a suggestion merged again against the file as it is now, after keeping it conflicted with another
+/// change set's kept suggestion. `false` when it then shows against the current file for review instead.
+pub fn keep_suggestion_on_top(
+    root_path: String,
+    set: String,
+    path: String,
+) -> Result<bool, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    return changes::keep_on_top(&root(&root_path)?, &set, &path);
+}
+
 pub fn undo_suggestion(root_path: String, set: String, path: String) -> Result<(), String> {
     return changes::undo(&root(&root_path)?, &set, &path);
 }
@@ -658,6 +669,15 @@ pub mod ipc {
         path: String,
     ) -> Result<(), String> {
         return super::keep_suggestion(root_path, set, path);
+    }
+
+    #[tauri::command]
+    pub async fn keep_suggestion_on_top(
+        root_path: String,
+        set: String,
+        path: String,
+    ) -> Result<bool, String> {
+        return super::keep_suggestion_on_top(root_path, set, path);
     }
 
     #[tauri::command]

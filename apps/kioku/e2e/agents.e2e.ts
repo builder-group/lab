@@ -136,6 +136,39 @@ test.describe('agent suggestions', () => {
 		await expect(set.getByText('Table · Status is empty')).toBeVisible();
 	});
 
+	test('should keep a suggestion on top of another set’s kept one', async ({ page, workspace }) => {
+		await workspace.open(page);
+		const schema = await workspace.read('Reading list/database.yaml');
+		// One changes the last line, the other adds a view after it: git's merge refuses neighbours
+		const changed = schema.replace('is: Done', 'is: Reading');
+		const added = `${schema}  - name: Inbox\n`;
+		await workspace.suggest({
+			agent: 'Claude',
+			title: 'Show what you read now',
+			files: [{ path: 'Reading list/database.yaml', text: changed, reason: 'Reading, not done' }]
+		});
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Add an inbox',
+			files: [{ path: 'Reading list/database.yaml', text: added, reason: 'For new books' }]
+		});
+
+		await sidebar(page).getByRole('button', { name: '2 to review' }).click();
+		const keep = (agent: string) =>
+			page
+				.getByRole('region', { name: `Suggested by ${agent}`, exact: true })
+				.getByRole('button', { name: 'Keep', exact: true });
+		await keep('Claude').click();
+		await expect.poll(() => workspace.read('Reading list/database.yaml')).toBe(changed);
+		await keep('Claude Code').click();
+		await expect(page.getByText('You kept “Show what you read now” from Claude')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Keep on top' }).click();
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toBe(`${changed}  - name: Inbox\n`);
+	});
+
 	test('should refuse a change that overlaps your edit', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await workspace.suggest({

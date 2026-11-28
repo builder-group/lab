@@ -173,15 +173,115 @@ fn property(
     if name == "Name" {
         return Ok(None);
     }
+    return Err(format!(
+        "{folder} has no property {name:?}. {}",
+        property_list(schema)
+    ));
+}
+
+/// "Its properties are Name (the title), Status, …", reverse sides and computed ones included
+fn property_list(schema: &Schema) -> String {
     let names: Vec<&str> = schema.properties.iter().map(|p| p.name.as_str()).collect();
     let others = if names.is_empty() {
         String::new()
     } else {
         format!(", {}", names.join(", "))
     };
-    return Err(format!(
-        "{folder} has no property {name:?}. Its properties are Name (the title){others}."
-    ));
+    return format!("Its properties are Name (the title){others}.");
+}
+
+/// Checks a view in database.yaml or a ```kioku-view block as written there: its type, and the properties its
+/// filter, sort, group_by and columns name
+pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
+    let Some(view) = view.as_object() else {
+        return Err(format!(
+            "A view is a mapping such as `name: Inbox`, not {view}"
+        ));
+    };
+    if let Some(kind) = view.get("type").filter(|k| !k.is_null()) {
+        if !matches!(kind.as_str(), Some("table" | "list" | "gallery")) {
+            return Err(format!(
+                "{kind} isn't a view type. Use table, list or gallery."
+            ));
+        }
+    }
+    match view.get("filter") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(items)) => {
+            for item in items {
+                filter(schema, folder, item)?;
+            }
+        }
+        Some(group @ Value::Object(_)) => {
+            filter(schema, folder, group)?;
+        }
+        Some(other) => return Err(format!("`filter` is a list of conditions, not {other}")),
+    }
+    match view.get("sort") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(items)) => {
+            for item in items {
+                sort(schema, folder, item)?;
+            }
+        }
+        Some(other) => {
+            return Err(format!(
+                "`sort` is a list such as [{{property: Date, order: descending}}], not {other}"
+            ))
+        }
+    }
+    match view.get("group_by") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(none)) if none == "none" => {}
+        Some(name @ Value::String(_)) => {
+            property(schema, folder, Some(name))?;
+        }
+        Some(Value::Object(group)) => {
+            if group.get("property").is_none_or(Value::is_null) {
+                return Err("`group_by` names a property, such as `property: Status`".to_string());
+            }
+            property(schema, folder, group.get("property"))?;
+        }
+        Some(other) => {
+            return Err(format!(
+                "`group_by` is a property name, `property: Status` or none, not {other}"
+            ))
+        }
+    }
+    match view.get("columns") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(items)) => {
+            let unknown: Vec<String> = items
+                .iter()
+                .filter(|item| {
+                    let name = item.as_str().unwrap_or_default();
+                    return name != "Name" && schema.property(name).is_none();
+                })
+                .map(|item| match item {
+                    Value::String(name) => format!("{name:?}"),
+                    other => other.to_string(),
+                })
+                .collect();
+            if !unknown.is_empty() {
+                let what = if unknown.len() == 1 {
+                    "a property"
+                } else {
+                    "properties"
+                };
+                return Err(format!(
+                    "`columns` names {what} {folder} doesn't have: {}. {}",
+                    unknown.join(", "),
+                    property_list(schema)
+                ));
+            }
+        }
+        Some(other) => {
+            return Err(format!(
+                "`columns` is a list of property names such as [Status, Date], not {other}"
+            ))
+        }
+    }
+    return Ok(());
 }
 
 #[cfg(test)]
@@ -240,6 +340,33 @@ mod tests {
         let error = check(json!({ "property": "Rating", "in_group": "doing" })).unwrap_err();
         assert!(error.contains("status"), "{error}");
         assert!(check(json!({ "property": "Status", "is": "" })).is_err());
+    }
+
+    #[test]
+    fn views_name_unknown_columns_groups_and_sorts() {
+        let schema = schema();
+        let check = |view: Value| view_check(&schema, view);
+        check(json!({ "name": "Inbox", "type": "gallery", "columns": ["Name", "Status"], "group_by": "none",
+            "filter": { "any": [{ "property": "Status", "in_group": "doing" }] } }))
+        .unwrap();
+        let error = check(json!({ "columns": ["Status", "Score"] })).unwrap_err();
+        assert!(
+            error.contains("\"Score\"") && error.contains("Name (the title), Status, Date, Rating"),
+            "{error}"
+        );
+        assert!(check(json!({ "group_by": { "property": "Stage" } }))
+            .unwrap_err()
+            .contains("\"Stage\""));
+        assert!(check(json!({ "sort": [{ "property": "Year" }] }))
+            .unwrap_err()
+            .contains("\"Year\""));
+        assert!(check(json!({ "type": "board" }))
+            .unwrap_err()
+            .contains("gallery"));
+    }
+
+    fn view_check(schema: &Schema, value: Value) -> Result<(), String> {
+        return view(schema, "Media", &value);
     }
 
     #[test]

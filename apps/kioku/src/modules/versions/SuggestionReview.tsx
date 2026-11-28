@@ -1,3 +1,4 @@
+import { useFeatureState } from 'feature-react/state';
 import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { Button, toasts } from '@/components';
@@ -16,6 +17,7 @@ import {
 	type TSuggestionPart
 } from './hunks';
 import { useText } from './use-text';
+import { SuggestionError, type VersionsCx } from './VersionsCx';
 import { SchemaChanges, ViewBlockChange } from './ViewChanges';
 
 /**
@@ -25,6 +27,7 @@ import { SchemaChanges, ViewBlockChange } from './ViewChanges';
 export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	const { set, file, hasPartActions = true, isCompact = false, className } = props;
 	const workspace = useWorkspace();
+	const sets = useFeatureState(workspace.versions.$suggestions);
 	const before = useText(workspace.root, file.base, file.base);
 	const after = useText(workspace.root, file.proposed, file.proposed);
 	const parts = React.useMemo(
@@ -55,9 +58,17 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	// Reasons of later suggestions about the whole file, and of edits no part holds any more
 	const fileNotes = unique(
 		notes
-			.filter((n) => n.find == null || !parts.some((p) => noteMatches(n, p)))
+			.filter((n) => n.find == null || !parts.some((p) => noteMatches(n, p, before ?? '')))
 			.map((n) => n.reason)
 	).filter((reason) => reason !== file.reason);
+	// The diff starts from that suggestion's text, which isn't in the file until it is kept
+	const builtOn = sets.find(
+		(s) =>
+			s.id === file.buildsOn && s.files.some((f) => f.path === file.path && f.status === 'pending')
+	);
+	if (builtOn != null) {
+		fileNotes.unshift(`Builds on “${builtOn.title}” from ${builtOn.agent}, which waits for review`);
+	}
 	const noteList =
 		fileNotes.length > 0 ? (
 			<ul className="text-muted-1 mb-1 flex flex-col px-3 text-xs leading-snug whitespace-normal">
@@ -89,9 +100,9 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 					reasons={
 						part.kind === 'same'
 							? []
-							: unique(notes.filter((n) => noteMatches(n, part)).map((n) => n.reason)).filter(
-									(reason) => reason !== file.reason
-								)
+							: unique(
+									notes.filter((n) => noteMatches(n, part, before ?? '')).map((n) => n.reason)
+								).filter((reason) => reason !== file.reason)
 					}
 					context={
 						isCompact
@@ -245,14 +256,47 @@ function trimEnd(text: string): string {
 	return text.endsWith('\n') ? text.slice(0, -1) : text;
 }
 
-/** Runs a keep, telling the person why when a change couldn't be kept, such as an overlap with their edits */
-export async function keepOrTell(keep: () => Promise<void>): Promise<void> {
+/**
+ * Runs a keep, telling the person why when a change couldn't be kept, such as an overlap with their edits. With
+ * `onTop`, a suggestion that conflicts with another change set's kept one can be kept on top from the toast.
+ */
+export async function keepOrTell(
+	keep: () => Promise<void>,
+	onTop?: { versions: VersionsCx; set: string }
+): Promise<void> {
 	try {
 		await keep();
 	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		// Note: changes.rs ON_TOP_HINT
+		const canKeepOnTop =
+			onTop != null && error instanceof SuggestionError && message.includes('Keep it on top');
 		toasts.add({
 			title: "Couldn't keep a change",
-			description: error instanceof Error ? error.message : String(error)
+			description: message,
+			...(canKeepOnTop
+				? {
+						timeout: 0,
+						actionProps: {
+							children: 'Keep on top',
+							onClick: () => void keepOnTop(onTop.versions, onTop.set, error.path)
+						}
+					}
+				: {})
+		});
+	}
+}
+
+async function keepOnTop(versions: VersionsCx, set: string, path: string): Promise<void> {
+	let isKept = true;
+	await keepOrTell(async () => {
+		isKept = await versions.keepSuggestionOnTop(set, path);
+	});
+	if (!isKept) {
+		toasts.add({
+			title: 'Shown against the page as it is now',
+			description:
+				'It changes the same lines as what you kept, so review it again: each change shows what it would replace.'
 		});
 	}
 }

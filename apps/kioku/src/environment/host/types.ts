@@ -135,6 +135,8 @@ export interface TFileSuggestion {
 	notes?: TSuggestionNote[];
 	status: 'pending' | 'kept' | 'undone';
 	partlyKept: boolean;
+	/** The change set whose pending suggestion this one built on, so `base` is that suggestion's text */
+	buildsOn?: string;
 }
 
 /** A reason for part of a suggestion; `find` and `replace` are its edit's texts, missing for the whole file */
@@ -216,6 +218,11 @@ export interface THost {
 	search: (rootPath: string, text: string, limit: number) => Promise<TSearchHit[]>;
 	suggestions: (rootPath: string) => Promise<TChangeSet[]>;
 	keepSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
+	/**
+	 * Keeps a suggestion merged again against the file as it is now. `false` when it changes the same lines as
+	 * the file's newer text: then it isn't written and shows against the current file for review.
+	 */
+	keepSuggestionOnTop: (rootPath: string, set: string, path: string) => Promise<boolean>;
 	undoSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
 	/** Keeps one part of an edit: `text` is the base with only that part applied */
 	keepSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;

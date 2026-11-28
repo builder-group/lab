@@ -179,6 +179,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         search(root_path: String, text: String, limit: u32),
         suggestions(root_path: String),
         keep_suggestion(root_path: String, set: String, path: String),
+        keep_suggestion_on_top(root_path: String, set: String, path: String),
         undo_suggestion(root_path: String, set: String, path: String),
         keep_suggestion_part(root_path: String, set: String, path: String, text: String),
         undo_suggestion_part(root_path: String, set: String, path: String, text: String),
