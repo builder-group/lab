@@ -21,12 +21,12 @@ import type {
 	TWrote
 } from './types';
 
-/** Calls into the Rust commands in src-tauri/src/commands.rs */
+/** Calls into the Rust commands in src-tauri/src/app/commands.rs */
 export function createTauriHost(): THost {
 	return {
 		launchWorkspace: () => invoke<string | null>('launch_workspace'),
 		openWorkspace: (path: string) => invoke<TWorkspaceInfo>('open_workspace', { path }),
-		// Served by the `kioku-file` protocol in src-tauri/src/lib.rs
+		// Served by the `kioku-file` protocol in src-tauri/src/app/mod.rs
 		mediaUrl: (rootPath: string, path: string) =>
 			convertFileSrc(`${rootPath.replace(/\/+$/, '')}/${path}`, 'kioku-file'),
 		listFiles: (rootPath: string) => invoke<TFileEntry[]>('list_files', { rootPath }),

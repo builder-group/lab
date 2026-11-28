@@ -304,7 +304,7 @@ Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 
 ## Imports
 
-Importers write the format above. The Notion importer (`src-tauri/src/import/`) adds these conventions:
+Importers write the format above. The Notion importer (`src-tauri/src/modules/import/`) adds these conventions:
 
 - **A page with children** is `Name.md` with its children, and the files it embeds, in the folder `Name/` beside it. A page and a folder of the same name are claimed together, so neither gets a ` 2` alone.
 - **A page that only holds a database**, like the wrapper pages of a PPV setup, becomes the database folder `Name/`, and its text, if it has any beyond the database, stays as `Name.md` beside it. A database page's own text goes there too.

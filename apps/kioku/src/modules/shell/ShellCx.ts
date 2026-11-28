@@ -175,7 +175,7 @@ export class ShellCx {
 /** A menu command, or a shortcut that has no menu item */
 type TShellCommand = TAppMenuCommand | 'back' | 'forward' | { tab: number };
 
-/** Shortcuts of the app menu's items, by command. See src-tauri/src/menu.rs */
+/** Shortcuts of the app menu's items, by command. See src-tauri/src/app/menu.rs */
 const MENU_SHORTCUTS: Record<TAppMenuCommand, TShortcut> = {
 	search: { code: 'KeyK' },
 	open_today: { code: 'KeyJ' },

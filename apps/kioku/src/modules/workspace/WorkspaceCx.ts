@@ -365,7 +365,7 @@ export class WorkspaceCx {
 		};
 	}
 
-	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/import/mod.rs */
+	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
 	async importNotion(sourcePath: string): Promise<TImportSummary> {
 		const summary = await host.importNotion(this.root, sourcePath);
 		await this.refreshFiles();

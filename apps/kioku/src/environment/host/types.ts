@@ -26,7 +26,7 @@ export interface TChange {
 	agents?: TAgentEdit[];
 }
 
-/** An agent session's writes to a file not in a version yet. See src-tauri/src/agent_edits.rs */
+/** An agent session's writes to a file not in a version yet. See src-tauri/src/modules/history/agent_edits.rs */
 export interface TAgentEdit {
 	agent: string;
 	session: string;
@@ -122,7 +122,7 @@ export type TQueryFilter =
 	| { any: TQueryFilter[] }
 	| { all: TQueryFilter[] };
 
-/** Rows of one database, filtered, sorted and grouped by the index. See src-tauri/src/query.rs */
+/** Rows of one database, filtered, sorted and grouped by the index. See src-tauri/src/modules/database/query.rs */
 export interface TRowQuery {
 	folder: string;
 	/** Rows must match every item */
@@ -183,7 +183,7 @@ export interface TAgentSetup {
 
 export type TConnectResult = { kind: 'connected' } | { kind: 'notFound'; setup: TAgentSetup };
 
-/** What an import from Notion made. See src-tauri/src/import/mod.rs */
+/** What an import from Notion made. See src-tauri/src/modules/import/mod.rs */
 export interface TImportSummary {
 	/** The report page */
 	report: string;
@@ -208,7 +208,7 @@ export interface TImportProgress {
 	total: number;
 }
 
-/** When a page last changed and who changed it. See `last_edit` in src-tauri/src/commands.rs */
+/** When a page last changed and who changed it. See `last_edit` in src-tauri/src/modules/history/commands.rs */
 export interface TLastEdit {
 	/** Unix seconds */
 	time: number;
@@ -223,7 +223,7 @@ export interface TLastEdit {
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
 
-/** What the app needs from its host: files on disk and git. See src-tauri/src/commands.rs */
+/** What the app needs from its host: files on disk and git. See src-tauri/src/app/commands.rs */
 export interface THost {
 	launchWorkspace: () => Promise<string | null>;
 	openWorkspace: (path: string) => Promise<TWorkspaceInfo>;

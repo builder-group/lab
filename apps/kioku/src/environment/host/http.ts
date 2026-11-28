@@ -19,7 +19,7 @@ import type {
 
 /**
  * The Rust commands over HTTP, for the web build and the e2e tests. Talks to `kioku serve`, see
- * src-tauri/src/bridge.rs. A `?workspace=<folder>` in the page URL opens that folder on launch.
+ * src-tauri/src/app/bridge.rs. A `?workspace=<folder>` in the page URL opens that folder on launch.
  */
 export function createHttpHost(
 	// Only set by the e2e config, so parallel checkouts can use their own ports

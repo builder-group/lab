@@ -29,7 +29,7 @@ export async function showContextMenu(items: TContextMenuItem[]): Promise<boolea
 	return true;
 }
 
-/** Shows a file or folder selected in Finder. See src-tauri/src/menu.rs */
+/** Shows a file or folder selected in Finder. See src-tauri/src/app/menu.rs */
 export function revealInFinder(absolutePath: string): Promise<void> {
 	return invoke('reveal_in_finder', { path: absolutePath });
 }
@@ -55,7 +55,7 @@ export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
 	}
 }
 
-/** Calls `handler` with the progress of a running Notion import. See src-tauri/src/import/mod.rs */
+/** Calls `handler` with the progress of a running Notion import. See src-tauri/src/modules/import/mod.rs */
 export function onImportProgress(handler: (progress: TImportProgress) => void): () => void {
 	if (!isNative) {
 		return () => {};
@@ -66,7 +66,7 @@ export function onImportProgress(handler: (progress: TImportProgress) => void): 
 
 /**
  * Runs `flush` when the window closes or the app quits, then tells the app it may go on, so typing not written yet
- * reaches disk before the close version. The app waits at most a couple of seconds. See src-tauri/src/closing.rs.
+ * reaches disk before the close version. The app waits at most a couple of seconds. See src-tauri/src/app/closing.rs.
  */
 export function onAppClosing(flush: () => Promise<void>): () => void {
 	if (!isNative) {
@@ -80,7 +80,7 @@ export function onAppClosing(flush: () => Promise<void>): () => void {
 	return () => void unlisten.then((stop) => stop());
 }
 
-/** Items of the app menu that act in the window. See src-tauri/src/menu.rs */
+/** Items of the app menu that act in the window. See src-tauri/src/app/menu.rs */
 export type TAppMenuCommand =
 	| 'toggle_sidebar'
 	| 'show_changes'
