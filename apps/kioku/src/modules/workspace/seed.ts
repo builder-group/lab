@@ -40,6 +40,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 - Keep edits small and focused, so each change is easy to review
 - Preserve existing wording and formatting you were not asked to change
 - Template variables: \`{{date}}\`, \`{{date:iso}}\`, \`{{weekday}}\`, \`{{week}}\`, \`{{month}}\`, \`{{quarter}}\`, \`{{year}}\`, \`{{title}}\`
+- A date in text is a mention: \`@2026-12-02\`, \`@2026-12-02T09:30\` or \`@2026-11-23/2026-11-29\`, and \`@{{date:iso}}\` in a template. Write the date, not "today".
 `;
 
 const WELCOME = `Everything here is a plain file in a folder you own. Kioku saves as you type, keeps versions with git, and syncs when you are online.

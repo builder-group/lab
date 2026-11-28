@@ -41,9 +41,38 @@ const RULES: &str = "# Working in Kioku
 - change_set_status shows what the person kept or undid.
 - Editing files directly also shows up for review, but without your name or reasons. Use the tools.
 
-# Colours
+# Dates
 
-Notion's colours are Pandoc attributes: `[text]{color=red}` or `[text]{background=yellow}` around text, `==text==` for a plain highlight, and `{color=blue}` or `{background=gray}` after a space at the end of a block's first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> [!note] Title {background=red icon=🌱}` (a callout's kind stays in `[!note]`; `icon` is its emoji), `<details><summary>More {color=purple}</summary>`. Colours: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a colour or a background, not both. Keep attributes you don't know as they are written.
+A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range `@2026-11-23/2026-11-29`, each end with or without a time. The app shows it as Today, Tomorrow, Yesterday or the day, so write the date, never the words. Dates are in the person's time zone. The `@` starts a word: `me@2026-12-02.com` stays text, as does anything in code. A page mention is a page link, `[[Page]]`.
+
+# Templates
+
+A database's templates are pages in `Templates/<database folder name>/`, such as `Templates/Journal/Daily.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
+
+```yaml
+templates:
+  default: Daily # New starts from Templates/<database name>/Daily.md
+  repeat:
+    - template: Daily
+      every: day # day, week, month, quarter or year
+    - template: Weekly review
+      every: week
+      on: [monday] # days of the week; for a month, the day of the month: on: 1
+      at: '08:00' # optional: due from this time of day
+      title: 'Review {{week}}' # optional: the page's name, {{date:iso}} for a day by default
+```
+
+The app makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `this` means the new page.
+
+# Colours and attributes
+
+Notion's colours and a callout's emoji are Pandoc attributes, `{key=value}`:
+
+- Text: `[some text]{color=red}` or `[some text]{background=yellow}`, and `==text==` for a plain highlight.
+- A block: `{color=blue}` or `{background=gray}` after a space at the end of its first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> Quoted {color=gray}`, `<details><summary>More {color=purple}</summary>`.
+- A callout: `> [!note] Title {background=red icon=🌱}`, or `> [!tip] {icon=🌱}` without a title, then its body on `> ` lines. The kind (note, tip, important, warning, caution) stays in `[!…]` and sets its emoji; `icon` gives it another. Its background is Notion's gray unless it has one.
+
+Colours: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a colour or a background, not both. Quote values with spaces: `icon=\"a b\"`. Keep attributes you don't know as they are written.
 
 # Views
 
@@ -1212,6 +1241,59 @@ mod tests {
         let guide = get_guide(dir.path()).unwrap();
         assert!(guide.contains("suggest_edit"));
         assert!(guide.contains("Be kind."));
+        for taught in [
+            "templates:",
+            "@2026-12-02T09:30",
+            "@{{date:iso}}",
+            "{icon=🌱}",
+        ] {
+            assert!(guide.contains(taught), "{taught}");
+        }
+    }
+
+    #[test]
+    fn templates_date_mentions_and_attributes_pass_as_suggestions() {
+        let dir = workspace();
+        let root = dir.path();
+        let base = read(root, "Reading list/database.yaml")["base_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let schema = format!(
+            "{}templates:\n  default: Review\n  repeat:\n    - template: Review\n      every: week\n      on: [monday, friday]\n      at: '08:00'\n      title: 'Review {{{{week}}}}'\n",
+            fs_read(root, "Reading list/database.yaml")
+        );
+        schema_edit(root, &agent(), &base, &schema).unwrap();
+
+        let mut properties = Map::new();
+        properties.insert("Status".to_string(), json!("{{title}}"));
+        properties.insert("Started".to_string(), json!("@{{date:iso}}"));
+        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: this\n```\n";
+        create_page(
+            root,
+            &agent(),
+            CreatePageArgs {
+                path: Some("Templates/Reading list/Review.md".to_string()),
+                database: None,
+                title: None,
+                properties: Some(properties),
+                body: Some(body.to_string()),
+                reason: "A weekly review of the books".to_string(),
+                change_set: None,
+            },
+        )
+        .unwrap();
+        let page = read(root, "Templates/Reading list/Review.md");
+        assert_eq!(
+            page["text"],
+            json!(format!(
+                "---\nStarted: \"@{{{{date:iso}}}}\"\nStatus: \"{{{{title}}}}\"\n---\n{body}"
+            ))
+        );
+        assert!(read(root, "Reading list/database.yaml")["text"]
+            .as_str()
+            .unwrap()
+            .contains("templates:\n  default: Review\n"));
     }
 
     #[test]
