@@ -103,29 +103,26 @@ const MermaidDiagram: React.FC<{ source: string; isDeferred?: boolean }> = (prop
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [source, isNear, themeVersion]);
 
-	if (source.trim() === '') {
-		return <p className="kioku-mermaid-empty">Empty diagram</p>;
-	}
-	if (result?.error != null) {
-		return (
-			<div ref={ref} className="kioku-mermaid-error">
-				<p title={result.error}>{result.error.split('\n')[0]}</p>
-				<pre>{source}</pre>
-			</div>
-		);
-	}
+	// One element throughout, which the screen observer watches
 	return (
-		<div
-			ref={ref}
-			className="kioku-mermaid-diagram"
-			data-rendered={result != null ? '' : undefined}
-		>
-			{result?.svg != null ? (
-				// Mermaid's SVG, sanitized by Mermaid itself under `securityLevel: 'strict'`
-				// eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml
-				<div dangerouslySetInnerHTML={{ __html: result.svg }} />
+		<div ref={ref} className="kioku-mermaid">
+			{source.trim() === '' ? (
+				<p className="kioku-mermaid-empty">Empty diagram</p>
+			) : result?.error != null ? (
+				<div className="kioku-mermaid-error">
+					<p title={result.error}>{result.error.split('\n')[0]}</p>
+					<pre>{source}</pre>
+				</div>
 			) : (
-				<pre data-pending="">{source}</pre>
+				<div className="kioku-mermaid-diagram">
+					{result?.svg != null ? (
+						// Mermaid's SVG, sanitized by Mermaid itself under `securityLevel: 'strict'`
+						// eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml
+						<div dangerouslySetInnerHTML={{ __html: result.svg }} />
+					) : (
+						<pre data-pending="">{source}</pre>
+					)}
+				</div>
 			)}
 		</div>
 	);

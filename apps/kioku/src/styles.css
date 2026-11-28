@@ -52,7 +52,7 @@
 	--border-3: oklch(0% 0 0 / 0.15);
 	--card-hairline: transparent;
 	/* A step below the page, for code and table headers on it, as Capy's panel sits below its cards */
-	--inset: color-mix(in oklch, var(--panel) 50%, var(--bg));
+	--inset: color-mix(in oklch, var(--panel) 35%, var(--bg));
 	--primary: oklch(54% 0.213 267.8);
 	--primary-ink: var(--primary);
 	--primary-soft: color-mix(in oklch, var(--primary) 8%, transparent);
@@ -560,6 +560,10 @@
 
 .milkdown .ProseMirror img {
 	border-radius: var(--radius-card);
+}
+
+.milkdown .milkdown-image-block {
+	margin: 0 0 0.75em;
 }
 
 /* Lists: Capy's 1.5em indent and .25em between items, markers in the text colour */

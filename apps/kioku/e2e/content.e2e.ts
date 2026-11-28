@@ -73,13 +73,40 @@ test.describe('content blocks', () => {
 			.toBe(original.replace('E = mc^2', 'E = mc^2 + 1'));
 	});
 
-	test('should render a Mermaid diagram in its card', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'Flow:\n\n```mermaid\ngraph TD\n  A[Start] --> B[Done]\n```\n');
-		const card = editor(page).locator('.kioku-source[data-type="mermaid"]');
+	test('should render a Mermaid diagram in its card, and its source when it can’t', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			'Flow:\n\n```mermaid\ngraph TD\n  A[Start] --> B[Done]\n```\n\n```mermaid\nnot a diagram\n```\n'
+		);
+		const broken = editor(page).locator('.kioku-source[data-type="mermaid"]').nth(1);
+		await expect(broken.locator('.kioku-mermaid-error pre')).toHaveText('not a diagram', {
+			timeout: 15_000
+		});
+		const card = editor(page).locator('.kioku-source[data-type="mermaid"]').first();
 		await expect(card.getByText('mermaid', { exact: true })).toBeVisible();
 		await expect(card.locator('.kioku-mermaid-diagram svg')).toBeVisible({ timeout: 15_000 });
 		await expect(card.locator('.kioku-mermaid-diagram svg')).toContainText('Start');
 		await expect(card.getByRole('button', { name: 'Expand' })).toBeVisible();
+	});
+
+	test('should turn a code block into a Mermaid diagram from its language picker', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, '```\ngraph LR\n  A --> B\n```\n');
+		await editor(page).getByRole('combobox', { name: 'Language' }).click();
+		await page.keyboard.type('Merm');
+		await page.getByRole('option', { name: 'Mermaid' }).click();
+		await expect(editor(page).locator('.kioku-mermaid-diagram svg')).toBeVisible({
+			timeout: 15_000
+		});
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('```mermaid\ngraph LR\n  A --> B\n```\n');
 	});
 
 	test('should open a page with code, math and diagrams without rewriting it', async ({

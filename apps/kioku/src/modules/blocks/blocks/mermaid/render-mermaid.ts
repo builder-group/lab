@@ -12,7 +12,10 @@ export async function renderMermaid(source: string): Promise<TMermaidResult> {
 		securityLevel: 'strict',
 		theme: 'base',
 		fontFamily: 'Inter Variable, -apple-system, sans-serif',
-		themeVariables: themeVariables()
+		themeVariables: themeVariables(),
+		// Compact, like Capy's diagrams: they sit in a page column, not a canvas
+		flowchart: { padding: 12, nodeSpacing: 36, rankSpacing: 40 },
+		sequence: { width: 120, height: 40, actorMargin: 40, boxMargin: 8, messageMargin: 32 }
 	});
 	try {
 		const { svg } = await mermaid.render(`kioku-mermaid-${nextId++}`, source);
