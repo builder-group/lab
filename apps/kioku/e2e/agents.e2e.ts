@@ -161,7 +161,7 @@ test.describe('agent suggestions', () => {
 			.click();
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 
-		await sidebar(page).getByRole('tab', { name: 'History' }).click();
+		await sidebar(page).getByRole('button', { name: 'Versions', exact: true }).click();
 		await sidebar(page).getByRole('button', { name: 'All', exact: true }).click();
 		const version = sidebar(page).getByRole('button', { name: /Edit Garden plan/ });
 		await expect(version).toContainText('Claude Code, kept by you');

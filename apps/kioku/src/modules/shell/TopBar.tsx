@@ -99,7 +99,7 @@ export const PageActions: React.FC<{ path: string; shell: ShellCx }> = (props) =
 	const { path, shell } = props;
 	return (
 		<div className="flex items-center gap-0.5">
-			<LastEdited path={path} />
+			<LastEdited path={path} onOpen={() => shell.showView('history')} />
 			<FavoriteButton path={path} />
 			<PageMenu path={path} shell={shell} />
 		</div>
@@ -107,8 +107,8 @@ export const PageActions: React.FC<{ path: string; shell: ShellCx }> = (props) =
 };
 
 /** "Edited 2 min ago by you", or by the agent whose suggestion was kept, and "Unsaved" until a version */
-const LastEdited: React.FC<{ path: string }> = (props) => {
-	const { path } = props;
+const LastEdited: React.FC<{ path: string; onOpen: () => void }> = (props) => {
+	const { path, onOpen } = props;
 	const workspace = useWorkspace();
 	const { edit, isOutside } = useLastEdit(path);
 	const now = useNow(30_000);
@@ -127,7 +127,11 @@ const LastEdited: React.FC<{ path: string }> = (props) => {
 				edit.isUnsaved ? ', not in a version yet' : ''
 			}`}
 		>
-			<span className="text-muted-foreground-2 mr-2 flex items-center gap-1.5 text-xs whitespace-nowrap">
+			<button
+				type="button"
+				onClick={onOpen}
+				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1.5 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none"
+			>
 				<span>
 					Edited {relativeTime(edit.time * 1000, now)} {by}
 				</span>
@@ -137,7 +141,7 @@ const LastEdited: React.FC<{ path: string }> = (props) => {
 						<span>Unsaved</span>
 					</>
 				) : null}
-			</span>
+			</button>
 		</Tooltip>
 	);
 };

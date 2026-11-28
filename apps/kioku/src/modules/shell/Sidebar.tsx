@@ -28,7 +28,6 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	ResizeRail,
-	SegmentedControl,
 	SidebarRow,
 	SidebarSection,
 	toasts
@@ -52,7 +51,7 @@ import {
 } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { deleteWithUndo, nodeOf } from './page-actions';
-import { SIDEBAR_WIDTH, type ShellCx, type TSidebarView } from './ShellCx';
+import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { SyncButton } from './SyncButton';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
@@ -91,13 +90,13 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				<div className="flex flex-col gap-px px-2 pb-1">
+				{/* Changes take the whole sidebar, so the workspace menu and the footer step aside */}
+				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
 					<WorkspaceMenu
 						onSwitch={onSwitch}
 						onConnect={() => shell.$isConnectOpen.set(true)}
 						onClose={onClose}
 					/>
-					<ViewSwitch view={view} onView={(next) => shell.showView(next)} />
 				</div>
 				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
 					<NavRow
@@ -149,10 +148,15 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				</div>
 				{view !== 'pages' ? (
-					<ReviewSidebar view={view} onView={(next) => shell.showView(next)} />
+					<ReviewSidebar showVersions={view === 'history'} onBack={() => shell.showView('pages')} />
 				) : null}
 
-				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
+				<footer
+					className={cn(
+						'border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2',
+						pagesClass
+					)}
+				>
 					<ChangesButton shell={shell} />
 					<SyncButton />
 				</footer>
@@ -176,25 +180,6 @@ interface TSidebarProps {
 	onSwitch: () => void;
 	onClose: () => void;
 }
-
-/** Switches the sidebar between the pages and the changes, like VS Code's activity bar */
-const ViewSwitch: React.FC<{ view: TSidebarView; onView: (view: TSidebarView) => void }> = (
-	props
-) => {
-	const { view, onView } = props;
-	const count = toReviewCount(useReviewGroups());
-	return (
-		<SegmentedControl
-			value={view === 'pages' ? 'pages' : 'changes'}
-			onValueChange={(next) => onView(next === 'pages' ? 'pages' : 'changes')}
-			options={[
-				{ value: 'pages', label: 'Pages' },
-				{ value: 'changes', label: count > 0 ? `Changes · ${count}` : 'Changes' }
-			]}
-			className="mt-1 mb-1 w-full [&>button]:flex-1"
-		/>
-	);
-};
 
 const NavRow: React.FC<TNavRowProps> = (props) => {
 	const { icon: Icon, label, shortcut, onClick } = props;

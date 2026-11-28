@@ -1,49 +1,72 @@
 import { useFeatureState } from 'feature-react/state';
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
-import { EmptyState, SegmentedControl } from '@/components';
+import { Button, EmptyState } from '@/components';
 import type { TVersion } from '@/environment';
-import { relativeTime } from '@/lib';
+import { cn, relativeTime } from '@/lib';
 import { isSameReview, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
 import { AuthorAvatar, AuthorStack } from './AuthorAvatar';
 import { versionAuthors, versionByline } from './authors';
 import { useVersions } from './use-review-data';
 
 /**
- * Versions like VS Code's Timeline: of the open page, or of the whole workspace, each with its authors. A version
- * opens its diff in the main area.
+ * Earlier versions below the changes, like the graph under VS Code's source control: of the open page, or of the
+ * whole workspace, each with its authors. Folds away to its header; a version opens its diff in the main area.
  */
-export const HistoryView: React.FC = () => {
+export const VersionsSection: React.FC<{
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+}> = (props) => {
+	const { isOpen, onOpenChange } = props;
 	const workspace = useWorkspace();
 	const openPath = useFeatureState(workspace.$openPath);
 	const openReview = useFeatureState(workspace.$openReview);
-	const [scope, setScope] = React.useState<'page' | 'all'>('page');
+	const [isAll, setIsAll] = React.useState(false);
 	// A review of a page's change, or of one of its versions, counts as that page
 	const pagePath = openPath ?? openReview?.path ?? null;
-	const path = scope === 'page' ? pagePath : null;
+	const path = isAll ? null : pagePath;
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="flex shrink-0 items-center gap-2 px-2 pt-1 pb-2">
-				<SegmentedControl
-					value={scope}
-					onValueChange={setScope}
-					options={SCOPES}
-					className="w-full [&>button]:flex-1"
-				/>
-			</div>
-			{scope === 'page' && pagePath == null ? (
-				<EmptyState variant="panel" title="Open a page to see its history" />
-			) : (
-				<VersionList path={path} />
+		<section
+			aria-label="Versions"
+			className={cn(
+				'border-border-1 flex shrink-0 flex-col border-t-[0.5px]',
+				isOpen && 'max-h-[50%] min-h-0'
 			)}
-		</div>
+		>
+			<div className="flex h-8 shrink-0 items-center gap-1 px-2 pt-1">
+				<button
+					type="button"
+					aria-expanded={isOpen}
+					onClick={() => onOpenChange(!isOpen)}
+					className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset flex flex-1 items-center gap-1 rounded px-2 py-1 text-left text-xs font-medium transition-colors duration-100 outline-none"
+				>
+					<ChevronRight
+						className={cn('size-3 transition-transform duration-150', isOpen && 'rotate-90')}
+					/>
+					Versions
+					{isOpen && path != null ? (
+						<span className="text-muted-foreground-3 truncate font-normal">
+							· {pageTitle(path)}
+						</span>
+					) : null}
+				</button>
+				{isOpen && pagePath != null ? (
+					<Button variant="ghost" size="xs" onClick={() => setIsAll(!isAll)}>
+						{isAll ? 'This page' : 'All'}
+					</Button>
+				) : null}
+			</div>
+			{isOpen ? (
+				path == null && !isAll ? (
+					<EmptyState variant="panel" title="Open a page to see its versions" />
+				) : (
+					<VersionList path={path} />
+				)
+			) : null}
+		</section>
 	);
 };
-
-const SCOPES = [
-	{ value: 'page', label: 'This page' },
-	{ value: 'all', label: 'All' }
-] as const;
 
 const VersionList: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
@@ -55,9 +78,6 @@ const VersionList: React.FC<{ path: string | null }> = (props) => {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-3">
-			{path != null ? (
-				<p className="text-muted-foreground-2 truncate px-2 pb-1 text-xs">{pageTitle(path)}</p>
-			) : null}
 			{unsaved != null ? (
 				<HistoryRow
 					target={{ kind: 'yours', path: unsaved.path }}
