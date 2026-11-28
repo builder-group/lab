@@ -179,7 +179,8 @@ export function describeEmbed(spec: TEmbedSpec, properties: TProperty[]): string
 		...(spec.groupBy != null ? { groupBy: spec.groupBy } : {}),
 		...(spec.columns != null ? { columns: spec.columns } : {})
 	};
-	const title = `${spec.database ?? 'No database'} › ${spec.view ?? 'All'}`;
+	// The database by its name, as the sidebar shows it, not its folder path
+	const title = `${spec.database?.split('/').at(-1) ?? 'No database'} › ${spec.view ?? 'All'}`;
 	return [title, ...viewParts(view, properties, parts)].join(' · ');
 }
 
@@ -281,7 +282,7 @@ export function describeProperty(property: TProperty): string {
 		property.options != null
 			? `: ${property.options.join(', ')}`
 			: property.type === 'relation' && property.database != null
-				? ` to ${property.database}`
+				? ` to ${property.database.split('/').at(-1)}`
 				: property.type === 'formula' && property.formula != null
 					? `: ${property.formula}`
 					: property.type === 'rollup' && property.relation != null

@@ -202,11 +202,17 @@ function lineStyle(line: string): TLineStyle {
 	if (line.trim() === '') {
 		return { ...PLAIN, isBlank: true };
 	}
-	const heading = /^(#{1,6})\s+/.exec(line);
+	// Headings can sit inside a list item, indented like its text
+	const heading = /^(\s*)(#{1,6})\s+/.exec(line);
 	if (heading != null) {
-		const level = heading[1]?.length ?? 3;
+		const level = heading[2]?.length ?? 3;
 		const size = level === 1 ? 'text-[1.35em]' : level === 2 ? 'text-[1.15em]' : '';
-		return { ...PLAIN, prefix: heading[0].length, className: cn('pt-1 font-semibold', size) };
+		return {
+			...PLAIN,
+			prefix: heading[0].length,
+			indent: heading[1]?.length ?? 0,
+			className: cn('pt-1 font-semibold', size)
+		};
 	}
 	const task = /^(\s*)[-*+]\s+\[([ xX])\]\s?/.exec(line);
 	if (task != null) {
@@ -240,25 +246,59 @@ function lineStyle(line: string): TLineStyle {
 	return PLAIN;
 }
 
-/** `[[Page]]` and `[[Folder/Page|label]]` as the link text the page shows */
+/**
+ * Inline Markdown as the page shows it: `[[Page]]` and `[[Folder/Page|label]]` as their link text, `[text](url)`
+ * links, **bold**, *italic* and `code`, without their markup
+ */
 function withPageLinks(text: string): React.ReactNode {
-	const parts = text.split(/(\[\[[^[\]\n]+?\]\])/g);
+	const parts = text.split(INLINE);
 	if (parts.length === 1) {
 		return text;
 	}
+	// Parts have no identity beyond their order
+	/* eslint-disable @eslint-react/no-array-index-key */
 	return parts.map((part, i) => {
-		const link = /^\[\[([^[\]|#]*)(?:#[^|\]]*)?(?:\|([^\]]+))?\]\]$/.exec(part);
-		return link == null ? (
-			part
-		) : (
-			// Parts have no identity beyond their order
-			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<span key={i} className="decoration-border-3 underline underline-offset-3">
-				{link[2] ?? link[1]?.split('/').at(-1)}
-			</span>
-		);
+		const page = /^\[\[([^[\]|#]*)(?:#[^|\]]*)?(?:\|([^\]]+))?\]\]$/.exec(part);
+		if (page != null) {
+			return (
+				<span key={i} className="decoration-border-3 underline underline-offset-3">
+					{page[2] ?? page[1]?.split('/').at(-1)}
+				</span>
+			);
+		}
+		const link = /^\[([^\]\n]+)\]\([^)\n]+\)$/.exec(part);
+		if (link != null) {
+			return (
+				<span key={i} className="decoration-border-3 underline underline-offset-3">
+					{link[1]}
+				</span>
+			);
+		}
+		if (/^\*\*[^*\n]+\*\*$/.test(part)) {
+			return (
+				<strong key={i} className="font-semibold">
+					{part.slice(2, -2)}
+				</strong>
+			);
+		}
+		if (/^`[^`\n]+`$/.test(part)) {
+			return (
+				<code key={i} className="bg-secondary rounded px-1 font-mono text-[0.9em]">
+					{part.slice(1, -1)}
+				</code>
+			);
+		}
+		if (/^\*[^*\n]+\*$/.test(part)) {
+			return <em key={i}>{part.slice(1, -1)}</em>;
+		}
+		return part;
 	});
+	/* eslint-enable @eslint-react/no-array-index-key */
 }
+
+// Page links, links, bold, code and italic, in the order they are tried
+const INLINE =
+	/(\[\[[^[\]\n]+?\]\]|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+?\*\*|`[^`\n]+`|(?<![*\w])\*[^*\s][^*\n]*?\*(?![*\w]))/g;
 
 type TBlock =
 	| { kind: 'same' | 'added' | 'removed'; text: string }
