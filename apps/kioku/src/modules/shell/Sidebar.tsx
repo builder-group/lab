@@ -236,7 +236,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={() => shell.showView('changes')}>
-					Changes and history
+					Source control
 					<MenuShortcut>⇧⌘G</MenuShortcut>
 				</MenuItem>
 				{syncView == null ? (

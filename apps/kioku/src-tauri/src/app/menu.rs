@@ -71,7 +71,7 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, Option<&str>); 11] = [
     (
         AppMenu::ShowChanges,
         "show_changes",
-        "Changes",
+        "Source Control",
         Some("CmdOrCtrl+Shift+G"),
     ),
     (

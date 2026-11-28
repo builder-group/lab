@@ -26,14 +26,15 @@ import { changeTree, type TChangeNode } from './change-tree';
 import { discardAll, discardChange, openReviewFrom } from './review-actions';
 import type { TReviewItem } from './review-items';
 import { StatusLetter } from './StatusLetter';
-import { useChangesLayout } from './use-changes-layout';
+import { changesHeight, SECTION_HEADER, SECTION_MIN, useChangesLayout } from './use-changes-layout';
 import { useReviewItems } from './use-review-data';
 import { VersionGraph } from './VersionGraph';
 
 /**
  * The sidebar's source control, like VS Code's: Changes, every file not in a version yet as a tree with who changed
- * it, then Versions, the version graph, at the bottom. Both sections fold, and Changes is resized against Versions,
- * kept per device. With `path` it is that page's history: its change and the versions that touched it.
+ * it, then Versions, the version graph, below. Both sections fold. Changes fits its files into part of the space and
+ * Versions takes the rest; the rail between them sets the most Changes takes, kept per device. With `path` it is that
+ * page's history: its change and the versions that touched it.
  */
 export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
@@ -43,22 +44,16 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 		[all, path]
 	);
 	const [layout, setLayout] = useChangesLayout();
-	const containerRef = React.useRef<HTMLDivElement>(null);
+	const [containerRef, available] = useHeight();
+	const [changesRef, changesRows] = useHeight();
+	const [versionsRef, versionsRows] = useHeight();
 	const { isChangesOpen, isVersionsOpen } = layout;
 	const isSplit = isChangesOpen && isVersionsOpen;
-	const [height, setHeight] = React.useState(640);
-	const maxHeight = height - HEADER_HEIGHT - MIN_BODY;
-
-	// The sidebar's height bounds how tall Changes can be while Versions shows below it
-	React.useEffect(() => {
-		const element = containerRef.current;
-		if (element == null) {
-			return;
-		}
-		const observer = new ResizeObserver(([entry]) => setHeight(entry?.contentRect.height ?? 640));
-		observer.observe(element);
-		return () => observer.disconnect();
-	}, []);
+	const changes = SECTION_HEADER + changesRows;
+	const height = changesHeight(
+		{ available, changes, versions: SECTION_HEADER + versionsRows },
+		layout.changesHeight
+	);
 
 	return (
 		<div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
@@ -68,30 +63,31 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 				isOpen={isChangesOpen}
 				onToggle={() => setLayout({ isChangesOpen: !isChangesOpen })}
 				actions={path == null ? <ChangesActions items={items} /> : null}
-				className={cn(isSplit ? 'shrink' : isChangesOpen ? 'flex-1' : 'shrink-0')}
-				style={
-					isSplit
-						? { flexBasis: layout.changesHeight, minHeight: HEADER_HEIGHT + MIN_BODY }
-						: undefined
+				contentRef={changesRef}
+				className={isChangesOpen && !isSplit ? 'flex-1' : 'shrink-0'}
+				style={isSplit ? { height } : undefined}
+				edge={
+					// Only once its files need more than the smallest section, so there is something to resize
+					isSplit && changes > SECTION_MIN ? (
+						<ResizeRail
+							edge="bottom"
+							label="Resize Changes"
+							size={height}
+							min={SECTION_MIN}
+							max={Math.max(SECTION_MIN, Math.min(changes, available - SECTION_MIN))}
+							onResize={(changesHeight) => setLayout({ changesHeight })}
+						/>
+					) : null
 				}
 			>
 				{path == null && items.some((i) => !i.isOutside) ? <VersionName /> : null}
 				<ChangeTree items={items} />
-				{isSplit ? (
-					<ResizeRail
-						edge="bottom"
-						label="Resize Changes"
-						size={layout.changesHeight}
-						min={HEADER_HEIGHT + MIN_BODY}
-						max={Math.max(HEADER_HEIGHT + MIN_BODY, maxHeight)}
-						onResize={(changesHeight) => setLayout({ changesHeight })}
-					/>
-				) : null}
 			</Section>
 			<Section
 				title="Versions"
 				isOpen={isVersionsOpen}
 				onToggle={() => setLayout({ isVersionsOpen: !isVersionsOpen })}
+				contentRef={versionsRef}
 				className={cn(
 					'border-border-1 border-t-[0.5px]',
 					isVersionsOpen ? 'min-h-0 flex-1' : 'shrink-0'
@@ -103,12 +99,27 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 	);
 };
 
-const HEADER_HEIGHT = 28;
-const MIN_BODY = 48;
+/** A ref and the height in pixels of the element it is on, followed as it changes, 0 while there is none */
+function useHeight(): [React.RefCallback<HTMLDivElement>, number] {
+	const [height, setHeight] = React.useState(0);
+	const ref = React.useCallback((element: HTMLDivElement) => {
+		const measure = (): void => setHeight(element.getBoundingClientRect().height);
+		// At once, while React commits, so the sections never paint at a height from before measuring
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => {
+			observer.disconnect();
+			setHeight(0);
+		};
+	}, []);
+	return [ref, height];
+}
 
 /** A foldable section with VS Code's header: a chevron, its name, a count and actions on the right */
 const Section: React.FC<TSectionProps> = (props) => {
-	const { title, count, isOpen, onToggle, actions, className, style, children } = props;
+	const { title, count, isOpen, onToggle, actions, contentRef, edge, className, style, children } =
+		props;
 	const id = React.useId();
 	return (
 		<section
@@ -146,8 +157,13 @@ const Section: React.FC<TSectionProps> = (props) => {
 				) : null}
 			</div>
 			{isOpen ? (
-				<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">{children}</div>
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					<div ref={contentRef} className="flex flex-col px-2 pb-2">
+						{children}
+					</div>
+				</div>
 			) : null}
+			{edge}
 		</section>
 	);
 };
@@ -158,6 +174,10 @@ interface TSectionProps {
 	isOpen: boolean;
 	onToggle: () => void;
 	actions?: React.ReactNode;
+	/** The body's rows, measured for the sections' heights */
+	contentRef?: React.RefCallback<HTMLDivElement>;
+	/** Shown on the section's edge, such as the rail that resizes it */
+	edge?: React.ReactNode;
 	className?: string;
 	style?: React.CSSProperties;
 	children: React.ReactNode;
