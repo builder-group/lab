@@ -57,6 +57,8 @@ export function createTauriHost(): THost {
 		suggestions: (rootPath: string) => invoke<TChangeSet[]>('suggestions', { rootPath }),
 		keepSuggestion: (rootPath: string, set: string, path: string) =>
 			invoke<undefined>('keep_suggestion', { rootPath, set, path }),
+		keepSuggestionOnTop: (rootPath: string, set: string, path: string) =>
+			invoke<boolean>('keep_suggestion_on_top', { rootPath, set, path }),
 		undoSuggestion: (rootPath: string, set: string, path: string) =>
 			invoke<undefined>('undo_suggestion', { rootPath, set, path }),
 		keepSuggestionPart: (rootPath: string, set: string, path: string, text: string) =>

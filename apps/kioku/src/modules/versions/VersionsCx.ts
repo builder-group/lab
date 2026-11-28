@@ -15,6 +15,16 @@ export interface TPendingSuggestion {
 	file: TFileSuggestion;
 }
 
+/** A suggestion that couldn't be kept or undone, with the file it is for */
+export class SuggestionError extends Error {
+	readonly path: string;
+
+	constructor(path: string, message: string) {
+		super(message);
+		this.path = path;
+	}
+}
+
 export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (TSyncResult & { at: number });
 
 const POLL_MS = 1500;
@@ -97,6 +107,19 @@ export class VersionsCx {
 		await this.eachThenRefresh(paths, (path) => host.keepSuggestion(this.root, set, path));
 	}
 
+	/**
+	 * Keeps a suggestion that conflicted with another kept one, merged again against the file as it is now.
+	 * Returns `false` when it changes the same lines and now shows against the current file for review instead.
+	 */
+	async keepSuggestionOnTop(set: string, path: string): Promise<boolean> {
+		await this.flush([path]);
+		let isKept = false;
+		await this.eachThenRefresh([path], async () => {
+			isKept = await host.keepSuggestionOnTop(this.root, set, path);
+		});
+		return isKept;
+	}
+
 	async undoSuggestion(set: string, paths: string[]): Promise<void> {
 		await this.eachThenRefresh(paths, (path) => host.undoSuggestion(this.root, set, path));
 	}
@@ -116,17 +139,20 @@ export class VersionsCx {
 		paths: string[],
 		run: (path: string) => Promise<void>
 	): Promise<void> {
-		let failure: unknown = null;
+		let failure: SuggestionError | null = null;
 		for (const path of paths) {
 			try {
 				await run(path);
 			} catch (error) {
-				failure ??= error;
+				failure ??= new SuggestionError(
+					path,
+					error instanceof Error ? error.message : String(error)
+				);
 			}
 		}
 		await this.refresh();
 		if (failure != null) {
-			throw failure instanceof Error ? failure : new Error(String(failure));
+			throw failure;
 		}
 	}
 

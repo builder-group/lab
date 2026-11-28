@@ -52,6 +52,10 @@ pub struct FileChange {
     /// Set once part of an edit was kept, so undoing the rest still counts as kept
     #[serde(default)]
     pub partly_kept: bool,
+    /// The change set whose pending suggestion for this file the agent built on, so `base` is that
+    /// suggestion's text rather than the page's
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builds_on: Option<String>,
 }
 
 /// A reason for part of a suggestion. `find` and `replace` are the edit's texts, so review can show the reason
@@ -287,6 +291,10 @@ pub fn suggest(root: &Path, agent: &Agent, suggestion: Suggestion) -> Result<Cha
         let mut operation = suggestion.operation;
         let mut reason = suggestion.reason.clone();
         let mut notes = suggestion.notes.clone();
+        let mut builds_on = others_pending_in(&list(root)?, &agent.session, &suggestion.path)
+            .into_iter()
+            .find(|(_, f)| f.proposed.is_some() && f.proposed == suggestion.base)
+            .map(|(other, _)| other.id);
         if let Some(existing) = set
             .files
             .iter()
@@ -299,6 +307,7 @@ pub fn suggest(root: &Path, agent: &Agent, suggestion: Suggestion) -> Result<Cha
                 }
                 reason = existing.reason.clone();
                 notes = built_on_notes(existing, &suggestion);
+                builds_on = existing.builds_on.clone();
             }
         }
         if let Some(name) = suggestion.change_set.as_deref().map(str::trim) {
@@ -326,6 +335,7 @@ pub fn suggest(root: &Path, agent: &Agent, suggestion: Suggestion) -> Result<Cha
             notes,
             status: FileStatus::Pending,
             partly_kept: false,
+            builds_on,
         });
         if !set.named && set.pending().count() == 1 {
             set.title = suggestion.reason.clone();
@@ -352,10 +362,12 @@ fn built_on_notes(existing: &FileChange, suggestion: &Suggestion) -> Vec<Note> {
     };
     let mut notes: Vec<Note> = Vec::new();
     for note in earlier.into_iter().chain(later) {
-        let is_gone = note
-            .replace
-            .as_deref()
-            .is_some_and(|r| !r.is_empty() && !text.contains(r));
+        // An edit that only removes is gone once its text is back
+        let is_gone = match (note.find.as_deref(), note.replace.as_deref()) {
+            (Some(find), Some("")) => !find.is_empty() && text.contains(find),
+            (_, Some(replace)) => !text.contains(replace),
+            _ => false,
+        };
         if !is_gone && !notes.contains(&note) {
             notes.push(note);
         }
@@ -370,6 +382,26 @@ pub fn pending_for(root: &Path, session: &str, rel: &str) -> Result<Option<FileC
             .into_iter()
             .find(|f| f.path == rel && f.status == FileStatus::Pending)
     }));
+}
+
+/// Pending changes to `rel` in other sessions' change sets, newest first
+pub fn others_pending(
+    root: &Path,
+    session: &str,
+    rel: &str,
+) -> Result<Vec<(ChangeSet, FileChange)>, String> {
+    return Ok(others_pending_in(&list(root)?, session, rel));
+}
+
+fn others_pending_in(sets: &[ChangeSet], session: &str, rel: &str) -> Vec<(ChangeSet, FileChange)> {
+    return sets
+        .iter()
+        .filter(|set| set.session != session)
+        .filter_map(|set| {
+            let file = set.pending().find(|f| f.path == rel)?;
+            return Some((set.clone(), file.clone()));
+        })
+        .collect();
 }
 
 /// Applies `edit` to the pending file `rel` of change set `id`, saving the set afterwards
@@ -477,7 +509,10 @@ fn apply(
                 (None, None) => read_blob(root, &proposed)?,
                 (Some(current), _) if *current == proposed => read_blob(root, &proposed)?,
                 (Some(current), Some(base)) if current == base => read_blob(root, &proposed)?,
-                (Some(current), Some(base)) => merge(root, rel, current, base, &proposed)?,
+                (Some(current), Some(base)) => match merge(root, current, base, &proposed)? {
+                    Some(merged) => merged,
+                    None => return Err(conflict_message(root, set, file)?),
+                },
                 (Some(_), None) => return Err(format!("{rel} already exists")),
                 (None, Some(_)) => return Err(format!("{rel} was deleted since the suggestion")),
             };
@@ -514,25 +549,254 @@ fn apply(
     return attribute(root, &touched, set);
 }
 
-/// Three-way merge of the person's `current` text and the agent's `proposed` text, both from `base`
+/// Three-way merge of the person's `current` text and the agent's `proposed` text, both from `base`. `None`
+/// when they change the same or neighbouring lines.
 fn merge(
     root: &Path,
-    rel: &str,
     current: &str,
     base: &str,
     proposed: &str,
-) -> Result<Vec<u8>, String> {
+) -> Result<Option<Vec<u8>>, String> {
     let output = git::run_bytes(
         root,
         &["merge-file", "-p", "--object-id", current, base, proposed],
         None,
     )?;
-    if !output.ok {
-        return Err(format!(
-            "{rel} changed since the agent read it, and the suggestion overlaps those changes. Undo it, or ask the agent to suggest it again."
+    return Ok(output.ok.then_some(output.stdout));
+}
+
+/// Read by the app, which then offers to keep the suggestion on top
+pub const ON_TOP_HINT: &str = "Keep it on top";
+
+/// Why keeping `file` conflicts, naming the other change sets involved
+fn conflict_message(root: &Path, set: &ChangeSet, file: &FileChange) -> Result<String, String> {
+    let rel = file.path.as_str();
+    let sets = list(root)?;
+    let named = |other: &ChangeSet| format!("\u{201c}{}\u{201d} from {}", other.title, other.agent);
+    if let Some(other) = file
+        .builds_on
+        .as_deref()
+        .and_then(|id| sets.iter().find(|s| s.id == id))
+        .filter(|other| other.pending().any(|f| f.path == rel))
+    {
+        return Ok(format!(
+            "This suggestion for {rel} builds on {}, which waits for review. Keep that one first, or undo this one.",
+            named(other)
         ));
     }
-    return Ok(output.stdout);
+    let kept: Vec<String> = sets
+        .iter()
+        .filter(|other| other.id != set.id)
+        .filter(|other| {
+            other
+                .files
+                .iter()
+                .any(|f| f.path == rel && (f.status == FileStatus::Kept || f.partly_kept))
+        })
+        .map(named)
+        .collect();
+    if !kept.is_empty() {
+        return Ok(format!(
+            "You kept {} in {rel}, and this suggestion was made without it and changes lines next to it. {ON_TOP_HINT} to merge it into {rel} as it is now, or undo it.",
+            kept.join(" and ")
+        ));
+    }
+    return Ok(format!(
+        "{rel} changed since the agent read it, and the suggestion overlaps those changes. Undo it, or ask the agent to suggest it again."
+    ));
+}
+
+/// Keeps a suggestion that conflicts with what is in the file now, such as another change set's suggestion
+/// kept first: merged again against the current file, where changes next to each other both apply. Returns
+/// `false` when it changes the same lines as the file's newer text: then nothing is written, and the
+/// suggestion moves onto the current file, so review shows what it would replace there.
+pub fn keep_on_top(root: &Path, id: &str, rel: &str) -> Result<bool, String> {
+    return with_pending(root, id, rel, |set, file| {
+        if !matches!(file.operation, Operation::Edit | Operation::Create) {
+            return Err("Only edits and new pages can be kept on top".to_string());
+        }
+        let Some(current) = disk_blob(root, rel)? else {
+            return Err(format!("{rel} no longer exists"));
+        };
+        let proposed = file
+            .proposed
+            .clone()
+            .ok_or("The suggestion has no content")?;
+        let base = match &file.base {
+            Some(base) => base.clone(),
+            None => store_text(root, "")?,
+        };
+        let (merged, is_clean) = merge_on_top(root, &current, &base, &proposed)?;
+        let merged = store_text(root, &merged)?;
+        let mut rebased = file.clone();
+        rebased.operation = Operation::Edit;
+        rebased.base = Some(current.clone());
+        rebased.proposed = Some(merged.clone());
+        rebased.builds_on = None;
+        if is_clean || merged == current {
+            apply(root, set, &rebased, Some(merged))?;
+            file.status = FileStatus::Kept;
+            return Ok(true);
+        }
+        *file = rebased;
+        return Ok(false);
+    });
+}
+
+/// A changed run of lines: base lines `start..end` become `lines`
+#[derive(Debug, Clone, PartialEq)]
+struct Hunk {
+    start: usize,
+    end: usize,
+    lines: Vec<String>,
+}
+
+/// The changes from blob `from` to blob `to`, whose text is `to_text`, by line from `git diff -U0`
+fn line_hunks(root: &Path, from: &str, to: &str, to_text: &str) -> Result<Vec<Hunk>, String> {
+    let output = git::run(
+        root,
+        &[
+            "diff",
+            "-U0",
+            "--text",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--diff-algorithm=histogram",
+            from,
+            to,
+        ],
+    )?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
+    let lines: Vec<&str> = to_text.split_inclusive('\n').collect();
+    // `start,count`, where a missing count is 1
+    let range = |text: &str| -> (usize, usize) {
+        let mut parts = text.splitn(2, ',');
+        let start = parts.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+        let count = parts.next().and_then(|n| n.parse().ok()).unwrap_or(1);
+        return (start, count);
+    };
+    let mut result = Vec::new();
+    for header in output.stdout.lines().filter(|l| l.starts_with("@@ ")) {
+        let mut fields = header.split(' ').skip(1);
+        let (Some(old), Some(new)) = (fields.next(), fields.next()) else {
+            continue;
+        };
+        let (old_start, old_count) = range(old.trim_start_matches('-'));
+        let (new_start, new_count) = range(new.trim_start_matches('+'));
+        // A count of 0 means lines are added after line `start`
+        let start = if old_count == 0 {
+            old_start
+        } else {
+            old_start - 1
+        };
+        let first = if new_count == 0 { 0 } else { new_start - 1 };
+        result.push(Hunk {
+            start,
+            end: start + old_count,
+            lines: lines
+                .iter()
+                .skip(first)
+                .take(new_count)
+                .map(|l| l.to_string())
+                .collect(),
+        });
+    }
+    return Ok(result);
+}
+
+/// Three-way merge by lines in which only changes to the same lines conflict, not ones next to each other as
+/// in `git merge-file`. Returns the text and whether nothing conflicted; see `merge_hunks` for conflicts.
+fn merge_on_top(
+    root: &Path,
+    current: &str,
+    base: &str,
+    proposed: &str,
+) -> Result<(String, bool), String> {
+    let read = |id: &str| -> Result<String, String> {
+        return Ok(String::from_utf8_lossy(&read_blob(root, id)?).to_string());
+    };
+    let (current_text, base_text, proposed_text) = (read(current)?, read(base)?, read(proposed)?);
+    let ours = line_hunks(root, base, current, &current_text)?;
+    // A change both made applies once
+    let theirs: Vec<Hunk> = line_hunks(root, base, proposed, &proposed_text)?
+        .into_iter()
+        .filter(|h| !ours.contains(h))
+        .collect();
+    let base_lines: Vec<&str> = base_text.split_inclusive('\n').collect();
+    return Ok(merge_hunks(&base_lines, ours, theirs));
+}
+
+/// Applies the file's (`ours`) and the suggestion's (`theirs`) changes to `base`. Where both change the same
+/// lines, the suggestion's text of that run wins; where both add lines at one place, the file's come first.
+fn merge_hunks(base: &[&str], ours: Vec<Hunk>, theirs: Vec<Hunk>) -> (String, bool) {
+    let overlaps = |a: &Hunk, b: &Hunk| -> bool {
+        return match (a.start == a.end, b.start == b.end) {
+            (true, true) => a.start == b.start,
+            (true, false) => b.start < a.start && a.start < b.end,
+            (false, true) => a.start < b.start && b.start < a.end,
+            (false, false) => a.start < b.end && b.start < a.end,
+        };
+    };
+    let mut all: Vec<(bool, Hunk)> = ours
+        .into_iter()
+        .map(|h| (false, h))
+        .chain(theirs.into_iter().map(|h| (true, h)))
+        .collect();
+    // Lines added at a place go before a change starting there
+    all.sort_by_key(|(is_theirs, h)| (h.start, h.end, *is_theirs));
+    let mut clusters: Vec<Vec<(bool, Hunk)>> = Vec::new();
+    for (is_theirs, hunk) in all {
+        let joins = clusters.last().is_some_and(|cluster| {
+            cluster
+                .iter()
+                .any(|(side, other)| *side != is_theirs && overlaps(other, &hunk))
+        });
+        match clusters.last_mut() {
+            Some(cluster) if joins => cluster.push((is_theirs, hunk)),
+            _ => clusters.push(vec![(is_theirs, hunk)]),
+        }
+    }
+    let emit = |out: &mut String, from: usize, to: usize| {
+        for line in &base[from.min(base.len())..to.min(base.len())] {
+            out.push_str(line);
+        }
+    };
+    let mut out = String::new();
+    let mut is_clean = true;
+    let mut cursor = 0;
+    for cluster in clusters {
+        let start = cluster.iter().map(|(_, h)| h.start).min().unwrap_or(cursor);
+        let end = cluster.iter().map(|(_, h)| h.end).max().unwrap_or(cursor);
+        emit(&mut out, cursor, start);
+        cursor = end;
+        if cluster.len() == 1 {
+            out.extend(cluster[0].1.lines.iter().map(String::as_str));
+            continue;
+        }
+        is_clean = false;
+        let is_both_adding = cluster.iter().all(|(_, h)| h.start == h.end);
+        let sides: &[bool] = if is_both_adding {
+            &[false, true]
+        } else {
+            &[true]
+        };
+        for side in sides {
+            let mut pos = start;
+            for (_, hunk) in cluster.iter().filter(|(s, _)| s == side) {
+                emit(&mut out, pos, hunk.start);
+                out.extend(hunk.lines.iter().map(String::as_str));
+                pos = hunk.end;
+            }
+            if !is_both_adding {
+                emit(&mut out, pos, end);
+            }
+        }
+    }
+    emit(&mut out, cursor, base.len());
+    return (out, is_clean);
 }
 
 // MARK: - Attribution
@@ -760,6 +1024,7 @@ mod tests {
             notes: Vec::new(),
             status: FileStatus::Pending,
             partly_kept: false,
+            builds_on: None,
         });
         save(root, &set).unwrap();
 
@@ -968,6 +1233,242 @@ mod tests {
         .unwrap();
         keep(root, &set.id, "Renamed.md").unwrap();
         assert!(!root.join("Renamed.md").exists());
+    }
+
+    const SCHEMA: &str =
+        "properties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\n";
+
+    /// A workspace with a database.yaml, and a suggestion for it from `session`
+    fn schema_suggestion(
+        root: &Path,
+        session: &str,
+        base: Option<String>,
+        text: &str,
+    ) -> ChangeSet {
+        let agent = Agent {
+            name: "Claude Code".to_string(),
+            session: session.to_string(),
+        };
+        return suggest(
+            root,
+            &agent,
+            Suggestion {
+                path: "Books/database.yaml".to_string(),
+                operation: Operation::Edit,
+                base,
+                text: Some(text.to_string()),
+                to: None,
+                reason: format!("From {session}"),
+                notes: Vec::new(),
+                change_set: Some(format!("Set {session}")),
+            },
+        )
+        .unwrap();
+    }
+
+    fn schema_workspace() -> (tempfile::TempDir, Option<String>) {
+        let dir = workspace();
+        let root = dir.path();
+        files::write(root, "Books/database.yaml", SCHEMA).unwrap();
+        trust::trust_current(root, &["Books/database.yaml".to_string()]).unwrap();
+        let base = disk_blob(root, "Books/database.yaml").unwrap();
+        return (dir, base);
+    }
+
+    fn read_schema(root: &Path) -> String {
+        return fs::read_to_string(root.join("Books/database.yaml")).unwrap();
+    }
+
+    #[test]
+    fn keeping_on_top_merges_a_suggestion_next_to_another_kept_one() {
+        let (dir, base) = schema_workspace();
+        let root = dir.path();
+        let options = SCHEMA.replace("[Reading, Done]", "[Reading, Done, Dropped]");
+        let views = format!("{SCHEMA}views:\n  - name: Inbox\n    columns: [Status]\n");
+        let first = schema_suggestion(root, "a", base.clone(), &options);
+        let second = schema_suggestion(root, "b", base, &views);
+
+        keep(root, &first.id, "Books/database.yaml").unwrap();
+        let error = keep(root, &second.id, "Books/database.yaml").unwrap_err();
+
+        assert!(
+            error.contains(ON_TOP_HINT) && error.contains("Set a"),
+            "{error}"
+        );
+        assert_eq!(read_schema(root), options);
+        assert!(keep_on_top(root, &second.id, "Books/database.yaml").unwrap());
+        assert_eq!(
+            read_schema(root),
+            format!("{options}views:\n  - name: Inbox\n    columns: [Status]\n")
+        );
+        assert!(open_sets(root).unwrap().is_empty());
+        let trailers = trailers(root, &["Books/database.yaml".to_string()]);
+        assert!(
+            trailers.contains("Kioku-Session: a") && trailers.contains("Kioku-Session: b"),
+            "{trailers}"
+        );
+    }
+
+    #[test]
+    fn keeping_on_top_of_the_same_lines_moves_the_suggestion_onto_the_file_for_review() {
+        let (dir, base) = schema_workspace();
+        let root = dir.path();
+        let first = schema_suggestion(
+            root,
+            "a",
+            base.clone(),
+            &SCHEMA.replace("[Reading, Done]", "[Reading, Done, Dropped]"),
+        );
+        let second = schema_suggestion(
+            root,
+            "b",
+            base,
+            &format!(
+                "{}views:\n  - name: Inbox\n",
+                SCHEMA.replace("[Reading, Done]", "[Reading, Finished]")
+            ),
+        );
+        keep(root, &first.id, "Books/database.yaml").unwrap();
+        let kept = read_schema(root);
+
+        assert!(!keep_on_top(root, &second.id, "Books/database.yaml").unwrap());
+
+        // Nothing written; the suggestion now shows against the file as it is
+        assert_eq!(read_schema(root), kept);
+        let set = open_sets(root).unwrap().remove(0);
+        let file = set.pending().next().unwrap();
+        assert_eq!(file.base, disk_blob(root, "Books/database.yaml").unwrap());
+        let proposed = git::read_blob(root, file.proposed.as_deref().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            proposed,
+            format!(
+                "{}views:\n  - name: Inbox\n",
+                SCHEMA.replace("[Reading, Done]", "[Reading, Finished]")
+            )
+        );
+        keep(root, &set.id, "Books/database.yaml").unwrap();
+        assert_eq!(read_schema(root), proposed);
+    }
+
+    #[test]
+    fn a_suggestion_can_build_on_another_sessions_pending_one() {
+        let (dir, base) = schema_workspace();
+        let root = dir.path();
+        let options = SCHEMA.replace("[Reading, Done]", "[Reading, Done, Dropped]");
+        let first = schema_suggestion(root, "a", base, &options);
+        let both = format!("{options}views:\n  - name: Inbox\n");
+        let second = schema_suggestion(root, "b", first.files[0].proposed.clone(), &both);
+        assert_eq!(
+            second.files[0].builds_on.as_deref(),
+            Some(first.id.as_str())
+        );
+        assert_eq!(
+            others_pending(root, "b", "Books/database.yaml")
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let error = keep(root, &second.id, "Books/database.yaml").unwrap_err();
+        assert!(
+            error.contains("builds on") && error.contains("Set a"),
+            "{error}"
+        );
+
+        keep(root, &first.id, "Books/database.yaml").unwrap();
+        keep(root, &second.id, "Books/database.yaml").unwrap();
+        assert_eq!(read_schema(root), both);
+    }
+
+    #[test]
+    fn line_merge_only_conflicts_on_the_same_lines() {
+        let base = ["a\n", "b\n", "c\n"];
+        let hunk = |start, end, lines: &[&str]| Hunk {
+            start,
+            end,
+            lines: lines.iter().map(|l| l.to_string()).collect(),
+        };
+        // Changing b and adding after c, or before b, are both fine
+        let (text, is_clean) = merge_hunks(
+            &base,
+            vec![hunk(1, 2, &["B\n"])],
+            vec![hunk(3, 3, &["d\n"])],
+        );
+        assert_eq!((text.as_str(), is_clean), ("a\nB\nc\nd\n", true));
+        let (text, is_clean) = merge_hunks(
+            &base,
+            vec![hunk(1, 2, &["B\n"])],
+            vec![hunk(1, 1, &["x\n"])],
+        );
+        assert_eq!((text.as_str(), is_clean), ("a\nx\nB\nc\n", true));
+        // The same line: the suggestion's text
+        let (text, is_clean) = merge_hunks(
+            &base,
+            vec![hunk(1, 2, &["B\n"])],
+            vec![hunk(1, 3, &["Z\n"])],
+        );
+        assert_eq!((text.as_str(), is_clean), ("a\nZ\n", false));
+        // Both adding at one place: the file's lines first
+        let (text, is_clean) = merge_hunks(
+            &base,
+            vec![hunk(3, 3, &["d\n"])],
+            vec![hunk(3, 3, &["e\n"])],
+        );
+        assert_eq!((text.as_str(), is_clean), ("a\nb\nc\nd\ne\n", false));
+    }
+
+    #[test]
+    fn a_removing_edits_note_stays_while_its_text_is_gone() {
+        let dir = workspace();
+        let root = dir.path();
+        let removal = Note {
+            find: Some("two\n".to_string()),
+            replace: Some(String::new()),
+            reason: "Not needed".to_string(),
+        };
+        let first = suggest(
+            root,
+            &agent(),
+            Suggestion {
+                path: "Note.md".to_string(),
+                operation: Operation::Edit,
+                base: disk_blob(root, "Note.md").unwrap(),
+                text: Some("one\nthree\n".to_string()),
+                to: None,
+                reason: "Shorter".to_string(),
+                notes: vec![removal.clone()],
+                change_set: None,
+            },
+        )
+        .unwrap();
+        let later = |base: Option<String>, text: &str| Suggestion {
+            path: "Note.md".to_string(),
+            operation: Operation::Edit,
+            base,
+            text: Some(text.to_string()),
+            to: None,
+            reason: "Louder".to_string(),
+            notes: Vec::new(),
+            change_set: None,
+        };
+
+        let second = suggest(
+            root,
+            &agent(),
+            later(first.files[0].proposed.clone(), "ONE\nthree\n"),
+        )
+        .unwrap();
+        assert!(second.files[0].notes.contains(&removal));
+
+        let third = suggest(
+            root,
+            &agent(),
+            later(second.files[0].proposed.clone(), "ONE\ntwo\nthree\n"),
+        )
+        .unwrap();
+        assert!(!third.files[0].notes.contains(&removal));
     }
 
     #[test]

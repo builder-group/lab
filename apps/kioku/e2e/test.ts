@@ -105,6 +105,7 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 	git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Create workspace');
 
 	const resolve = (file: string): string => path.join(root, file);
+	let suggested = 0;
 	return {
 		root,
 		open: async (page) => {
@@ -145,7 +146,9 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 					};
 				})
 			);
-			const id = `e2e-${Date.now()}`;
+			// Two sets in one test can come within a millisecond
+			suggested += 1;
+			const id = `e2e-${Date.now()}-${suggested}`;
 			const now = Math.floor(Date.now() / 1000);
 			const changeSet = {
 				id,

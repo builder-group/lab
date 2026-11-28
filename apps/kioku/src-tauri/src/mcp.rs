@@ -6,7 +6,7 @@
 //! in the app.
 
 use crate::changes::{self, Agent, ChangeSet, FileStatus, Note, Operation, Suggestion};
-use crate::schema::Schemas;
+use crate::schema::{Schemas, DATABASE_FILE};
 use crate::{files, filter_input, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -15,9 +15,11 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
+use yaml_rust2::{Yaml, YamlLoader};
 
 const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
 Call get_guide first. Every write tool makes a suggestion that the person keeps or undoes in Kioku; nothing changes \
@@ -29,6 +31,9 @@ const RULES: &str = "# Working in Kioku
 - Read with list_pages, read_page, search and query_database.
 - Change pages only with suggest_edit, create_page, suggest_rename and suggest_delete. Each is a suggestion the person reviews in Kioku, and nothing changes until they keep it. There is no tool to apply one.
 - Pass the base_id from read_page to suggest_edit. read_page shows your own pending suggestions, so you can build on them: a second suggestion for a page, made from that base_id, joins the first as one change and keeps its reasons. A suggestion that leaves a page as it was is dropped.
+- Other sessions' suggestions waiting for a page are listed in read_page's `others_pending`. Yours doesn't include them, so keeping both can conflict where they change the same or neighbouring lines, such as two edits at the end of a database.yaml. To build on one, read the page with include_pending: true and suggest from that base_id; the person then sees only your change.
+- create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
+- Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it. Give an edit its own `reason` when it differs from the suggestion's; the person sees it beside that change.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - Give every suggestion a short reason, written for the person: what changes and why. Name your change set once with `change_set`, such as \"Bring over the Notion views\"; otherwise it is named after your first reason.
@@ -146,6 +151,9 @@ pub struct ListPagesArgs {
 pub struct ReadPageArgs {
     /// Path relative to the workspace, such as "Reading list/Dune.md"
     pub path: String,
+    /// When another session's suggestion for the page waits for review (listed in `others_pending`), read the
+    /// page with it applied, so a suggestion from the returned base_id builds on it instead of conflicting
+    pub include_pending: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -305,14 +313,38 @@ pub fn list_pages(root: &Path, agent: &Agent, args: ListPagesArgs) -> Result<Str
 pub fn read_page(root: &Path, agent: &Agent, args: ReadPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let pending = changes::pending_for(root, &agent.session, &path)?;
-    let (text, base_id, note) = match &pending {
-        Some(file) if matches!(file.operation, Operation::Edit | Operation::Create) => {
+    let others = changes::others_pending(root, &agent.session, &path)?;
+    let is_text =
+        |f: &changes::FileChange| matches!(f.operation, Operation::Edit | Operation::Create);
+    // Another session's suggestion to build on, when asked, unless this session's already builds on one
+    let builds_on_other = pending
+        .as_ref()
+        .and_then(|f| f.builds_on.as_deref())
+        .is_some_and(|id| others.iter().any(|(set, _)| set.id == id));
+    let other = others
+        .iter()
+        .filter(|_| args.include_pending == Some(true) && !builds_on_other)
+        .find(|(_, f)| is_text(f));
+    let (text, base_id, note) = match (&pending, other) {
+        (_, Some((set, file))) => {
+            let id = file.proposed.clone().unwrap_or_default();
+            let text = crate::git::read_blob(root, &id)?.unwrap_or_default();
+            let mut note = format!(
+                "Includes \u{201c}{}\u{201d} from {}, waiting for review. A suggestion from this base_id builds on it.",
+                set.title, set.agent
+            );
+            if pending.is_some() {
+                note.push_str(" Your own suggestion for this page isn't included; one from this base_id replaces it.");
+            }
+            (text, id, Some(note))
+        }
+        (Some(file), None) if is_text(file) => {
             let id = file.proposed.clone().unwrap_or_default();
             let text = crate::git::read_blob(root, &id)?.unwrap_or_default();
             (
                 text,
                 id,
-                Some("Includes your suggestion waiting for review"),
+                Some("Includes your suggestion waiting for review".to_string()),
             )
         }
         _ => {
@@ -321,8 +353,8 @@ pub fn read_page(root: &Path, agent: &Agent, args: ReadPageArgs) -> Result<Strin
             };
             let text = files::read(root, &path)?;
             let note = pending.as_ref().map(|f| match f.operation {
-                Operation::Delete => "You suggested deleting this page",
-                _ => "You suggested renaming this page",
+                Operation::Delete => "You suggested deleting this page".to_string(),
+                _ => "You suggested renaming this page".to_string(),
             });
             (text, id, note)
         }
@@ -337,6 +369,17 @@ pub fn read_page(root: &Path, agent: &Agent, args: ReadPageArgs) -> Result<Strin
     });
     if let Some(note) = note {
         result["note"] = json!(note);
+    }
+    if !others.is_empty() {
+        result["others_pending"] = json!(others
+            .iter()
+            .map(|(set, file)| json!({
+                "change_set": set.title,
+                "agent": set.agent,
+                "operation": file.operation,
+                "reason": file.reason,
+            }))
+            .collect::<Vec<_>>());
     }
     return Ok(to_json(&result));
 }
@@ -518,17 +561,36 @@ pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
     return format!("---\n{}\n---\n{body}", lines.join("\n"));
 }
 
-fn reply(set: &ChangeSet, path: &str) -> String {
-    if !set.pending().any(|f| f.path == path) {
-        return format!(
+fn reply(root: &Path, agent: &Agent, set: &ChangeSet, path: &str) -> Result<String, String> {
+    let Some(file) = set.pending().find(|f| f.path == path) else {
+        return Ok(format!(
             "This leaves {path} as it is, so nothing waits for review. Any earlier suggestion of yours for it is withdrawn."
-        );
-    }
-    return format!(
+        ));
+    };
+    let mut text = format!(
         "Suggested. It waits for the person in Kioku as part of \"{}\" ({} waiting); nothing changes until they keep it. Read {path} again to build on it, or call change_set_status to see what they kept.",
         set.title,
         set.pending().count()
     );
+    let others = changes::others_pending(root, &agent.session, path)?;
+    let named = |other: &ChangeSet| format!("\u{201c}{}\u{201d} from {}", other.title, other.agent);
+    let (built_on, beside): (Vec<_>, Vec<_>) = others
+        .iter()
+        .partition(|(other, _)| file.builds_on.as_deref() == Some(other.id.as_str()));
+    if let Some((other, _)) = built_on.first() {
+        text.push_str(&format!(
+            "\n\nIt builds on {}, which also waits for review.",
+            named(other)
+        ));
+    }
+    if !beside.is_empty() {
+        let names: Vec<String> = beside.iter().map(|(other, _)| named(other)).collect();
+        text.push_str(&format!(
+            "\n\n{} also has a suggestion for {path} waiting for review, and yours doesn't include it. Keeping both can conflict where they change the same or neighbouring lines. To build on it instead, read_page {path} with include_pending: true and suggest again from that base_id.",
+            names.join(" and ")
+        ));
+    }
+    return Ok(text);
 }
 
 fn require_reason(reason: &str) -> Result<String, String> {
@@ -562,6 +624,7 @@ pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result
     if is_same_page(&base_text, &text) {
         text = base_text.clone();
     }
+    check_views(root, agent, &path, &base_text, &text)?;
     let notes = args
         .edits
         .iter()
@@ -592,7 +655,143 @@ pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result
             change_set: args.change_set,
         },
     )?;
-    return Ok(reply(&set, &path));
+    return reply(root, agent, &set, &path);
+}
+
+fn is_schema_file(path: &str) -> bool {
+    return path.ends_with(&format!("/{DATABASE_FILE}"));
+}
+
+fn folder_of(path: &str) -> String {
+    return path
+        .rsplit_once('/')
+        .map(|(folder, _)| folder)
+        .unwrap_or("")
+        .to_string();
+}
+
+/// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
+fn yaml_json(text: &str) -> Option<Value> {
+    let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next();
+    return Some(index::to_json(doc.unwrap_or(Yaml::Null)));
+}
+
+fn views_of(doc: &Value) -> Vec<Value> {
+    return doc
+        .get("views")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+}
+
+/// The YAML inside each ```kioku-view block of a page
+fn view_blocks(text: &str) -> Vec<String> {
+    let mut blocks = Vec::new();
+    let mut block: Option<String> = None;
+    for line in text.lines() {
+        match &mut block {
+            Some(yaml) if line.trim_end() == "```" => {
+                blocks.push(std::mem::take(yaml));
+                block = None;
+            }
+            Some(yaml) => {
+                yaml.push_str(line);
+                yaml.push('\n');
+            }
+            None if line.trim_end() == "```kioku-view" => block = Some(String::new()),
+            None => {}
+        }
+    }
+    return blocks;
+}
+
+/// Checks the views a suggestion adds or changes, like query_database checks filters: a database.yaml's views,
+/// or a page's ```kioku-view blocks. Views the base already had are left alone, since they aren't the agent's.
+/// Properties and views the session suggested in other database.yaml files count.
+fn check_views(
+    root: &Path,
+    agent: &Agent,
+    path: &str,
+    base: &str,
+    text: &str,
+) -> Result<(), String> {
+    let is_schema = is_schema_file(path);
+    if !is_schema && !path.ends_with(".md") {
+        return Ok(());
+    }
+    let mut texts: HashMap<String, String> = HashMap::new();
+    if let Some(set) = changes::session_set(root, &agent.session)? {
+        for file in set.pending().filter(|f| is_schema_file(&f.path)) {
+            let proposed = file.proposed.as_deref().unwrap_or_default();
+            if let Some(text) = crate::git::read_blob(root, proposed)? {
+                texts.insert(folder_of(&file.path), text);
+            }
+        }
+    }
+    if is_schema {
+        texts.insert(folder_of(path), text.to_string());
+    }
+    let schemas = Schemas::load_with(root, &texts)?;
+    if is_schema {
+        let folder = folder_of(path);
+        let Some(doc) = yaml_json(text) else {
+            return Err(format!(
+                "{path} doesn't read as YAML. Check its indentation and quotes."
+            ));
+        };
+        let before = yaml_json(base).map(|d| views_of(&d)).unwrap_or_default();
+        let schema = schemas.get(&folder).cloned().unwrap_or_default();
+        for view in views_of(&doc).iter().filter(|v| !before.contains(v)) {
+            let name = view
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("without a name");
+            filter_input::view(&schema, &folder, view)
+                .map_err(|e| format!("In {path}, view \u{201c}{name}\u{201d}: {e}"))?;
+        }
+        return Ok(());
+    }
+    let before = view_blocks(base);
+    for block in view_blocks(text).iter().filter(|b| !before.contains(b)) {
+        let Some(spec) = yaml_json(block).filter(Value::is_object) else {
+            return Err(
+                "A ```kioku-view block holds YAML such as `database: Media` and `view: Upcoming`"
+                    .to_string(),
+            );
+        };
+        let Some(database) = spec.get("database").and_then(Value::as_str) else {
+            return Err("A ```kioku-view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
+        };
+        let Some(folder) = schemas.find_folder(database) else {
+            return Err(format!(
+                "A ```kioku-view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
+            ));
+        };
+        if let Some(view) = spec.get("view").and_then(Value::as_str) {
+            let schema_text = match texts.get(&folder) {
+                Some(text) => text.clone(),
+                None => files::read(root, &format!("{folder}/{DATABASE_FILE}")).unwrap_or_default(),
+            };
+            let names: Vec<String> = yaml_json(&schema_text)
+                .map(|d| views_of(&d))
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|v| v.get("name").and_then(Value::as_str).map(str::to_string))
+                .collect();
+            if !names.iter().any(|n| n == view) {
+                let known = if names.is_empty() {
+                    "It has no saved views; leave out `view:` to show all rows.".to_string()
+                } else {
+                    format!("Its views are {}.", names.join(", "))
+                };
+                return Err(format!("{folder} has no view {view:?}. {known}"));
+            }
+        }
+        let schema = schemas.get(&folder).cloned().unwrap_or_default();
+        filter_input::view(&schema, &folder, &spec)
+            .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"))?;
+    }
+    return Ok(());
 }
 
 /// Whether two texts of a page hold the same properties and body
@@ -604,6 +803,27 @@ fn is_same_page(a: &str, b: &str) -> bool {
     let (b_properties, b_body) = index::parse_page(b);
     // Frontmatter that doesn't parse reads as none, so only parsed properties can be compared
     return !a_properties.is_empty() && a_properties == b_properties && a_body == b_body;
+}
+
+/// The file create_page makes for `path`: a page, with `.md` added when the path has no extension, or one of
+/// the YAML files Kioku reads, `kioku.yaml` and a database's `database.yaml`. Other files are refused.
+fn file_path(path: &str) -> Result<String, String> {
+    let path = path.trim().trim_start_matches("./");
+    if path.ends_with(".md") || path == "kioku.yaml" || is_schema_file(path) {
+        return Ok(path.to_string());
+    }
+    let name = path.rsplit('/').next().unwrap_or(path);
+    // A title such as "v1.2" or "Dr. Who" has a dot without being an extension
+    let extension = name.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
+    let is_extension = (1..=4).contains(&extension.len())
+        && extension.chars().all(|c| c.is_ascii_alphanumeric())
+        && extension.chars().any(|c| c.is_ascii_alphabetic());
+    if is_extension {
+        return Err(format!(
+            "create_page makes pages, kioku.yaml and a database's database.yaml, and {path} is none of them. For a page, leave out the extension or end the path in .md."
+        ));
+    }
+    return Ok(format!("{path}.md"));
 }
 
 pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<String, String> {
@@ -621,8 +841,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         }
         _ => return Err("Give a path, or a database and a title".to_string()),
     };
-    let path = if path.ends_with(".md") {
-        path
+    let path = if args.path.is_some() {
+        file_path(&path)?
     } else {
         format!("{path}.md")
     };
@@ -632,11 +852,23 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             "{path} already exists. Use suggest_edit to change it."
         ));
     }
+    let is_page = path.ends_with(".md");
+    if !is_page && args.properties.is_some() {
+        return Err(format!(
+            "{path} is a YAML file, not a page: give its whole text as body, without properties"
+        ));
+    }
     let body = args.body.unwrap_or_default();
+    if !is_page && yaml_json(&body).is_none() {
+        return Err(format!(
+            "{path} doesn't read as YAML. Check its indentation and quotes."
+        ));
+    }
     let text = match &args.properties {
         Some(properties) => set_properties(&body, properties),
         None => body,
     };
+    check_views(root, agent, &path, "", &text)?;
     let set = changes::suggest(
         root,
         agent,
@@ -651,7 +883,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             change_set: args.change_set,
         },
     )?;
-    return Ok(reply(&set, &path));
+    return reply(root, agent, &set, &path);
 }
 
 pub fn suggest_rename(
@@ -685,7 +917,7 @@ pub fn suggest_rename(
             change_set: args.change_set,
         },
     )?;
-    return Ok(reply(&set, &path));
+    return reply(root, agent, &set, &path);
 }
 
 pub fn suggest_delete(
@@ -712,7 +944,7 @@ pub fn suggest_delete(
             change_set: args.change_set,
         },
     )?;
-    return Ok(reply(&set, &path));
+    return reply(root, agent, &set, &path);
 }
 
 pub fn change_set_status(root: &Path, agent: &Agent) -> Result<String, String> {
@@ -962,6 +1194,7 @@ mod tests {
             &agent(),
             ReadPageArgs {
                 path: path.to_string(),
+                include_pending: None,
             },
         )
         .unwrap();
@@ -1015,6 +1248,7 @@ mod tests {
             &other,
             ReadPageArgs {
                 path: "Garden.md".to_string(),
+                include_pending: None,
             },
         )
         .unwrap();
@@ -1297,7 +1531,8 @@ mod tests {
             root,
             &agent(),
             ReadPageArgs {
-                path: ".git/config".to_string()
+                path: ".git/config".to_string(),
+                include_pending: None,
             }
         )
         .is_err());
@@ -1305,7 +1540,8 @@ mod tests {
             root,
             &agent(),
             ReadPageArgs {
-                path: "../x.md".to_string()
+                path: "../x.md".to_string(),
+                include_pending: None,
             }
         )
         .is_err());
@@ -1352,6 +1588,238 @@ mod tests {
         ] {
             assert_eq!(yaml_value(&json!(text), false), text, "{text}");
         }
+    }
+
+    fn schema_edit(
+        root: &Path,
+        agent: &Agent,
+        base_id: &str,
+        text: &str,
+    ) -> Result<String, String> {
+        return suggest_edit(
+            root,
+            agent,
+            SuggestEditArgs {
+                path: "Reading list/database.yaml".to_string(),
+                base_id: base_id.to_string(),
+                edits: None,
+                text: Some(text.to_string()),
+                properties: None,
+                reason: "Bring over views".to_string(),
+                change_set: Some(format!("Views from {}", agent.session)),
+            },
+        );
+    }
+
+    #[test]
+    fn writes_name_other_sessions_suggestions_and_can_build_on_them() {
+        let dir = workspace();
+        let root = dir.path();
+        let schema = fs_read(root, "Reading list/database.yaml");
+        let base = read(root, "Reading list/database.yaml")["base_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let other = Agent {
+            name: "Claude".to_string(),
+            session: "s2".to_string(),
+        };
+        let options = schema.replace("[Reading, Done]", "[Reading, Done, Dropped]");
+        schema_edit(root, &other, &base, &options).unwrap();
+
+        let answer = schema_edit(
+            root,
+            &agent(),
+            &base,
+            &format!("{schema}views:\n  - name: Inbox\n"),
+        )
+        .unwrap();
+        assert!(
+            answer.contains("\u{201c}Views from s2\u{201d} from Claude")
+                && answer.contains("include_pending"),
+            "{answer}"
+        );
+
+        // Read as usual, the page has this session's suggestion and lists the other
+        let page = read(root, "Reading list/database.yaml");
+        assert!(page["text"].as_str().unwrap().contains("views:"), "{page}");
+        assert_eq!(
+            page["others_pending"][0]["change_set"],
+            json!("Views from s2")
+        );
+        let read_with_pending = || -> Value {
+            let text = read_page(
+                root,
+                &agent(),
+                ReadPageArgs {
+                    path: "Reading list/database.yaml".to_string(),
+                    include_pending: Some(true),
+                },
+            )
+            .unwrap();
+            return serde_json::from_str(&text).unwrap();
+        };
+        let page = read_with_pending();
+        assert_eq!(page["text"], json!(options));
+
+        let built = format!("{options}views:\n  - name: Inbox\n");
+        let answer =
+            schema_edit(root, &agent(), page["base_id"].as_str().unwrap(), &built).unwrap();
+        assert!(
+            answer.contains("It builds on \u{201c}Views from s2\u{201d}"),
+            "{answer}"
+        );
+        assert!(!answer.contains("include_pending"), "{answer}");
+        // Once it builds on the other, include_pending reads this session's suggestion
+        assert_eq!(read_with_pending()["text"], json!(built));
+        let set = changes::session_set(root, "s1").unwrap().unwrap();
+        assert_eq!(set.files.len(), 1);
+    }
+
+    #[test]
+    fn suggested_views_name_unknown_properties_views_and_databases() {
+        let dir = workspace();
+        let root = dir.path();
+        let schema = fs_read(root, "Reading list/database.yaml");
+        let base = read(root, "Reading list/database.yaml")["base_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let with_view = |view: &str| format!("{schema}views:\n  - name: Inbox\n{view}");
+
+        let error = schema_edit(
+            root,
+            &agent(),
+            &base,
+            &with_view("    columns: [Status, Stauts, Author]\n"),
+        )
+        .unwrap_err();
+        assert!(
+            error.contains("view \u{201c}Inbox\u{201d}")
+                && error.contains("\"Stauts\", \"Author\"")
+                && error.contains("Name (the title), Status"),
+            "{error}"
+        );
+        let error =
+            schema_edit(root, &agent(), &base, &with_view("    group_by: Shelf\n")).unwrap_err();
+        assert!(error.contains("\"Shelf\""), "{error}");
+        let error = schema_edit(
+            root,
+            &agent(),
+            &base,
+            &with_view("    sort:\n      - property: Rating\n"),
+        )
+        .unwrap_err();
+        assert!(error.contains("\"Rating\""), "{error}");
+        // A property the same suggestion adds counts
+        let added = format!(
+            "{schema}  - name: Rating\n    type: number\nviews:\n  - name: Inbox\n    columns: [Name, Rating]\n    group_by: {{ property: Status }}\n"
+        );
+        schema_edit(root, &agent(), &base, &added).unwrap();
+
+        // A kioku-view block in a page, checked against the views the session suggested
+        let page = read(root, "Garden.md");
+        let block = |yaml: &str| SuggestEditArgs {
+            path: "Garden.md".to_string(),
+            base_id: page["base_id"].as_str().unwrap().to_string(),
+            edits: None,
+            text: Some(format!("Tomatoes.\n\n```kioku-view\n{yaml}```\n")),
+            properties: None,
+            reason: "Show the books".to_string(),
+            change_set: None,
+        };
+        suggest_edit(
+            root,
+            &agent(),
+            block("database: Reading list\nview: Inbox\ncolumns: [Rating]\n"),
+        )
+        .unwrap();
+        let error = suggest_edit(
+            root,
+            &agent(),
+            block("database: Reading list\ncolumns: [Pages]\n"),
+        )
+        .unwrap_err();
+        assert!(
+            error.contains("\"Pages\"") && error.contains("Rating"),
+            "{error}"
+        );
+        let error = suggest_edit(
+            root,
+            &agent(),
+            block("database: Reading list\nview: Later\n"),
+        )
+        .unwrap_err();
+        assert!(
+            error.contains("\"Later\"") && error.contains("Inbox"),
+            "{error}"
+        );
+        let error = suggest_edit(root, &agent(), block("database: Films\n")).unwrap_err();
+        assert!(error.contains("\"Films\""), "{error}");
+    }
+
+    #[test]
+    fn views_already_in_the_file_are_not_the_agents_errors() {
+        let dir = workspace();
+        let root = dir.path();
+        let schema = format!(
+            "{}views:\n  - name: Old\n    columns: [Gone]\n",
+            fs_read(root, "Reading list/database.yaml")
+        );
+        files::write(root, "Reading list/database.yaml", &schema).unwrap();
+        trust::trust_current(root, &["Reading list/database.yaml".to_string()]).unwrap();
+        let base = read(root, "Reading list/database.yaml")["base_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        schema_edit(
+            root,
+            &agent(),
+            &base,
+            &format!("{schema}  - name: New\n    columns: [Status]\n"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn create_page_makes_the_yaml_files_kioku_reads_and_refuses_others() {
+        let dir = workspace();
+        let root = dir.path();
+        let create = |path: &str, body: &str| {
+            create_page(
+                root,
+                &agent(),
+                CreatePageArgs {
+                    path: Some(path.to_string()),
+                    database: None,
+                    title: None,
+                    properties: None,
+                    body: Some(body.to_string()),
+                    reason: "Set up".to_string(),
+                    change_set: None,
+                },
+            )
+        };
+        create("kioku.yaml", "journal: Journal\n").unwrap();
+        create(
+            "Films/database.yaml",
+            "properties:\n  - name: Seen\n    type: checkbox\n",
+        )
+        .unwrap();
+        create("Plans/v1.2", "Next steps\n").unwrap();
+        let error = create("Notes.txt", "Plain\n").unwrap_err();
+        assert!(
+            error.contains("Notes.txt") && error.contains("kioku.yaml"),
+            "{error}"
+        );
+        assert!(create("Films 2/database.yaml", "properties: [").is_err());
+
+        let set = changes::session_set(root, "s1").unwrap().unwrap();
+        let paths: Vec<&str> = set.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            ["kioku.yaml", "Films/database.yaml", "Plans/v1.2.md"]
+        );
     }
 
     #[test]

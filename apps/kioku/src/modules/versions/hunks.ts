@@ -167,19 +167,33 @@ function lineCount(pieces: string[]): number {
 }
 
 /**
- * Whether a note's edit is in this part: the part's new text and the edit's replacement hold one another, or,
- * for an edit that only removes, its old text and what the edit found
+ * Whether a note's edit is in this part of a suggestion on `base`: the part's new text and the edit's
+ * replacement hold one another. An edit that only removes has no new text to find, so it is in the part that
+ * removes the line where its text starts in the base; when that text isn't in the base exactly once, the note
+ * is about the whole file.
  */
-export function noteMatches(note: TSuggestionNote, part: TSuggestionPart): boolean {
+export function noteMatches(note: TSuggestionNote, part: TSuggestionPart, base: string): boolean {
 	if (part.kind === 'same' || note.find == null) {
 		return false;
 	}
-	const overlaps = (a: string, b: string): boolean =>
-		a !== '' && b !== '' && (a.includes(b) || b.includes(a));
 	const replace = (note.replace ?? '').trim();
-	return replace !== ''
-		? overlaps(part.after.trim(), replace)
-		: overlaps(part.before.trim(), note.find.trim());
+	if (replace === '') {
+		const line = removedLine(base, note.find);
+		const end = part.line + lineCount([part.before]);
+		return line != null && part.before !== '' && part.line <= line && line < end;
+	}
+	const after = part.after.trim();
+	return after !== '' && (after.includes(replace) || replace.includes(after));
+}
+
+/** The line, from 0, where `find`'s text starts in `base`, if it is there exactly once */
+function removedLine(base: string, find: string): number | null {
+	const at = base.indexOf(find);
+	if (find.trim() === '' || at < 0 || base.includes(find, at + 1)) {
+		return null;
+	}
+	const start = at + find.length - find.trimStart().length;
+	return base.slice(0, start).split('\n').length - 1;
 }
 
 export function changeCount(parts: TSuggestionPart[]): number {

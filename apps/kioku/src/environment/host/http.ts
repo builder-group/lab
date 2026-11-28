@@ -67,6 +67,8 @@ export function createHttpHost(
 		suggestions: (rootPath) => invoke<TChangeSet[]>('suggestions', { rootPath }),
 		keepSuggestion: (rootPath, set, path) =>
 			invoke<undefined>('keep_suggestion', { rootPath, set, path }),
+		keepSuggestionOnTop: (rootPath, set, path) =>
+			invoke<boolean>('keep_suggestion_on_top', { rootPath, set, path }),
 		undoSuggestion: (rootPath, set, path) =>
 			invoke<undefined>('undo_suggestion', { rootPath, set, path }),
 		keepSuggestionPart: (rootPath, set, path, text) =>
