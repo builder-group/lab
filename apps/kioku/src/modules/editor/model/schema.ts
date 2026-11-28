@@ -33,6 +33,11 @@ export interface TBlockNodeAttrs {
 	 * points into older text; such a span counts as unknown. See `PageSource`.
 	 */
 	rev: number;
+	/**
+	 * The kind it was last read or written as. A block turned into another Markdown form is written without its
+	 * origin, since the crate keeps an origin's bytes that the new form can't hold.
+	 */
+	read: string | null;
 	/** Its `{attrs}` as read: their span and entries, and the attributes they gave */
 	attrsOrigin: { span: TSpan; entries: unknown[]; sig: string } | null;
 	/** Whether the line is a callout's title (`> [!note] Title`) or its first block */
@@ -67,6 +72,7 @@ export const schema = new Schema({
 				extra: { default: [] },
 				span: { default: null },
 				rev: { default: -1 },
+				read: { default: null },
 				attrsOrigin: { default: null },
 				lineFrom: { default: null },
 				md: { default: null }

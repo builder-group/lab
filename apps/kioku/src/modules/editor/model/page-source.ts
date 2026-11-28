@@ -60,15 +60,6 @@ export class PageSource {
 		return this.pristine.get(node) === this.rev;
 	}
 
-	/** Whether every block is as read, so a save would change nothing */
-	isClean(doc: Node): boolean {
-		let isClean = doc.childCount > 0;
-		doc.forEach((child) => {
-			isClean &&= this.isPristine(child) && spanAt(child, this.rev) != null;
-		});
-		return isClean;
-	}
-
 	/**
 	 * Takes a save's answer into `tr`, which starts from the document now, `mapping` away from the one saved. Call
 	 * `settle` with the transaction's document once it is applied.

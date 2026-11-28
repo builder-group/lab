@@ -3,6 +3,7 @@ import type { Mapping } from '@milkdown/kit/prose/transform';
 import type { Transaction } from '@milkdown/kit/prose/state';
 import type { TPlaced, TSpan } from '../markdown/ast';
 import { blockAttrs, lineAttrs, newLineKey } from './schema';
+import { mapBlock } from '../ops/blocks';
 import type { TPlan } from './write';
 
 /**
@@ -29,12 +30,13 @@ export function placeOutput(
 		if (at == null) {
 			return;
 		}
-		const mapped = mapping.mapResult(plan.pos, 1);
-		const node = tr.doc.nodeAt(mapped.pos);
 		const old = doc.nodeAt(plan.pos);
-		if (mapped.deleted || node == null || node.type.name !== 'block') {
+		const pos = old != null ? mapBlock(mapping, tr.doc, plan.pos, old.nodeSize) : null;
+		const node = pos != null ? tr.doc.nodeAt(pos) : null;
+		if (pos == null || node == null) {
 			return;
 		}
+		const mapped = { pos };
 		if (node === old) {
 			unchanged.push(mapped.pos);
 		}
@@ -45,7 +47,7 @@ export function placeOutput(
 			attrs.attrsOrigin != null && plan.isKeep
 				? { ...attrs.attrsOrigin, span: shifted(attrs.attrsOrigin.span, shift) }
 				: null;
-		tr.setNodeMarkup(mapped.pos, undefined, { ...attrs, span: at.span, rev, attrsOrigin });
+		tr.setNodeMarkup(mapped.pos, undefined, { ...attrs, span: at.span, rev, read: attrs.kind, attrsOrigin });
 		const children = at.children ?? [];
 		let first = 0;
 		const line = plan.line;

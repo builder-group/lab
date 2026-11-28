@@ -1,0 +1,331 @@
+import { Fragment, type Node } from '@milkdown/kit/prose/model';
+import type { EditorState, Transaction } from '@milkdown/kit/prose/state';
+import { emptyLine } from '../model/read';
+import { blockAttrs, schema } from '../model/schema';
+import { withDefaults, type BlockRegistry } from '../spec/registry';
+import { hasLine, holdsBlocks, isCode, type TBlockAttrs, type TBlockDefinition } from '../spec/types';
+
+/*
+ * Block operations on the kernel's document, as keys, menus and drag and drop call them. A block is a `block` node
+ * at any depth; a range is sibling blocks, from the position before the first to the position after the last. Every
+ * container works the same, so nesting under a list item, a toggle, a callout or a quote is one code path. Which
+ * blocks may hold blocks comes from their specs.
+ */
+
+/** A block by the position before it */
+export interface TBlock {
+	pos: number;
+	node: Node;
+}
+
+/** Sibling blocks, from the position before the first to the position after the last */
+export interface TBlockRange {
+	from: number;
+	to: number;
+}
+
+// MARK: - Finding blocks
+
+/** The innermost block around a position, such as the caret's */
+export function blockAround(doc: Node, pos: number): TBlock | null {
+	const $pos = doc.resolve(Math.min(pos, doc.content.size));
+	for (let depth = $pos.depth; depth > 0; depth--) {
+		const node = $pos.node(depth);
+		if (node.type.name === 'block') {
+			return { pos: $pos.before(depth), node };
+		}
+	}
+	// Right before a block, as a node selection of it resolves
+	const after = $pos.nodeAfter;
+	return after?.type.name === 'block' ? { pos: $pos.pos, node: after } : null;
+}
+
+export function blockRange(block: TBlock): TBlockRange {
+	return { from: block.pos, to: block.pos + block.node.nodeSize };
+}
+
+export function rangeBlocks(doc: Node, range: TBlockRange): TBlock[] {
+	const out: TBlock[] = [];
+	let pos = range.from;
+	while (pos < range.to) {
+		const node = doc.nodeAt(pos);
+		if (node == null || node.type.name !== 'block') {
+			break;
+		}
+		out.push({ pos, node });
+		pos += node.nodeSize;
+	}
+	return out;
+}
+
+export function containsRange(outer: TBlockRange, inner: TBlockRange): boolean {
+	return outer.from <= inner.from && outer.to >= inner.to;
+}
+
+/** The block's nested blocks, and the position before the group holding them */
+export function groupOf(block: TBlock): { pos: number; node: Node } | null {
+	if (block.node.childCount < 2) {
+		return null;
+	}
+	return { pos: block.pos + 1 + block.node.child(0).nodeSize, node: block.node.child(1) };
+}
+
+/** The block holding a block, `null` at the top level */
+export function parentBlock(doc: Node, pos: number): TBlock | null {
+	const $pos = doc.resolve(pos);
+	// A block's parent is a group (or the doc); the group's parent is the holding block
+	if ($pos.depth < 2) {
+		return null;
+	}
+	return { pos: $pos.before($pos.depth - 1), node: $pos.node($pos.depth - 1) };
+}
+
+/** The sibling ranges of the blocks a text selection touches, at the depth where they are siblings */
+export function selectionRange(doc: Node, from: number, to: number): TBlockRange | null {
+	const a = blockAround(doc, from);
+	const b = blockAround(doc, to);
+	if (a == null || b == null) {
+		return null;
+	}
+	let first: TBlock | null = a;
+	let last: TBlock | null = b;
+	// Lift the deeper one until both share a parent
+	while (first != null && last != null && doc.resolve(first.pos).parent !== doc.resolve(last.pos).parent) {
+		const depthA = doc.resolve(first.pos).depth;
+		const depthB = doc.resolve(last.pos).depth;
+		if (depthA >= depthB) {
+			first = parentBlock(doc, first.pos);
+		}
+		if (depthB >= depthA) {
+			last = parentBlock(doc, last.pos);
+		}
+	}
+	if (first == null || last == null) {
+		return null;
+	}
+	return { from: first.pos, to: last.pos + last.node.nodeSize };
+}
+
+/** The position of the line's start inside a block, `null` for a block without a line */
+export function lineStart(block: TBlock): number | null {
+	return block.node.firstChild?.isTextblock === true ? block.pos + 2 : null;
+}
+
+export function lineEnd(block: TBlock): number | null {
+	const first = block.node.firstChild;
+	return first?.isTextblock === true ? block.pos + 1 + first.nodeSize - 1 : null;
+}
+
+// MARK: - Making blocks
+
+/** A new block of `spec` with `line` as its text, a new key for its line's origins */
+export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?: Fragment): Node {
+	const data = withDefaults(spec, attrs);
+	if (isCode(spec)) {
+		const text = line?.textBetween(0, line.size, '\n', ' ') ?? '';
+		return schema.nodes['block']!.create(
+			{ kind: spec.id, data },
+			schema.nodes['code_text']!.create(null, text !== '' ? schema.text(text) : null)
+		);
+	}
+	if (!hasLine(spec)) {
+		return schema.nodes['block']!.create({ kind: spec.id, data }, schema.nodes['atom']!.create());
+	}
+	const first = emptyLine().copy(line ?? Fragment.empty);
+	return schema.nodes['block']!.create(
+		{ kind: spec.id, data, lineFrom: 'native' in spec.markdown && spec.markdown.native === 'callout' ? 'child' : null },
+		first
+	);
+}
+
+/** A new empty block like the one at the caret makes on Enter: another item of a list, text after anything else */
+export function nextKind(registry: BlockRegistry, kind: string): { spec: TBlockDefinition; attrs: TBlockAttrs } {
+	const spec = registry.get(kind);
+	const isItem = spec != null && 'native' in spec.markdown && spec.markdown.native === 'item';
+	return isItem ? { spec, attrs: {} } : { spec: registry.get('text')!, attrs: {} };
+}
+
+// MARK: - Moving blocks
+
+/** Removes the range, and its group when it held nothing else, or the page's last blocks for an empty line */
+export function removeRange(tr: Transaction, range: TBlockRange): number {
+	const $from = tr.doc.resolve(range.from);
+	const parent = $from.parent;
+	const isAll = range.from === $from.start() && range.to === $from.end();
+	if (isAll && parent.type.name === 'group') {
+		const at = $from.before();
+		tr.delete(at, $from.after());
+		return at;
+	}
+	if (isAll && parent.type.name === 'doc') {
+		tr.replaceWith(range.from, range.to, schema.nodes['block']!.create(null, emptyLine()));
+		return range.from;
+	}
+	tr.delete(range.from, range.to);
+	return range.from;
+}
+
+/** Puts blocks into `holder`, first or last among its blocks, making its group when it has none */
+export function insertInto(tr: Transaction, holderPos: number, blocks: readonly Node[], isFirst: boolean): TBlockRange {
+	const holder = tr.doc.nodeAt(holderPos)!;
+	const size = blocks.reduce((sum, b) => sum + b.nodeSize, 0);
+	const group = groupOf({ pos: holderPos, node: holder });
+	if (group != null) {
+		const at = isFirst ? group.pos + 1 : group.pos + group.node.nodeSize - 1;
+		tr.insert(at, blocks);
+		return { from: at, to: at + size };
+	}
+	const at = holderPos + holder.nodeSize - 1;
+	tr.insert(at, schema.nodes['group']!.create(null, blocks));
+	return { from: at + 1, to: at + 1 + size };
+}
+
+/** Where blocks go: before the block at a position, or into a holder as its first or last blocks */
+export type TDropTarget = { before: number } | { after: number } | { into: number; isFirst: boolean };
+
+/** Moves a range to a target, keeping each block's node so its bytes travel with it; `null` when it can't */
+export function moveRange(tr: Transaction, range: TBlockRange, target: TDropTarget): TBlockRange | null {
+	const blocks = rangeBlocks(tr.doc, range).map((b) => b.node);
+	const anchor = 'before' in target ? target.before : 'after' in target ? target.after : target.into;
+	if (anchor >= range.from && anchor < range.to) {
+		return null;
+	}
+	const steps = tr.steps.length;
+	const holderSize = 'into' in target ? (tr.doc.nodeAt(target.into)?.nodeSize ?? 0) : 0;
+	removeRange(tr, range);
+	const map = tr.mapping.slice(steps);
+	if ('into' in target) {
+		const holder = mapBlock(map, tr.doc, target.into, holderSize);
+		return holder != null ? insertInto(tr, holder, blocks, target.isFirst) : null;
+	}
+	const at = 'before' in target ? map.map(target.before, -1) : map.map(target.after, 1);
+	const size = blocks.reduce((sum, b) => sum + b.nodeSize, 0);
+	tr.insert(at, blocks);
+	return { from: at, to: at + size };
+}
+
+/** Tab: into the block above as its last blocks, when that block holds blocks */
+export function indent(tr: Transaction, range: TBlockRange, registry: BlockRegistry): TBlockRange | null {
+	const before = tr.doc.resolve(range.from).nodeBefore;
+	if (before == null || before.type.name !== 'block' || !holdsBlocks(registry.get(blockAttrs(before).kind))) {
+		return null;
+	}
+	return moveRange(tr, range, { into: range.from - before.nodeSize, isFirst: false });
+}
+
+/** Shift+Tab: out of the block holding them, right after it */
+export function outdent(tr: Transaction, range: TBlockRange): TBlockRange | null {
+	const parent = parentBlock(tr.doc, range.from);
+	if (parent == null) {
+		return null;
+	}
+	return moveRange(tr, range, { after: parent.pos + parent.node.nodeSize });
+}
+
+/** ⌘⇧↑ and ⌘⇧↓: past the sibling above or below, or out of the parent at its edge */
+export function shiftRange(tr: Transaction, range: TBlockRange, direction: -1 | 1): TBlockRange | null {
+	const $from = tr.doc.resolve(range.from);
+	const $to = tr.doc.resolve(range.to);
+	if (direction < 0) {
+		const before = $from.nodeBefore;
+		if (before != null) {
+			return moveRange(tr, range, { before: range.from - before.nodeSize });
+		}
+		const parent = parentBlock(tr.doc, range.from);
+		return parent != null ? moveRange(tr, range, { before: parent.pos }) : null;
+	}
+	const after = $to.nodeAfter;
+	if (after != null) {
+		return moveRange(tr, range, { after: range.to + after.nodeSize });
+	}
+	const parent = parentBlock(tr.doc, range.from);
+	return parent != null ? moveRange(tr, range, { after: parent.pos + parent.node.nodeSize }) : null;
+}
+
+/** ⌘D: copies of the blocks right after them */
+export function duplicateRange(tr: Transaction, range: TBlockRange): TBlockRange {
+	const blocks = rangeBlocks(tr.doc, range).map((b) => b.node);
+	tr.insert(range.to, blocks);
+	return { from: range.to, to: range.to + (range.to - range.from) };
+}
+
+/** Moves a block's nested blocks out, right after it, as when it turns into a block that can't hold them */
+export function liftChildren(tr: Transaction, pos: number): void {
+	const node = tr.doc.nodeAt(pos);
+	const group = node != null ? groupOf({ pos, node }) : null;
+	if (node == null || group == null) {
+		return;
+	}
+	const children = group.node.content;
+	tr.delete(group.pos, group.pos + group.node.nodeSize);
+	tr.insert(pos + node.nodeSize - group.node.nodeSize, children);
+}
+
+/**
+ * Turns a block into another kind, keeping its text, colours and nested blocks; nested blocks a kind can't hold
+ * follow it as its siblings. Returns `false` when the block has no text to turn, such as a divider.
+ */
+export function turnInto(
+	tr: Transaction,
+	pos: number,
+	spec: TBlockDefinition,
+	attrs: TBlockAttrs,
+	registry: BlockRegistry
+): boolean {
+	const node = tr.doc.nodeAt(pos);
+	if (node == null || node.type.name !== 'block') {
+		return false;
+	}
+	const current = blockAttrs(node);
+	const from = registry.get(current.kind);
+	const first = node.firstChild;
+	if (from == null || first == null || first.type.name === 'atom' || !(hasLine(spec) || isCode(spec))) {
+		return false;
+	}
+	const colors = spec.colors === true ? { color: current.data['color'], background: current.data['background'] } : {};
+	const data = withDefaults(spec, { ...colors, ...attrs });
+	const isCallout = 'native' in spec.markdown && spec.markdown.native === 'callout';
+	const lineFrom = isCallout ? (current.lineFrom === 'title' && from.id === spec.id ? 'title' : 'child') : current.lineFrom;
+	if (!holdsBlocks(spec)) {
+		liftChildren(tr, pos);
+	}
+	const lifted = tr.doc.nodeAt(pos)!;
+	const isLineNow = first.type.name === 'line';
+	if (isCode(spec) === !isLineNow) {
+		// Same content: only the kind and attributes change, so the line and its pieces stay as they were
+		tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
+		return true;
+	}
+	const text = lifted.firstChild!.textContent;
+	const content = isCode(spec)
+		? schema.nodes['code_text']!.create(null, text !== '' ? schema.text(text) : null)
+		: emptyLine().copy(text !== '' ? Fragment.from(schema.text(text)) : Fragment.empty);
+	tr.replaceWith(pos + 1, pos + 1 + lifted.firstChild!.nodeSize, content);
+	tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
+	return true;
+}
+
+/** The blocks of the state's selection, or the caret's block */
+export function caretRange(state: EditorState): TBlockRange | null {
+	const { selection, doc } = state;
+	if (!selection.empty) {
+		return selectionRange(doc, selection.from, selection.to);
+	}
+	const block = blockAround(doc, selection.from);
+	return block != null ? blockRange(block) : null;
+}
+
+/**
+ * Where a block is after a change, `null` when it is gone. Its start and end map separately and must still bound one
+ * block: ProseMirror reports the start of a block whose attributes changed as deleted, so `deleted` can't tell.
+ */
+export function mapBlock(mapping: TMappable, doc: Node, pos: number, size: number): number | null {
+	const from = mapping.map(pos, 1);
+	const to = mapping.map(pos + size, -1);
+	const node = doc.nodeAt(from);
+	return node != null && node.type.name === 'block' && from + node.nodeSize === to ? from : null;
+}
+
+interface TMappable {
+	map: (pos: number, assoc?: number) => number;
+}

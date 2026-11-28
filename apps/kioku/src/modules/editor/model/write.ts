@@ -110,20 +110,23 @@ export function writeBlock(
 			}
 		};
 	}
-	const origin = span ?? undefined;
+	// A block turned into another Markdown form is new to the crate: its origin's bytes don't fit the new form
+	const readSpec = attrs.read != null ? registry.get(attrs.read) : null;
+	const isSameForm = attrs.read === attrs.kind || (readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
+	const origin = isSameForm ? (span ?? undefined) : undefined;
 	if (spec == null || line == null) {
 		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec);
 		return { edit: { ...edit, span: origin }, plan: { pos, isKeep: false, line: null, children: [] } };
 	}
 
-	const lineSpan = spanAt(line, text.rev);
+	const lineSpan = isSameForm ? spanAt(line, text.rev) : null;
 	const isLinePristine = lineSpan != null && text.isPristine(line);
 	const inline = isLinePristine ? null : writeInlines(line, lineSpan);
 	// A kept line that is a block of its own is sent as `{span}`; elsewhere it is its pieces
 	const pieces = (): TEditInline[] =>
 		inline?.content ?? writeInlines(line, lineSpan).content;
 	const linePlan = (place: TLinePlan['place']): TLinePlan => ({ pos: pos + 1, place, isKept: inline?.isKept ?? true });
-	const blockAttrsEdit = writeAttrs(spec, node, span != null);
+	const blockAttrsEdit = writeAttrs(spec, node, origin != null);
 
 	const lineBlock = (attrsEdit: TEditAttrs | undefined): TEditBlock | null => {
 		if (isLinePristine && lineSpan != null) {
@@ -234,4 +237,10 @@ function writeAttrs(spec: TBlockDefinition, node: Node, isCurrent: boolean): TEd
 		...(attrs.extra as TMdAttr[])
 	];
 	return entries.length > 0 ? { entries } : undefined;
+}
+
+/** Which Markdown form a spec writes, so blocks of two kinds in one form keep their origins, such as a to-do turned bullet */
+function formKey(spec: TBlockDefinition): string {
+	const form = spec.markdown;
+	return 'native' in form ? form.native : JSON.stringify(form);
 }

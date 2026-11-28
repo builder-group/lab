@@ -29,7 +29,7 @@ export function readBlock(block: TMdBlock, text: string, registry: BlockRegistry
 		nested: readonly TMdBlock[]
 	): Node => {
 		const content = nested.length > 0 ? [first, schema.nodes['group']!.create(null, children(nested))] : [first];
-		return schema.nodes['block']!.create({ kind: spec.id, span: block.span, rev, ...attrs }, content);
+		return schema.nodes['block']!.create({ kind: spec.id, span: block.span, rev, read: spec.id, ...attrs }, content);
 	};
 	switch (block.type) {
 		case 'paragraph':
@@ -156,7 +156,7 @@ function codeText(text: string): Node | null {
 
 function sourceBlock(block: TMdBlock, text: string): Node {
 	return schema.nodes['block']!.create(
-		{ kind: 'source', span: block.span, rev: readRev, md: block },
+		{ kind: 'source', span: block.span, rev: readRev, read: 'source', md: block },
 		schema.nodes['atom']!.create({ text: text.slice(block.span[0], block.span[1]) })
 	);
 }

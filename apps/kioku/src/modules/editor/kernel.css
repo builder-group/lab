@@ -1,0 +1,245 @@
+/*
+ * The kernel's blocks. Its root also has the `milkdown` class, so the content look in src/styles.css (type scale,
+ * colours, block selection, the / menu's pill) applies unchanged; this file draws what the kernel's DOM adds: the
+ * block row with its lead, nested groups, toggles, lists and placeholders. See src/modules/editor/view/block-view.ts.
+ */
+
+.kioku-kernel .ProseMirror {
+	padding: 4px 0 160px;
+	outline: none;
+	font-size: var(--content-body);
+	line-height: var(--content-line);
+	letter-spacing: -0.01em;
+	color: var(--fg);
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	counter-reset: kk-number;
+}
+
+.kioku-kernel .kk-block {
+	display: flex;
+	align-items: flex-start;
+	gap: 2px;
+	margin: 1px 0;
+	border-radius: 4px;
+	background: var(--content-background, transparent);
+}
+
+.kioku-kernel .kk-content {
+	min-width: 0;
+	flex: 1;
+}
+
+.kioku-kernel .kk-line {
+	min-height: 1lh;
+	padding: 3px 2px;
+}
+
+.kioku-kernel .kk-group {
+	counter-reset: kk-number;
+}
+
+/* Every block without a lead indents its nested blocks the width of a lead */
+.kioku-kernel .kk-block:not(:has(> .kk-lead)) > .kk-content > .kk-group {
+	padding-left: 26px;
+}
+
+/* Leads: 24px boxes centred on the first line */
+.kioku-kernel .kk-lead {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 1lh;
+	margin-top: 3px;
+	color: var(--fg);
+	user-select: none;
+}
+
+.kioku-kernel button.kk-lead {
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.kioku-kernel button.kk-lead:hover {
+	background: var(--secondary-hover);
+}
+
+/* Bullets change by depth like Notion's: a disc, a ring, then a square */
+.kioku-kernel [data-kind='bullet'] > .kk-lead::before {
+	content: '•';
+	font-size: 1.4em;
+	line-height: 1;
+}
+
+.kioku-kernel .kk-group [data-kind='bullet'] > .kk-lead::before {
+	content: '◦';
+}
+
+.kioku-kernel .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+	content: '▪';
+	font-size: 0.9em;
+}
+
+/* Numbers count consecutive numbered blocks */
+.kioku-kernel [data-kind='numbered'] {
+	counter-increment: kk-number;
+}
+
+.kioku-kernel :not([data-kind='numbered']) + [data-kind='numbered'] {
+	counter-reset: kk-number 1;
+}
+
+.kioku-kernel [data-kind='numbered'] > .kk-lead::before {
+	content: counter(kk-number) '.';
+}
+
+/* To-dos: Capy's check box, struck through when done */
+.kioku-kernel [data-kind='todo'] > .kk-lead::before {
+	content: '';
+	width: 16px;
+	height: 16px;
+	border: 0.5px solid var(--border-3);
+	border-radius: 3px;
+	background: var(--input);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::before {
+	border-color: var(--primary);
+	background: var(--primary);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-content > .kk-line {
+	color: var(--muted-foreground-2);
+	text-decoration: line-through;
+}
+
+/* Toggles: Notion's triangle, muted while the toggle holds nothing; closed ones hide their blocks */
+.kioku-kernel [data-kind='toggle'] > .kk-lead::before {
+	content: '';
+	width: 0;
+	height: 0;
+	border-top: 5px solid transparent;
+	border-bottom: 5px solid transparent;
+	border-left: 8px solid currentColor;
+	transition: rotate 150ms var(--ease-out-quint);
+}
+
+.kioku-kernel [data-kind='toggle'][data-open] > .kk-lead::before {
+	rotate: 90deg;
+}
+
+.kioku-kernel [data-kind='toggle'][data-empty] > .kk-lead {
+	color: var(--muted-foreground-3);
+}
+
+.kioku-kernel [data-kind='toggle']:not([data-open]) > .kk-content > .kk-group {
+	display: none;
+}
+
+.kioku-kernel .kk-empty-hint {
+	padding: 3px 2px;
+	color: var(--muted-foreground-3);
+	cursor: text;
+	user-select: none;
+}
+
+/* Headings, and toggle headings */
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'][data-level]) > .kk-content > .kk-line {
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.kioku-kernel .kk-heading {
+	margin-top: 1.4em;
+}
+
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='1'] > .kk-content > .kk-line {
+	font-size: var(--content-h1);
+}
+
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='2'] > .kk-content > .kk-line {
+	font-size: var(--content-h2);
+}
+
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='3'] > .kk-content > .kk-line {
+	font-size: var(--content-h3);
+}
+
+/* Quotes: a bar left of the text */
+.kioku-kernel .kk-quote > .kk-content {
+	padding-left: 14px;
+	border-left: 3px solid currentColor;
+}
+
+/* Callouts: the emoji in a 24px box at the first line, on Notion's gray unless coloured */
+.kioku-kernel .kk-callout {
+	padding: 16px 16px 16px 12px;
+	background: var(--content-background, var(--notion-gray-bg));
+}
+
+.kioku-kernel .kk-callout > .kk-lead {
+	font-size: 18px;
+}
+
+.kioku-kernel .kk-divider .kk-atom {
+	height: 1px;
+	margin: 12px 0;
+	overflow: hidden;
+	color: transparent;
+	background: var(--border-1);
+}
+
+.kioku-kernel .kk-code-text {
+	padding: 12px 16px;
+	border: 0.5px solid var(--border-1);
+	border-radius: 8px;
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	white-space: pre-wrap;
+}
+
+/* A block the kernel keeps as written, such as a table until it has its own block */
+.kioku-kernel [data-kind='source'] .kk-atom {
+	padding: 8px 12px;
+	border-radius: 6px;
+	background: var(--secondary);
+	color: var(--muted-foreground-1);
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .kk-inline-atom {
+	border-radius: 3px;
+	color: var(--muted-foreground-1);
+	text-decoration: underline;
+	text-decoration-color: var(--border-3);
+}
+
+.kioku-kernel .kk-line code {
+	padding: 0.2em 0.4em;
+	border-radius: 4px;
+	background: var(--secondary);
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+}
+
+.kioku-kernel .kk-line mark {
+	background: var(--notion-yellow-bg);
+	color: inherit;
+}
+
+/* An empty line names its block; text says it only where the caret is, and never under the / menu's hint */
+.kioku-kernel .kk-line[data-placeholder]::before {
+	content: attr(data-placeholder);
+	position: absolute;
+	color: var(--muted-foreground-3);
+	pointer-events: none;
+}
+
+.kioku-kernel .ProseMirror:not(:focus) [data-kind='text'] > .kk-content > .kk-line[data-placeholder]::before,
+.kioku-kernel .ProseMirror.kioku-slash-open .kk-line[data-placeholder]::before {
+	content: none;
+}

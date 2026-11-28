@@ -11,6 +11,9 @@ import { editor, expect, sidebar, test, type TWorkspace } from './test';
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 const target = process.env['KIOKU_E2E_TARGETS'] != null ? test : test.fixme;
+// Pages open in the editor kernel, see src/modules/editor/flag.ts
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const isKernel = process.env['VITE_KIOKU_EDITOR'] === 'kernel';
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
@@ -508,11 +511,15 @@ function read(workspace: TWorkspace): Promise<string> {
 }
 
 /**
- * A toggle's Markdown with its blocks, each one line. The one place that knows how toggles are written.
+ * A toggle's Markdown with its blocks, each one line. The one place that knows how toggles are written: the
+ * directive the editor kernel reads with `VITE_KIOKU_EDITOR=kernel`, else the html Milkdown reads.
  *
- * TODO: Write `:::toggle Title` … `:::` once Kioku reads toggles in that form.
+ * TODO: Write only `:::toggle Title` … `:::` once the kernel replaces Milkdown.
  */
 function toggle(title: string, ...blocks: string[]): string {
+	if (isKernel) {
+		return [`:::toggle ${title}`, ...(blocks.length > 0 ? [blocks.join('\n\n')] : []), ':::'].join('\n');
+	}
 	const body = blocks.map((block) => `${block}\n\n`).join('');
 	return `<details><summary>${title}</summary>\n\n${body}</details>`;
 }

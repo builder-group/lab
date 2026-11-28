@@ -30,7 +30,9 @@ import {
 	type TPageFile,
 	type WorkspaceCx
 } from '../workspace';
-import { MarkdownEditor, type TMarkdownEditorHandle } from './MarkdownEditor';
+import { isKernelEditor, KernelEditor, type TKernelEditorHandle } from '../editor';
+import { MarkdownEditor } from './MarkdownEditor';
+import { PagePicker } from './PagePicker';
 
 const SAVE_DELAY_MS = 300;
 
@@ -69,7 +71,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const diskTextRef = React.useRef<string | null>(null);
 	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
 	const savingRef = React.useRef<Promise<void> | null>(null);
-	const editorRef = React.useRef<TMarkdownEditorHandle | null>(null);
+	const editorRef = React.useRef<TKernelEditorHandle | null>(null);
 	// Bumped when a write was refused, so the page shows what is on disk again
 	const [refusedCount, setRefusedCount] = React.useState(0);
 	const review = usePageReview(path);
@@ -79,7 +81,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const flush = React.useCallback(async () => {
 		// The editor reports typing a moment after it, so take what it holds now, before anything waits: a flush
 		// as the page closes runs while its editor unmounts
-		const typed = editorRef.current?.currentText() ?? null;
+		const editor = editorRef.current;
+		// The kernel's editor writes its text through the Markdown engine a moment after typing; wait for it
+		if (editor?.settle != null) {
+			await editor.settle();
+		}
+		const typed = editor?.currentText() ?? null;
 		const current = fileRef.current;
 		if (typed != null && current != null && typed !== current.body) {
 			const next = { ...current, body: typed };
@@ -251,6 +258,38 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			setLoadCount((n) => n + 1);
 		});
 	};
+	const editorProps = {
+		initial: file.body,
+		path,
+		readOnly: isOutside,
+		handleRef: editorRef,
+		onChange: (body: string) => save({ ...(fileRef.current ?? file), body }),
+		onOpenLink: (value: string) => void workspace.openLink(value),
+		watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) =>
+			workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon))),
+		mediaUrl: (media: string) => workspace.mediaUrl(media),
+		lastEdit: async (body: string, from: number, to: number) => {
+			// The file's lines: the frontmatter as it would be written, then the body
+			const text = serializePageFile({ ...(fileRef.current ?? file), body });
+			const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
+			const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
+			if (edit == null) {
+				return null;
+			}
+			// Unsaved lines are the person's, saved ones whoever saved the version, such as through a sync
+			const author = edit.author ?? workspace.info.user;
+			const person = author === workspace.info.user ? 'You' : author;
+			return {
+				who: edit.agents.length > 0 ? edit.agents.join(', ') : person,
+				time: edit.time,
+				isUnsaved: edit.isUnsaved
+			};
+		},
+		moveTo: async (target: string, markdown: string) => ({
+			title: pageTitle(target),
+			undo: await workspace.appendBlocks(target, markdown)
+		})
+	};
 	return (
 		<>
 			{bar}
@@ -329,40 +368,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						}
 					}}
 				>
-					<MarkdownEditor
-						key={`${path}:${loadCount}`}
-						initial={file.body}
-						path={path}
-						readOnly={isOutside}
-						handleRef={editorRef}
-						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
-						onOpenLink={(value) => void workspace.openLink(value)}
-						watchLinkIcon={(value, onIcon) =>
-							workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon)))
-						}
-						mediaUrl={(file) => workspace.mediaUrl(file)}
-						lastEdit={async (body, from, to) => {
-							// The file's lines: the frontmatter as it would be written, then the body
-							const text = serializePageFile({ ...(fileRef.current ?? file), body });
-							const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
-							const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
-							if (edit == null) {
-								return null;
-							}
-							// Unsaved lines are the person's, saved ones whoever saved the version, such as through a sync
-							const author = edit.author ?? workspace.info.user;
-							const person = author === workspace.info.user ? 'You' : author;
-							return {
-								who: edit.agents.length > 0 ? edit.agents.join(', ') : person,
-								time: edit.time,
-								isUnsaved: edit.isUnsaved
-							};
-						}}
-						moveTo={async (target, markdown) => ({
-							title: pageTitle(target),
-							undo: await workspace.appendBlocks(target, markdown)
-						})}
-					/>
+					{/* The kernel's editor stays mounted across reloads and takes new text as an outside change */}
+					{isKernelEditor() ? (
+						<KernelEditor key={path} {...editorProps} PagePicker={PagePicker} />
+					) : (
+						<MarkdownEditor key={`${path}:${loadCount}`} {...editorProps} />
+					)}
 				</div>
 			</PageFrame>
 		</>
