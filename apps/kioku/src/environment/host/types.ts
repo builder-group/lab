@@ -182,6 +182,8 @@ export interface THost {
 	launchWorkspace: () => Promise<string | null>;
 	openWorkspace: (path: string) => Promise<TWorkspaceInfo>;
 	listFiles: (rootPath: string) => Promise<TFileEntry[]>;
+	/** A URL that loads an image or other media file of a workspace the app opened, for `<img src>` */
+	mediaUrl: (rootPath: string, path: string) => string;
 	readText: (rootPath: string, path: string) => Promise<string>;
 	writeText: (rootPath: string, path: string, content: string) => Promise<void>;
 	removePath: (rootPath: string, path: string) => Promise<void>;

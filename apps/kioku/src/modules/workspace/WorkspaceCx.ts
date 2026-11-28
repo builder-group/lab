@@ -141,6 +141,11 @@ export class WorkspaceCx {
 		return host.search(this.root, text, limit);
 	}
 
+	/** A URL for an image file in the workspace */
+	mediaUrl(path: string): string {
+		return host.mediaUrl(this.root, path);
+	}
+
 	read(path: string): Promise<string> {
 		return host.readText(this.root, path);
 	}

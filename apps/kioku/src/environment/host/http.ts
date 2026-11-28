@@ -44,6 +44,8 @@ export function createHttpHost(
 			invoke<string | null>('launch_workspace'),
 		openWorkspace: (path) => invoke<TWorkspaceInfo>('open_workspace', { path }),
 		listFiles: (rootPath) => invoke<TFileEntry[]>('list_files', { rootPath }),
+		mediaUrl: (rootPath, path) =>
+			`${bridgeUrl}/file/${encodeURIComponent(`${rootPath.replace(/\/+$/, '')}/${path}`)}`,
 		readText: (rootPath, path) => invoke<string>('read_text', { rootPath, path }),
 		writeText: (rootPath, path, content) =>
 			invoke<undefined>('write_text', { rootPath, path, content }),

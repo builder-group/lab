@@ -93,6 +93,25 @@ test.describe('blocks', () => {
 		);
 	});
 
+	test('should show images copied next to a page', async ({ page, workspace }) => {
+		// A 1×1 PNG, in a folder named like the page, as the Notion importer copies attachments
+		const png = Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+			'base64'
+		);
+		await fs.mkdir(path.join(workspace.root, 'Trip & Notes'), { recursive: true });
+		await fs.writeFile(path.join(workspace.root, 'Trip & Notes/photo 1.png'), png);
+		const text = 'Before\n\n![photo](Trip%20%26%20Notes/photo%201.png)\n\nAfter\n';
+		await workspace.write('Trip & Notes.md', text);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Trip & Notes' }).click();
+
+		const image = editor(page).locator('img').first();
+		await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+		expect(await workspace.read('Trip & Notes.md')).toBe(text);
+	});
+
 	test('should write an embed’s view and filter back into its block', async ({ page, lifeos }) => {
 		// No fixed clock: the editor's change events are debounced by the time
 		await lifeos.open(page);

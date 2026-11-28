@@ -3,17 +3,17 @@
 mod bridge;
 mod changes;
 mod commands;
-mod connect;
 mod compute;
+mod connect;
 mod dates;
 mod files;
 mod formula;
 mod git;
 mod import;
 mod index;
+mod links;
 mod mcp;
 mod menu;
-mod links;
 mod query;
 mod schema;
 mod trust;
@@ -61,10 +61,34 @@ pub fn run() {
             menu::reveal_in_finder,
             menu::open_url,
         ])
+        // Images in pages, read off the main thread
+        .register_asynchronous_uri_scheme_protocol("kioku-file", |_ctx, request, responder| {
+            let path = request.uri().path().trim_start_matches('/').to_string();
+            std::thread::spawn(move || responder.respond(media_response(&path)));
+        })
         .setup(|app| {
             window::show_main(app.handle())?;
             return Ok(());
         })
         .run(tauri::generate_context!())
         .expect("Error while running tauri application");
+}
+
+/// A `kioku-file:` response: the image at the percent-encoded absolute path, as `convertFileSrc` writes it
+fn media_response(encoded: &str) -> tauri::http::Response<Vec<u8>> {
+    let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
+    let builder = tauri::http::Response::builder();
+    let response = match commands::media_file(&file) {
+        Ok((bytes, kind)) => builder
+            .status(200)
+            .header("Content-Type", kind)
+            // An SVG opened on its own runs no scripts
+            .header(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'",
+            )
+            .body(bytes),
+        Err(message) => builder.status(404).body(message.into_bytes()),
+    };
+    return response.unwrap_or_default();
 }

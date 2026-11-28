@@ -98,6 +98,23 @@ fn handle(mut request: Request, config: &Config) {
             }
         }
         (Method::Get, None) if url == "/" => respond(request, 200, &json!("Kioku bridge"), config),
+        // Images in pages, like the app's `kioku-file:` protocol
+        (Method::Get, None) if url.starts_with("/file/") => {
+            let encoded = &url["/file/".len()..];
+            let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
+            match commands::media_file(&file) {
+                Ok((bytes, kind)) => {
+                    let response = Response::from_data(bytes)
+                        .with_header(make_header("Content-Type", kind))
+                        .with_header(make_header(
+                            "Content-Security-Policy",
+                            "default-src 'none'; style-src 'unsafe-inline'",
+                        ));
+                    let _ = request.respond(response);
+                }
+                Err(message) => respond(request, 404, &json!({ "error": message }), config),
+            }
+        }
         _ => respond(request, 404, &json!({ "error": "Not found" }), config),
     }
 }

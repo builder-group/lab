@@ -14,6 +14,7 @@ import {
 	toggleSchema,
 	toggleView
 } from './editor/blocks';
+import { imagePath } from './editor/images';
 import { SLASH_MENU } from './editor/slash-menu';
 import { LinkSearch, wikiLinkClick, wikiLinkInputRule, wikiLinkSchema } from './editor/wikilinks';
 import { LinkSearchPopup } from './LinkSearchPopup';
@@ -30,11 +31,16 @@ import { preserveBlocks } from './markdown/block-source';
  * editing one paragraph leaves the rest as written.
  */
 export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
-	const { initial, path, readOnly, onChange, onOpenLink, handleRef } = props;
+	const { initial, path, readOnly, onChange, onOpenLink, mediaUrl, handleRef } = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const crepeRef = React.useRef<Crepe | null>(null);
 	const handleChange = useEventCallback(onChange);
 	const handleOpenLink = useEventCallback(onOpenLink);
+	// Images linked by relative path load from the workspace; the Markdown keeps the link as written
+	const imageUrl = useEventCallback((src: string) => {
+		const file = imagePath(path, src);
+		return file == null ? src : mediaUrl(file);
+	});
 	const [portals] = React.useState(() => new EmbedPortals());
 	const [linkSearch] = React.useState(() => new LinkSearch());
 	const embeds = useFeatureState(portals.$items);
@@ -62,7 +68,8 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			},
 			featureConfigs: {
 				[Crepe.Feature.Placeholder]: { text: 'Write, or press / for blocks', mode: 'block' },
-				[Crepe.Feature.BlockEdit]: SLASH_MENU
+				[Crepe.Feature.BlockEdit]: SLASH_MENU,
+				[Crepe.Feature.ImageBlock]: { proxyDomURL: imageUrl }
 			}
 		});
 		crepe.editor
@@ -165,6 +172,8 @@ interface TMarkdownEditorProps {
 	onChange: (markdown: string) => void;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
+	/** A URL that loads a workspace file, for images */
+	mediaUrl: (path: string) => string;
 	/** Set while the editor is ready, to read typing it hasn't reported through `onChange` yet */
 	handleRef?: React.RefObject<TMarkdownEditorHandle | null>;
 }
