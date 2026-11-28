@@ -10,10 +10,15 @@ const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
 const PANEL_WIDTH_KEY = 'kioku:right-panel-width';
 
-/** The window frame around a workspace: sidebar, command palette, and the shortcuts and menu items that drive them */
+/**
+ * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
+ * drive them
+ */
 export class ShellCx {
 	readonly $isSidebarOpen = createState(localStorage.getItem(OPEN_KEY) !== 'false');
 	readonly $sidebarWidth = createState(readWidth());
+	/** While the sidebar's edge is dragged, so the frame follows it without easing */
+	readonly $isSidebarResizing = createState(false);
 	readonly $panelWidth = createState(readPanelWidth());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
@@ -28,17 +33,21 @@ export class ShellCx {
 
 	mount(): () => void {
 		const onKeyDown = (e: KeyboardEvent): void => {
-			const command = shortcutCommand(e);
-			if (command != null) {
-				e.preventDefault();
-				this.run(command);
+			// Such as ⌘[ outdenting a list item in the editor
+			if (e.defaultPrevented) {
+				return;
 			}
+			const menuCommand = menuCommandOf(e);
+			const command = menuCommand ?? otherCommandOf(e);
+			// In the app, the menu's accelerators own its items' shortcuts and arrive through `onAppMenu`, so a key
+			// never runs a command twice
+			if (command == null || (isNative && menuCommand != null)) {
+				return;
+			}
+			e.preventDefault();
+			this.run(command);
 		};
-		// In the app, the menu's accelerators own these shortcuts and arrive through `onAppMenu`, so a key never
-		// runs a command twice
-		if (!isNative) {
-			window.addEventListener('keydown', onKeyDown);
-		}
+		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
@@ -46,7 +55,8 @@ export class ShellCx {
 		};
 	}
 
-	run(command: TAppMenuCommand): void {
+	run(command: TShellCommand): void {
+		const { tabs } = this.workspace;
 		switch (command) {
 			case 'toggle_sidebar':
 				this.toggleSidebar();
@@ -63,6 +73,30 @@ export class ShellCx {
 			case 'save_version':
 				void this.workspace.versions.save();
 				break;
+			case 'new_tab':
+				void this.workspace.openToday('new-tab');
+				break;
+			case 'close_tab':
+				tabs.close(tabs.$current.get().id);
+				break;
+			case 'reopen_closed_tab':
+				tabs.reopenClosed();
+				break;
+			case 'next_tab':
+				tabs.selectNext(1);
+				break;
+			case 'previous_tab':
+				tabs.selectNext(-1);
+				break;
+			case 'back':
+				tabs.back();
+				break;
+			case 'forward':
+				tabs.forward();
+				break;
+			default:
+				// ⌘1 to ⌘8 select a tab by its place, ⌘9 the last
+				tabs.selectAt(command.tab === 9 ? -1 : command.tab - 1);
 		}
 	}
 
@@ -73,10 +107,12 @@ export class ShellCx {
 	}
 
 	resizeSidebar(width: number): void {
+		this.$isSidebarResizing.set(true);
 		this.$sidebarWidth.set(clampWidth(width));
 	}
 
 	saveSidebarWidth(): void {
+		this.$isSidebarResizing.set(false);
 		localStorage.setItem(WIDTH_KEY, String(this.$sidebarWidth.get()));
 	}
 
@@ -89,25 +125,54 @@ export class ShellCx {
 	}
 }
 
+/** A menu command, or a shortcut that has no menu item */
+type TShellCommand = TAppMenuCommand | 'back' | 'forward' | { tab: number };
+
+/** Shortcuts of the app menu's items, by command. See src-tauri/src/menu.rs */
+const MENU_SHORTCUTS: Record<TAppMenuCommand, TShortcut> = {
+	search: { code: 'KeyK' },
+	open_today: { code: 'KeyJ' },
+	new_page: { code: 'KeyN' },
+	save_version: { code: 'KeyS' },
+	toggle_sidebar: { code: 'Backslash' },
+	new_tab: { code: 'KeyT' },
+	close_tab: { code: 'KeyW' },
+	reopen_closed_tab: { code: 'KeyT', shift: true },
+	next_tab: { code: 'BracketRight', shift: true },
+	previous_tab: { code: 'BracketLeft', shift: true }
+};
+
+interface TShortcut {
+	code: string;
+	shift?: boolean;
+}
+
 // Matched on the physical key, so shortcuts work the same on every keyboard layout
-function shortcutCommand(e: KeyboardEvent): TAppMenuCommand | null {
+function menuCommandOf(e: KeyboardEvent): TAppMenuCommand | null {
+	if (!e.metaKey || e.altKey || e.ctrlKey) {
+		return null;
+	}
+	const commands = Object.keys(MENU_SHORTCUTS) as TAppMenuCommand[];
+	const command = commands.find((c) => {
+		const shortcut = MENU_SHORTCUTS[c];
+		return shortcut.code === e.code && (shortcut.shift ?? false) === e.shiftKey;
+	});
+	return command ?? null;
+}
+
+/** ⌃Tab and ⌃⇧Tab like browsers, ⌘1 to ⌘9, and ⌘[ and ⌘] like Notion */
+function otherCommandOf(e: KeyboardEvent): TShellCommand | null {
+	if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'Tab') {
+		return e.shiftKey ? 'previous_tab' : 'next_tab';
+	}
 	if (!e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) {
 		return null;
 	}
-	switch (e.code) {
-		case 'KeyK':
-			return 'search';
-		case 'KeyJ':
-			return 'open_today';
-		case 'KeyN':
-			return 'new_page';
-		case 'KeyS':
-			return 'save_version';
-		case 'Backslash':
-			return 'toggle_sidebar';
-		default:
-			return null;
+	const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+	if (digit != null) {
+		return { tab: Number(digit) };
 	}
+	return e.code === 'BracketLeft' ? 'back' : e.code === 'BracketRight' ? 'forward' : null;
 }
 
 function readWidth(): number {

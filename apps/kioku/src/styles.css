@@ -45,6 +45,8 @@
 	--inverse-hover: color-mix(in oklch, var(--fg) 88%, var(--bg));
 	--inverse-text: var(--bg);
 	--segmented-foreground: var(--muted-foreground-1);
+	--tab-inactive-foreground: color-mix(in oklch, var(--fg) 68%, var(--bg));
+	--tab-hover-foreground: color-mix(in oklch, var(--fg) 80%, var(--bg));
 	--border-1: oklch(0% 0 0 / 0.08);
 	--border-2: oklch(0% 0 0 / 0.11);
 	--border-3: oklch(0% 0 0 / 0.15);
@@ -146,6 +148,8 @@
 	--muted-foreground-3: color-mix(in oklch, var(--fg) 38%, var(--bg));
 	--icon-muted: color-mix(in oklch, var(--fg) 40%, var(--bg));
 	--segmented-foreground: color-mix(in oklab, var(--text) 60%, transparent);
+	--tab-inactive-foreground: color-mix(in oklch, var(--fg) 66%, var(--bg));
+	--tab-hover-foreground: color-mix(in oklch, var(--fg) 82%, var(--bg));
 	--border-1: oklch(100% 0 0 / 0.08);
 	--border-2: oklch(100% 0 0 / 0.12);
 	--border-3: oklch(100% 0 0 / 0.16);
@@ -200,6 +204,8 @@
 	--color-muted-foreground-2: var(--muted-foreground-2);
 	--color-muted-foreground-3: var(--muted-foreground-3);
 	--color-icon-muted: var(--icon-muted);
+	--color-tab-inactive-foreground: var(--tab-inactive-foreground);
+	--color-tab-hover-foreground: var(--tab-hover-foreground);
 	--color-border-1: var(--border-1);
 	--color-border-2: var(--border-2);
 	--color-border-3: var(--border-3);

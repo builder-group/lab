@@ -2,6 +2,7 @@ export * from './icons';
 export * from './media-path';
 export * from './page-file';
 export * from './PageHeader';
+export * from './TabsCx';
 export * from './tell';
 export * from './templates';
 export * from './tree';

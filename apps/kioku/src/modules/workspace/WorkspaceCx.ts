@@ -20,6 +20,7 @@ import {
 	serializePageFile
 } from './page-file';
 import { seedFiles } from './seed';
+import { TabsCx, type TOpenTarget } from './TabsCx';
 import { tellError, tryOrTell } from './tell';
 import {
 	dailyPath,
@@ -41,15 +42,15 @@ import { buildTree } from './tree';
 
 export type TSidePanel = 'changes' | 'history' | null;
 
-/** One open workspace folder: its files, the open page and its versions */
+/** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
 export class WorkspaceCx {
 	readonly info: TWorkspaceInfo;
 	readonly versions: VersionsCx;
+	readonly tabs: TabsCx;
 	readonly $files = createState<TFileEntry[]>([]);
 	readonly $tree = createComputed(this.$files, buildTree);
 	/** Page and database icons by path, see `host.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
-	readonly $openPath = createState<string | null>(null);
 	readonly $panel = createState<TSidePanel>(null);
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
@@ -59,6 +60,7 @@ export class WorkspaceCx {
 
 	constructor(info: TWorkspaceInfo) {
 		this.info = info;
+		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.versions = new VersionsCx(info.path, async (paths) => {
 			await Promise.all(paths.map((path) => this.flushBelow(path)));
 		});
@@ -73,7 +75,7 @@ export class WorkspaceCx {
 			await cx.refreshFiles();
 		}
 		const today = await cx.journalPath('daily', new Date());
-		cx.$openPath.set(cx.firstPage(localStorage.getItem(`kioku:open:${info.path}`), today));
+		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
 		return cx;
 	}
 
@@ -85,17 +87,21 @@ export class WorkspaceCx {
 			void this.refreshFiles();
 			this.$diskRevision.set((n) => n + 1);
 		});
-		const unlistenOpen = this.$openPath.listen(({ value }) => {
-			if (value != null) {
-				localStorage.setItem(`kioku:open:${this.info.path}`, value);
-			}
-		});
+		const unmountTabs = this.tabs.mount();
+		// Tabs on a page deleted here, by an agent or by a pull close
+		const unlistenFiles = this.$files.listen(() => this.tabs.keepExisting((p) => this.exists(p)));
 		return () => {
 			unmountVersions();
 			unlisten();
 			unlistenPulls();
-			unlistenOpen();
+			unmountTabs();
+			unlistenFiles();
 		};
+	}
+
+	/** The page or database shown: the current tab's */
+	get $openPath(): TabsCx['$path'] {
+		return this.tabs.$path;
 	}
 
 	get root(): string {
@@ -122,14 +128,12 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * The page to show on opening: the last one when it still exists, then today's journal page, then the first
-	 * page in the sidebar. Never a page that isn't there, which would show as an empty editor.
+	 * The page to show when no saved tab is left: today's journal page, then the first page in the sidebar. Never
+	 * a page that isn't there, which would show as an empty editor.
 	 */
-	private firstPage(last: string | null, today: string): string | null {
-		const candidates = [last, today].filter((p): p is string => p != null);
-		const existing = candidates.find((p) => this.exists(p) || this.isDir(p));
-		if (existing != null) {
-			return existing;
+	private firstPage(today: string): string | null {
+		if (this.exists(today)) {
+			return today;
 		}
 		const first = this.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
@@ -143,8 +147,9 @@ export class WorkspaceCx {
 		return this.$files.get().some((f) => f.path === path);
 	}
 
-	open(path: string): void {
-		this.$openPath.set(path);
+	/** Shows a page or database in the current tab, or in a new tab */
+	open(path: string, target: TOpenTarget = 'current-tab'): void {
+		this.tabs.open(path, target);
 	}
 
 	queryRows(query: TRowQuery): Promise<TRowPage> {
@@ -215,8 +220,10 @@ export class WorkspaceCx {
 	}
 
 	// A template whose frontmatter can't be read is told rather than starting the page without its properties
-	async openToday(): Promise<void> {
-		await tryOrTell("Couldn't open today's page", () => this.openJournal('daily', new Date()));
+	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
+		await tryOrTell("Couldn't open today's page", () =>
+			this.openJournal('daily', new Date(), target)
+		);
 	}
 
 	async openWeeklyReview(): Promise<void> {
@@ -229,7 +236,7 @@ export class WorkspaceCx {
 	 * Opens the page a `[[link]]` names: by path, or by title without case or accents. A link to no page creates
 	 * it at the top level, like Obsidian.
 	 */
-	async openLink(value: string): Promise<void> {
+	async openLink(value: string, openIn: TOpenTarget = 'current-tab'): Promise<void> {
 		const target = (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
 		if (target === '') {
 			return;
@@ -240,10 +247,10 @@ export class WorkspaceCx {
 			pages.find((f) => fold(f.path.replace(/\.md$/i, '')) === wanted) ??
 			pages.find((f) => fold(baseName(f.path)) === wanted);
 		if (found != null) {
-			this.open(found.path);
+			this.open(found.path, openIn);
 			return;
 		}
-		await this.createPage(parentPath(target), baseName(target));
+		this.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
 	}
 
 	/** Where today's page or this week's review lives, following `kioku.yaml` */
@@ -272,17 +279,17 @@ export class WorkspaceCx {
 		}
 		await this.flushBelow(path);
 		await host.renamePath(this.root, path, next);
+		// Before the files refresh, which would close tabs on the old path
+		this.tabs.followRename(path, next);
 		// A page's subpages live in the folder of the same name, which moves with it
 		const folder = path.replace(/\.md$/i, '');
 		const nextFolder = next.replace(/\.md$/i, '');
 		if (folder !== path && this.isDir(folder) && !this.isDir(nextFolder)) {
 			await this.flushBelow(folder);
 			await host.renamePath(this.root, folder, nextFolder);
+			this.tabs.followRename(folder, nextFolder);
 		}
 		await this.refreshFiles();
-		if (this.$openPath.get() === path) {
-			this.open(next);
-		}
 		return next;
 	}
 
@@ -302,14 +309,12 @@ export class WorkspaceCx {
 		);
 		const contents = read.flatMap(([file, text]) => (text == null ? [] : [[file, text] as const]));
 		const binaries = read.flatMap(([file, text]) => (text == null ? [file] : []));
-		await host.removePath(this.root, path);
-		await this.refreshFiles();
-		await this.versions.refresh();
 		const open = this.$openPath.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
-		if (wasOpen) {
-			this.$openPath.set(null);
-		}
+		await host.removePath(this.root, path);
+		// Closes the tabs on it
+		await this.refreshFiles();
+		await this.versions.refresh();
 
 		return async () => {
 			for (const [file, content] of contents) {
@@ -329,8 +334,9 @@ export class WorkspaceCx {
 			}
 			await this.versions.refresh();
 			this.$diskRevision.set((n) => n + 1);
-			if (wasOpen && open != null && this.$openPath.get() == null) {
-				this.open(open);
+			// Back in the tab left empty, or in a new one
+			if (wasOpen && open != null) {
+				this.open(open, this.$openPath.get() == null ? 'current-tab' : 'new-tab');
 			}
 		};
 	}
@@ -373,7 +379,11 @@ export class WorkspaceCx {
 	 * the page starts from the database's default template, with its first date property set to the day or the
 	 * week; otherwise from `Templates/Daily.md` or `Templates/Weekly review.md`.
 	 */
-	private async openJournal(kind: TJournalKind, date: Date): Promise<void> {
+	private async openJournal(
+		kind: TJournalKind,
+		date: Date,
+		target: TOpenTarget = 'current-tab'
+	): Promise<void> {
 		const path = await this.journalPath(kind, date);
 		if (!this.exists(path)) {
 			const folder = (await this.settings()).journal[kind];
@@ -383,7 +393,7 @@ export class WorkspaceCx {
 					: await this.read(joinPath(folder, 'database.yaml')).catch(() => null);
 			await this.write(path, await this.journalContent(kind, date, path, folder, schema));
 		}
-		this.open(path);
+		this.open(path, target);
 	}
 
 	private async journalContent(
