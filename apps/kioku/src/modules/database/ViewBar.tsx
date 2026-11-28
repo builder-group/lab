@@ -57,7 +57,8 @@ import { PropertyIcon } from './PropertyValue';
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
  * like Notion. A database's page and a view embedded in a page share it, the embed `compact` with its database's
- * name in `leading`. Tabs that don't fit go into a "+N" menu.
+ * name in `leading` and its controls shown while the pointer is over the view. Tabs that don't fit go into a
+ * "+N" menu.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -92,75 +93,84 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 			>
 				{count}
 			</span>
-			<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-				<PopoverTrigger
-					render={
-						<Button
-							variant="ghost"
-							intent={activeFilters > 0 ? 'accent' : 'neutral'}
-							className="shrink-0"
-						/>
-					}
-				>
-					<ListFilter />
-					{activeFilters > 0
-						? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
-						: 'Filter'}
-				</PopoverTrigger>
-				<PopoverContent align="end">
-					<FilterEditor views={views} properties={properties} schemas={schemas} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<Button
-							variant="ghost"
-							intent={activeSorts > 0 ? 'accent' : 'neutral'}
-							className="shrink-0"
-						/>
-					}
-				>
-					<ArrowDownUp />
-					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
-				</PopoverTrigger>
-				<PopoverContent align="end">
-					<SortEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-							intent={view.groupBy != null ? 'accent' : 'neutral'}
-						/>
-					}
-				>
-					<Rows3 />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-64">
-					<GroupEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label="Properties"
-							intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
-						/>
-					}
-				>
-					<Settings2 />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-64">
-					<ColumnsEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			{trailing != null ? (
-				<div className="ml-1 flex shrink-0 items-center gap-1">{trailing}</div>
-			) : null}
+			{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
+			<div
+				className={cn(
+					'flex shrink-0 items-center gap-1',
+					isCompact &&
+						'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+				)}
+			>
+				<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="ghost"
+								intent={activeFilters > 0 ? 'accent' : 'neutral'}
+								className="shrink-0"
+							/>
+						}
+					>
+						<ListFilter />
+						{activeFilters > 0
+							? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
+							: 'Filter'}
+					</PopoverTrigger>
+					<PopoverContent align="end">
+						<FilterEditor views={views} properties={properties} schemas={schemas} />
+					</PopoverContent>
+				</Popover>
+				<Popover>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="ghost"
+								intent={activeSorts > 0 ? 'accent' : 'neutral'}
+								className="shrink-0"
+							/>
+						}
+					>
+						<ArrowDownUp />
+						{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
+					</PopoverTrigger>
+					<PopoverContent align="end">
+						<SortEditor views={views} properties={properties} />
+					</PopoverContent>
+				</Popover>
+				<Popover>
+					<PopoverTrigger
+						render={
+							<IconButton
+								label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
+								intent={view.groupBy != null ? 'accent' : 'neutral'}
+							/>
+						}
+					>
+						<Rows3 />
+					</PopoverTrigger>
+					<PopoverContent align="end" className="w-64">
+						<GroupEditor views={views} properties={properties} />
+					</PopoverContent>
+				</Popover>
+				<Popover>
+					<PopoverTrigger
+						render={
+							<IconButton
+								label="Properties"
+								intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
+							/>
+						}
+					>
+						<Settings2 />
+					</PopoverTrigger>
+					<PopoverContent align="end" className="w-64">
+						<ColumnsEditor views={views} properties={properties} />
+					</PopoverContent>
+				</Popover>
+				{trailing != null ? (
+					<div className="ml-1 flex shrink-0 items-center gap-1">{trailing}</div>
+				) : null}
+			</div>
 		</div>
 	);
 };

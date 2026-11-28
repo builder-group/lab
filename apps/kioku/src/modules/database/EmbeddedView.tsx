@@ -118,7 +118,10 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	return (
 		<section
 			aria-label={`${title} · ${viewLabel}`}
-			className={cn('rounded-md transition-shadow', isSelected && 'ring-primary/40 ring-2')}
+			className={cn(
+				'group/embed rounded-md transition-shadow',
+				isSelected && 'ring-primary/40 ring-2'
+			)}
 		>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
