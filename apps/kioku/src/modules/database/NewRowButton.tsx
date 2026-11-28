@@ -26,14 +26,14 @@ import {
 	MenuSubContent,
 	MenuSubmenu,
 	MenuSubTrigger,
-	MenuTrigger
+	MenuTrigger,
+	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
 import {
 	baseName,
 	describeRepeat,
 	templatePath,
-	tryOrTell,
 	useWorkspace,
 	withDefaultTemplate,
 	withRepeat,

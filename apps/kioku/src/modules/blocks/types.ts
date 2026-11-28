@@ -5,8 +5,6 @@ import type { LucideIcon } from 'lucide-react';
 import type { Root } from 'mdast';
 import type React from 'react';
 import type { Plugin } from 'unified';
-import type { RowPage, RowQuery } from '@/environment';
-import type { TDatabaseSchema } from '../database';
 import type { BlockPortals, TPortalContext } from './kit/BlockPortals';
 
 /**
@@ -104,11 +102,7 @@ export interface TBlockHost {
 	 * and again whenever that changes, until the returned function is called
 	 */
 	watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) => () => void;
-	/**
-	 * The database module's view of a database, from a database view block's settings.
-	 *
-	 * Note: until the database view block draws its table, list and gallery itself over `TDataApi`.
-	 */
+	/** The database module's view of a database, from a database view block's settings */
 	DatabaseView: React.FC<TDatabaseViewProps>;
 }
 
@@ -116,23 +110,6 @@ export interface TBlockHost {
 export type TLinkIcon = { emoji: string } | { image: string };
 
 export type TDatabaseViewProps = Omit<TBlockViewProps, 'host'>;
-
-/**
- * The data calls a block's view may make, such as a view over a database. Data, the index and queries stay a
- * shared service, Rust and `src/modules/database`; a view block gets them through `TBlockHost` instead of
- * importing app modules, so a custom view block can use the same calls.
- *
- * Note: not on `TBlockHost` yet; the database view block still shows the database module's view. See
- * `.local/kioku/research/editor-spike.md`.
- */
-export interface TDataApi {
-	/** A database's properties and views, from its `database.yaml` */
-	readSchema: (database: string) => Promise<TDatabaseSchema>;
-	/** Rows matching a view's filters, sorted and grouped by the index */
-	queryRows: (query: RowQuery) => Promise<RowPage>;
-	/** Sets one property of a row, in the row page's frontmatter */
-	writeRow: (path: string, property: string, value: unknown) => Promise<void>;
-}
 
 /** What a settings block's view gets: its settings as written, and the editor's context */
 export interface TBlockViewProps extends TPortalContext {

@@ -19,7 +19,8 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
-	Tooltip
+	Tooltip,
+	tryOrTell
 } from '@/components';
 import { commands, isNative, type LastEdit } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
@@ -30,7 +31,6 @@ import {
 	pageAncestors,
 	PageIcon,
 	pageTitle,
-	tryOrTell,
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';

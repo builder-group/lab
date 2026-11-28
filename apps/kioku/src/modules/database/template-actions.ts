@@ -1,4 +1,4 @@
-import { toasts } from '@/components';
+import { toasts, tryOrTell } from '@/components';
 import type { FileEntry } from '@/environment';
 import {
 	baseName,
@@ -6,7 +6,6 @@ import {
 	joinPath,
 	templateFolder,
 	templatePath,
-	tryOrTell,
 	withTemplateRemoved,
 	type WorkspaceCx
 } from '../workspace';

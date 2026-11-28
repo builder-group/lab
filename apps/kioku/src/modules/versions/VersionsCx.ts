@@ -1,4 +1,5 @@
 import { createComputed, createState } from 'feature-state';
+import { tellError } from '@/components';
 import {
 	commands,
 	errorMessage,
@@ -6,7 +7,6 @@ import {
 	type SyncResult,
 	type SyncStatus
 } from '@/environment';
-import { tellError } from '../workspace/tell';
 
 export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (SyncResult & { at: number });
 

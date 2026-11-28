@@ -5,11 +5,11 @@ import {
 	Popover,
 	PopoverContent,
 	SearchList,
+	tryOrTell,
 	type TSearchListItem
 } from '@/components';
 import { cn } from '@/lib';
-import { joinPath, tryOrTell, useWorkspace } from '../workspace';
-import { DATABASE_FILE } from '../workspace/tree';
+import { DATABASE_FILE, joinPath, useWorkspace } from '../workspace';
 import {
 	COMPUTED_TYPES,
 	isEditableRelation,

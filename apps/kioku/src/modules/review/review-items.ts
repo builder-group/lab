@@ -1,5 +1,5 @@
 import type { AgentEdit, FileChange } from '@/environment';
-import { isSameReview, type TReviewTarget } from '../workspace/review-place';
+import { isSameReview, type TReviewTarget } from '../workspace';
 import type { TAuthor } from './authors';
 
 /** One changed file not in a version yet, as Changes lists it */

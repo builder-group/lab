@@ -9,7 +9,6 @@ export * from './repeat';
 export * from './RepeatsCx';
 export * from './review-place';
 export * from './TabsCx';
-export * from './tell';
 export * from './template-settings';
 export * from './templates';
 export * from './tree';

@@ -33,7 +33,8 @@ import {
 	ResizeRail,
 	SidebarRow,
 	SidebarSection,
-	toasts
+	toasts,
+	tryOrTell
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
@@ -43,7 +44,6 @@ import {
 	IconGlyph,
 	openTargetOf,
 	pageTitle,
-	tryOrTell,
 	usePageIcon,
 	useWorkspace,
 	type TOpenTarget,

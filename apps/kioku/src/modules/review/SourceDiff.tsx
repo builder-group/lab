@@ -2,6 +2,7 @@ import { registerCustomTheme, type DiffLineAnnotation } from '@pierre/diffs';
 import { MultiFileDiff } from '@pierre/diffs/react';
 import React from 'react';
 import type { ThemeRegistration } from 'shiki';
+import { loadCodeTheme } from '../blocks';
 import { CONTEXT_LINES } from './diff-rows';
 
 /**
@@ -62,16 +63,10 @@ interface TSourceDiffProps<GNote> {
 
 // The code blocks' themes in one colour, with headings bold
 registerCustomTheme('kioku-diff-light', async () =>
-	plainTheme(
-		'kioku-diff-light',
-		(await import('../blocks/blocks/code/themes/capy-light.json')).default as ThemeRegistration
-	)
+	plainTheme('kioku-diff-light', await loadCodeTheme('light'))
 );
 registerCustomTheme('kioku-diff-dark', async () =>
-	plainTheme(
-		'kioku-diff-dark',
-		(await import('../blocks/blocks/code/themes/capy-dark.json')).default as ThemeRegistration
-	)
+	plainTheme('kioku-diff-dark', await loadCodeTheme('dark'))
 );
 
 function plainTheme(name: string, theme: ThemeRegistration): ThemeRegistration {

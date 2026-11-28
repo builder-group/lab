@@ -33,6 +33,15 @@ describe('page files', () => {
 		expect(serializePageFile(withProperty(file, 'Status', ''))).toBe('Body\n');
 	});
 
+	it('should write changed frontmatter in the style older YAML readers read the same', () => {
+		const text =
+			'---\nDue: 2026-09-10\nWeek: "[[2026-W37]]"\nResolved: "No"\nAt: "10:30"\nTags:\n  - a\n---\n';
+		const file = withProperty(parsePageFile(text), 'Note', 'Two\nlines');
+		expect(serializePageFile(file)).toBe(
+			"---\nDue: 2026-09-10\nWeek: '[[2026-W37]]'\nResolved: 'No'\nAt: '10:30'\nTags:\n  - a\nNote: \"Two\\nlines\"\n---\n"
+		);
+	});
+
 	it('reads pages without frontmatter as plain body', () => {
 		expect(parsePageFile('# Hi\n')).toEqual({
 			properties: {},

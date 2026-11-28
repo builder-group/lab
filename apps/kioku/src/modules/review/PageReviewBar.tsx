@@ -2,7 +2,7 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { Button } from '@/components';
 import { cn } from '@/lib';
-import { changeCount, splitPage, type TSuggestionPart } from '../versions/hunks';
+import { changeCount, splitPage, type TSuggestionPart } from '../versions';
 import { useWorkspace } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint } from './authors';

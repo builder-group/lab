@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import { Document, parse, visit } from 'yaml';
 
 export interface TPageFile {
 	/** Properties from the YAML frontmatter, empty when there is none */
@@ -24,7 +24,7 @@ export function parsePageFile(text: string): TPageFile {
 	let isUnreadable = false;
 	try {
 		// Core schema keeps dates as plain strings, so they are written back unchanged
-		const loaded = yaml.load(match[1] ?? '', { schema: yaml.CORE_SCHEMA });
+		const loaded: unknown = parse(match[1] ?? '', { schema: 'core' });
 		if (loaded != null && typeof loaded === 'object' && !Array.isArray(loaded)) {
 			properties = loaded as Record<string, unknown>;
 		} else if (loaded != null) {
@@ -58,8 +58,33 @@ export function serializePageFile(file: TPageFile): string {
 	if (!Object.keys(file.properties).length) {
 		return file.body;
 	}
-	return `---\n${yaml.dump(file.properties, { lineWidth: -1, schema: yaml.CORE_SCHEMA })}---\n${file.body}`;
+	return `---\n${stringifyProperties(file.properties)}---\n${file.body}`;
 }
+
+/**
+ * Properties as frontmatter YAML: one line per value, single quotes where quoting is needed, and text that YAML 1.1
+ * reads as a boolean or a sexagesimal number quoted, such as `'No'` and `'10:30'`, so older YAML readers keep it as
+ * text. Strings with several lines stay one double-quoted line.
+ */
+function stringifyProperties(properties: Record<string, unknown>): string {
+	const doc = new Document(properties, { schema: 'core' });
+	visit(doc, {
+		Scalar(_key, node) {
+			if (typeof node.value !== 'string') {
+				return;
+			}
+			if (node.value.includes('\n')) {
+				node.type = 'QUOTE_DOUBLE';
+			} else if (YAML_1_1_AMBIGUOUS.test(node.value)) {
+				node.type = 'QUOTE_SINGLE';
+			}
+		}
+	});
+	return doc.toString({ lineWidth: 0, singleQuote: true });
+}
+
+const YAML_1_1_AMBIGUOUS =
+	/^(?:y|Y|yes|Yes|YES|n|N|no|No|NO|on|On|ON|off|Off|OFF|[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?)$/;
 
 /** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */
 export function appendBlocks(text: string, markdown: string): string {

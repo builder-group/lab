@@ -1,5 +1,4 @@
-import yaml from 'js-yaml';
-import { Document, isMap, isSeq, parseDocument } from 'yaml';
+import { Document, isMap, isSeq, parse, parseDocument } from 'yaml';
 import {
 	DEFAULT_VIEW,
 	filtersToYaml,
@@ -34,7 +33,7 @@ export interface TEmbedSpec {
 export function parseEmbed(source: string): TEmbedSpec {
 	let loaded: Record<string, unknown> = {};
 	try {
-		const value = yaml.load(source, { schema: yaml.CORE_SCHEMA });
+		const value: unknown = parse(source, { schema: 'core' });
 		if (value != null && typeof value === 'object' && !Array.isArray(value)) {
 			loaded = value as Record<string, unknown>;
 		}

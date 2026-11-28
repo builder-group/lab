@@ -10,7 +10,7 @@ import {
 	Select,
 	Switch
 } from '@/components';
-import { IDLE_MINUTES, type TIdleMinutes } from '../versions/VersionsCx';
+import { IDLE_MINUTES, type TIdleMinutes } from '../versions';
 import { useWorkspace } from '../workspace';
 
 /**

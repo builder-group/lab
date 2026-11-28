@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitPage } from '../versions/hunks';
+import { splitPage } from '../versions';
 import { blocksOf, blocksText, diffSegments, rowsOf, type TDiffSegment } from './diff-rows';
 
 describe('diffSegments function', () => {

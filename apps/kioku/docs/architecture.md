@@ -103,3 +103,15 @@ After the lock is released, `apply` emits `FilesChanged { root, paths, agent }` 
 ### Adding a change
 
 A new kind of change of files is a new `Op`, never a command that writes on its own. Its checks go in `run`'s match, worded for both authors through `refused`, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads the `Done` it gets back.
+
+## Window
+
+The window's code follows the [React app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-react.md): `src/environment/` for the generated bindings and the host, `src/modules/` for the app's areas, `src/components/` for the UI library and `src/lib/` for helpers without UI.
+
+### Module boundaries
+
+A module under `src/modules/` is used from outside only through its `index.ts`, as `../database` or `@/modules/database`, never by a file inside it. Within a module, imports are direct. What another module needs goes into the index; what only one module uses moves into it. Modules don't import each other in a cycle.
+
+`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. An import that can't follow the rule yet is listed in `ALLOWED_DEEP_IMPORTS` there by file, and removed once it is fixed.
+
+Errors the person should see are told with `tellError` and `tryOrTell` from `@/components`, beside the toasts they show. YAML is read and written with `yaml` only: `parse` with the core schema where only the values matter, and `parseDocument` where a file is edited keeping its comments and formatting.

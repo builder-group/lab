@@ -1,7 +1,8 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
+import { tellError } from '@/components';
 import { commands, errorMessage, onAppClosing } from '@/environment';
-import { tellError, WorkspaceCx, WorkspaceProvider } from '../workspace';
+import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { Opening } from './Opening';
 import { Welcome } from './Welcome';

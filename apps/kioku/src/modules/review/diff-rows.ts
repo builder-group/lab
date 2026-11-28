@@ -1,5 +1,5 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
-import { isViewBlock, type TSuggestionPart } from '../versions/hunks';
+import { isViewBlock, type TSuggestionPart } from '../versions';
 
 /**
  * A page's change as the rendered diff shows it: its lines, grouped into the page's blocks, and the blocks into

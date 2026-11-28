@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { toasts } from '@/components';
+import { tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
 	isErrorKind,
@@ -16,8 +16,7 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-// Note: imported directly because the versions module's panels use this module's provider
-import { VersionsCx } from '../versions/VersionsCx';
+import { VersionsCx } from '../versions';
 import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
 import { isImageIcon } from './icons';
 import { assetFolder, relativeImagePath } from './media-path';
@@ -36,7 +35,6 @@ import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
-import { tellError, tryOrTell } from './tell';
 import { withTemplateRenamed } from './template-settings';
 import { SETTINGS_FILE, TEMPLATE_FOLDER, templateDatabase } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
