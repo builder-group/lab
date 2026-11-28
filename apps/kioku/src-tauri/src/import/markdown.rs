@@ -181,7 +181,7 @@ impl Rewriter<'_> {
             out.push(self.rewrite_line(line));
             i += 1;
         }
-        return out.join("\n");
+        return super::callouts::asides_to_callouts(&out.join("\n"));
     }
 
     /// The database a line links to when the link is all the line holds

@@ -109,6 +109,11 @@ fn imports_a_zipped_export_with_its_parts() {
     ));
     // Links in code stay as written
     assert!(home.contains("```\n[Health](LifeOS/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
+    // A callout's `<aside>`, its emoji as the kind
+    assert_eq!(
+        read(root, "Café Notes.md"),
+        "Notes from the café.\n\n> [!tip]\n> Order the bowl for [[Health]]\n>\n> - oat milk\n"
+    );
     assert_eq!(read(root, "Home 2/Ideas.md"), "What if pages were files?\n");
     assert_eq!(
         read(root, "Home 2/Order 12.md"),

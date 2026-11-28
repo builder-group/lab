@@ -17,6 +17,7 @@
 //! - **The report**, `Imported from Notion.md`, lists counts, inferred types and what couldn't be
 //!   imported. The import is saved as one version.
 
+mod callouts;
 mod markdown;
 mod names;
 mod report;
