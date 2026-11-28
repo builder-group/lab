@@ -1,3 +1,5 @@
+pub mod trust;
+
 use serde::Serialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};

@@ -2,7 +2,7 @@
 //! them in frontmatter and pages write them in text. Edits here change only the link text or the one
 //! frontmatter property, so the rest of a file stays byte-identical.
 
-use crate::index::fold_text;
+use crate::modules::index::fold_text;
 use serde_json::Value;
 
 /// The page a link names: its text up to `#` or `|`, without `.md`

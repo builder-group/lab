@@ -10,7 +10,8 @@
 //! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
 //! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
 
-use crate::{files, git, trust};
+use crate::modules::files::{self, trust};
+use crate::modules::history::git;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;

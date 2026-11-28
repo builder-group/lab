@@ -121,7 +121,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
     if id == QUIT {
-        crate::closing::quit(app);
+        crate::app::closing::quit(app);
         return;
     }
     if id == CLOSE_WINDOW {

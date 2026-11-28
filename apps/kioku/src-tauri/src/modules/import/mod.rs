@@ -32,9 +32,9 @@ mod tests;
 
 pub use names::asset_name;
 
-use crate::files;
-use crate::git;
-use crate::index::fold_text;
+use crate::modules::files;
+use crate::modules::history::git;
+use crate::modules::index::fold_text;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use names::Names;
 use serde::Serialize;
@@ -1077,7 +1077,13 @@ impl<'a> Import<'a> {
                 self.write_file(&format!("{folder}.md"), &format!("{note}\n"))?;
             }
             let yaml = self.database_yaml(d);
-            self.write_file(&format!("{folder}/{}", crate::schema::DATABASE_FILE), &yaml)?;
+            self.write_file(
+                &format!(
+                    "{folder}/{}",
+                    crate::modules::database::schema::DATABASE_FILE
+                ),
+                &yaml,
+            )?;
         }
         let total = self.pages.len();
         for p in 0..total {
@@ -1604,7 +1610,7 @@ impl<'a> Import<'a> {
             let _ = git::run(self.root, &["reset", "-q"]);
             return Err(error);
         }
-        return crate::trust::prune_clean(self.root);
+        return crate::modules::files::trust::prune_clean(self.root);
     }
 }
 

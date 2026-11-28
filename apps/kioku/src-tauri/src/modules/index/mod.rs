@@ -4,10 +4,11 @@
 //! modification time changed, so edits by agents, other apps and pulls are picked up the same way as the
 //! app's own. Deleting the index loses nothing: it is rebuilt on the next query.
 
-use crate::files;
-use crate::folders;
-use crate::links;
-use crate::schema::Schemas;
+pub mod folders;
+
+use crate::modules::database::schema::Schemas;
+use crate::modules::files;
+use crate::modules::pages::links;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -565,7 +566,7 @@ pub fn to_json(value: Yaml) -> Value {
     };
 }
 
-pub use crate::query::query_rows;
+pub use crate::modules::database::query::query_rows;
 
 /// Pages with a link whose title is `title`, and whether a page other than `except` still has that title,
 /// so a link by title alone may mean it. Run `refresh` first, once for many calls.

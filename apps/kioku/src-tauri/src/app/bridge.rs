@@ -187,7 +187,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         sync_status(root_path: String),
         set_remote(root_path: String, url: String),
         sync(root_path: String),
-        query_rows(root_path: String, query: crate::index::RowQuery),
+        query_rows(root_path: String, query: crate::modules::index::RowQuery),
         search(root_path: String, text: String, limit: u32),
         page_icons(root_path: String),
         last_edit(root_path: String, path: String),

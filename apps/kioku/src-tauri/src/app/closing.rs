@@ -135,7 +135,7 @@ mod tests {
         commands::make_version(root.clone(), None).unwrap();
         window.join().unwrap();
 
-        let saved = crate::git::read_blob(dir.path(), "HEAD:Note.md").unwrap();
+        let saved = crate::modules::history::git::read_blob(dir.path(), "HEAD:Note.md").unwrap();
         assert_eq!(saved.as_deref(), Some("one\ntyped just before closing\n"));
     }
 

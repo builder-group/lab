@@ -2,7 +2,7 @@
 //! they are written as YAML. The export has no types, so each property's type is inferred from all of
 //! its values.
 
-use crate::dates::DateValue;
+use crate::modules::database::dates::DateValue;
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
 use std::collections::BTreeMap;
 
@@ -434,7 +434,7 @@ pub fn infer(values: &[&str]) -> Inferred {
 /// Options alphabetically, like Notion lists them when it has no order to go by
 fn sorted_options(uses: BTreeMap<String, usize>) -> Vec<String> {
     let mut options: Vec<String> = uses.into_keys().filter(|k| !k.is_empty()).collect();
-    options.sort_by_key(|o| crate::index::fold_text(o));
+    options.sort_by_key(|o| crate::modules::index::fold_text(o));
     return options;
 }
 

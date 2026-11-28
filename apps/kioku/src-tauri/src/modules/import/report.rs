@@ -1,7 +1,7 @@
 //! `Imported from Notion.md`: what the import made, the types it inferred and what it left out
 
 use super::{Import, ImportSummary, Kind, RelLink};
-use crate::import::values::{self, Inferred};
+use crate::modules::import::values::{self, Inferred};
 
 /// Unresolved links listed by name; the rest are counted
 const MAX_LISTED: usize = 50;

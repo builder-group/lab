@@ -5,9 +5,10 @@
 //! under the agent's avatar, and discards them or lets them become a version. The workspace is `KIOKU_WORKSPACE`, or
 //! the one last opened in the app.
 
-use crate::agent_edits::{self, Agent, Edit, Written};
-use crate::schema::{Schemas, DATABASE_FILE};
-use crate::{files, filter_input, index};
+use crate::modules::database::filter_input;
+use crate::modules::database::schema::{Schemas, DATABASE_FILE};
+use crate::modules::history::agent_edits::{self, Agent, Edit, Written};
+use crate::modules::{files, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars::{self, JsonSchema};
@@ -550,7 +551,8 @@ fn require_reason(reason: &str) -> Result<String, String> {
 pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
-    let Some(base_text) = crate::git::read_blob(root, args.base_id.trim())? else {
+    let Some(base_text) = crate::modules::history::git::read_blob(root, args.base_id.trim())?
+    else {
         return Err(format!(
             "Unknown base_id {:?}. Read {path} with read_page and use its base_id.",
             args.base_id
@@ -1001,7 +1003,8 @@ pub fn run() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{git, trust};
+    use crate::modules::files::trust;
+    use crate::modules::history::git;
 
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();

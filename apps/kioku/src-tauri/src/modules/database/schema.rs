@@ -2,9 +2,9 @@
 //! databases and the reverse sides those relations add. `src/modules/database/database.ts` reads the
 //! same files for the app; see `docs/workspace-format.md` for the format.
 
-use crate::folders;
-use crate::formula::{self, Expr};
-use crate::index::{stamp_of, Stamp};
+use crate::modules::database::formula::{self, Expr};
+use crate::modules::index::folders;
+use crate::modules::index::{stamp_of, Stamp};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};

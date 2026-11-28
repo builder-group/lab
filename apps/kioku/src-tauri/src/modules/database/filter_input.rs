@@ -3,8 +3,8 @@
 //! Each is checked against the database, so a typo is an error naming it rather than a filter that quietly
 //! matches nothing or is skipped.
 
-use crate::dates;
-use crate::schema::{Kind, Schema, StatusGroup};
+use crate::modules::database::dates;
+use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use serde_json::{json, Value};
 
 /// Operators as database.yaml writes them, and the index's name for each
@@ -287,7 +287,7 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::schema;
+    use crate::modules::database::schema;
 
     fn schema() -> Schema {
         return schema::parse(

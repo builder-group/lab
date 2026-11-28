@@ -13,7 +13,7 @@
 //! The app and `kioku mcp`, whose agents write files directly, are separate processes. Both change the record
 //! only while holding `.git/kioku/records.lock`, see `locked`.
 
-use crate::git::{self, FileState};
+use crate::modules::history::git::{self, FileState};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -134,7 +134,7 @@ fn trust_reviewed_locked(
     let mut map = load(root);
     let mut skipped = Vec::new();
     for (rel, id) in reviewed {
-        let path = crate::files::resolve(root, rel)?;
+        let path = crate::modules::files::resolve(root, rel)?;
         // Stored, so Undo of a later outside change can bring this content back
         let current = if path.is_file() {
             Some(git::store_file(root, rel)?)
@@ -328,10 +328,10 @@ fn undo_locked(root: &Path, rel: &str) -> Result<(), String> {
         None => git::read_blob_bytes(root, &format!("HEAD:{rel}"))?,
     };
     match restore {
-        Some(content) => crate::files::write_bytes(root, rel, &content)?,
+        Some(content) => crate::modules::files::write_bytes(root, rel, &content)?,
         None => {
             if root.join(rel).exists() {
-                crate::files::remove(root, rel)?;
+                crate::modules::files::remove(root, rel)?;
             }
         }
     }
@@ -345,7 +345,7 @@ mod tests {
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         git::init_if_needed(dir.path()).unwrap();
-        crate::files::write(dir.path(), "Note.md", "one\n").unwrap();
+        crate::modules::files::write(dir.path(), "Note.md", "one\n").unwrap();
         trust_current(dir.path(), &["Note.md".to_string()]).unwrap();
         git::commit(dir.path(), &["Note.md".to_string()], "Start").unwrap();
         return dir;
@@ -364,7 +364,7 @@ mod tests {
         let dir = workspace();
         let root = dir.path();
 
-        crate::files::write(root, "Note.md", "two\n").unwrap();
+        crate::modules::files::write(root, "Note.md", "two\n").unwrap();
         trust_current(root, &["Note.md".to_string()]).unwrap();
         assert_eq!(origin_of(root, "Note.md"), Some(Origin::You));
 
@@ -380,7 +380,7 @@ mod tests {
         let dir = workspace();
         let root = dir.path();
 
-        crate::files::write(root, "Note.md", "mine\n").unwrap();
+        crate::modules::files::write(root, "Note.md", "mine\n").unwrap();
         trust_current(root, &["Note.md".to_string()]).unwrap();
         fs::write(root.join("Note.md"), "agent\n").unwrap();
         fs::write(root.join("New.md"), "agent\n").unwrap();
@@ -401,9 +401,9 @@ mod tests {
             0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0xfe, 0x80,
         ];
         let saved: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xc3, 0x28, 0xa0, 0xa1];
-        crate::files::write_bytes(root, "logo.png", saved).unwrap();
+        crate::modules::files::write_bytes(root, "logo.png", saved).unwrap();
         git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
-        crate::files::write_bytes(root, "mine.png", image).unwrap();
+        crate::modules::files::write_bytes(root, "mine.png", image).unwrap();
         trust_current(root, &["mine.png".to_string()]).unwrap();
         fs::write(root.join("logo.png"), "agent\n").unwrap();
         fs::write(root.join("mine.png"), "agent\n").unwrap();
@@ -451,7 +451,7 @@ mod tests {
         let list = changes(root).unwrap();
         assert_eq!(list[0].origin, Origin::Outside);
         // The app writes and records the file between the poll's read and its recheck
-        crate::files::write(root, "Note.md", "three\n").unwrap();
+        crate::modules::files::write(root, "Note.md", "three\n").unwrap();
         trust_current(root, &["Note.md".to_string()]).unwrap();
 
         let checked = recheck_outside(root, list).unwrap();
@@ -464,7 +464,7 @@ mod tests {
     fn outside_changes_are_found_but_ignored_and_saved_files_are_not() {
         let dir = workspace();
         let root = dir.path();
-        crate::files::write(root, ".gitignore", "Private/\n").unwrap();
+        crate::modules::files::write(root, ".gitignore", "Private/\n").unwrap();
         trust_current(root, &[".gitignore".to_string()]).unwrap();
         fs::create_dir(root.join("Private")).unwrap();
         fs::write(root.join("Private/Diary.md"), "secret\n").unwrap();
@@ -530,7 +530,7 @@ mod tests {
         let root = dir.path();
         let paths: Vec<String> = (0..2000).map(|i| format!("Notes/Page {i}.md")).collect();
         for path in &paths {
-            crate::files::write(root, path, "first\n").unwrap();
+            crate::modules::files::write(root, path, "first\n").unwrap();
         }
         trust_current(root, &paths).unwrap();
         git::commit(root, &paths, "Many").unwrap();
@@ -560,7 +560,7 @@ mod tests {
         let dir = workspace();
         let root = dir.path();
 
-        crate::files::write(root, "Mine.md", "a\n").unwrap();
+        crate::modules::files::write(root, "Mine.md", "a\n").unwrap();
         trust_current(root, &["Mine.md".to_string()]).unwrap();
         fs::write(root.join("Note.md"), "agent\n").unwrap();
 

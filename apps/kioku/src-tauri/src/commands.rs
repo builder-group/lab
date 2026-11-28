@@ -1,13 +1,13 @@
-use crate::agent_edits::{self, Attribution};
-use crate::connect::{self, AgentSetup, ConnectResult};
-use crate::files::{self, FileEntry};
-use crate::git::{self, SyncResult, SyncStatus, Version};
-use crate::import::{self, ImportSummary, Progress};
-use crate::index::{self, RowPage, RowQuery, SearchHit};
-use crate::links;
-use crate::schema::{Kind, Schemas};
-use crate::trust::{self, Change};
-use crate::versions;
+use crate::modules::agents::connect::{self, AgentSetup, ConnectResult};
+use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::files::trust::{self, Change};
+use crate::modules::files::{self, FileEntry};
+use crate::modules::history::agent_edits::{self, Attribution};
+use crate::modules::history::git::{self, SyncResult, SyncStatus, Version};
+use crate::modules::history::versions;
+use crate::modules::import::{self, ImportSummary, Progress};
+use crate::modules::index::{self, RowPage, RowQuery, SearchHit};
+use crate::modules::pages::links;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -518,7 +518,10 @@ fn rewrite_database_names(
     let mut folders: Vec<&String> = new.databases.keys().collect();
     folders.sort();
     for folder in folders {
-        let rel = format!("{folder}/{}", crate::schema::DATABASE_FILE);
+        let rel = format!(
+            "{folder}/{}",
+            crate::modules::database::schema::DATABASE_FILE
+        );
         let Ok(text) = files::read(root, &rel) else {
             continue;
         };
@@ -1064,7 +1067,7 @@ pub mod ipc {
     pub async fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
         let info = super::open_workspace(path)?;
         // So `kioku mcp` finds the workspace while the app is closed
-        crate::mcp::remember_workspace(&info.path);
+        crate::modules::agents::mcp::remember_workspace(&info.path);
         return Ok(info);
     }
 

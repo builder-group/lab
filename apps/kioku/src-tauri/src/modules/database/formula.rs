@@ -3,7 +3,7 @@
 //! `empty`, `round`, `min`, `max`, `now`, `today`, `dateBetween`, `formatDate`, `contains` and `length`.
 //! Mistakes become error values shown in the cell, never failures of the query.
 
-use crate::dates::{self, DateValue};
+use crate::modules::database::dates::{self, DateValue};
 use chrono::{Datelike, NaiveDateTime};
 use serde_json::{json, Value};
 

@@ -1,7 +1,7 @@
 //! Names in a Notion export and the file names they get in the workspace. Notion ends every page and
 //! database file with its 32-hex id (`Pillars 1a2b….md`) and names the folder of its children without it.
 
-use crate::index::fold_text;
+use crate::modules::index::fold_text;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;

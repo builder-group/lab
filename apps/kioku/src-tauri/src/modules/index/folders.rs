@@ -2,8 +2,8 @@
 //! longer than a database query in a big workspace, so the last walk is kept and a folder is read again only
 //! once its stamp changed: adding, removing or renaming an entry changes the folder's.
 
-use crate::index::{is_page, stamp_of, Stamp};
-use crate::schema::DATABASE_FILE;
+use crate::modules::database::schema::DATABASE_FILE;
+use crate::modules::index::{is_page, stamp_of, Stamp};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -92,7 +92,7 @@ fn walk(root: &Path, mut visit: impl FnMut(&Folder)) -> Result<(), String> {
 fn read_folder(root: &Path, dir: &Path, stamp: Stamp) -> Folder {
     let mut folder = Folder {
         stamp: is_settled(stamp).then_some(stamp),
-        path: crate::files::relative(root, dir),
+        path: crate::modules::files::relative(root, dir),
         subfolders: Vec::new(),
         pages: Vec::new(),
         has_database: false,

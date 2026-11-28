@@ -2,14 +2,14 @@
 //! out by `compute.rs`. Computed properties that a filter, sort or group reads are worked out for every
 //! row first, into `temp.computed`; the others only for the rows returned.
 
-use crate::compute::Engine;
-use crate::dates;
-use crate::formula::number_json;
-use crate::index::{
+use crate::modules::database::compute::Engine;
+use crate::modules::database::dates;
+use crate::modules::database::formula::number_json;
+use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
+use crate::modules::index::{
     fold_text, refresh, sql, Filter, FilterNode, FilterOp, Group, Row, RowPage, RowQuery, Sort,
 };
-use crate::links;
-use crate::schema::{Kind, Schema, Schemas, StatusGroup};
+use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection};
@@ -658,7 +658,7 @@ fn json_key(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::index::{open, GroupBy};
+    use crate::modules::index::{open, GroupBy};
     use serde_json::json;
     use std::fs;
 

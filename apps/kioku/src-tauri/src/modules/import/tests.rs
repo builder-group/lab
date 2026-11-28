@@ -2,7 +2,7 @@
 //! delivers big exports: a zip holding a `…-Part-1.zip`.
 
 use super::*;
-use crate::index::{self, RowQuery};
+use crate::modules::index::{self, RowQuery};
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;
