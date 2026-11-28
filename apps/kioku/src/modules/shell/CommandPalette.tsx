@@ -360,6 +360,10 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 	const parts = text
 		.replace(/^\s*(#{1,6}|[-*+]\s+\[[ xX]\]|[-*+]|\d+\.)\s+/gm, '')
 		.replace(/[*_`]+/g, '')
+		// A page link as the text it shows; match marks may sit inside it
+		.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+		.replace(/<\/?(?:details|summary)[^>]*>/gi, ' ')
+		.replace(/^\s*>\s?(?:\[![\w-]+\][+-]?)?/gm, '')
 		.replace(/\s+/g, ' ')
 		.split(MATCH_END)
 		.flatMap((chunk) => {
