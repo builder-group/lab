@@ -1,71 +1,104 @@
-import { Columns2 } from 'lucide-react';
+import { Columns2, X } from 'lucide-react';
 import React from 'react';
-import { IconButton, PAGE_TITLE, SegmentedControl } from '@/components';
-import { cn } from '@/lib';
-import { frontmatterText, PageHeader, pageTitle, parsePageFile } from '../workspace';
+import {
+	IconButton,
+	PAGE_TITLE,
+	PageFrame,
+	SegmentedControl,
+	Tooltip,
+	WindowHeader
+} from '@/components';
+import {
+	frontmatterText,
+	PageHeader,
+	pageTitle,
+	parsePageFile,
+	useWorkspace,
+	type TReviewTarget
+} from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
-import { authorName, authorTint, type TAuthor } from './authors';
-import type { TLineCounts } from './use-review-data';
+import { authorTint, type TAuthor } from './authors';
 import type { TReviewSettings } from './use-review-settings';
 
 /**
- * A review in the main area: who made the change, when and why, then a toolbar that stays at the top while the page
- * scrolls, with what is compared on the left, the counts, Page or Markdown and the actions on the right, then the
- * change. Who made it shows once, here; per-change reasons stay out of a review with one author. The change's
- * marks take the colour of `authors[0]`, the agent's own hue for an agent.
+ * A review reads as the page with its changes marked. The header says where it is, Folder › Page › Changes, and
+ * holds everything else on the right: `controls`, Page or Markdown, who made the change with `details` on hover,
+ * `actions` and Close. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
-	const { authors, byline, settings, scope, caption, actions, counts, children } = props;
+	const { target, authors, details, settings, controls, actions, children } = props;
+	const workspace = useWorkspace();
+	const renderCrumb = React.use(ReviewCrumbContext);
 	const isWide = settings.mode === 'markdown' && settings.diffStyle === 'split';
 	const tint = authorTint(authors[0]);
+	const label = target.kind === 'version' ? target.message : 'Changes';
 	return (
-		<div
-			style={tint.style}
-			className={cn(
-				'mx-auto w-full px-12 pt-8 pb-24',
-				isWide ? 'max-w-[1096px]' : 'max-w-[804px]',
-				tint.className
-			)}
-		>
-			<ReviewByline authors={authors}>{byline}</ReviewByline>
-			<div className="bg-panel border-border-1 sticky top-0 z-20 -mx-2 mt-4 flex min-h-11 flex-wrap items-center gap-2 border-b-[0.5px] px-2 py-1.5">
-				{scope}
-				<span className="flex-1" />
-				<ChangeStats counts={counts} />
-				{settings.mode === 'markdown' ? (
-					<IconButton
-						label={settings.diffStyle === 'split' ? 'Show in one column' : 'Show side by side'}
-						data-selected={settings.diffStyle === 'split' ? '' : undefined}
-						onClick={() =>
-							settings.setDiffStyle(settings.diffStyle === 'split' ? 'unified' : 'split')
-						}
-					>
-						<Columns2 />
-					</IconButton>
-				) : null}
-				<SegmentedControl value={settings.mode} onValueChange={settings.setMode} options={MODES} />
-				{actions != null ? <div className="flex shrink-0 gap-1.5">{actions}</div> : null}
+		<>
+			<WindowHeader
+				className="pr-1.5 pl-4"
+				trailing={
+					<div className="flex shrink-0 items-center gap-1">
+						{controls}
+						{settings.mode === 'markdown' ? (
+							<IconButton
+								label={settings.diffStyle === 'split' ? 'Show in one column' : 'Show side by side'}
+								data-selected={settings.diffStyle === 'split' ? '' : undefined}
+								onClick={() =>
+									settings.setDiffStyle(settings.diffStyle === 'split' ? 'unified' : 'split')
+								}
+							>
+								<Columns2 />
+							</IconButton>
+						) : null}
+						<SegmentedControl
+							value={settings.mode}
+							onValueChange={settings.setMode}
+							options={MODES}
+						/>
+						{authors.length > 0 ? (
+							<Tooltip content={details} className="max-w-sm text-left">
+								<span
+									role="img"
+									tabIndex={0}
+									aria-label={`Changed by ${authors.map(authorLabel).join(', ')}`}
+									className="focus-visible:outline-ring mx-1 flex rounded outline-none"
+								>
+									<AuthorStack authors={authors} size="sm" hasTooltips={false} />
+								</span>
+							</Tooltip>
+						) : null}
+						{actions}
+						<IconButton label="Close" shortcut="⌘W" onClick={() => workspace.tabs.closeReview()}>
+							<X />
+						</IconButton>
+					</div>
+				}
+			>
+				{renderCrumb?.(target.path, label) ?? (
+					<span className="text-foreground truncate px-2 text-sm">{label}</span>
+				)}
+			</WindowHeader>
+			<div className="@container relative min-h-0 flex-1 overflow-y-auto">
+				<PageFrame width={isWide ? 'wide' : 'page'} className="pt-4">
+					<div style={tint.style} className={tint.className}>
+						{children}
+					</div>
+				</PageFrame>
 			</div>
-			{caption != null ? (
-				<p className="text-muted-foreground-2 px-0 pt-2 text-xs">{caption}</p>
-			) : null}
-			<div className="pt-2">{children}</div>
-		</div>
+		</>
 	);
 };
 
 interface TReviewFrameProps {
+	target: TReviewTarget;
 	/** Who made the change, the first leading */
 	authors: TAuthor[];
-	/** What they did and why, see `ReviewByline` */
-	byline: React.ReactNode;
+	/** Who, when and why, shown on hovering the authors */
+	details: React.ReactNode;
 	settings: TReviewSettings;
-	/** What the change is compared with, for a version */
-	scope?: React.ReactNode;
-	/** A line under the toolbar saying what the marks mean, when that isn't obvious */
-	caption?: string | null;
+	/** Controls before Page or Markdown, such as what a version is compared with */
+	controls?: React.ReactNode;
 	actions?: React.ReactNode;
-	counts: TLineCounts | null;
 	children: React.ReactNode;
 }
 
@@ -74,59 +107,44 @@ const MODES = [
 	{ value: 'markdown', label: 'Markdown' }
 ] as const;
 
-/**
- * Who changed the page, when and why, like a commit's header: their avatars, then "Claude Code suggested a change
- * · 2 min ago" and the reason below. `children` is the line after the avatars.
- */
-const ReviewByline: React.FC<{ authors: TAuthor[]; children: React.ReactNode }> = (props) => {
-	const { authors, children } = props;
-	return (
-		<div className="flex items-start gap-3">
-			<span className="pt-0.5">
-				<AuthorStack authors={authors} size="sm" />
-			</span>
-			<div className="min-w-0 flex-1 text-sm leading-relaxed">{children}</div>
-		</div>
-	);
-};
-
-/** "Claude Code suggested a change · 2 min ago", then the reasons, one per line */
-export const BylineText: React.FC<TBylineTextProps> = (props) => {
-	const { author, who, verb, children } = props;
-	return (
-		<>
-			<p className="flex flex-wrap items-baseline gap-x-1.5">
-				<span className="text-foreground font-semibold">
-					{who ?? (author != null ? authorName(author) : '')}
-				</span>
-				<span className="text-muted-foreground-1">{verb}</span>
-			</p>
-			{children != null ? <div className="text-foreground">{children}</div> : null}
-		</>
-	);
-};
-
-interface TBylineTextProps {
-	author?: TAuthor;
-	/** Instead of the author's name, such as "Claude Code · kept by you" */
-	who?: string;
-	verb: string;
-	children?: React.ReactNode;
+function authorLabel(author: TAuthor): string {
+	return author.kind === 'outside' ? 'something outside Kioku' : author.name;
 }
 
-/** Capy's file header stats: "+7 −2" in the diff colours */
-export const ChangeStats: React.FC<{ counts: TLineCounts | null }> = (props) => {
-	const { counts } = props;
-	if (counts == null || (counts.added === 0 && counts.removed === 0)) {
-		return null;
-	}
+/** The header's crumbs for a review: the page's parents and the page, each opening its page, then `label` */
+export const ReviewCrumbContext = React.createContext<
+	((path: string | null, label: string) => React.ReactNode) | null
+>(null);
+
+/** Who made a change and why, for the authors' hover: a line per author, each agent's reasons below its name */
+export const AuthorDetails: React.FC<{ lines: TAuthorLine[] }> = (props) => {
+	const { lines } = props;
 	return (
-		<span className="flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums">
-			{counts.added > 0 ? <span className="text-diff-add">+{counts.added}</span> : null}
-			{counts.removed > 0 ? <span className="text-diff-del">−{counts.removed}</span> : null}
+		<span className="flex flex-col gap-1.5 py-0.5">
+			{lines.map((line) => (
+				<span key={line.who} className="flex flex-col">
+					<span>
+						{line.who}
+						{line.when != null ? (
+							<span className="text-muted-foreground-2 font-normal"> · {line.when}</span>
+						) : null}
+					</span>
+					{line.notes.map((note) => (
+						<span key={note} className="text-muted-foreground-1 font-normal">
+							{note}
+						</span>
+					))}
+				</span>
+			))}
 		</span>
 	);
 };
+
+export interface TAuthorLine {
+	who: string;
+	when?: string | null;
+	notes: string[];
+}
 
 /**
  * Renders a page's Markdown through the page's own renderer, read-only, with its changes against `before` marked

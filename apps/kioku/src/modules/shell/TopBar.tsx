@@ -39,10 +39,11 @@ import type { ShellCx } from './ShellCx';
 
 /**
  * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
- * the page itself. Plain folders, such as Journal, show but open nothing.
+ * the page itself. Plain folders, such as Journal, show but open nothing. With `trailing`, such as "Changes" for a
+ * review of the page, the page opens on a click too and `trailing` ends the crumbs.
  */
-export const Breadcrumb: React.FC<{ path: string }> = (props) => {
-	const { path } = props;
+export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props) => {
+	const { path, trailing } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.$tree);
 	const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
@@ -53,7 +54,7 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 		{
 			folder: path,
 			title: pageTitle(path),
-			target: null,
+			target: trailing != null && workspace.exists(path) && path.endsWith('.md') ? path : null,
 			kind,
 			icon: path,
 			companion: findNode(tree, path)?.companion
@@ -63,7 +64,7 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 	return (
 		<nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-0.5">
 			{crumbs.map((crumb, i) => {
-				const isLast = i === crumbs.length - 1;
+				const isLast = i === crumbs.length - 1 && trailing == null;
 				const { target } = crumb;
 				return (
 					<React.Fragment key={crumb.folder}>
@@ -92,6 +93,14 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 					</React.Fragment>
 				);
 			})}
+			{trailing != null ? (
+				<>
+					<ChevronRight className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
+					<span aria-current="page" className="text-foreground truncate px-2 text-sm">
+						{trailing}
+					</span>
+				</>
+			) : null}
 		</nav>
 	);
 };
@@ -109,8 +118,7 @@ export const PageActions: React.FC<{ path: string; shell: ShellCx }> = (props) =
 };
 
 /**
- * "Edited 2 min ago by you", or by the agent whose suggestion was kept. Edits are on disk at once, so nothing is
- * unsaved; an edit not in a version yet says so in the tooltip, and in the line once it has waited long.
+ * "Edited 2 min ago by you", or by the agent that wrote it. Edits are on disk at once, so nothing is unsaved; an edit not in a version yet says so in the tooltip, and in the line once it has waited long.
  */
 const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const { path, shell } = props;

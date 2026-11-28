@@ -155,7 +155,7 @@ impl Schemas {
         return Schemas::load_with(root, &HashMap::new());
     }
 
-    /// Like `load`, with `database.yaml` texts by folder in place of the files, such as suggested ones
+    /// Like `load`, with `database.yaml` texts by folder in place of the files, such as ones an agent is about to write
     pub fn load_with(root: &Path, texts: &HashMap<String, String>) -> Result<Schemas, String> {
         let mut found = folders::databases(root)?;
         found.extend(

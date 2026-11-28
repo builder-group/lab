@@ -70,6 +70,35 @@ export class TabsCx {
 		}));
 	}
 
+	/**
+	 * Shows a review's place in the review tab, like VS Code's diff editor: the current tab when it shows a review or
+	 * nothing, else another tab showing a review, else a new tab after the current one, which goes back to it when it
+	 * closes. A page tab never turns into a review.
+	 */
+	openReview(place: string): void {
+		const { list, currentId } = this.$tabs.get();
+		const current = currentTab(this.$tabs.get());
+		const isReviewTab = (tab: TTab): boolean => tab.path != null && isReviewPlace(tab.path);
+		const reviewTab =
+			isReviewTab(current) || current.path == null ? current : list.find(isReviewTab);
+		if (reviewTab != null) {
+			this.select(reviewTab.id);
+			this.navigate(place);
+			return;
+		}
+		const tab: TTab = { ...newTab(place), opener: currentId };
+		const index = list.findIndex((t) => t.id === currentId);
+		this.update((tabs) => ({ list: insertAt(tabs.list, index + 1, tab), currentId: tab.id }));
+	}
+
+	/** Closes the current tab when it shows a review, back to the tab that opened it */
+	closeReview(): void {
+		const current = currentTab(this.$tabs.get());
+		if (current.path != null && isReviewPlace(current.path)) {
+			this.close(current.id);
+		}
+	}
+
 	/** Opens an empty tab after the others and shows it, like ⌘T in Notion */
 	openEmpty(): void {
 		const tab = newTab(null);
@@ -205,7 +234,7 @@ export class TabsCx {
 	/**
 	 * Closes tabs whose page no longer exists, such as one deleted here, by an agent or by a pull, and forgets it
 	 * in every history. These aren't offered by Reopen Closed Tab. Reviews stay, since what they show can be a
-	 * suggested page that doesn't exist yet or one that was deleted.
+	 * deleted page.
 	 */
 	keepExisting(isPage: (path: string) => boolean): void {
 		const exists = keepReviews(isPage);
@@ -233,8 +262,8 @@ export class TabsCx {
 	}
 
 	/**
-	 * Closes the tabs `shouldClose` picks. When the current one goes, the tab now in its place is current, else
-	 * the one before it, or `keepId`. Closing every tab leaves one empty tab.
+	 * Closes the tabs `shouldClose` picks. When the current one goes, the tab that opened it is current, else the
+	 * tab now in its place, else the one before it, or `keepId`. Closing every tab leaves one empty tab.
 	 */
 	private closeWhere(
 		shouldClose: (tab: TTab, index: number) => boolean,
@@ -262,9 +291,10 @@ export class TabsCx {
 			.slice(0, currentIndex)
 			.reverse()
 			.find((tab) => rest.includes(tab));
+		const opener = rest.find((tab) => tab.id === list[currentIndex]?.opener);
 		const nextId = isCurrentKept
 			? currentId
-			: (keepId ?? after?.id ?? before?.id ?? rest[0]?.id ?? '');
+			: (keepId ?? opener?.id ?? after?.id ?? before?.id ?? rest[0]?.id ?? '');
 		this.$tabs.set({ list: rest, currentId: nextId });
 	}
 
@@ -295,6 +325,8 @@ export interface TTab {
 	back: string[];
 	/** Paths left with Back, the nearest first */
 	forward: string[];
+	/** The tab that opened this review tab, current again when it closes */
+	opener?: string;
 }
 
 export interface TTabs {

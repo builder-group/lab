@@ -149,7 +149,14 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</OverdueContext>
 				</div>
 				{view !== 'pages' ? (
-					<ReviewSidebar view={view} onBack={() => shell.showView('pages')} />
+					<ReviewSidebar
+						view={view}
+						onBack={() => {
+							// Going back closes the review, like closing its tab
+							workspace.tabs.closeReview();
+							shell.showView('pages');
+						}}
+					/>
 				) : null}
 
 				{view === 'pages' ? <StatusFooter shell={shell} /> : null}
@@ -157,7 +164,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			{isOpen ? (
 				<ResizeRail
 					label="Resize sidebar"
-					width={width}
+					size={width}
 					min={SIDEBAR_WIDTH.min}
 					max={SIDEBAR_WIDTH.max}
 					onResize={(next) => shell.resizeSidebar(next)}
@@ -357,20 +364,10 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		},
 		[node.path]
 	);
-	const isSuggested = useCompute(
-		workspace.versions.$pendingSuggestions,
-		(list) =>
-			list.some((s) => s.file.path === node.path || s.file.path.startsWith(`${node.path}/`)),
-		[node.path]
-	);
 	// The footer's words for each dot: "to review", and "Not in a version yet" once your edits have waited
 	const isVersionOverdue = React.use(OverdueContext);
 	const dot =
-		marker === 'outside' || isSuggested
-			? 'review'
-			: marker === 'yours' && isVersionOverdue
-				? 'yours'
-				: null;
+		marker === 'outside' ? 'review' : marker === 'yours' && isVersionOverdue ? 'yours' : null;
 	// The folder holding this row's children: its own path, or a page's folder of subpages
 	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
 	const holdsOpenPage = useCompute(

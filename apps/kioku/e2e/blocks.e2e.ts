@@ -645,20 +645,15 @@ test.describe('block chrome', () => {
 		}
 	});
 
-	test('should say who last edited a block, naming the agent whose suggestion was kept', async ({
+	test('should say who last edited a block, naming the agent that wrote it', async ({
 		page,
 		workspace
 	}) => {
-		// Versions only by hand, so the kept suggestion waits as an edit not in a version yet
+		// Versions only by hand, so the agent's edit waits as a change not in a version yet
 		await workspace.saveVersionsByHand(page);
 		await openPage(page, workspace, 'One\n\nTwo\n');
-		await workspace.suggest({
-			agent: 'Claude Code',
-			title: 'Sharpen two',
-			files: [{ path: 'Blocks.md', text: 'One\n\nTwo, sharper\n', reason: 'Clearer' }]
-		});
-		await page.getByRole('status').getByRole('button', { name: 'Keep', exact: true }).click();
-		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nTwo, sharper\n');
+		await workspace.agent().edit('Blocks.md', 'One\n\nTwo, sharper\n', 'Clearer');
+		await expect(editor(page)).toContainText('Two, sharper');
 
 		const footer = page.getByRole('note', { name: 'Last edited' });
 		await editor(page).getByText('Two, sharper').hover();

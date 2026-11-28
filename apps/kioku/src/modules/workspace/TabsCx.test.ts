@@ -137,7 +137,7 @@ describe('TabsCx class', () => {
 
 	it('should show a review in a tab with its own history, kept while its file is missing', () => {
 		// Prepare
-		const review = reviewPlace({ kind: 'suggestion', set: 's1', path: 'Notes/New.md' });
+		const review = reviewPlace({ kind: 'change', path: 'Notes/New.md' });
 		const tabs = tabsOn('A.md');
 
 		// Act
@@ -147,10 +147,31 @@ describe('TabsCx class', () => {
 
 		// Assert
 		expect(tabs.$path.get()).toBeNull();
-		expect(tabs.$review.get()).toEqual({ kind: 'suggestion', set: 's1', path: 'Ideas/New.md' });
+		expect(tabs.$review.get()).toEqual({ kind: 'change', path: 'Ideas/New.md' });
 		tabs.back();
 		expect(tabs.$path.get()).toBe('A.md');
 		expect(tabs.$review.get()).toBeNull();
+	});
+
+	it('should open reviews in one review tab after the page and go back to the page when it closes', () => {
+		// Prepare
+		const tabs = tabsOn('A.md', 'B.md', 'C.md');
+		const first = reviewPlace({ kind: 'change', path: 'A.md' });
+		const second = reviewPlace({ kind: 'change', path: 'C.md' });
+
+		// Act
+		tabs.openReview(first);
+		tabs.selectAt(2);
+		tabs.openReview(second);
+
+		// Assert
+		expect(paths(tabs)).toEqual(['A.md', second, 'B.md', 'C.md']);
+		expect(tabs.$current.get().back).toEqual([first]);
+		tabs.closeReview();
+		expect(paths(tabs)).toEqual(['A.md', 'B.md', 'C.md']);
+		expect(tabs.$path.get()).toBe('A.md');
+		tabs.closeReview();
+		expect(paths(tabs)).toEqual(['A.md', 'B.md', 'C.md']);
 	});
 });
 

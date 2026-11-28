@@ -78,8 +78,8 @@
 	/* Kioku's own: things that wait for the person, such as changes made outside the app */
 	--attention: oklch(72% 0.19 41);
 	/*
-	 * "An agent suggests this": the margin bar of a suggested change and the suggestion bar's icon. Capy's
-	 * purple, apart from the selection blue and the diff green and red.
+	 * The colour of who made a change: its margin bar and the graph's dots. An agent's hue replaces it, see
+	 * `agent-tint`; Capy's purple stands in, apart from the selection blue and the diff green and red.
 	 */
 	--suggestion: var(--purple);
 	/* Lightness and chroma of an agent avatar's muted fill and its ink, see `agent-avatar` */

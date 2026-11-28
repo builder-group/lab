@@ -2,7 +2,7 @@ import type React from 'react';
 import type { TVersion } from '@/environment';
 
 /**
- * Who made a change, like a GitHub user: you, under git's `user.name`, an agent by the name its change set gives,
+ * Who made a change, like a GitHub user: you, under git's `user.name`, an agent by the name its MCP client gives,
  * another person whose versions came in through sync, or something outside Kioku nobody can be named for
  */
 export type TAuthor =
@@ -16,7 +16,7 @@ export function authorName(author: TAuthor): string {
 }
 
 /**
- * A version's authors, the first leading: the agents whose suggestions were kept in it, then whoever saved it.
+ * A version's authors, the first leading: the agents whose writes are in it, then whoever saved it.
  * `user` is the name your versions are saved under.
  */
 export function versionAuthors(version: TVersion, user: string): TAuthor[] {
@@ -28,13 +28,13 @@ export function versionAuthors(version: TVersion, user: string): TAuthor[] {
 	return [...agents, saver];
 }
 
-/** "Claude Code · kept by you", "You" or "Benno": who made a version, in the person's words */
+/** "Claude Code · saved by you", "You" or "Benno": who made a version, in the person's words */
 export function versionByline(version: TVersion, user: string): string {
 	const saver = version.author === user ? 'you' : version.author;
 	if (!version.agents.length) {
 		return version.author === user ? 'You' : version.author;
 	}
-	return `${version.agents.join(', ')} · kept by ${saver}`;
+	return `${version.agents.join(', ')} · saved by ${saver}`;
 }
 
 /**
@@ -88,7 +88,7 @@ const KNOWN_INITIALS: Record<string, string> = {
 
 /**
  * Each agent's hue in OKLCH degrees, the same every time for the same name, for its avatar's muted fill. None near
- * the diff's red and green, the suggestion purple or the selection blue, and never a company's brand colour.
+ * the diff's red and green or the selection blue, and never a company's brand colour.
  */
 export function agentHue(name: string): number {
 	let hash = 0;

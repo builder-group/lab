@@ -1,13 +1,14 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import readline from 'node:readline';
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
- * a git repository with one version. The test plays an agent by writing files in it directly.
- * `lifeos` is the same for `e2e/fixtures/lifeos`, a made-up Notion-style LifeOS.
+ * a git repository with one version. The test plays another app by writing files in it directly, and an agent
+ * through the real `kioku mcp`. `lifeos` is the same for `e2e/fixtures/lifeos`, a made-up Notion-style LifeOS.
  */
 export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace }>({
 	workspace: async ({ page }, provide) => {
@@ -58,9 +59,9 @@ export async function showChanges(page: Page): Promise<Locator> {
 	return sidebar(page);
 }
 
-/** Changes' section of your own edits not in a version yet */
-export function notInVersion(page: Page): Locator {
-	return sidebar(page).getByRole('region', { name: 'Not in a version yet' });
+/** Changes' section: every file not in a version yet */
+export function changesList(page: Page): Locator {
+	return sidebar(page).getByRole('region', { name: 'Changes', exact: true });
 }
 
 /** The open page's Milkdown editor */
@@ -94,22 +95,15 @@ export interface TWorkspace {
 	lastVersion: () => string;
 	/** The whole message of the version `skip` versions before the last */
 	log: (skip: number) => string;
-	/**
-	 * Suggests changes like an agent through `kioku mcp`: writes a change set to `.git/kioku/changes`.
-	 * Each file's `text` is the suggested content, `null` for a delete; the base is the file as it is now.
-	 */
-	suggest: (set: TSuggestedSet) => Promise<void>;
+	/** An agent connected through `kioku mcp`, one session per name */
+	agent: (name?: string) => TAgent;
 }
 
-export interface TSuggestedSet {
-	agent: string;
-	title: string;
-	files: {
-		path: string;
-		text: string | null;
-		reason: string;
-		notes?: { find?: string; replace?: string; reason: string }[];
-	}[];
+/** An agent's MCP tools, each call a short `kioku mcp` session as that agent */
+export interface TAgent {
+	call: (tool: string, args: Record<string, unknown>) => Promise<string>;
+	/** Writes `text` as the page's whole new text, from the page as it is now */
+	edit: (file: string, text: string, reason: string, summary?: string) => Promise<string>;
 }
 
 async function createWorkspace(fixture: string): Promise<TWorkspace> {
@@ -125,7 +119,6 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 	git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Create workspace');
 
 	const resolve = (file: string): string => path.join(root, file);
-	let suggested = 0;
 	return {
 		root,
 		open: async (page) => {
@@ -151,43 +144,75 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 		versions: () => git('log', '--format=%s').trim().split('\n'),
 		lastVersion: () => git('log', '-1', '--format=%B').trim(),
 		log: (skip) => git('log', '-1', `--skip=${skip}`, '--format=%B').trim(),
-		suggest: async (set) => {
-			const blob = (text: string): string =>
-				execFileSync('git', ['-C', root, 'hash-object', '-w', '--stdin'], {
-					input: text,
-					encoding: 'utf8'
-				}).trim();
-			const files = await Promise.all(
-				set.files.map(async (file) => {
-					const current = await fs.readFile(resolve(file.path), 'utf8').catch(() => null);
-					return {
-						path: file.path,
-						operation: current == null ? 'create' : file.text == null ? 'delete' : 'edit',
-						base: current == null ? null : blob(current),
-						proposed: file.text == null ? null : blob(file.text),
-						reason: file.reason,
-						...(file.notes != null ? { notes: file.notes } : {}),
-						status: 'pending',
-						partlyKept: false
-					};
-				})
-			);
-			// Two sets in one test can come within a millisecond
-			suggested += 1;
-			const id = `e2e-${Date.now()}-${suggested}`;
-			const now = Math.floor(Date.now() / 1000);
-			const changeSet = {
-				id,
-				agent: set.agent,
-				session: id,
-				title: set.title,
-				created: now,
-				updated: now,
-				files
+		agent: (name = 'Claude Code') => {
+			const session = `e2e-${path.basename(root)}-${name.replace(/\W/g, '-')}`;
+			const call = (tool: string, args: Record<string, unknown>): Promise<string> =>
+				callTool(root, { name, session }, tool, args);
+			return {
+				call,
+				edit: async (file, text, reason, summary) => {
+					const page = JSON.parse(await call('read_page', { path: file })) as { base_id: string };
+					return call('edit_page', { path: file, base_id: page.base_id, text, reason, summary });
+				}
 			};
-			const folder = path.join(root, '.git', 'kioku', 'changes');
-			await fs.mkdir(folder, { recursive: true });
-			await fs.writeFile(path.join(folder, `${id}.json`), JSON.stringify(changeSet));
 		}
 	};
+}
+
+// Built by playwright.config.ts before the tests run
+const KIOKU = path.join(import.meta.dirname, '..', 'src-tauri', 'target', 'debug', 'kioku');
+
+/**
+ * Calls one MCP tool through `kioku mcp` on `root`, as the agent Claude Code's client names, in `session`. Resolves to
+ * the tool's text, and rejects with it when the tool fails.
+ */
+async function callTool(
+	root: string,
+	agent: { name: string; session: string },
+	tool: string,
+	args: Record<string, unknown>
+): Promise<string> {
+	const child = spawn(KIOKU, ['mcp'], {
+		env: { ...process.env, KIOKU_WORKSPACE: root, CLAUDE_CODE_SESSION_ID: agent.session },
+		stdio: ['pipe', 'pipe', 'inherit']
+	});
+	const lines = readline.createInterface({ input: child.stdout });
+	const waiting = new Map<number, (message: TRpcMessage) => void>();
+	lines.on('line', (line) => {
+		const message = JSON.parse(line) as TRpcMessage;
+		if (message.id != null) {
+			waiting.get(message.id)?.(message);
+		}
+	});
+	const request = (id: number, method: string, params: unknown): Promise<TRpcMessage> =>
+		new Promise((resolve) => {
+			waiting.set(id, resolve);
+			child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+		});
+	try {
+		await request(1, 'initialize', {
+			protocolVersion: '2025-06-18',
+			capabilities: {},
+			clientInfo: { name: 'claude-code', title: agent.name, version: '1.0.0' }
+		});
+		child.stdin.write(
+			`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`
+		);
+		const answer = await request(2, 'tools/call', { name: tool, arguments: args });
+		const text =
+			answer.result?.content?.map((c) => c.text).join('\n') ?? answer.error?.message ?? '';
+		if (answer.result?.isError === true || answer.error != null) {
+			throw new Error(`${tool}: ${text}`);
+		}
+		return text;
+	} finally {
+		child.stdin.end();
+		lines.close();
+	}
+}
+
+interface TRpcMessage {
+	id?: number;
+	result?: { content?: { text: string }[]; isError?: boolean };
+	error?: { message: string };
 }

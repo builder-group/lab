@@ -1,4 +1,4 @@
-use crate::changes::{self, ChangeSet};
+use crate::agent_edits::{self, Attribution};
 use crate::connect::{self, AgentSetup, ConnectResult};
 use crate::files::{self, FileEntry};
 use crate::git::{self, SyncResult, SyncStatus, Version};
@@ -110,6 +110,43 @@ pub fn write_text(root_path: String, path: String, content: String) -> Result<()
     return trust::trust_current(&root, &[path]);
 }
 
+/// Writes a page's text the person typed from `base`, the text the page last read or wrote. When an agent wrote
+/// the file meanwhile, the typing is merged with its write, and where both change the same lines the typing wins.
+/// Holds the records lock, so an agent's write can't land between the read and the write.
+pub fn save_page(
+    root_path: String,
+    path: String,
+    content: String,
+    base: Option<String>,
+) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    return trust::locked(&root, || {
+        if trust::has_outside_change(&root, &path)? {
+            return Err(trust::OUTSIDE_CHANGED.to_string());
+        }
+        let current = agent_edits::disk_blob(&root, &path)?;
+        let merged = match (base, current) {
+            (Some(base), Some(current)) => {
+                let base = agent_edits::store_text(&root, &base)?;
+                let proposed = agent_edits::store_text(&root, &content)?;
+                if current == base || current == proposed {
+                    None
+                } else {
+                    agent_edits::merge(&root, &current, &base, &proposed)?
+                }
+            }
+            _ => None,
+        };
+        match merged {
+            Some(bytes) => files::write_bytes(&root, &path, &bytes)?,
+            None => files::write(&root, &path, &content)?,
+        }
+        return trust::record(&root, &[path]);
+    });
+}
+
 /// Puts a file back to its last version byte for byte, or removes it when it is new
 pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
@@ -126,7 +163,9 @@ pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
             }
         }
     }
-    return trust::trust_current(&root, &[path]);
+    trust::trust_current(&root, &[path])?;
+    // A discarded agent edit is no longer the agent's
+    return agent_edits::prune_attribution(&root);
 }
 
 pub fn remove_path(root_path: String, path: String) -> Result<(), String> {
@@ -371,16 +410,36 @@ pub fn link_row(
     return Ok(file);
 }
 
+/// A file not in a version yet, with the agent sessions whose writes are in it
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileChange {
+    #[serde(flatten)]
+    pub change: Change,
+    /// Empty when only the person changed it, and for an outside change
+    pub agents: Vec<Attribution>,
+}
+
 /// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
-/// changes are checked again under it, since an app write landing meanwhile could look like one.
-pub fn changes(root_path: String) -> Result<Vec<Change>, String> {
+/// changes are checked again under it, since an app or agent write landing meanwhile could look like one.
+pub fn changes(root_path: String) -> Result<Vec<FileChange>, String> {
     let root = root(&root_path)?;
-    let list = trust::changes(&root)?;
-    if list.iter().all(|c| c.origin == trust::Origin::You) {
-        return Ok(list);
+    let mut list = trust::changes(&root)?;
+    if list.iter().any(|c| c.origin == trust::Origin::Outside) {
+        let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+        list = trust::recheck_outside(&root, list)?;
     }
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return trust::recheck_outside(&root, list);
+    let mut attribution = agent_edits::attribution(&root);
+    return Ok(list
+        .into_iter()
+        .map(|change| {
+            let agents = match change.origin {
+                trust::Origin::You => attribution.remove(&change.path).unwrap_or_default(),
+                trust::Origin::Outside => Vec::new(),
+            };
+            return FileChange { change, agents };
+        })
+        .collect());
 }
 
 /// An outside change as the person reviewed it
@@ -416,8 +475,8 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     let paths = trust::still_yours(&root, &paths)?;
-    // Kept agent suggestions name their agent and session in the version
-    let trailers = changes::trailers(&root, &paths);
+    // Agents' writes name their agent and session in the version
+    let trailers = agent_edits::trailers(&root, &paths);
     let message = if trailers.is_empty() {
         message
     } else {
@@ -425,25 +484,17 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
     };
     git::commit(&root, &paths, &message)?;
     trust::prune_clean(&root)?;
-    return changes::prune_attribution(&root);
+    return agent_edits::prune_attribution(&root);
 }
 
-/// Saves everything of the person's not in a version yet: their own edits as one version, then kept agent
-/// suggestions as another, credited to their agents, so the two never mix. Outside changes waiting for review
-/// stay out. `name` names the person's version, or the agent's when there are no edits of the person's.
-/// `is_own_only` leaves kept suggestions out, as before keeping another one of their change set. Returns how many
-/// versions it saved.
-pub fn make_version(
-    root_path: String,
-    name: Option<String>,
-    is_own_only: bool,
-) -> Result<usize, String> {
+/// Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
+/// another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
+/// names the person's version, or the agents' when there are no edits of the person's. Returns how many versions
+/// it saved.
+pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
-    let (own, mut kept) = pending_versions(&root)?;
-    if is_own_only {
-        kept.clear();
-    }
+    let (own, kept) = pending_versions(&root)?;
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
     }
@@ -462,14 +513,14 @@ pub fn make_version(
         let paths = paths_of(&kept);
         let message = name
             .filter(|_| own.is_empty())
-            .or_else(|| changes::kept_title(&root, &paths))
+            .or_else(|| agent_edits::version_title(&root, &paths))
             .unwrap_or_else(|| message_of(&kept));
-        let trailers = changes::trailers(&root, &paths);
+        let trailers = agent_edits::trailers(&root, &paths);
         git::commit(&root, &paths, &format!("{message}\n\n{trailers}"))?;
         saved += 1;
     }
     trust::prune_clean(&root)?;
-    changes::prune_attribution(&root)?;
+    agent_edits::prune_attribution(&root)?;
     return Ok(saved);
 }
 
@@ -479,9 +530,9 @@ pub fn version_message(root_path: String) -> Result<Option<String>, String> {
     return Ok((!own.is_empty()).then(|| message_of(&own)));
 }
 
-/// The person's changes not in a version yet: their own edits, and files with kept agent suggestions
+/// The changes not in a version yet: the person's own edits, and files agents wrote
 fn pending_versions(root: &Path) -> Result<(Vec<Change>, Vec<Change>), String> {
-    let attributed = changes::attributed_paths(root);
+    let attributed = agent_edits::attributed_paths(root);
     let (kept, own) = trust::changes(root)?
         .into_iter()
         .filter(|c| c.origin == trust::Origin::You)
@@ -514,7 +565,7 @@ pub fn version_on_close(root_path: Option<String>) {
 pub fn close_version() {
     let watched = CLOSE_VERSION.lock().ok().and_then(|w| w.clone());
     if let Some(root_path) = watched {
-        if let Err(error) = make_version(root_path, None, false) {
+        if let Err(error) = make_version(root_path, None) {
             eprintln!("Couldn't save a version on close: {error}");
         }
     }
@@ -536,7 +587,7 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
     }
     git::switch_branch(&root, &branch)?;
     trust::prune_clean(&root)?;
-    return changes::prune_attribution(&root);
+    return agent_edits::prune_attribution(&root);
 }
 
 pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
@@ -561,7 +612,7 @@ pub fn sync(root_path: String) -> Result<SyncResult, String> {
         let _guard = LOCK.lock().map_err(|e| e.to_string())?;
         let pull = git::pull(&root);
         trust::prune_clean(&root)?;
-        changes::prune_attribution(&root)?;
+        agent_edits::prune_attribution(&root)?;
         pull?
     };
     return match pull {
@@ -595,7 +646,7 @@ pub fn page_icons(root_path: String) -> Result<HashMap<String, String>, String> 
 pub struct LastEdit {
     /// Unix seconds
     pub time: i64,
-    /// The agents whose suggestions made the edit, empty when it was the person's
+    /// The agents whose writes made the edit, empty when it was the person's
     pub agents: Vec<String>,
     /// The name the version was saved under, `None` for unsaved changes, which are this person's
     pub author: Option<String>,
@@ -604,7 +655,7 @@ pub struct LastEdit {
 }
 
 /// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
-/// at their files' modification time and named by the agents whose kept suggestions are among them; otherwise
+/// at their files' modification time and named by the agents that wrote them; otherwise
 /// the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, String> {
     let root = root(&root_path)?;
@@ -627,7 +678,7 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, St
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(0);
-        let agents = changes::attributed_agents(&root, &unsaved);
+        let agents = agent_edits::attributed_agents(&root, &unsaved);
         return Ok(Some(LastEdit {
             time,
             agents,
@@ -646,7 +697,7 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, St
 
 /// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
 /// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
-/// first: credited to the agents whose kept suggestion wrote all of them, else they are the person's. Otherwise
+/// first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
 /// the newest version among the lines', named by its `Kioku-Agent:` trailers.
 pub fn block_edit(
     root_path: String,
@@ -673,7 +724,7 @@ pub fn block_edit(
             .unwrap_or(0);
         return Ok(Some(LastEdit {
             time,
-            agents: changes::agents_with_lines(&root, &path, &unsaved),
+            agents: agent_edits::agents_with_lines(&root, &path, &unsaved),
             author: None,
             is_unsaved: true,
         }));
@@ -747,54 +798,6 @@ pub fn copy_file(root_path: String, folder: String, source: String) -> Result<St
     return add_file(root_path, folder, name, bytes);
 }
 
-// MARK: - Agent suggestions, see changes.rs
-
-/// Change sets with suggestions waiting for review, newest first
-pub fn suggestions(root_path: String) -> Result<Vec<ChangeSet>, String> {
-    return changes::open_sets(&root(&root_path)?);
-}
-
-pub fn keep_suggestion(root_path: String, set: String, path: String) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return changes::keep(&root(&root_path)?, &set, &path);
-}
-
-/// Keeps a suggestion merged again against the file as it is now, after keeping it conflicted with another
-/// change set's kept suggestion. `false` when it then shows against the current file for review instead.
-pub fn keep_suggestion_on_top(
-    root_path: String,
-    set: String,
-    path: String,
-) -> Result<bool, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return changes::keep_on_top(&root(&root_path)?, &set, &path);
-}
-
-pub fn undo_suggestion(root_path: String, set: String, path: String) -> Result<(), String> {
-    return changes::undo(&root(&root_path)?, &set, &path);
-}
-
-/// Keeps one part of a suggested edit: `text` is the base with only that part applied
-pub fn keep_suggestion_part(
-    root_path: String,
-    set: String,
-    path: String,
-    text: String,
-) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return changes::keep_part(&root(&root_path)?, &set, &path, &text);
-}
-
-/// Undoes one part of a suggested edit: `text` is the suggestion without that part
-pub fn undo_suggestion_part(
-    root_path: String,
-    set: String,
-    path: String,
-    text: String,
-) -> Result<(), String> {
-    return changes::undo_part(&root(&root_path)?, &set, &path, &text);
-}
-
 pub fn connect_agent(root_path: String) -> Result<ConnectResult, String> {
     return connect::connect(&root_path);
 }
@@ -851,6 +854,16 @@ pub mod ipc {
     }
 
     #[tauri::command]
+    pub async fn save_page(
+        root_path: String,
+        path: String,
+        content: String,
+        base: Option<String>,
+    ) -> Result<(), String> {
+        return super::save_page(root_path, path, content, base);
+    }
+
+    #[tauri::command]
     pub async fn remove_path(root_path: String, path: String) -> Result<(), String> {
         return super::remove_path(root_path, path);
     }
@@ -861,7 +874,7 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub async fn changes(root_path: String) -> Result<Vec<Change>, String> {
+    pub async fn changes(root_path: String) -> Result<Vec<super::FileChange>, String> {
         return super::changes(root_path);
     }
 
@@ -898,12 +911,8 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub async fn make_version(
-        root_path: String,
-        name: Option<String>,
-        is_own_only: bool,
-    ) -> Result<usize, String> {
-        return super::make_version(root_path, name, is_own_only);
+    pub async fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
+        return super::make_version(root_path, name);
     }
 
     #[tauri::command]
@@ -975,58 +984,6 @@ pub mod ipc {
     #[tauri::command]
     pub async fn page_icons(root_path: String) -> Result<HashMap<String, String>, String> {
         return super::page_icons(root_path);
-    }
-
-    #[tauri::command]
-    pub async fn suggestions(root_path: String) -> Result<Vec<ChangeSet>, String> {
-        return super::suggestions(root_path);
-    }
-
-    #[tauri::command]
-    pub async fn keep_suggestion(
-        root_path: String,
-        set: String,
-        path: String,
-    ) -> Result<(), String> {
-        return super::keep_suggestion(root_path, set, path);
-    }
-
-    #[tauri::command]
-    pub async fn keep_suggestion_on_top(
-        root_path: String,
-        set: String,
-        path: String,
-    ) -> Result<bool, String> {
-        return super::keep_suggestion_on_top(root_path, set, path);
-    }
-
-    #[tauri::command]
-    pub async fn undo_suggestion(
-        root_path: String,
-        set: String,
-        path: String,
-    ) -> Result<(), String> {
-        return super::undo_suggestion(root_path, set, path);
-    }
-
-    #[tauri::command]
-    pub async fn keep_suggestion_part(
-        root_path: String,
-        set: String,
-        path: String,
-        text: String,
-    ) -> Result<(), String> {
-        return super::keep_suggestion_part(root_path, set, path, text);
-    }
-
-    #[tauri::command]
-    pub async fn undo_suggestion_part(
-        root_path: String,
-        set: String,
-        path: String,
-        text: String,
-    ) -> Result<(), String> {
-        return super::undo_suggestion_part(root_path, set, path, text);
     }
 
     #[tauri::command]
@@ -1153,8 +1110,8 @@ mod tests {
         let outside: Vec<String> = changes(root.clone())
             .unwrap()
             .into_iter()
-            .filter(|c| c.origin == trust::Origin::Outside)
-            .map(|c| c.path)
+            .filter(|c| c.change.origin == trust::Origin::Outside)
+            .map(|c| c.change.path)
             .collect();
         assert!(outside.is_empty(), "{outside:?}");
     }
@@ -1216,8 +1173,8 @@ mod tests {
         return changes(root.to_string())
             .unwrap()
             .into_iter()
-            .find(|c| c.path == path)
-            .map(|c| c.origin);
+            .find(|c| c.change.path == path)
+            .map(|c| c.change.origin);
     }
 
     #[test]
@@ -1295,10 +1252,56 @@ mod tests {
         let outside: Vec<String> = changes(root.clone())
             .unwrap()
             .into_iter()
-            .filter(|c| c.origin == trust::Origin::Outside)
-            .map(|c| c.path)
+            .filter(|c| c.change.origin == trust::Origin::Outside)
+            .map(|c| c.change.path)
             .collect();
         assert!(outside.is_empty(), "{outside:?}");
+    }
+
+    #[test]
+    fn saving_a_page_merges_with_an_agents_write_since_it_was_read() {
+        let (dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Plan.md".into(),
+            "One\n\nTwo\n\nThree\n".into(),
+        )
+        .unwrap();
+        let agent = agent_edits::Agent {
+            name: "Claude Code".to_string(),
+            session: "s1".to_string(),
+        };
+        let base = agent_edits::disk_blob(dir.path(), "Plan.md").unwrap();
+        let edit = |text: &str| agent_edits::Edit::Text {
+            base: base.clone(),
+            text: text.to_string(),
+        };
+        agent_edits::write(
+            dir.path(),
+            &agent,
+            "Plan.md",
+            edit("One\n\nTwo\n\nThree by agent\n"),
+            "Why",
+            None,
+        )
+        .unwrap();
+
+        // Typed from the text before the agent's write
+        let typed = "One typed\n\nTwo\n\nThree\n";
+        let before = Some("One\n\nTwo\n\nThree\n".to_string());
+        save_page(root.clone(), "Plan.md".into(), typed.into(), before.clone()).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("Plan.md")).unwrap(),
+            "One typed\n\nTwo\n\nThree by agent\n"
+        );
+        // Where both change the same lines, the typing wins
+        let typed = "One typed\n\nTwo\n\nThree typed\n";
+        let before = Some("One typed\n\nTwo\n\nThree\n".to_string());
+        save_page(root, "Plan.md".into(), typed.into(), before).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("Plan.md")).unwrap(),
+            typed
+        );
     }
 
     #[test]
@@ -1311,7 +1314,7 @@ mod tests {
             .unwrap();
         assert_eq!((edit.agents.len(), edit.is_unsaved), (0, false));
 
-        // A kept suggestion is attributed until the next version, which then carries the trailer
+        // An agent's write is credited until the next version, which then carries the trailer
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
@@ -1343,7 +1346,7 @@ mod tests {
     }
 
     #[test]
-    fn block_edit_credits_lines_to_their_version_or_the_kept_suggestion() {
+    fn block_edit_credits_lines_to_their_version_or_the_agent_that_wrote_them() {
         let (dir, root) = workspace();
         write_text(root.clone(), "Plan.md".into(), "One\n\nTwo\n".into()).unwrap();
         save_version(root.clone(), vec!["Plan.md".into()], "Start plan".into()).unwrap();
@@ -1360,24 +1363,22 @@ mod tests {
         assert!(edit("One\n\nTwo typed\n", 3, 3).is_unsaved);
         assert!(!edit("One\n\nTwo typed\n", 1, 1).is_unsaved);
 
-        // An agent's kept suggestion is credited to it before and after the next version
-        let set = r#"{"id":"s1","agent":"Claude Code","session":"s1","title":"Plan","created":1,"updated":1,"files":[{"path":"Plan.md","operation":"edit","base":null,"proposed":"PROPOSED","reason":"Why","status":"kept","partlyKept":false}]}"#;
-        let proposed = changes::store_text(dir.path(), "One\n\nTwo by agent\n").unwrap();
-        std::fs::create_dir_all(dir.path().join(".git/kioku/changes")).unwrap();
-        std::fs::write(
-            dir.path().join(".git/kioku/changes/s1.json"),
-            set.replace("PROPOSED", &proposed),
-        )
-        .unwrap();
-        std::fs::write(
-            dir.path().join(".git/kioku/attribution.json"),
-            r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#,
-        )
-        .unwrap();
-        write_text(
-            root.clone(),
-            "Plan.md".into(),
-            "One\n\nTwo by agent\n".into(),
+        // An agent's write is credited to it before and after the next version
+        let agent = agent_edits::Agent {
+            name: "Claude Code".to_string(),
+            session: "s1".to_string(),
+        };
+        let base = agent_edits::disk_blob(dir.path(), "Plan.md").unwrap();
+        agent_edits::write(
+            dir.path(),
+            &agent,
+            "Plan.md",
+            agent_edits::Edit::Text {
+                base,
+                text: "One\n\nTwo by agent\n".to_string(),
+            },
+            "Why",
+            None,
         )
         .unwrap();
         let kept = edit("One\n\nTwo by agent\n", 3, 3);
@@ -1486,7 +1487,7 @@ mod tests {
     }
 
     #[test]
-    fn a_version_keeps_your_edits_and_kept_suggestions_apart_and_outside_changes_out() {
+    fn a_version_keeps_your_edits_and_agents_edits_apart_and_outside_changes_out() {
         let (dir, root) = workspace();
         let all: Vec<String> = [
             "Pillars/database.yaml",
@@ -1502,7 +1503,7 @@ mod tests {
 
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();
-        // A kept suggestion, as `changes::keep` leaves it
+        // Written by an agent, as `agent_edits::write` leaves it
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
         let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
@@ -1513,9 +1514,7 @@ mod tests {
             version_message(root.clone()).unwrap().as_deref(),
             Some("Edited Journal and Health")
         );
-        // Before keeping another suggestion only the person's edits become a version
-        assert_eq!(make_version(root.clone(), None, true).unwrap(), 1);
-        assert_eq!(make_version(root.clone(), None, false).unwrap(), 1);
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
 
         assert_eq!(
             log_messages(dir.path()),
@@ -1528,18 +1527,18 @@ mod tests {
         let left = changes(root.clone()).unwrap();
         assert_eq!(left.len(), 1);
         assert_eq!(
-            (left[0].path.as_str(), left[0].origin),
+            (left[0].change.path.as_str(), left[0].change.origin),
             ("Goals/Squat.md", trust::Origin::Outside)
         );
-        assert!(changes::attributed_paths(dir.path()).is_empty());
-        assert_eq!(make_version(root, None, false).unwrap(), 0);
+        assert!(agent_edits::attributed_paths(dir.path()).is_empty());
+        assert_eq!(make_version(root, None).unwrap(), 0);
     }
 
     #[test]
     fn a_named_version_takes_the_name() {
         let (dir, root) = workspace();
         assert_eq!(
-            make_version(root.clone(), Some("Before restructuring".into()), false).unwrap(),
+            make_version(root.clone(), Some("Before restructuring".into())).unwrap(),
             1
         );
         assert_eq!(
@@ -1565,14 +1564,14 @@ mod tests {
     #[test]
     fn switching_branches_waits_for_a_version() {
         let (dir, root) = workspace();
-        make_version(root.clone(), None, false).unwrap();
+        make_version(root.clone(), None).unwrap();
         git::run_ok(dir.path(), &["branch", "-M", "main"]).unwrap();
         git::run_ok(dir.path(), &["branch", "trip"]).unwrap();
         assert!(sync_status(root.clone()).unwrap().is_default_branch);
         write_text(root.clone(), "Journal.md".into(), "On the road\n".into()).unwrap();
 
         assert!(switch_branch(root.clone(), "trip".into()).is_err());
-        make_version(root.clone(), None, false).unwrap();
+        make_version(root.clone(), None).unwrap();
         switch_branch(root.clone(), "trip".into()).unwrap();
 
         let status = sync_status(root.clone()).unwrap();

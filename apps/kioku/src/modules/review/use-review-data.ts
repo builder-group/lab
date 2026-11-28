@@ -3,15 +3,14 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { host, type TVersion } from '@/environment';
 import { useWorkspace } from '../workspace';
-import { reviewGroups, type TReviewGroup } from './review-items';
+import { reviewItems, type TReviewItem } from './review-items';
 import { useText } from './use-text';
 
-/** The Changes list's groups, following the 1.5 s changes poll */
-export function useReviewGroups(): TReviewGroup[] {
-	const { versions } = useWorkspace();
-	const sets = useFeatureState(versions.$suggestions);
-	const changes = useFeatureState(versions.$changes);
-	return React.useMemo(() => reviewGroups(sets, changes), [sets, changes]);
+/** Every change not in a version yet, following the 1.5 s changes poll */
+export function useReviewItems(): TReviewItem[] {
+	const workspace = useWorkspace();
+	const changes = useFeatureState(workspace.versions.$changes);
+	return React.useMemo(() => reviewItems(changes, workspace.info.user), [changes, workspace]);
 }
 
 /** The two texts of a change, `undefined` while loading and `null` for a side that doesn't exist */

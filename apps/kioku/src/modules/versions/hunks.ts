@@ -1,17 +1,16 @@
 import { diffArrays } from 'diff';
-import type { TSuggestionNote } from '@/environment';
 
 /**
- * A suggested edit split into parts the person keeps or discards one at a time. Unchanged text and changed
- * runs of lines alternate; joining every part's `before` gives the base, every part's `after` the suggestion.
+ * An edit split into parts that show, and can be discarded, one at a time. Unchanged text and changed runs of
+ * lines alternate; joining every part's `before` gives the old text, every part's `after` the new one.
  */
 export type TSuggestionPart =
 	| { kind: 'same'; text: string; line: number; isFrontmatter?: boolean }
 	| { kind: 'change' | 'properties'; index: number; before: string; after: string; line: number };
 
 /**
- * Splits a page's suggested edit: a frontmatter change is one part shown as property changes, and the body
- * splits by lines
+ * Splits a page's edit: a frontmatter change is one part shown as property changes, and the body splits by
+ * lines
  */
 export function splitPage(base: string, proposed: string): TSuggestionPart[] {
 	const [frontBefore, bodyBefore] = splitFrontmatter(base);
@@ -114,7 +113,7 @@ export function isViewBlock(text: string): boolean {
 
 /**
  * A changed run split so each view block is a change of its own. Both sides keep their order, so the parts'
- * befores still join to the base and their afters to the suggestion.
+ * befores still join to the old text and their afters to the new one.
  */
 function splitAtViews(before: string[], after: string[]): [string[], string[]][] {
 	const old = segments(before);
@@ -164,67 +163,6 @@ function lineCount(pieces: string[]): number {
 		const breaks = piece.split('\n').length - 1;
 		return sum + (piece.endsWith('\n') ? breaks : breaks + 1);
 	}, 0);
-}
-
-/**
- * Whether a note's edit is in this part of a suggestion on `base`: the part's new text and the edit's
- * replacement hold one another. An edit that only removes has no new text to find, so it is in the part that
- * removes the line where its text starts in the base; when that text isn't in the base exactly once, the note
- * is about the whole file.
- */
-export function noteMatches(note: TSuggestionNote, part: TSuggestionPart, base: string): boolean {
-	if (part.kind === 'same' || note.find == null) {
-		return false;
-	}
-	const replace = (note.replace ?? '').trim();
-	if (replace === '') {
-		const line = removedLine(base, note.find);
-		const end = part.line + lineCount([part.before]);
-		return line != null && part.before !== '' && part.line <= line && line < end;
-	}
-	const after = part.after.trim();
-	return after !== '' && (after.includes(replace) || replace.includes(after));
-}
-
-/** The line, from 0, where `find`'s text starts in `base`, if it is there exactly once */
-function removedLine(base: string, find: string): number | null {
-	const at = base.indexOf(find);
-	if (find.trim() === '' || at < 0 || base.includes(find, at + 1)) {
-		return null;
-	}
-	const start = at + find.length - find.trimStart().length;
-	return base.slice(0, start).split('\n').length - 1;
-}
-
-/**
- * Where each change ends on both sides, as 1-based line numbers, so a line diff can show something below it: the
- * last line it adds, or the last it removes when it only removes
- */
-export function changeEnds(parts: TSuggestionPart[]): Map<number, TChangeEnd> {
-	const lines = (text: string): number => (text === '' ? 0 : lineCount([text]));
-	const ends = new Map<number, TChangeEnd>();
-	let oldLine = 0;
-	let newLine = 0;
-	for (const part of parts) {
-		if (part.kind === 'same') {
-			oldLine += lines(part.text);
-			newLine += lines(part.text);
-			continue;
-		}
-		oldLine += lines(part.before);
-		newLine += lines(part.after);
-		const isRemoval = part.after === '';
-		ends.set(part.index, {
-			side: isRemoval ? 'deletions' : 'additions',
-			line: isRemoval ? oldLine : newLine
-		});
-	}
-	return ends;
-}
-
-export interface TChangeEnd {
-	side: 'additions' | 'deletions';
-	line: number;
 }
 
 export function changeCount(parts: TSuggestionPart[]): number {

@@ -6,14 +6,14 @@ import { isSameReview, useWorkspace, type TReviewTarget, type WorkspaceCx } from
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint } from './authors';
 import { openReviewFrom } from './review-actions';
-import { reviewGroups } from './review-items';
+import { reviewItems } from './review-items';
 import { FileLine } from './StatusLetter';
 import { useVersions } from './use-review-data';
 import { graphRows, versionWho, type TGraphRow } from './version-graph';
 
 /**
  * Versions like VS Code's source control graph: one quiet row each, a dot on one line, or the agent's avatar for a
- * version that kept its suggestions, the message and who, and the branch at the tip. Runs of small versions by one person fold into one row. Of the whole workspace a version opens
+ * version of its writes, the message and who, and the branch at the tip. Runs of small versions by one person fold into one row. Of the whole workspace a version opens
  * in place into its files, each opening its change in that version; of one page, `path`, a version opens directly.
  */
 export const VersionGraph: React.FC<{ path: string | null }> = (props) => {
@@ -117,7 +117,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	const target = versionTarget(version, path);
 	const isActive = path != null && isSameReview(openReview, target);
-	// Dots take the colour of who made the version; a version of kept suggestions shows the agent's avatar
+	// Dots take the colour of who made the version; a version of an agent's writes shows the agent's avatar
 	const agent = version.agents[0] ?? null;
 	const tint = authorTint(
 		agent != null ? { kind: 'agent', name: agent } : { kind: 'person', name: version.author }
@@ -208,7 +208,7 @@ type TDot = 'tip' | 'version' | 'run';
 
 /**
  * The graph's line through a row and the row's dot on it: a ring at the tip, a stack for folded versions, and the
- * agent's avatar for a version that kept its suggestions
+ * agent's avatar for a version of its writes
  */
 const Gutter: React.FC<TGutterProps> = (props) => {
 	const { dot, agent = null, hasAbove, hasBelow, className, style } = props;
@@ -259,15 +259,12 @@ function versionTarget(version: TVersion, path: string | null): TReviewTarget {
 }
 
 /**
- * Opens the newest entry of a page's history, so "Edited …" shows the edit it names: what waits on the page, or
- * else the page's last version
+ * Opens the newest entry of a page's history, so "Edited …" shows the edit it names: its change not in a version
+ * yet, or else the page's last version
  */
 export async function openLatestEdit(workspace: WorkspaceCx, path: string): Promise<void> {
-	const groups = reviewGroups(
-		workspace.versions.$suggestions.get(),
-		workspace.versions.$changes.get()
-	);
-	const waiting = groups.flatMap((g) => g.items).find((i) => i.path === path);
+	const items = reviewItems(workspace.versions.$changes.get(), workspace.info.user);
+	const waiting = items.find((i) => i.path === path);
 	if (waiting != null) {
 		workspace.openReview(waiting.target);
 		return;

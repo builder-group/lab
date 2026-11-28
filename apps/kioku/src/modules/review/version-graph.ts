@@ -6,7 +6,7 @@ export type TGraphRow =
 	| { kind: 'run'; versions: TVersion[]; by: string };
 
 /**
- * The graph's rows, newest first. Versions saved one after another by the same author with no agent's suggestion,
+ * The graph's rows, newest first. Versions saved one after another by the same author with no agent's writes,
  * such as versions saved after 2 min idle, fold into "12 versions by you" from `RUN_MIN` on, so many small
  * versions don't bury the others. The tip always shows on its own. `user` is the name your versions are saved under.
  */
@@ -45,7 +45,7 @@ export function graphRows(versions: TVersion[], user: string): TGraphRow[] {
 /** Versions in a row from this many on fold into one */
 export const RUN_MIN = 3;
 
-/** Who made a version, short for the graph: the agents whose suggestions it kept, else you or the person */
+/** Who made a version, short for the graph: the agents whose writes it holds, else you or the person */
 export function versionWho(version: TVersion, user: string): string {
 	return version.agents.length > 0 ? version.agents.join(', ') : personName(version.author, user);
 }

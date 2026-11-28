@@ -3,7 +3,6 @@ import type {
 	TAddedFile,
 	TAgentSetup,
 	TChange,
-	TChangeSet,
 	TConnectResult,
 	TFileEntry,
 	THost,
@@ -29,6 +28,8 @@ export function createTauriHost(): THost {
 			convertFileSrc(`${rootPath.replace(/\/+$/, '')}/${path}`, 'kioku-file'),
 		listFiles: (rootPath: string) => invoke<TFileEntry[]>('list_files', { rootPath }),
 		readText: (rootPath: string, path: string) => invoke<string>('read_text', { rootPath, path }),
+		savePage: (rootPath: string, path: string, content: string, base: string | null) =>
+			invoke<undefined>('save_page', { rootPath, path, content, base }),
 		writeText: (rootPath: string, path: string, content: string) =>
 			invoke<undefined>('write_text', { rootPath, path, content }),
 		removePath: (rootPath: string, path: string) =>
@@ -46,8 +47,8 @@ export function createTauriHost(): THost {
 			invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath: string, paths: string[], message: string) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),
-		makeVersion: (rootPath: string, name: string | null, isOwnOnly: boolean) =>
-			invoke<number>('make_version', { rootPath, name, isOwnOnly }),
+		makeVersion: (rootPath: string, name: string | null) =>
+			invoke<number>('make_version', { rootPath, name }),
 		versionMessage: (rootPath: string) => invoke<string | null>('version_message', { rootPath }),
 		versionOnClose: (rootPath: string | null) =>
 			invoke<undefined>('version_on_close', { rootPath }),
@@ -75,17 +76,6 @@ export function createTauriHost(): THost {
 			}
 			return invoke<string>('copy_file', { rootPath, folder, source: file.source });
 		},
-		suggestions: (rootPath: string) => invoke<TChangeSet[]>('suggestions', { rootPath }),
-		keepSuggestion: (rootPath: string, set: string, path: string) =>
-			invoke<undefined>('keep_suggestion', { rootPath, set, path }),
-		keepSuggestionOnTop: (rootPath: string, set: string, path: string) =>
-			invoke<boolean>('keep_suggestion_on_top', { rootPath, set, path }),
-		undoSuggestion: (rootPath: string, set: string, path: string) =>
-			invoke<undefined>('undo_suggestion', { rootPath, set, path }),
-		keepSuggestionPart: (rootPath: string, set: string, path: string, text: string) =>
-			invoke<undefined>('keep_suggestion_part', { rootPath, set, path, text }),
-		undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) =>
-			invoke<undefined>('undo_suggestion_part', { rootPath, set, path, text }),
 		connectAgent: (rootPath: string) => invoke<TConnectResult>('connect_agent', { rootPath }),
 		agentSetup: (rootPath: string) => invoke<TAgentSetup>('agent_setup', { rootPath }),
 		importNotion: (rootPath: string, sourcePath: string) =>

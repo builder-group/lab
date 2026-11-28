@@ -1,13 +1,12 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronRight, GitCompareArrows, RotateCcw } from 'lucide-react';
+import { GitCompareArrows, RotateCcw, Undo2 } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, SegmentedControl, toasts } from '@/components';
-import type { TChangeSet, TVersion, TVersionFile } from '@/environment';
+import { Button, EmptyState, IconButton, toasts } from '@/components';
+import type { TVersion, TVersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
-import { splitPage } from '../versions/hunks';
+import { applyParts, changeCount, splitPage } from '../versions/hunks';
 import {
 	DATABASE_FILE,
-	PageIcon,
 	pageTitle,
 	tellError,
 	useWorkspace,
@@ -16,118 +15,94 @@ import {
 import { versionAuthors, versionByline, type TAuthor } from './authors';
 import { KeepDiscard } from './ChangeActions';
 import { RenderedDiff } from './RenderedDiff';
-import { keepOutside, useReviewKeys } from './review-actions';
-import { findItem, nextToReview, type TReviewItem } from './review-items';
-import { BylineText, PageMarkdownContext, PageSnapshot, ReviewFrame } from './ReviewFrame';
+import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
+import { findItem, type TReviewItem } from './review-items';
+import {
+	AuthorDetails,
+	PageMarkdownContext,
+	PageSnapshot,
+	ReviewFrame,
+	type TAuthorLine
+} from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
 import { FileLine } from './StatusLetter';
-import { SuggestionReview } from './SuggestionReview';
-import { lineCounts, useReviewGroups, useTexts, useVersions } from './use-review-data';
+import { useReviewItems, useTexts, useVersions } from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 import { useText } from './use-text';
 import { SchemaChanges } from './ViewChanges';
 
-/** A change opened from Changes or a page's History, in a tab of its own */
+/** A change or a version in the review tab: the page with what changed marked, in a frame like the page's */
 export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	const { target } = props;
 	const settings = useReviewSettings();
-	const groups = useReviewGroups();
-	const sets = useFeatureState(useWorkspace().versions.$suggestions);
+	const items = useReviewItems();
 	if (target.kind === 'version') {
 		return <VersionReview target={target} settings={settings} />;
 	}
-	const item = findItem(groups, target);
+	const item = findItem(items, target);
 	if (item == null) {
-		return <ReviewDone target={target} sets={sets} next={nextToReview(groups)} />;
+		return (
+			<ReviewFrame target={target} authors={[]} details={null} settings={settings}>
+				<NothingChanged path={target.path} />
+			</ReviewFrame>
+		);
 	}
-	if (target.kind === 'suggestion') {
-		const set = sets.find((s) => s.id === target.set);
-		const file = set?.files.find((f) => f.path === target.path);
-		if (set == null || file == null) {
-			return null;
-		}
-		return <SuggestionReview set={set} file={file} item={item} settings={settings} />;
-	}
-	return <ChangeReview item={item} isOutside={target.kind === 'outside'} settings={settings} />;
+	return <ChangeReview item={item} settings={settings} />;
 };
 
 /**
- * Where a review is, for the panel's top bar: the page, which opens it, and what the tab shows of it. A whole version
- * says its message.
+ * A file's change not in a version yet: Discard for the whole file, and with more than one change, Discard on each.
+ * A change made outside Kioku is kept or discarded as a whole.
  */
-export const ReviewCrumb: React.FC<{ target: TReviewTarget }> = (props) => {
-	const { target } = props;
-	const workspace = useWorkspace();
-	const { path } = target;
-	if (path == null) {
-		return (
-			<span className="text-foreground flex min-w-0 items-center gap-1.5 px-2 text-sm font-medium">
-				<GitCompareArrows className="text-icon-muted size-(--icon-sm) shrink-0" />
-				<span className="truncate">{target.kind === 'version' ? target.message : 'Review'}</span>
-			</span>
-		);
-	}
-	const canOpen = workspace.exists(path) && path.endsWith('.md');
-	return (
-		<nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-0.5">
-			<Button
-				variant="ghost"
-				size="xs"
-				disabled={!canOpen}
-				title={canOpen ? 'Back to the page' : undefined}
-				onClick={() => workspace.open(path)}
-				className="max-w-52 min-w-0 gap-1.5 text-sm disabled:opacity-100 data-disabled:opacity-100"
-			>
-				<PageIcon path={path} className="size-3.5 text-[13px]" />
-				<span className="truncate">{pageTitle(path)}</span>
-			</Button>
-			<ChevronRight className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
-			<span className="text-foreground truncate px-2 text-sm">
-				{target.kind === 'version' ? 'History' : 'Review'}
-			</span>
-		</nav>
-	);
-};
-
-/** A file changed outside Kioku, kept or discarded as a whole, or one of your edits not in a version yet */
 const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
-	const { item, isOutside, settings } = props;
+	const { item, settings } = props;
 	const workspace = useWorkspace();
 	const [before, after] = useTexts(item.before, item.after, item.revision);
 	const isLoaded = before !== undefined && after !== undefined;
-	const author: TAuthor = isOutside
-		? { kind: 'outside' }
-		: { kind: 'you', name: workspace.info.user };
+	const parts = React.useMemo(
+		() => (isLoaded ? splitPage(before ?? '', after ?? '') : []),
+		[isLoaded, before, after]
+	);
+	const canDiscardParts =
+		!item.isOutside && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
-	const keep = (): void => void keepOutside(workspace, item.path);
-	const discard = (): void => void workspace.undo(item.path);
-	useReviewKeys(isOutside ? keep : null, isOutside ? discard : null);
+	const discard = (): void => {
+		void discardChange(workspace, item).then(() => workspace.tabs.closeReview());
+	};
+	const discardParts = (changes: number[]): void => {
+		const text = applyParts(parts, (i) => !changes.includes(i));
+		void workspace.restore(item.path, text).catch((error: unknown) => {
+			tellError("Couldn't discard the change", error);
+		});
+	};
+	const keep = (): void => {
+		void keepOutside(workspace, item.path).then((isKept) => {
+			if (isKept) {
+				workspace.tabs.closeReview();
+			}
+		});
+	};
+	useReviewKeys(item.isOutside ? keep : null, (changes) => {
+		if (changes != null && canDiscardParts) {
+			discardParts(changes);
+		} else {
+			discard();
+		}
+	});
 
 	return (
 		<ReviewFrame
-			authors={[author]}
+			target={item.target}
+			authors={item.authors}
+			details={<AuthorDetails lines={changeLines(item)} />}
 			settings={settings}
-			counts={isLoaded ? lineCounts(before ?? '', after ?? '') : null}
 			actions={
-				isOutside ? (
+				item.isOutside ? (
 					<KeepDiscard onKeep={keep} onDiscard={discard} />
 				) : (
-					<Button variant="ghost" onClick={() => void workspace.revert(item.path)}>
-						<RotateCcw />
-						Revert
-					</Button>
-				)
-			}
-			byline={
-				isOutside ? (
-					<BylineText author={author} verb="changed this page">
-						<p className="text-muted-foreground-1">
-							Kioku didn't make this change, so it can't say who did or why. Keep it to make it
-							yours, or discard it to bring back your own last text.
-						</p>
-					</BylineText>
-				) : (
-					<BylineText who="You" verb="edited this · not in a version yet" />
+					<IconButton label="Discard changes" shortcut="⌘⌫" onClick={discard}>
+						<Undo2 />
+					</IconButton>
 				)
 			}
 		>
@@ -137,7 +112,17 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 					before={before}
 					after={after}
 					settings={settings}
-					changeLabel={isOutside ? 'Outside change' : 'Your change'}
+					changeLabel={item.isOutside ? 'Outside change' : 'Change'}
+					renderActions={
+						canDiscardParts
+							? (changes) => (
+									<Button variant="ghost" size="xs" onClick={() => discardParts(changes)}>
+										<Undo2 />
+										Discard
+									</Button>
+								)
+							: undefined
+					}
 				/>
 			) : null}
 		</ReviewFrame>
@@ -146,23 +131,49 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 
 interface TChangeReviewProps {
 	item: TReviewItem;
-	isOutside: boolean;
 	settings: TReviewSettings;
 }
 
+/** Who changed a file, for the authors' hover: each agent with its reasons, then you, or the outside change */
+function changeLines(item: TReviewItem): TAuthorLine[] {
+	if (item.isOutside) {
+		return [{ who: 'Changed outside Kioku', notes: [] }];
+	}
+	const agents = item.agents.map((edit) => ({
+		who: edit.agent,
+		when: edit.time > 0 ? relativeTime(edit.time * 1000) : null,
+		notes: edit.reasons
+	}));
+	const hasYou = item.authors.some((a) => a.kind === 'you');
+	return hasYou ? [...agents, { who: 'You', notes: [] }] : agents;
+}
+
+/** A review whose change was discarded, kept or saved since */
+const NothingChanged: React.FC<{ path: string | null }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const canOpen = path != null && workspace.exists(path) && path.endsWith('.md');
+	return (
+		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
+			{canOpen ? (
+				<Button variant="solid" onClick={() => workspace.open(path)}>
+					Open page
+				</Button>
+			) : null}
+		</EmptyState>
+	);
+};
+
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
- * highlighted in place; `isCompact` collapses unchanged stretches instead, for a version's several files.
- * `database.yaml` reads in words.
+ * highlighted in place; `isCompact` collapses unchanged stretches instead. `database.yaml` reads in words.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
-	const { path, before, after, settings, changeLabel, isCompact = false } = props;
+	const { path, before, after, settings, changeLabel, isCompact = false, renderActions } = props;
 	const renderMarkdown = React.use(PageMarkdownContext);
 	const parts = React.useMemo(() => splitPage(before ?? '', after ?? ''), [before, after]);
 	if (!isText(path)) {
-		return (
-			<EmptyState variant="panel" title="This file isn't text, so its change can't show here" />
-		);
+		return <EmptyState variant="panel" title="Not text" />;
 	}
 	if (settings.mode === 'markdown') {
 		return <SourceDiff path={path} before={before} after={after} diffStyle={settings.diffStyle} />;
@@ -172,9 +183,9 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	}
 	if (isCompact || !path.endsWith('.md')) {
 		return before === after ? (
-			<EmptyState variant="panel" title="Only renamed, the text is the same" />
+			<EmptyState variant="panel" title="Only renamed" />
 		) : (
-			<RenderedDiff parts={parts} changeLabel={changeLabel} />
+			<RenderedDiff parts={parts} changeLabel={changeLabel} renderActions={renderActions} />
 		);
 	}
 	return (
@@ -184,6 +195,7 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 				changeLabel={changeLabel}
 				isWhole
 				isScrolledToFirst
+				renderActions={renderActions}
 				renderPart={
 					renderMarkdown == null
 						? undefined
@@ -201,6 +213,7 @@ interface TFileChangeProps {
 	settings: TReviewSettings;
 	changeLabel: string;
 	isCompact?: boolean;
+	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
 // MARK: - Versions
@@ -210,39 +223,44 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 	const { target, settings } = props;
 	const workspace = useWorkspace();
 	const versions = useVersions(target.path);
-	if (versions == null) {
-		return null;
-	}
-	const version = versions.find((v) => v.id === target.id);
-	if (version == null) {
-		return <EmptyState variant="panel" title="This version isn't in the history any more" />;
-	}
-	const file = target.path == null ? null : (version.files[0] ?? null);
-	if (file != null) {
-		return <PageVersion version={version} file={file} settings={settings} />;
+	const version = versions?.find((v) => v.id === target.id) ?? null;
+	const authors = version == null ? [] : versionAuthors(version, workspace.info.user);
+	const file = target.path == null ? null : (version?.files[0] ?? null);
+	if (version != null && file != null) {
+		return <PageVersion target={target} version={version} file={file} settings={settings} />;
 	}
 	return (
-		<div className="mx-auto w-full max-w-[804px] px-12 pt-10 pb-24">
-			<h1 className="text-foreground text-[28px] leading-[1.25] font-bold tracking-[-0.01em]">
-				{version.message}
-			</h1>
-			<p className="text-muted-foreground-1 mt-2 text-sm">
-				{versionByline(version, workspace.info.user)} · {relativeTime(version.time * 1000)}
-			</p>
-			<div className="mt-6 flex flex-col">
-				{version.files.map((f) => (
-					<FileLine
-						key={f.path}
-						path={f.path}
-						status={f.from != null ? 'renamed' : f.state}
-						isActive={false}
-						onClick={() =>
-							workspace.openReview({ ...target, path: f.path, message: version.message })
-						}
-					/>
-				))}
-			</div>
-		</div>
+		<ReviewFrame
+			target={target}
+			authors={authors}
+			details={
+				version == null ? null : (
+					<AuthorDetails lines={versionLines(version, workspace.info.user)} />
+				)
+			}
+			settings={settings}
+		>
+			{versions == null ? null : version == null ? (
+				<EmptyState variant="panel" title="Not in the history any more" />
+			) : (
+				<div className="flex flex-col pt-8">
+					<h1 className="text-foreground mb-4 text-[28px] leading-[1.25] font-bold tracking-[-0.01em]">
+						{version.message}
+					</h1>
+					{version.files.map((f) => (
+						<FileLine
+							key={f.path}
+							path={f.path}
+							status={f.from != null ? 'renamed' : f.state}
+							isActive={false}
+							onClick={() =>
+								workspace.openReview({ ...target, path: f.path, message: version.message })
+							}
+						/>
+					))}
+				</div>
+			)}
+		</ReviewFrame>
 	);
 };
 
@@ -251,15 +269,23 @@ interface TVersionReviewProps {
 	settings: TReviewSettings;
 }
 
+/** Who made a version, when, and its message, for the authors' hover */
+function versionLines(version: TVersion, user: string): TAuthorLine[] {
+	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	});
+	return [{ who: versionByline(version, user), when, notes: [version.message] }];
+}
+
 /**
- * A page at a version, from its history: the page as it was, marked against the version before ("Changes in this
- * version") or against the page as it is now ("Compare with now", which marks what Restore would change), and
- * Restore this version, which writes it as an edit of yours to review and save
+ * A page at a version: the page as it was, marked against the version before, or with Compare with now against the
+ * page as it is now, marking what Restore would change. Restore writes it as an edit of yours, not in a version yet.
  */
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
-	const { version, file, settings } = props;
+	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const [scope, setScope] = React.useState<TVersionScope>('version');
+	const [isAgainstNow, setIsAgainstNow] = React.useState(false);
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	// Read again when the page changes on disk
@@ -270,16 +296,12 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 		`${diskRevision}:${change?.origin}:${change?.id}`
 	);
 	const [previous, atVersion] = useVersionTexts(version, file);
-	const before = scope === 'version' ? previous : now;
+	const before = isAgainstNow ? now : previous;
 	const after = atVersion;
 	const isLoaded = before !== undefined && after !== undefined;
 	const isSameAsNow = now !== undefined && after !== undefined && now === after;
 	const canRestore = after != null && workspace.exists(file.path) && !isSameAsNow;
-	const authors = versionAuthors(version, workspace.info.user);
-	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
-		dateStyle: 'medium',
-		timeStyle: 'short'
-	});
+	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 
 	const restore = async (): Promise<void> => {
 		if (after == null) {
@@ -292,45 +314,36 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			tellError("Couldn't restore this version", error);
 			return;
 		}
-		toasts.add({
-			title: `Restored ${pageTitle(file.path)}`,
-			description: "It's an edit of yours now. Save a version to keep it.",
-			type: 'success'
-		});
-		workspace.openReview({ kind: 'yours', path: file.path });
+		toasts.add({ title: `Restored ${pageTitle(file.path)}`, type: 'success' });
+		workspace.openReview({ kind: 'change', path: file.path });
 	};
 
 	return (
 		<ReviewFrame
+			target={target}
 			authors={authors}
+			details={<AuthorDetails lines={versionLines(version, workspace.info.user)} />}
 			settings={settings}
-			counts={isLoaded ? lineCounts(before ?? '', after ?? '') : null}
-			scope={<SegmentedControl value={scope} onValueChange={setScope} options={SCOPES} />}
-			caption={
-				scope === 'now'
-					? isSameAsNow
-						? 'This version is the same as the page now'
-						: 'Marks what Restore would change'
-					: null
+			controls={
+				<IconButton
+					label={isAgainstNow ? 'Show changes in this version' : 'Compare with now'}
+					aria-pressed={isAgainstNow}
+					data-selected={isAgainstNow ? '' : undefined}
+					onClick={() => setIsAgainstNow(!isAgainstNow)}
+				>
+					<GitCompareArrows />
+				</IconButton>
 			}
 			actions={
 				<Button
-					variant="solid"
+					variant="ghost"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restore()}
 				>
 					<RotateCcw />
-					Restore this version
+					Restore
 				</Button>
-			}
-			byline={
-				<BylineText
-					who={versionByline(version, workspace.info.user)}
-					verb={`· ${when} · ${relativeTime(version.time * 1000)}`}
-				>
-					<p>{version.message}</p>
-				</BylineText>
 			}
 		>
 			{isLoaded ? (
@@ -347,17 +360,11 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 };
 
 interface TPageVersionProps {
+	target: Extract<TReviewTarget, { kind: 'version' }>;
 	version: TVersion;
 	file: TVersionFile;
 	settings: TReviewSettings;
 }
-
-type TVersionScope = 'version' | 'now';
-
-const SCOPES = [
-	{ value: 'version', label: 'Changes in this version' },
-	{ value: 'now', label: 'Compare with now' }
-] as const;
 
 /** A file's text before and after a version: in its parent, by the path it had there, and in the version */
 function useVersionTexts(
@@ -367,56 +374,4 @@ function useVersionTexts(
 	const before = file.state === 'added' ? null : `${version.id}^:${file.from ?? file.path}`;
 	const after = file.state === 'deleted' ? null : `${version.id}:${file.path}`;
 	return useTexts(before, after, version.id);
-}
-
-// MARK: - Done
-
-/** What's left once a review's change was kept, discarded or saved, with the way on */
-const ReviewDone: React.FC<TReviewDoneProps> = (props) => {
-	const { target, sets, next } = props;
-	const workspace = useWorkspace();
-	const path = target.path ?? '';
-	const status =
-		target.kind === 'suggestion'
-			? sets.find((s) => s.id === target.set)?.files.find((f) => f.path === path)?.status
-			: null;
-	const title =
-		status === 'kept'
-			? 'You kept this change'
-			: status === 'undone'
-				? 'You discarded this change'
-				: target.kind === 'yours'
-					? 'Nothing left to save here'
-					: 'Nothing left to review here';
-	const canOpen = workspace.exists(path) && path.endsWith('.md');
-	return (
-		<div className="mx-auto flex w-full max-w-[804px] flex-col items-center gap-4 px-12 pt-24">
-			<EmptyState variant="boxed" title={title} className="w-full max-w-md">
-				{pageTitle(path)}
-			</EmptyState>
-			<div className="flex gap-2">
-				{canOpen ? (
-					<Button variant="solid" onClick={() => workspace.open(path)}>
-						Open page
-					</Button>
-				) : null}
-				{next != null ? (
-					<Button variant="solid" intent="accent" onClick={() => workspace.openReview(next.target)}>
-						Next: {pageTitle(next.path)}
-					</Button>
-				) : null}
-			</div>
-		</div>
-	);
-};
-
-interface TReviewDoneProps {
-	target: TReviewTarget;
-	sets: TChangeSet[];
-	next: TReviewItem | null;
-}
-
-// Files whose change shows as text; images and other attachments don't
-function isText(path: string): boolean {
-	return /\.(md|markdown|ya?ml|txt|json|csv)$/i.test(path) || !/\.[^/]+$/.test(path);
 }

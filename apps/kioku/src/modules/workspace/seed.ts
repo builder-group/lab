@@ -22,10 +22,10 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 ## Changing pages
 
-- Use Kioku's MCP tools (\`kioku mcp\`; connect it from "Connect an agent" in the app): read with \`read_page\`, \`search\` and \`query_database\`, and change pages with \`suggest_edit\`, \`create_page\`, \`suggest_rename\` and \`suggest_delete\`.
-- Each change is a suggestion with your reason. The person keeps or discards it in Kioku, change by change, and sees which agent and session made it. Nothing changes until they keep it.
-- If you edit files directly instead, Kioku still shows those edits for review, but without your name or reasons.
-- Do not commit: the person saves versions in the app after reviewing your changes.
+- Use Kioku's MCP tools (\`kioku mcp\`; connect it from "Connect an agent" in the app): read with \`read_page\`, \`search\` and \`query_database\`, and change pages with \`edit_page\`, \`create_page\`, \`rename_page\` and \`delete_page\`.
+- Each write changes the files at once and shows in Kioku's Changes under your name, with your reason, until it is in a version. The person can discard it there.
+- If you edit files directly instead, Kioku shows those edits as changed outside Kioku, without your name or reasons, waiting for review.
+- Do not commit: Kioku saves versions, and your changes become a version of their own.
 
 ## Layout
 
@@ -37,7 +37,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 ## Conventions
 
-- Keep edits small and focused, so each change is easy to review
+- Keep edits small and focused, so each change is easy to follow
 - Preserve existing wording and formatting you were not asked to change
 - Template variables: \`{{date}}\`, \`{{date:iso}}\`, \`{{weekday}}\`, \`{{week}}\`, \`{{month}}\`, \`{{quarter}}\`, \`{{year}}\`, \`{{title}}\`
 - A date in text is a mention: \`@2026-12-02\`, \`@2026-12-02T09:30\` or \`@2026-11-23/2026-11-29\`, and \`@{{date:iso}}\` in a template. Write the date, not "today".
@@ -46,10 +46,10 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 const WELCOME = `Everything here is a plain file in a folder you own. Kioku saves as you type, keeps versions with git, and syncs when you are online.
 
 - **⌘J** opens your journal page for the day, made each day from a template you can change from New in *Journal*
-- **Changes** shows what changed since your last version. Changes made by agents or other apps wait there until you keep or discard them
+- **Changes** shows what changed since your last version, by you or by agents, with Discard for anything you don't want
 - **History** on any page lets you see and restore earlier versions
 
-Try connecting an agent such as Claude Code from the workspace menu and asking it to tidy a page. Its suggestions show up under Changes and on the page, to keep or discard.
+Try connecting an agent such as Claude Code from the workspace menu and asking it to tidy a page. Its edits show up under Changes with its name.
 `;
 
 const READING_SCHEMA = `properties:

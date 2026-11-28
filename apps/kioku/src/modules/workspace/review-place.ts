@@ -1,13 +1,12 @@
 import { pageTitle } from './page-file';
 
 /**
- * A change shown for review in a tab of its own: an agent's suggestion for a file, a file changed outside Kioku,
- * one of your edits not in a version yet, or a saved version, with all its files when `path` is `null`
+ * A change shown in a review tab: a file's change not in a version yet, made in Kioku or by an agent, a file changed
+ * outside Kioku, or a saved version, with all its files when `path` is `null`
  */
 export type TReviewTarget =
-	| { kind: 'suggestion'; set: string; path: string }
+	| { kind: 'change'; path: string }
 	| { kind: 'outside'; path: string }
-	| { kind: 'yours'; path: string }
 	| { kind: 'version'; id: string; path: string | null; message: string };
 
 /**
@@ -17,11 +16,9 @@ export type TReviewTarget =
 export function reviewPlace(target: TReviewTarget): string {
 	// Fields in one order, so the same review is always the same place
 	const fields =
-		target.kind === 'suggestion'
-			? { kind: target.kind, set: target.set, path: target.path }
-			: target.kind === 'version'
-				? { kind: target.kind, id: target.id, path: target.path, message: target.message }
-				: { kind: target.kind, path: target.path };
+		target.kind === 'version'
+			? { kind: target.kind, id: target.id, path: target.path, message: target.message }
+			: { kind: target.kind, path: target.path };
 	return `${REVIEW_PREFIX}${JSON.stringify(fields)}`;
 }
 
@@ -51,12 +48,12 @@ export function renameReviewPlace(place: string, rename: (path: string) => strin
 	return reviewPlace({ ...target, path: rename(target.path) });
 }
 
-/** A review tab's title: "Review: Garden plan", "History: Garden plan" for a version of it, or a version's message */
+/** A review tab's title: "Changes: Garden plan", "History: Garden plan" for a version of it, or a version's message */
 export function reviewTitle(target: TReviewTarget): string {
 	if (target.path == null) {
-		return target.kind === 'version' ? `Version: ${target.message}` : 'Review';
+		return target.kind === 'version' ? `Version: ${target.message}` : 'Changes';
 	}
-	return `${target.kind === 'version' ? 'History' : 'Review'}: ${pageTitle(target.path)}`;
+	return `${target.kind === 'version' ? 'History' : 'Changes'}: ${pageTitle(target.path)}`;
 }
 
 export function isSameReview(a: TReviewTarget | null, b: TReviewTarget | null): boolean {
@@ -72,10 +69,8 @@ function isReviewTarget(value: unknown): value is TReviewTarget {
 	const record = value as Record<string, unknown>;
 	const path = record['path'];
 	switch (record['kind']) {
-		case 'suggestion':
-			return typeof record['set'] === 'string' && typeof path === 'string';
+		case 'change':
 		case 'outside':
-		case 'yours':
 			return typeof path === 'string';
 		case 'version':
 			return (

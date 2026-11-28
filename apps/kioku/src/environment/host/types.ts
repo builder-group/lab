@@ -22,6 +22,22 @@ export interface TChange {
 	base: string | null;
 	/** Blob id of the content on disk now, `null` when the file was deleted */
 	id: string | null;
+	/** The agent sessions whose writes are in it, none when only the person changed it */
+	agents?: TAgentEdit[];
+}
+
+/** An agent session's writes to a file not in a version yet. See src-tauri/src/agent_edits.rs */
+export interface TAgentEdit {
+	agent: string;
+	session: string;
+	/** What its writes do, in the agent's words, oldest first */
+	reasons: string[];
+	/** The name the agent gave its session's work */
+	summary?: string;
+	/** Blob id of the file as the agent last wrote it, `null` when it deleted or moved it */
+	written: string | null;
+	/** Unix seconds of its last write */
+	time: number;
 }
 
 /** An outside change as the person reviewed it: `id` is the blob they saw, `null` for a deletion */
@@ -36,7 +52,7 @@ export interface TVersion {
 	author: string;
 	/** Unix seconds */
 	time: number;
-	/** Agents whose suggestions were kept in this version */
+	/** Agents whose writes are in this version */
 	agents: string[];
 	/** The files it changed, the first 100, each by the path it had in this version */
 	files: TVersionFile[];
@@ -139,46 +155,6 @@ export interface TSearchHit {
 	snippet: string;
 }
 
-export type TSuggestionOperation = 'edit' | 'create' | 'rename' | 'delete';
-
-/** One file in an agent's change set. See src-tauri/src/changes.rs */
-export interface TFileSuggestion {
-	path: string;
-	operation: TSuggestionOperation;
-	/** Blob id of the content the agent changed, `null` for a new page */
-	base: string | null;
-	/** Blob id of the suggested content, `null` for a delete */
-	proposed: string | null;
-	/** The new path of a rename */
-	to?: string;
-	/** Why, from the first suggestion for the file */
-	reason: string;
-	/** Reasons for single edits, and for later suggestions that built on the first */
-	notes?: TSuggestionNote[];
-	status: 'pending' | 'kept' | 'undone';
-	partlyKept: boolean;
-	/** The change set whose pending suggestion this one built on, so `base` is that suggestion's text */
-	buildsOn?: string;
-}
-
-/** A reason for part of a suggestion; `find` and `replace` are its edit's texts, missing for the whole file */
-export interface TSuggestionNote {
-	find?: string;
-	replace?: string;
-	reason: string;
-}
-
-/** An agent session's suggestions */
-export interface TChangeSet {
-	id: string;
-	agent: string;
-	session: string;
-	title: string;
-	created: number;
-	updated: number;
-	files: TFileSuggestion[];
-}
-
 export interface TAgentSetup {
 	/** The command for Claude Code */
 	command: string;
@@ -217,7 +193,7 @@ export interface TImportProgress {
 export interface TLastEdit {
 	/** Unix seconds */
 	time: number;
-	/** The agents whose suggestions made the edit, empty when it was the person's */
+	/** The agents whose writes made the edit, empty when it was the person's */
 	agents: string[];
 	/** The name the version was saved under, `null` for unsaved changes, which are this person's */
 	author: string | null;
@@ -237,6 +213,11 @@ export interface THost {
 	mediaUrl: (rootPath: string, path: string) => string;
 	readText: (rootPath: string, path: string) => Promise<string>;
 	writeText: (rootPath: string, path: string, content: string) => Promise<void>;
+	/**
+	 * Writes a page's text typed from `base`, the text the page last read or wrote, merged with an agent's write
+	 * that landed since
+	 */
+	savePage: (rootPath: string, path: string, content: string, base: string | null) => Promise<void>;
 	removePath: (rootPath: string, path: string) => Promise<void>;
 	renamePath: (rootPath: string, from: string, to: string) => Promise<void>;
 	changes: (rootPath: string) => Promise<TChange[]>;
@@ -248,10 +229,10 @@ export interface THost {
 	readBlob: (rootPath: string, spec: string) => Promise<string | null>;
 	saveVersion: (rootPath: string, paths: string[], message: string) => Promise<void>;
 	/**
-	 * Saves everything of the person's not in a version yet: their own edits, then kept agent suggestions as a
-	 * version of their own, unless `isOwnOnly`. Outside changes stay out. Resolves to how many versions it saved.
+	 * Saves everything not in a version yet: the person's own edits, then files agents wrote as a version of their
+	 * own. Outside changes stay out. Resolves to how many versions it saved.
 	 */
-	makeVersion: (rootPath: string, name: string | null, isOwnOnly: boolean) => Promise<number>;
+	makeVersion: (rootPath: string, name: string | null) => Promise<number>;
 	/** The message the person's own edits not in a version yet would get, `null` without any */
 	versionMessage: (rootPath: string) => Promise<string | null>;
 	/** The workspace whose edits become a version when the window closes or the app quits, `null` for none */
@@ -282,18 +263,6 @@ export interface THost {
 	) => Promise<TLastEdit | null>;
 	/** Adds an image to `folder` under a free name and returns its path */
 	addFile: (rootPath: string, folder: string, file: TAddedFile) => Promise<string>;
-	suggestions: (rootPath: string) => Promise<TChangeSet[]>;
-	keepSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
-	/**
-	 * Keeps a suggestion merged again against the file as it is now. `false` when it changes the same lines as
-	 * the file's newer text: then it isn't written and shows against the current file for review.
-	 */
-	keepSuggestionOnTop: (rootPath: string, set: string, path: string) => Promise<boolean>;
-	undoSuggestion: (rootPath: string, set: string, path: string) => Promise<void>;
-	/** Keeps one part of an edit: `text` is the base with only that part applied */
-	keepSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;
-	/** Undoes one part of an edit: `text` is the suggestion without that part */
-	undoSuggestionPart: (rootPath: string, set: string, path: string, text: string) => Promise<void>;
 	connectAgent: (rootPath: string) => Promise<TConnectResult>;
 	agentSetup: (rootPath: string) => Promise<TAgentSetup>;
 	/** Imports a Notion export zip or folder and saves it as one version */

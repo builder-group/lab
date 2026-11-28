@@ -70,49 +70,33 @@ test.describe('data safety', () => {
 			.toBe(text.replace('tides.', 'tides. Statues.'));
 	});
 
-	test('should write typing before keeping a suggestion on the same page', async ({
-		page,
-		workspace
-	}) => {
+	test("should merge typing with an agent's edit of the same page", async ({ page, workspace }) => {
 		await workspace.write(
 			'Garden plan.md',
 			'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await workspace.suggest({
-			agent: 'Claude Code',
-			title: 'Water more',
-			files: [
-				{
-					path: 'Garden plan.md',
-					text: 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
-					reason: 'Dry summer'
-				}
-			]
-		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		// Clicking the unchanged text edits the page as it is on disk, with the caret there
-		await page
-			.getByRole('main')
-			.getByRole('textbox', { name: 'Unchanged text' })
-			.getByText('Tomatoes along the fence.')
-			.click();
-		await expect(editor(page)).toBeFocused();
+		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
-		// Keep right away, while the typing still waits for its 300 ms save
+		// The agent writes while the typing still waits for its 300 ms save
 		await page.keyboard.type(' Beans.');
-		await page.getByRole('status').getByRole('button', { name: 'See diff' }).click();
-		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
+		await workspace
+			.agent()
+			.edit(
+				'Garden plan.md',
+				'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
+				'Dry summer'
+			);
 
 		const both =
 			'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
+		await expect(editor(page)).toContainText('Wednesdays');
 		await page.waitForTimeout(1000);
 		expect(await workspace.read('Garden plan.md')).toBe(both);
-		await page.getByRole('button', { name: 'Open page' }).click();
 		await expect(editor(page)).toContainText('Beans.');
-		await expect(editor(page)).toContainText('Wednesdays');
 	});
 
 	test('should delete a folder with an attachment and undo it', async ({ page, workspace }) => {

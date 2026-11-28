@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, notInVersion, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, test } from './test';
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
 async function typeOn(page: Page, title: string, first: string, text: string): Promise<void> {
@@ -25,9 +25,11 @@ test.describe('versions', () => {
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await typeOn(page, 'Welcome', 'one jar of marmalade.', ' And honey.');
 		await expect.poll(() => workspace.read('Welcome.md')).toContain('And honey.');
-		// Nothing counts down: the edits wait in their own section, which says nothing about when
+		// Nothing counts down: the edits wait in Changes, which says nothing about when
 		const changes = await showChanges(page);
-		await expect(notInVersion(page).getByRole('button', { name: 'Welcome' })).toBeVisible();
+		await expect(
+			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+		).toBeVisible();
 		await expect(changes.getByText(/min idle/)).toHaveCount(0);
 		expect(workspace.versions()).toEqual(['Create workspace']);
 
@@ -35,47 +37,34 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan and Welcome', 'Create workspace']);
-		await expect(notInVersion(page).getByText('Everything is in a version')).toBeVisible();
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
-	test('should show what waits for review, your edits and the versions in their own sections', async ({
+	test('should list every change with who made it, above the versions', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
-		await workspace.suggest({
-			agent: 'Claude Code',
-			title: 'Finish the marmalade',
-			files: [{ path: 'Welcome.md', text: 'No marmalade left.\n', reason: 'You ate it' }]
-		});
+		await workspace.agent().edit('Welcome.md', 'No marmalade left.\n', 'You ate it');
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 
-		const changes = await showChanges(page);
-		const section = (name: string) => changes.getByRole('region', { name, exact: true });
-		const waiting = section('Waiting for your review');
-		await expect(waiting.getByRole('heading', { name: 'Waiting for your review' })).toBeVisible();
-		await expect(waiting.getByText(/Not applied until you keep them/)).toBeVisible();
-		const set = waiting.getByRole('region', { name: 'Suggested by Claude Code' });
-		await expect(set.getByRole('img', { name: 'Claude Code' })).toBeVisible();
-		await expect(set.getByText('Finish the marmalade')).toBeVisible();
-		await expect(set.getByRole('button', { name: 'Welcome' })).toBeVisible();
-		await expect(
-			waiting.getByRole('region', { name: 'Changed outside Kioku' }).getByRole('button', {
-				name: 'Compost'
-			})
-		).toBeVisible();
+		await showChanges(page);
+		const row = (title: string) =>
+			changesList(page)
+				.getByRole('treeitem')
+				.filter({ has: page.getByRole('button', { name: title, exact: true }) });
+		await expect(row('Welcome').getByRole('img', { name: 'Claude Code' })).toBeVisible();
+		await expect(row('Compost').getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
+		await expect(row('Compost').getByLabel('Added')).toBeVisible();
+		await expect(row('Garden plan').getByLabel('Modified')).toBeVisible();
+		await expect(row('Garden plan').getByRole('img')).toHaveCount(0);
+		await expect(changesList(page).getByRole('textbox', { name: 'Version name' })).toBeVisible();
+		// No captions: the sections say what they hold by their names
+		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
 
-		const yours = section('Not in a version yet');
-		await expect(yours.getByRole('heading', { name: 'Not in a version yet' })).toBeVisible();
-		await expect(yours.getByText('Your own edits, saved on disk.')).toBeVisible();
-		await expect(yours.getByRole('button', { name: 'Garden plan' })).toBeVisible();
-		await expect(yours.getByRole('button', { name: 'Welcome' })).toBeHidden();
-		await expect(yours.getByRole('button', { name: /^Save version/ })).toBeVisible();
-
-		const versions = section('Versions');
-		await expect(versions.getByRole('heading', { name: 'Versions' })).toBeVisible();
+		const versions = sidebar(page).getByRole('region', { name: 'Versions', exact: true });
 		await expect(
 			versions.getByRole('list', { name: 'Version graph' }).getByRole('button', {
 				name: /Create workspace/
@@ -83,24 +72,18 @@ test.describe('versions', () => {
 		).toBeVisible();
 	});
 
-	test("should version your edits, then a kept agent change set as the agent's", async ({
-		page,
-		workspace
-	}) => {
+	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
-		await workspace.suggest({
-			agent: 'Claude Code',
-			title: 'Finish the marmalade',
-			files: [{ path: 'Welcome.md', text: 'No marmalade left.\n', reason: 'You ate it' }]
-		});
-		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
-		await sidebar(page)
-			.getByRole('region', { name: 'Suggested by Claude Code' })
-			.getByRole('button', { name: 'Welcome' })
-			.click();
-		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
+		await workspace
+			.agent()
+			.edit('Welcome.md', 'No marmalade left.\n', 'You ate it', 'Finish the marmalade');
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+		).toBeVisible();
+		await page.keyboard.press('Meta+s');
 
 		await expect
 			.poll(() => workspace.versions())
@@ -152,7 +135,9 @@ test.describe('versions', () => {
 		await page.waitForTimeout(3000);
 		expect(workspace.versions()).toEqual(['Create workspace']);
 		await showChanges(page);
-		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		await expect(
+			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
+		).toBeVisible();
 	});
 
 	test('should leave outside changes waiting for review out of a version', async ({

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, notInVersion, sidebar, test, type TWorkspace } from './test';
+import { changesList, expect, showChanges, sidebar, test, type TWorkspace } from './test';
 
 /** Two versions of Garden plan and one of Welcome after the fixture's first, then Garden plan's history open */
 async function openHistory(page: Page, workspace: TWorkspace): Promise<void> {
@@ -14,6 +14,11 @@ async function openHistory(page: Page, workspace: TWorkspace): Promise<void> {
 
 function graph(page: Page) {
 	return sidebar(page).getByRole('list', { name: 'Version graph' });
+}
+
+/** A section's fold button in Changes' sidebar */
+function sectionToggle(page: Page, name: 'Changes' | 'Versions') {
+	return sidebar(page).getByRole('button', { name, exact: true });
 }
 
 test.describe('page history', () => {
@@ -45,9 +50,11 @@ test.describe('page history', () => {
 
 		const main = page.getByRole('main');
 		await expect(main.getByText('Tomatoes along the fence.')).toBeVisible();
-		await expect(main.getByText('Marks what Restore would change')).toBeHidden();
-		await main.getByRole('button', { name: 'Compare with now' }).click();
-		await expect(main.getByText('Marks what Restore would change')).toBeVisible();
+		const compare = main.getByRole('button', { name: 'Compare with now' });
+		await compare.click();
+		await expect(
+			main.getByRole('button', { name: 'Show changes in this version' })
+		).toHaveAttribute('aria-pressed', 'true');
 		// Against now, the line diff reads from the page today to the version
 		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
 		const line = (type: string) =>
@@ -56,24 +63,21 @@ test.describe('page history', () => {
 		await expect(line('change-addition')).toContainText('Tomatoes along the fence.');
 	});
 
-	test('should restore a version as an edit of yours to review and save', async ({
-		page,
-		workspace
-	}) => {
+	test('should restore a version as an edit of yours to save', async ({ page, workspace }) => {
 		const original = await workspace.read('Garden plan.md');
 		await openHistory(page, workspace);
 		await graph(page)
 			.getByRole('button', { name: /Create workspace/ })
 			.click();
-		await page.getByRole('main').getByRole('button', { name: 'Restore this version' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
 
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(original);
-		// Not a version yet: it waits as your edit, at the top of the page's history
+		// Not a version yet: it shows as your change
 		expect(workspace.versions()).toEqual(['Greet', 'Move the tomatoes', 'Create workspace']);
+		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeVisible();
 		await expect(
-			page.getByRole('main').getByText('edited this · not in a version yet')
+			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
 		).toBeVisible();
-		await expect(notInVersion(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		await sidebar(page).getByRole('button', { name: 'Back to pages' }).click();
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toBe('Edited Garden plan');
@@ -81,35 +85,72 @@ test.describe('page history', () => {
 });
 
 test.describe('changes sidebar', () => {
-	test('should return to Pages when the review tab closes or goes back', async ({
+	test('should close the review tab with Close, ⌘W and going back to the pages', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
-		await workspace.suggest({
-			agent: 'Claude Code',
-			title: 'Move the tomatoes',
-			files: [{ path: 'Garden plan.md', text: 'Tomatoes by the wall.\n', reason: 'Sunnier' }]
-		});
+		await workspace.agent().edit('Garden plan.md', 'Tomatoes by the wall.\n', 'Sunnier');
 		const backToPages = sidebar(page).getByRole('button', { name: 'Back to pages' });
 		const search = sidebar(page).getByRole('button', { name: /^Search/ });
+		const reviewTab = page.getByRole('tab', { name: 'Changes: Garden plan' });
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		const openReview = async (): Promise<void> => {
+			await showChanges(page);
+			await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+			await expect(reviewTab).toBeVisible();
+			await expect(page.getByRole('tab')).toHaveCount(2);
+		};
+		const expectBackOnWelcome = async (): Promise<void> => {
+			await expect(reviewTab).toBeHidden();
+			await expect(page.getByRole('tab')).toHaveCount(1);
+			await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect(backToPages).toBeHidden();
+			await expect(search).toBeVisible();
+		};
 
-		// Going back to the page
-		await page.keyboard.press('Meta+Shift+KeyG');
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await expect(page.getByRole('tab', { name: 'Review: Garden plan' })).toBeVisible();
-		await page.keyboard.press('Meta+BracketLeft');
-		await expect(backToPages).toBeHidden();
-		await expect(search).toBeVisible();
+		await openReview();
+		await backToPages.click();
+		await expectBackOnWelcome();
 
-		// Closing the review's tab
-		await page.keyboard.press('Meta+Shift+KeyG');
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await expect(page.getByRole('tab', { name: 'Review: Garden plan' })).toBeVisible();
+		await openReview();
+		await page.getByRole('main').getByRole('button', { name: 'Close' }).click();
+		await expectBackOnWelcome();
+
+		await openReview();
 		await page.keyboard.press('Meta+w');
-		await expect(page.getByRole('tab', { name: 'Review: Garden plan' })).toBeHidden();
-		await expect(backToPages).toBeHidden();
-		await expect(search).toBeVisible();
+		await expectBackOnWelcome();
+	});
+
+	test('should keep the sections folded and sized as left', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await showChanges(page);
+		const rail = sidebar(page).getByRole('separator', { name: 'Resize Changes' });
+		const before = Number(await rail.getAttribute('aria-valuenow'));
+		await rail.focus();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await expect(rail).toHaveAttribute('aria-valuenow', String(before + 32));
+		await sectionToggle(page, 'Versions').click();
+		await expect(sectionToggle(page, 'Versions')).toHaveAttribute('aria-expanded', 'false');
+		await expect(graph(page)).toBeHidden();
+		await expect(rail).toBeHidden();
+
+		await workspace.open(page);
+		await showChanges(page);
+		await expect(sectionToggle(page, 'Versions')).toHaveAttribute('aria-expanded', 'false');
+		await expect(graph(page)).toBeHidden();
+		await sectionToggle(page, 'Versions').click();
+		await expect(graph(page)).toBeVisible();
+		await expect(rail).toHaveAttribute('aria-valuenow', String(before + 32));
+		await sectionToggle(page, 'Changes').click();
+		await expect(sectionToggle(page, 'Changes')).toHaveAttribute('aria-expanded', 'false');
+		await workspace.open(page);
+		await showChanges(page);
+		await expect(sectionToggle(page, 'Changes')).toHaveAttribute('aria-expanded', 'false');
+		await expect(graph(page)).toBeVisible();
 	});
 });

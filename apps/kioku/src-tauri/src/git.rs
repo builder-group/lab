@@ -340,7 +340,7 @@ pub struct Version {
     pub author: String,
     /// Unix seconds
     pub time: i64,
-    /// Agents whose suggestions the person kept in this version, from `Kioku-Agent:` trailers
+    /// Agents whose writes are in this version, from `Kioku-Agent:` trailers
     pub agents: Vec<String>,
     /// The files it changed, at most `VERSION_FILES`, each by the path it had in this version
     pub files: Vec<VersionFile>,

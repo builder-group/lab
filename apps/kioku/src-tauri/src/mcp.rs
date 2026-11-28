@@ -1,11 +1,11 @@
 //! `kioku mcp`: an MCP server on stdin and stdout for agents such as Claude Code.
 //!
-//! It runs without the app: reading goes straight to the workspace's files and index, and every write
-//! becomes a suggestion in the session's change set (see `changes.rs`), which the person reviews in the
-//! app. There is no tool to apply a suggestion. The workspace is `KIOKU_WORKSPACE`, or the one last opened
-//! in the app.
+//! It runs without the app: reading goes straight to the workspace's files and index, and writes go straight to
+//! its files, credited to the agent's session (see `agent_edits.rs`). The person sees them in the app's Changes
+//! under the agent's avatar, and discards them or lets them become a version. The workspace is `KIOKU_WORKSPACE`, or
+//! the one last opened in the app.
 
-use crate::changes::{self, Agent, ChangeSet, FileStatus, Note, Operation, Suggestion};
+use crate::agent_edits::{self, Agent, Edit, Written};
 use crate::schema::{Schemas, DATABASE_FILE};
 use crate::{files, filter_input, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -22,24 +22,23 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use yaml_rust2::{Yaml, YamlLoader};
 
 const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
-Call get_guide first. Every write tool makes a suggestion that the person keeps or discards in Kioku; nothing changes \
-on disk until they keep it, so never edit the workspace's files directly. Give every suggestion a short reason. \
-read_page returns base_id, which suggest_edit needs.";
+Call get_guide first. The write tools change the workspace's files at once, and Kioku shows each change as yours, \
+under your name, until it is in a version; the person can discard it there. Use the tools rather than editing \
+files directly, and give every write a short reason. read_page returns base_id, which edit_page needs.";
 
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
-- Change pages only with suggest_edit, create_page, suggest_rename and suggest_delete. Each is a suggestion the person reviews in Kioku, and nothing changes until they keep it. There is no tool to apply one.
-- Pass the base_id from read_page to suggest_edit. read_page shows your own pending suggestions, so you can build on them: a second suggestion for a page, made from that base_id, joins the first as one change and keeps its reasons. A suggestion that leaves a page as it was is dropped.
-- Other sessions' suggestions waiting for a page are listed in read_page's `others_pending`. Yours doesn't include them, so keeping both can conflict where they change the same or neighbouring lines, such as two edits at the end of a database.yaml. To build on one, read the page with include_pending: true and suggest from that base_id; the person then sees only your change.
+- Change pages with edit_page, create_page, rename_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
+- Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
-- Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it. Give an edit its own `reason` when it differs from the suggestion's; the person sees it beside that change.
+- Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
-- Give every suggestion a short reason, written for the person: what changes and why. Name your change set once with `change_set`, such as \"Bring over the Notion views\"; otherwise it is named after your first reason.
-- change_set_status shows what the person kept or undid.
-- Editing files directly also shows up for review, but without your name or reasons. Use the tools.
+- Give every write a short reason, written for the person: what changes and why. Name your whole work once with `summary`, such as \"Bring over the Notion views\"; Kioku saves your changes as a version of their own under that name, else under your first reason.
+- A page with a change made outside Kioku waiting for the person's review can't be written until they keep or discard it.
+- Editing files directly also shows in Kioku, but as a change made outside Kioku, without your name or reasons, waiting for review. Use the tools.
 
 # Dates
 
@@ -185,9 +184,6 @@ pub struct ListPagesArgs {
 pub struct ReadPageArgs {
     /// Path relative to the workspace, such as "Reading list/Dune.md"
     pub path: String,
-    /// When another session's suggestion for the page waits for review (listed in `others_pending`), read the
-    /// page with it applied, so a suggestion from the returned base_id builds on it instead of conflicting
-    pub include_pending: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -224,12 +220,10 @@ pub struct TextEdit {
     /// Text that appears exactly once in the page
     pub find: String,
     pub replace: String,
-    /// Why this edit, when it differs from the suggestion's reason; shown beside the change in review
-    pub reason: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct SuggestEditArgs {
+pub struct EditPageArgs {
     pub path: String,
     /// The base_id read_page returned
     pub base_id: String,
@@ -241,8 +235,9 @@ pub struct SuggestEditArgs {
     pub properties: Option<Map<String, Value>>,
     /// Why, in a sentence for the person
     pub reason: String,
-    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
-    pub change_set: Option<String>,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -256,26 +251,29 @@ pub struct CreatePageArgs {
     /// Markdown below the properties
     pub body: Option<String>,
     pub reason: String,
-    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
-    pub change_set: Option<String>,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct SuggestRenameArgs {
+pub struct RenamePageArgs {
     pub path: String,
     /// The new path, such as "Ideas/Garden plan.md"
     pub to: String,
     pub reason: String,
-    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
-    pub change_set: Option<String>,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct SuggestDeleteArgs {
+pub struct DeletePageArgs {
     pub path: String,
     pub reason: String,
-    /// A name for your whole change set, such as "Bring over the Notion views". Give it once; it stays.
-    pub change_set: Option<String>,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
 }
 
 // MARK: - Tools as plain functions
@@ -307,7 +305,7 @@ pub fn get_guide(root: &Path) -> Result<String, String> {
     ));
 }
 
-pub fn list_pages(root: &Path, agent: &Agent, args: ListPagesArgs) -> Result<String, String> {
+pub fn list_pages(root: &Path, args: ListPagesArgs) -> Result<String, String> {
     let prefix = args
         .folder
         .map(|f| format!("{}/", f.trim_matches('/')))
@@ -329,93 +327,26 @@ pub fn list_pages(root: &Path, agent: &Agent, args: ListPagesArgs) -> Result<Str
                 .to_string()
         })
         .collect();
-    let suggested: Vec<String> = changes::session_set(root, &agent.session)?
-        .map(|set| {
-            set.pending()
-                .filter(|f| f.operation == Operation::Create && is_inside(&f.path))
-                .map(|f| f.path.clone())
-                .collect()
-        })
-        .unwrap_or_default();
     return Ok(to_json(&json!({
         "pages": pages,
         "databases": databases,
-        "yourSuggestedPages": suggested,
     })));
 }
 
-pub fn read_page(root: &Path, agent: &Agent, args: ReadPageArgs) -> Result<String, String> {
+pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
-    let pending = changes::pending_for(root, &agent.session, &path)?;
-    let others = changes::others_pending(root, &agent.session, &path)?;
-    let is_text =
-        |f: &changes::FileChange| matches!(f.operation, Operation::Edit | Operation::Create);
-    // Another session's suggestion to build on, when asked, unless this session's already builds on one
-    let builds_on_other = pending
-        .as_ref()
-        .and_then(|f| f.builds_on.as_deref())
-        .is_some_and(|id| others.iter().any(|(set, _)| set.id == id));
-    let other = others
-        .iter()
-        .filter(|_| args.include_pending == Some(true) && !builds_on_other)
-        .find(|(_, f)| is_text(f));
-    let (text, base_id, note) = match (&pending, other) {
-        (_, Some((set, file))) => {
-            let id = file.proposed.clone().unwrap_or_default();
-            let text = crate::git::read_blob(root, &id)?.unwrap_or_default();
-            let mut note = format!(
-                "Includes \u{201c}{}\u{201d} from {}, waiting for review. A suggestion from this base_id builds on it.",
-                set.title, set.agent
-            );
-            if pending.is_some() {
-                note.push_str(" Your own suggestion for this page isn't included; one from this base_id replaces it.");
-            }
-            (text, id, Some(note))
-        }
-        (Some(file), None) if is_text(file) => {
-            let id = file.proposed.clone().unwrap_or_default();
-            let text = crate::git::read_blob(root, &id)?.unwrap_or_default();
-            (
-                text,
-                id,
-                Some("Includes your suggestion waiting for review".to_string()),
-            )
-        }
-        _ => {
-            let Some(id) = changes::disk_blob(root, &path)? else {
-                return Err(format!("No page at {path}. list_pages shows what exists."));
-            };
-            let text = files::read(root, &path)?;
-            let note = pending.as_ref().map(|f| match f.operation {
-                Operation::Delete => "You suggested deleting this page".to_string(),
-                _ => "You suggested renaming this page".to_string(),
-            });
-            (text, id, note)
-        }
+    let Some(base_id) = agent_edits::disk_blob(root, &path)? else {
+        return Err(format!("No page at {path}. list_pages shows what exists."));
     };
+    let text = files::read(root, &path)?;
     let (properties, _) = index::parse_page(&text);
-    let mut result = json!({
+    return Ok(to_json(&json!({
         "path": path,
         "title": title_of(&path),
         "base_id": base_id,
         "properties": properties,
         "text": text,
-    });
-    if let Some(note) = note {
-        result["note"] = json!(note);
-    }
-    if !others.is_empty() {
-        result["others_pending"] = json!(others
-            .iter()
-            .map(|(set, file)| json!({
-                "change_set": set.title,
-                "agent": set.agent,
-                "operation": file.operation,
-                "reason": file.reason,
-            }))
-            .collect::<Vec<_>>());
-    }
-    return Ok(to_json(&result));
+    })));
 }
 
 pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
@@ -595,36 +526,17 @@ pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
     return format!("---\n{}\n---\n{body}", lines.join("\n"));
 }
 
-fn reply(root: &Path, agent: &Agent, set: &ChangeSet, path: &str) -> Result<String, String> {
-    let Some(file) = set.pending().find(|f| f.path == path) else {
-        return Ok(format!(
-            "This leaves {path} as it is, so nothing waits for review. Any earlier suggestion of yours for it is withdrawn."
-        ));
+/// What a write did, for the agent
+fn reply(path: &str, written: Written) -> String {
+    return match written {
+        Written::Unchanged => format!("{path} already reads like this, so nothing changed."),
+        Written::Merged => format!(
+            "Written. {path} had changed since you read it, so your edit was merged with those changes; read it again before the next edit. It shows in Kioku's Changes as yours until it is in a version."
+        ),
+        Written::Written => format!(
+            "Written. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
+        ),
     };
-    let mut text = format!(
-        "Suggested. It waits for the person in Kioku as part of \"{}\" ({} waiting); nothing changes until they keep it. Read {path} again to build on it, or call change_set_status to see what they kept.",
-        set.title,
-        set.pending().count()
-    );
-    let others = changes::others_pending(root, &agent.session, path)?;
-    let named = |other: &ChangeSet| format!("\u{201c}{}\u{201d} from {}", other.title, other.agent);
-    let (built_on, beside): (Vec<_>, Vec<_>) = others
-        .iter()
-        .partition(|(other, _)| file.builds_on.as_deref() == Some(other.id.as_str()));
-    if let Some((other, _)) = built_on.first() {
-        text.push_str(&format!(
-            "\n\nIt builds on {}, which also waits for review.",
-            named(other)
-        ));
-    }
-    if !beside.is_empty() {
-        let names: Vec<String> = beside.iter().map(|(other, _)| named(other)).collect();
-        text.push_str(&format!(
-            "\n\n{} also has a suggestion for {path} waiting for review, and yours doesn't include it. Keeping both can conflict where they change the same or neighbouring lines. To build on it instead, read_page {path} with include_pending: true and suggest again from that base_id.",
-            names.join(" and ")
-        ));
-    }
-    return Ok(text);
 }
 
 fn require_reason(reason: &str) -> Result<String, String> {
@@ -635,7 +547,7 @@ fn require_reason(reason: &str) -> Result<String, String> {
     return Ok(reason.to_string());
 }
 
-pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result<String, String> {
+pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
     let Some(base_text) = crate::git::read_blob(root, args.base_id.trim())? else {
@@ -658,38 +570,19 @@ pub fn suggest_edit(root: &Path, agent: &Agent, args: SuggestEditArgs) -> Result
     if is_same_page(&base_text, &text) {
         text = base_text.clone();
     }
-    check_views(root, agent, &path, &base_text, &text)?;
-    let notes = args
-        .edits
-        .iter()
-        .flatten()
-        .map(|edit| Note {
-            find: Some(edit.find.clone()),
-            replace: Some(edit.replace.clone()),
-            reason: edit
-                .reason
-                .as_deref()
-                .map(str::trim)
-                .filter(|r| !r.is_empty())
-                .unwrap_or(&reason)
-                .to_string(),
-        })
-        .collect();
-    let set = changes::suggest(
+    check_views(root, &path, &base_text, &text)?;
+    let written = agent_edits::write(
         root,
         agent,
-        Suggestion {
-            path: path.clone(),
-            operation: Operation::Edit,
+        &path,
+        Edit::Text {
             base: Some(args.base_id.trim().to_string()),
-            text: Some(text),
-            to: None,
-            reason,
-            notes,
-            change_set: args.change_set,
+            text,
         },
+        &reason,
+        args.summary.as_deref(),
     )?;
-    return reply(root, agent, &set, &path);
+    return Ok(reply(&path, written));
 }
 
 fn is_schema_file(path: &str) -> bool {
@@ -739,29 +632,14 @@ fn view_blocks(text: &str) -> Vec<String> {
     return blocks;
 }
 
-/// Checks the views a suggestion adds or changes, like query_database checks filters: a database.yaml's views,
-/// or a page's ```kioku-view blocks. Views the base already had are left alone, since they aren't the agent's.
-/// Properties and views the session suggested in other database.yaml files count.
-fn check_views(
-    root: &Path,
-    agent: &Agent,
-    path: &str,
-    base: &str,
-    text: &str,
-) -> Result<(), String> {
+/// Checks the views a write adds or changes, like query_database checks filters: a database.yaml's views, or a
+/// page's ```kioku-view blocks. Views the base already had are left alone, since they aren't the agent's.
+fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
     let is_schema = is_schema_file(path);
     if !is_schema && !path.ends_with(".md") {
         return Ok(());
     }
     let mut texts: HashMap<String, String> = HashMap::new();
-    if let Some(set) = changes::session_set(root, &agent.session)? {
-        for file in set.pending().filter(|f| is_schema_file(&f.path)) {
-            let proposed = file.proposed.as_deref().unwrap_or_default();
-            if let Some(text) = crate::git::read_blob(root, proposed)? {
-                texts.insert(folder_of(&file.path), text);
-            }
-        }
-    }
     if is_schema {
         texts.insert(folder_of(path), text.to_string());
     }
@@ -883,7 +761,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     let path = page_path(root, &path)?;
     if root.join(&path).exists() {
         return Err(format!(
-            "{path} already exists. Use suggest_edit to change it."
+            "{path} already exists. Use edit_page to change it."
         ));
     }
     let is_page = path.ends_with(".md");
@@ -902,105 +780,52 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         Some(properties) => set_properties(&body, properties),
         None => body,
     };
-    check_views(root, agent, &path, "", &text)?;
-    let set = changes::suggest(
+    check_views(root, &path, "", &text)?;
+    let written = agent_edits::write(
         root,
         agent,
-        Suggestion {
-            path: path.clone(),
-            operation: Operation::Create,
-            base: None,
-            text: Some(text),
-            to: None,
-            reason,
-            notes: Vec::new(),
-            change_set: args.change_set,
-        },
+        &path,
+        Edit::Text { base: None, text },
+        &reason,
+        args.summary.as_deref(),
     )?;
-    return reply(root, agent, &set, &path);
+    return Ok(reply(&path, written));
 }
 
-pub fn suggest_rename(
-    root: &Path,
-    agent: &Agent,
-    args: SuggestRenameArgs,
-) -> Result<String, String> {
+pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let to = page_path(root, &args.to)?;
     let reason = require_reason(&args.reason)?;
-    let Some(base) = changes::disk_blob(root, &path)? else {
-        return Err(format!("No page at {path}"));
-    };
     if to == path {
         return Err(format!("{path} already has that name"));
     }
-    if root.join(&to).exists() {
-        return Err(format!("{to} already exists"));
-    }
-    let set = changes::suggest(
+    agent_edits::write(
         root,
         agent,
-        Suggestion {
-            path: path.clone(),
-            operation: Operation::Rename,
-            base: Some(base),
-            text: None,
-            to: Some(to),
-            reason,
-            notes: Vec::new(),
-            change_set: args.change_set,
-        },
+        &path,
+        Edit::Rename { to: to.clone() },
+        &reason,
+        args.summary.as_deref(),
     )?;
-    return reply(root, agent, &set, &path);
+    return Ok(format!(
+        "Renamed to {to}. Links to it aren't rewritten; edit them with edit_page. It shows in Kioku's Changes as yours until it is in a version."
+    ));
 }
 
-pub fn suggest_delete(
-    root: &Path,
-    agent: &Agent,
-    args: SuggestDeleteArgs,
-) -> Result<String, String> {
+pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
-    let Some(base) = changes::disk_blob(root, &path)? else {
-        return Err(format!("No page at {path}"));
-    };
-    let set = changes::suggest(
+    agent_edits::write(
         root,
         agent,
-        Suggestion {
-            path: path.clone(),
-            operation: Operation::Delete,
-            base: Some(base),
-            text: None,
-            to: None,
-            reason,
-            notes: Vec::new(),
-            change_set: args.change_set,
-        },
+        &path,
+        Edit::Delete,
+        &reason,
+        args.summary.as_deref(),
     )?;
-    return reply(root, agent, &set, &path);
-}
-
-pub fn change_set_status(root: &Path, agent: &Agent) -> Result<String, String> {
-    let Some(set) = changes::session_set(root, &agent.session)? else {
-        return Ok("No suggestions in this session yet".to_string());
-    };
-    let files: Vec<Value> = set
-        .files
-        .iter()
-        .map(|f| {
-            let status = match f.status {
-                FileStatus::Pending if f.partly_kept => "partly kept, rest waiting",
-                FileStatus::Pending => "waiting for review",
-                FileStatus::Kept if f.partly_kept => "partly kept",
-                FileStatus::Kept => "kept",
-                FileStatus::Undone => "undone",
-            };
-            let notes: Vec<&str> = f.notes.iter().map(|n| n.reason.as_str()).collect();
-            json!({ "path": f.path, "operation": f.operation, "to": f.to, "reason": f.reason, "notes": notes, "status": status })
-        })
-        .collect();
-    return Ok(to_json(&json!({ "title": set.title, "files": files })));
+    return Ok(format!(
+        "Deleted {path}. It shows in Kioku's Changes as yours until it is in a version, and the person can bring it back there."
+    ));
 }
 
 // MARK: - MCP server
@@ -1025,7 +850,7 @@ impl KiokuServer {
         };
     }
 
-    /// The caller, fixed at its first call so a session keeps one change set
+    /// The caller, fixed at its first call so a session's writes are credited to one session
     fn agent(&self, context: &RequestContext<RoleServer>) -> Agent {
         let mut agent = self.agent.lock().unwrap_or_else(|e| e.into_inner());
         return agent
@@ -1049,9 +874,7 @@ impl KiokuServer {
 
 #[tool_router]
 impl KiokuServer {
-    #[tool(
-        description = "How this workspace is organized and how to suggest changes. Call it first."
-    )]
+    #[tool(description = "How this workspace is organized and how to change it. Call it first.")]
     async fn get_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         return self.run(&context, |root, _| get_guide(root));
     }
@@ -1062,18 +885,16 @@ impl KiokuServer {
         Parameters(args): Parameters<ListPagesArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| list_pages(root, agent, args));
+        return self.run(&context, |root, _| list_pages(root, args));
     }
 
-    #[tool(
-        description = "A page's text, properties and base_id. Includes your own suggestions waiting for review."
-    )]
+    #[tool(description = "A page's text, properties and base_id")]
     async fn read_page(
         &self,
         Parameters(args): Parameters<ReadPageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| read_page(root, agent, args));
+        return self.run(&context, |root, _| read_page(root, args));
     }
 
     #[tool(
@@ -1097,18 +918,18 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Suggest a change to a page: find/replace edits, a whole new text, or properties. The person reviews it in Kioku."
+        description = "Change a page at once: find/replace edits, a whole new text, or properties. It shows in Kioku as yours until it is in a version."
     )]
-    async fn suggest_edit(
+    async fn edit_page(
         &self,
-        Parameters(args): Parameters<SuggestEditArgs>,
+        Parameters(args): Parameters<EditPageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| suggest_edit(root, agent, args));
+        return self.run(&context, |root, agent| edit_page(root, agent, args));
     }
 
     #[tool(
-        description = "Suggest a new page, or a new row in a database. The person reviews it in Kioku."
+        description = "Make a new page, or a new row in a database, at once. It shows in Kioku as yours until it is in a version."
     )]
     async fn create_page(
         &self,
@@ -1118,29 +939,26 @@ impl KiokuServer {
         return self.run(&context, |root, agent| create_page(root, agent, args));
     }
 
-    #[tool(description = "Suggest renaming or moving a page. The person reviews it in Kioku.")]
-    async fn suggest_rename(
+    #[tool(
+        description = "Rename or move a page at once. It shows in Kioku as yours until it is in a version."
+    )]
+    async fn rename_page(
         &self,
-        Parameters(args): Parameters<SuggestRenameArgs>,
+        Parameters(args): Parameters<RenamePageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| suggest_rename(root, agent, args));
-    }
-
-    #[tool(description = "Suggest deleting a page. The person reviews it in Kioku.")]
-    async fn suggest_delete(
-        &self,
-        Parameters(args): Parameters<SuggestDeleteArgs>,
-        context: RequestContext<RoleServer>,
-    ) -> CallToolResult {
-        return self.run(&context, |root, agent| suggest_delete(root, agent, args));
+        return self.run(&context, |root, agent| rename_page(root, agent, args));
     }
 
     #[tool(
-        description = "Your suggestions in this session and whether the person kept or undid each"
+        description = "Delete a page at once. It shows in Kioku as yours until it is in a version."
     )]
-    async fn change_set_status(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        return self.run(&context, change_set_status);
+    async fn delete_page(
+        &self,
+        Parameters(args): Parameters<DeletePageArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| delete_page(root, agent, args));
     }
 }
 
@@ -1225,10 +1043,8 @@ mod tests {
     fn read(root: &Path, path: &str) -> Value {
         let text = read_page(
             root,
-            &agent(),
             ReadPageArgs {
                 path: path.to_string(),
-                include_pending: None,
             },
         )
         .unwrap();
@@ -1239,7 +1055,7 @@ mod tests {
     fn guide_includes_the_workspace_agents_file() {
         let dir = workspace();
         let guide = get_guide(dir.path()).unwrap();
-        assert!(guide.contains("suggest_edit"));
+        assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
         for taught in [
             "templates:",
@@ -1252,7 +1068,7 @@ mod tests {
     }
 
     #[test]
-    fn templates_date_mentions_and_attributes_pass_as_suggestions() {
+    fn templates_date_mentions_and_attributes_are_written_as_given() {
         let dir = workspace();
         let root = dir.path();
         let base = read(root, "Reading list/database.yaml")["base_id"]
@@ -1279,7 +1095,7 @@ mod tests {
                 properties: Some(properties),
                 body: Some(body.to_string()),
                 reason: "A weekly review of the books".to_string(),
-                change_set: None,
+                summary: None,
             },
         )
         .unwrap();
@@ -1297,49 +1113,69 @@ mod tests {
     }
 
     #[test]
-    fn read_page_overlays_this_sessions_suggestion() {
+    fn edit_page_writes_at_once_and_credits_the_agent() {
         let dir = workspace();
         let root = dir.path();
         let page = read(root, "Garden.md");
-        assert_eq!(page["text"], json!("Tomatoes along the fence.\n"));
-
         let edits = vec![TextEdit {
             find: "fence".to_string(),
             replace: "wall".to_string(),
-            reason: None,
         }];
-        let args = SuggestEditArgs {
+        let args = EditPageArgs {
             path: "Garden.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: Some(edits),
             text: None,
             properties: None,
             reason: "Fix the location".to_string(),
-            change_set: None,
+            summary: Some("Plan the garden".to_string()),
         };
-        let answer = suggest_edit(root, &agent(), args).unwrap();
-        assert!(answer.contains("Fix the location"));
+        let answer = edit_page(root, &agent(), args).unwrap();
+        assert!(answer.starts_with("Written."), "{answer}");
 
+        assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the wall.\n");
+        let by = agent_edits::attribution(root).remove("Garden.md").unwrap();
+        assert_eq!(by[0].agent, "Claude Code");
+        assert_eq!(by[0].reasons, vec!["Fix the location".to_string()]);
+        assert_eq!(by[0].summary.as_deref(), Some("Plan the garden"));
         assert_eq!(
             read(root, "Garden.md")["text"],
             json!("Tomatoes along the wall.\n")
         );
-        assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the fence.\n");
-        // Another session sees the page as it is
-        let other = Agent {
-            name: "Claude Code".to_string(),
-            session: "s2".to_string(),
-        };
-        let text = read_page(
+    }
+
+    #[test]
+    fn edit_page_from_an_old_base_merges_or_is_refused() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Reading list/Dune.md");
+        let base = page["base_id"].as_str().unwrap().to_string();
+        files::write(
             root,
-            &other,
-            ReadPageArgs {
-                path: "Garden.md".to_string(),
-                include_pending: None,
-            },
+            "Reading list/Dune.md",
+            "---\nStatus: Reading\nAuthor: Frank Herbert\n---\nGreat book.\n\nMore notes.\n",
         )
         .unwrap();
-        assert!(text.contains("fence"));
+        trust::trust_current(root, &["Reading list/Dune.md".to_string()]).unwrap();
+        let edit = |find: &str, replace: &str| EditPageArgs {
+            path: "Reading list/Dune.md".to_string(),
+            base_id: base.clone(),
+            edits: Some(vec![TextEdit {
+                find: find.to_string(),
+                replace: replace.to_string(),
+            }]),
+            text: None,
+            properties: None,
+            reason: "Test".to_string(),
+            summary: None,
+        };
+
+        let answer = edit_page(root, &agent(), edit("Status: Reading", "Status: Done")).unwrap();
+        assert!(answer.contains("merged"), "{answer}");
+        assert!(fs_read(root, "Reading list/Dune.md").contains("Status: Done"));
+        assert!(fs_read(root, "Reading list/Dune.md").contains("More notes."));
+        let error = edit_page(root, &agent(), edit("Great book.", "Long book.")).unwrap_err();
+        assert!(error.contains("changed since you read it"), "{error}");
     }
 
     fn fs_read(root: &Path, path: &str) -> String {
@@ -1347,23 +1183,23 @@ mod tests {
     }
 
     #[test]
-    fn suggest_edit_sets_properties_and_keeps_other_lines() {
+    fn edit_page_sets_properties_and_keeps_other_lines() {
         let dir = workspace();
         let root = dir.path();
         let page = read(root, "Reading list/Dune.md");
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("Done"));
         properties.insert("Rating".to_string(), json!(5));
-        let args = SuggestEditArgs {
+        let args = EditPageArgs {
             path: "Reading list/Dune.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
             text: None,
             properties: Some(properties),
             reason: "Finished it".to_string(),
-            change_set: None,
+            summary: None,
         };
-        suggest_edit(root, &agent(), args).unwrap();
+        edit_page(root, &agent(), args).unwrap();
 
         let text = read(root, "Reading list/Dune.md")["text"]
             .as_str()
@@ -1376,35 +1212,34 @@ mod tests {
     }
 
     #[test]
-    fn suggest_edit_refuses_ambiguous_finds_and_unknown_bases() {
+    fn edit_page_refuses_ambiguous_finds_and_unknown_bases() {
         let dir = workspace();
         let root = dir.path();
         let page = read(root, "Garden.md");
-        let edit = |find: &str, base: &str| SuggestEditArgs {
+        let edit = |find: &str, base: &str| EditPageArgs {
             path: "Garden.md".to_string(),
             base_id: base.to_string(),
             edits: Some(vec![TextEdit {
                 find: find.to_string(),
                 replace: "x".to_string(),
-                reason: None,
             }]),
             text: None,
             properties: None,
             reason: "Test".to_string(),
-            change_set: None,
+            summary: None,
         };
         let base = page["base_id"].as_str().unwrap();
-        assert!(suggest_edit(root, &agent(), edit("o", base))
+        assert!(edit_page(root, &agent(), edit("o", base))
             .unwrap_err()
             .contains("exactly once"));
-        assert!(suggest_edit(root, &agent(), edit("fence", "0000"))
+        assert!(edit_page(root, &agent(), edit("fence", "0000"))
             .unwrap_err()
             .contains("read_page"));
-        assert!(suggest_edit(root, &agent(), edit("missing", base)).is_err());
+        assert!(edit_page(root, &agent(), edit("missing", base)).is_err());
     }
 
     #[test]
-    fn create_page_adds_a_database_row_as_a_suggestion() {
+    fn create_page_adds_a_database_row() {
         let dir = workspace();
         let root = dir.path();
         let mut properties = Map::new();
@@ -1416,12 +1251,11 @@ mod tests {
             properties: Some(properties),
             body: Some("A house of tides.\n".to_string()),
             reason: "Add the next book".to_string(),
-            change_set: None,
+            summary: None,
         };
         create_page(root, &agent(), args).unwrap();
 
-        assert!(!root.join("Reading list/Piranesi.md").exists());
-        let listed = list_pages(root, &agent(), ListPagesArgs::default()).unwrap();
+        let listed = list_pages(root, ListPagesArgs::default()).unwrap();
         assert!(listed.contains("Reading list/Piranesi.md"));
         let page = read(root, "Reading list/Piranesi.md");
         assert_eq!(
@@ -1493,70 +1327,18 @@ mod tests {
         assert!(error.contains("\"equals\""), "{error}");
     }
 
-    fn edit_args(base_id: &str, edits: Vec<(&str, &str, Option<&str>)>) -> SuggestEditArgs {
-        return SuggestEditArgs {
-            path: "Garden.md".to_string(),
-            base_id: base_id.to_string(),
-            edits: Some(
-                edits
-                    .into_iter()
-                    .map(|(find, replace, reason)| TextEdit {
-                        find: find.to_string(),
-                        replace: replace.to_string(),
-                        reason: reason.map(str::to_string),
-                    })
-                    .collect(),
-            ),
-            text: None,
-            properties: None,
-            reason: "Tidy the garden".to_string(),
-            change_set: None,
-        };
-    }
-
     #[test]
-    fn edits_keep_their_reasons_across_suggestions_in_a_named_set() {
-        let dir = workspace();
-        let root = dir.path();
-        let page = read(root, "Garden.md");
-        let mut first = edit_args(
-            page["base_id"].as_str().unwrap(),
-            vec![("Tomatoes", "Cherry tomatoes", Some("You grow cherry ones"))],
-        );
-        first.change_set = Some("Plan the garden".to_string());
-        suggest_edit(root, &agent(), first).unwrap();
-
-        let page = read(root, "Garden.md");
-        let second = edit_args(
-            page["base_id"].as_str().unwrap(),
-            vec![("fence", "south fence", None)],
-        );
-        suggest_edit(root, &agent(), second).unwrap();
-
-        let set = changes::session_set(root, "s1").unwrap().unwrap();
-        assert_eq!(set.title, "Plan the garden");
-        let file = &set.files[0];
-        assert_eq!(set.files.len(), 1);
-        let reasons: Vec<&str> = file.notes.iter().map(|n| n.reason.as_str()).collect();
-        assert_eq!(reasons, ["You grow cherry ones", "Tidy the garden"]);
-        let proposed = git::read_blob(root, file.proposed.as_deref().unwrap())
-            .unwrap()
-            .unwrap();
-        assert_eq!(proposed, "Cherry tomatoes along the south fence.\n");
-    }
-
-    #[test]
-    fn a_suggestion_that_changes_nothing_waits_for_nothing() {
+    fn an_edit_that_changes_nothing_writes_nothing() {
         let dir = workspace();
         let root = dir.path();
         let page = read(root, "Reading list/Dune.md");
         let mut properties = Map::new();
         // Quoted, but the same value
         properties.insert("Status".to_string(), json!("Reading"));
-        let answer = suggest_edit(
+        let answer = edit_page(
             root,
             &agent(),
-            SuggestEditArgs {
+            EditPageArgs {
                 path: "Reading list/Dune.md".to_string(),
                 base_id: page["base_id"].as_str().unwrap().to_string(),
                 edits: None,
@@ -1565,49 +1347,50 @@ mod tests {
                 ),
                 properties: Some(properties),
                 reason: "Mark it as reading".to_string(),
-                change_set: None,
+                summary: None,
             },
         )
         .unwrap();
-        assert!(answer.contains("nothing waits"), "{answer}");
-        assert!(changes::open_sets(root).unwrap().is_empty());
+        assert!(answer.contains("nothing changed"), "{answer}");
+        assert!(agent_edits::attribution(root).is_empty());
     }
 
     #[test]
-    fn status_reports_what_the_person_kept() {
+    fn rename_and_delete_change_the_files_at_once() {
         let dir = workspace();
         let root = dir.path();
-        let page = read(root, "Garden.md");
-        let base = page["base_id"].as_str().unwrap().to_string();
-        let args = SuggestEditArgs {
-            path: "Garden.md".to_string(),
-            base_id: base,
-            edits: None,
-            text: Some("Peppers.\n".to_string()),
-            properties: None,
-            reason: "Rewrite".to_string(),
-            change_set: None,
-        };
-        suggest_edit(root, &agent(), args).unwrap();
-        suggest_delete(
+        rename_page(
             root,
             &agent(),
-            SuggestDeleteArgs {
-                path: "AGENTS.md".to_string(),
-                reason: "Unused".to_string(),
-                change_set: None,
+            RenamePageArgs {
+                path: "Garden.md".to_string(),
+                to: "Plans/Garden.md".to_string(),
+                reason: "File it".to_string(),
+                summary: None,
             },
         )
         .unwrap();
-        let set = changes::session_set(root, "s1").unwrap().unwrap();
-        changes::keep(root, &set.id, "Garden.md").unwrap();
-        changes::undo(root, &set.id, "AGENTS.md").unwrap();
+        delete_page(
+            root,
+            &agent(),
+            DeletePageArgs {
+                path: "AGENTS.md".to_string(),
+                reason: "Unused".to_string(),
+                summary: None,
+            },
+        )
+        .unwrap();
 
-        let status = change_set_status(root, &agent()).unwrap();
-        assert!(status.contains("\"kept\""), "{status}");
-        assert!(status.contains("\"undone\""), "{status}");
-        assert_eq!(fs_read(root, "Garden.md"), "Peppers.\n");
-        assert!(root.join("AGENTS.md").exists());
+        assert!(!root.join("Garden.md").exists());
+        assert_eq!(
+            fs_read(root, "Plans/Garden.md"),
+            "Tomatoes along the fence.\n"
+        );
+        assert!(!root.join("AGENTS.md").exists());
+        let credited = agent_edits::attributed_paths(root);
+        for path in ["Garden.md", "Plans/Garden.md", "AGENTS.md"] {
+            assert!(credited.contains(path), "{path}");
+        }
     }
 
     #[test]
@@ -1616,19 +1399,15 @@ mod tests {
         let root = dir.path();
         assert!(read_page(
             root,
-            &agent(),
             ReadPageArgs {
                 path: ".git/config".to_string(),
-                include_pending: None,
             }
         )
         .is_err());
         assert!(read_page(
             root,
-            &agent(),
             ReadPageArgs {
                 path: "../x.md".to_string(),
-                include_pending: None,
             }
         )
         .is_err());
@@ -1683,88 +1462,23 @@ mod tests {
         base_id: &str,
         text: &str,
     ) -> Result<String, String> {
-        return suggest_edit(
+        return edit_page(
             root,
             agent,
-            SuggestEditArgs {
+            EditPageArgs {
                 path: "Reading list/database.yaml".to_string(),
                 base_id: base_id.to_string(),
                 edits: None,
                 text: Some(text.to_string()),
                 properties: None,
                 reason: "Bring over views".to_string(),
-                change_set: Some(format!("Views from {}", agent.session)),
+                summary: Some(format!("Views from {}", agent.session)),
             },
         );
     }
 
     #[test]
-    fn writes_name_other_sessions_suggestions_and_can_build_on_them() {
-        let dir = workspace();
-        let root = dir.path();
-        let schema = fs_read(root, "Reading list/database.yaml");
-        let base = read(root, "Reading list/database.yaml")["base_id"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        let other = Agent {
-            name: "Claude".to_string(),
-            session: "s2".to_string(),
-        };
-        let options = schema.replace("[Reading, Done]", "[Reading, Done, Dropped]");
-        schema_edit(root, &other, &base, &options).unwrap();
-
-        let answer = schema_edit(
-            root,
-            &agent(),
-            &base,
-            &format!("{schema}views:\n  - name: Inbox\n"),
-        )
-        .unwrap();
-        assert!(
-            answer.contains("\u{201c}Views from s2\u{201d} from Claude")
-                && answer.contains("include_pending"),
-            "{answer}"
-        );
-
-        // Read as usual, the page has this session's suggestion and lists the other
-        let page = read(root, "Reading list/database.yaml");
-        assert!(page["text"].as_str().unwrap().contains("views:"), "{page}");
-        assert_eq!(
-            page["others_pending"][0]["change_set"],
-            json!("Views from s2")
-        );
-        let read_with_pending = || -> Value {
-            let text = read_page(
-                root,
-                &agent(),
-                ReadPageArgs {
-                    path: "Reading list/database.yaml".to_string(),
-                    include_pending: Some(true),
-                },
-            )
-            .unwrap();
-            return serde_json::from_str(&text).unwrap();
-        };
-        let page = read_with_pending();
-        assert_eq!(page["text"], json!(options));
-
-        let built = format!("{options}views:\n  - name: Inbox\n");
-        let answer =
-            schema_edit(root, &agent(), page["base_id"].as_str().unwrap(), &built).unwrap();
-        assert!(
-            answer.contains("It builds on \u{201c}Views from s2\u{201d}"),
-            "{answer}"
-        );
-        assert!(!answer.contains("include_pending"), "{answer}");
-        // Once it builds on the other, include_pending reads this session's suggestion
-        assert_eq!(read_with_pending()["text"], json!(built));
-        let set = changes::session_set(root, "s1").unwrap().unwrap();
-        assert_eq!(set.files.len(), 1);
-    }
-
-    #[test]
-    fn suggested_views_name_unknown_properties_views_and_databases() {
+    fn written_views_name_unknown_properties_views_and_databases() {
         let dir = workspace();
         let root = dir.path();
         let schema = fs_read(root, "Reading list/database.yaml");
@@ -1798,30 +1512,30 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.contains("\"Rating\""), "{error}");
-        // A property the same suggestion adds counts
+        // A property the same write adds counts
         let added = format!(
             "{schema}  - name: Rating\n    type: number\nviews:\n  - name: Inbox\n    columns: [Name, Rating]\n    group_by: {{ property: Status }}\n"
         );
         schema_edit(root, &agent(), &base, &added).unwrap();
 
-        // A kioku-view block in a page, checked against the views the session suggested
+        // A kioku-view block in a page, checked against the database as written
         let page = read(root, "Garden.md");
-        let block = |yaml: &str| SuggestEditArgs {
+        let block = |yaml: &str| EditPageArgs {
             path: "Garden.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
             text: Some(format!("Tomatoes.\n\n```kioku-view\n{yaml}```\n")),
             properties: None,
             reason: "Show the books".to_string(),
-            change_set: None,
+            summary: None,
         };
-        suggest_edit(
+        edit_page(
             root,
             &agent(),
             block("database: Reading list\nview: Inbox\ncolumns: [Rating]\n"),
         )
         .unwrap();
-        let error = suggest_edit(
+        let error = edit_page(
             root,
             &agent(),
             block("database: Reading list\ncolumns: [Pages]\n"),
@@ -1831,7 +1545,7 @@ mod tests {
             error.contains("\"Pages\"") && error.contains("Rating"),
             "{error}"
         );
-        let error = suggest_edit(
+        let error = edit_page(
             root,
             &agent(),
             block("database: Reading list\nview: Later\n"),
@@ -1841,7 +1555,7 @@ mod tests {
             error.contains("\"Later\"") && error.contains("Inbox"),
             "{error}"
         );
-        let error = suggest_edit(root, &agent(), block("database: Films\n")).unwrap_err();
+        let error = edit_page(root, &agent(), block("database: Films\n")).unwrap_err();
         assert!(error.contains("\"Films\""), "{error}");
     }
 
@@ -1883,7 +1597,7 @@ mod tests {
                     properties: None,
                     body: Some(body.to_string()),
                     reason: "Set up".to_string(),
-                    change_set: None,
+                    summary: None,
                 },
             )
         };
@@ -1901,12 +1615,9 @@ mod tests {
         );
         assert!(create("Films 2/database.yaml", "properties: [").is_err());
 
-        let set = changes::session_set(root, "s1").unwrap().unwrap();
-        let paths: Vec<&str> = set.files.iter().map(|f| f.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            ["kioku.yaml", "Films/database.yaml", "Plans/v1.2.md"]
-        );
+        for path in ["kioku.yaml", "Films/database.yaml", "Plans/v1.2.md"] {
+            assert!(root.join(path).is_file(), "{path}");
+        }
     }
 
     #[test]

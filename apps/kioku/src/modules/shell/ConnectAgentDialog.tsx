@@ -77,8 +77,8 @@ const ConnectBody: React.FC = () => {
 			<DialogHeader>
 				<DialogTitle>Connect an agent</DialogTitle>
 				<DialogDescription>
-					Agents read your pages and suggest changes. Each one waits under Changes until you keep or
-					discard it.
+					Agents read and edit your pages. Their edits show under Changes with their name until they
+					are in a version.
 				</DialogDescription>
 			</DialogHeader>
 			{state.kind === 'connected' || state.kind === 'failed' ? (

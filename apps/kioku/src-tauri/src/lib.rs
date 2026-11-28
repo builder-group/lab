@@ -1,7 +1,7 @@
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
 #[cfg(debug_assertions)]
+mod agent_edits;
 mod bridge;
-mod changes;
 mod commands;
 mod compute;
 mod connect;
@@ -38,6 +38,7 @@ pub fn run() {
             commands::ipc::list_files,
             commands::ipc::read_text,
             commands::ipc::write_text,
+            commands::ipc::save_page,
             commands::ipc::remove_path,
             commands::ipc::rename_path,
             commands::ipc::changes,
@@ -62,12 +63,6 @@ pub fn run() {
             commands::ipc::last_edit,
             commands::ipc::block_edit,
             commands::ipc::copy_file,
-            commands::ipc::suggestions,
-            commands::ipc::keep_suggestion,
-            commands::ipc::keep_suggestion_on_top,
-            commands::ipc::undo_suggestion,
-            commands::ipc::keep_suggestion_part,
-            commands::ipc::undo_suggestion_part,
             commands::ipc::connect_agent,
             commands::ipc::agent_setup,
             commands::ipc::import_notion,

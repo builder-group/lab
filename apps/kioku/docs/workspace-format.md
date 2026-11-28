@@ -320,52 +320,37 @@ Importers write the format above. The Notion importer (`src-tauri/src/import/`) 
 ## Agents
 
 - **How agents connect.** Agents use MCP through `kioku mcp`, the app's own binary serving stdio, which works while the app is closed. The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app. Reading goes straight to files and the index.
-- **Tools.** `get_guide` (these rules, the view and filter syntax, templates, date mentions, colours and attributes, and the workspace's `AGENTS.md`), `list_pages`, `read_page` (text, properties and `base_id`, with the session's own pending suggestions applied, and other sessions' pending suggestions for the page listed in `others_pending`), `search`, `query_database`, `suggest_edit` (find/replace edits, a whole text, or `properties` to set), `create_page` (a path, or a database and title), `suggest_rename`, `suggest_delete` and `change_set_status`. Every write takes a `reason`, and can name the whole change set with `change_set`. Each find/replace edit can have its own `reason`. There is no tool to apply a suggestion.
-- **Files agents create.** `create_page` makes a page, adding `.md` to a path without an extension, or one of the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with the body as its text. Other extensions are refused.
+- **Tools.** `get_guide` (these rules, the view and filter syntax, templates, date mentions, colours and attributes, and the workspace's `AGENTS.md`), `list_pages`, `read_page` (text, properties and `base_id`), `search`, `query_database`, `edit_page` (find/replace edits, a whole text, or `properties` to set), `create_page` (a path, or a database and title), `rename_page` and `delete_page`. Every write takes a `reason`, and can name the session's whole work with `summary`.
+- **Writes apply at once.** The write tools change the workspace's files directly, like an editor would. Each write is recorded as trusted, so it is no outside change, and credited to the agent's session in `attribution.json`. The app shows it in Changes under the agent's avatar, and on the page as soon as the changes poll sees it. The person discards it there like any change not in a version yet, or reverts its version later.
+- **Writing from an older text.** `edit_page` takes the `base_id` the agent read. When the file changed since, the edit is merged three ways with what the file has now, and refused where both change the same or neighbouring lines; the agent reads the page again. An edit that leaves the page as it was, also one that only quotes or reorders the same properties, writes nothing. The app's own saves merge the same way: typing saved after an agent's write to the same page keeps the agent's lines, and where both changed the same lines the typing wins.
+- **Outside changes come first.** A file with a change made outside Kioku waiting for review can't be written by an agent until the person keeps or discards that change, since the write would make it the agent's.
+- **Files agents create.** `create_page` makes a page, adding `.md` to a path without an extension, or one of the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with the body as its text. Other extensions are refused. `rename_page` moves a file without rewriting links to it.
 - **Queries.** `query_database` takes filters written like a view's, `{"property": "Date", "on_or_after": "today"}`, or the index's form, `{"property": "Date", "op": "on_or_after", "value": "today"}`, with `any` and `all` groups, and sorts as `{"property": "Date", "order": "descending"}`. A property the database doesn't have, an unknown operator, a status group or relative date that doesn't exist, or a date that doesn't read as a day is an error that names it and lists what would work.
-- **Checked views.** Views a suggestion adds or changes, in a `database.yaml` or a ` ```kioku-view ` block, are checked the same way: the layout, the filter, and the properties in `sort`, `group_by` and `columns`, which can be declared, reverse or computed properties, or `Name`. A block's database and saved view must exist. Properties and views from the session's own pending `database.yaml` suggestions count. Views already in the base aren't checked, since they aren't the agent's.
-- **Overlapping suggestions.** Suggestions from different sessions for the same file are each based on what the agent read, usually the file without the others. When a write leaves another session's suggestion for the file waiting, the tool's answer names that change set. `read_page` with `include_pending: true` reads the newest other suggestion's text and `base_id` instead, unless the session's own suggestion already builds on one; a suggestion from that base replaces the session's own and records `buildsOn`, the other set's id, so the person sees only its change, "Builds on …" beside it. Keeping it merges it like any suggestion: after the other is kept, it applies as is; before, or without it, only its own change is merged in.
-- **Suggestions, not writes.** Writes become suggestions in `.git/kioku/changes/<id>.json`, one change set per agent session, never committed. Content lives as blobs in git's object database. Each set records:
-  - the agent's name and session: Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time
-  - a title: the `change_set` name the agent gave, with `named: true`, or else the reason given with the first suggestion
-  - per file: the operation (`edit`, `create`, `rename` or `delete`), the base blob the agent read, the proposed blob, the new path of a rename, the reason, `notes`, and `pending`, `kept` or `undone`. `notes` are reasons for single changes: one per find/replace edit with its `find` and `replace`, and one without them for each later suggestion that built on the first. Review shows a note beside the change whose new text holds its `replace`. The note of an edit that only removes text shows beside the change removing the line where its `find` starts in the base, or above the file when that text isn't in the base exactly once, and is dropped once its text is back. `buildsOn` names the other change set a suggestion built on, as below.
+- **Checked views.** Views a write adds or changes, in a `database.yaml` or a ` ```kioku-view ` block, are checked the same way: the layout, the filter, and the properties in `sort`, `group_by` and `columns`, which can be declared, reverse or computed properties, or `Name`. A block's database and saved view must exist. Views already in the file aren't checked, since they aren't the agent's.
+- **Attribution.** `.git/kioku/attribution.json` lists, per file not in a version yet, each agent session that wrote it: the agent's name and session (Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time), the reasons it gave, its `summary`, the blob it last wrote and when. Changes shows the agents' avatars on the file, and yours too once the file differs from what every agent last wrote. Lines of the page found in an agent's last write are credited to it in a block's "last edited". Discarding a file's change, saving a version or a pull drops its entries.
 
   ```json
   {
-    "id": "8c1f…",
-    "agent": "Claude Code",
-    "session": "8c1f…",
-    "title": "Finish Dune",
-    "created": 1764280000,
-    "updated": 1764280000,
-    "files": [
+    "Reading list/Dune.md": [
       {
-        "path": "Reading list/Dune.md",
-        "operation": "edit",
-        "base": "<blob>",
-        "proposed": "<blob>",
-        "reason": "You finished it",
-        "notes": [
-          { "find": "Status: Reading", "replace": "Status: Done", "reason": "You finished it" }
-        ],
-        "status": "pending",
-        "partlyKept": false
+        "agent": "Claude Code",
+        "session": "8c1f…",
+        "reasons": ["You finished it"],
+        "summary": "Finish Dune",
+        "written": "<blob>",
+        "time": 1764280000
       }
     ]
   }
   ```
 
-  A second suggestion for the same file replaces the first. When the agent built on its own pending suggestion, the base stays the person's text, so the person still sees one change, and the file keeps the first reason and the notes of edits still in the text. A suggestion that leaves the file as it was, also one that only quotes or reorders the same properties, is dropped, and withdraws the pending one it built on; the agent is told nothing waits for review.
-
-- **Review.** The person keeps or discards each change on the page or in the file's review, each file, or the whole set. A changed ` ```kioku-view ` block is a change of its own and reads in words, before and after: "Media › Upcoming · Gallery · Date is within next 7 days · sorted by Date, newest first". A `database.yaml` change lists what it does to properties, views and the default template: "Adds views: Inbox, Active", "Changes property Status", each in the same words. The YAML is behind Show YAML. Keeping writes the content as the person's edit. When the page changed since the agent read it, the two are merged three ways, and a change that overlaps the person's edit is refused. Git's merge also refuses changes on neighbouring lines, such as one suggestion changing a database.yaml's last property and another adding `views:` after it. When keeping fails because another change set's suggestion for the file was kept, the message names it and offers **Keep on top**: the suggestion is merged again against the file as it is now, by lines, where only changes to the same lines conflict. Without such a conflict it is kept. With one, nothing is written, and the suggestion moves onto the current file, its base the file and its text the merge with the suggestion's lines winning, so review shows exactly what it would replace. A suggestion that builds on another still waiting asks for that one to be kept first. Discard only marks the suggestion `undone`, since it was never written. Keeping part of an edit moves its base to the kept text, and discarding part moves its proposal.
-- **Attribution.** `.git/kioku/attribution.json` lists the agents and sessions whose suggestions were kept in each file until they are in a version. Kept suggestions become a version of their own, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each, and History credits the version to Claude Code, kept by you. See Versions below.
-- **Direct edits.** An agent that edits files directly is still detected, because a file differs from what Kioku last wrote. It is reviewed the same way, without attribution.
+- **Direct edits.** An agent that edits files directly, without the tools, is still detected, because a file differs from what Kioku last wrote. It waits as a change made outside Kioku, without attribution.
 
 `AGENTS.md` at the workspace root tells agents these rules.
 
 ## Versions
 
-A version is an ordinary git commit on the workspace's current branch. Every edit is written to disk at once, as an uncommitted change, and the app commits everything of the person's at the first natural break:
+A version is an ordinary git commit on the workspace's current branch. Every edit, the person's or an agent's, is written to disk at once, as an uncommitted change, and the app commits them at the first natural break:
 
 - some minutes without edits, 15 by default, or 5 or 30
 - closing the workspace, the window or the app
@@ -375,7 +360,7 @@ A version is an ordinary git commit on the workspace's current branch. Every edi
 
 Its message is generated from the files' titles, up to three and then a count: `Edited Daily 28 Nov, Garden plan and Projects`, `Edited A, B, C and 4 more`, `Added Dune`. A dated page is its folder and short date, a `database.yaml` its database. ⌘S makes a version at once, named with what was typed in Changes, such as `Before restructuring PPV`.
 
-- **Agents' changes.** Kept suggestions are never mixed with the person's edits. Keeping one first commits the person's edits so far, then once nothing of the change set waits, its kept files become a version named by the set's title, with `Kioku-Agent:` and `Kioku-Session:` trailers. Kept files that still wait at a break become such a version after the person's.
+- **Agents' changes.** Files agents wrote are never mixed with the person's edits: at a break, the person's edits become one version, then the agents' files another, named by the session's `summary` or its first reason, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each agent. A file both edited counts as the agents'. History credits the version to the agent, saved by you.
 - **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
 - **Backup.** With a remote, the app pulls and pushes after each version in the background. A failure shows in the sidebar's foot.
 - **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
@@ -387,5 +372,5 @@ Nothing here is committed or synced.
 
 - `trusted.json` maps each path to the blob the app last wrote. It is how Kioku tells your edits from outside ones.
 - `index.sqlite` holds properties, wikilinks from frontmatter and page text, and full-text search. It is rebuilt when deleted. Reverse relations, date matches, rollups, formulas and created and edited times are worked out per query and never stored.
-- `changes/` holds agent change sets, and `changes.lock` keeps the app and agents from writing one at the same time.
-- `attribution.json` names the agents whose kept suggestions are not in a version yet.
+- `attribution.json` names the agents whose writes are not in a version yet, see Agents.
+- `records.lock` keeps the app and agents' `kioku mcp` processes from changing a file and these records at the same time.

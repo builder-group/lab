@@ -3,13 +3,13 @@ import { Cloud, CloudOff } from 'lucide-react';
 import React from 'react';
 import { Kbd, SidebarRow, Tooltip } from '@/components';
 import { cn, useNow } from '@/lib';
-import { toReviewCount, useReviewGroups } from '../review';
+import { outsideCount, useReviewItems } from '../review';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import { useSyncView } from './SyncDialog';
 
 /**
- * The sidebar's foot: one line in the words the top bar and the rows' dots use. In order: changes to review, sync
+ * The sidebar's foot: one line in the words the top bar and the rows' dots use. In order: outside changes to review, sync
  * trouble, edits that have waited long for a version, a workspace only on this Mac, then how syncing stands. A
  * line about changes opens Changes. Each state that needs the person has one colour, the same as its dot on a
  * page's row.
@@ -17,13 +17,13 @@ import { useSyncView } from './SyncDialog';
 export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
-	const groups = useReviewGroups();
+	const items = useReviewItems();
 	const sync = useFeatureState(workspace.versions.$sync);
 	const syncView = useSyncView();
 	useFeatureState(shell.$unversionedSince);
 	const now = useNow(30_000);
-	const toReview = toReviewCount(groups);
-	const yours = groups.find((g) => g.kind === 'yours')?.items.length ?? 0;
+	const toReview = outsideCount(items);
+	const yours = items.length - toReview;
 	const showChanges = (): void => shell.showView('changes');
 
 	const line = ((): TFooterLine | null => {

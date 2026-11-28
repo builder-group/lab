@@ -42,9 +42,9 @@ So after an import:
 
 Connect Claude Code, or another MCP-capable agent, to both Notion (with Notion's connector) and Kioku (with Connect an agent… in Kioku). Then ask it something like:
 
-> Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, suggest the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them, turn bullets that are toggles in Notion into toggles, and bring back text and block colours. Don't change anything in Notion.
+> Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, set the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them, turn bullets that are toggles in Notion into toggles, and bring back text and block colours. Don't change anything in Notion.
 
-The agent reads Notion and suggests changes through Kioku's MCP tools. Each suggestion waits in Changes with the agent's reason, and you keep or discard it per change, per page or all at once. Nothing reaches your files until you keep it.
+The agent reads Notion and changes your pages through Kioku's MCP tools. Its edits show in Changes under its name with its reasons, until they are a version of their own. Discard what you don't want there, per change, per page or all at once, or revert the version later.
 
 ## Known gaps
 

@@ -1,60 +1,85 @@
 import { describe, expect, it } from 'vitest';
-import type { TChange, TChangeSet, TVersion } from '@/environment';
+import type { TAgentEdit, TChange, TVersion } from '@/environment';
 import { agentHue, versionAuthors } from './authors';
-import { findItem, nextToReview, reviewGroups, toReviewCount } from './review-items';
+import { changeTree } from './change-tree';
+import { findItem, outsideCount, reviewItems } from './review-items';
 
-const SET: TChangeSet = {
-	id: 's1',
+const AGENT: TAgentEdit = {
 	agent: 'Claude Code',
 	session: 's1',
-	title: 'Tidy notes',
-	created: 0,
-	updated: 0,
-	files: [
-		{
-			path: 'A.md',
-			operation: 'edit',
-			base: 'b1',
-			proposed: 'p1',
-			reason: 'Clearer',
-			status: 'pending',
-			partlyKept: false
-		},
-		{
-			path: 'B.md',
-			operation: 'create',
-			base: null,
-			proposed: 'p2',
-			reason: 'New',
-			status: 'kept',
-			partlyKept: false
-		}
-	]
+	reasons: ['Clearer'],
+	written: 'a1',
+	time: 0
 };
 
 const CHANGES: TChange[] = [
-	{ path: 'Mine.md', state: 'modified', origin: 'you', base: 'HEAD:Mine.md', id: 'm1' },
-	{ path: 'Gone.md', state: 'deleted', origin: 'outside', base: 'HEAD:Gone.md', id: null }
+	{ path: 'Mine.md', state: 'modified', origin: 'you', base: 'HEAD:Mine.md', id: 'm1', agents: [] },
+	{
+		path: 'Gone.md',
+		state: 'deleted',
+		origin: 'outside',
+		base: 'HEAD:Gone.md',
+		id: null,
+		agents: []
+	},
+	{
+		path: 'Areas/Health/Run.md',
+		state: 'added',
+		origin: 'you',
+		base: null,
+		id: 'a1',
+		agents: [AGENT]
+	},
+	{
+		path: 'Areas/Health/Sleep.md',
+		state: 'modified',
+		origin: 'you',
+		base: 'HEAD:Areas/Health/Sleep.md',
+		id: 'edited-after',
+		agents: [{ ...AGENT, written: 'a2' }]
+	}
 ];
 
-describe('reviewGroups function', () => {
-	it('should list agent sets, then outside changes, then your edits, with only pending files', () => {
-		const groups = reviewGroups([SET], CHANGES);
+describe('reviewItems function', () => {
+	it('should list every change by path with who made it', () => {
+		const items = reviewItems(CHANGES, 'Benno');
 
-		expect(groups.map((g) => g.kind)).toEqual(['agent', 'outside', 'yours']);
-		expect(groups[0]?.items.map((i) => i.path)).toEqual(['A.md']);
-		expect(groups[1]?.items[0]).toMatchObject({ status: 'deleted', after: null });
-		expect(groups[2]?.items[0]).toMatchObject({ after: 'disk:Mine.md', before: 'HEAD:Mine.md' });
-		expect(toReviewCount(groups)).toBe(2);
+		expect(items.map((i) => i.path)).toEqual([
+			'Areas/Health/Run.md',
+			'Areas/Health/Sleep.md',
+			'Gone.md',
+			'Mine.md'
+		]);
+		const [run, sleep, gone, mine] = items;
+		expect(run?.authors).toEqual([{ kind: 'agent', name: 'Claude Code', session: 's1' }]);
+		// You edited after the agent's last write, so you are an author too
+		expect(sleep?.authors.map((a) => a.kind)).toEqual(['agent', 'you']);
+		expect(gone).toMatchObject({ isOutside: true, after: null, authors: [{ kind: 'outside' }] });
+		expect(mine).toMatchObject({ after: 'disk:Mine.md', before: 'HEAD:Mine.md' });
+		expect(outsideCount(items)).toBe(1);
 	});
 
-	it('should find an item by its review and say what is next', () => {
-		const groups = reviewGroups([SET], CHANGES);
+	it('should find an item by its review', () => {
+		const items = reviewItems(CHANGES, 'Benno');
 
-		expect(findItem(groups, { kind: 'suggestion', set: 's1', path: 'A.md' })?.path).toBe('A.md');
-		expect(findItem(groups, { kind: 'suggestion', set: 's1', path: 'B.md' })).toBeNull();
-		expect(nextToReview(reviewGroups([], CHANGES))?.path).toBe('Gone.md');
-		expect(nextToReview(reviewGroups([], [CHANGES[0] as TChange]))).toBeNull();
+		expect(findItem(items, { kind: 'change', path: 'Mine.md' })?.path).toBe('Mine.md');
+		expect(findItem(items, { kind: 'change', path: 'Gone.md' })).toBeNull();
+		expect(findItem(items, { kind: 'outside', path: 'Gone.md' })?.path).toBe('Gone.md');
+	});
+});
+
+describe('changeTree function', () => {
+	it('should put folders first and join a folder holding only one folder', () => {
+		const tree = changeTree(reviewItems(CHANGES, 'Benno'));
+
+		expect(tree.map((n) => (n.kind === 'folder' ? n.name : n.item.path))).toEqual([
+			'Areas/Health',
+			'Gone.md',
+			'Mine.md'
+		]);
+		const folder = tree[0];
+		expect(folder?.kind === 'folder' ? folder.path : null).toBe('Areas/Health');
+		expect(folder?.kind === 'folder' ? folder.children.length : 0).toBe(2);
 	});
 });
 

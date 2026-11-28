@@ -56,23 +56,24 @@ export interface TSidebarSectionProps {
 /**
  * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. A
  * thin pill shows where it is while it has keyboard focus. `edge` is the side of the pane it sits on: the sidebar's
- * right edge, or the left edge of a panel on the right.
+ * right edge, the left edge of a panel on the right, or the bottom edge of a section above another.
  */
 export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
-	const { edge = 'right', label, width, min, max, onResize, onResizeEnd, className } = props;
-	const direction = edge === 'right' ? 1 : -1;
+	const { edge = 'right', label, size, min, max, onResize, onResizeEnd, className } = props;
+	const isVertical = edge === 'bottom';
+	const direction = edge === 'left' ? -1 : 1;
 	const clamp = (next: number): number => Math.round(Math.min(max, Math.max(min, next)));
 
 	const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
 		e.preventDefault();
-		const startX = e.clientX;
+		const start = isVertical ? e.clientY : e.clientX;
 		const target = e.currentTarget;
 		target.setPointerCapture(e.pointerId);
-		document.body.style.cursor = 'col-resize';
+		document.body.style.cursor = isVertical ? 'row-resize' : 'col-resize';
 		document.body.style.userSelect = 'none';
-		let last = width;
+		let last = size;
 		const onMove = (move: PointerEvent): void => {
-			last = clamp(width + (move.clientX - startX) * direction);
+			last = clamp(size + ((isVertical ? move.clientY : move.clientX) - start) * direction);
 			onResize(last);
 		};
 		const onUp = (): void => {
@@ -89,11 +90,12 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 	};
 
 	const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
-		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+		const [less, more] = isVertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+		if (e.key !== less && e.key !== more) {
 			return;
 		}
 		e.preventDefault();
-		const next = clamp(width + (e.key === 'ArrowRight' ? 16 : -16) * direction);
+		const next = clamp(size + (e.key === more ? 16 : -16) * direction);
 		onResize(next);
 		onResizeEnd?.(next);
 	};
@@ -103,16 +105,19 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 			role="separator"
 			tabIndex={0}
 			aria-label={label}
-			aria-orientation="vertical"
-			aria-valuenow={width}
+			aria-orientation={isVertical ? 'horizontal' : 'vertical'}
+			aria-valuenow={size}
 			aria-valuemin={min}
 			aria-valuemax={max}
 			onPointerDown={onPointerDown}
 			onKeyDown={onKeyDown}
 			className={cn(
-				'absolute inset-y-0 z-10 cursor-col-resize touch-none outline-none',
-				"after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:content-[''] focus-visible:after:bg-(--ring)",
-				edge === 'right' ? '-right-2 w-4' : 'left-0 w-2',
+				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:content-[''] focus-visible:after:bg-(--ring)",
+				isVertical
+					? 'inset-x-0 -bottom-1.5 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2'
+					: 'inset-y-0 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2',
+				edge === 'right' && '-right-2 w-4',
+				edge === 'left' && 'left-0 w-2',
 				className
 			)}
 		/>
@@ -120,13 +125,14 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 };
 
 export interface TResizeRailProps {
-	edge?: 'right' | 'left';
+	edge?: 'right' | 'left' | 'bottom';
 	/** Names what it resizes, such as "Resize sidebar" */
 	label: string;
-	width: number;
+	/** The pane's width, or its height for a bottom edge */
+	size: number;
 	min: number;
 	max: number;
-	onResize: (width: number) => void;
-	onResizeEnd?: (width: number) => void;
+	onResize: (size: number) => void;
+	onResizeEnd?: (size: number) => void;
 	className?: string;
 }

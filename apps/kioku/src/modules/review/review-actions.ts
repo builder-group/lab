@@ -1,118 +1,98 @@
 import React from 'react';
 import { toasts } from '@/components';
-import type { TChangeSet, TFileSuggestion } from '@/environment';
-import { applyParts, changeCount, noteMatches, type TSuggestionPart } from '../versions/hunks';
-import { openTargetOf, type TReviewTarget, type WorkspaceCx } from '../workspace';
-import type { TChangePart } from './diff-rows';
-import { keepOrTell } from './keep-or-tell';
-
-/**
- * Keep and Discard for an agent's suggestion for one file: the whole file, or the changes picked by their index.
- * Changes have their own actions only when there is more than one.
- */
-export function suggestionActions(
-	workspace: WorkspaceCx,
-	set: TChangeSet,
-	file: TFileSuggestion,
-	parts: TSuggestionPart[]
-): TSuggestionActions {
-	const { versions } = workspace;
-	const path = file.path;
-	return {
-		keep: () =>
-			keepOrTell(() => versions.keepSuggestion(set.id, [path]), { versions, set: set.id }),
-		discard: () => versions.undoSuggestion(set.id, [path]),
-		hasPartActions: changeCount(parts) > 1 && file.operation === 'edit',
-		keepParts: (changes) =>
-			keepOrTell(() =>
-				versions.keepSuggestionPart(
-					set.id,
-					path,
-					applyParts(parts, (i) => changes.includes(i))
-				)
-			),
-		discardParts: (changes) =>
-			keepOrTell(() =>
-				versions.undoSuggestionPart(
-					set.id,
-					path,
-					applyParts(parts, (i) => !changes.includes(i))
-				)
-			)
-	};
-}
-
-export interface TSuggestionActions {
-	keep: () => Promise<void>;
-	discard: () => Promise<void>;
-	hasPartActions: boolean;
-	keepParts: (changes: number[]) => Promise<void>;
-	discardParts: (changes: number[]) => Promise<void>;
-}
+import { host } from '@/environment';
+import {
+	openTargetOf,
+	pageTitle,
+	tellError,
+	type TReviewTarget,
+	type WorkspaceCx
+} from '../workspace';
+import type { TReviewItem } from './review-items';
 
 /**
  * Keeps a file changed outside Kioku as your own, only while it is still what was reviewed. When it changed again
- * meanwhile, it stays for review with its new diff.
+ * meanwhile, it stays for review with its new diff. Resolves to whether it was kept.
  */
-export async function keepOutside(workspace: WorkspaceCx, path: string): Promise<void> {
+export async function keepOutside(workspace: WorkspaceCx, path: string): Promise<boolean> {
 	const change = workspace.versions.$outside.get().find((c) => c.path === path);
 	if (change == null) {
-		return;
+		return false;
 	}
 	const changedAgain = await workspace.versions.keep([change]);
 	if (changedAgain.length > 0) {
 		toasts.add({
 			title: 'It changed again',
 			type: 'warning',
-			description:
-				'The file changed while you reviewed it, so it stays for review with its new diff.'
+			description: 'The file changed while you looked at it. Its new change shows now.'
 		});
+		return false;
 	}
+	return true;
 }
 
 /**
- * Opens a review from the sidebar: in the current tab, or in a new one when that tab's page has edits of yours not in
- * a version yet, so the page stays a tab away; ⌘-click opens it in another tab
+ * Discards a file's change: one made outside Kioku goes back to your own last text, any other to its last version.
+ * A text file's change can be brought back from the toast.
  */
+export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<void> {
+	if (item.isOutside) {
+		await workspace.undo(item.path);
+		return;
+	}
+	const text =
+		item.after != null && isText(item.path) ? await readText(workspace, item.path) : null;
+	try {
+		await workspace.revert(item.path);
+	} catch (error) {
+		tellError("Couldn't discard the change", error);
+		return;
+	}
+	toasts.add({
+		title: `Discarded changes to ${pageTitle(item.path)}`,
+		...(text != null
+			? {
+					actionProps: {
+						children: 'Undo',
+						onClick: () => void workspace.restore(item.path, text)
+					}
+				}
+			: {})
+	});
+}
+
+/** Discards every change not in a version yet, outside ones too */
+export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): Promise<void> {
+	for (const item of items) {
+		try {
+			await (item.isOutside ? workspace.undo(item.path) : workspace.revert(item.path));
+		} catch (error) {
+			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);
+		}
+	}
+}
+
+async function readText(workspace: WorkspaceCx, path: string): Promise<string | null> {
+	return host.readText(workspace.root, path).catch(() => null);
+}
+
+/** Files whose change shows as text; images and other attachments don't */
+export function isText(path: string): boolean {
+	return /\.(md|markdown|ya?ml|txt|json|csv)$/i.test(path) || !/\.[^/]+$/.test(path);
+}
+
+/** Opens a review from the sidebar in the review tab, or with ⌘ in a tab of its own */
 export function openReviewFrom(
 	workspace: WorkspaceCx,
 	target: TReviewTarget,
 	e: React.MouseEvent
 ): void {
-	const current = workspace.tabs.$current.get().path;
-	const hasUnsavedWork =
-		current != null && workspace.versions.$yours.get().some((c) => c.path === current);
-	workspace.openReview(
-		target,
-		e.metaKey ? openTargetOf(e) : hasUnsavedWork ? 'new-tab' : 'current-tab'
-	);
+	workspace.openReview(target, openTargetOf(e));
 }
 
 /**
- * The agent's reasons for changes: the notes whose edits they hold. `fallback` stands in when they have none,
- * such as the file's reason on the page, where no review comment above says it.
- */
-export function changeReasons(
-	file: TFileSuggestion,
-	before: string,
-	changes: TChangePart[],
-	fallback: string | null
-): string[] {
-	const reasons = unique(
-		(file.notes ?? [])
-			.filter((n) => changes.some((part) => noteMatches(n, part, before)))
-			.map((n) => n.reason)
-	).filter((reason) => reason !== file.reason);
-	return reasons.length > 0 || fallback == null ? reasons : [fallback];
-}
-
-export function unique(items: string[]): string[] {
-	return [...new Set(items)];
-}
-
-/**
- * ⌘↵ keeps and ⌘⌫ discards: the focused change, or everything when no change has focus. Ignored while typing,
- * where ⌘⌫ deletes to the line's start.
+ * ⌘↵ keeps and ⌘⌫ discards a review's change, or with a change focused, that change. Ignored while typing, where
+ * ⌘⌫ deletes to the line's start.
  */
 export function useReviewKeys(
 	onKeep: ((changes: number[] | null) => void) | null,

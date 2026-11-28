@@ -1,29 +1,6 @@
 import { createComputed, createState } from 'feature-state';
-import {
-	host,
-	type TChange,
-	type TChangeSet,
-	type TFileSuggestion,
-	type TSyncResult,
-	type TSyncStatus
-} from '@/environment';
+import { host, type TChange, type TSyncResult, type TSyncStatus } from '@/environment';
 import { tellError } from '../workspace/tell';
-
-/** A file an agent suggested changing, with the change set it belongs to */
-export interface TPendingSuggestion {
-	set: TChangeSet;
-	file: TFileSuggestion;
-}
-
-/** A suggestion that couldn't be kept or undone, with the file it is for */
-export class SuggestionError extends Error {
-	readonly path: string;
-
-	constructor(path: string, message: string) {
-		super(message);
-		this.path = path;
-	}
-}
 
 export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (TSyncResult & { at: number });
 
@@ -52,8 +29,8 @@ const DEFAULT_SETTINGS: TVersionSettings = {
 /**
  * Tracks what changed since the last version, saves versions and syncs them. Every edit is on disk at once; a
  * version is made at the first natural break: some minutes without edits, about an hour of editing, midnight,
- * before a sync, and closing the workspace or the app (see `commands::close_version` in Rust). A kept agent change
- * set is a version of its own, after the person's edits before it.
+ * before a sync, and closing the workspace or the app (see `commands::close_version` in Rust). Files agents wrote
+ * become a version of their own, after the person's edits.
  */
 export class VersionsCx {
 	readonly $changes = createState<TChange[]>([]);
@@ -72,18 +49,12 @@ export class VersionsCx {
 	readonly $draftName = createState('');
 	/** The message your edits not in a version yet would get, `null` without any */
 	readonly $message = createState<string | null>(null);
+	/** Changes made in Kioku or by agents through `kioku mcp`, all not in a version yet */
 	readonly $yours = createComputed(this.$changes, (changes) =>
 		changes.filter((c) => c.origin === 'you')
 	);
 	readonly $outside = createComputed(this.$changes, (changes) =>
 		changes.filter((c) => c.origin === 'outside')
-	);
-	/** Agent change sets with suggestions waiting for review, newest first */
-	readonly $suggestions = createState<TChangeSet[]>([]);
-	readonly $pendingSuggestions = createComputed(this.$suggestions, (sets) =>
-		sets.flatMap((set) =>
-			set.files.filter((file) => file.status === 'pending').map((file) => ({ set, file }))
-		)
 	);
 
 	private readonly root: string;
@@ -95,10 +66,7 @@ export class VersionsCx {
 	private isVersioning = false;
 	private isSyncQueued = false;
 
-	/**
-	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so keeping a suggestion merges with it
-	 * and a version has every keystroke
-	 */
+	/** `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke */
 	constructor(root: string, flush: (paths: string[]) => Promise<void> = async () => {}) {
 		this.root = root;
 		this.flush = flush;
@@ -128,10 +96,7 @@ export class VersionsCx {
 	}
 
 	async refresh(): Promise<void> {
-		const [changes, suggestions] = await Promise.all([
-			host.changes(this.root),
-			host.suggestions(this.root)
-		]);
+		const changes = await host.changes(this.root);
 		if (JSON.stringify(changes) !== JSON.stringify(this.$changes.get())) {
 			const yoursBefore = JSON.stringify(this.$yours.get());
 			this.$changes.set(changes);
@@ -139,12 +104,9 @@ export class VersionsCx {
 				await this.followYours();
 			}
 		}
-		if (JSON.stringify(suggestions) !== JSON.stringify(this.$suggestions.get())) {
-			this.$suggestions.set(suggestions);
-		}
 	}
 
-	// Any change to your edits counts as an edit, also those the app makes for you, such as a kept outside change
+	// Any change to your edits counts as an edit, also an agent's write and a kept outside change
 	private async followYours(): Promise<void> {
 		if (!this.$yours.get().length) {
 			this.pendingSince = null;
@@ -189,7 +151,7 @@ export class VersionsCx {
 	/** Resolves to whether it saved anything. Failures are told, and tried again at the next break. */
 	private async makeVersion(
 		name: string | null,
-		options: { isBackup?: boolean; isOwnOnly?: boolean } = {}
+		options: { isBackup?: boolean } = {}
 	): Promise<boolean> {
 		if (this.isVersioning) {
 			return false;
@@ -197,7 +159,7 @@ export class VersionsCx {
 		this.isVersioning = true;
 		let saved = 0;
 		try {
-			saved = await host.makeVersion(this.root, name, options.isOwnOnly ?? false);
+			saved = await host.makeVersion(this.root, name);
 		} catch (error) {
 			this.lastEditAt = Date.now();
 			tellError("Couldn't save a version", error);
@@ -241,93 +203,6 @@ export class VersionsCx {
 			}
 		} finally {
 			this.isPolling = false;
-		}
-	}
-
-	// MARK: - Agent suggestions
-
-	/**
-	 * Keeps suggested files as your own edits. Each is tried, and the first failure is thrown after. Typing on an
-	 * open page is written first, so the suggestion merges with it instead of the save timer writing over it.
-	 */
-	async keepSuggestion(set: string, paths: string[]): Promise<void> {
-		await this.keeping(set, paths, (path) => host.keepSuggestion(this.root, set, path));
-	}
-
-	/**
-	 * Keeps a suggestion that conflicted with another kept one, merged again against the file as it is now.
-	 * Returns `false` when it changes the same lines and now shows against the current file for review instead.
-	 */
-	async keepSuggestionOnTop(set: string, path: string): Promise<boolean> {
-		let isKept = false;
-		await this.keeping(set, [path], async () => {
-			isKept = await host.keepSuggestionOnTop(this.root, set, path);
-		});
-		return isKept;
-	}
-
-	async undoSuggestion(set: string, paths: string[]): Promise<void> {
-		await this.eachThenRefresh(paths, (path) => host.undoSuggestion(this.root, set, path));
-		this.versionKeptSet(set);
-	}
-
-	/** Keeps one part of an edit: `text` is the base with only that part applied */
-	async keepSuggestionPart(set: string, path: string, text: string): Promise<void> {
-		await this.keeping(set, [path], () => host.keepSuggestionPart(this.root, set, path, text));
-	}
-
-	/** Undoes one part of an edit: `text` is the suggestion without that part */
-	async undoSuggestionPart(set: string, path: string, text: string): Promise<void> {
-		await this.eachThenRefresh([path], () => host.undoSuggestionPart(this.root, set, path, text));
-		this.versionKeptSet(set);
-	}
-
-	/**
-	 * While versions are automatic, your edits so far become a version first and the agent's kept change set one of
-	 * its own once nothing of it waits any more, so the two never mix
-	 */
-	private async keeping(
-		set: string,
-		paths: string[],
-		keep: (path: string) => Promise<void>
-	): Promise<void> {
-		await this.flush(this.$settings.get().isAutomatic ? [''] : paths);
-		if (this.$settings.get().isAutomatic) {
-			await this.makeVersion(null, { isOwnOnly: true });
-		}
-		try {
-			await this.eachThenRefresh(paths, keep);
-		} finally {
-			this.versionKeptSet(set);
-		}
-	}
-
-	// In the background, so the review moves on at once
-	private versionKeptSet(set: string): void {
-		const isSetDone = !this.$suggestions.get().some((s) => s.id === set);
-		if (this.$settings.get().isAutomatic && isSetDone) {
-			void this.makeVersion(null);
-		}
-	}
-
-	private async eachThenRefresh(
-		paths: string[],
-		run: (path: string) => Promise<void>
-	): Promise<void> {
-		let failure: SuggestionError | null = null;
-		for (const path of paths) {
-			try {
-				await run(path);
-			} catch (error) {
-				failure ??= new SuggestionError(
-					path,
-					error instanceof Error ? error.message : String(error)
-				);
-			}
-		}
-		await this.refresh();
-		if (failure != null) {
-			throw failure;
 		}
 	}
 

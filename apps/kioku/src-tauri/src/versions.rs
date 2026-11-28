@@ -1,6 +1,6 @@
 //! Versions the app saves on its own: what goes into one and the message it gets.
 //!
-//! A version is a commit of everything of the person's not in a version yet. Kept agent suggestions go into a
+//! A version is a commit of everything not in a version yet. Files agents wrote go into a
 //! version of their own, credited to the agent with `Kioku-Agent:` trailers, so the person's edits and an
 //! agent's never mix. Outside changes waiting for review are never part of one. The app decides when, at the
 //! first natural break: see `VersionsCx` in `src/modules/versions/` and `close_version` in `commands.rs`.

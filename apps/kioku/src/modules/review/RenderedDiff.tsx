@@ -2,7 +2,6 @@ import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import { isViewBlock, propertyChanges, type TSuggestionPart } from '../versions/hunks';
-import { ChangeReasons } from './ChangeActions';
 import { blocksText, diffSegments, sideText, type TChangePart, type TDiffBlock } from './diff-rows';
 import { DiffBlocks } from './DiffView';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';
@@ -13,9 +12,8 @@ import { ViewBlockChange } from './ViewChanges';
  * highlighted in it: new words highlighted, removed words small and struck through, blocks that only changed their
  * formatting labelled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarks`). Each
  * changed section has a bar in the margin. A review collapses long unchanged stretches; `isWhole` shows the whole
- * page. Without `renderPart`, such as for a YAML file, blocks render roughly as the page would. `reasonsFor` gives
- * the agent's reasons, shown above a change, and `renderActions` its Keep and Discard, shown on hover or focus at
- * its top right.
+ * page. Without `renderPart`, such as for a YAML file, blocks render roughly as the page would. `renderActions`
+ * gives a change its own actions, shown on hover or focus at its top right.
  */
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 	const {
@@ -24,14 +22,11 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 		isWhole = false,
 		isScrolledToFirst = false,
 		renderPart,
-		reasonsFor,
 		renderActions
 	} = props;
 	const segments = React.useMemo(() => diffSegments(parts, isWhole), [parts, isWhole]);
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	useScrollToFirstChange(rootRef, isScrolledToFirst);
-	const changeParts = (indexes: number[]): TChangePart[] =>
-		parts.filter((p): p is TChangePart => p.kind !== 'same' && indexes.includes(p.index));
 	return (
 		<div ref={rootRef} className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap">
 			{segments.map((segment, i) => {
@@ -52,7 +47,6 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						label={changeLabel}
 						mark={segment.mark}
 						changes={segment.changes}
-						reasons={reasonsFor?.(changeParts(segment.changes)) ?? []}
 						actions={renderActions?.(segment.changes)}
 					>
 						<ChangeBody blocks={segment.blocks} renderPart={renderPart} />
@@ -65,14 +59,13 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 
 interface TRenderedDiffProps {
 	parts: TSuggestionPart[];
-	/** Names each change for assistive tech, such as "Suggested change" */
+	/** Names each change for assistive tech, such as "Change" */
 	changeLabel: string;
 	/** Every unchanged line, for the page itself, rather than only those next to a change */
 	isWhole?: boolean;
 	/** Scrolls the first change into view when it starts below the fold, for a long page */
 	isScrolledToFirst?: boolean;
 	renderPart?: TRenderPart;
-	reasonsFor?: (changes: TChangePart[]) => string[];
 	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
@@ -140,12 +133,11 @@ function useScrollToFirstChange(
 
 /**
  * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
- * change: `--suggestion`, which an agent's change takes in its avatar's hue (see `authorTint`). The agent's reasons
- * go above the blocks, and Keep and Discard float at the top right on hover, so a change without reasons has no
- * empty row. With actions it takes focus, so ⌘↵ and ⌘⌫ act on it.
+ * change: `--suggestion`, which an agent's change takes in its avatar's hue (see `authorTint`). Its actions float at
+ * the top right on hover. With actions it takes focus, so ⌘⌫ acts on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
-	const { label, mark, changes, reasons, actions, children } = props;
+	const { label, mark, changes, actions, children } = props;
 	const hasActions = actions != null && actions !== false;
 	return (
 		<div
@@ -162,7 +154,6 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 			}}
 			className="group/change focus-visible:outline-ring relative my-1 flow-root rounded-sm outline-none"
 		>
-			<ChangeReasons reasons={reasons} className={cn('mb-1', hasActions && 'pr-40')} />
 			<div className="before:bg-suggestion relative before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full">
 				{children}
 			</div>
@@ -179,7 +170,6 @@ interface TChangeSectionProps {
 	label: string;
 	mark: 'add' | 'del' | 'change';
 	changes: number[];
-	reasons: string[];
 	actions: React.ReactNode;
 	children: React.ReactNode;
 }

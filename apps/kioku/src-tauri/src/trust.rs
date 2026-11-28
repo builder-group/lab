@@ -9,6 +9,9 @@
 //! An app write never records a file with an outside change as the person's, since that would make
 //! the change theirs without review. Such writes are refused with `OUTSIDE_CHANGED`, or, for link
 //! rewrites after a rename, written but left for review.
+//!
+//! The app and `kioku mcp`, whose agents write files directly, are separate processes. Both change the record
+//! only while holding `.git/kioku/records.lock`, see `locked`.
 
 use crate::git::{self, FileState};
 use serde::Serialize;
@@ -49,6 +52,23 @@ fn store_path(root: &Path) -> PathBuf {
     return root.join(".git").join("kioku").join("trusted.json");
 }
 
+/// Runs `work` holding `.git/kioku/records.lock`, so the app and agents' `kioku mcp` processes never interleave
+/// a file write with the records that say who made it. Not reentrant: `work` must not call a function that locks.
+pub fn locked<T>(root: &Path, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    let dir = root.join(".git").join("kioku");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join("records.lock"))
+        .map_err(|e| e.to_string())?;
+    file.lock().map_err(|e| e.to_string())?;
+    let result = work();
+    let _ = file.unlock();
+    return result;
+}
+
 fn load(root: &Path) -> BTreeMap<String, String> {
     return fs::read_to_string(store_path(root))
         .ok()
@@ -70,6 +90,11 @@ fn save(root: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
 
 /// Records the current content of `rels` as made by the person
 pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
+    return locked(root, || record(root, rels));
+}
+
+/// `trust_current` for a caller that holds the lock already
+pub fn record(root: &Path, rels: &[String]) -> Result<(), String> {
     let mut map = load(root);
     for rel in rels {
         let value = if root.join(rel).exists() {
@@ -85,6 +110,13 @@ pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
 /// Records outside changes the person reviewed as theirs: each path whose content is still the blob id
 /// they reviewed, `None` for a deletion. Returns the paths that changed since, which stay for review.
 pub fn trust_reviewed(
+    root: &Path,
+    reviewed: &[(String, Option<String>)],
+) -> Result<Vec<String>, String> {
+    return locked(root, || trust_reviewed_locked(root, reviewed));
+}
+
+fn trust_reviewed_locked(
     root: &Path,
     reviewed: &[(String, Option<String>)],
 ) -> Result<Vec<String>, String> {
@@ -192,6 +224,10 @@ fn classify(
 /// runs without the app's lock, so an app write landing during it can look like an outside change; this
 /// runs under the lock and only rehashes those files.
 pub fn recheck_outside(root: &Path, list: Vec<Change>) -> Result<Vec<Change>, String> {
+    return locked(root, || recheck_outside_locked(root, list));
+}
+
+fn recheck_outside_locked(root: &Path, list: Vec<Change>) -> Result<Vec<Change>, String> {
     let map = load(root);
     let present: Vec<String> = list
         .iter()
@@ -231,13 +267,15 @@ pub fn recheck_outside(root: &Path, list: Vec<Change>) -> Result<Vec<Change>, St
 pub fn prune_clean(root: &Path) -> Result<(), String> {
     let dirty: std::collections::HashSet<String> =
         git::status(root)?.into_iter().map(|e| e.path).collect();
-    let mut map = load(root);
-    let before = map.len();
-    map.retain(|path, _| dirty.contains(path));
-    if map.len() != before {
-        save(root, &map)?;
-    }
-    return Ok(());
+    return locked(root, || {
+        let mut map = load(root);
+        let before = map.len();
+        map.retain(|path, _| dirty.contains(path));
+        if map.len() != before {
+            save(root, &map)?;
+        }
+        return Ok(());
+    });
 }
 
 /// Paths among `paths` whose content on disk is still the person's own, so a save never commits an edit
@@ -257,6 +295,10 @@ pub fn still_yours(root: &Path, paths: &[String]) -> Result<Vec<String>, String>
 
 /// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte
 pub fn undo(root: &Path, rel: &str) -> Result<(), String> {
+    return locked(root, || undo_locked(root, rel));
+}
+
+fn undo_locked(root: &Path, rel: &str) -> Result<(), String> {
     let map = load(root);
     let restore = match map.get(rel) {
         Some(value) if value == DELETED => None,
@@ -273,7 +315,7 @@ pub fn undo(root: &Path, rel: &str) -> Result<(), String> {
             }
         }
     }
-    return trust_current(root, &[rel.to_string()]);
+    return record(root, &[rel.to_string()]);
 }
 
 #[cfg(test)]

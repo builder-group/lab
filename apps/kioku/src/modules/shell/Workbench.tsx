@@ -4,7 +4,7 @@ import { Card, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabaseView } from '../database';
 import { PagePart, PageView } from '../page';
-import { PageMarkdownContext, ReviewCrumb, ReviewView } from '../review';
+import { PageMarkdownContext, ReviewCrumbContext, ReviewView } from '../review';
 import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
@@ -42,6 +42,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		[workspace, shell]
 	);
 
+	const isReview = review != null && !isDesignOpen;
 	const isDatabase = openKind === 'database';
 	const isPage = openPath?.endsWith('.md') === true;
 	const isFolder = openKind === 'folder';
@@ -55,40 +56,43 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
 					<Card variant="panel" className="@container min-w-0 flex-1 flex-row">
 						<div className="flex min-w-0 flex-1 flex-col">
-							<WindowHeader
-								className="pr-1.5 pl-4"
-								trailing={
-									shownPath != null && !isFolder ? (
-										<PageActions path={shownPath} shell={shell} />
-									) : null
-								}
-							>
-								{review != null && !isDesignOpen ? (
-									<ReviewCrumb target={review} />
-								) : shownPath != null ? (
-									<Breadcrumb path={shownPath} />
-								) : null}
-							</WindowHeader>
-							{/* A size container, so a database's table can run to the panel's right padding */}
-							<div className="@container relative min-h-0 flex-1 overflow-y-auto">
-								{isDesignOpen && DesignGallery != null ? (
-									<React.Suspense>
-										<DesignGallery />
-									</React.Suspense>
-								) : review != null ? (
+							{review != null && isReview ? (
+								// A review draws its own header, with its actions on the right
+								<ReviewCrumbContext value={renderReviewCrumb}>
 									<PageMarkdownContext value={renderPageMarkdown}>
 										<ReviewView key={reviewPlace(review)} target={review} />
 									</PageMarkdownContext>
-								) : isDatabase && openPath != null ? (
-									<DatabaseView key={openPath} folder={openPath} />
-								) : isFolder && openPath != null ? (
-									<FolderView key={openPath} folder={openPath} />
-								) : isPage && openPath != null ? (
-									<PageView key={openPath} path={openPath} />
-								) : (
-									<NewTab shell={shell} />
-								)}
-							</div>
+								</ReviewCrumbContext>
+							) : (
+								<>
+									<WindowHeader
+										className="pr-1.5 pl-4"
+										trailing={
+											shownPath != null && !isFolder ? (
+												<PageActions path={shownPath} shell={shell} />
+											) : null
+										}
+									>
+										{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
+									</WindowHeader>
+									{/* A size container, so a database's table can run to the panel's right padding */}
+									<div className="@container relative min-h-0 flex-1 overflow-y-auto">
+										{isDesignOpen && DesignGallery != null ? (
+											<React.Suspense>
+												<DesignGallery />
+											</React.Suspense>
+										) : isDatabase && openPath != null ? (
+											<DatabaseView key={openPath} folder={openPath} />
+										) : isFolder && openPath != null ? (
+											<FolderView key={openPath} folder={openPath} />
+										) : isPage && openPath != null ? (
+											<PageView key={openPath} path={openPath} />
+										) : (
+											<NewTab shell={shell} />
+										)}
+									</div>
+								</>
+							)}
 						</div>
 					</Card>
 				</main>
@@ -104,6 +108,11 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 interface TWorkbenchProps {
 	onSwitch: () => void;
 	onClose: () => void;
+}
+
+/** A review's crumbs, the page's own with the page opening it, then what the review shows */
+function renderReviewCrumb(path: string | null, label: string): React.ReactNode {
+	return path == null ? null : <Breadcrumb path={path} trailing={label} />;
 }
 
 /** A review shows a page's blocks as the page does, through the page's own renderer, changes marked against `before` */

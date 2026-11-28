@@ -1,4 +1,4 @@
-import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn } from '@/lib';
@@ -39,22 +39,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
 	const diskRevision = useFeatureState(workspace.$diskRevision);
-	const outside = useCompute(
-		workspace.versions.$outside,
+	const change = useCompute(
+		workspace.versions.$changes,
 		(list) => list.find((c) => c.path === path) ?? null,
 		[path]
 	);
-	const outsideId = outside?.id ?? null;
-	const suggestion = useCompute(
-		workspace.versions.$pendingSuggestions,
-		(list) => list.find((s) => s.file.path === path) ?? null,
-		[path]
-	);
-	// Changes when a suggestion is kept in part or whole, so the page reloads what was written
-	const suggestionKey =
-		suggestion == null
-			? null
-			: `${suggestion.set.id}:${suggestion.file.base}:${suggestion.file.proposed}`;
+	// The file's content on disk, which changes with an agent's write or an outside change, so the page reloads
+	const diskId = change?.id ?? null;
+	const isOutside = change?.origin === 'outside';
 	// A database's template shows that database's properties, as the presets of rows made from it
 	const templateOf = useCompute(
 		workspace.$files,
@@ -73,17 +65,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const [loadCount, setLoadCount] = React.useState(0);
 	const fileRef = React.useRef<TPageFile | null>(null);
 	const lastWrittenRef = React.useRef<string | null>(null);
+	// The file's text as the page last read or wrote it, which typing merges from with an agent's write since
+	const diskTextRef = React.useRef<string | null>(null);
 	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
 	const editorRef = React.useRef<TMarkdownEditorHandle | null>(null);
 	// Bumped when a write was refused, so the page shows what is on disk again
 	const [refusedCount, setRefusedCount] = React.useState(0);
-	// The file's text as last read or written, which a suggestion shows in place only while it is its base
-	const [diskText, setDiskText] = React.useState<string | null>(null);
 	const review = usePageReview(path);
-	// The change set whose suggestion the person put aside to write on the page meanwhile, by clicking its text or E
-	const [editingSet, setEditingSet] = React.useState<string | null>(null);
-	// Where the caret goes once the editor shows: the block of text clicked and how far into it
-	const caretRef = React.useRef<{ text: string; offset: number } | null>(null);
 
 	// MARK: - Loading and saving
 
@@ -108,8 +96,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		window.clearTimeout(pending.timer);
 		pendingRef.current = null;
 		try {
-			await workspace.write(path, pending.text);
-			setDiskText(pending.text);
+			await workspace.write(path, pending.text, diskTextRef.current);
+			diskTextRef.current = pending.text;
 		} catch (error) {
 			// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
 			tellError("Couldn't save this page", error);
@@ -138,9 +126,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[flush]
 	);
 
-	// Reloads when the file may have changed on disk: an undo, a link written from another page, a pull, a kept
-	// suggestion. Typing not written yet goes to disk first, or the save timer would write it over the reloaded
-	// text, and the next keystroke would drop it again.
+	// Reloads when the file may have changed on disk: an undo, a link written from another page, a pull, an agent's
+	// write. Typing not written yet goes to disk first, or the save timer would write it over the reloaded text, and
+	// the next keystroke would drop it again.
 	React.useEffect(() => {
 		let isCurrent = true;
 		const load = async (): Promise<void> => {
@@ -152,7 +140,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			if (!isCurrent) {
 				return;
 			}
-			setDiskText(text);
+			diskTextRef.current = text;
 			// Unchanged since this page wrote it: keep the editor, and with it the cursor
 			if (text != null && fileRef.current != null && text === lastWrittenRef.current) {
 				return;
@@ -167,7 +155,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return () => {
 			isCurrent = false;
 		};
-	}, [workspace, path, flush, diskRevision, outsideId, suggestionKey, refusedCount]);
+	}, [workspace, path, flush, diskRevision, diskId, refusedCount]);
 
 	// Write what's typed before switching pages or closing, and before a rename or delete moves the file
 	React.useEffect(() => {
@@ -180,42 +168,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 	// MARK: - UI
 
-	// A change from outside Kioku keeps the page read-only until it is reviewed. An agent's suggestion waits
-	// outside the file: the page shows it in place, and clicking its text or E shows the page to write on meanwhile.
-	const isPending = outside != null;
-	const isEditing = review?.kind === 'suggestion' && editingSet === review.set.id;
-	const canShow = canShowInPlace(review, diskText);
-	const isInPlace = canShow && !isEditing;
-	const canEdit = review?.kind === 'suggestion' && canShow;
-	const setEditing = useEventCallback((next: boolean): void => {
-		if (review?.kind !== 'suggestion') {
-			return;
-		}
-		if (next) {
-			setEditingSet(review.set.id);
-			return;
-		}
-		// Typing goes to disk first, so the changes show against what was typed
-		void flush().then(() => setEditingSet(null));
-	});
-
-	// E edits the page, like clicking its text, unless something else takes typing
-	React.useEffect(() => {
-		if (!isInPlace || !canEdit) {
-			return;
-		}
-		const onKey = (event: KeyboardEvent): void => {
-			const isPlain = !event.metaKey && !event.ctrlKey && !event.altKey;
-			if (event.key !== 'e' || !isPlain || takesTyping(event.target) || event.defaultPrevented) {
-				return;
-			}
-			event.preventDefault();
-			caretRef.current = null;
-			setEditing(true);
-		};
-		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
-	}, [isInPlace, canEdit, setEditing]);
+	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
+	const isInPlace = canShowInPlace(review);
 
 	// A journal page just opened takes the caret in its text as soon as its editor is ready
 	React.useEffect(() => {
@@ -235,47 +189,17 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return () => cancelAnimationFrame(frame);
 	}, [workspace, path, loadCount]);
 
-	// The editor takes focus once it shows, with the caret where the text was clicked
-	React.useEffect(() => {
-		if (isEditing) {
-			editorRef.current?.focus(caretRef.current);
-			caretRef.current = null;
-		}
-	}, [isEditing]);
-
-	// A click into the unchanged text edits the page there; a click on a change focuses it for ⌘↵ and ⌘⌫
-	const editFromClick = (event: React.MouseEvent): void => {
-		const target = event.target instanceof Element ? event.target : null;
-		const isControl = target?.closest('a, button, input, [data-change], .kioku-link-row') != null;
-		if (!canEdit || isControl || window.getSelection()?.isCollapsed === false) {
-			return;
-		}
-		caretRef.current = caretAt(event.clientX, event.clientY);
-		setEditing(true);
-	};
-
 	// Floats over the top of the page, where the header's Add icon row is, so the page doesn't move when it comes
 	const bar =
 		review != null ? (
 			<div className="sticky top-0 z-20 h-0">
 				<div className="mx-auto w-full max-w-[804px] px-12 pt-1.5">
-					<PageReviewBar
-						review={review}
-						isEditing={isEditing}
-						onEditingChange={canEdit ? setEditing : null}
-					/>
+					<PageReviewBar review={review} />
 				</div>
 			</div>
 		) : null;
 	if (file == null) {
-		return suggestion?.file.operation === 'create' ? (
-			<>
-				{bar}
-				<PageFrame className="pt-12 pb-0">
-					<PageTitle path={path} />
-				</PageFrame>
-			</>
-		) : null;
+		return null;
 	}
 	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
 		const current = fileRef.current ?? file;
@@ -290,12 +214,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 	};
 	const cover = frontmatterText(file.properties, 'cover');
-	const isHeaderReadOnly = isPending || isInPlace || file.isUnreadable;
+	const isHeaderReadOnly = isOutside || isInPlace || file.isUnreadable;
 	const isPickerShown =
 		schema != null &&
 		templateOf == null &&
 		!isPickerDismissed &&
-		!isPending &&
+		!isOutside &&
 		!isInPlace &&
 		!file.isUnreadable &&
 		file.body.trim() === '';
@@ -332,7 +256,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						path={path}
 						schema={schema}
 						values={file.properties}
-						readOnly={isPending || isInPlace}
+						readOnly={isOutside || isInPlace}
 						isUnreadable={file.isUnreadable}
 						editSchema={editSchema}
 						templateOf={templateOf}
@@ -359,10 +283,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				) : null}
 
 				{isInPlace && review != null ? (
-					<div
-						className={cn(schema == null && 'mt-4', canEdit && 'cursor-text')}
-						onClick={editFromClick}
-					>
+					<div className={cn(schema == null && 'mt-4')}>
 						<PageChanges
 							review={review}
 							renderPart={(markdown, before) => (
@@ -377,7 +298,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					</div>
 				) : null}
 				<div
-					// The editor stays while the changes show, so editing again brings back the caret where it was
+					// The editor stays while the changes show, so it keeps its state once they are kept or discarded
 					hidden={isInPlace}
 					className={cn(schema == null && 'mt-3')}
 					onClickCapture={(e) => {
@@ -395,7 +316,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						key={`${path}:${loadCount}`}
 						initial={file.body}
 						path={path}
-						readOnly={isPending}
+						readOnly={isOutside}
 						handleRef={editorRef}
 						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
 						onOpenLink={(value) => void workspace.openLink(value)}
@@ -485,34 +406,6 @@ function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpe
 	e.preventDefault();
 	e.stopPropagation();
 	void workspace.openLink(link.dataset['value'] ?? '', target);
-}
-
-/** Whether a key pressed on `target` types into it, such as in an input or the editor */
-function takesTyping(target: EventTarget | null): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable || target.closest('input, textarea, select, [role="dialog"]') != null)
-	);
-}
-
-/**
- * The block of text at a point and how many characters into it, read from the page's unchanged blocks, so the
- * editor can put the caret there. WebKit's `caretRangeFromPoint`, which the app's WKWebView has.
- */
-function caretAt(x: number, y: number): { text: string; offset: number } | null {
-	const range = document.caretRangeFromPoint(x, y);
-	const node = range?.startContainer ?? null;
-	const block = (node instanceof Element ? node : node?.parentElement)?.closest(
-		'p, h1, h2, h3, h4, h5, h6, td, th'
-	);
-	if (range == null || node == null || block == null) {
-		return null;
-	}
-	// The characters before the point within the block
-	const before = document.createRange();
-	before.setStart(block, 0);
-	before.setEnd(node, range.startOffset);
-	return { text: block.textContent, offset: before.toString().length };
 }
 
 /** A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it */

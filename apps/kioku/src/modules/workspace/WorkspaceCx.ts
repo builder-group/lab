@@ -233,8 +233,13 @@ export class WorkspaceCx {
 		this.tabs.open(path, target);
 	}
 
+	/** Shows a review in the review tab, or with ⌘ in a tab of its own, see `TabsCx.openReview` */
 	openReview(review: TReviewTarget, target: TOpenTarget = 'current-tab'): void {
-		this.tabs.open(reviewPlace(review), target);
+		if (target === 'current-tab') {
+			this.tabs.openReview(reviewPlace(review));
+		} else {
+			this.tabs.open(reviewPlace(review), target);
+		}
 	}
 
 	queryRows(query: TRowQuery): Promise<TRowPage> {
@@ -255,8 +260,14 @@ export class WorkspaceCx {
 		return draft != null ? Promise.resolve(draft) : host.readText(this.root, path);
 	}
 
-	async write(path: string, content: string): Promise<void> {
-		await host.writeText(this.root, path, content);
+	/**
+	 * Writes a file. With `base`, the text a page's editor started from, typing merges with an agent's write that
+	 * landed on disk since, see `commands::save_page`.
+	 */
+	async write(path: string, content: string, base?: string | null): Promise<void> {
+		await (base !== undefined && !this.drafts.has(path)
+			? host.savePage(this.root, path, content, base)
+			: host.writeText(this.root, path, content));
 		this.drafts.delete(path);
 		this.versions.noteEdit();
 		if (!this.isOnDisk(path)) {

@@ -47,37 +47,25 @@ test.describe('shell', () => {
 		await expect(page.getByRole('table')).toBeVisible();
 	});
 
-	test('should name the agent whose kept suggestion made the last edit', async ({
-		page,
-		workspace
-	}) => {
+	test('should name the agent that made the last edit', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await workspace.suggest({
-			agent: 'Claude Code',
-			title: 'Add the peppers',
-			files: [
-				{
-					path: 'Garden plan.md',
-					text: 'Tomatoes along the fence.\n\nPeppers by the shed.\n',
-					reason: 'Add the peppers you mentioned'
-				}
-			]
-		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
 		await expect(page.getByText('Edited just now by you')).toBeVisible();
-		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
-		const set = sidebar(page).getByRole('region', { name: 'Suggested by Claude Code' });
-		await set.getByRole('button', { name: 'Garden plan' }).click();
-		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Peppers by the shed.');
-		// Back on the page
-		await page.keyboard.press('Meta+k');
-		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Garden plan');
-		await page.keyboard.press('Enter');
+		await workspace
+			.agent()
+			.edit(
+				'Garden plan.md',
+				'Tomatoes along the fence.\n\nPeppers by the shed.\n',
+				'Add the peppers'
+			);
+		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code/ })).toBeVisible({
+			timeout: 10_000
+		});
 
-		// The kept set is a version of its own naming the agent in its trailer, and the top bar names it
+		// Its version names the agent in its trailer, and the top bar still names it
+		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
-		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code$/ })).toBeVisible({
+		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code/ })).toBeVisible({
 			timeout: 10_000
 		});
 		await expect(page.getByText('Unsaved', { exact: true })).toBeHidden();

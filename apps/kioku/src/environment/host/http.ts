@@ -1,7 +1,6 @@
 import type {
 	TAgentSetup,
 	TChange,
-	TChangeSet,
 	TConnectResult,
 	TFileEntry,
 	THost,
@@ -48,6 +47,8 @@ export function createHttpHost(
 		mediaUrl: (rootPath, path) =>
 			`${bridgeUrl}/file/${encodeURIComponent(`${rootPath.replace(/\/+$/, '')}/${path}`)}`,
 		readText: (rootPath, path) => invoke<string>('read_text', { rootPath, path }),
+		savePage: (rootPath, path, content, base) =>
+			invoke<undefined>('save_page', { rootPath, path, content, base }),
 		writeText: (rootPath, path, content) =>
 			invoke<undefined>('write_text', { rootPath, path, content }),
 		removePath: (rootPath, path) => invoke<undefined>('remove_path', { rootPath, path }),
@@ -59,8 +60,7 @@ export function createHttpHost(
 		readBlob: (rootPath, spec) => invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath, paths, message) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),
-		makeVersion: (rootPath, name, isOwnOnly) =>
-			invoke<number>('make_version', { rootPath, name, isOwnOnly }),
+		makeVersion: (rootPath, name) => invoke<number>('make_version', { rootPath, name }),
 		versionMessage: (rootPath) => invoke<string | null>('version_message', { rootPath }),
 		// There's no window to close here; closing a workspace in the app saves its version itself
 		versionOnClose: async () => {},
@@ -88,18 +88,6 @@ export function createHttpHost(
 				bytes: Array.from(file.bytes)
 			});
 		},
-		suggestions: (rootPath) => invoke<TChangeSet[]>('suggestions', { rootPath }),
-		keepSuggestion: (rootPath, set, path) =>
-			invoke<undefined>('keep_suggestion', { rootPath, set, path }),
-		keepSuggestionOnTop: (rootPath, set, path) =>
-			invoke<boolean>('keep_suggestion_on_top', { rootPath, set, path }),
-		undoSuggestion: (rootPath, set, path) =>
-			invoke<undefined>('undo_suggestion', { rootPath, set, path }),
-		keepSuggestionPart: (rootPath, set, path, text) =>
-			invoke<undefined>('keep_suggestion_part', { rootPath, set, path, text }),
-		undoSuggestionPart: (rootPath, set, path, text) =>
-			invoke<undefined>('undo_suggestion_part', { rootPath, set, path, text }),
-		// The bridge never runs Claude Code, so the browser always gets the setup to copy
 		connectAgent: async (rootPath): Promise<TConnectResult> => ({
 			kind: 'notFound',
 			setup: await invoke<TAgentSetup>('agent_setup', { rootPath })
