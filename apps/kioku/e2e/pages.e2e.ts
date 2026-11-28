@@ -33,6 +33,9 @@ test.describe('pages', () => {
 		await panel.getByRole('button', { name: /^Save version/ }).click();
 
 		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
+		// Changes take the whole sidebar; back at the pages, the footer says all is saved
+		await expect(panel.getByText('Everything is saved')).toBeVisible();
+		await panel.getByRole('button', { name: 'Back to pages' }).click();
 		await expect(
 			sidebar(page).getByRole('button', { name: 'All saved in versions' })
 		).toBeVisible();

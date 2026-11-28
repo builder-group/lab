@@ -90,7 +90,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				<div className="flex flex-col gap-px px-2 pb-1">
+				{/* Changes take the whole sidebar, so the workspace menu and the footer step aside */}
+				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
 					<WorkspaceMenu
 						onSwitch={onSwitch}
 						onConnect={() => shell.$isConnectOpen.set(true)}
@@ -150,7 +151,12 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					<ReviewSidebar showVersions={view === 'history'} onBack={() => shell.showView('pages')} />
 				) : null}
 
-				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
+				<footer
+					className={cn(
+						'border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2',
+						pagesClass
+					)}
+				>
 					<ChangesButton shell={shell} />
 					<SyncButton />
 				</footer>
