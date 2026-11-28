@@ -126,6 +126,112 @@ pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<St
     return if changed { Some(out) } else { None };
 }
 
+/// Rewrites the values of `database:` lines that `rename` maps to a new database name, keeping each line's
+/// indent, quotes and comment. With `in_views`, only top-level keys inside ` ```kioku-view ` blocks count,
+/// else every `database:` key in the file, as in a `database.yaml`. `None` when nothing changed.
+pub fn rewrite_database_keys(
+    text: &str,
+    in_views: bool,
+    rename: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    let mut fence: Option<&str> = None;
+    let mut changed = false;
+    for line in text.split_inclusive('\n') {
+        let content = line.trim_end_matches(['\n', '\r']);
+        let ending = &line[content.len()..];
+        let trimmed = content.trim_start();
+        if in_views {
+            match fence {
+                None => {
+                    if let Some(rest) = trimmed.strip_prefix("```") {
+                        let ticks = trimmed.len() - trimmed.trim_start_matches('`').len();
+                        let info = rest.trim_start_matches('`').trim();
+                        if info == "kioku-view" {
+                            fence = Some(&trimmed[..ticks]);
+                        }
+                    }
+                    out.push_str(line);
+                    continue;
+                }
+                Some(ticks) => {
+                    let is_close =
+                        trimmed.starts_with(ticks) && trimmed.trim_end().chars().all(|c| c == '`');
+                    if is_close {
+                        fence = None;
+                        out.push_str(line);
+                        continue;
+                    }
+                }
+            }
+        }
+        let next = database_line(content, in_views, rename);
+        match next {
+            Some(next) => {
+                out.push_str(&next);
+                out.push_str(ending);
+                changed = true;
+            }
+            None => out.push_str(line),
+        }
+    }
+    return changed.then_some(out);
+}
+
+/// One `database: <name>` line with the name renamed, or `None`
+fn database_line(
+    line: &str,
+    is_top_level: bool,
+    rename: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    let at = line.find("database:")?;
+    let lead = &line[..at];
+    let is_key = if is_top_level {
+        lead.is_empty()
+    } else {
+        let lead = lead.trim_start();
+        lead.is_empty() || lead.trim_end() == "-"
+    };
+    if !is_key {
+        return None;
+    }
+    let after = &line[at + "database:".len()..];
+    if !after.is_empty() && !after.starts_with([' ', '\t']) {
+        return None;
+    }
+    let value_start = after.len() - after.trim_start().len();
+    let value_part = &after[value_start..];
+    // The value up to its closing quote, or up to a comment
+    let (value, quote, rest) = match value_part.chars().next() {
+        Some(q @ ('"' | '\'')) => {
+            let close = value_part[1..].find(q)? + 1;
+            (&value_part[1..close], Some(q), &value_part[close + 1..])
+        }
+        _ => {
+            let end = value_part.find(" #").unwrap_or(value_part.len());
+            let value = value_part[..end].trim_end();
+            (value, None, &value_part[value.len()..])
+        }
+    };
+    if value.is_empty() {
+        return None;
+    }
+    let next = rename(value)?;
+    let is_plain = !next.contains(": ")
+        && !next.contains(" #")
+        && !next.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c));
+    let written = match quote {
+        Some('\'') => format!("'{}'", next.replace('\'', "''")),
+        Some(_) => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
+        None if is_plain => next,
+        None => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
+    };
+    return Some(format!(
+        "{lead}database:{}{written}{rest}",
+        &after[..value_start]
+    ));
+}
+
 /// Sets a frontmatter property to links, as one quoted link or a list. Every other line is kept as
 /// written; no links removes the property.
 pub fn set_property(text: &str, property: &str, targets: &[String]) -> String {
@@ -235,6 +341,22 @@ mod tests {
             "Pillar: \"[[Body]]\"\n\nSee [[Body#Sleep]] and [[Body|my health]], not [[Wealth]].\n"
         );
         assert_eq!(rewrite(text, |_| None), None);
+    }
+
+    #[test]
+    fn rewrites_database_keys_keeping_quotes_and_comments() {
+        let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
+        let yaml = "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars # the areas\n  - name: Also\n    database: 'Pillars'\n  - database: Other\n";
+        assert_eq!(
+            rewrite_database_keys(yaml, false, &rename).unwrap(),
+            "properties:\n  - name: Pillar\n    type: relation\n    database: Life/Areas # the areas\n  - name: Also\n    database: 'Life/Areas'\n  - database: Other\n"
+        );
+        let page = "database: Pillars\n\n```kioku-view\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n";
+        assert_eq!(
+            rewrite_database_keys(page, true, &rename).unwrap(),
+            "database: Pillars\n\n```kioku-view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n"
+        );
+        assert_eq!(rewrite_database_keys("no views\n", true, &rename), None);
     }
 
     #[test]

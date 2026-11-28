@@ -516,15 +516,13 @@ fn to_json(value: Yaml) -> Value {
 
 pub use crate::query::query_rows;
 
-/// Pages with a link whose title is `title`, after bringing the whole index up to date, and whether a
-/// page other than `except` still has that title, so a link by title alone may mean it
+/// Pages with a link whose title is `title`, and whether a page other than `except` still has that title,
+/// so a link by title alone may mean it. Run `refresh` first, once for many calls.
 pub fn linking_pages(
     conn: &mut Connection,
-    root: &Path,
     title: &str,
     except: &str,
 ) -> Result<(Vec<String>, bool), String> {
-    refresh(conn, root, None)?;
     let mut statement = conn
         .prepare(
             "SELECT DISTINCT pages.path FROM links JOIN pages ON pages.id = links.source
