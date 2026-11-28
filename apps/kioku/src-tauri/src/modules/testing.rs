@@ -1,14 +1,16 @@
 //! Workspaces and agents' writes for the modules' tests.
 
+use crate::common::KiokuError;
 use crate::modules::changes::commands::changes;
-use crate::modules::files::commands::{read_text, Wrote};
+use crate::modules::files::commands::read_text;
 use crate::modules::files::{self, trust};
 use crate::modules::history::commands::make_version;
 use crate::modules::history::{agent_edits, git};
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use std::path::Path;
 
 /// Writes a file the way the app does, from the text it has now
-pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, String> {
+pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, KiokuError> {
     let base = read_text(root.clone(), path.clone()).ok();
     return files::commands::write_text(root, path, content, base);
 }
@@ -68,14 +70,58 @@ pub fn agent(session: &str) -> agent_edits::Agent {
     };
 }
 
+/// What an agent does to a file, as `kioku mcp`'s tools ask `pages::apply` for it
+pub enum Edit {
+    /// New text, from `base`, the blob id the agent read, `None` for a new file
+    Text {
+        base: Option<String>,
+        text: String,
+    },
+    Delete,
+    Rename {
+        to: String,
+    },
+}
+
+/// An agent's change of `path` through `pages::apply`, credited to `agent` with `reason`
+pub fn agent_write(
+    root: &Path,
+    agent: &agent_edits::Agent,
+    path: &str,
+    edit: Edit,
+    reason: &str,
+    summary: Option<&str>,
+) -> Result<Wrote, KiokuError> {
+    let author = Author::Agent {
+        agent: agent.clone(),
+        reason: reason.to_string(),
+        summary: summary.map(String::from),
+    };
+    let path = path.to_string();
+    let op = match edit {
+        Edit::Text { base, text } => Op::Write {
+            path,
+            text,
+            base: base.map(Base::Blob).unwrap_or(Base::New),
+            merge: Merge::Refuse,
+        },
+        Edit::Delete => Op::Delete { path },
+        Edit::Rename { to } => Op::Rename { from: path, to },
+    };
+    return match apply::apply_one(root, &author, op)? {
+        Done::Wrote(wrote) => Ok(wrote),
+        _ => Ok(Wrote::Written),
+    };
+}
+
 /// Writes `text` as the agent's edit of `path`, from the file as it is now
 pub fn agent_writes(root: &Path, session: &str, path: &str, text: &str) {
     let base = agent_edits::disk_blob(root, path).unwrap();
-    let edit = agent_edits::Edit::Text {
+    let edit = Edit::Text {
         base,
         text: text.to_string(),
     };
-    agent_edits::write(root, &agent(session), path, edit, "Why", None).unwrap();
+    agent_write(root, &agent(session), path, edit, "Why", None).unwrap();
 }
 
 pub fn read(dir: &tempfile::TempDir, path: &str) -> String {

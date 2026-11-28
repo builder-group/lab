@@ -1,55 +1,26 @@
 //! The app's commands for changes not in a version yet: listing them, keeping outside changes, and undo,
 //! revert and discard.
 
-use crate::environment::workspace::{root, LOCK};
-use crate::modules::files;
+use crate::common::{ErrorKind, KiokuError};
+use crate::environment::workspace::{self, root};
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits::{self, Attribution};
-use crate::modules::history::git;
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Revert};
 use serde::Serialize;
-use std::path::Path;
+
+pub use crate::modules::pages::apply::Discarded;
 
 /// Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
 /// agents' alike. `discard_change` keeps the person's.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
-    return trust::locked(&root, || {
-        if trust::has_outside_change(&root, &path)? {
-            return Err(trust::OUTSIDE_CHANGED.to_string());
-        }
-        let head = git::read_blob_bytes(&root, &format!("HEAD:{path}"))?;
-        put(&root, &path, head.as_deref())?;
-        trust::record(&root, std::slice::from_ref(&path))?;
-        agent_edits::forget_locked(&root, &path)?;
-        return agent_edits::prune_attribution_locked(&root);
-    });
-}
-
-/// Writes `content` to `path`, or removes the file for `None`
-fn put(root: &Path, path: &str, content: Option<&[u8]>) -> Result<(), String> {
-    match content {
-        Some(content) => files::write_bytes(root, path, content)?,
-        None => {
-            if root.join(path).exists() {
-                files::remove(root, path)?;
-            }
-        }
-    }
+pub fn revert_change(root_path: String, path: String) -> Result<(), KiokuError> {
+    let op = Op::Revert {
+        path,
+        scope: Revert::All,
+    };
+    apply::apply_one(&root(&root_path)?, &Author::You, op)?;
     return Ok(());
-}
-
-/// What Discard did to a file
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase", tag = "kind")]
-pub enum Discarded {
-    /// `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it
-    Done { text: Option<String> },
-    /// The agents' change and the person's edits change the same lines, so only the whole file can be discarded
-    Tangled,
 }
 
 /// Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
@@ -58,36 +29,15 @@ pub enum Discarded {
 /// the person changed goes back to its last version, like `revert_change`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn discard_change(root_path: String, path: String) -> Result<Discarded, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    let root = root(&root_path)?;
-    files::resolve(&root, &path)?;
-    return trust::locked(&root, || {
-        if trust::has_outside_change(&root, &path)? {
-            return Err(trust::OUTSIDE_CHANGED.to_string());
-        }
-        let by = agent_edits::attribution(&root)
-            .remove(&path)
-            .unwrap_or_default();
-        let content = if by.is_empty() {
-            git::read_blob_bytes(&root, &format!("HEAD:{path}"))?
-        } else {
-            let current = agent_edits::disk_blob(&root, &path)?;
-            let Some(without) = agent_edits::without_agents(&root, current, &by)? else {
-                return Ok(Discarded::Tangled);
-            };
-            match without {
-                Some(id) => Some(git::read_blob_bytes(&root, &id)?.ok_or("Missing content")?),
-                None => None,
-            }
-        };
-        put(&root, &path, content.as_deref())?;
-        trust::record(&root, std::slice::from_ref(&path))?;
-        agent_edits::forget_locked(&root, &path)?;
-        agent_edits::prune_attribution_locked(&root)?;
-        let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
-        return Ok(Discarded::Done { text });
-    });
+pub fn discard_change(root_path: String, path: String) -> Result<Discarded, KiokuError> {
+    let op = Op::Revert {
+        path,
+        scope: Revert::Agents,
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Reverted(discarded) => Ok(discarded),
+        _ => Err(KiokuError::from("Nothing was discarded")),
+    };
 }
 
 /// One change of a file to discard, as the review splits the file against its last version: `after` is the change's
@@ -100,7 +50,7 @@ pub struct DiscardedPart {
 }
 
 /// Discards some of a file's changes, as the review showed them in `seen`, the file's text it split. Refused with
-/// `CHANGED_SINCE_READ` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
+/// `ChangedSinceRead` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
 /// reloads and shows the file as it is.
 #[tauri::command(async)]
 #[specta::specta]
@@ -109,22 +59,24 @@ pub fn discard_parts(
     path: String,
     seen: String,
     parts: Vec<DiscardedPart>,
-) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
-    let file = files::resolve(&root, &path)?;
-    return trust::locked(&root, || {
-        if trust::has_outside_change(&root, &path)? {
-            return Err(trust::OUTSIDE_CHANGED.to_string());
-        }
-        if std::fs::read(&file).ok().as_deref() != Some(seen.as_bytes()) {
-            return Err(trust::CHANGED_SINCE_READ.to_string());
-        }
-        let text = without_parts(&seen, &parts).ok_or(trust::CHANGED_SINCE_READ)?;
-        files::write(&root, &path, &text)?;
-        trust::record(&root, std::slice::from_ref(&path))?;
-        return agent_edits::prune_attribution_locked(&root);
-    });
+    let Some(text) = without_parts(&seen, &parts) else {
+        return Err(KiokuError::new(
+            ErrorKind::ChangedSinceRead,
+            "This changed since it was read. It shows what is there now; discard the change again.",
+        ));
+    };
+    let op = Op::Write {
+        path: path.clone(),
+        text,
+        base: Base::Text(seen),
+        merge: Merge::Never,
+    };
+    apply::apply_one(&root, &Author::You, op)?;
+    // A part an agent wrote can be gone now, and with it the file's credit
+    workspace::locked(&root, || agent_edits::prune_attribution_locked(&root))?;
+    return Ok(());
 }
 
 /// `text` with each part's `after` at its line put back to its `before`, `None` when a part doesn't match
@@ -198,11 +150,10 @@ impl From<Attribution> for AgentEdit {
 /// changes are checked again under it, since an app or agent write landing meanwhile could look like one.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn changes(root_path: String) -> Result<Vec<FileChange>, String> {
+pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     let root = root(&root_path)?;
     let mut list = trust::changes(&root)?;
     if list.iter().any(|c| c.origin == trust::Origin::Outside) {
-        let _guard = LOCK.lock().map_err(|e| e.to_string())?;
         list = trust::recheck_outside(&root, list)?;
     }
     let mut attribution = agent_edits::attribution(&root);
@@ -238,24 +189,31 @@ pub struct ReviewedChange {
 pub fn keep_changes(
     root_path: String,
     changes: Vec<ReviewedChange>,
-) -> Result<Vec<String>, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+) -> Result<Vec<String>, KiokuError> {
     let reviewed: Vec<(String, Option<String>)> =
         changes.into_iter().map(|c| (c.path, c.id)).collect();
-    return trust::trust_reviewed(&root(&root_path)?, &reviewed);
+    return Ok(trust::trust_reviewed(&root(&root_path)?, &reviewed)?);
 }
 
+/// Puts a file with an outside change back to the person's own last text, or its last version when the app never
+/// wrote it
 #[tauri::command(async)]
 #[specta::specta]
-pub fn undo_change(root_path: String, path: String) -> Result<(), String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return trust::undo(&root(&root_path)?, &path);
+pub fn undo_change(root_path: String, path: String) -> Result<(), KiokuError> {
+    let op = Op::Revert {
+        path,
+        scope: Revert::Outside,
+    };
+    apply::apply_one(&root(&root_path)?, &Author::You, op)?;
+    return Ok(());
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modules::files::commands::save_page;
+    use crate::modules::files::{self, trust};
+    use crate::modules::history::git;
     use crate::modules::pages::commands::remove_path;
     use crate::modules::testing::*;
 
@@ -372,13 +330,20 @@ mod tests {
     #[test]
     fn discarding_an_agents_new_page_removes_it_and_its_deletion_brings_the_page_back() {
         let (dir, root) = saved_plan();
-        let create = agent_edits::Edit::Text {
+        let create = Edit::Text {
             base: None,
             text: "Agent's\n".to_string(),
         };
-        agent_edits::write(dir.path(), &agent("s1"), "Ideas.md", create, "Start", None).unwrap();
-        let delete = agent_edits::Edit::Delete;
-        agent_edits::write(dir.path(), &agent("s1"), "Plan.md", delete, "Tidy", None).unwrap();
+        agent_write(dir.path(), &agent("s1"), "Ideas.md", create, "Start", None).unwrap();
+        agent_write(
+            dir.path(),
+            &agent("s1"),
+            "Plan.md",
+            Edit::Delete,
+            "Tidy",
+            None,
+        )
+        .unwrap();
 
         discard_change(root.clone(), "Ideas.md".into()).unwrap();
         discard_change(root.clone(), "Plan.md".into()).unwrap();
@@ -412,7 +377,7 @@ mod tests {
             seen.clone(),
             vec![part(2, "Four\n", "Four changed\n")],
         );
-        assert_eq!(wrong.unwrap_err(), trust::CHANGED_SINCE_READ);
+        assert_eq!(wrong.unwrap_err().kind, ErrorKind::ChangedSinceRead);
 
         discard_parts(
             root.clone(),
@@ -433,7 +398,7 @@ mod tests {
             seen,
             vec![part(0, "One\n", "One changed\n")],
         );
-        assert_eq!(stale.unwrap_err(), trust::CHANGED_SINCE_READ);
+        assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
         assert_eq!(
             read(&dir, "Plan.md"),
             "One changed\n\nTwo\n\nThree\n\nFour\n"

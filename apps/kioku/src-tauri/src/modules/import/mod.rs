@@ -117,7 +117,7 @@ pub fn run_cli(args: &[String]) -> i32 {
     let result = crate::environment::workspace::open(root.clone()).and_then(|_| {
         let progress = |p: ImportProgress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
         let root = crate::environment::workspace::root(root)?;
-        return import_notion(&root, Path::new(source), &progress);
+        return Ok(import_notion(&root, Path::new(source), &progress)?);
     });
     return match result {
         Ok(summary) => {
@@ -1581,8 +1581,12 @@ impl<'a> Import<'a> {
 
     /// Moves the top-level files and folders the import made from the staging folder into the workspace
     /// and saves them as one version. When either fails, they go back, so the workspace is as before and
-    /// trying again doesn't make ` 2` copies.
+    /// trying again doesn't make ` 2` copies. Runs under the workspace's lock, like every change of its files.
     fn commit(&self) -> Result<(), String> {
+        return crate::environment::workspace::locked(self.root, || self.commit_locked());
+    }
+
+    fn commit_locked(&self) -> Result<(), String> {
         let mut tops: Vec<String> = self
             .written
             .iter()
@@ -1617,7 +1621,7 @@ impl<'a> Import<'a> {
             let _ = git::run(self.root, &["reset", "-q"]);
             return Err(error);
         }
-        return crate::modules::files::trust::prune_clean(self.root);
+        return crate::modules::files::trust::prune_clean_locked(self.root);
     }
 }
 

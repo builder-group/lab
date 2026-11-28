@@ -6,13 +6,14 @@
 //! script. Those changes wait for review. The record lives in `.git/kioku/trusted.json`, so it is
 //! never committed or synced.
 //!
-//! An app write never records a file with an outside change as the person's, since that would make
-//! the change theirs without review. Such writes are refused with `OUTSIDE_CHANGED`, or, for link
-//! rewrites after a rename, written but left for review.
+//! No write records a file with an outside change as the person's or an agent's, since that would make
+//! the change theirs without review. `pages::apply` refuses such writes, or, for link rewrites after a
+//! rename, writes them but leaves them for review.
 //!
-//! The app and `kioku mcp`, whose agents write files directly, are separate processes. Both change the record
-//! only while holding `.git/kioku/records.lock`, see `locked`.
+//! The record changes only under the workspace's lock, `environment::workspace::locked`, which the app
+//! and `kioku mcp` share. Functions here that take it say so; the rest are for a caller holding it.
 
+use crate::environment::workspace::locked;
 use crate::modules::history::git::{self, FileState};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
@@ -20,20 +21,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const DELETED: &str = "deleted";
-
-/// The error for a write to a file whose outside change waits for review
-pub const OUTSIDE_CHANGED: &str = "This page changed outside Kioku. Review the change first.";
-
-/// The error for an app write made from text that changed since, where the two change the same lines
-pub const CHANGED_SINCE_READ: &str =
-    "This changed since it was read, and the edit overlaps those changes. It shows what is there now; make the edit again.";
-
-/// The error for a file the app means to create, when one is there already
-pub const ALREADY_THERE: &str =
-    "A file with this name was made meanwhile, so it was left as it is.";
-
-/// The error for an app write made from text whose file was deleted since
-pub const DELETED_SINCE_READ: &str = "This was deleted since it was read.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -63,23 +50,6 @@ fn store_path(root: &Path) -> PathBuf {
     return root.join(".git").join("kioku").join("trusted.json");
 }
 
-/// Runs `work` holding `.git/kioku/records.lock`, so the app and agents' `kioku mcp` processes never interleave
-/// a file write with the records that say who made it. Not reentrant: `work` must not call a function that locks.
-pub fn locked<T>(root: &Path, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    let dir = root.join(".git").join("kioku");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let file = fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(dir.join("records.lock"))
-        .map_err(|e| e.to_string())?;
-    file.lock().map_err(|e| e.to_string())?;
-    let result = work();
-    let _ = file.unlock();
-    return result;
-}
-
 fn load(root: &Path) -> BTreeMap<String, String> {
     return fs::read_to_string(store_path(root))
         .ok()
@@ -99,7 +69,8 @@ fn save(root: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
     return fs::rename(&step, &path).map_err(|e| e.to_string());
 }
 
-/// Records the current content of `rels` as made by the person
+/// Records the current content of `rels` as made by the person, taking the lock, for tests
+#[cfg(test)]
 pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
     return locked(root, || record(root, rels));
 }
@@ -275,6 +246,7 @@ fn recheck_outside_locked(root: &Path, list: Vec<Change>) -> Result<Vec<Change>,
 
 /// Drops records of files that match their last version, which is then the baseline. Run after every commit
 /// and pull, so a record never points at content older than what came from another device.
+#[cfg(test)]
 pub fn prune_clean(root: &Path) -> Result<(), String> {
     let dirty: std::collections::HashSet<String> =
         git::status(root)?.into_iter().map(|e| e.path).collect();
@@ -313,12 +285,15 @@ pub fn still_yours(root: &Path, paths: &[String]) -> Result<Vec<String>, String>
         .collect());
 }
 
-/// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte
+/// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte. Taking
+/// the lock, for tests; the app reverts through `pages::apply`.
+#[cfg(test)]
 pub fn undo(root: &Path, rel: &str) -> Result<(), String> {
     return locked(root, || undo_locked(root, rel));
 }
 
-fn undo_locked(root: &Path, rel: &str) -> Result<(), String> {
+/// `undo` for a caller that holds the lock
+pub fn undo_locked(root: &Path, rel: &str) -> Result<(), String> {
     let map = load(root);
     let restore = match map.get(rel) {
         Some(value) if value == DELETED => None,

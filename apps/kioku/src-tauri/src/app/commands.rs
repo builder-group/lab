@@ -8,6 +8,7 @@
 use crate::app::{closing, menu};
 use crate::environment::workspace;
 use crate::modules::import::ImportProgress;
+use crate::modules::pages::apply::FilesChanged;
 use crate::modules::{agents, changes, database, files, history, import, index, pages};
 use tauri_specta::collect_events;
 
@@ -78,11 +79,13 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(commands())
         .events(collect_events![
             ImportProgress,
+            FilesChanged,
             closing::AppClosing,
             menu::AppMenu
         ])
-        // Every command answers with a `Result`. The window's `typedError` turns an error into a throw, see
-        // `src/environment/host/errors.ts`, the one place an error's shape meets the window.
+        // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into
+        // a thrown `CommandError`, see `src/environment/host/errors.ts`, the one place an error's shape meets the
+        // window.
         .typed_error_impl("import { typedError } from './errors';")
         // Note: the large integers are Unix seconds, line and byte counts and request ids, all far inside the range
         // JavaScript numbers hold exactly
