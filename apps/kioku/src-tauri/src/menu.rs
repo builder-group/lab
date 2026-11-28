@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 11] = [
     ("new_page", "New Page", Some("CmdOrCtrl+N")),
     ("new_tab", "New Tab", Some("CmdOrCtrl+T")),
-    ("open_today", "Today", Some("CmdOrCtrl+J")),
+    ("open_today", "Open Today's Page", Some("CmdOrCtrl+J")),
     ("search", "Search…", Some("CmdOrCtrl+K")),
     ("save_version", "Save Version", Some("CmdOrCtrl+S")),
     ("close_tab", "Close Tab", Some("CmdOrCtrl+W")),
