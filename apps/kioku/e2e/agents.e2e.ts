@@ -225,6 +225,34 @@ test.describe('agent edits', () => {
 		await expect(main.getByText('Table · Status is empty')).toBeVisible();
 	});
 
+	test("should point links at a page an agent renamed, as the agent's change", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Welcome.md', 'Plans live in [[Garden plan]].\n');
+		workspace.commit();
+		await workspace.open(page);
+
+		const answer = await workspace.agent().call('rename_page', {
+			path: 'Garden plan.md',
+			to: 'Garden notes.md',
+			reason: 'A clearer name'
+		});
+		expect(answer).toContain('links to it point at the new name');
+		expect(await workspace.read('Welcome.md')).toBe('Plans live in [[Garden notes]].\n');
+		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
+
+		// The page that links to it is the agent's change too, not one made outside Kioku
+		await showChanges(page);
+		await expect(
+			changeRow(page, 'Welcome').getByRole('img', { name: 'Claude Code' })
+		).toBeVisible();
+		await expect(
+			changeRow(page, 'Garden notes').getByRole('img', { name: 'Claude Code' })
+		).toBeVisible();
+		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
+	});
+
 	test('should refuse an agent edit that overlaps typing since it read the page', async ({
 		page,
 		workspace
