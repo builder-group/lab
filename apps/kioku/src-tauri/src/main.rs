@@ -2,16 +2,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    // `kioku mcp` serves agents on stdin and stdout instead of opening a window, see mcp.rs
+    // `kioku mcp` serves agents on stdin and stdout instead of opening a window, see modules/agents/mcp.rs
     if std::env::args().nth(1).as_deref() == Some("mcp") {
         std::process::exit(kioku_lib::run_mcp());
     }
-    // `kioku import-notion <workspace> <export>` imports without a window, see import/mod.rs
+    // `kioku import-notion <workspace> <export>` imports without a window, see modules/import/mod.rs
     if std::env::args().nth(1).as_deref() == Some("import-notion") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(kioku_lib::run_import(&args));
     }
-    // `kioku serve` runs the commands over HTTP instead of opening a window, see bridge.rs
+    // `kioku serve` runs the commands over HTTP instead of opening a window, see app/bridge.rs
     #[cfg(debug_assertions)]
     {
         let args: Vec<String> = std::env::args().skip(1).collect();

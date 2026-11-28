@@ -4,7 +4,7 @@
 //! VS Code. Each write is recorded as trusted (see `trust.rs`), so it is no outside change, and credited to the
 //! agent's session in `.git/kioku/attribution.json` until the file is in a version. The person sees it in Changes
 //! under the agent's avatar and discards it like any change not in a version yet. A version of credited files is the
-//! agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see `commands::make_version`.
+//! agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see `history::commands::make_version`.
 //!
 //! Each credit keeps the file as it would be without the session's writes, `before`. Taking the session's change
 //! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
@@ -700,7 +700,7 @@ mod tests {
         let base = disk_blob(root, "Note.md").unwrap();
         edit(root, base, "one\nTWO\nthree\n").unwrap();
 
-        crate::commands::save_version(
+        crate::modules::history::commands::save_version(
             root.to_string_lossy().to_string(),
             vec!["Note.md".to_string()],
             "Edit Note".to_string(),

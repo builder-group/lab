@@ -1,5 +1,5 @@
 mod app;
-mod commands;
+mod environment;
 mod modules;
 
 #[cfg(debug_assertions)]

@@ -20,6 +20,7 @@
 //!   imported. The import is saved as one version.
 
 mod callouts;
+pub mod commands;
 mod markdown;
 mod mentions;
 mod names;
@@ -112,9 +113,9 @@ pub fn run_cli(args: &[String]) -> i32 {
         eprintln!("Usage: kioku import-notion <workspace folder> <export zip or folder>");
         return 2;
     };
-    let result = crate::commands::open_workspace(root.clone()).and_then(|_| {
+    let result = crate::environment::workspace::open_workspace(root.clone()).and_then(|_| {
         let progress = |p: Progress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
-        return crate::commands::import_notion(root.clone(), source.clone(), &progress);
+        return commands::import_notion(root.clone(), source.clone(), &progress);
     });
     return match result {
         Ok(summary) => {

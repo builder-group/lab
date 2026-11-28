@@ -4,7 +4,8 @@
 //! quit, the app sends each window an `app-closing` event with a request id, and the window answers through the
 //! `closing_flushed` command once its pages are written, see `onAppClosing` in `src/environment/native.ts`. The app
 //! waits for the answers, at most `FLUSH_TIMEOUT` for a window that doesn't answer, then makes the close version
-//! (`commands::close_version`) and closes. The wait runs off the main thread, which delivers the window's answer.
+//! (`history::commands::close_version`) and closes. The wait runs off the main thread, which delivers the window's
+//! answer.
 //!
 //! The app menu's Quit is Kioku's own item for this reason: macOS's standard one ends the app without asking it.
 
@@ -76,7 +77,7 @@ fn flush_then(windows: Vec<WebviewWindow>, then: impl FnOnce() + Send + 'static)
         if !wait(&asked, FLUSH_TIMEOUT) {
             eprintln!("A window didn't write its pages in time, closing anyway");
         }
-        crate::commands::close_version();
+        crate::modules::history::commands::close_version();
         then();
         CLOSING.store(false, Ordering::SeqCst);
     });
@@ -105,15 +106,17 @@ pub fn closing_flushed(id: u64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands;
+    use crate::environment::workspace::open_workspace;
+    use crate::modules::files::commands::{save_page, write_text};
+    use crate::modules::history::commands::make_version;
 
     #[test]
     fn a_close_waits_for_the_window_to_write_its_typing() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        commands::open_workspace(root.clone()).unwrap();
-        commands::write_text(root.clone(), "Note.md".into(), "one\n".into(), None).unwrap();
-        commands::make_version(root.clone(), Some("Start".into())).unwrap();
+        open_workspace(root.clone()).unwrap();
+        write_text(root.clone(), "Note.md".into(), "one\n".into(), None).unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
 
         // The window writes the typing it held back, then answers
         let id = ask();
@@ -121,7 +124,7 @@ mod tests {
             let root = root.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(200));
-                commands::save_page(
+                save_page(
                     root,
                     "Note.md".into(),
                     "one\ntyped just before closing\n".into(),
@@ -132,7 +135,7 @@ mod tests {
             })
         };
         assert!(wait(&[id], FLUSH_TIMEOUT));
-        commands::make_version(root.clone(), None).unwrap();
+        make_version(root.clone(), None).unwrap();
         window.join().unwrap();
 
         let saved = crate::modules::history::git::read_blob(dir.path(), "HEAD:Note.md").unwrap();

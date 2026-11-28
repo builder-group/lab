@@ -1,0 +1,598 @@
+//! The app's commands for versions: saving them, the version on close, branches, sync, and when a page or
+//! some of its lines last changed and who changed them.
+
+use crate::environment::workspace::{root, LOCK};
+use crate::modules::files;
+use crate::modules::files::trust::{self, Change};
+use crate::modules::history::agent_edits;
+use crate::modules::history::git::{self, SyncResult, SyncStatus, Version};
+use crate::modules::history::versions;
+use serde::Serialize;
+use std::path::Path;
+use std::sync::Mutex;
+
+pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, String> {
+    return git::read_blob(&root(&root_path)?, &spec);
+}
+
+pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let paths = trust::still_yours(&root, &paths)?;
+    // Agents' writes name their agent and session in the version
+    let trailers = agent_edits::trailers(&root, &paths);
+    let message = if trailers.is_empty() {
+        message
+    } else {
+        format!("{message}\n\n{trailers}")
+    };
+    git::commit(&root, &paths, &message)?;
+    trust::prune_clean(&root)?;
+    return agent_edits::prune_attribution(&root);
+}
+
+/// Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
+/// another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
+/// names the person's version, or the agents' when there are no edits of the person's. Returns how many versions
+/// it saved.
+///
+/// A file both changed splits by author: the person's version has it as it would be without the agents' change,
+/// see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
+/// neighbouring lines, the whole file goes into the agents' version.
+pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    return trust::locked(&root, || make_version_locked(&root, name));
+}
+
+fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, String> {
+    let (own, kept) = pending_versions(root)?;
+    if own.is_empty() && kept.is_empty() {
+        return Ok(0);
+    }
+    let name = name
+        .as_deref()
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(String::from);
+    let split = persons_part(root, &kept)?;
+    let mut saved = 0;
+    let has_yours = !own.is_empty() || !split.is_empty();
+    if has_yours {
+        let mut files: Vec<(&str, git::FileState)> =
+            own.iter().map(|c| (c.path.as_str(), c.state)).collect();
+        files.extend(split.iter().map(|(path, state, _)| (path.as_str(), *state)));
+        let message = name.clone().unwrap_or_else(|| versions::message(&files));
+        let blobs: Vec<(String, Option<String>)> = split
+            .iter()
+            .map(|(path, _, blob)| (path.clone(), blob.clone()))
+            .collect();
+        git::commit_with(root, &paths_of(&own), &blobs, &message)?;
+        saved += 1;
+    }
+    // A file whose change was the person's alone is in their version already. Asked only for the agents' files,
+    // since `status_of` without paths lists every change, outside ones too.
+    let paths: Vec<String> = if kept.is_empty() {
+        Vec::new()
+    } else {
+        git::status_of(root, &paths_of(&kept))?
+            .into_iter()
+            .map(|entry| entry.path)
+            .collect()
+    };
+    if !paths.is_empty() {
+        let message = name
+            .filter(|_| !has_yours)
+            .or_else(|| agent_edits::version_title(root, &paths))
+            .unwrap_or_else(|| message_of(&kept));
+        let trailers = agent_edits::trailers(root, &paths);
+        git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
+        saved += 1;
+    }
+    trust::prune_clean_locked(root)?;
+    agent_edits::prune_attribution_locked(root)?;
+    return Ok(saved);
+}
+
+/// The person's edits in files agents wrote too: each file as it would be without the agents' change, when that
+/// differs from its last version, with the state that is for the version and its blob id, `None` for no file
+fn persons_part(
+    root: &Path,
+    kept: &[Change],
+) -> Result<Vec<(String, git::FileState, Option<String>)>, String> {
+    let mut attribution = agent_edits::attribution(root);
+    let mut split = Vec::new();
+    for change in kept {
+        let by = attribution.remove(&change.path).unwrap_or_default();
+        let Some(without) = agent_edits::without_agents(root, change.id.clone(), &by)? else {
+            continue;
+        };
+        let head = git::head_blob_id(root, &change.path);
+        let state = match (&head, &without) {
+            (_, x) if *x == head => continue,
+            (None, _) => git::FileState::Added,
+            (Some(_), None) => git::FileState::Deleted,
+            (Some(_), Some(_)) => git::FileState::Modified,
+        };
+        split.push((change.path.clone(), state, without));
+    }
+    return Ok(split);
+}
+
+/// The message the person's own edits not in a version yet would get, `None` when there are none
+pub fn version_message(root_path: String) -> Result<Option<String>, String> {
+    let (own, _) = pending_versions(&root(&root_path)?)?;
+    return Ok((!own.is_empty()).then(|| message_of(&own)));
+}
+
+/// The changes not in a version yet: the person's own edits, and files agents wrote
+fn pending_versions(root: &Path) -> Result<(Vec<Change>, Vec<Change>), String> {
+    let attributed = agent_edits::attributed_paths(root);
+    let (kept, own) = trust::changes(root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::You)
+        .partition(|c| attributed.contains(&c.path));
+    return Ok((own, kept));
+}
+
+fn paths_of(changes: &[Change]) -> Vec<String> {
+    return changes.iter().map(|c| c.path.clone()).collect();
+}
+
+fn message_of(changes: &[Change]) -> String {
+    let files: Vec<(&str, git::FileState)> =
+        changes.iter().map(|c| (c.path.as_str(), c.state)).collect();
+    return versions::message(&files);
+}
+
+// The workspace whose edits become a version when the window closes or the app quits, set by the app while
+// versions are automatic
+static CLOSE_VERSION: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn version_on_close(root_path: Option<String>) {
+    if let Ok(mut watched) = CLOSE_VERSION.lock() {
+        *watched = root_path;
+    }
+}
+
+/// Saves the watched workspace's edits as a version, run as the window closes and as the app quits. Here, not
+/// in the window, so it happens even when the page can't run anything any more.
+pub fn close_version() {
+    let watched = CLOSE_VERSION.lock().ok().and_then(|w| w.clone());
+    if let Some(root_path) = watched {
+        if let Err(error) = make_version(root_path, None) {
+            eprintln!("Couldn't save a version on close: {error}");
+        }
+    }
+}
+
+/// The local branches, for switching in the workspace menu
+pub fn branches(root_path: String) -> Result<Vec<String>, String> {
+    return git::branches(&root(&root_path)?);
+}
+
+/// Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
+/// theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
+pub fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let (own, kept) = pending_versions(&root)?;
+    if !own.is_empty() || !kept.is_empty() {
+        return Err("Save a version first, then switch.".to_string());
+    }
+    git::switch_branch(&root, &branch)?;
+    trust::prune_clean(&root)?;
+    return agent_edits::prune_attribution(&root);
+}
+
+pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
+    return git::log(&root(&root_path)?, path.as_deref(), 200);
+}
+
+pub fn sync_status(root_path: String) -> Result<SyncStatus, String> {
+    return git::sync_status(&root(&root_path)?);
+}
+
+pub fn set_remote(root_path: String, url: String) -> Result<(), String> {
+    return git::set_remote(&root(&root_path)?, url.trim());
+}
+
+/// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
+pub fn sync(root_path: String) -> Result<SyncResult, String> {
+    let root = root(&root_path)?;
+    if let Some(failure) = git::fetch(&root)? {
+        return Ok(failure);
+    }
+    let pull = {
+        let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+        let pull = git::pull(&root);
+        trust::prune_clean(&root)?;
+        agent_edits::prune_attribution(&root)?;
+        pull?
+    };
+    return match pull {
+        git::Pull::Done(result) => Ok(result),
+        git::Pull::Push { pulled } => {
+            Ok(git::push(&root)?.unwrap_or(SyncResult::Synced { pulled }))
+        }
+    };
+}
+
+// MARK: - Last edit and attachments
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LastEdit {
+    /// Unix seconds
+    pub time: i64,
+    /// The agents whose writes made the edit, empty when it was the person's
+    pub agents: Vec<String>,
+    /// The name the version was saved under, `None` for unsaved changes, which are this person's
+    pub author: Option<String>,
+    /// The page has changes that aren't in a version yet
+    pub is_unsaved: bool,
+}
+
+/// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
+/// at their files' modification time and named by the agents that wrote them; otherwise
+/// the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
+pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, String> {
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))?
+        .into_iter()
+        .map(|entry| entry.path)
+        .collect();
+    if !unsaved.is_empty() {
+        let modified = unsaved
+            .iter()
+            .filter_map(|rel| {
+                std::fs::metadata(root.join(rel))
+                    .and_then(|m| m.modified())
+                    .ok()
+            })
+            .max()
+            .unwrap_or_else(std::time::SystemTime::now);
+        let time = modified
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let agents = agent_edits::attributed_agents(&root, &unsaved);
+        return Ok(Some(LastEdit {
+            time,
+            agents,
+            author: None,
+            is_unsaved: true,
+        }));
+    }
+    let version = git::log(&root, Some(&path), 1)?.into_iter().next();
+    return Ok(version.map(|v| LastEdit {
+        time: v.time,
+        agents: v.agents,
+        author: Some(v.author),
+        is_unsaved: false,
+    }));
+}
+
+/// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
+/// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
+/// first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
+/// the newest version among the lines', named by its `Kioku-Agent:` trailers.
+pub fn block_edit(
+    root_path: String,
+    path: String,
+    text: String,
+    from: usize,
+    to: usize,
+) -> Result<Option<LastEdit>, String> {
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    let lines = git::blame(&root, &path, &text, from, to)?;
+    let unsaved: Vec<&str> = lines
+        .iter()
+        .filter(|line| line.commit.is_none())
+        .map(|line| line.text.as_str())
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    if !unsaved.is_empty() {
+        let time = std::fs::metadata(root.join(&path))
+            .and_then(|m| m.modified())
+            .unwrap_or_else(|_| std::time::SystemTime::now())
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        return Ok(Some(LastEdit {
+            time,
+            agents: agent_edits::agents_with_lines(&root, &path, &unsaved),
+            author: None,
+            is_unsaved: true,
+        }));
+    }
+    let newest = lines
+        .iter()
+        .filter_map(|line| line.commit.as_ref().map(|id| (line.time, id)))
+        .max();
+    let Some((_, id)) = newest else {
+        return Ok(None);
+    };
+    return Ok(git::version(&root, id)?.map(|v| LastEdit {
+        time: v.time,
+        agents: v.agents,
+        author: Some(v.author),
+        is_unsaved: false,
+    }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::changes::commands::changes;
+    use crate::modules::files::commands::save_page;
+    use crate::modules::testing::*;
+
+    #[test]
+    fn last_edit_names_the_agent_of_unsaved_and_saved_changes() {
+        let (dir, root) = workspace();
+        let paths: Vec<String> = ["Journal.md", "Goals/Run.md"].map(String::from).to_vec();
+        git::commit(dir.path(), &paths, "Start").unwrap();
+        let edit = last_edit(root.clone(), "Journal.md".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!((edit.agents.len(), edit.is_unsaved), (0, false));
+
+        // An agent's write is credited until the next version, which then carries the trailer
+        write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
+        let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
+        let edit = last_edit(root.clone(), "Journal.md".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (edit.agents, edit.is_unsaved),
+            (vec!["Claude Code".to_string()], true)
+        );
+        save_version(
+            root.clone(),
+            vec!["Journal.md".into()],
+            "Edit journal".into(),
+        )
+        .unwrap();
+        let edit = last_edit(root.clone(), "Journal.md".into())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (edit.agents, edit.is_unsaved),
+            (vec!["Claude Code".to_string()], false)
+        );
+
+        // A database by its folder
+        let goals = last_edit(root.clone(), "Goals".into()).unwrap().unwrap();
+        assert!(goals.is_unsaved);
+        assert_eq!(last_edit(root, "Nothing.md".into()).unwrap(), None);
+    }
+
+    #[test]
+    fn block_edit_credits_lines_to_their_version_or_the_agent_that_wrote_them() {
+        let (dir, root) = workspace();
+        write_text(root.clone(), "Plan.md".into(), "One\n\nTwo\n".into()).unwrap();
+        save_version(root.clone(), vec!["Plan.md".into()], "Start plan".into()).unwrap();
+        let edit = |text: &str, from: usize, to: usize| {
+            block_edit(root.clone(), "Plan.md".into(), text.into(), from, to)
+                .unwrap()
+                .unwrap()
+        };
+        let saved = edit("One\n\nTwo\n", 3, 3);
+        assert_eq!((saved.is_unsaved, saved.agents.len()), (false, 0));
+        assert!(saved.author.is_some());
+
+        // Typing in the editor, not yet written, makes that block unsaved and leaves the others as they were
+        assert!(edit("One\n\nTwo typed\n", 3, 3).is_unsaved);
+        assert!(!edit("One\n\nTwo typed\n", 1, 1).is_unsaved);
+
+        // An agent's write is credited to it before and after the next version
+        let agent = agent_edits::Agent {
+            name: "Claude Code".to_string(),
+            session: "s1".to_string(),
+        };
+        let base = agent_edits::disk_blob(dir.path(), "Plan.md").unwrap();
+        agent_edits::write(
+            dir.path(),
+            &agent,
+            "Plan.md",
+            agent_edits::Edit::Text {
+                base,
+                text: "One\n\nTwo by agent\n".to_string(),
+            },
+            "Why",
+            None,
+        )
+        .unwrap();
+        let kept = edit("One\n\nTwo by agent\n", 3, 3);
+        assert_eq!(
+            (kept.agents.clone(), kept.is_unsaved),
+            (vec!["Claude Code".to_string()], true)
+        );
+        save_version(root.clone(), vec!["Plan.md".into()], "Edit plan".into()).unwrap();
+        let saved = edit("One\n\nTwo by agent\n", 3, 3);
+        assert_eq!(
+            (saved.agents, saved.is_unsaved),
+            (vec!["Claude Code".to_string()], false)
+        );
+        // The first block is still the person's own version
+        assert!(edit("One\n\nTwo by agent\n", 1, 1).agents.is_empty());
+    }
+
+    #[test]
+    fn a_version_keeps_your_edits_and_agents_edits_apart_and_outside_changes_out() {
+        let (dir, root) = workspace();
+        let all: Vec<String> = [
+            "Pillars/database.yaml",
+            "Goals/database.yaml",
+            "Pillars/Health.md",
+            "Goals/Squat.md",
+            "Goals/Run.md",
+            "Journal.md",
+        ]
+        .map(String::from)
+        .to_vec();
+        git::commit(dir.path(), &all, "Start").unwrap();
+
+        write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
+        write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();
+        // Written by an agent, as `agent_edits::write` leaves it
+        write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
+        let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
+        // Changed outside Kioku
+        std::fs::write(dir.path().join("Goals/Squat.md"), "Rewritten\n").unwrap();
+
+        assert_eq!(
+            version_message(root.clone()).unwrap().as_deref(),
+            Some("Edited Journal and Health")
+        );
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+
+        assert_eq!(
+            log_messages(dir.path()),
+            vec![
+                "Edited Run | Claude Code".to_string(),
+                "Edited Journal and Health |".to_string(),
+                "Start |".to_string()
+            ]
+        );
+        let left = changes(root.clone()).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(
+            (left[0].change.path.as_str(), left[0].change.origin),
+            ("Goals/Squat.md", trust::Origin::Outside)
+        );
+        assert!(agent_edits::attributed_paths(dir.path()).is_empty());
+        assert_eq!(make_version(root, None).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_named_version_takes_the_name() {
+        let (dir, root) = workspace();
+        assert_eq!(
+            make_version(root.clone(), Some("Before restructuring".into())).unwrap(),
+            1
+        );
+        assert_eq!(
+            log_messages(dir.path()),
+            vec!["Before restructuring |".to_string()]
+        );
+        assert_eq!(version_message(root).unwrap(), None);
+    }
+
+    #[test]
+    fn closing_makes_a_version_of_the_watched_workspace_only() {
+        let (dir, root) = workspace();
+        close_version();
+        assert!(!git::has_commits(dir.path()));
+
+        version_on_close(Some(root.clone()));
+        close_version();
+        version_on_close(None);
+        assert_eq!(log_messages(dir.path()).len(), 1);
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn switching_branches_waits_for_a_version() {
+        let (dir, root) = workspace();
+        make_version(root.clone(), None).unwrap();
+        git::run_ok(dir.path(), &["branch", "-M", "main"]).unwrap();
+        git::run_ok(dir.path(), &["branch", "trip"]).unwrap();
+        assert!(sync_status(root.clone()).unwrap().is_default_branch);
+        write_text(root.clone(), "Journal.md".into(), "On the road\n".into()).unwrap();
+
+        assert!(switch_branch(root.clone(), "trip".into()).is_err());
+        make_version(root.clone(), None).unwrap();
+        switch_branch(root.clone(), "trip".into()).unwrap();
+
+        let status = sync_status(root.clone()).unwrap();
+        assert_eq!(
+            (status.branch.as_deref(), status.is_default_branch),
+            (Some("trip"), false)
+        );
+        assert_eq!(
+            branches(root.clone()).unwrap(),
+            vec!["main".to_string(), "trip".to_string()]
+        );
+        assert!(switch_branch(root, "--orphan".into()).is_err());
+    }
+
+    #[test]
+    fn a_version_splits_a_file_both_changed_by_author() {
+        let (dir, root) = saved_plan();
+        let before = read(&dir, "Plan.md");
+        save_page(
+            root.clone(),
+            "Plan.md".into(),
+            before.replace("One\n", "One typed\n"),
+            Some(before),
+        )
+        .unwrap();
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &read(&dir, "Plan.md").replace("Four\n", "Four by agent\n"),
+        );
+
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+
+        let at = |rev: &str| git::read_blob(dir.path(), &format!("{rev}:Plan.md")).unwrap();
+        // The person's version has their line only, the agent's the file as it is
+        assert_eq!(
+            at("HEAD~1").as_deref(),
+            Some("One typed\n\nTwo\n\nThree\n\nFour\n")
+        );
+        assert_eq!(
+            at("HEAD").as_deref(),
+            Some("One typed\n\nTwo\n\nThree\n\nFour by agent\n")
+        );
+        let messages = log_messages(dir.path());
+        // The agent's version is named by its reason
+        assert_eq!(messages[0], "Why | Claude Code");
+        assert_eq!(messages[1], "Edited Plan |");
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_without_agents_leaves_outside_changes_out() {
+        let (dir, root) = saved_plan();
+        let before = read(&dir, "Plan.md");
+        save_page(
+            root.clone(),
+            "Plan.md".into(),
+            before.replace("One\n", "One typed\n"),
+            Some(before),
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("Journal.md"), "From another app\n").unwrap();
+
+        assert_eq!(make_version(root.clone(), None).unwrap(), 1);
+        let left = changes(root).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].change.origin, trust::Origin::Outside);
+    }
+
+    #[test]
+    fn a_version_of_a_file_whose_edits_overlap_is_the_agents_whole() {
+        let (dir, root) = saved_plan();
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("Two\n", "Two by agent\n"),
+        );
+        let before = read(&dir, "Plan.md");
+        let typed = before.replace("Two by agent\n", "Two by agent, and typed\n");
+        save_page(root.clone(), "Plan.md".into(), typed, Some(before)).unwrap();
+
+        assert_eq!(make_version(root, None).unwrap(), 1);
+        assert_eq!(log_messages(dir.path())[0], "Why | Claude Code");
+        assert_eq!(log_messages(dir.path()).len(), 2);
+    }
+}

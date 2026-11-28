@@ -5,7 +5,8 @@
 //! Browsers may call it only from the Vite dev origin: requests with another `Origin`, or a `Host`
 //! other than this address, are refused, so a web page can't reach it through DNS rebinding.
 
-use crate::commands;
+use super::commands;
+use crate::environment::workspace::media_file;
 use serde_json::{json, Value};
 use std::io::Read;
 use tiny_http::{Header, Method, Request, Response, Server};
@@ -102,7 +103,7 @@ fn handle(mut request: Request, config: &Config) {
         (Method::Get, None) if url.starts_with("/file/") => {
             let encoded = &url["/file/".len()..];
             let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
-            match commands::media_file(&file) {
+            match media_file(&file) {
                 Ok((bytes, kind)) => {
                     let response = Response::from_data(bytes)
                         .with_header(make_header("Content-Type", kind))
@@ -119,14 +120,14 @@ fn handle(mut request: Request, config: &Config) {
     }
 }
 
-/// Calls one command with its JSON arguments, mirroring `generate_handler!` in `lib.rs`
+/// Calls one command with its JSON arguments, mirroring `generate_handler!` in `app/mod.rs`
 fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, String)> {
     let args: Value = if body.trim().is_empty() {
         json!({})
     } else {
         serde_json::from_str(body).map_err(|e| (400, e.to_string()))?
     };
-    // Note: arguments are named like the `ipc` wrappers in `commands.rs`, which Tauri turns into camelCase
+    // Note: arguments are named like the wrappers in `ipc.rs`, which Tauri turns into camelCase
     macro_rules! route {
         ($( $name:ident ( $( $arg:ident : $ty:ty ),* $(,)? ) ),* $(,)?) => {
             match command {

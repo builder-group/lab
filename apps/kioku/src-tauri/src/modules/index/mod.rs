@@ -4,6 +4,7 @@
 //! modification time changed, so edits by agents, other apps and pulls are picked up the same way as the
 //! app's own. Deleting the index loses nothing: it is rebuilt on the next query.
 
+pub mod commands;
 pub mod folders;
 
 use crate::modules::database::schema::Schemas;

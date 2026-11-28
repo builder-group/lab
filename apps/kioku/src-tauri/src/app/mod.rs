@@ -1,10 +1,13 @@
-use crate::commands;
+use crate::environment::workspace;
+use crate::modules::history;
 use tauri::Manager;
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
 #[cfg(debug_assertions)]
 pub mod bridge;
 pub mod closing;
+pub mod commands;
+pub mod ipc;
 pub mod menu;
 pub mod window;
 
@@ -14,42 +17,42 @@ pub fn run() {
         .menu(menu::build)
         .on_menu_event(menu::handle_event)
         .invoke_handler(tauri::generate_handler![
-            commands::ipc::launch_workspace,
-            commands::ipc::open_workspace,
-            commands::ipc::list_files,
-            commands::ipc::read_text,
-            commands::ipc::write_text,
-            commands::ipc::save_page,
-            commands::ipc::remove_path,
-            commands::ipc::rename_path,
-            commands::ipc::changes,
-            commands::ipc::keep_changes,
-            commands::ipc::undo_change,
-            commands::ipc::revert_change,
-            commands::ipc::discard_change,
-            commands::ipc::discard_parts,
+            ipc::launch_workspace,
+            ipc::open_workspace,
+            ipc::list_files,
+            ipc::read_text,
+            ipc::write_text,
+            ipc::save_page,
+            ipc::remove_path,
+            ipc::rename_path,
+            ipc::changes,
+            ipc::keep_changes,
+            ipc::undo_change,
+            ipc::revert_change,
+            ipc::discard_change,
+            ipc::discard_parts,
             closing::closing_flushed,
-            commands::ipc::read_blob,
-            commands::ipc::save_version,
-            commands::ipc::make_version,
-            commands::ipc::version_message,
-            commands::ipc::version_on_close,
-            commands::ipc::branches,
-            commands::ipc::switch_branch,
-            commands::ipc::versions,
-            commands::ipc::sync_status,
-            commands::ipc::set_remote,
-            commands::ipc::sync,
-            commands::ipc::query_rows,
-            commands::ipc::link_row,
-            commands::ipc::search,
-            commands::ipc::page_icons,
-            commands::ipc::last_edit,
-            commands::ipc::block_edit,
-            commands::ipc::copy_file,
-            commands::ipc::connect_agent,
-            commands::ipc::agent_setup,
-            commands::ipc::import_notion,
+            ipc::read_blob,
+            ipc::save_version,
+            ipc::make_version,
+            ipc::version_message,
+            ipc::version_on_close,
+            ipc::branches,
+            ipc::switch_branch,
+            ipc::versions,
+            ipc::sync_status,
+            ipc::set_remote,
+            ipc::sync,
+            ipc::query_rows,
+            ipc::link_row,
+            ipc::search,
+            ipc::page_icons,
+            ipc::last_edit,
+            ipc::block_edit,
+            ipc::copy_file,
+            ipc::connect_agent,
+            ipc::agent_setup,
+            ipc::import_notion,
             menu::reveal_in_finder,
             menu::open_url,
         ])
@@ -77,7 +80,7 @@ pub fn run() {
         .run(|_app, event| {
             // Also for ends that don't ask the window, such as Quit in the Dock or logging out
             if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
-                commands::close_version();
+                history::commands::close_version();
             }
         });
 }
@@ -86,7 +89,7 @@ pub fn run() {
 fn media_response(encoded: &str) -> tauri::http::Response<Vec<u8>> {
     let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
     let builder = tauri::http::Response::builder();
-    let response = match commands::media_file(&file) {
+    let response = match workspace::media_file(&file) {
         Ok((bytes, kind)) => builder
             .status(200)
             .header("Content-Type", kind)
