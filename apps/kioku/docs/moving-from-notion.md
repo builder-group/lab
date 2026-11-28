@@ -26,6 +26,8 @@ Notion's export has no:
 - option order or colours
 - status groups
 - formula or rollup definitions
+- toggles, which it writes as bulleted list items
+- text and block colours
 
 So after an import:
 
@@ -33,12 +35,13 @@ So after an import:
 - **Status properties** arrive as selects. The report lists the likely ones.
 - **Options** are in alphabetical order.
 - **Formulas and rollups** arrive as their last values, as plain text or numbers.
+- **Toggles** are bullets until turned into toggles, and colours are gone. An agent with access to Notion can bring both back, as `<details>` toggles and `{color=…}` attributes.
 
 ## 4. Bring the rest over with an agent
 
 Connect Claude Code, or another MCP-capable agent, to both Notion (with Notion's connector) and Kioku (with Connect an agent… in Kioku). Then ask it something like:
 
-> Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, suggest the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them. Don't change anything in Notion.
+> Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, suggest the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them, turn bullets that are toggles in Notion into toggles, and bring back text and block colours. Don't change anything in Notion.
 
 The agent reads Notion and suggests changes through Kioku's MCP tools. Each suggestion waits in Changes with the agent's reason, and you keep or discard it per change, per page or all at once. Nothing reaches your files until you keep it.
 

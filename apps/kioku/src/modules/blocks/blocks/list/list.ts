@@ -20,6 +20,7 @@ export const bulletList: TBlockSpec = {
 		node.attrs['checked'] == null &&
 		parent?.type.name !== 'ordered_list',
 	nesting: LIST_NESTING,
+	color: 'line',
 	// For every list: plugins listed by several blocks run once
 	editor: () => [keepListCaret],
 	menu: { group: 'Basic blocks', hint: '-', keywords: ['bullet', 'unordered', 'ul'] },
@@ -35,6 +36,7 @@ export const numberedList: TBlockSpec = {
 		node.attrs['checked'] == null &&
 		parent?.type.name === 'ordered_list',
 	nesting: LIST_NESTING,
+	color: 'line',
 	menu: { group: 'Basic blocks', hint: '1.', keywords: ['ordered', 'ol'] },
 	turnInto: (parts, schema) => listItem(parts, schema, { listType: 'ordered', checked: null })
 };
@@ -45,6 +47,7 @@ export const todoList: TBlockSpec = {
 	icon: ListTodo,
 	matches: (node) => node.type.name === 'list_item' && node.attrs['checked'] != null,
 	nesting: LIST_NESTING,
+	color: 'line',
 	menu: { group: 'Basic blocks', hint: '[]', keywords: ['todo', 'task', 'checkbox'] },
 	turnInto: (parts, schema) =>
 		listItem(parts, schema, {

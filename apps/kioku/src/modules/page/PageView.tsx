@@ -50,7 +50,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		suggestion == null
 			? null
 			: `${suggestion.set.id}:${suggestion.file.base}:${suggestion.file.proposed}`;
-	const { schema } = useDatabaseSchema(parentPath(path));
+	const { schema, editSchema } = useDatabaseSchema(parentPath(path));
 	const [file, setFile] = React.useState<TPageFile | null>(null);
 	const [loadCount, setLoadCount] = React.useState(0);
 	const fileRef = React.useRef<TPageFile | null>(null);
@@ -228,7 +228,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A click into the unchanged text edits the page there; a click on a change focuses it for ⌘↵ and ⌘⌫
 	const editFromClick = (event: React.MouseEvent): void => {
 		const target = event.target instanceof Element ? event.target : null;
-		const isControl = target?.closest('a, button, input, [data-change]') != null;
+		const isControl = target?.closest('a, button, input, [data-change], .kioku-link-row') != null;
 		if (!canEdit || isControl || window.getSelection()?.isCollapsed === false) {
 			return;
 		}
@@ -296,6 +296,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						values={file.properties}
 						readOnly={isPending || isInPlace}
 						isUnreadable={file.isUnreadable}
+						editSchema={editSchema}
 						onChange={(name, value) => {
 							const current = fileRef.current ?? file;
 							if (current.isUnreadable) {
@@ -310,7 +311,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 				{isInPlace && review != null ? (
 					<div
-						className={cn(schema == null ? 'mt-4' : 'mt-6', canEdit && 'cursor-text')}
+						className={cn(schema == null && 'mt-4', canEdit && 'cursor-text')}
 						onClick={editFromClick}
 					>
 						<PageChanges
@@ -407,7 +408,11 @@ export const PagePart: React.FC<{ path: string; markdown: string }> = (props) =>
  * the wikilink inline block in modules/blocks/inline/wikilink.
  */
 function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpenTarget): void {
-	const link = (e.target as HTMLElement).closest<HTMLElement>('a[data-type="wikilink"]');
+	const clicked = e.target as HTMLElement;
+	// A link, or a link row, which opens its link from anywhere on it
+	const link =
+		clicked.closest<HTMLElement>('a[data-type="wikilink"]') ??
+		clicked.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]');
 	if (link == null) {
 		return;
 	}

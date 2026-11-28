@@ -80,7 +80,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				? createPortal(
 						<div
 							aria-hidden
-							className="text-foreground pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-[15px] leading-[1.6] whitespace-pre-wrap opacity-40"
+							className="text-foreground pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
 							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
 						>
 							{drag.text}

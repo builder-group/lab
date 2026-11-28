@@ -587,14 +587,21 @@ const OptionsEditor: React.FC<{
 	);
 };
 
-/** The "+" after the last column: a name, then a type, creates the property, like Notion */
+/**
+ * The "+" after the last column, or "Add a property" under a row page's properties: a name, then a type, creates
+ * the property, like Notion
+ */
 export const AddPropertyButton: React.FC<{
 	properties: TProperty[];
-	controls: TDatabaseControls;
+	/** Writes the database's `database.yaml` */
+	editSchema: TDatabaseControls['editSchema'];
+	/** The database page's views, so a view listing its columns shows the new one too */
+	views?: TViews;
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	folder: string;
+	trigger?: React.ReactElement;
 }> = (props) => {
-	const { properties, controls, schemas, folder } = props;
+	const { properties, editSchema, views, schemas, folder, trigger } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [name, setName] = React.useState('');
 	const taken = [TITLE, ...properties.map((p) => p.name)];
@@ -607,9 +614,8 @@ export const AddPropertyButton: React.FC<{
 		}
 		setIsOpen(false);
 		setName('');
-		await controls.editSchema((text) => withPropertyAdded(text, finalName, type, config));
-		// A view listing its columns shows the new one too
-		controls.views.updateView((v) =>
+		await editSchema((text) => withPropertyAdded(text, finalName, type, config));
+		views?.updateView((v) =>
 			v.columns == null ? v : { ...v, columns: [...v.columns, finalName] }
 		);
 	};
@@ -618,12 +624,14 @@ export const AddPropertyButton: React.FC<{
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger
 				render={
-					<IconButton label="Add a property" size="xs" className="mx-1">
-						<Plus />
-					</IconButton>
+					trigger ?? (
+						<IconButton label="Add a property" size="xs" className="mx-1">
+							<Plus />
+						</IconButton>
+					)
 				}
 			/>
-			<PopoverContent align="end" className="w-56 p-1">
+			<PopoverContent align={trigger != null ? 'start' : 'end'} className="w-56 p-1">
 				<div className="p-1">
 					<Input
 						size="sm"

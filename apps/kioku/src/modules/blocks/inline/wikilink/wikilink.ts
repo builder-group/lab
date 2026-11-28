@@ -1,7 +1,7 @@
 import { InputRule } from '@milkdown/kit/prose/inputrules';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
-import type { NodeView } from '@milkdown/kit/prose/view';
+import { Decoration, DecorationSet, type NodeView } from '@milkdown/kit/prose/view';
 import { $inputRule, $nodeSchema, $prose, $view } from '@milkdown/kit/utils';
 import { FileSymlink } from 'lucide-react';
 import type { Node, Root } from 'mdast';
@@ -12,8 +12,9 @@ import type { TBlockHost, TBlockSpec } from '../../types';
 /*
  * Page link: `[[Page]]` in text, an inline atom that keeps the link as written, so `[[Page#Heading|label]]`
  * survives editing. It reads like Notion's page mention: the page's emoji, or a page glyph, then its title in the
- * text colour, underlined. Clicking one opens the page; typing `[[` or picking Link to page in the / menu opens the
- * page search, see `editor/link-search.ts`.
+ * text colour, underlined. A line holding only a link reads as Notion's link to page, a row that highlights as a
+ * whole and opens the page from anywhere on it. Clicking one opens the page; typing `[[` or picking Link to page in
+ * the / menu opens the page search, see `editor/link-search.ts`.
  */
 
 export const wikiLink: TBlockSpec = {
@@ -193,19 +194,35 @@ const wikiLinkInputRule = $inputRule(
 		})
 );
 
-/** Opens the page a clicked link points at */
+/**
+ * Opens the page a clicked link points at, or the link of a clicked link row. Pressing one never selects it or
+ * places the caret, so nothing flashes before the page opens.
+ */
 function wikiLinkClick(onOpen: (value: string) => void) {
 	return $prose(
 		() =>
 			new Plugin({
 				key: new PluginKey('kioku-wikilink-click'),
+				state: {
+					init: (_config, state) => linkRows(state.doc),
+					apply: (tr, rows) => (tr.docChanged ? linkRows(tr.doc) : rows)
+				},
 				props: {
+					decorations(state) {
+						return this.getState(state);
+					},
 					handleDOMEvents: {
+						mousedown: (_view, event) => {
+							const isPlain = event.button === 0 && !event.shiftKey;
+							if (!isPlain || clickedLink(event.target) == null) {
+								return false;
+							}
+							event.preventDefault();
+							return true;
+						},
 						click: (_view, event) => {
-							const link = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-								'a[data-type="wikilink"]'
-							);
-							if (link == null) {
+							const link = clickedLink(event.target);
+							if (link == null || event.shiftKey) {
 								return false;
 							}
 							event.preventDefault();
@@ -216,4 +233,43 @@ function wikiLinkClick(onOpen: (value: string) => void) {
 				}
 			})
 	);
+}
+
+/** The link under a click: the link itself, or the one on a link row */
+function clickedLink(target: EventTarget | null): HTMLElement | null {
+	if (!(target instanceof Element)) {
+		return null;
+	}
+	const link = target.closest<HTMLElement>('a[data-type="wikilink"]');
+	return (
+		link ??
+		target.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
+		null
+	);
+}
+
+/**
+ * Lines holding only a page link, as Notion's link to page blocks, which read as a row that highlights as a whole.
+ * Not in list items and table cells, where a link stays a mention in the text.
+ */
+function linkRows(doc: ProseNode): DecorationSet {
+	const rows: Decoration[] = [];
+	doc.descendants((node, pos, parent) => {
+		if (node.type.name !== 'paragraph') {
+			return !node.isTextblock;
+		}
+		const isInText =
+			parent != null && ['list_item', 'table_cell', 'table_header'].includes(parent.type.name);
+		const links = node.content.content.filter((child) => child.type.name === 'wiki_link');
+		const isOnlyLink =
+			links.length === 1 &&
+			node.content.content.every(
+				(child) => child.type.name === 'wiki_link' || child.text?.trim() === ''
+			);
+		if (isOnlyLink && !isInText) {
+			rows.push(Decoration.node(pos, pos + node.nodeSize, { class: 'kioku-link-row' }));
+		}
+		return false;
+	});
+	return DecorationSet.create(doc, rows);
 }

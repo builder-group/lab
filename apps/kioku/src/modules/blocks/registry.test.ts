@@ -27,7 +27,9 @@ describe('block remark plugins', () => {
 			type: 'callout',
 			kind: 'tip',
 			fold: '',
+			meta: '',
 			titled: true,
+			attributes: null,
 			children: [
 				{ type: 'paragraph', children: [{ type: 'text', value: 'Water early' }] },
 				{ type: 'paragraph', children: [{ type: 'text', value: 'Before the sun is up.' }] },
@@ -85,7 +87,34 @@ describe('block remark plugins', () => {
 	it('should write a toggle’s opening tag so it reads back the same', () => {
 		const html = detailsOpenHtml('A <b> & c', true);
 		expect(html).toBe('<details open><summary>A &lt;b&gt; &amp; c</summary>');
-		expect(parseDetailsOpen(html)).toEqual({ summary: 'A <b> & c', open: true });
+		expect(parseDetailsOpen(html)).toEqual({ summary: 'A <b> & c', open: true, attributes: null });
+		const coloured = detailsOpenHtml('More', false, '{color=blue}');
+		expect(coloured).toBe('<details><summary>More {color=blue}</summary>');
+		expect(parseDetailsOpen(coloured)).toEqual({
+			summary: 'More',
+			open: false,
+			attributes: { values: { color: 'blue' }, tokens: [] }
+		});
+	});
+
+	it('should read spans across formatting and leave brackets without attributes as text', () => {
+		const [paragraph] = parse('[**a** b]{color=red} [c] [[Page]]{x}').children;
+		expect(shape(paragraph)).toEqual({
+			type: 'paragraph',
+			children: [
+				{
+					type: 'kiokuSpan',
+					attributes: { values: { color: 'red' }, tokens: [] },
+					children: [
+						{ type: 'strong', children: [{ type: 'text', value: 'a' }] },
+						{ type: 'text', value: ' b' }
+					]
+				},
+				{ type: 'text', value: ' [c] ' },
+				{ type: 'wikiLink', value: 'Page' },
+				{ type: 'text', value: '{x}' }
+			]
+		});
 	});
 });
 

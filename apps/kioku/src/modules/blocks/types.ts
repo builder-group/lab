@@ -51,6 +51,12 @@ export interface TBlockSpec {
 	 * 1 for a callout, whose first paragraph is its own line, 0 for a list, whose items are all blocks
 	 */
 	nesting?: Record<string, number>;
+	/**
+	 * Whether it takes Notion's text and background colours, written `{color=red}` at the end of its first line, see
+	 * `kit/attributes.ts`: `self` when its editor node holds them, `line` when its first child does, such as a list
+	 * item's paragraph. Leave out for blocks without colours, such as code.
+	 */
+	color?: 'self' | 'line';
 	/** Where the / menu lists it; leave out to keep it out of the menu */
 	menu?: TBlockMenuEntry;
 	/**

@@ -8,6 +8,7 @@ import {
 	Copy,
 	CornerUpRight,
 	FileCode,
+	Palette,
 	Repeat2,
 	Trash,
 	type LucideIcon
@@ -27,18 +28,18 @@ import type { TBlockSpec } from '../../types';
 import type { TBlockRange } from './block-ops';
 import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 import type { TBlockEdit } from './chrome-host';
+import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
 import { BLOCK_MENU, fitsLeftOf } from './placement';
 
 /**
- * The block menu, from a click or right-click on the handle or ⌘/: a search over its actions, Turn into, Copy as
- * Markdown, Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word count
- * at its foot, as Notion's. Typing filters actions and Turn into's blocks together; nothing is highlighted until an
- * arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no room there, it
- * opens below the blocks, or above them when there is more room, starting at the handle, so it never covers the
- * blocks it acts on, the page's title, the sidebar or the top bar.
+ * The block menu, from a click or right-click on the handle or ⌘/: a search over its actions, Turn into, Color,
+ * Copy as Markdown, Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word
+ * count at its foot, as Notion's. Typing filters actions, Turn into's blocks and colours together; nothing is
+ * highlighted until an arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no
+ * room there, it opens below the blocks, or above them when there is more room, starting at the handle, so it never
+ * covers the blocks it acts on, the page's title, the sidebar or the top bar.
  *
- * Note: no Color, since Kioku's Markdown has no text or background colours, and no Copy link to block, since
- * blocks have no ids in the file.
+ * Note: no Copy link to block, since blocks have no ids in the file.
  */
 export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;
@@ -66,8 +67,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	const { range, anchor, query } = menu;
 	// No row is highlighted until an arrow key, the pointer or typing picks one
 	const [highlight, setHighlight] = React.useState<number | null>(null);
-	// The highlighted row of Turn into's submenu while it shows
-	const [submenu, setSubmenu] = React.useState<number | null>(null);
+	// Turn into's or Color's submenu while it shows, with its highlighted row
+	const [submenu, setSubmenu] = React.useState<{ kind: TSubmenu; index: number } | null>(null);
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(false);
 
@@ -78,7 +79,9 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		return {
 			label: blocks.length === 1 ? (first?.spec?.label ?? 'Block') : `${blocks.length} blocks`,
 			current: blocks.length === 1 ? (first?.spec?.id ?? null) : null,
-			targets: chrome.turnIntoTargets(range)
+			targets: chrome.turnIntoTargets(range),
+			// `null` when none of the blocks takes a colour, such as code
+			color: chrome.colorOf(range)
 		};
 	});
 	// Left of the handle, or else below or above the blocks from the handle on, read once like the blocks' place
@@ -109,6 +112,33 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		chrome.closeMenu();
 		action();
 	};
+	const turnInto = (spec: TBlockSpec): void => run(() => chrome.turnInto(range, spec));
+	const subRows = (kind: TSubmenu): TSubRow[] =>
+		kind === 'turn'
+			? info.targets.map((spec) => ({
+					id: spec.id,
+					label: spec.label,
+					icon: <spec.icon />,
+					isCurrent: spec.id === info.current,
+					run: () => turnInto(spec)
+				}))
+			: COLOR_ROWS.map((row, index) => ({
+					id: `${row.key}-${row.color}`,
+					label: row.label,
+					icon: <ColorSwatch row={row} />,
+					section: COLOR_ROWS[index - 1]?.key !== row.key ? COLOR_SECTIONS[row.key] : undefined,
+					isCurrent: isCurrentColor(row, info.color),
+					run: () => run(() => chrome.setColor(range, row.key, row.color))
+				}));
+	const openSubmenu = (kind: TSubmenu): void => {
+		setSubmenu({
+			kind,
+			index: Math.max(
+				0,
+				subRows(kind).findIndex((row) => row.isCurrent)
+			)
+		});
+	};
 	const actions: TAction[] = [
 		...(info.targets.length > 0
 			? [
@@ -116,8 +146,19 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						id: 'turn',
 						label: 'Turn into',
 						icon: Repeat2,
-						isSubmenu: true,
-						run: () => setSubmenu(currentIndex(info))
+						submenu: 'turn' as const,
+						run: () => openSubmenu('turn')
+					}
+				]
+			: []),
+		...(info.color != null
+			? [
+					{
+						id: 'color',
+						label: 'Color',
+						icon: Palette,
+						submenu: 'color' as const,
+						run: () => openSubmenu('color')
 					}
 				]
 			: []),
@@ -163,13 +204,12 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			run: () => run(() => chrome.remove(range))
 		}
 	];
-	const turnInto = (spec: TBlockSpec): void => run(() => chrome.turnInto(range, spec));
 	const needle = query.trim().toLowerCase();
 	const rows: TAction[] =
 		needle === ''
 			? actions
 			: [
-					...actions.filter((a) => !a.isSubmenu && a.label.toLowerCase().includes(needle)),
+					...actions.filter((a) => a.submenu == null && a.label.toLowerCase().includes(needle)),
 					...info.targets
 						.filter((spec) => spec.label.toLowerCase().includes(needle))
 						.map((spec) => ({
@@ -178,6 +218,15 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 							detail: 'Turn into',
 							icon: spec.icon,
 							run: () => turnInto(spec)
+						})),
+					...(info.color != null ? COLOR_ROWS : [])
+						.filter((row) => row.label.toLowerCase().includes(needle))
+						.map((row) => ({
+							id: `${row.key}-${row.color}`,
+							label: row.label,
+							detail: 'Color',
+							icon: () => <ColorSwatch row={row} className="-mx-0.5" />,
+							run: () => run(() => chrome.setColor(range, row.key, row.color))
 						}))
 				];
 	// Typing highlights the best match, as the / menu does
@@ -187,18 +236,17 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				? 0
 				: null
 			: Math.min(highlight, Math.max(0, rows.length - 1));
-	const isSubmenuOpen = submenu != null && needle === '';
-	const subActive = Math.min(submenu ?? 0, Math.max(0, info.targets.length - 1));
-	// Turn into's blocks show beside its row, wherever the actions are scrolled
+	const openKind = needle === '' ? (submenu?.kind ?? null) : null;
+	const sub = openKind != null ? subRows(openKind) : [];
+	const subActive = Math.min(submenu?.index ?? 0, Math.max(0, sub.length - 1));
+	// A submenu shows beside its row, wherever the actions are scrolled
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const turnRef = React.useRef<HTMLDivElement>(null);
+	const submenuRowsRef = React.useRef(new Map<TSubmenu, HTMLDivElement>());
 	const [subTop, setSubTop] = React.useState<number | null>(null);
 	React.useLayoutEffect(() => {
-		const row = turnRef.current;
-		setSubTop(
-			isSubmenuOpen && row != null ? row.offsetTop - (listRef.current?.scrollTop ?? 0) - 4 : null
-		);
-	}, [isSubmenuOpen]);
+		const row = openKind != null ? submenuRowsRef.current.get(openKind) : undefined;
+		setSubTop(row != null ? row.offsetTop - (listRef.current?.scrollTop ?? 0) - 4 : null);
+	}, [openKind]);
 
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const key = event.key;
@@ -206,15 +254,12 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		if (isMoving) {
 			return;
 		}
-		if (isSubmenuOpen) {
+		if (openKind != null) {
 			if (key === 'ArrowDown' || key === 'ArrowUp') {
 				const step = key === 'ArrowDown' ? 1 : -1;
-				setSubmenu((subActive + step + info.targets.length) % info.targets.length);
+				setSubmenu({ kind: openKind, index: (subActive + step + sub.length) % sub.length });
 			} else if (key === 'Enter') {
-				const spec = info.targets[subActive];
-				if (spec != null) {
-					turnInto(spec);
-				}
+				sub[subActive]?.run();
 			} else if (key === 'ArrowLeft' || key === 'Escape') {
 				// Closes only the submenu, not the menu
 				event.nativeEvent.stopImmediatePropagation();
@@ -231,16 +276,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			const step = key === 'ArrowDown' ? 1 : -1;
 			const from = active ?? (step === 1 ? -1 : 0);
 			setHighlight((from + step + rows.length) % Math.max(1, rows.length));
-		} else if (
-			(key === 'Enter' && row != null) ||
-			(key === 'ArrowRight' && row?.isSubmenu === true)
-		) {
-			if (row?.isSubmenu === true) {
-				const current = info.targets.findIndex((spec) => spec.id === info.current);
-				setSubmenu(Math.max(0, current));
-			} else {
-				row?.run();
-			}
+		} else if ((key === 'Enter' && row != null) || (key === 'ArrowRight' && row?.submenu != null)) {
+			row?.run();
 		} else {
 			return;
 		}
@@ -310,18 +347,22 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 											<div className={OVERLAY_SEPARATOR} />
 										) : null}
 										<div
-											ref={row.isSubmenu === true ? turnRef : undefined}
+											ref={(element) => {
+												if (row.submenu != null && element != null) {
+													submenuRowsRef.current.set(row.submenu, element);
+												}
+											}}
 											role="option"
 											aria-selected={index === active}
 											aria-label={row.label}
-											aria-haspopup={row.isSubmenu === true ? 'listbox' : undefined}
+											aria-haspopup={row.submenu != null ? 'listbox' : undefined}
 											data-highlighted={index === active ? '' : undefined}
 											onPointerMove={() => {
 												setHighlight(index);
-												if (row.isSubmenu !== true) {
+												if (row.submenu == null) {
 													setSubmenu(null);
-												} else if (submenu == null) {
-													setSubmenu(currentIndex(info));
+												} else if (submenu?.kind !== row.submenu) {
+													openSubmenu(row.submenu);
 												}
 											}}
 											onClick={row.run}
@@ -335,10 +376,10 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 													<span className="text-muted-foreground-3"> · {row.detail}</span>
 												) : null}
 											</span>
-											{row.isSubmenu === true || row.shortcut != null ? (
+											{row.submenu != null || row.shortcut != null ? (
 												<span className={OVERLAY_TRAILING}>
 													{row.shortcut}
-													{row.isSubmenu === true ? <ChevronRight /> : null}
+													{row.submenu != null ? <ChevronRight /> : null}
 												</span>
 											) : null}
 										</div>
@@ -349,14 +390,13 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								) : null}
 							</div>
 							{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
-							{isSubmenuOpen && subTop != null ? (
-								<TurnIntoMenu
+							{openKind != null && subTop != null ? (
+								<Submenu
+									label={openKind === 'turn' ? 'Turn into' : 'Color'}
 									top={subTop}
-									targets={info.targets}
-									current={info.current}
+									rows={sub}
 									highlight={subActive}
-									onHighlight={setSubmenu}
-									onPick={turnInto}
+									onHighlight={(index) => setSubmenu({ kind: openKind, index })}
 								/>
 							) : null}
 						</>
@@ -409,58 +449,77 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 	);
 };
 
-/** Turn into's blocks, beside the menu at the height of its row, with a check on the block's own kind */
-const TurnIntoMenu: React.FC<{
+/**
+ * Turn into's blocks or Color's colours, beside the menu at the height of its row, with a check on what the block is
+ * now. Color's long list scrolls.
+ */
+const Submenu: React.FC<{
+	label: string;
 	/** From the menu's top */
 	top: number;
-	targets: TBlockSpec[];
-	current: string | null;
+	rows: TSubRow[];
 	highlight: number;
 	onHighlight: (index: number) => void;
-	onPick: (spec: TBlockSpec) => void;
 }> = (props) => {
-	const { top, targets, current, highlight, onHighlight, onPick } = props;
+	const { label, top, rows, highlight, onHighlight } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	// Ends 8px above the window's bottom, scrolling the rest
+	const [maxHeight, setMaxHeight] = React.useState(400);
+	React.useLayoutEffect(() => {
+		const element = ref.current;
+		if (element != null) {
+			setMaxHeight(Math.min(400, window.innerHeight - element.getBoundingClientRect().top - 8));
+		}
+	}, [top]);
 	return (
 		<div
+			ref={ref}
 			role="listbox"
-			aria-label="Turn into"
-			style={{ top }}
-			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-56 p-1')}
+			aria-label={label}
+			style={{ top, maxHeight }}
+			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-56 overflow-y-auto p-1')}
 		>
-			{targets.map((spec, index) => (
-				<div
-					key={spec.id}
-					role="option"
-					aria-selected={spec.id === current}
-					aria-label={spec.label}
-					data-highlighted={index === highlight ? '' : undefined}
-					onPointerMove={() => onHighlight(index)}
-					onClick={() => onPick(spec)}
-					className={cn(OVERLAY_ROW, 'pr-7')}
-				>
-					<spec.icon />
-					<span className="min-w-0 flex-1 truncate">{spec.label}</span>
-					{spec.id === current ? <Check className="text-foreground absolute right-2" /> : null}
-				</div>
+			{rows.map((row, index) => (
+				<React.Fragment key={row.id}>
+					{row.section != null ? <div className={OVERLAY_LABEL}>{row.section}</div> : null}
+					<div
+						role="option"
+						aria-selected={row.isCurrent}
+						aria-label={row.label}
+						data-highlighted={index === highlight ? '' : undefined}
+						onPointerMove={() => onHighlight(index)}
+						onClick={row.run}
+						className={cn(OVERLAY_ROW, 'pr-7')}
+					>
+						{row.icon}
+						<span className="min-w-0 flex-1 truncate">{row.label}</span>
+						{row.isCurrent ? <Check className="text-foreground absolute right-2" /> : null}
+					</div>
+				</React.Fragment>
 			))}
 		</div>
 	);
 };
 
+type TSubmenu = 'turn' | 'color';
+
+interface TSubRow {
+	id: string;
+	label: string;
+	icon: React.ReactNode;
+	/** A heading above the row, such as Color's "Background color" */
+	section?: string;
+	isCurrent: boolean;
+	run: () => void;
+}
+
 interface TAction {
 	id: string;
 	label: string;
-	icon: LucideIcon;
+	icon: LucideIcon | React.FC;
 	run: () => void;
 	shortcut?: string;
 	detail?: string;
-	isSubmenu?: boolean;
+	submenu?: TSubmenu;
 	isDanger?: boolean;
-}
-
-function currentIndex(info: { current: string | null; targets: TBlockSpec[] }): number {
-	return Math.max(
-		0,
-		info.targets.findIndex((spec) => spec.id === info.current)
-	);
 }

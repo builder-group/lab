@@ -12,6 +12,8 @@ import {
 	BlockMenu,
 	BlockPortalOutlet,
 	BlockPortals,
+	SelectionToolbar,
+	SelectionToolbarCx,
 	SlashMenu,
 	SlashMenuCx,
 	type TBlockEdit,
@@ -96,6 +98,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 				PagePicker
 			})
 	);
+	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome));
 	const frameRef = React.useRef<HTMLDivElement>(null);
 
 	React.useEffect(() => {
@@ -130,8 +133,9 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 				[Crepe.Feature.AI]: false,
 				[Crepe.Feature.Latex]: false,
 				[Crepe.Feature.TopBar]: false,
-				// Kioku's own block chrome replaces Crepe's handle and / menu
+				// Kioku's own block chrome replaces Crepe's handle, / menu and selection toolbar
 				[Crepe.Feature.BlockEdit]: false,
+				[Crepe.Feature.Toolbar]: false,
 				// The code block is Kioku's own, see `src/modules/blocks/blocks/code`
 				[Crepe.Feature.CodeMirror]: false
 			},
@@ -143,7 +147,11 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		});
 		crepe.editor.use(blockEditorPlugins({ host, portals }));
 		// Key handlers run in this order: the page search, the / menu, then block selection's keys
-		crepe.editor.use(linkSearch.plugin()).use(slash.plugin()).use(chrome.plugin());
+		crepe.editor
+			.use(linkSearch.plugin())
+			.use(slash.plugin())
+			.use(chrome.plugin())
+			.use(toolbar.plugin());
 		// Match the list and rule style most Markdown, and most agents, write
 		crepe.editor.config((ctx) => {
 			ctx.update(remarkStringifyOptionsCtx, (prev) => ({
@@ -250,6 +258,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			</div>
 			<BlockMenu chrome={chrome} />
 			<SlashMenu slash={slash} />
+			<SelectionToolbar toolbar={toolbar} />
 			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
 			<LinkSearchPopup search={linkSearch} />
 		</>

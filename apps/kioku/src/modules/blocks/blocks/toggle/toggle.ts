@@ -4,15 +4,25 @@ import type { NodeView } from '@milkdown/kit/prose/view';
 import { $nodeSchema, $view } from '@milkdown/kit/utils';
 import { ListCollapse } from 'lucide-react';
 import type { Html, Node, Root, RootContent } from 'mdast';
+import {
+	COLOR_ATTR_SPECS,
+	colorAttrsText,
+	colorDOMAttrs,
+	setColorDataset,
+	splitTrailingAttributes,
+	toColorAttrs,
+	type TAttributes
+} from '../../kit/attributes';
 import { htmlContainer, lineParagraph } from '../../kit/build';
 import { visitParents, type TParent } from '../../kit/mdast';
 import type { TBlockSpec } from '../../types';
 
 /*
- * Toggle: html `<details>`, which GitHub renders and Notion exports. The summary is the first line; whether
- * it is open shows in the app only and is never written.
+ * Toggle: html `<details>`, which GitHub renders. The summary is the first line, ending in the toggle's colour like
+ * any block's first line; whether it is open shows in the app only and is never written. Notion's Markdown export
+ * writes toggles as list items, so imported ones are bullets until turned into toggles.
  *
- *   <details><summary>Title</summary>
+ *   <details><summary>Title {color=blue}</summary>
  *
  *   Body
  *
@@ -27,6 +37,7 @@ export const toggle: TBlockSpec = {
 	remark: [remarkDetails],
 	editor: () => [toggleSchema, toggleView, htmlContainer('details')],
 	nesting: { details: 1 },
+	color: 'self',
 	menu: { group: 'Basic blocks', keywords: ['details', 'collapse'] },
 	turnInto: (parts, schema) => {
 		const node = schema.nodes['details']?.create(null, [
@@ -41,6 +52,7 @@ export interface TDetailsNode extends Node {
 	type: 'details';
 	summary: string;
 	open: boolean;
+	attributes: TAttributes | null;
 	children: RootContent[];
 }
 
@@ -56,19 +68,26 @@ export function remarkDetails() {
 	};
 }
 
-export function parseDetailsOpen(value: string): { summary: string; open: boolean } | null {
+export function parseDetailsOpen(
+	value: string
+): { summary: string; open: boolean; attributes: TAttributes | null } | null {
 	const match = DETAILS_OPEN.exec(value.trim());
 	if (match == null) {
 		return null;
 	}
+	const summary = decodeEntities(match[2]?.trim() ?? '');
+	const split = splitTrailingAttributes(summary);
 	return {
-		summary: decodeEntities(match[2]?.trim() ?? ''),
-		open: /\bopen\b/i.test(match[1] ?? '')
+		summary: split?.text ?? summary,
+		open: /\bopen\b/i.test(match[1] ?? ''),
+		attributes: split?.attributes ?? null
 	};
 }
 
-export function detailsOpenHtml(summary: string, open: boolean): string {
-	return `<details${open ? ' open' : ''}><summary>${encodeEntities(summary)}</summary>`;
+/** `<details><summary>Title {…}</summary>`, with `attributes` as written, such as `{color=blue}` */
+export function detailsOpenHtml(summary: string, open: boolean, attributes = ''): string {
+	const line = attributes !== '' ? `${summary} ${attributes}` : summary;
+	return `<details${open ? ' open' : ''}><summary>${encodeEntities(line)}</summary>`;
 }
 
 function groupDetails(parent: TParent): void {
@@ -88,6 +107,7 @@ function groupDetails(parent: TParent): void {
 			type: 'details',
 			summary: open.summary,
 			open: open.open,
+			attributes: open.attributes,
 			children: inner,
 			position:
 				child.position != null && close.position != null
@@ -138,14 +158,22 @@ export const toggleSchema = $nodeSchema('details', (ctx) => ({
 	content: 'paragraph block*',
 	group: 'block',
 	defining: true,
-	attrs: { open: { default: false, validate: 'boolean' } },
-	parseDOM: [{ tag: 'div[data-type="toggle"]' }],
-	toDOM: () => ['div', { 'data-type': 'toggle' }, 0],
+	attrs: { open: { default: false, validate: 'boolean' }, ...COLOR_ATTR_SPECS },
+	parseDOM: [
+		{
+			tag: 'div[data-type="toggle"]',
+			getAttrs: (dom: HTMLElement) => ({
+				color: dom.dataset['color'] ?? null,
+				background: dom.dataset['background'] ?? null
+			})
+		}
+	],
+	toDOM: (node) => ['div', { 'data-type': 'toggle', ...colorDOMAttrs(node.attrs) }, 0],
 	parseMarkdown: {
 		match: ({ type }) => type === 'details',
 		runner: (state, node, type) => {
 			const details = node as unknown as TDetailsNode;
-			state.openNode(type, { open: details.open });
+			state.openNode(type, { open: details.open, ...toColorAttrs(details.attributes) });
 			state.openNode(paragraphSchema.type(ctx));
 			if (details.summary !== '') {
 				state.addText(details.summary);
@@ -159,7 +187,11 @@ export const toggleSchema = $nodeSchema('details', (ctx) => ({
 		match: (node) => node.type.name === 'details',
 		runner: (state, node) => {
 			const summary = node.firstChild?.textContent ?? '';
-			state.addNode('html', undefined, detailsOpenHtml(summary, node.attrs['open'] === true));
+			state.addNode(
+				'html',
+				undefined,
+				detailsOpenHtml(summary, node.attrs['open'] === true, colorAttrsText(node.attrs))
+			);
 			node.forEach((child, _offset, index) => {
 				if (index > 0) {
 					state.next(child);
@@ -178,7 +210,7 @@ const toggleView: MilkdownPlugin = $view(toggleSchema.node, () => (initial) => {
 	button.type = 'button';
 	button.contentEditable = 'false';
 	button.className = 'kioku-toggle-button';
-	button.innerHTML = CHEVRON;
+	button.innerHTML = TRIANGLE;
 	const contentDOM = document.createElement('div');
 	contentDOM.className = 'kioku-toggle-content';
 	dom.append(button, contentDOM);
@@ -186,6 +218,7 @@ const toggleView: MilkdownPlugin = $view(toggleSchema.node, () => (initial) => {
 	let isOpen = node.attrs['open'] === true || node.childCount <= 1;
 	const render = (): void => {
 		dom.toggleAttribute('data-open', isOpen);
+		setColorDataset(dom, node.attrs);
 		button.setAttribute('aria-label', isOpen ? 'Close toggle' : 'Open toggle');
 		button.setAttribute('aria-expanded', String(isOpen));
 	};
@@ -203,6 +236,7 @@ const toggleView: MilkdownPlugin = $view(toggleSchema.node, () => (initial) => {
 				return false;
 			}
 			node = next;
+			render();
 			return true;
 		},
 		ignoreMutation: (mutation) =>
@@ -212,5 +246,6 @@ const toggleView: MilkdownPlugin = $view(toggleSchema.node, () => (initial) => {
 	} satisfies NodeView;
 });
 
-const CHEVRON =
-	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+// Notion's toggle triangle, pointing right while closed and down while open
+const TRIANGLE =
+	'<svg viewBox="0 0 100 100" fill="currentColor"><polygon points="5.9,88.2 50,11.8 94.1,88.2"/></svg>';

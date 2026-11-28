@@ -14,6 +14,7 @@ import { quote } from './blocks/quote/quote';
 import { table } from './blocks/table/table';
 import { text } from './blocks/text/text';
 import { toggle } from './blocks/toggle/toggle';
+import { textColor } from './inline/color/color';
 import { wikiLink } from './inline/wikilink/wikilink';
 import type { TBlockGroup, TBlockSpec, TEditorEnv, TRemarkPlugin } from './types';
 
@@ -40,7 +41,9 @@ export const BLOCKS: readonly TBlockSpec[] = [
 	mermaidBlock,
 	databaseView,
 	wikiLink,
-	inlineMath
+	inlineMath,
+	// After page links, so `[[Page]]` is a link before brackets are read as spans
+	textColor
 ];
 
 export const BLOCK_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', 'Kioku'];

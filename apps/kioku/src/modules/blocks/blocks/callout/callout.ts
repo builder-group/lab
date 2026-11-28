@@ -4,14 +4,33 @@ import type { NodeView } from '@milkdown/kit/prose/view';
 import { $nodeSchema, $view } from '@milkdown/kit/utils';
 import { MessageSquareText } from 'lucide-react';
 import type { Blockquote, Node, Paragraph, PhrasingContent, Root, RootContent } from 'mdast';
+import {
+	COLOR_ATTR_SPECS,
+	colorAttrsText,
+	colorDOMAttrs,
+	isColor,
+	parseAttributes,
+	setColorDataset,
+	toColorAttrs,
+	type TAttributes
+} from '../../kit/attributes';
+import {
+	attributesOf,
+	takeLineAttributes,
+	writeLineWithAttributes
+} from '../../kit/block-attributes';
+import type { BlockPortals } from '../../kit/BlockPortals';
 import { htmlContainer, lineParagraph } from '../../kit/build';
 import { visitParents } from '../../kit/mdast';
 import type { TBlockSpec } from '../../types';
+import { CalloutIcon } from './CalloutIcon';
 
 /*
- * Callout: a blockquote whose first line names its kind, as GitHub and Obsidian write them.
+ * Callout: a blockquote whose first line names its kind, as GitHub and Obsidian write them. Its colour and an
+ * emoji other than its kind's end that line, like any block's attributes; Obsidian's `[!note|red]` reads as a
+ * red background.
  *
- *   > [!note] Title
+ *   > [!note] Title {background=red icon=🌱}
  *   > Body
  */
 
@@ -21,8 +40,9 @@ export const callout: TBlockSpec = {
 	icon: MessageSquareText,
 	matches: (node) => node.type.name === 'callout',
 	remark: [remarkCallouts],
-	editor: () => [calloutSchema, calloutView, htmlContainer('callout')],
+	editor: ({ portals }) => [calloutSchema, calloutView(portals), htmlContainer('callout')],
 	nesting: { callout: 1 },
+	color: 'self',
 	menu: { group: 'Kioku', keywords: ['note', 'tip', 'warning', 'admonition'] },
 	turnInto: (parts, schema) => {
 		const kind = parts.node.type.name === 'callout' ? parts.node.attrs : { kind: 'note' };
@@ -40,8 +60,11 @@ export interface TCalloutNode extends Node {
 	kind: string;
 	/** Obsidian's fold marker after the kind, `+` or `-`, kept as written */
 	fold: string;
+	/** Obsidian's metadata after `|` that isn't a colour, kept as written */
+	meta: string;
 	/** Whether the first line had a title, which is then the first child paragraph */
 	titled: boolean;
+	attributes: TAttributes | null;
 	children: RootContent[];
 }
 
@@ -56,9 +79,17 @@ export const CALLOUT_ICONS: Record<string, string> = {
 	danger: '🛑'
 };
 
-// The kinds clicking the icon cycles through, the ones GitHub and Obsidian render
-const CALLOUT_KINDS = ['note', 'tip', 'important', 'warning', 'caution'] as const;
-const CALLOUT_MARKER = /^\[!([A-Za-z][\w-]*)\]([+-]?)[ \t]*/;
+const CALLOUT_MARKER = /^\[!([A-Za-z][\w-]*)(?:\|([^\]\n]*))?\]([+-]?)[ \t]*/;
+
+/** The emoji a callout shows: its own, or its kind's */
+export function calloutIcon(attrs: Record<string, unknown>): string {
+	const icon = attrs['icon'];
+	if (typeof icon === 'string' && icon !== '') {
+		return icon;
+	}
+	const kind = String(attrs['kind']).toLowerCase();
+	return CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note'] ?? '';
+}
 
 // MARK: - Markdown
 
@@ -112,15 +143,35 @@ function toCallout(quote: Blockquote): TCalloutNode | null {
 		paragraphs.push({ type: 'paragraph', children: trimText(title) });
 	}
 	if (!isEmpty(body)) {
-		paragraphs.push({ type: 'paragraph', children: trimText(body) });
+		const paragraph: Paragraph = { type: 'paragraph', children: trimText(body) };
+		// The body's first line shares the Markdown paragraph, so its `{…}` is read here
+		takeLineAttributes(paragraph);
+		paragraphs.push(paragraph);
 	}
+	// The text blocks' transform, which runs first, took the first line's `{…}` into its paragraph's data
+	const meta = marker[2] ?? '';
+	const attributes = withMetaColor(attributesOf(first), meta);
 	return {
 		type: 'callout',
 		kind: marker[1] ?? 'note',
-		fold: marker[2] ?? '',
+		fold: marker[3] ?? '',
+		meta: isColor(meta.trim()) ? '' : meta,
 		titled,
+		attributes,
 		children: [...paragraphs, ...rest],
 		position: quote.position
+	};
+}
+
+/** Obsidian's `[!note|red]` as a red background, unless the attributes name one */
+function withMetaColor(attributes: TAttributes | null, meta: string): TAttributes | null {
+	const color = meta.trim();
+	if (!isColor(color) || attributes?.values['background'] != null) {
+		return attributes;
+	}
+	return {
+		values: { background: color, ...attributes?.values },
+		tokens: attributes?.tokens ?? []
 	};
 }
 
@@ -146,14 +197,21 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 	attrs: {
 		kind: { default: 'note', validate: 'string' },
 		fold: { default: '', validate: 'string' },
-		titled: { default: false, validate: 'boolean' }
+		meta: { default: '', validate: 'string' },
+		titled: { default: false, validate: 'boolean' },
+		// An emoji other than the kind's
+		icon: { default: null },
+		...COLOR_ATTR_SPECS
 	},
 	parseDOM: [
 		{
 			tag: 'div[data-type="callout"]',
 			getAttrs: (dom: HTMLElement) => ({
 				kind: dom.dataset['kind'] ?? 'note',
-				titled: dom.dataset['titled'] === 'true'
+				titled: dom.dataset['titled'] === 'true',
+				icon: dom.dataset['icon'] ?? null,
+				color: dom.dataset['color'] ?? null,
+				background: dom.dataset['background'] ?? null
 			})
 		}
 	],
@@ -162,7 +220,9 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 		{
 			'data-type': 'callout',
 			'data-kind': String(node.attrs['kind']),
-			'data-titled': String(node.attrs['titled'])
+			'data-titled': String(node.attrs['titled']),
+			...(node.attrs['icon'] != null ? { 'data-icon': String(node.attrs['icon']) } : {}),
+			...colorDOMAttrs(node.attrs)
 		},
 		0
 	],
@@ -170,8 +230,18 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 		match: ({ type }) => type === 'callout',
 		runner: (state, node, type) => {
 			const callout = node as unknown as TCalloutNode;
+			const { icon, ...values } = callout.attributes?.values ?? {};
 			state
-				.openNode(type, { kind: callout.kind, fold: callout.fold, titled: callout.titled })
+				.openNode(type, {
+					kind: callout.kind,
+					fold: callout.fold,
+					meta: callout.meta,
+					titled: callout.titled,
+					icon: icon ?? null,
+					...toColorAttrs(
+						callout.attributes != null ? { values, tokens: callout.attributes.tokens } : null
+					)
+				})
 				.next(callout.children as never)
 				.closeNode();
 		}
@@ -179,8 +249,10 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 	toMarkdown: {
 		match: (node) => node.type.name === 'callout',
 		runner: (state, node) => {
-			// `> [!kind] Title` and the first body line share a paragraph, as GitHub and Obsidian write them
-			const marker = `[!${String(node.attrs['kind'])}]${String(node.attrs['fold'])}`;
+			// `> [!kind] Title {…}` and the first body line share a paragraph, as GitHub and Obsidian write them
+			const meta = String(node.attrs['meta']);
+			const marker = `[!${String(node.attrs['kind'])}${meta !== '' ? `|${meta}` : ''}]${String(node.attrs['fold'])}`;
+			const attributes = calloutAttributes(node.attrs);
 			const children: ProseNode[] = [];
 			node.forEach((child) => children.push(child));
 			const isParagraph = (n: ProseNode | undefined): n is ProseNode =>
@@ -191,15 +263,18 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 			if (node.attrs['titled'] === true && isParagraph(first) && first.content.size > 0) {
 				state.addNode('html', undefined, `${marker} `);
 				state.next(first.content);
+				if (attributes !== '') {
+					state.addNode('html', undefined, ` ${attributes}`);
+				}
 				rest = children.slice(1);
 			} else {
-				state.addNode('html', undefined, marker);
+				state.addNode('html', undefined, attributes !== '' ? `${marker} ${attributes}` : marker);
 			}
 			const body = rest[0];
 			if (isParagraph(body)) {
 				if (body.content.size > 0) {
 					state.addNode('html', undefined, '\n');
-					state.next(body.content);
+					writeLineWithAttributes(state, body, colorAttrsText(body.attrs));
 				}
 				rest = rest.slice(1);
 			}
@@ -210,49 +285,65 @@ export const calloutSchema = $nodeSchema('callout', () => ({
 	}
 }));
 
-const calloutView: MilkdownPlugin = $view(calloutSchema.node, () => (initial, view, getPos) => {
-	let node = initial;
-	const dom = document.createElement('div');
-	dom.className = 'kioku-callout';
-	const icon = document.createElement('button');
-	icon.type = 'button';
-	icon.contentEditable = 'false';
-	icon.className = 'kioku-callout-icon';
-	const contentDOM = document.createElement('div');
-	contentDOM.className = 'kioku-callout-content';
-	dom.append(icon, contentDOM);
-	const render = (): void => {
-		const kind = String(node.attrs['kind']).toLowerCase();
-		dom.dataset['kind'] = kind;
-		dom.dataset['titled'] = String(node.attrs['titled']);
-		icon.textContent = CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note'] ?? '';
-		icon.setAttribute('aria-label', `Callout: ${kind}`);
-	};
-	render();
-	// Like Notion's icon picker, but cycling through the kinds GitHub and Obsidian render
-	icon.addEventListener('mousedown', (event) => {
-		event.preventDefault();
-		const pos = getPos();
-		if (pos == null || !view.editable) {
-			return;
-		}
-		const kind = String(node.attrs['kind']).toLowerCase();
-		const index = CALLOUT_KINDS.indexOf(kind as (typeof CALLOUT_KINDS)[number]);
-		const next = CALLOUT_KINDS[(index + 1) % CALLOUT_KINDS.length] ?? 'note';
-		view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, kind: next }));
-	});
-	return {
-		dom,
-		contentDOM,
-		update: (next) => {
-			if (next.type !== node.type) {
-				return false;
+/** A callout's `{…}`: its colours, its own emoji and the rest as read */
+function calloutAttributes(attrs: Record<string, unknown>): string {
+	const icon = attrs['icon'];
+	if (typeof icon !== 'string' || icon === '') {
+		return colorAttrsText(attrs);
+	}
+	const rest = parseAttributes(String(attrs['attributes'])) ?? { values: {}, tokens: [] };
+	const withIcon = toColorAttrs({ values: { icon, ...rest.values }, tokens: rest.tokens });
+	return colorAttrsText({ ...attrs, attributes: withIcon.attributes });
+}
+
+/** The callout's box, with its emoji as a button that opens the emoji picker, like Notion's */
+function calloutView(portals: BlockPortals): MilkdownPlugin {
+	return $view(calloutSchema.node, () => (initial, view, getPos) => {
+		let node = initial;
+		const dom = document.createElement('div');
+		dom.className = 'kioku-callout';
+		const icon = document.createElement('div');
+		icon.contentEditable = 'false';
+		icon.className = 'kioku-callout-icon';
+		const contentDOM = document.createElement('div');
+		contentDOM.className = 'kioku-callout-content';
+		dom.append(icon, contentDOM);
+		const render = (): void => {
+			dom.dataset['kind'] = String(node.attrs['kind']).toLowerCase();
+			dom.dataset['titled'] = String(node.attrs['titled']);
+			setColorDataset(dom, node.attrs);
+		};
+		render();
+		const portal = portals.mount(icon, CalloutIcon, {
+			emoji: calloutIcon(node.attrs),
+			onPick: (emoji) => {
+				const pos = getPos();
+				if (pos == null || !view.editable) {
+					return;
+				}
+				// The kind's own emoji is written as no emoji, so the Markdown stays plain
+				const kind = String(node.attrs['kind']).toLowerCase();
+				const next = emoji === CALLOUT_ICONS[kind] ? null : emoji;
+				view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, icon: next }));
+				view.focus();
 			}
-			node = next;
-			render();
-			return true;
-		},
-		ignoreMutation: (mutation) =>
-			mutation.type !== 'selection' && !contentDOM.contains(mutation.target)
-	} satisfies NodeView;
-});
+		});
+		return {
+			dom,
+			contentDOM,
+			update: (next) => {
+				if (next.type !== node.type) {
+					return false;
+				}
+				node = next;
+				render();
+				portal.update({ emoji: calloutIcon(node.attrs) });
+				return true;
+			},
+			stopEvent: (event) => icon.contains(event.target as globalThis.Node | null),
+			ignoreMutation: (mutation) =>
+				mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
+			destroy: () => portal.unmount()
+		} satisfies NodeView;
+	});
+}

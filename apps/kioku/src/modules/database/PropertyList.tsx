@@ -1,17 +1,20 @@
-import { TriangleAlert } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
 import { baseName, parentPath } from '../workspace';
 import { COMPUTED_TYPES, localDate, reverseProperties, type TDatabaseSchema } from './database';
 import { PropertyField } from './PropertyField';
+import { AddPropertyButton, type TDatabaseControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
 import { useDatabaseRows, useDatabaseSchemas } from './use-database';
 
 /**
- * Notion-style property rows under a page title. Stored values come from the page's own frontmatter, so typing
- * shows at once; relations, reverse sides and computed values come from the index.
+ * Notion-style property rows under a page title: the property's icon and muted name, then its value, in 34px rows
+ * at the content's property size, then "Add a property" and a hairline rule before the page's text. Stored values
+ * come from the page's own frontmatter, so typing shows at once; relations, reverse sides and computed values come
+ * from the index.
  */
 export const PropertyList: React.FC<TPropertyListProps> = (props) => {
-	const { path, schema, values, readOnly, isUnreadable = false, onChange } = props;
+	const { path, schema, values, readOnly, isUnreadable = false, onChange, editSchema } = props;
 	const folder = parentPath(path);
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
@@ -35,10 +38,10 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 	const indexed = page?.rows[0]?.properties ?? {};
 
 	return (
-		<div className="mt-4 flex flex-col gap-0.5">
+		<div className="kioku-properties mt-4 flex flex-col">
 			{isUnreadable ? (
 				<p
-					className="text-muted-foreground-2 flex h-8 items-center gap-1.5 text-sm"
+					className="text-muted-foreground-2 flex h-[34px] items-center gap-1.5"
 					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
 				>
 					<TriangleAlert className="text-attention size-3.5 shrink-0" />
@@ -53,8 +56,8 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 						? (indexed[property.name] ?? values[property.name])
 						: values[property.name];
 				return (
-					<div key={property.name} className="flex min-h-8 items-start">
-						<div className="text-muted-foreground-2 flex h-8 w-40 shrink-0 items-center gap-1.5 pr-2 text-sm">
+					<div key={property.name} className="flex min-h-[34px] items-start">
+						<div className="text-muted-foreground-2 flex h-[34px] w-40 shrink-0 items-center gap-1.5 pr-2">
 							<PropertyIcon property={property} />
 							<span className="truncate">{property.name}</span>
 						</div>
@@ -68,11 +71,30 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
-							className="hover:bg-secondary min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded-md px-2 py-1"
+							className="hover:bg-secondary mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded-md px-2 py-1"
 						/>
 					</div>
 				);
 			})}
+			{editSchema != null && !readOnly && !isUnreadable ? (
+				<AddPropertyButton
+					folder={folder}
+					properties={schema.properties}
+					schemas={schemas}
+					editSchema={editSchema}
+					trigger={
+						<button
+							type="button"
+							className="text-muted-foreground-2 hover:bg-secondary data-popup-open:bg-secondary -mx-1.5 flex h-[34px] w-fit items-center gap-1.5 rounded-md px-1.5"
+						>
+							<Plus className="size-(--icon-sm)" />
+							Add a property
+						</button>
+					}
+				/>
+			) : null}
+			{/* Notion's rule between the properties and the page's text, with 16px either side */}
+			<div role="separator" className="border-border-2 my-4 border-t-[0.5px]" />
 		</div>
 	);
 };
@@ -87,4 +109,6 @@ interface TPropertyListProps {
 	/** The frontmatter doesn't parse: properties show read-only, so a write never drops its keys */
 	isUnreadable?: boolean;
 	onChange: (name: string, value: unknown) => void;
+	/** Writes the database's `database.yaml`, for Add a property; leave out to offer none */
+	editSchema?: TDatabaseControls['editSchema'];
 }

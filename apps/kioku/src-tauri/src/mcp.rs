@@ -41,6 +41,10 @@ const RULES: &str = "# Working in Kioku
 - change_set_status shows what the person kept or undid.
 - Editing files directly also shows up for review, but without your name or reasons. Use the tools.
 
+# Colours
+
+Notion's colours are Pandoc attributes: `[text]{color=red}` or `[text]{background=yellow}` around text, `==text==` for a plain highlight, and `{color=blue}` or `{background=gray}` after a space at the end of a block's first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> [!note] Title {background=red icon=🌱}` (a callout's kind stays in `[!note]`; `icon` is its emoji), `<details><summary>More {color=purple}</summary>`. Colours: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a colour or a background, not both. Keep attributes you don't know as they are written.
+
 # Views
 
 Views live in a database's database.yaml under `views:`, and a page shows one with a ```kioku-view block. Both read like sentences:

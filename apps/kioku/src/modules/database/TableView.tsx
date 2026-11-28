@@ -282,7 +282,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										folder={folder}
 										properties={properties}
 										schemas={schemas}
-										controls={controls}
+										editSchema={controls.editSchema}
+										views={controls.views}
 									/>
 								) : hiddenCount > 0 ? (
 									<button

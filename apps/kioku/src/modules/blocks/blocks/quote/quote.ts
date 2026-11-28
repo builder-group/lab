@@ -9,6 +9,7 @@ export const quote: TBlockSpec = {
 	icon: Quote,
 	matches: (node) => node.type.name === 'blockquote',
 	nesting: { blockquote: 1 },
+	color: 'line',
 	menu: { group: 'Basic blocks', hint: '>', keywords: ['blockquote', 'citation'] },
 	turnInto: (parts, schema) => {
 		const node = schema.nodes['blockquote']?.create(null, [

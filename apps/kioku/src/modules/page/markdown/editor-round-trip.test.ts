@@ -67,6 +67,50 @@ database: Notes
 Last paragraph.
 `;
 
+// Colours as people and agents write them: Pandoc's class, Obsidian's callout colour, keys Kioku doesn't know
+const COLOURED = `Some [red text]{color=red} and [**bold** and more]{background=yellow .wide}, [old]{.red} and ==marked==.
+
+A blue paragraph {color=blue}
+
+## Plans {background=gray #plans}
+
+- A green item {color=green}
+- A plain item
+
+> [!warning|red] Mind the gap {icon=🚧}
+> Second line
+
+<details><summary>More {color=purple}</summary>
+
+Inside
+
+</details>
+
+Costs {5} and a [link](https://example.com){.wide} stay as they are.
+`;
+
+// The test's editor writes `*` bullets, the app's `-`
+const COLOURED_WRITTEN = `Some [red text]{color=red} and [**bold** and more]{background=yellow .wide}, [old]{color=red} and ==marked==.
+
+A blue paragraph {color=blue}
+
+## Plans {background=gray #plans}
+
+* A green item {color=green}
+* A plain item
+
+> [!warning] Mind the gap {background=red icon=🚧}
+> Second line
+
+<details><summary>More {color=purple}</summary>
+
+Inside
+
+</details>
+
+Costs {5} and a [link](https://example.com){.wide} stay as they are.
+`;
+
 describe('editor round trip', () => {
 	it('should write code, math, Mermaid and settings blocks back as they were read', async () => {
 		const editor = await openEditor(PAGE);
@@ -108,6 +152,50 @@ describe('editor round trip', () => {
 			'paragraph',
 			'paragraph'
 		]);
+	});
+
+	it('should read colours and attributes into the editor and write them in Kioku’s form', async () => {
+		const editor = await openEditor(COLOURED);
+		const markdown = editor.action(getMarkdown());
+		expect(markdown).toBe(COLOURED_WRITTEN);
+		const marks: string[] = [];
+		const blocks: string[] = [];
+		editor.action((ctx) =>
+			ctx.get(editorViewCtx).state.doc.descendants((node) => {
+				node.marks.forEach((mark) => {
+					if (mark.type.name === 'kioku_color' || mark.type.name === 'highlight') {
+						marks.push(
+							`${node.text ?? ''}:${mark.attrs['color'] ?? mark.attrs['background'] ?? 'mark'}`
+						);
+					}
+				});
+				if (node.attrs['color'] != null || node.attrs['background'] != null) {
+					blocks.push(`${node.type.name}:${node.attrs['color'] ?? node.attrs['background']}`);
+				}
+			})
+		);
+		expect(marks).toEqual([
+			'red text:red',
+			'bold:yellow',
+			' and more:yellow',
+			'old:red',
+			'marked:mark'
+		]);
+		expect(blocks).toEqual([
+			'paragraph:blue',
+			'heading:gray',
+			'paragraph:green',
+			'callout:red',
+			'details:purple'
+		]);
+	});
+
+	it('should keep coloured blocks byte-identical when another block changes', async () => {
+		const editor = await openEditor(COLOURED);
+		const baseline = editor.action(getMarkdown());
+		editor.action(insert('A new paragraph.'));
+		const saved = preserveBlocks(COLOURED, baseline, editor.action(getMarkdown()));
+		expect(saved).toBe(`A new paragraph.\n\n${COLOURED}`);
 	});
 
 	it('should keep every other block byte-identical when one paragraph changes', async () => {

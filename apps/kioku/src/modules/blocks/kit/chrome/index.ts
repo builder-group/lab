@@ -5,3 +5,5 @@ export * from './chrome-host';
 export * from './placement';
 export * from './SlashMenu';
 export * from './SlashMenuCx';
+export * from './SelectionToolbar';
+export * from './SelectionToolbarCx';

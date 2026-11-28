@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitsLeftOf, menuShortfall, placeAtLine } from './placement';
+import { BLOCK_MENU, fitsLeftOf, menuShortfall, placeAtLine } from './placement';
 
 describe('placeAtLine function', () => {
 	// The content area of a 720px window below an 85px top bar
@@ -42,11 +42,11 @@ describe('menuShortfall function', () => {
 	it('should scroll a block in the middle up until the menu fits below it', () => {
 		const blocks = { top: 520, bottom: 544, left: 405, right: 1110 };
 
-		expect(menuShortfall(handle, blocks, bounds)).toBe(340 - (712 - 544 - 6));
+		expect(menuShortfall(handle, blocks, bounds)).toBe(BLOCK_MENU.height - (712 - 544 - 6));
 	});
 
 	it('should not scroll when the menu fits below or above the block', () => {
-		const high = { top: 320, bottom: 344, left: 405, right: 1110 };
+		const high = { top: 308, bottom: 332, left: 405, right: 1110 };
 		const low = { top: 680, bottom: 704, left: 405, right: 1110 };
 
 		expect(menuShortfall({ ...handle, top: 320, bottom: 344 }, high, bounds)).toBe(0);

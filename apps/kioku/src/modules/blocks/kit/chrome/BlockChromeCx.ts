@@ -14,6 +14,7 @@ import { createState } from 'feature-state';
 import { toasts } from '@/components';
 import { BLOCKS, blockSpecOf, nestingStart, turnIntoBlocks } from '../../registry';
 import type { TBlockSpec } from '../../types';
+import { pickColor, type TColor, type TColorAttrs } from '../attributes';
 import {
 	blockAround,
 	blockAtCoords,
@@ -126,7 +127,40 @@ export class BlockChromeCx {
 		return isText ? turnIntoBlocks() : [];
 	}
 
+	/** The colour of a range's first block that takes one, `null` when none does */
+	colorOf(range: TBlockRange): TColorAttrs | null {
+		const view = this.view;
+		if (view == null) {
+			return null;
+		}
+		const parent = view.state.doc.resolve(range.from).parent;
+		for (const block of rangeBlocks(view.state.doc, range)) {
+			const target = colorTarget(block, blockSpecOf(block.node, parent));
+			if (target != null) {
+				return target.node.attrs as TColorAttrs;
+			}
+		}
+		return null;
+	}
+
 	// MARK: - Actions
+
+	/** Gives every block of the range that takes colours Notion's text colour or background, keeping them selected */
+	setColor(range: TBlockRange, key: 'color' | 'background', color: TColor): void {
+		const view = this.view;
+		if (view == null) {
+			return;
+		}
+		const tr = view.state.tr;
+		const parent = tr.doc.resolve(range.from).parent;
+		for (const block of rangeBlocks(tr.doc, range)) {
+			const target = colorTarget(block, blockSpecOf(block.node, parent));
+			if (target != null) {
+				tr.setNodeMarkup(target.pos, undefined, pickColor(target.node.attrs, key, color));
+			}
+		}
+		this.dispatchSelecting(tr, range);
+	}
 
 	/** `+`: an empty line below the hovered block, or above with Option, with the / menu open on it */
 	addBlock(isAbove: boolean): void {
@@ -167,10 +201,14 @@ export class BlockChromeCx {
 		const tr = view.state.tr;
 		const schema = tr.doc.type.schema;
 		const results: { range: TBlockRange; steps: number }[] = [];
+		const parent = tr.doc.resolve(range.from).parent;
 		// Bottom up, so the positions of the blocks still to change stay put
 		for (const block of rangeBlocks(tr.doc, range).reverse()) {
 			const parts = blockParts(block.node, schema);
-			const built = parts != null ? spec.turnInto(parts, schema) : null;
+			const made = parts != null ? spec.turnInto(parts, schema) : null;
+			// Keeps its colour, like Notion
+			const color = colorTarget(block, blockSpecOf(block.node, parent))?.node.attrs;
+			const built = made != null && color != null ? withColor(made, color) : made;
 			const result = built != null ? replaceBlock(tr, block.pos, built) : null;
 			if (result != null) {
 				results.push({ range: result, steps: tr.mapping.maps.length });
@@ -1220,6 +1258,38 @@ const trackPlugin = $prose(
 
 // The blocks ⌘⌥0 to ⌘⌥3 turn into, as in Notion
 const TURN_KEYS = ['text', 'h1', 'h2', 'h3'];
+
+/** Blocks made by Turn into with the first one in `attrs`' colour, when it takes one */
+function withColor(blocks: Node[], attrs: Record<string, unknown>): Node[] {
+	const [first, ...rest] = blocks;
+	const target =
+		first != null ? colorTarget({ pos: 0, node: first }, blockSpecOf(first, null)) : null;
+	if (first == null || target == null) {
+		return blocks;
+	}
+	const colored = target.node.type.create(
+		{ ...target.node.attrs, color: attrs['color'], background: attrs['background'] },
+		target.node.content,
+		target.node.marks
+	);
+	const next =
+		target.node === first
+			? colored
+			: first.type.create(first.attrs, first.content.replaceChild(0, colored), first.marks);
+	return [next, ...rest];
+}
+
+/** The node holding a block's colour: the block, or its first line for blocks such as list items */
+function colorTarget(block: TBlock, spec: TBlockSpec | null): TBlock | null {
+	if (spec?.color === 'self') {
+		return block;
+	}
+	const line = block.node.firstChild;
+	if (spec?.color === 'line' && line?.type.name === 'paragraph') {
+		return { pos: block.pos + 1, node: line };
+	}
+	return null;
+}
 
 function firstTextPos(block: TBlock): number | null {
 	if (block.node.isTextblock) {

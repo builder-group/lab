@@ -100,8 +100,42 @@
 	--selection: color-mix(in oklch, var(--primary) 20%, transparent);
 	--block-selection: color-mix(in oklch, var(--primary) 14%, transparent);
 	--selection-text: var(--primary-ink);
-	/* A callout's tint of its kind's colour, stronger in dark so it stands off the page */
-	--callout-fill: 9%;
+	/*
+	 * Notion's text and background colours for content, `{color=red}` and `{background=red}` in Markdown, with their
+	 * own values in dark. See src/modules/blocks/kit/attributes.ts.
+	 */
+	--notion-gray: #787774;
+	--notion-gray-bg: #f1f1ef;
+	--notion-brown: #9f6b53;
+	--notion-brown-bg: #f4eeee;
+	--notion-orange: #d9730d;
+	--notion-orange-bg: #fbecdd;
+	--notion-yellow: #cb912f;
+	--notion-yellow-bg: #fbf3db;
+	--notion-green: #448361;
+	--notion-green-bg: #edf3ec;
+	--notion-blue: #337ea9;
+	--notion-blue-bg: #e7f3f8;
+	--notion-purple: #9065b0;
+	--notion-purple-bg: #f6f3f9;
+	--notion-pink: #c14c8a;
+	--notion-pink-bg: #faf1f5;
+	--notion-red: #d44c47;
+	--notion-red-bg: #fdebec;
+	/*
+	 * Page content's type scale, Notion's sizes: body, headings, code (blocks, and inline code at 0.9em), tables,
+	 * property rows, and captions and muted meta. The editor, read-only parts of review and history, and properties
+	 * all read these.
+	 */
+	--content-body: 16px;
+	--content-line: 1.5;
+	--content-h1: 30px;
+	--content-h2: 24px;
+	--content-h3: 20px;
+	--content-code: 14px;
+	--content-table: 14px;
+	--content-property: 14px;
+	--content-meta: 12px;
 	/* Notion's option colours, see src/modules/database/option-colors.ts: Notion's tag fills and text, with their
 	 * own values in dark, where mixing one hue with the page collapsed brown, orange and yellow into one */
 	--option-default-bg: oklch(0% 0 0 / 0.06);
@@ -245,7 +279,25 @@
 	--highlight-top: oklch(100% 0 0 / 0.04);
 	--selection: color-mix(in oklch, var(--primary) 42%, transparent);
 	--block-selection: color-mix(in oklch, var(--primary) 20%, transparent);
-	--callout-fill: 14%;
+	/* Notion's dark colours */
+	--notion-gray: #9b9b9b;
+	--notion-gray-bg: #2f2f2f;
+	--notion-brown: #ba856f;
+	--notion-brown-bg: #4a3228;
+	--notion-orange: #c77d48;
+	--notion-orange-bg: #5c3b23;
+	--notion-yellow: #ca9849;
+	--notion-yellow-bg: #564328;
+	--notion-green: #529e72;
+	--notion-green-bg: #243d30;
+	--notion-blue: #379ad3;
+	--notion-blue-bg: #143a4e;
+	--notion-purple: #9d68d3;
+	--notion-purple-bg: #3c2d49;
+	--notion-pink: #d15796;
+	--notion-pink-bg: #4e2c3c;
+	--notion-red: #df5452;
+	--notion-red-bg: #522e2a;
 	--selection-text: var(--fg);
 	--option-default-bg: #373737;
 	--option-gray-bg: #5a5a5a;
@@ -647,7 +699,7 @@
 	--crepe-color-hover: var(--popover-hover);
 	--crepe-color-selected: var(--primary-soft);
 	--crepe-color-inline-area: var(--secondary);
-	--crepe-base-font-size: 16px;
+	--crepe-base-font-size: var(--content-body);
 	--crepe-font-title: var(--font-sans);
 	--crepe-font-default: var(--font-sans);
 	--crepe-font-code: var(--font-mono);
@@ -658,8 +710,8 @@
 
 .milkdown .ProseMirror {
 	padding: 4px 0 160px;
-	font-size: 16px;
-	line-height: 1.5;
+	font-size: var(--content-body);
+	line-height: var(--content-line);
 	letter-spacing: -0.01em;
 	color: var(--fg);
 }
@@ -686,7 +738,7 @@
 .milkdown .ProseMirror p {
 	padding: 0;
 	margin: 0 0 var(--block-gap);
-	line-height: 1.5;
+	line-height: var(--content-line);
 }
 
 .milkdown .ProseMirror > :first-child,
@@ -701,32 +753,37 @@
 	margin-bottom: 0;
 }
 
+/*
+ * Notion's headings under its 40px title: their sizes, 1.3 line height and the space above them, 32px over a
+ * heading 1, 22px over a 2 and 16px over a 3, with 4px to the line below
+ */
 .milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
 	padding: 0;
-	margin: 1.5em 0 0.5em;
+	margin: 16px 0 4px;
 	line-height: 1.3;
 	font-weight: 560;
 	color: var(--fg);
 }
 
-/* Notion's heading sizes under its 40px title */
 .milkdown .ProseMirror h1 {
-	font-size: 30px;
+	margin-top: 32px;
+	font-size: var(--content-h1);
 	letter-spacing: -0.02em;
 }
 
 .milkdown .ProseMirror h2 {
-	font-size: 24px;
+	margin-top: 22px;
+	font-size: var(--content-h2);
 	letter-spacing: -0.02em;
 }
 
 .milkdown .ProseMirror h3 {
-	font-size: 20px;
+	font-size: var(--content-h3);
 	letter-spacing: -0.02em;
 }
 
 .milkdown .ProseMirror :is(h4, h5, h6) {
-	font-size: 16px;
+	font-size: var(--content-body);
 	letter-spacing: -0.01em;
 	color: var(--muted-foreground-1);
 }
@@ -921,7 +978,7 @@
 	width: 100%;
 	margin: 0;
 	border-collapse: collapse;
-	font-size: 14px;
+	font-size: var(--content-table);
 	line-height: 1.5;
 }
 
@@ -1009,7 +1066,7 @@
 	padding: 0;
 	background: none;
 	font-family: var(--font-mono);
-	font-size: 14px;
+	font-size: var(--content-code);
 	line-height: 1.5;
 	letter-spacing: -0.01em;
 	white-space: pre;
@@ -1081,7 +1138,7 @@
 	background: none;
 	color: var(--muted-foreground-2);
 	font-family: var(--font-mono);
-	font-size: 14px;
+	font-size: var(--content-code);
 	line-height: 1.5;
 	text-align: center;
 	white-space: pre-wrap;
@@ -1093,7 +1150,7 @@
 	border-radius: var(--radius-card);
 	background: var(--secondary);
 	color: var(--muted-foreground-2);
-	font-size: 14px;
+	font-size: var(--content-code);
 }
 
 /* Inline math: KaTeX in the text, its source muted while KaTeX loads */
@@ -1150,7 +1207,7 @@
 	background: none;
 	color: var(--muted-foreground-1);
 	font-family: var(--font-mono);
-	font-size: 14px;
+	font-size: var(--content-code);
 	line-height: 1.5;
 	white-space: pre-wrap;
 }
@@ -1163,7 +1220,7 @@
 	margin: 0 0 6px;
 	overflow: hidden;
 	color: var(--muted-foreground-1);
-	font-size: 12px;
+	font-size: var(--content-meta);
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
@@ -1176,7 +1233,7 @@
 	margin: 0;
 	padding: 12px;
 	color: var(--muted-foreground-2);
-	font-size: 14px;
+	font-size: var(--content-code);
 	text-align: center;
 }
 
@@ -1206,43 +1263,45 @@
 	max-width: none !important;
 }
 
-/* Callouts: a tinted box with the kind's icon, like Notion's */
+/*
+ * Callouts: Notion's box, its emoji at the left of its first line and the text beside it at body size, on Notion's
+ * gray background unless it has a colour of its own
+ */
 .milkdown .ProseMirror .kioku-callout {
-	--callout: var(--muted-foreground-2);
 	display: flex;
 	gap: 8px;
-	margin: 0 0 var(--block-gap);
-	padding: 10px 14px 10px 10px;
+	margin: 4px 0 var(--block-gap);
+	padding: 16px 16px 16px 12px;
 	border-radius: 8px;
-	background: color-mix(in oklch, var(--callout) var(--callout-fill), transparent);
-}
-
-.milkdown .ProseMirror .kioku-callout[data-kind='tip'] {
-	--callout: var(--success);
-}
-
-.milkdown .ProseMirror .kioku-callout[data-kind='important'] {
-	--callout: var(--primary);
-}
-
-.milkdown .ProseMirror .kioku-callout:is([data-kind='warning'], [data-kind='caution']) {
-	--callout: var(--attention);
+	background: var(--notion-gray-bg);
+	font-size: var(--content-body);
 }
 
 .milkdown .ProseMirror .kioku-callout-icon {
-	display: flex;
 	flex-shrink: 0;
+	width: 24px;
+	height: 1lh;
+}
+
+.milkdown .ProseMirror .kioku-callout-emoji {
+	display: flex;
 	align-items: center;
 	justify-content: center;
 	width: 24px;
-	height: 1.5em;
-	border-radius: 6px;
-	font-size: 16px;
+	height: 24px;
+	margin-top: calc((1lh - 24px) / 2);
+	border-radius: 4px;
+	font-size: 20px;
 	line-height: 1;
+	cursor: pointer;
 }
 
-.milkdown .ProseMirror .kioku-callout-icon:hover {
-	background: var(--secondary);
+.milkdown .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
+	background: var(--secondary-hover);
+}
+
+.milkdown .ProseMirror .kioku-callout-emoji:disabled {
+	cursor: default;
 }
 
 .milkdown .ProseMirror .kioku-callout-content {
@@ -1250,13 +1309,16 @@
 	flex: 1;
 }
 
-/* The title sits a line's gap above the body, like Notion's callout lines, not a paragraph's */
+/* The title is the callout's bold first line, with the body on the next line, like Notion's */
 .milkdown .ProseMirror .kioku-callout[data-titled='true'] > .kioku-callout-content > p:first-child {
-	margin-bottom: 0.25em;
+	margin-bottom: 0;
 	font-weight: 560;
 }
 
-/* Toggles: a chevron that shows or hides everything after the first line */
+/*
+ * Toggles: Notion's triangle in a 24px button, pointing right while closed and down while open, with the first line
+ * beside it and the blocks inside indented to that line
+ */
 .milkdown .ProseMirror .kioku-toggle {
 	display: flex;
 	gap: 2px;
@@ -1272,25 +1334,27 @@
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	width: 22px;
-	height: 1.5em;
-	color: var(--icon-muted);
+	width: 24px;
+	height: 24px;
+	margin-top: calc((1lh - 24px) / 2);
+	color: var(--fg);
 	border-radius: 4px;
+	cursor: pointer;
 }
 
 .milkdown .ProseMirror .kioku-toggle-button:hover {
-	background: var(--secondary);
-	color: var(--fg);
+	background: var(--secondary-hover);
 }
 
 .milkdown .ProseMirror .kioku-toggle-button svg {
-	width: 14px;
-	height: 14px;
+	width: 11px;
+	height: 11px;
+	rotate: 90deg;
 	transition: rotate 150ms var(--ease-out-quint);
 }
 
 .milkdown .ProseMirror .kioku-toggle[data-open] > .kioku-toggle-button svg {
-	rotate: 90deg;
+	rotate: 180deg;
 }
 
 .milkdown .ProseMirror .kioku-toggle-content {
@@ -1302,11 +1366,109 @@
 	display: none;
 }
 
+/*
+ * Notion's colours on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
+ * Notion's 4px corners, text's follows the lines. See src/modules/blocks/kit/attributes.ts.
+ */
+.milkdown .ProseMirror [data-color='gray'] {
+	color: var(--notion-gray);
+}
+
+.milkdown .ProseMirror [data-color='brown'] {
+	color: var(--notion-brown);
+}
+
+.milkdown .ProseMirror [data-color='orange'] {
+	color: var(--notion-orange);
+}
+
+.milkdown .ProseMirror [data-color='yellow'] {
+	color: var(--notion-yellow);
+}
+
+.milkdown .ProseMirror [data-color='green'] {
+	color: var(--notion-green);
+}
+
+.milkdown .ProseMirror [data-color='blue'] {
+	color: var(--notion-blue);
+}
+
+.milkdown .ProseMirror [data-color='purple'] {
+	color: var(--notion-purple);
+}
+
+.milkdown .ProseMirror [data-color='pink'] {
+	color: var(--notion-pink);
+}
+
+.milkdown .ProseMirror [data-color='red'] {
+	color: var(--notion-red);
+}
+
+.milkdown .ProseMirror [data-background='gray'] {
+	--content-background: var(--notion-gray-bg);
+}
+
+.milkdown .ProseMirror [data-background='brown'] {
+	--content-background: var(--notion-brown-bg);
+}
+
+.milkdown .ProseMirror [data-background='orange'] {
+	--content-background: var(--notion-orange-bg);
+}
+
+.milkdown .ProseMirror [data-background='yellow'] {
+	--content-background: var(--notion-yellow-bg);
+}
+
+.milkdown .ProseMirror [data-background='green'] {
+	--content-background: var(--notion-green-bg);
+}
+
+.milkdown .ProseMirror [data-background='blue'] {
+	--content-background: var(--notion-blue-bg);
+}
+
+.milkdown .ProseMirror [data-background='purple'] {
+	--content-background: var(--notion-purple-bg);
+}
+
+.milkdown .ProseMirror [data-background='pink'] {
+	--content-background: var(--notion-pink-bg);
+}
+
+.milkdown .ProseMirror [data-background='red'] {
+	--content-background: var(--notion-red-bg);
+}
+
+.milkdown .ProseMirror [data-background] {
+	background: var(--content-background, transparent);
+}
+
+.milkdown .ProseMirror :is(p, h1, h2, h3, h4, h5, h6, .kioku-toggle)[data-background] {
+	margin-inline: -4px;
+	padding-inline: 4px;
+	border-radius: 4px;
+}
+
+.milkdown .ProseMirror span[data-background],
+.milkdown .ProseMirror mark.kioku-highlight {
+	border-radius: 3px;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+.milkdown .ProseMirror mark.kioku-highlight {
+	background: var(--notion-yellow-bg);
+	color: inherit;
+}
+
 /* Embedded database views: plain app UI inside the editor */
 .milkdown .ProseMirror .kioku-embed {
 	margin: 8px 0 12px;
 	white-space: normal;
-	font-size: 14px;
+	font-size: var(--content-table);
 	line-height: normal;
 	letter-spacing: 0;
 	user-select: none;
@@ -1395,7 +1557,7 @@ body.kioku-block-dragging * {
 	user-select: none;
 }
 
-/* `[[Page]]` links read like Notion's page mentions: the page's emoji, then its title underlined in the text colour */
+/* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text colour */
 .milkdown .ProseMirror a.kioku-wikilink {
 	color: var(--fg);
 	font-weight: 500;
@@ -1410,6 +1572,34 @@ body.kioku-block-dragging * {
 	text-decoration-color: var(--fg);
 }
 
+/* Pressing a link opens it, so it never shows as selected; the keyboard still selects it */
+.milkdown .ProseMirror a.kioku-wikilink.ProseMirror-selectednode {
+	outline: none;
+	border-radius: 3px;
+	background: var(--selection);
+}
+
+/*
+ * A line holding only a page link is Notion's link to page: the whole row highlights on hover and opens the page,
+ * with the title's underline kept quiet
+ */
+/* Notion's 30px rows, close together so a column of them reads as one list */
+.milkdown .ProseMirror p.kioku-link-row {
+	margin: 0 -4px 2px;
+	padding: 3px 4px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 100ms;
+}
+
+.milkdown .ProseMirror p.kioku-link-row:hover {
+	background: var(--secondary);
+}
+
+.milkdown .ProseMirror p.kioku-link-row a.kioku-wikilink:hover {
+	text-decoration-color: var(--border-3);
+}
+
 .milkdown .ProseMirror .kioku-wikilink-icon {
 	width: var(--icon-inline);
 	height: var(--icon-inline);
@@ -1419,6 +1609,13 @@ body.kioku-block-dragging * {
 
 .milkdown .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
 	color: var(--icon-muted);
+}
+
+/* A row page's properties at the content's property size, their values included, see database/PropertyList.tsx */
+.kioku-properties,
+.kioku-properties .text-sm {
+	font-size: var(--content-property);
+	letter-spacing: -0.01em;
 }
 
 /* The line diff's tokens, which `@pierre/diffs` reads through its shadow root. See review/SourceDiff.tsx */

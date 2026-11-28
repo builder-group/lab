@@ -17,20 +17,41 @@ Parts marked _planned_ are designed but not built yet.
 
 Each extra block uses syntax that GitHub and Obsidian already render.
 
-| Block               | Markdown                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------- |
-| Checklist           | `- [ ] task`                                                                                   |
-| Callout             | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution` |
-| Toggle              | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body           |
-| Embedded view       | a ` ```kioku-view ` fence, see below                                                           |
-| Code                | a ` ```lang ` fence; the language is the fence's name                                          |
-| Block equation      | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                           |
-| Inline equation     | `$E = mc^2$` or `$$E = mc^2$$` in text                                                         |
-| Mermaid diagram     | a ` ```mermaid ` fence                                                                         |
-| Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                 |
-| Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                      |
+| Block               | Markdown                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| Checklist           | `- [ ] task`                                                                                     |
+| Callout             | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution`   |
+| Toggle              | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body             |
+| Colours             | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below |
+| Embedded view       | a ` ```kioku-view ` fence, see below                                                             |
+| Code                | a ` ```lang ` fence; the language is the fence's name                                            |
+| Block equation      | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                             |
+| Inline equation     | `$E = mc^2$` or `$$E = mc^2$$` in text                                                           |
+| Mermaid diagram     | a ` ```mermaid ` fence                                                                           |
+| Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                   |
+| Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                        |
 
 A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Toggles open and close in the app only; `<details open>` is kept as written.
+
+### Colours and attributes
+
+Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value}`, which Pandoc and Quarto read. Kioku reads and writes it in `src/modules/blocks/kit/attributes.ts`, and blocks opt in through the block registry.
+
+| Where                   | Markdown                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Text                    | `[some text]{color=red}` or `[some text]{background=yellow}`; the text keeps its formatting     |
+| Highlight               | `==some text==`, shown in Notion's yellow background                                            |
+| Paragraph, heading      | `A line {color=blue}`, `## Plans {background=gray}`: after a space at the end of the first line |
+| List item, to-do, quote | `- Item {color=green}`, `> Quoted {color=gray}`: the end of the item's or quote's first line    |
+| Callout                 | `> [!note] Title {background=red icon=🌱}`, or `> [!note] {background=red}` without a title     |
+| Toggle                  | `<details><summary>More {color=purple}</summary>`                                               |
+
+- Colours are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a colour or a background, not both; `default` clears it.
+- A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Its background defaults to Notion's gray.
+- Read as well: Pandoc's class `.red` as `color=red`, and Obsidian's callout colour `[!note|red]` as `background=red`. Kioku writes `{color=…}` and `{background=…}` first, then other keys, then ids and classes.
+- Keys Kioku doesn't know, ids (`#plans`) and other classes are kept as written. Values with spaces are quoted: `icon="a b"`.
+- Braces that aren't attributes stay text: `Costs {5}`, and `[text]` without `{…}` after it. Attributes after a link, `[link](url){.wide}`, stay text too.
+- As with every block, an unedited block keeps its text byte for byte, `.red` included; an edited one is written in Kioku's form.
 
 A single `$` reads as math only the way Pandoc reads it: no space after the opening `$`, no space before the closing one and no digit after it. So "$5 and $10" stays text, while `$x$` is math. Kioku writes math back as it was written and never escapes a `$` in text.
 

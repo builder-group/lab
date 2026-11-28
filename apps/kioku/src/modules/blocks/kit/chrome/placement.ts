@@ -91,8 +91,8 @@ export interface TLinePlacement {
 	maxHeight: number;
 }
 
-/** The block menu's width, its full height with Turn into and the Last edited foot, and its gap to the handle */
-export const BLOCK_MENU = { width: 260, height: 340, gap: 6 };
+/** The block menu's width, its full height with Turn into, Color and the Last edited foot, and its gap to the handle */
+export const BLOCK_MENU = { width: 260, height: 368, gap: 6 };
 
 /**
  * How far to scroll the page so the block menu fits below `blocks` when it fits neither left of the handle nor above
