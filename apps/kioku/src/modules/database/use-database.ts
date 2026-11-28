@@ -144,7 +144,11 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const [revision, setRevision] = React.useState(0);
-	const [page, setPage] = React.useState<{ key: string; page: TRowPage } | null>(null);
+	const [page, setPage] = React.useState<{
+		key: string;
+		page: TRowPage;
+		error: string | null;
+	} | null>(null);
 	const key = query == null ? null : JSON.stringify(query);
 
 	React.useEffect(() => {
@@ -156,14 +160,18 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 			.queryRows(JSON.parse(key) as TRowQuery)
 			.then((result) => {
 				if (isCurrent) {
-					setPage({ key, page: result });
+					setPage({ key, page: result, error: null });
 				}
 			})
 			.catch((error: unknown) => {
-				// An empty result rather than a table stuck loading; the next change on disk queries again
+				// An empty result and the reason rather than a table stuck loading; the next change on disk queries again
 				console.error(error);
 				if (isCurrent) {
-					setPage({ key, page: { matching: 0, total: 0, rows: [] } });
+					setPage({
+						key,
+						page: { matching: 0, total: 0, rows: [] },
+						error: error instanceof Error ? error.message : String(error)
+					});
 				}
 			});
 		return () => {
@@ -173,11 +181,18 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 
 	const reload = React.useCallback(() => setRevision((n) => n + 1), []);
 	// While a new query runs, the rows of the last one stay, so the table doesn't flash empty
-	return { page: page?.page ?? null, isStale: page?.key !== key, reload };
+	return {
+		page: page?.page ?? null,
+		error: page?.key === key ? (page?.error ?? null) : null,
+		isStale: page?.key !== key,
+		reload
+	};
 }
 
 interface TDatabaseRowsState {
 	page: TRowPage | null;
+	/** Why the last query failed, such as a filter the index can't read */
+	error: string | null;
 	isStale: boolean;
 	reload: () => void;
 }
@@ -211,9 +226,10 @@ export function useViewRows(
 				: toRowQuery(folder, { ...schema, properties }, view, rowLimit, thisPath),
 		[folder, schema, properties, view, rowLimit, thisPath]
 	);
-	const { page, isStale, reload } = useDatabaseRows(query);
+	const { page, error, isStale, reload } = useDatabaseRows(query);
 	return {
 		page,
+		error,
 		isStale,
 		reload,
 		properties,
@@ -223,6 +239,7 @@ export function useViewRows(
 
 interface TViewRowsState {
 	page: TRowPage | null;
+	error: string | null;
 	isStale: boolean;
 	reload: () => void;
 	/** The database's properties, then the reverse sides other databases add */

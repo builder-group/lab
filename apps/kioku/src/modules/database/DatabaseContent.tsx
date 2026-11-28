@@ -20,7 +20,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const { folder, schema, schemas, view, rows, thisPath = null, controls = null } = props;
 	const workspace = useWorkspace();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
-	const { page, properties, isStale, reload, loadMore } = rows;
+	const { page, error, properties, isStale, reload, loadMore } = rows;
 
 	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit
@@ -46,6 +46,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			return next;
 		});
 
+	if (error != null) {
+		return (
+			<p role="alert" className="text-muted-1 py-3 text-sm">
+				Couldn’t show these pages: {error}
+			</p>
+		);
+	}
 	if (page == null) {
 		// The first query of a big database reads every row into the index
 		return <p className="text-muted-2 mt-6 animate-pulse text-sm">Loading pages…</p>;

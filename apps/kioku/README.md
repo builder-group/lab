@@ -93,7 +93,7 @@ A page's title is its file name. Journal and review files are named by date and 
 - Frontmatter that doesn't parse as YAML shows its properties read-only until it is fixed in the file.
 - In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file. It isn't supported yet.
-- Property names containing `"` can't be sorted or filtered by.
+- Property names containing `"` together with `.` or `[` can't be sorted or filtered by.
 - Created and edited times run `git log` over the database folder on each query that shows them.
 - Column widths, option colors and reordering options by hand are not built yet.
 - Wrapper pages (a page introducing a database) and columns are designed but not built.
