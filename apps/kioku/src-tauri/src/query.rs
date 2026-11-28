@@ -106,11 +106,13 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
     };
 
     args.push(Box::new(query.limit));
+    args.push(Box::new(query.offset));
     let mut statement = conn
         .prepare(&format!(
             "SELECT pages.path, pages.title, pages.properties FROM {from} WHERE {where_clause}
-             ORDER BY {} LIMIT ?{}",
+             ORDER BY {} LIMIT ?{} OFFSET ?{}",
             order.join(", "),
+            args.len() - 1,
             args.len()
         ))
         .map_err(sql)?;
@@ -142,6 +144,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         .collect();
     return Ok(RowPage {
         matching,
+        offset: query.offset,
         total,
         rows,
         groups,
@@ -687,6 +690,7 @@ mod tests {
             filters: serde_json::from_value(filters).unwrap(),
             sorts: vec![],
             group_by: None,
+            offset: 0,
             limit: 100,
             this: None,
             today: Some("2026-10-14".into()),
@@ -939,6 +943,31 @@ mod tests {
         );
         let counts: Vec<u32> = page.groups.unwrap().iter().map(|g| g.count).collect();
         assert_eq!(counts, [1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn an_offset_returns_a_window_of_the_same_order() {
+        let (dir, mut conn) = lifeos();
+        let mut home = query(
+            "Habits",
+            json!([{ "property": "Situation", "op": "contains", "value": "Home" }]),
+        );
+        home.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: true,
+        });
+        let all = run(&mut conn, dir.path(), &home);
+        home.offset = 2;
+        home.limit = 2;
+        let window = run(&mut conn, dir.path(), &home);
+        assert_eq!(titles(&window), titles(&all)[2..4]);
+        assert_eq!(window.offset, 2);
+        // Counts and groups stay those of every matching row
+        assert_eq!(window.matching, all.matching);
+        let counts = |page: &RowPage| -> Vec<u32> {
+            return page.groups.iter().flatten().map(|g| g.count).collect();
+        };
+        assert_eq!(counts(&window), counts(&all));
     }
 
     #[test]
