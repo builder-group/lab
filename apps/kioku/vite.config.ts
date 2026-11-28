@@ -30,6 +30,9 @@ export default defineConfig({
 	plugins: [react(), tailwindcss()],
 	// Module workers split Shiki's grammars into chunks the code block's worker loads per language
 	worker: { format: 'es' },
+	// The dependency scan doesn't follow `new Worker(...)`, so Shiki would be found only when the first code block
+	// starts the worker, and bundling it then fails that worker's first load
+	optimizeDeps: { entries: ['index.html', 'src/**/*.worker.ts'] },
 	clearScreen: false,
 	server: {
 		port: 1460,

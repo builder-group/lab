@@ -50,6 +50,44 @@ test.describe('content blocks', () => {
 		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
 	});
 
+	test('should colour the first code block in light mode as in dark', async ({
+		page,
+		workspace
+	}) => {
+		// The first block a page's worker colours, with an arrow function's parameters, which WebKit's first pass
+		// over a new grammar left plain in light mode
+		await openPage(
+			page,
+			workspace,
+			[
+				'The settle races the heartbeat. See [[Garden plan]].',
+				'',
+				'- The step reads `machine_backing` late',
+				'',
+				'> [!note]',
+				'> Rerun twenty times.',
+				'',
+				'```ts',
+				'const settle = (call: Call, backing: BackingRef) =>',
+				'  dispatch(call, backing);',
+				'```',
+				''
+			].join('\n')
+		);
+		const code = editor(page).locator('.kioku-code code');
+		const colouredWords = (): Promise<string[]> =>
+			code.evaluate((element) =>
+				[...element.querySelectorAll('span')]
+					.filter((span) => getComputedStyle(span).color !== getComputedStyle(element).color)
+					.map((span) => span.textContent ?? '')
+			);
+		await expect.poll(colouredWords).toContain('BackingRef');
+		const light = await colouredWords();
+		expect(light).toEqual(expect.arrayContaining(['const', 'Call', '=>', 'dispatch']));
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await expect.poll(colouredWords).toEqual(light);
+	});
+
 	test('should render inline and block math while prices stay text', async ({
 		page,
 		workspace

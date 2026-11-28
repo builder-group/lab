@@ -5,9 +5,13 @@ import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/
 /**
  * Syntax colours for code blocks, from Shiki in a worker. A block shows as plain text first and takes its colours
  * when the worker answers, in the same font, so nothing moves. While the person types, the colours already shown
- * move with the text until the new ones arrive, so a block never flashes back to plain.
+ * move with the text until the new ones arrive, so a block never flashes back to plain. `tokenize` stands in for
+ * the worker in tests.
  */
-export function codeHighlight(nodeName: string): Plugin {
+export function codeHighlight(
+	nodeName: string,
+	tokenize: (code: string, language: string) => Promise<TTokenSpan[]> = tokenizeInWorker
+): Plugin {
 	return new Plugin<DecorationSet>({
 		key: HIGHLIGHT_KEY,
 		state: {
@@ -30,7 +34,7 @@ export function codeHighlight(nodeName: string): Plugin {
 		props: {
 			decorations: (state) => HIGHLIGHT_KEY.getState(state)
 		},
-		view: (view) => new HighlightView(view, nodeName)
+		view: (view) => new HighlightView(view, nodeName, tokenize)
 	});
 }
 
@@ -57,17 +61,23 @@ interface THighlightResult {
 	spans: TTokenSpan[];
 }
 
-/** Asks for the colours of every block whose text or language changed, and applies them as they arrive */
+/**
+ * Asks for the colours of every block whose text or language changed, and applies them as they arrive. A block
+ * that is the same node as one already coloured but shows none, such as one moved, duplicated or brought back by
+ * undo, whose colours were deleted with it, takes the known colours again.
+ */
 class HighlightView {
 	// Nodes are immutable and shared between documents, so a node seen before is a block that didn't change
 	private readonly asked = new WeakSet<Node>();
+	private readonly answers = new WeakMap<Node, TTokenSpan[]>();
 	private arrived: { node: Node; spans: TTokenSpan[] }[] = [];
 	private flushTimer: number | null = null;
 	private isDestroyed = false;
 
 	constructor(
 		private readonly view: EditorView,
-		private readonly nodeName: string
+		private readonly nodeName: string,
+		private readonly tokenize: (code: string, language: string) => Promise<TTokenSpan[]>
 	) {
 		this.scan(view.state.doc);
 	}
@@ -86,20 +96,32 @@ class HighlightView {
 	}
 
 	private scan(doc: Node): void {
-		doc.descendants((node) => {
+		const shown = HIGHLIGHT_KEY.getState(this.view.state);
+		doc.descendants((node, pos) => {
 			if (node.type.name !== this.nodeName) {
 				return !node.isTextblock;
 			}
-			if (!this.asked.has(node)) {
+			const known = this.answers.get(node);
+			if (known != null) {
+				const isPlain = !shown?.find(pos + 1, pos + node.nodeSize - 1).length;
+				if (known.length > 0 && isPlain) {
+					this.apply(node, known);
+				}
+			} else if (!this.asked.has(node)) {
 				this.asked.add(node);
-				void tokenize(node.textContent, String(node.attrs['language'] ?? '')).then((spans) => {
-					this.arrived.push({ node, spans });
-					// Blocks answered together, such as on opening a page, apply in one transaction
-					this.flushTimer ??= window.setTimeout(() => this.flush(), 16);
+				void this.tokenize(node.textContent, String(node.attrs['language'] ?? '')).then((spans) => {
+					this.answers.set(node, spans);
+					this.apply(node, spans);
 				});
 			}
 			return false;
 		});
+	}
+
+	// Blocks answered together, such as on opening a page, apply in one transaction
+	private apply(node: Node, spans: TTokenSpan[]): void {
+		this.arrived.push({ node, spans });
+		this.flushTimer ??= window.setTimeout(() => this.flush(), 16);
 	}
 
 	private flush(): void {
@@ -109,7 +131,8 @@ class HighlightView {
 		if (this.isDestroyed) {
 			return;
 		}
-		// Blocks edited since they were asked for are left to the newer answer
+		// Blocks edited since they were asked for are left to the newer answer. A node at two places, such as a
+		// duplicated block, takes its colours at both.
 		const results: THighlightResult[] = [];
 		this.view.state.doc.descendants((node, pos) => {
 			const spans = arrived.get(node);
@@ -129,15 +152,19 @@ class HighlightView {
 // MARK: - Worker
 
 let worker: Worker | null = null;
-let hasFailed = false;
+// Starts so far; the worker is started once more after it fails, then blocks stay plain for the session
+let starts = 0;
 let nextId = 1;
-const waiting = new Map<number, (spans: TTokenSpan[]) => void>();
+const waiting = new Map<
+	number,
+	{ request: THighlightRequest; resolve: (spans: TTokenSpan[]) => void }
+>();
 // Recent answers, so a page opened again shows its colours at once
 const cache = new Map<string, TTokenSpan[]>();
 const CACHE_SIZE = 200;
 
 /** The colour spans of `code`, none when the language is unknown or highlighting isn't available */
-function tokenize(code: string, language: string): Promise<TTokenSpan[]> {
+function tokenizeInWorker(code: string, language: string): Promise<TTokenSpan[]> {
 	const key = `${language}\n${code}`;
 	const cached = cache.get(key);
 	if (language === '' || language === 'text' || code === '') {
@@ -150,43 +177,52 @@ function tokenize(code: string, language: string): Promise<TTokenSpan[]> {
 	if (highlighter == null) {
 		return Promise.resolve([]);
 	}
-	const id = nextId++;
+	const request: THighlightRequest = { id: nextId++, code, language: language.toLowerCase() };
 	return new Promise((resolve) => {
-		waiting.set(id, (spans) => {
-			cache.set(key, spans);
-			if (cache.size > CACHE_SIZE) {
-				cache.delete(cache.keys().next().value ?? '');
+		waiting.set(request.id, {
+			request,
+			resolve: (spans) => {
+				cache.set(key, spans);
+				if (cache.size > CACHE_SIZE) {
+					cache.delete(cache.keys().next().value ?? '');
+				}
+				resolve(spans);
 			}
-			resolve(spans);
 		});
-		highlighter.postMessage({
-			id,
-			code,
-			language: language.toLowerCase()
-		} satisfies THighlightRequest);
+		highlighter.postMessage(request);
 	});
 }
 
 function startWorker(): Worker | null {
-	if (worker != null || hasFailed || typeof Worker === 'undefined') {
+	if (worker != null || starts >= 2 || typeof Worker === 'undefined') {
 		return worker;
 	}
+	starts += 1;
 	try {
 		worker = new Worker(new URL('./shiki.worker.ts', import.meta.url), { type: 'module' });
 	} catch {
 		return null;
 	}
 	worker.onmessage = (event: MessageEvent<THighlightResponse>) => {
-		waiting.get(event.data.id)?.(event.data.spans);
+		waiting.get(event.data.id)?.resolve(event.data.spans);
 		waiting.delete(event.data.id);
 	};
-	// Blocks stay plain for the session when highlighting fails to start
+	// A worker that fails to load, such as while the dev server is still bundling Shiki on a first open, is started
+	// once more with the blocks still waiting, so they don't stay plain for the session
 	worker.onerror = () => {
-		hasFailed = true;
 		worker?.terminate();
 		worker = null;
-		waiting.forEach((resolve) => resolve([]));
-		waiting.clear();
+		const retry = startWorker();
+		waiting.forEach(({ request, resolve }) => {
+			if (retry != null) {
+				retry.postMessage(request);
+			} else {
+				resolve([]);
+			}
+		});
+		if (retry == null) {
+			waiting.clear();
+		}
 	};
 	return worker;
 }

@@ -1,6 +1,7 @@
 import { List, ListOrdered, ListTodo } from 'lucide-react';
 import { listItem } from '../../kit/build';
 import type { TBlockSpec } from '../../types';
+import { keepListCaret } from './list-caret';
 
 /*
  * Bulleted, numbered and to-do lists. Milkdown's commonmark and GFM presets define the nodes and Markdown;
@@ -19,6 +20,8 @@ export const bulletList: TBlockSpec = {
 		node.attrs['checked'] == null &&
 		parent?.type.name !== 'ordered_list',
 	nesting: LIST_NESTING,
+	// For every list: plugins listed by several blocks run once
+	editor: () => [keepListCaret],
 	menu: { group: 'Basic blocks', hint: '-', keywords: ['bullet', 'unordered', 'ul'] },
 	turnInto: (parts, schema) => listItem(parts, schema, { listType: 'bullet', checked: null })
 };
