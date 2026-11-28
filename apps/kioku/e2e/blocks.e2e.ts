@@ -26,6 +26,92 @@ test.describe('blocks', () => {
 		expect(await lifeos.read('LifeOS.md')).toBe(before);
 	});
 
+	test('should show a wide imported database in an embed and say why a view fails', async ({
+		page,
+		workspace
+	}) => {
+		// Like an imported Notion database: many columns, names with `*`, `/`, `(` and emoji, a folder with `&`
+		const names = [
+			'*Body / Status',
+			'*Focus Score (Abs)',
+			'🔥 Streak',
+			'Learning (Reading, ..)',
+			...Array.from({ length: 16 }, (_, i) => `Habit ${i + 1}`),
+			'Say "hi"'
+		];
+		const yaml = [
+			'properties:',
+			...names.map((name) => `  - name: ${JSON.stringify(name)}\n    type: text`)
+		].join('\n');
+		await fs.mkdir(path.join(workspace.root, 'Cycles & Reviews/Daily Tracking'), {
+			recursive: true
+		});
+		await workspace.write('Cycles & Reviews/Daily Tracking/database.yaml', `${yaml}\n`);
+		await workspace.write(
+			'Cycles & Reviews/Daily Tracking/Monday.md',
+			`---\n"*Body / Status": Rested\n"🔥 Streak": "12"\n---\n`
+		);
+		await workspace.write(
+			'Dashboard.md',
+			[
+				'## ⚡ Tracking',
+				'',
+				'```kioku-view',
+				'database: "Cycles & Reviews/Daily Tracking"',
+				'```',
+				'',
+				'- Inside a list',
+				'',
+				'  ```kioku-view',
+				'  database: "Cycles & Reviews/Daily Tracking"',
+				'  sort:',
+				'    - property: Habit 3',
+				'      order: descending',
+				'  ```',
+				''
+			].join('\n')
+		);
+		workspace.commit();
+		// The index fails the second view's query
+		await page.route('**/invoke/query_rows', (route) =>
+			route.request().postData()?.includes('Habit 3') === true
+				? route.fulfill({ status: 500, json: { error: 'no such column' } })
+				: route.continue()
+		);
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Dashboard' }).click();
+
+		const views = page.getByRole('region', { name: 'Daily Tracking · All' });
+		const first = views.first();
+		const header = first.getByRole('columnheader', { name: '*Focus Score (Abs)' });
+		await expect(header).toBeVisible();
+		expect((await header.boundingBox())?.width).toBeGreaterThan(100);
+		await expect(first.getByText('Rested', { exact: true })).toBeVisible();
+		// The view in the list item says why in its place
+		await expect(views.nth(1).getByRole('alert')).toContainText(
+			'Couldn’t show these pages: no such column'
+		);
+	});
+
+	test('should show images copied next to a page', async ({ page, workspace }) => {
+		// A 1×1 PNG, in a folder named like the page, as the Notion importer copies attachments
+		const png = Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+			'base64'
+		);
+		await fs.mkdir(path.join(workspace.root, 'Trip & Notes'), { recursive: true });
+		await fs.writeFile(path.join(workspace.root, 'Trip & Notes/photo 1.png'), png);
+		const text = 'Before\n\n![photo](Trip%20%26%20Notes/photo%201.png)\n\nAfter\n';
+		await workspace.write('Trip & Notes.md', text);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Trip & Notes' }).click();
+
+		const image = editor(page).locator('img').first();
+		await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+		expect(await workspace.read('Trip & Notes.md')).toBe(text);
+	});
+
 	test('should write an embed’s view and filter back into its block', async ({ page, lifeos }) => {
 		// No fixed clock: the editor's change events are debounced by the time
 		await lifeos.open(page);

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { expect, invoke, rowTitles, sidebar, test } from './test';
+import { editor, expect, invoke, rowTitles, sidebar, test } from './test';
 
 test.describe('import from Notion', () => {
 	test('should bring pages, databases and relations into the workspace', async ({
@@ -43,5 +43,15 @@ test.describe('import from Notion', () => {
 			{ path: 'LifeOS/Goals/Read 20 books.md', title: 'Read 20 books' },
 			{ path: 'LifeOS/Goals/Run a marathon.md', title: 'Run a marathon' }
 		]);
+
+		// Notion's `<aside>` is a callout, written as the editor writes one, so an edit inside changes only that
+		const cafe = await workspace.read('Café Notes.md');
+		await nav.getByRole('button', { name: 'Café Notes' }).click();
+		await editor(page).locator('.kioku-callout').getByText('oat milk').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' please');
+		await expect
+			.poll(() => workspace.read('Café Notes.md'))
+			.toBe(cafe.replace('oat milk', 'oat milk please'));
 	});
 });

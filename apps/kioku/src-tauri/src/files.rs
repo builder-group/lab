@@ -87,6 +87,39 @@ pub fn read(root: &Path, rel: &str) -> Result<String, String> {
     return fs::read_to_string(&path).map_err(|e| format!("Can't read {rel}: {e}"));
 }
 
+/// An image or other media file a page shows, such as an attachment the importer copied next to it, with its
+/// media type. Other files and hidden ones such as `.git` are refused, so this can't read a workspace's notes.
+pub fn read_media(root: &Path, rel: &str) -> Result<(Vec<u8>, &'static str), String> {
+    let is_hidden = rel.split('/').any(|part| part.starts_with('.'));
+    let kind = media_type(rel).filter(|_| !is_hidden);
+    let Some(kind) = kind else {
+        return Err(format!("{rel} is not an image"));
+    };
+    let path = resolve(root, rel)?;
+    let bytes = fs::read(&path).map_err(|e| format!("Can't read {rel}: {e}"))?;
+    return Ok((bytes, kind));
+}
+
+fn media_type(rel: &str) -> Option<&'static str> {
+    let extension = rel.rsplit_once('.')?.1.to_ascii_lowercase();
+    return Some(match extension.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "avif" => "image/avif",
+        "heic" => "image/heic",
+        "svg" => "image/svg+xml",
+        "bmp" => "image/bmp",
+        "ico" => "image/x-icon",
+        "tif" | "tiff" => "image/tiff",
+        "mp4" | "m4v" => "video/mp4",
+        "mov" => "video/quicktime",
+        "webm" => "video/webm",
+        _ => return None,
+    });
+}
+
 pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
     return write_bytes(root, rel, content.as_bytes());
 }
@@ -146,5 +179,24 @@ mod tests {
         assert!(write_bytes(&root, "Linked/Deeper/Page.md", b"x").is_err());
         assert!(fs::read_dir(&outside).unwrap().next().is_none());
         write(&root, "Plain/Page.md", "fine").unwrap();
+    }
+
+    #[test]
+    fn reads_only_media_inside_the_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Notes");
+        fs::create_dir_all(&root).unwrap();
+        write_bytes(&root, "Trip/photo 1.PNG", b"png").unwrap();
+        write(&root, "Trip.md", "text").unwrap();
+        write_bytes(&root, ".git/kioku/x.png", b"hidden").unwrap();
+        fs::write(dir.path().join("outside.png"), b"outside").unwrap();
+
+        assert_eq!(
+            read_media(&root, "Trip/photo 1.PNG").unwrap(),
+            (b"png".to_vec(), "image/png")
+        );
+        assert!(read_media(&root, "Trip.md").is_err());
+        assert!(read_media(&root, ".git/kioku/x.png").is_err());
+        assert!(read_media(&root, "../outside.png").is_err());
     }
 }

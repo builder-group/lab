@@ -274,10 +274,7 @@ impl Plan<'_> {
         let Some(name) = property else {
             return Some(Field::Title);
         };
-        // SQLite JSON paths can't escape a quote, and no sensible property name has one
-        if name.contains('"') {
-            return None;
-        }
+        let key = json_key(name)?;
         let kind = self.schema.property(name).map(|p| p.kind.clone());
         let doc = match &kind {
             Some(k) if is_materialized(k) => {
@@ -288,7 +285,7 @@ impl Plan<'_> {
             }
             _ => "pages.properties",
         };
-        let path = self.bind(format!("$.\"{name}\""));
+        let path = self.bind(key);
         return Some(Field::Json {
             doc,
             path,
@@ -633,6 +630,18 @@ fn order_groups(counted: Vec<(Value, u32)>, kind: Option<&Kind>, hide_empty: boo
     return groups;
 }
 
+/// SQLite's JSON path to a top-level key. A quoted key ends at the next `"`, with no escape, so a name with a
+/// quote goes unquoted, which ends at `.` or `[` instead. A name with both can't be addressed.
+fn json_key(name: &str) -> Option<String> {
+    if !name.contains('"') {
+        return Some(format!("$.\"{name}\""));
+    }
+    if name.contains(['.', '[']) {
+        return None;
+    }
+    return Some(format!("$.{name}"));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -911,5 +920,24 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("People", json!([])));
         assert!(page.rows[0].properties["A"]["error"].is_string());
         assert!(page.rows[0].properties["Broken"]["error"].is_string());
+    }
+
+    #[test]
+    fn filters_by_a_name_with_quotes() {
+        let (dir, mut conn) = lifeos();
+        fs::write(
+            dir.path().join("People/database.yaml"),
+            "properties:\n  - name: 'Say \"hi\"'\n    type: text\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.path().join("People/Ada.md"),
+            "---\n'Say \"hi\"': hello\n---\n",
+        )
+        .unwrap();
+        let filter = json!([{ "property": "Say \"hi\"", "op": "contains", "value": "hell" }]);
+        let page = run(&mut conn, dir.path(), &query("People", filter));
+        assert_eq!(titles(&page), ["Ada"]);
+        assert_eq!(json_key("a.\"b"), None);
     }
 }

@@ -5,9 +5,10 @@
 
 use serde::Serialize;
 use std::collections::HashMap;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 pub struct GitOutput {
     pub ok: bool,
@@ -40,6 +41,29 @@ pub fn run_with_input(
 }
 
 pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<GitBytes, String> {
+    return run_bytes_within(root, args, input, None);
+}
+
+/// Git calls that opening a workspace waits on. A git that doesn't answer, such as one waiting for macOS to
+/// allow reading the folder, fails after this instead of keeping the window waiting.
+pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// Like `run`, failing when git hasn't finished within `timeout`
+pub fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
+    let output = run_bytes_within(root, args, None, Some(timeout))?;
+    return Ok(GitOutput {
+        ok: output.ok,
+        stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+        stderr: output.stderr,
+    });
+}
+
+fn run_bytes_within(
+    root: &Path,
+    args: &[&str],
+    input: Option<&[u8]>,
+    timeout: Option<Duration>,
+) -> Result<GitBytes, String> {
     let mut command = Command::new("git");
     command
         // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
@@ -65,11 +89,61 @@ pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Git
     if let (Some(bytes), Some(mut stdin)) = (input, child.stdin.take()) {
         stdin.write_all(bytes).map_err(|e| e.to_string())?;
     }
-    let output = child.wait_with_output().map_err(|e| e.to_string())?;
+    let output = match timeout {
+        Some(timeout) => wait_within(child, timeout).map_err(|e| match e {
+            WaitError::TimedOut => format!(
+                "Git didn't answer within {} seconds. It may be waiting for permission to read this folder, \
+                 which System Settings → Privacy & Security can give.",
+                timeout.as_secs()
+            ),
+            WaitError::Io(message) => message,
+        })?,
+        None => child.wait_with_output().map_err(|e| e.to_string())?,
+    };
     return Ok(GitBytes {
         ok: output.status.success(),
         stdout: output.stdout,
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+    });
+}
+
+fn read_all(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
+    return std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = pipe {
+            let _ = pipe.read_to_end(&mut bytes);
+        }
+        return bytes;
+    });
+}
+
+enum WaitError {
+    TimedOut,
+    Io(String),
+}
+
+/// Waits for `child` and its output, killing it when it runs longer than `timeout`
+fn wait_within(mut child: Child, timeout: Duration) -> Result<Output, WaitError> {
+    // Read while waiting, so a full pipe can't block the child
+    let stdout = read_all(child.stdout.take());
+    let stderr = read_all(child.stderr.take());
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(WaitError::TimedOut);
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(e) => return Err(WaitError::Io(e.to_string())),
+        }
+    };
+    return Ok(Output {
+        status,
+        stdout: stdout.join().unwrap_or_default(),
+        stderr: stderr.join().unwrap_or_default(),
     });
 }
 
@@ -85,14 +159,29 @@ pub fn init_if_needed(root: &Path) -> Result<bool, String> {
     if root.join(".git").exists() {
         return Ok(false);
     }
-    run_ok(root, &["init", "-q", "-b", "main"])?;
+    let output = run_within(root, &["init", "-q", "-b", "main"], STARTUP_TIMEOUT)?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
     return Ok(true);
 }
 
 pub fn has_commits(root: &Path) -> bool {
-    return run(root, &["rev-parse", "--verify", "-q", "HEAD"])
-        .map(|o| o.ok)
-        .unwrap_or(false);
+    return try_has_commits(root).unwrap_or(false);
+}
+
+/// Whether the repository has a version, failing when git can't tell, such as when it doesn't answer
+pub fn try_has_commits(root: &Path) -> Result<bool, String> {
+    let output = run_within(
+        root,
+        &["rev-parse", "--verify", "-q", "HEAD"],
+        STARTUP_TIMEOUT,
+    )?;
+    // `-q` prints nothing and exits with 1 when there is no HEAD yet
+    if !output.ok && !output.stderr.is_empty() {
+        return Err(output.stderr);
+    }
+    return Ok(output.ok);
 }
 
 /// Blob id of the file as it is on disk now, also storing it so the content can be restored later
@@ -191,7 +280,12 @@ pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, Stri
         args.push("--");
         args.extend(paths.iter().map(|p| p.as_str()));
     }
-    let out = run_ok(root, &args)?;
+    // The changes poll runs this from the start; a big first status takes longer than opening's other calls
+    let output = run_within(root, &args, STARTUP_TIMEOUT * 2)?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
+    let out = output.stdout;
     let mut entries = Vec::new();
     for record in out.split('\0').filter(|r| r.len() > 3) {
         let (code, path) = record.split_at(3);
@@ -512,6 +606,28 @@ fn classify_failure(stderr: String) -> SyncResult {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_that_hangs_fails_after_its_timeout() {
+        let child = Command::new("sleep")
+            .arg("5")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let started = Instant::now();
+        assert!(matches!(
+            wait_within(child, Duration::from_millis(100)),
+            Err(WaitError::TimedOut)
+        ));
+        assert!(started.elapsed() < Duration::from_secs(2));
+
+        let dir = tempfile::tempdir().unwrap();
+        init_if_needed(dir.path()).unwrap();
+        assert_eq!(try_has_commits(dir.path()), Ok(false));
+        assert!(try_has_commits(&dir.path().join("missing")).is_err());
+    }
 
     /// Two computers sharing one remote, each with a first version synced
     fn two_devices() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {

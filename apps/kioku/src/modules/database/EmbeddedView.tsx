@@ -25,9 +25,27 @@ import { SortEditor } from './ViewBar';
 
 /**
  * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database and view
- * as its title, the rows, a new row at the end, and its own filter and sort written back into the block
+ * as its title, the rows, a new row at the end, and its own filter and sort written back into the block.
+ * A view that fails to show says why in its place, and the rest of the page stays.
  */
-export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => {
+export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
+	<EmbedErrorBoundary source={props.source}>
+		<EmbeddedViewContent {...props} />
+	</EmbedErrorBoundary>
+);
+
+interface TEmbeddedViewProps {
+	/** The block's YAML */
+	source: string;
+	/** The page showing the block, which `this` means */
+	thisPath: string;
+	readOnly: boolean;
+	isSelected?: boolean;
+	onSourceChange: (source: string) => void;
+	onRemove: () => void;
+}
+
+const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const { source, thisPath, readOnly, isSelected = false, onSourceChange, onRemove } = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
@@ -207,15 +225,50 @@ export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => {
 	);
 };
 
-interface TEmbeddedViewProps {
-	/** The block's YAML */
+// Note: React catches render errors only in class components
+class EmbedErrorBoundary extends React.Component<
+	TEmbedErrorBoundaryProps,
+	TEmbedErrorBoundaryState
+> {
+	override state: TEmbedErrorBoundaryState = { error: null, source: this.props.source };
+
+	static getDerivedStateFromError(error: unknown): Partial<TEmbedErrorBoundaryState> {
+		return { error: error instanceof Error ? error.message : String(error) };
+	}
+
+	static getDerivedStateFromProps(
+		props: TEmbedErrorBoundaryProps,
+		state: TEmbedErrorBoundaryState
+	): TEmbedErrorBoundaryState | null {
+		// An edit to the block tries again
+		return props.source === state.source ? null : { error: null, source: props.source };
+	}
+
+	override componentDidCatch(error: unknown): void {
+		console.error(error);
+	}
+
+	override render(): React.ReactNode {
+		if (this.state.error != null) {
+			return (
+				<p role="alert" className="text-muted-1 flex h-9 items-center gap-1.5 text-sm">
+					<Database className="text-icon size-3.5 shrink-0" />
+					Couldn’t show this view: {this.state.error}
+				</p>
+			);
+		}
+		return this.props.children;
+	}
+}
+
+interface TEmbedErrorBoundaryProps {
 	source: string;
-	/** The page showing the block, which `this` means */
-	thisPath: string;
-	readOnly: boolean;
-	isSelected?: boolean;
-	onSourceChange: (source: string) => void;
-	onRemove: () => void;
+	children: React.ReactNode;
+}
+
+interface TEmbedErrorBoundaryState {
+	error: string | null;
+	source: string;
 }
 
 /** "Select a database", for a new linked view or one whose database is gone */
@@ -223,7 +276,12 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const { folders, missing, isLoading, readOnly, isSelected, onPick, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
-		return <div className="h-9" />;
+		return (
+			<p className="text-muted-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
+				<Database className="text-icon size-3.5 shrink-0" />
+				{missing}
+			</p>
+		);
 	}
 	return (
 		<section

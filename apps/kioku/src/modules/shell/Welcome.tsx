@@ -3,7 +3,7 @@ import React from 'react';
 import { Button, SidebarRow, Tooltip } from '@/components';
 
 export const Welcome: React.FC<TWelcomeProps> = (props) => {
-	const { recent, error, onChoose, onImport, onOpen } = props;
+	const { recent, onChoose, onImport, onOpen } = props;
 	return (
 		<div data-tauri-drag-region className="flex h-full items-center justify-center p-8">
 			<div className="w-full max-w-xs">
@@ -16,9 +16,6 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 					<FileInput />
 					Import from Notion…
 				</Button>
-				{error != null ? (
-					<p className="bg-danger-soft text-danger mt-3 rounded-md px-2.5 py-2 text-xs">{error}</p>
-				) : null}
 				{recent.length > 0 ? (
 					<div className="mt-8 flex flex-col gap-px">
 						<p className="text-muted-2 flex h-7 items-center px-2 text-xs font-medium">Recent</p>
@@ -39,7 +36,6 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 
 interface TWelcomeProps {
 	recent: string[];
-	error: string | null;
 	onChoose: () => void;
 	/** Creates a workspace from a Notion export */
 	onImport: () => void;
