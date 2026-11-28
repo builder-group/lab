@@ -122,14 +122,42 @@ fn add_months(date: NaiveDate, months: u32) -> Option<NaiveDate> {
     return date.checked_add_months(chrono::Months::new(months));
 }
 
+/// Relative dates `within` takes, in the order the filter editor offers them
+pub const WINDOWS: &[&str] = &[
+    "today",
+    "yesterday",
+    "tomorrow",
+    "this_week",
+    "last_week",
+    "next_week",
+    "this_month",
+    "last_month",
+    "this_quarter",
+    "last_quarter",
+    "past_7_days",
+    "past_30_days",
+    "past_90_days",
+    "next_7_days",
+    "next_30_days",
+    "this_year",
+    "past_year",
+];
+
+/// Days `is`, `after`, `before`, `on_or_after` and `on_or_before` take besides a date
+pub const RELATIVE_DAYS: &[&str] = &["today", "yesterday", "tomorrow"];
+
 /// The days a relative date filter covers, both ends included
 pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
     let monday = today - Duration::days(today.weekday().num_days_from_monday() as i64);
     let month = today.with_day(1)?;
+    let quarter = NaiveDate::from_ymd_opt(today.year(), (today.month0() / 3) * 3 + 1, 1)?;
+    let days =
+        |back: i64, ahead: i64| (today - Duration::days(back), today + Duration::days(ahead));
     return Some(match name {
-        "today" => (today, today),
-        "yesterday" => (today - Duration::days(1), today - Duration::days(1)),
-        "tomorrow" => (today + Duration::days(1), today + Duration::days(1)),
+        "today" | "yesterday" | "tomorrow" => {
+            let day = relative_day(name, today)?;
+            (day, day)
+        }
         "this_week" => (monday, monday + Duration::days(6)),
         "last_week" => (monday - Duration::days(7), monday - Duration::days(1)),
         "next_week" => (monday + Duration::days(7), monday + Duration::days(13)),
@@ -138,15 +166,37 @@ pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
             month.checked_sub_months(chrono::Months::new(1))?,
             month - Duration::days(1),
         ),
-        "past_7_days" => (today - Duration::days(6), today),
-        "past_30_days" => (today - Duration::days(29), today),
-        "next_7_days" => (today, today + Duration::days(6)),
+        "this_quarter" => (quarter, add_months(quarter, 3)? - Duration::days(1)),
+        "last_quarter" => (
+            quarter.checked_sub_months(chrono::Months::new(3))?,
+            quarter - Duration::days(1),
+        ),
+        "past_7_days" => days(6, 0),
+        "past_30_days" => days(29, 0),
+        "past_90_days" => days(89, 0),
+        "next_7_days" => days(0, 6),
+        "next_30_days" => days(0, 29),
         "this_year" => (
             today.with_ordinal(1)?,
             NaiveDate::from_ymd_opt(today.year(), 12, 31)?,
         ),
+        // The day after the same day a year ago, so it covers 365 or 366 days like the other windows
+        "past_year" => (
+            today.checked_sub_months(chrono::Months::new(12))? + Duration::days(1),
+            today,
+        ),
         _ => return None,
     });
+}
+
+/// `today`, `yesterday` or `tomorrow` as a day
+pub fn relative_day(name: &str, today: NaiveDate) -> Option<NaiveDate> {
+    return match name {
+        "today" => Some(today),
+        "yesterday" => Some(today - Duration::days(1)),
+        "tomorrow" => Some(today + Duration::days(1)),
+        _ => None,
+    };
 }
 
 /// Local date and time of a Unix timestamp in seconds
@@ -243,6 +293,33 @@ mod tests {
             window("past_7_days", today),
             Some((day("2026-11-21"), today))
         );
+    }
+
+    #[test]
+    fn quarters_and_longer_windows_cover_their_days() {
+        let today = day("2026-11-27");
+        assert_eq!(
+            window("this_quarter", today),
+            Some((day("2026-10-01"), day("2026-12-31")))
+        );
+        assert_eq!(
+            window("last_quarter", day("2026-02-10")),
+            Some((day("2025-10-01"), day("2025-12-31")))
+        );
+        assert_eq!(
+            window("next_30_days", today),
+            Some((today, day("2026-12-26")))
+        );
+        assert_eq!(
+            window("past_90_days", today),
+            Some((day("2026-08-30"), today))
+        );
+        assert_eq!(window("past_year", today), Some((day("2025-11-28"), today)));
+        for name in WINDOWS {
+            assert!(window(name, today).is_some(), "{name}");
+        }
+        assert_eq!(relative_day("tomorrow", today), Some(day("2026-11-28")));
+        assert_eq!(relative_day("2026-11-27", today), None);
     }
 
     #[test]

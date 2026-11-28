@@ -4,9 +4,19 @@ import { Button, toasts } from '@/components';
 import type { TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
 import { pageTitle, useWorkspace } from '../workspace';
+import { DATABASE_FILE } from '../workspace/tree';
 import { ContextLines, DiffView, ProseLines } from './DiffView';
-import { applyParts, changeCount, propertyChanges, splitPage, type TSuggestionPart } from './hunks';
+import {
+	applyParts,
+	changeCount,
+	isViewBlock,
+	noteMatches,
+	propertyChanges,
+	splitPage,
+	type TSuggestionPart
+} from './hunks';
 import { useText } from './use-text';
+import { SchemaChanges, ViewBlockChange } from './ViewChanges';
 
 /**
  * An agent's suggested change to one page, shown on the rendered page. With more than one change, each
@@ -41,16 +51,48 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 		);
 	}
 
+	const notes = file.notes ?? [];
+	// Reasons of later suggestions about the whole file, and of edits no part holds any more
+	const fileNotes = unique(
+		notes
+			.filter((n) => n.find == null || !parts.some((p) => noteMatches(n, p)))
+			.map((n) => n.reason)
+	).filter((reason) => reason !== file.reason);
+	const noteList =
+		fileNotes.length > 0 ? (
+			<ul className="text-muted-1 mb-1 flex flex-col px-3 text-xs leading-snug whitespace-normal">
+				{fileNotes.map((reason) => (
+					<li key={reason}>{reason}</li>
+				))}
+			</ul>
+		) : null;
+	if (file.path === DATABASE_FILE || file.path.endsWith(`/${DATABASE_FILE}`)) {
+		return (
+			<div className={cn('text-[15px] leading-[1.55] break-words', className)}>
+				{noteList}
+				<SchemaChanges before={before ?? ''} after={after ?? ''} />
+			</div>
+		);
+	}
+
 	const hasParts = hasPartActions && changeCount(parts) > 1;
 	const run = (action: () => Promise<void>): void => {
 		void keepOrTell(action);
 	};
 	return (
 		<div className={cn('text-[15px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
+			{noteList}
 			{parts.map((part, i) => (
 				<SuggestionPart
 					key={`${part.kind}:${part.line}`}
 					part={part}
+					reasons={
+						part.kind === 'same'
+							? []
+							: unique(notes.filter((n) => noteMatches(n, part)).map((n) => n.reason)).filter(
+									(reason) => reason !== file.reason
+								)
+					}
 					context={
 						isCompact
 							? {
@@ -100,7 +142,7 @@ interface TSuggestionReviewProps {
 }
 
 const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
-	const { part, context, onKeep, onUndo } = props;
+	const { part, reasons, context, onKeep, onUndo } = props;
 	if (part.kind === 'same') {
 		// The page's properties show above it, so unchanged frontmatter needn't
 		if (part.isFrontmatter === true) {
@@ -124,8 +166,15 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 			className="group/part relative my-0.5 flex items-start"
 		>
 			<div className="min-w-0 flex-1">
+				{reasons.map((reason) => (
+					<p key={reason} className="text-muted-1 px-3 text-xs leading-snug whitespace-normal">
+						{reason}
+					</p>
+				))}
 				{part.kind === 'properties' ? (
 					<PropertyChanges before={part.before} after={part.after} />
+				) : isViewBlock(part.before) || isViewBlock(part.after) ? (
+					<ViewBlockChange before={part.before} after={part.after} />
 				) : (
 					// The page's text size, not the diff's smaller one
 					<DiffView before={part.before} after={part.after} className="text-[1em]" />
@@ -147,6 +196,8 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 
 interface TSuggestionPartProps {
 	part: TSuggestionPart;
+	/** The agent's reasons for this change, when they differ from the file's */
+	reasons: string[];
 	/** Where an unchanged part sits, when only the lines around changes show */
 	context: { isFirst: boolean; isLast: boolean } | null;
 	onKeep: (() => void) | null;
@@ -185,6 +236,10 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 		</div>
 	);
 };
+
+function unique(items: string[]): string[] {
+	return [...new Set(items)];
+}
 
 function trimEnd(text: string): string {
 	return text.endsWith('\n') ? text.slice(0, -1) : text;

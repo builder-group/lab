@@ -129,6 +129,38 @@ test.describe('blocks', () => {
 		);
 	});
 
+	test('should group an embed and choose its columns from its own toolbar', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Books.md',
+			'Shelf:\n\n```kioku-view\ndatabase: Reading list\nview: All books\ncolumns: [Status, Author]\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
+		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeVisible();
+		await expect(embed.getByRole('columnheader', { name: 'Rating' })).toBeHidden();
+
+		await embed.hover();
+		await embed.getByRole('button', { name: 'Group' }).click();
+		await page.getByRole('combobox', { name: 'Group by' }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await expect
+			.poll(() => workspace.read('Books.md'))
+			.toContain('columns: [Status, Author]\ngroup_by:\n  property: Status\n```');
+		await page.keyboard.press('Escape');
+		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
+
+		await embed.hover();
+		await embed.getByRole('button', { name: 'Properties' }).click();
+		await page.getByRole('button', { name: 'Hide Author' }).click();
+		await expect.poll(() => workspace.read('Books.md')).toContain('columns: [Status]\n');
+		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();
+	});
+
 	test('should create a weekly review from its template listing that week’s tracking', async ({
 		page,
 		lifeos

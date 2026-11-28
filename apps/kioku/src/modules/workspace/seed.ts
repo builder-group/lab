@@ -31,7 +31,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 - \`Journal/YYYY-MM-DD.md\`: one page per day, created from \`Templates/Daily.md\`
 - \`Reviews/YYYY-Www.md\`: weekly reviews with ISO week numbers, from \`Templates/Weekly review.md\`
-- A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox). Views in \`database.yaml\` save filters (\`is\`, \`is_not\`, \`contains\`, \`above\`, \`below\`, \`after\`, \`before\`, \`is_empty\`) and sorts (\`order: ascending\` or \`descending\`); \`Name\` is the page title.
+- A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox). Views in \`database.yaml\` save filters (\`is\`, \`is_not\`, \`contains\`, \`above\`, \`below\`, \`after\`, \`before\`, \`on_or_after\`, \`on_or_before\`, \`within\`, \`in_group\`, \`is_empty\`; dates also take \`today\`, \`yesterday\` and \`tomorrow\`), sorts (\`order: ascending\` or \`descending\`), \`group_by\` and \`columns\`; \`Name\` is the page title. \`get_guide\` has the full syntax, also for \`\`\`kioku-view blocks.
 - Any other \`.md\` file is a page. Folders group pages.
 
 ## Conventions

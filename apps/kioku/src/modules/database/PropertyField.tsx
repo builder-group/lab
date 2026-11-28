@@ -18,12 +18,13 @@ import {
 	localDate,
 	parseInput,
 	resolveDatabase,
+	STATUS_GROUPS,
 	type TDatabaseSchema,
 	type TProperty,
 	type TPropertyType
 } from './database';
 import { formatDate, readDate, readLinks, readList, writeDate, type TDateValue } from './format';
-import { OptionBadge, PropertyValue, STATUS_GROUPS } from './PropertyValue';
+import { OptionBadge, PropertyValue } from './PropertyValue';
 import { withOptions } from './schema-edit';
 import { useRowSearch } from './use-database';
 

@@ -1,4 +1,13 @@
-import { ArrowDownUp, ArrowUpRight, ChevronDown, Database, ListFilter, Trash2 } from 'lucide-react';
+import {
+	ArrowDownUp,
+	ArrowUpRight,
+	ChevronDown,
+	Database,
+	ListFilter,
+	Rows3,
+	Settings2,
+	Trash2
+} from 'lucide-react';
 import React from 'react';
 import {
 	IconButton,
@@ -15,13 +24,13 @@ import { cn } from '@/lib';
 import { pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
-import { embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
+import { embedChange, embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
 import { FilterEditor } from './FilterEditor';
 import { countConditions } from './filters';
 import { NewRowButton } from './NewRowButton';
 import type { TViews } from './PropertyMenu';
 import { useDatabaseSchemas, useViewRows } from './use-database';
-import { SortEditor } from './ViewBar';
+import { ColumnsEditor, GroupEditor, SortEditor } from './ViewBar';
 
 /**
  * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database and view
@@ -77,12 +86,13 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const saved = spec.view == null ? null : (views.find((v) => v.name === spec.view) ?? null);
 	const viewLabel = saved?.name ?? 'All';
 	const title = pageTitle(folder);
-	// The filter and sort editors change this block only: its own filters, and a sort replacing the view's
+	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
+	const { groups: _viewGroups, ...shown } = view;
 	const local: TView = {
+		...shown,
 		name: viewLabel,
 		filters: spec.filters.filters,
-		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {}),
-		sorts: view.sorts
+		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {})
 	};
 	const localViews: TViews = {
 		views: [local],
@@ -90,15 +100,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		activeIndex: 0,
 		select: () => undefined,
 		change: () => undefined,
-		updateView: (update) => {
-			const next = update(local);
-			const savedSorts = saved?.sorts ?? [];
-			const isSavedSort = JSON.stringify(next.sorts) === JSON.stringify(savedSorts);
-			change({
-				filters: { filters: next.filters, ...(next.groups != null ? { groups: next.groups } : {}) },
-				sorts: isSavedSort ? null : next.sorts
-			});
-		},
+		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
 		addView: () => '',
 		renameView: () => undefined,
 		removeView: () => undefined
@@ -200,6 +202,38 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 									</PopoverTrigger>
 									<PopoverContent align="end">
 										<SortEditor views={localViews} properties={rows.properties} />
+									</PopoverContent>
+								</Popover>
+								<Popover>
+									<PopoverTrigger
+										render={
+											<IconButton
+												label={
+													view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'
+												}
+												className={cn(spec.groupBy !== undefined && active)}
+											/>
+										}
+									>
+										<Rows3 />
+									</PopoverTrigger>
+									<PopoverContent align="end" className="w-64">
+										<GroupEditor views={localViews} properties={rows.properties} />
+									</PopoverContent>
+								</Popover>
+								<Popover>
+									<PopoverTrigger
+										render={
+											<IconButton
+												label="Properties"
+												className={cn(spec.columns != null && active)}
+											/>
+										}
+									>
+										<Settings2 />
+									</PopoverTrigger>
+									<PopoverContent align="end" className="w-64">
+										<ColumnsEditor views={localViews} properties={rows.properties} />
 									</PopoverContent>
 								</Popover>
 							</>

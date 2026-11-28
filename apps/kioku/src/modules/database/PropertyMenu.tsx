@@ -32,6 +32,7 @@ import {
 	GROUP_TYPES,
 	resolveDatabase,
 	shownProperties,
+	STATUS_GROUPS,
 	TITLE,
 	type TDatabaseSchema,
 	type TNumberFormat,
@@ -40,7 +41,7 @@ import {
 	type TStatusGroup
 } from './database';
 import { newFilter } from './filters';
-import { OptionBadge, PROPERTY_TYPES, PropertyIcon, STATUS_GROUPS } from './PropertyValue';
+import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 import { refuseOutsideChanges, renameKeyInRows, renameOptionInRows } from './rows';
 import {
 	withOptions,

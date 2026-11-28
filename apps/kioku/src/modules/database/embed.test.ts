@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseSchema } from './database';
-import { embedView, parseEmbed, withEmbed } from './embed';
+import { DEFAULT_VIEW, parseSchema } from './database';
+import { embedChange, embedView, parseEmbed, withEmbed } from './embed';
 
 const SCHEMA = parseSchema(`properties:
   - name: Status
@@ -94,5 +94,68 @@ describe('withEmbed function', () => {
 
 	it('should start a block from the picked database', () => {
 		expect(withEmbed('', { database: 'Daily Tracking' }, [])).toBe('database: Daily Tracking');
+	});
+
+	it('should write grouping and columns, and an empty list of columns', () => {
+		const next = withEmbed(
+			'database: Actions',
+			{ groupBy: { property: 'Status', hideEmpty: true }, columns: ['Status', 'Week'] },
+			SCHEMA.properties
+		);
+		expect(next).toBe(
+			'database: Actions\ngroup_by:\n  property: Status\n  hide_empty: true\ncolumns: [Status, Week]'
+		);
+		expect(withEmbed(next, { groupBy: 'none', columns: [] }, SCHEMA.properties)).toBe(
+			'database: Actions\ngroup_by: none\ncolumns: []'
+		);
+		expect(withEmbed(next, { groupBy: null, columns: null }, SCHEMA.properties)).toBe(
+			'database: Actions'
+		);
+	});
+});
+
+describe('embedded grouping and columns', () => {
+	const GROUPED = parseSchema(`properties:
+  - name: Status
+    type: select
+    options: [Open, Done]
+views:
+  - name: Board
+    group_by:
+      property: Status
+    columns: [Status]
+`);
+
+	it('should replace the saved view’s grouping and columns, or turn grouping off', () => {
+		const spec = parseEmbed(
+			'view: Board\ngroup_by:\n  property: Status\n  hide_empty: true\ncolumns: []'
+		);
+		expect(spec.groupBy).toEqual({ property: 'Status', hideEmpty: true });
+		expect(spec.columns).toEqual([]);
+		expect(embedView(spec, GROUPED.views)).toMatchObject({
+			groupBy: { property: 'Status', hideEmpty: true },
+			columns: []
+		});
+		const off = embedView(parseEmbed('view: Board\ngroup_by: none'), GROUPED.views);
+		expect(off.groupBy).toBeUndefined();
+		expect(off.columns).toEqual(['Status']);
+		expect(embedView(parseEmbed('view: Board'), GROUPED.views).groupBy).toEqual({
+			property: 'Status',
+			hideEmpty: false
+		});
+	});
+
+	it('should write only what the editors changed, and drop what matches the saved view', () => {
+		const saved = GROUPED.views[0] ?? DEFAULT_VIEW;
+		const current = embedView(parseEmbed('view: Board\ncolumns: []'), GROUPED.views);
+		expect(embedChange(current, { ...current, groupBy: undefined }, saved)).toEqual({
+			groupBy: 'none'
+		});
+		expect(embedChange(current, { ...current, columns: ['Status'] }, saved)).toEqual({
+			columns: null
+		});
+		expect(
+			embedChange(current, { ...current, sorts: [{ property: 'Status', descending: true }] }, saved)
+		).toEqual({ sorts: [{ property: 'Status', descending: true }] });
 	});
 });

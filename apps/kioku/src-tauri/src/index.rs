@@ -73,8 +73,12 @@ pub enum FilterOp {
     Is,
     IsNot,
     Contains,
+    /// Greater than; for dates, after the day
     Above,
     Below,
+    /// For dates: on the day or after it, and on the day or before it
+    OnOrAfter,
+    OnOrBefore,
     IsEmpty,
     IsNotEmpty,
     /// A status group: `todo`, `doing` or `done`

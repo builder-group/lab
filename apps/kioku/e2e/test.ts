@@ -84,7 +84,12 @@ export interface TWorkspace {
 export interface TSuggestedSet {
 	agent: string;
 	title: string;
-	files: { path: string; text: string | null; reason: string }[];
+	files: {
+		path: string;
+		text: string | null;
+		reason: string;
+		notes?: { find?: string; replace?: string; reason: string }[];
+	}[];
 }
 
 async function createWorkspace(fixture: string): Promise<TWorkspace> {
@@ -134,6 +139,7 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 						base: current == null ? null : blob(current),
 						proposed: file.text == null ? null : blob(file.text),
 						reason: file.reason,
+						...(file.notes != null ? { notes: file.notes } : {}),
 						status: 'pending',
 						partlyKept: false
 					};

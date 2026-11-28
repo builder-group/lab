@@ -43,11 +43,37 @@ pub struct FileChange {
     /// The new path of a rename
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
+    /// Why, from the first suggestion for the file; later ones that built on it add notes
     pub reason: String,
+    /// Reasons for single changes: one per find/replace edit, and one per later suggestion that built on this one
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<Note>,
     pub status: FileStatus,
     /// Set once part of an edit was kept, so undoing the rest still counts as kept
     #[serde(default)]
     pub partly_kept: bool,
+}
+
+/// A reason for part of a suggestion. `find` and `replace` are the edit's texts, so review can show the reason
+/// beside the change that holds them; a note without them is about the whole file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Note {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub find: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replace: Option<String>,
+    pub reason: String,
+}
+
+impl Note {
+    fn general(reason: &str) -> Note {
+        return Note {
+            find: None,
+            replace: None,
+            reason: reason.to_string(),
+        };
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -57,8 +83,11 @@ pub struct ChangeSet {
     /// The agent's name, such as "Claude Code"
     pub agent: String,
     pub session: String,
-    /// The reason given with the first suggestion
+    /// The name the agent gave the set, or else the reason given with its first suggestion
     pub title: String,
+    /// Set once the agent named the set, so later reasons don't replace its title
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub named: bool,
     /// Unix seconds
     pub created: i64,
     pub updated: i64,
@@ -91,6 +120,10 @@ pub struct Suggestion {
     pub text: Option<String>,
     pub to: Option<String>,
     pub reason: String,
+    /// Reasons of single edits within it
+    pub notes: Vec<Note>,
+    /// A name for the whole change set, such as "Bring over the Notion views"
+    pub change_set: Option<String>,
 }
 
 fn kioku_dir(root: &Path) -> PathBuf {
@@ -228,60 +261,106 @@ fn read_blob(root: &Path, id: &str) -> Result<Vec<u8>, String> {
     return git::read_blob_bytes(root, id)?.ok_or_else(|| format!("Missing content {id}"));
 }
 
-/// Adds a suggestion to the agent's change set. A second suggestion for the same file replaces the first,
-/// keeping the content the first was based on when the agent built on its own suggestion.
+/// Adds a suggestion to the agent's change set. A second suggestion for the same file replaces the first.
+/// When the agent built on its own pending suggestion, the change keeps the content the first was based on and
+/// its reasons, so the person still sees one change from what they had. A suggestion that leaves the file as it
+/// was is dropped, and withdraws the one it built on: the returned set then has nothing pending for the path.
 pub fn suggest(root: &Path, agent: &Agent, suggestion: Suggestion) -> Result<ChangeSet, String> {
     let proposed = match &suggestion.text {
         Some(text) => Some(store_text(root, text)?),
         None => suggestion.base.clone(),
     };
     return locked(root, || {
-        let mut set = session_set(root, &agent.session)?.unwrap_or_else(|| ChangeSet {
+        let existing_set = session_set(root, &agent.session)?;
+        let is_new_set = existing_set.is_none();
+        let mut set = existing_set.unwrap_or_else(|| ChangeSet {
             id: set_id(&agent.session),
             agent: agent.name.clone(),
             session: agent.session.clone(),
             title: suggestion.reason.clone(),
+            named: false,
             created: now(),
             updated: now(),
             files: Vec::new(),
         });
         let mut base = suggestion.base.clone();
         let mut operation = suggestion.operation;
+        let mut reason = suggestion.reason.clone();
+        let mut notes = suggestion.notes.clone();
         if let Some(existing) = set
             .files
             .iter()
             .find(|f| f.path == suggestion.path && f.status == FileStatus::Pending)
         {
-            // Building on its own pending suggestion: the person still sees one change from what they had
             if existing.proposed.is_some() && existing.proposed == suggestion.base {
                 base = existing.base.clone();
                 if existing.operation == Operation::Create && operation == Operation::Edit {
                     operation = Operation::Create;
                 }
+                reason = existing.reason.clone();
+                notes = built_on_notes(existing, &suggestion);
             }
         }
-        if operation == Operation::Edit && base == proposed {
-            return Err("The suggestion changes nothing".to_string());
+        if let Some(name) = suggestion.change_set.as_deref().map(str::trim) {
+            if !name.is_empty() {
+                set.title = name.to_string();
+                set.named = true;
+            }
         }
         set.files
             .retain(|f| !(f.path == suggestion.path && f.status == FileStatus::Pending));
+        if operation == Operation::Edit && base == proposed {
+            if !is_new_set {
+                set.updated = now();
+                save(root, &set)?;
+            }
+            return Ok(set);
+        }
         set.files.push(FileChange {
             path: suggestion.path.clone(),
             operation,
             base,
             proposed,
             to: suggestion.to.clone(),
-            reason: suggestion.reason.clone(),
+            reason,
+            notes,
             status: FileStatus::Pending,
             partly_kept: false,
         });
-        if set.pending().count() == 1 {
+        if !set.named && set.pending().count() == 1 {
             set.title = suggestion.reason.clone();
         }
         set.updated = now();
         save(root, &set)?;
         return Ok(set);
     });
+}
+
+/// The notes of a suggestion that builds on `existing`: the earlier ones whose edit is still in the text, then
+/// the new ones. A suggestion without edit notes adds its reason as a note about the whole file.
+fn built_on_notes(existing: &FileChange, suggestion: &Suggestion) -> Vec<Note> {
+    let text = suggestion.text.as_deref().unwrap_or_default();
+    let earlier = if existing.notes.is_empty() {
+        vec![Note::general(&existing.reason)]
+    } else {
+        existing.notes.clone()
+    };
+    let later = if suggestion.notes.is_empty() {
+        vec![Note::general(&suggestion.reason)]
+    } else {
+        suggestion.notes.clone()
+    };
+    let mut notes: Vec<Note> = Vec::new();
+    for note in earlier.into_iter().chain(later) {
+        let is_gone = note
+            .replace
+            .as_deref()
+            .is_some_and(|r| !r.is_empty() && !text.contains(r));
+        if !is_gone && !notes.contains(&note) {
+            notes.push(note);
+        }
+    }
+    return notes;
 }
 
 /// The pending change to `rel` in the agent's change set
@@ -563,6 +642,8 @@ mod tests {
                 text: Some(text.to_string()),
                 to: None,
                 reason: "Tidy the note".to_string(),
+                notes: Vec::new(),
+                change_set: None,
             },
         )
         .unwrap();
@@ -676,6 +757,7 @@ mod tests {
             proposed: Some(id),
             to: None,
             reason: "Add the logo".to_string(),
+            notes: Vec::new(),
             status: FileStatus::Pending,
             partly_kept: false,
         });
@@ -732,14 +814,100 @@ mod tests {
                 text: Some("one\nTWO\nTHREE\n".to_string()),
                 to: None,
                 reason: "Also the last line".to_string(),
+                notes: Vec::new(),
+                change_set: None,
             },
         )
         .unwrap();
 
         assert_eq!(second.files.len(), 1);
         assert_eq!(second.files[0].base, original);
+        // Both reasons stay: the first as the file's, the second as a note
+        assert_eq!(second.files[0].reason, "Tidy the note");
+        let reasons: Vec<&str> = second.files[0]
+            .notes
+            .iter()
+            .map(|n| n.reason.as_str())
+            .collect();
+        assert_eq!(reasons, ["Tidy the note", "Also the last line"]);
         keep(root, &second.id, "Note.md").unwrap();
         assert_eq!(read(root), "one\nTWO\nTHREE\n");
+    }
+
+    #[test]
+    fn edit_notes_stay_while_their_text_does() {
+        let dir = workspace();
+        let root = dir.path();
+        let note = |find: &str, replace: &str, reason: &str| Note {
+            find: Some(find.to_string()),
+            replace: Some(replace.to_string()),
+            reason: reason.to_string(),
+        };
+        let first = suggest(
+            root,
+            &agent(),
+            Suggestion {
+                path: "Note.md".to_string(),
+                operation: Operation::Edit,
+                base: disk_blob(root, "Note.md").unwrap(),
+                text: Some("ONE\nTWO\nthree\n".to_string()),
+                to: None,
+                reason: "Shout".to_string(),
+                notes: vec![note("one", "ONE", "First"), note("two", "TWO", "Second")],
+                change_set: Some("Make it loud".to_string()),
+            },
+        )
+        .unwrap();
+        let second = suggest(
+            root,
+            &agent(),
+            Suggestion {
+                path: "Note.md".to_string(),
+                operation: Operation::Edit,
+                base: first.files[0].proposed.clone(),
+                text: Some("ONE\nTwo\nTHREE\n".to_string()),
+                to: None,
+                reason: "Less of it".to_string(),
+                notes: vec![note("TWO", "Two", "Softer"), note("three", "THREE", "Last")],
+                change_set: None,
+            },
+        )
+        .unwrap();
+
+        let reasons: Vec<&str> = second.files[0]
+            .notes
+            .iter()
+            .map(|n| n.reason.as_str())
+            .collect();
+        assert_eq!(reasons, ["First", "Softer", "Last"]);
+        assert_eq!(second.title, "Make it loud");
+    }
+
+    #[test]
+    fn a_suggestion_that_changes_nothing_is_dropped() {
+        let dir = workspace();
+        let root = dir.path();
+        let base = disk_blob(root, "Note.md").unwrap();
+        let unchanged = |base: Option<String>| Suggestion {
+            path: "Note.md".to_string(),
+            operation: Operation::Edit,
+            base,
+            text: Some("one\ntwo\nthree\n".to_string()),
+            to: None,
+            reason: "Nothing".to_string(),
+            notes: Vec::new(),
+            change_set: None,
+        };
+
+        let set = suggest(root, &agent(), unchanged(base)).unwrap();
+        assert_eq!(set.pending().count(), 0);
+        assert!(list(root).unwrap().is_empty());
+
+        // Going back to the original text withdraws the earlier suggestion
+        let first = edit(root, "one\nTWO\nthree\n");
+        let set = suggest(root, &agent(), unchanged(first.files[0].proposed.clone())).unwrap();
+        assert_eq!(set.pending().count(), 0);
+        assert!(open_sets(root).unwrap().is_empty());
     }
 
     #[test]
@@ -758,6 +926,8 @@ mod tests {
             text: text.map(str::to_string),
             to: to.map(str::to_string),
             reason: "Reorganize".to_string(),
+            notes: Vec::new(),
+            change_set: None,
         };
         suggest(
             root,
@@ -791,6 +961,8 @@ mod tests {
                 text: None,
                 to: None,
                 reason: "Not needed".to_string(),
+                notes: Vec::new(),
+                change_set: None,
             },
         )
         .unwrap();

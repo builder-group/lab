@@ -135,20 +135,29 @@ views:
 
 **Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth. Each condition names a `property` and one operator:
 
-| Operator                   | Meaning                                                                                                                                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `is`, `is_not`             | equal, without case or accents. `is_not` keeps empty rows. On a multi-select or relation, `is` means `contains`.                                                                                                                          |
-| `contains`                 | text contains; a multi-select, relation or `show` rollup has the value as an item. For a relation the value is a title, a path, or `this`, the page showing the view.                                                                     |
-| `above`, `below`           | numbers; dates are written `after` / `before` and compare by day                                                                                                                                                                          |
-| `is_empty: true` / `false` | empty or not, for every type; an unchecked checkbox and a relation without links are empty                                                                                                                                                |
-| `in_group`                 | a status group: `todo`, `doing` or `done`                                                                                                                                                                                                 |
-| `within`                   | a relative date: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `past_7_days`, `past_30_days`, `next_7_days`, `this_year`. Weeks start on Monday. A range matches when it overlaps. |
+| Operator                                         | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `is`, `is_not`                                   | equal, without case or accents. `is_not` keeps empty rows. On a multi-select or relation, `is` means `contains`.                                                                                                                                                                                                                                                                                                                                                                 |
+| `contains`                                       | text contains; a multi-select, relation or `show` rollup has the value as an item. For a relation the value is a title, a path, or `this`, the page showing the view.                                                                                                                                                                                                                                                                                                            |
+| `above`, `below`                                 | numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `after`, `before`, `on_or_after`, `on_or_before` | dates, by day: a `YYYY-MM-DD` day, or `today`, `yesterday` or `tomorrow`, which move with the person's day. `is` takes these days too. A range compares by its first day.                                                                                                                                                                                                                                                                                                        |
+| `is_empty: true` / `false`                       | empty or not, for every type; an unchecked checkbox and a relation without links are empty                                                                                                                                                                                                                                                                                                                                                                                       |
+| `in_group`                                       | a status group: `todo`, `doing` or `done`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `within`                                         | a relative period: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year`. Weeks start on Monday and quarters in January, April, July and October. "Past" and "next" periods include today, and `past_year` starts the day after the same day a year ago. A range matches when it overlaps. |
+
+```yaml
+filter:
+  - property: Date
+    on_or_after: today # today and later
+  - property: Date
+    within: next_30_days
+```
 
 Filters on rollups, formulas, reverse sides, date matches and created or edited times work like filters on stored values. A filter without a value yet doesn't hide anything. `this` without a page showing the view, as in the database's own table, doesn't hide anything either.
 
 **Sorts.** Sorts apply in order. Select and status sort by option order. Empty values sort last in either direction. Computed values sort like stored ones.
 
-**Groups.** `group_by` orders rows by group and reports each group's count: options in their order, then other values by text, then rows without a value. Without `hide_empty`, every option shows, also without rows. A list property groups by its first item.
+**Groups.** `group_by` orders rows by group and reports each group's count: options in their order, then other values by text, then rows without a value. Without `hide_empty`, every option shows, also without rows. A list property groups by its first item. `group_by: Status` is short for `group_by: { property: Status }`, and `group_by: none` groups by nothing.
 
 ### Templates
 
@@ -184,14 +193,18 @@ view: This week
 filter:
   - property: Daily
     contains: this
+group_by:
+  property: Status
+  hide_empty: true
+columns: [Status, Energy]
 ```
 ````
 
 - `database` is the database's folder path, or its folder name when only one database has it.
 - `view` names a saved view. Without it, the block shows all rows.
-- `filter` adds to the saved view's filter. `sort` and `type` replace the view's, for this block only.
+- `filter` adds to the saved view's filter. `sort`, `type`, `group_by` and `columns` replace the view's, for this block only, and are written as in views. `group_by: none` turns the view's grouping off, and `columns: []` hides every property.
 - `this` is the page that contains the block.
-- In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter or sort, rewrites only this block's YAML and keeps its other keys and comments. "Linked view of database" in the `/` menu adds one after asking for the database.
+- In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter, sort, grouping or shown properties, rewrites only this block's YAML and keeps its other keys and comments. Only what changed is written, and a sort, grouping or set of columns that matches the view's again is removed from the block. "Linked view of database" in the `/` menu adds one after asking for the database.
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 
@@ -210,11 +223,12 @@ Importers write the format above. The Notion importer (`src-tauri/src/import/`) 
 ## Agents
 
 - **How agents connect.** Agents use MCP through `kioku mcp`, the app's own binary serving stdio, which works while the app is closed. The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app. Reading goes straight to files and the index.
-- **Tools.** `get_guide` (these rules and the workspace's `AGENTS.md`), `list_pages`, `read_page` (text, properties and `base_id`, with the session's own pending suggestions applied), `search`, `query_database`, `suggest_edit` (find/replace edits, a whole text, or `properties` to set), `create_page` (a path, or a database and title), `suggest_rename`, `suggest_delete` and `change_set_status`. Every write takes a `reason`. There is no tool to apply a suggestion.
+- **Tools.** `get_guide` (these rules, the view and filter syntax, and the workspace's `AGENTS.md`), `list_pages`, `read_page` (text, properties and `base_id`, with the session's own pending suggestions applied), `search`, `query_database`, `suggest_edit` (find/replace edits, a whole text, or `properties` to set), `create_page` (a path, or a database and title), `suggest_rename`, `suggest_delete` and `change_set_status`. Every write takes a `reason`, and can name the whole change set with `change_set`. Each find/replace edit can have its own `reason`. There is no tool to apply a suggestion.
+- **Queries.** `query_database` takes filters written like a view's, `{"property": "Date", "on_or_after": "today"}`, or the index's form, `{"property": "Date", "op": "on_or_after", "value": "today"}`, with `any` and `all` groups, and sorts as `{"property": "Date", "order": "descending"}`. A property the database doesn't have, an unknown operator, a status group or relative date that doesn't exist, or a date that doesn't read as a day is an error that names it and lists what would work.
 - **Suggestions, not writes.** Writes become suggestions in `.git/kioku/changes/<id>.json`, one change set per agent session, never committed. Content lives as blobs in git's object database. Each set records:
   - the agent's name and session: Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time
-  - a title, the reason given with the first suggestion
-  - per file: the operation (`edit`, `create`, `rename` or `delete`), the base blob the agent read, the proposed blob, the new path of a rename, the reason, and `pending`, `kept` or `undone`
+  - a title: the `change_set` name the agent gave, with `named: true`, or else the reason given with the first suggestion
+  - per file: the operation (`edit`, `create`, `rename` or `delete`), the base blob the agent read, the proposed blob, the new path of a rename, the reason, `notes`, and `pending`, `kept` or `undone`. `notes` are reasons for single changes: one per find/replace edit with its `find` and `replace`, and one without them for each later suggestion that built on the first. Review shows a note beside the change whose new text holds its `replace`.
 
   ```json
   {
@@ -231,6 +245,9 @@ Importers write the format above. The Notion importer (`src-tauri/src/import/`) 
         "base": "<blob>",
         "proposed": "<blob>",
         "reason": "You finished it",
+        "notes": [
+          { "find": "Status: Reading", "replace": "Status: Done", "reason": "You finished it" }
+        ],
         "status": "pending",
         "partlyKept": false
       }
@@ -238,9 +255,9 @@ Importers write the format above. The Notion importer (`src-tauri/src/import/`) 
   }
   ```
 
-  A second suggestion for the same file replaces the first. When the agent built on its own pending suggestion, the base stays the person's text, so the person still sees one change.
+  A second suggestion for the same file replaces the first. When the agent built on its own pending suggestion, the base stays the person's text, so the person still sees one change, and the file keeps the first reason and the notes of edits still in the text. A suggestion that leaves the file as it was, also one that only quotes or reorders the same properties, is dropped, and withdraws the pending one it built on; the agent is told nothing waits for review.
 
-- **Review.** The person keeps or undoes each change on the page, each file, or the whole set. Keeping writes the content as the person's edit. When the page changed since the agent read it, the two are merged three ways, and a change that overlaps the person's edit is refused. Undo only marks the suggestion undone, since it was never written. Keeping part of an edit moves its base to the kept text, and undoing part moves its proposal.
+- **Review.** The person keeps or undoes each change on the page, each file, or the whole set. A changed ` ```kioku-view ` block is a change of its own and reads in words, before and after: "Media › Upcoming · Gallery · Date is within next 7 days · sorted by Date, newest first". A `database.yaml` change lists what it does to properties, views and the default template: "Adds views: Inbox, Active", "Changes property Status", each in the same words. The YAML is behind Show YAML. Keeping writes the content as the person's edit. When the page changed since the agent read it, the two are merged three ways, and a change that overlaps the person's edit is refused. Undo only marks the suggestion undone, since it was never written. Keeping part of an edit moves its base to the kept text, and undoing part moves its proposal.
 - **Attribution.** `.git/kioku/attribution.json` lists the agents and sessions whose suggestions were kept in each file. The next version's commit carries a `Kioku-Agent:` and a `Kioku-Session:` trailer for each, and History shows "suggested by Claude Code, kept by you".
 - **Direct edits.** An agent that edits files directly is still detected, because a file differs from what Kioku last wrote. It is reviewed the same way, without attribution.
 
