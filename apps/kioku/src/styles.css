@@ -78,8 +78,8 @@
 	/* Kioku's own: things that wait for the person, such as changes made outside the app */
 	--attention: oklch(72% 0.19 41);
 	/*
-	 * "An agent suggests this": the margin bar of a suggested change, the "to review" dots and the suggestion bar's
-	 * icon. Capy's purple, apart from the selection blue and the diff green and red.
+	 * "An agent suggests this": the margin bar of a suggested change and the suggestion bar's icon. Capy's
+	 * purple, apart from the selection blue and the diff green and red.
 	 */
 	--suggestion: var(--purple);
 	/* Lightness and chroma of an agent avatar's muted fill and its ink, see `agent-avatar` */
@@ -158,6 +158,24 @@
 	--icon-sm: 14px;
 	--icon-base: 16px;
 	--icon-lg: 18px;
+	/*
+	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the
+	 * icons around it: inside running text, a 28px row (sidebar, menus, search, tabs), a breadcrumb, a page link
+	 * chip, a database's title and a page's header
+	 */
+	--icon-inline: 1.125em;
+	--icon-row: 16px;
+	--icon-crumb: 14px;
+	--icon-link: 14px;
+	--icon-title: 32px;
+	--icon-header: 56px;
+	/*
+	 * An emoji's ink fills about 96% of its font size, a Lucide icon's strokes about 85% of its box, and a solid
+	 * emoji reads larger than thin strokes. These fit an emoji and an image icon to the box so both look as big as
+	 * a Lucide icon of that size.
+	 */
+	--emoji-scale: 0.9;
+	--image-icon-scale: 0.86;
 	--sidebar-section-gap: 12px;
 	--sidebar-section-header: 28px;
 	--z-top-bar: 10;
@@ -365,6 +383,15 @@
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 	--default-transition-duration: 150ms;
 	--animate-tooltip-in: fade-in 0.14s var(--ease-out);
+	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
+	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
+
+	@keyframes popover-in {
+		from {
+			opacity: 0;
+			scale: 0.97;
+		}
+	}
 
 	@keyframes fade-in {
 		from {
@@ -446,6 +473,36 @@
 
 	&[data-overflow-end] {
 		--fade-end: 40px;
+	}
+}
+
+/*
+ * A page's emoji or image icon in a box sized by one of the `--icon-*` sizes. The box is a size container, so the
+ * glyph scales from the box alone and a caller's font size never changes it. See `IconGlyph`.
+ */
+@utility icon-glyph {
+	container-type: size;
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+	text-decoration: none;
+
+	& > span {
+		font-size: calc(100cqh * var(--emoji-scale));
+	}
+
+	& > img {
+		width: calc(100cqh * var(--image-icon-scale));
+		height: calc(100cqh * var(--image-icon-scale));
+		border-radius: 12%;
+		object-fit: cover;
+	}
+
+	& > svg {
+		width: 100%;
+		height: 100%;
 	}
 }
 
@@ -1348,27 +1405,13 @@ body.kioku-block-dragging * {
 }
 
 .milkdown .ProseMirror .kioku-wikilink-icon {
-	display: inline-block;
+	width: var(--icon-inline);
+	height: var(--icon-inline);
 	margin-right: 0.2em;
-	font-size: 0.95em;
-	line-height: 1;
-	text-decoration: none;
-}
-
-.milkdown .ProseMirror .kioku-wikilink-icon img {
-	display: inline-block;
-	width: 1em;
-	height: 1em;
-	border-radius: 0.12em;
-	object-fit: cover;
-	vertical-align: -0.125em;
+	vertical-align: -0.2em;
 }
 
 .milkdown .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
-	display: inline-block;
-	width: 1em;
-	height: 1em;
-	vertical-align: -0.125em;
 	color: var(--icon-muted);
 }
 

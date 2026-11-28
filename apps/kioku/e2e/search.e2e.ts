@@ -41,7 +41,10 @@ test.describe('command palette', () => {
 		await expect(pages.nth(2)).toHaveAccessibleName(/^Spill notes/);
 	});
 
-	test('should group pages found by their parent under it, at most 3', async ({ page, lifeos }) => {
+	test('should list a page once and leave out pages only their parent matches', async ({
+		page,
+		lifeos
+	}) => {
 		await lifeos.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 
@@ -50,8 +53,10 @@ test.describe('command palette', () => {
 		await expect(
 			palette.getByRole('group', { name: 'Pages' }).getByRole('button', { name: /^Pillars/ })
 		).toBeVisible();
-		const inPillars = palette.getByRole('group', { name: 'In Pillars' }).getByRole('button');
-		await expect(inPillars).toHaveCount(3);
+		await expect(palette.getByRole('button', { name: /^Pillars/ })).toHaveCount(1);
+		// The rows of Pillars, such as Health, don't match "pillars" themselves
+		await expect(palette.getByRole('group', { name: 'In Pillars' })).toBeHidden();
+		await expect(palette.getByRole('button', { name: /^Health/ })).toBeHidden();
 	});
 
 	test('should rank Pillars first for "pil" and leave out scattered letters', async ({

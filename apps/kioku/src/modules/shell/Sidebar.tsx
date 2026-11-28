@@ -39,10 +39,8 @@ import { ReviewSidebar } from '../review';
 import {
 	baseName,
 	IconGlyph,
-	JOURNAL_FOLDER,
 	openTargetOf,
 	pageTitle,
-	REVIEW_FOLDER,
 	TEMPLATE_FOLDER,
 	tryOrTell,
 	usePageIcon,
@@ -66,6 +64,18 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
 	const view = useFeatureState(shell.$sidebarView);
+	const journal = useFeatureState(workspace.$journal);
+	const openPath = useFeatureState(workspace.$openPath);
+
+	// Opening a page, from a tab, a link or Today, scrolls its row under Pages into view once its parents expand
+	React.useEffect(() => {
+		const frame = requestAnimationFrame(() => {
+			treeRef.current
+				?.querySelector('[role="group"][aria-label="Pages"] [data-active]')
+				?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [openPath, tree]);
 	// The pages stay mounted while Changes shows, so folders keep their expanded state
 	const pagesClass = view !== 'pages' && 'hidden';
 	useFeatureState(shell.$unversionedSince);
@@ -105,17 +115,15 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						shortcut="⌘K"
 						onClick={() => shell.$isPaletteOpen.set(true)}
 					/>
-					<NavRow
-						icon={Sun}
-						label="Today"
-						shortcut="⌘J"
-						onClick={() => void workspace.openToday()}
-					/>
-					<NavRow
-						icon={CalendarRange}
-						label="Weekly review"
-						onClick={() => void workspace.openWeeklyReview()}
-					/>
+					{/* Like Notion, the fixed rows are Search and what the workspace sets up; Favorites hold the rest */}
+					{journal.daily != null ? (
+						<NavRow
+							icon={Sun}
+							label="Today"
+							shortcut="⌘J"
+							onClick={() => void workspace.openToday()}
+						/>
+					) : null}
 				</div>
 
 				<div
@@ -288,11 +296,6 @@ const Favorites: React.FC = () => {
 /** Whether your edits have waited long enough for the footer to say "Not in a version yet" */
 const OverdueContext = React.createContext(false);
 
-const FOLDER_ICONS: Record<string, React.FC<{ className?: string }>> = {
-	[JOURNAL_FOLDER]: CalendarDays,
-	[REVIEW_FOLDER]: CalendarRange
-};
-
 const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const { node, depth } = props;
 	const workspace = useWorkspace();
@@ -332,9 +335,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
 		[holder]
 	);
-	const [isExpanded, setIsExpanded] = React.useState(
-		() => node.path === JOURNAL_FOLDER || holdsOpenPage
-	);
+	const [isExpanded, setIsExpanded] = React.useState(() => holdsOpenPage);
 	// Opening a page inside, from a link or search, reveals it like Notion's sidebar does
 	const [revealedFor, setRevealedFor] = React.useState(holdsOpenPage);
 	if (holdsOpenPage !== revealedFor) {
@@ -354,6 +355,13 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
 	const ownIcon = usePageIcon(node.path);
 	const companionIcon = usePageIcon(node.companion);
+	// The folders Today and the weekly review use show calendars
+	const journalKind = useCompute(
+		workspace.$journal,
+		(journal) =>
+			journal.daily === node.path ? 'daily' : journal.weekly === node.path ? 'weekly' : null,
+		[node.path]
+	);
 	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [
 		node.path
 	]);
@@ -362,14 +370,18 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			? Table2
 			: node.kind === 'page'
 				? FileText
-				: (FOLDER_ICONS[node.path] ?? Folder);
+				: journalKind === 'daily'
+					? CalendarDays
+					: journalKind === 'weekly'
+						? CalendarRange
+						: Folder;
 
 	// MARK: - Actions
 
+	// A plain folder opens as a list of its pages and shows them in the tree too
 	const open = (target: TOpenTarget): void => {
-		if (isFolder) {
-			setIsExpanded(!isExpanded);
-			return;
+		if (isFolder && target === 'current-tab') {
+			setIsExpanded(true);
 		}
 		workspace.open(node.path, target);
 	};
@@ -442,7 +454,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					}
 				}}
 				onMouseUp={(e: React.MouseEvent) => {
-					if (e.button === 1 && !isFolder && !isRenaming) {
+					if (e.button === 1 && !isRenaming) {
 						open('background-tab');
 					}
 				}}

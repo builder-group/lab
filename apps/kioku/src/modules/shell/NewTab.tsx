@@ -23,6 +23,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const recent = useFeatureState(workspace.$recent);
 	const files = useFeatureState(workspace.$files);
 	const tree = useFeatureState(workspace.$tree);
+	const hasJournal = useFeatureState(workspace.$journal).daily != null;
 	const pages = React.useMemo(() => {
 		const exists = new Set(
 			files.map((f) => (f.path.endsWith(`/${DATABASE_FILE}`) ? parentPath(f.path) : f.path))
@@ -37,7 +38,9 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 			shortcut: '⌘N',
 			run: () => void workspace.createPage('')
 		},
-		{ icon: Sun, label: 'Today', shortcut: '⌘J', run: () => void workspace.openToday() },
+		...(hasJournal
+			? [{ icon: Sun, label: 'Today', shortcut: '⌘J', run: () => void workspace.openToday() }]
+			: []),
 		{ icon: Search, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
 	];
 
@@ -72,7 +75,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 									<PageIcon
 										path={path}
 										kind={path.endsWith('.md') ? 'page' : 'database'}
-										className="size-(--icon-base) text-[15px]"
+										size="row"
 									/>
 									<span className="text-foreground shrink-0 truncate text-sm font-medium">
 										{pageTitle(path)}

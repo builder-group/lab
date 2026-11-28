@@ -46,6 +46,7 @@ import {
 	type TDatabaseSchema,
 	type TProperty,
 	type TSort,
+	type TView,
 	type TViewType
 } from './database';
 import { FilterEditor } from './FilterEditor';
@@ -55,70 +56,121 @@ import { PropertyIcon } from './PropertyValue';
 
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
- * like Notion
+ * like Notion. A database's page and a view embedded in a page share it, the embed `compact` with its database's
+ * name in `leading` and its controls shown while the pointer is over the view. Tabs that don't fit go into a
+ * "+N" menu.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
-	const { views, properties, schemas, count, countLabel, isFilterOpen, setIsFilterOpen, trailing } =
-		props;
+	const {
+		views,
+		properties,
+		schemas,
+		count,
+		countLabel,
+		isFilterOpen,
+		setIsFilterOpen,
+		leading,
+		canEditViews = true,
+		isCompact = false,
+		trailing
+	} = props;
 	const { view } = views;
 	const activeFilters = countConditions(view);
 	const activeSorts = view.sorts.length;
 
 	return (
-		<div className="border-border-2 flex h-10 items-center gap-1 border-b-[0.5px]">
-			<ViewTabs views={views} />
-			<span className="flex-1" />
-			<span aria-label={countLabel} className="text-muted-foreground-2 mr-1 text-xs tabular-nums">
+		<div
+			className={cn(
+				'border-border-2 flex items-center gap-1 border-b-[0.5px]',
+				isCompact ? 'h-9' : 'h-10'
+			)}
+		>
+			{leading}
+			<ViewTabs views={views} canEdit={canEditViews} />
+			<span
+				aria-label={countLabel}
+				className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
+			>
 				{count}
 			</span>
-			<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-				<PopoverTrigger
-					render={<Button variant="ghost" intent={activeFilters > 0 ? 'accent' : 'neutral'} />}
-				>
-					<ListFilter />
-					{activeFilters > 0
-						? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
-						: 'Filter'}
-				</PopoverTrigger>
-				<PopoverContent align="end">
-					<FilterEditor views={views} properties={properties} schemas={schemas} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={<Button variant="ghost" intent={activeSorts > 0 ? 'accent' : 'neutral'} />}
-				>
-					<ArrowDownUp />
-					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
-				</PopoverTrigger>
-				<PopoverContent align="end">
-					<SortEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-							intent={view.groupBy != null ? 'accent' : 'neutral'}
-						/>
-					}
-				>
-					<Rows3 />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-64">
-					<GroupEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger render={<IconButton label="Properties" />}>
-					<Settings2 />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-64">
-					<ColumnsEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			{trailing != null ? <div className="ml-1">{trailing}</div> : null}
+			{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
+			<div
+				className={cn(
+					'flex shrink-0 items-center gap-1',
+					isCompact &&
+						'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+				)}
+			>
+				<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="ghost"
+								intent={activeFilters > 0 ? 'accent' : 'neutral'}
+								className="shrink-0"
+							/>
+						}
+					>
+						<ListFilter />
+						{activeFilters > 0
+							? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
+							: 'Filter'}
+					</PopoverTrigger>
+					<PopoverContent align="end">
+						<FilterEditor views={views} properties={properties} schemas={schemas} />
+					</PopoverContent>
+				</Popover>
+				<Popover>
+					<PopoverTrigger
+						render={
+							<Button
+								variant="ghost"
+								intent={activeSorts > 0 ? 'accent' : 'neutral'}
+								className="shrink-0"
+							/>
+						}
+					>
+						<ArrowDownUp />
+						{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
+					</PopoverTrigger>
+					<PopoverContent align="end">
+						<SortEditor views={views} properties={properties} />
+					</PopoverContent>
+				</Popover>
+				<Popover>
+					<PopoverTrigger
+						render={
+							<IconButton
+								label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
+								intent={view.groupBy != null ? 'accent' : 'neutral'}
+							/>
+						}
+					>
+						<Rows3 />
+					</PopoverTrigger>
+					<PopoverContent align="end" className="w-64">
+						<GroupEditor views={views} properties={properties} />
+					</PopoverContent>
+				</Popover>
+				<Popover>
+					<PopoverTrigger
+						render={
+							<IconButton
+								label="Properties"
+								intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
+							/>
+						}
+					>
+						<Settings2 />
+					</PopoverTrigger>
+					<PopoverContent align="end" className="w-64">
+						<ColumnsEditor views={views} properties={properties} />
+					</PopoverContent>
+				</Popover>
+				{trailing != null ? (
+					<div className="ml-1 flex shrink-0 items-center gap-1">{trailing}</div>
+				) : null}
+			</div>
 		</div>
 	);
 };
@@ -134,6 +186,12 @@ interface TViewBarProps {
 	countLabel: string;
 	isFilterOpen: boolean;
 	setIsFilterOpen: (isOpen: boolean) => void;
+	/** Before the tabs, such as an embedded view's database */
+	leading?: React.ReactNode;
+	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
+	canEditViews?: boolean;
+	/** A 36px bar for a view inside a page */
+	isCompact?: boolean;
 	/** After the view's settings, such as the New button */
 	trailing?: React.ReactNode;
 }
@@ -147,15 +205,82 @@ const LAYOUTS: { type: TViewType; label: string; icon: React.FC<{ className?: st
 	{ type: 'gallery', label: 'Gallery', icon: LayoutGrid }
 ];
 
-const ViewTabs: React.FC<{ views: TViews }> = (props) => {
-	const { views } = props;
+const LayoutIcon: React.FC<{ view: TView }> = (props) => {
+	const Icon = LAYOUTS.find((l) => l.type === (props.view.type ?? 'table'))?.icon ?? Table2;
+	return <Icon />;
+};
+
+// The "+N" button's width and the gap between tabs, for fitting them
+const MORE_WIDTH = 44;
+const TAB_GAP = 2;
+
+const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
+	const { views, canEdit } = props;
 	const [renaming, setRenaming] = React.useState<number | null>(null);
+	const rowRef = React.useRef<HTMLDivElement>(null);
+	const measureRef = React.useRef<HTMLDivElement>(null);
+	const [fitCount, setFitCount] = React.useState(views.views.length);
+	const names = views.views.map((v) => v.name).join('\u0000');
+
+	// Fits as many tabs as the row has room for, measured from an unseen copy of them
+	React.useLayoutEffect(() => {
+		const row = rowRef.current;
+		const measure = measureRef.current;
+		if (row == null || measure == null) {
+			return;
+		}
+		const update = (): void => {
+			const widths = Array.from(measure.children, (child) => (child as HTMLElement).offsetWidth);
+			const available = row.clientWidth - (canEdit ? 24 + TAB_GAP : 0);
+			let used = 0;
+			let count = 0;
+			for (const width of widths) {
+				const isLast = count === widths.length - 1;
+				if (used + width + (isLast ? 0 : MORE_WIDTH + TAB_GAP) > available) {
+					break;
+				}
+				used += width + TAB_GAP;
+				count++;
+			}
+			setFitCount(Math.max(1, count));
+		};
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(row);
+		return () => observer.disconnect();
+	}, [names, canEdit]);
+
+	// The shown view always has a tab: it takes the last place that fits
+	const indexes = views.views.map((_view, i) => i);
+	const shown =
+		views.activeIndex < fitCount
+			? indexes.slice(0, fitCount)
+			: [...indexes.slice(0, fitCount - 1), views.activeIndex];
+	const hidden = indexes.filter((i) => !shown.includes(i));
 
 	return (
-		<div className="flex min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto">
-			{views.views.map((view, i) => {
+		<div ref={rowRef} className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+			<div
+				ref={measureRef}
+				aria-hidden
+				className="pointer-events-none invisible absolute top-0 left-0 flex h-0 gap-0.5 overflow-hidden"
+			>
+				{views.views.map((view, i) => {
+					return (
+						<span key={view.name} className={TAB}>
+							<LayoutIcon view={view} />
+							{view.name}
+							{i === views.activeIndex ? <ChevronDown className="size-(--icon-xs)" /> : null}
+						</span>
+					);
+				})}
+			</div>
+			{shown.map((i) => {
+				const view = views.views[i];
+				if (view == null) {
+					return null;
+				}
 				const isActive = i === views.activeIndex;
-				const Icon = LAYOUTS.find((l) => l.type === (view.type ?? 'table'))?.icon ?? Table2;
 				if (renaming === i) {
 					return (
 						<input
@@ -181,25 +306,27 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 						/>
 					);
 				}
-				if (!isActive) {
+				if (!isActive || !canEdit) {
 					return (
 						<button
 							key={view.name}
 							type="button"
+							data-selected={isActive ? '' : undefined}
+							aria-pressed={isActive}
 							onClick={() => views.select(view.name)}
-							className={TAB}
+							className={cn(TAB, 'min-w-0')}
 						>
-							<Icon />
-							{view.name}
+							<LayoutIcon view={view} />
+							<span className="truncate">{view.name}</span>
 						</button>
 					);
 				}
 				// The shown view opens its menu, like Notion
 				return (
 					<Menu key={view.name}>
-						<MenuTrigger data-selected="" className={TAB}>
-							<Icon />
-							{view.name}
+						<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
+							<LayoutIcon view={view} />
+							<span className="truncate">{view.name}</span>
 							<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
@@ -246,16 +373,44 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 					</Menu>
 				);
 			})}
-			<IconButton
-				label="Add a view"
-				size="xs"
-				onClick={() => {
-					views.addView();
-					setRenaming(views.views.length);
-				}}
-			>
-				<Plus />
-			</IconButton>
+			{hidden.length > 0 ? (
+				<Menu>
+					<MenuTrigger
+						aria-label={`${hidden.length} more views`}
+						className={cn(TAB, 'text-muted-foreground-2 shrink-0')}
+					>
+						+{hidden.length}
+						<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
+					</MenuTrigger>
+					<MenuContent>
+						{hidden.map((i) => {
+							const view = views.views[i];
+							if (view == null) {
+								return null;
+							}
+							return (
+								<MenuItem key={view.name} onClick={() => views.select(view.name)}>
+									<LayoutIcon view={view} />
+									{view.name}
+								</MenuItem>
+							);
+						})}
+					</MenuContent>
+				</Menu>
+			) : null}
+			{canEdit ? (
+				<IconButton
+					label="Add a view"
+					size="xs"
+					className="shrink-0"
+					onClick={() => {
+						views.addView();
+						setRenaming(views.views.length);
+					}}
+				>
+					<Plus />
+				</IconButton>
+			) : null}
 		</div>
 	);
 };

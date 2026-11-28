@@ -271,9 +271,9 @@ export const RowChip: React.FC<{
 	const content = (
 		<>
 			{path == null ? (
-				<FileText className="text-icon-muted size-3.5 shrink-0" />
+				<FileText className="text-icon-muted size-(--icon-link) shrink-0" />
 			) : (
-				<PageIcon path={path} className="size-3.5 text-[13px]" />
+				<PageIcon path={path} size="link" />
 			)}
 			<span className="truncate">{link.title}</span>
 		</>

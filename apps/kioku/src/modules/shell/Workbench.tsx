@@ -8,6 +8,8 @@ import { PageMarkdownContext, ReviewCrumb, ReviewView } from '../review';
 import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
+import { FolderView } from './FolderView';
+import { JournalSetupDialog } from './JournalSetupDialog';
 import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
 import { ShellCx } from './ShellCx';
@@ -43,7 +45,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 
 	const isDatabase = openKind === 'database';
 	const isPage = openPath?.endsWith('.md') === true;
-	const shownPath = !isDesignOpen && review == null && (isPage || isDatabase) ? openPath : null;
+	const isFolder = openKind === 'folder';
+	const shownPath =
+		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
 	return (
 		<div className="bg-chrome flex h-full flex-col">
 			<TabStrip shell={shell} />
@@ -54,7 +58,11 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 						<div className="flex min-w-0 flex-1 flex-col">
 							<WindowHeader
 								className="pr-1.5 pl-4"
-								trailing={shownPath != null ? <PageActions path={shownPath} shell={shell} /> : null}
+								trailing={
+									shownPath != null && !isFolder ? (
+										<PageActions path={shownPath} shell={shell} />
+									) : null
+								}
 							>
 								{review != null && !isDesignOpen ? (
 									<ReviewCrumb target={review} />
@@ -74,6 +82,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 									</PageMarkdownContext>
 								) : isDatabase && openPath != null ? (
 									<DatabaseView key={openPath} folder={openPath} />
+								) : isFolder && openPath != null ? (
+									<FolderView key={openPath} folder={openPath} />
 								) : isPage && openPath != null ? (
 									<PageView key={openPath} path={openPath} />
 								) : (
@@ -88,6 +98,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			<ConnectAgentDialog shell={shell} />
 			<BackupDialog shell={shell} />
 			<MoveDialog shell={shell} />
+			<JournalSetupDialog />
 		</div>
 	);
 };

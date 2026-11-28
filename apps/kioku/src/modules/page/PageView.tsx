@@ -199,6 +199,24 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return () => window.removeEventListener('keydown', onKey);
 	}, [isInPlace, canEdit, setEditing]);
 
+	// A journal page just opened takes the caret in its text as soon as its editor is ready
+	React.useEffect(() => {
+		if (loadCount === 0 || !workspace.takeBodyFocus(path)) {
+			return;
+		}
+		let frame = 0;
+		let tries = 0;
+		const focus = (): void => {
+			if (editorRef.current != null) {
+				editorRef.current.focus('end');
+			} else if (tries++ < 60) {
+				frame = requestAnimationFrame(focus);
+			}
+		};
+		focus();
+		return () => cancelAnimationFrame(frame);
+	}, [workspace, path, loadCount]);
+
 	// The editor takes focus once it shows, with the caret where the text was clicked
 	React.useEffect(() => {
 		if (isEditing) {
@@ -304,7 +322,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				<div
 					// The editor stays while the changes show, so editing again brings back the caret where it was
 					hidden={isInPlace}
-					className={cn(schema == null && 'mt-4')}
+					className={cn(schema == null && 'mt-3')}
 					onClickCapture={(e) => {
 						if (e.metaKey) {
 							openLinkInTab(workspace, e, openTargetOf(e));

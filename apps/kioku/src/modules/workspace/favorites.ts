@@ -31,6 +31,11 @@ export function withFavoritesRenamed(text: string, from: string, to: string): st
 	return edit(text, (doc) => setFavorites(doc, next));
 }
 
+/** Sets `journal.daily` or `journal.weekly`, the folder or database Today or the weekly review opens pages in */
+export function withJournal(text: string, kind: 'daily' | 'weekly', folder: string): string {
+	return edit(text, (doc) => doc.setIn(['journal', kind], folder));
+}
+
 function setFavorites(doc: Document, list: string[]): void {
 	if (!list.length) {
 		const map = isMap(doc.contents) ? doc.contents : null;
@@ -64,10 +69,10 @@ function edit(text: string, change: (doc: Document) => void): string {
 		(doc.contents != null && !isMap(doc.contents) && !isScalar(doc.contents))
 	) {
 		// Never rewrite a file that doesn't parse: the person or an agent is mid-edit
-		throw new Error('kioku.yaml has a syntax error, so favourites were not changed');
+		throw new Error('kioku.yaml has a syntax error, so it was not changed');
 	}
 	if (isScalar(doc.contents) && doc.contents.value != null) {
-		throw new Error('kioku.yaml has no settings in it, so favourites were not changed');
+		throw new Error('kioku.yaml has no settings in it, so it was not changed');
 	}
 	change(doc);
 	if (isMap(doc.contents) && !doc.contents.items.length) {

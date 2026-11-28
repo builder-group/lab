@@ -55,6 +55,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const icons = useFeatureState(workspace.$icons);
 	const tree = useFeatureState(workspace.$tree);
 	const recent = useFeatureState(workspace.$recent);
+	const journal = useFeatureState(workspace.$journal);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -63,12 +64,16 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const groups = React.useMemo((): TGroup[] => {
 		const commands: TItem[] = [
 			{ id: 'today', icon: Sun, label: 'Today', hint: '⌘J', run: () => void workspace.openToday() },
-			{
-				id: 'review',
-				icon: CalendarRange,
-				label: 'Weekly review',
-				run: () => void workspace.openWeeklyReview()
-			},
+			...(journal.weekly != null
+				? [
+						{
+							id: 'review',
+							icon: CalendarRange,
+							label: 'Weekly review',
+							run: () => void workspace.openWeeklyReview()
+						}
+					]
+				: []),
 			{
 				id: 'new',
 				icon: FilePlus,
@@ -136,10 +141,20 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		const databases = files
 			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
 			.map((f) => parentPath(f.path));
+		// Each page once, by title and parent: a database before a page of the same name, such as the page
+		// Notion exports beside a database. The Notion import's report is left out.
+		const seen = new Set<string>();
 		const paths = [
 			...databases,
 			...files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path)
-		];
+		].filter((path) => {
+			const key = `${parentPath(path)}/${pageTitle(path)}`;
+			if (path === IMPORT_REPORT || seen.has(key)) {
+				return false;
+			}
+			seen.add(key);
+			return true;
+		});
 		if (query.trim() === '') {
 			const recentItems = recent
 				.filter((path) => paths.includes(path))
@@ -163,31 +178,17 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		const pages = paths.map((path) => pageItem(path));
 		const matchingPages = byScore(pages).slice(0, LIST_LIMIT);
 		const shown = new Set(matchingPages.map((item) => item.id));
-		// Pages found by a parent's name, such as the rows of a database called Pillars, under that parent
-		const byParent = new Map<string, TItem[]>();
-		for (const item of pages) {
-			const parent = item.ancestors?.filter((a) => matchText(a.title, query) != null).at(-1);
-			if (parent == null || shown.has(item.id)) {
-				continue;
-			}
-			byParent.set(parent.title, [...(byParent.get(parent.title) ?? []), item]);
-		}
-		const parentGroups = [...byParent].map(([title, items]) => ({
-			label: `In ${title}`,
-			items: items.slice(0, PARENT_LIMIT).map((item) => ({ ...item, id: `in:${item.id}` }))
-		}));
 		// Pages whose text matches come last, unless their name already matched
 		const byText = hits
-			.filter((hit) => !shown.has(hit.path))
+			.filter((hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT)
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const all: TGroup[] = [
 			{ label: 'Pages', items: matchingPages },
 			{ label: 'Commands', items: byScore(commands) },
-			...parentGroups,
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [files, icons, tree, recent, query, hits, workspace, shell, setTheme]);
+	}, [files, icons, tree, recent, journal, query, hits, workspace, shell, setTheme]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -319,7 +320,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			) : (
 				<Icon
 					className={cn(
-						'text-icon-muted size-(--icon-base) shrink-0',
+						'text-icon-muted size-(--icon-row) shrink-0',
 						hasSnippet && 'mt-px self-start'
 					)}
 				/>
@@ -342,28 +343,20 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	);
 };
 
-/** A page's ancestors, muted, each with its icon */
+/**
+ * A page's last two ancestors, muted, such as "… / Cycles & Reviews / Daily", fading out at the end when even those
+ * don't fit, so a deep page reads by where it is rather than as a row of cut-off names
+ */
 const PathTrail: React.FC<{ ancestors: TAncestor[] }> = (props) => {
 	const { ancestors } = props;
-	const workspace = useWorkspace();
-	const icons = useFeatureState(workspace.$icons);
+	const shown = ancestors.slice(-2).map((ancestor) => ancestor.title);
+	const trail = [...(ancestors.length > 2 ? ['…'] : []), ...shown].join(' / ');
 	return (
-		<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1 overflow-hidden text-xs whitespace-nowrap">
-			{ancestors.map((ancestor, i) => {
-				const owner = ancestor.target ?? ancestor.folder;
-				const icon = icons[owner];
-				return (
-					<React.Fragment key={ancestor.folder}>
-						{i > 0 ? <span className="text-muted-foreground-3">/</span> : null}
-						<span className="flex min-w-0 shrink items-center gap-1">
-							{icon != null ? (
-								<IconGlyph icon={icon} owner={owner} className="size-3 text-[11px]" />
-							) : null}
-							<span className="truncate">{ancestor.title}</span>
-						</span>
-					</React.Fragment>
-				);
-			})}
+		<span
+			title={ancestors.map((ancestor) => ancestor.title).join(' / ')}
+			className="text-muted-foreground-2 mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap"
+		>
+			{trail}
 		</span>
 	);
 };
@@ -441,7 +434,8 @@ interface TItem {
 const RECENT_COUNT = 5;
 const LIST_LIMIT = 60;
 // Pages shown under a parent whose name matched
-const PARENT_LIMIT = 3;
+// The report a Notion import writes, which is about the import rather than the person's notes
+const IMPORT_REPORT = 'Imported from Notion.md';
 
 const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
 	{ theme: 'light', label: 'Light appearance', icon: SunMedium },

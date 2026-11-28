@@ -139,7 +139,8 @@ interface TFooterLine {
 
 /** The colour of each state, shared with the dots on the sidebar's page rows */
 export const STATE_DOT: Record<Exclude<TFooterState, 'local' | 'synced'>, string> = {
-	review: 'bg-suggestion',
+	// One calm neutral for anything waiting for review, darker than the grey of your own edits
+	review: 'bg-muted-foreground-1',
 	trouble: 'bg-destructive',
 	yours: 'bg-muted-foreground-3'
 };

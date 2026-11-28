@@ -837,6 +837,14 @@ export class BlockChromeCx {
 	private onPointerDownOutside(event: PointerEvent): void {
 		const view = this.view;
 		const target = event.target as Element | null;
+		// The `/` menu closes on a press anywhere but itself, like every popover, also on its own line
+		if (
+			target != null &&
+			this.slash.$menu.get() != null &&
+			target.closest('[data-slash-menu]') == null
+		) {
+			this.slash.close();
+		}
 		if (view == null || this.selected() == null || target == null) {
 			return;
 		}
