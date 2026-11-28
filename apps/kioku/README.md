@@ -77,7 +77,8 @@ A page's title is its file name. Journal and review files are named by date and 
 - `src/modules/workspace/`: `WorkspaceCx`, page files, templates, the sidebar tree and the seed workspace
 - `src/modules/versions/`: `VersionsCx`, change summaries, diffs, and the Changes and History panels
 - `src/modules/page/`, `src/modules/database/`, `src/modules/shell/`: the editor, tables and app frame
-- `src/components/`: the UI library on Base UI with Capy's tokens from `src/styles.css`, in `display/`, `input/`, `layout/` and `provider/`
+- `src/components/`: the UI library on Base UI with Capy's token names, class strings and variants from `src/styles.css`, in `display/`, `input/`, `layout/` and `provider/`
+- `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states, for comparing with Capy's /design page
 - `src-tauri/src/menu.rs`: the native app menu; items that act in the window arrive there as `app-menu` events
 - `src-tauri/src/import/`: the Notion importer; `e2e/fixtures/notion-export` is a small made-up export in Notion's format for its tests
 
