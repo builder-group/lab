@@ -8,7 +8,7 @@
 use crate::app::{closing, menu};
 use crate::environment::workspace;
 use crate::modules::import::ImportProgress;
-use crate::modules::{agents, changes, database, files, history, import, index, pages};
+use crate::modules::{agents, changes, database, files, history, import, index, markdown, pages};
 use tauri_specta::collect_events;
 
 macro_rules! commands {
@@ -64,6 +64,8 @@ commands![
     database::commands::link_row,
     index::commands::search,
     index::commands::page_icons,
+    markdown::commands::parse_page,
+    markdown::commands::serialize_page,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
     import::commands::import_notion,

@@ -134,6 +134,14 @@ export const commands = {
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], string>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, string>(__TAURI_INVOKE("page_icons", { rootPath })),
+	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
+	parsePage: (text: string) => typedError<string, string>(__TAURI_INVOKE("parse_page", { text })),
+	/**
+	 *  Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
+	 *  the new text, every block's new span and the changed ranges. The write guard runs before it returns, so a
+	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
+	 */
+	serializePage: (edit: string, original: string) => typedError<string, string>(__TAURI_INVOKE("serialize_page", { edit, original })),
 	connectAgent: (rootPath: string) => typedError<ConnectResult, string>(__TAURI_INVOKE("connect_agent", { rootPath })),
 	agentSetup: (rootPath: string) => typedError<AgentSetup, string>(__TAURI_INVOKE("agent_setup", { rootPath })),
 	/**

@@ -1984,6 +1984,7 @@ name = "kioku"
 version = "0.0.1"
 dependencies = [
  "chrono",
+ "kioku-markdown",
  "percent-encoding",
  "rmcp",
  "rusqlite",
