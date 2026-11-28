@@ -22,7 +22,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use yaml_rust2::{Yaml, YamlLoader};
 
 const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
-Call get_guide first. Every write tool makes a suggestion that the person keeps or undoes in Kioku; nothing changes \
+Call get_guide first. Every write tool makes a suggestion that the person keeps or discards in Kioku; nothing changes \
 on disk until they keep it, so never edit the workspace's files directly. Give every suggestion a short reason. \
 read_page returns base_id, which suggest_edit needs.";
 

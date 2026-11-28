@@ -2,7 +2,7 @@
 //!
 //! An agent connected through `kioku mcp` never writes pages. Each write becomes a suggestion in its
 //! session's change set, `.git/kioku/changes/<id>.json`, with the content stored as blobs in git's object
-//! database. Nothing here is committed. The person keeps or undoes each change: keeping writes the content
+//! database. Nothing here is committed. The person keeps or discards each change: keeping writes the content
 //! as their own edit, three-way merged when the page changed since the agent read it, and records who
 //! suggested it in `.git/kioku/attribution.json`, so the next version's commit carries `Kioku-Agent:` and
 //! `Kioku-Session:` trailers.
@@ -521,7 +521,7 @@ fn apply(
         Operation::Delete => {
             if current.is_some() && current != file.base {
                 return Err(format!(
-                    "{rel} changed since the suggestion to delete it. Undo it, or delete the page yourself."
+                    "{rel} changed since the suggestion to delete it. Discard it, or delete the page yourself."
                 ));
             }
             if current.is_some() {
@@ -580,7 +580,7 @@ fn conflict_message(root: &Path, set: &ChangeSet, file: &FileChange) -> Result<S
         .filter(|other| other.pending().any(|f| f.path == rel))
     {
         return Ok(format!(
-            "This suggestion for {rel} builds on {}, which waits for review. Keep that one first, or undo this one.",
+            "This suggestion for {rel} builds on {}, which waits for review. Keep that one first, or discard this one.",
             named(other)
         ));
     }
@@ -597,12 +597,12 @@ fn conflict_message(root: &Path, set: &ChangeSet, file: &FileChange) -> Result<S
         .collect();
     if !kept.is_empty() {
         return Ok(format!(
-            "You kept {} in {rel}, and this suggestion was made without it and changes lines next to it. {ON_TOP_HINT} to merge it into {rel} as it is now, or undo it.",
+            "You kept {} in {rel}, and this suggestion was made without it and changes lines next to it. {ON_TOP_HINT} to merge it into {rel} as it is now, or discard it.",
             kept.join(" and ")
         ));
     }
     return Ok(format!(
-        "{rel} changed since the agent read it, and the suggestion overlaps those changes. Undo it, or ask the agent to suggest it again."
+        "{rel} changed since the agent read it, and the suggestion overlaps those changes. Discard it, or ask the agent to suggest it again."
     ));
 }
 

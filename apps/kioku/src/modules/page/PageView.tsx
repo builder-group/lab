@@ -4,7 +4,7 @@ import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn } from '@/lib';
 import type { TLinkIcon } from '../blocks';
 import { PropertyList, useDatabaseSchema } from '../database';
-import { PageReviewBar } from '../review';
+import { canShowInPlace, PageChanges, PageReviewBar, usePageReview } from '../review';
 import {
 	baseName,
 	frontmatterText,
@@ -59,6 +59,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const editorRef = React.useRef<TMarkdownEditorHandle | null>(null);
 	// Bumped when a write was refused, so the page shows what is on disk again
 	const [refusedCount, setRefusedCount] = React.useState(0);
+	// The file's text as last read or written, which a suggestion shows in place only while it is its base
+	const [diskText, setDiskText] = React.useState<string | null>(null);
+	const review = usePageReview(path);
+	// The change set whose suggestion the person put aside with Edit page, to write on the page meanwhile
+	const [editingSet, setEditingSet] = React.useState<string | null>(null);
 
 	// MARK: - Loading and saving
 
@@ -84,6 +89,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		pendingRef.current = null;
 		try {
 			await workspace.write(path, pending.text);
+			setDiskText(pending.text);
 		} catch (error) {
 			// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
 			tellError("Couldn't save this page", error);
@@ -126,6 +132,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			if (!isCurrent) {
 				return;
 			}
+			setDiskText(text);
 			// Unchanged since this page wrote it: keep the editor, and with it the cursor
 			if (text != null && fileRef.current != null && text === lastWrittenRef.current) {
 				return;
@@ -154,14 +161,40 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// MARK: - UI
 
 	// A change from outside Kioku keeps the page read-only until it is reviewed. An agent's suggestion waits
-	// outside the file, so the page stays the person's to edit meanwhile.
+	// outside the file: the page shows it in place, and Edit page shows the page to write on meanwhile.
 	const isPending = outside != null;
+	const isEditing = review?.kind === 'suggestion' && editingSet === review.set.id;
+	const canShow = canShowInPlace(review, diskText);
+	const isInPlace = canShow && !isEditing;
+	const setEditing = (next: boolean): void => {
+		if (review?.kind !== 'suggestion') {
+			return;
+		}
+		if (next) {
+			setEditingSet(review.set.id);
+			return;
+		}
+		// Typing goes to disk first, so the changes show against what was typed
+		void flush().then(() => setEditingSet(null));
+	};
+	const bar =
+		review != null ? (
+			<div className="sticky top-0 z-20 mx-auto w-full max-w-[804px] px-12 pt-3">
+				<PageReviewBar
+					review={review}
+					isEditing={isEditing}
+					onEditingChange={review.kind === 'suggestion' && canShow ? setEditing : null}
+				/>
+			</div>
+		) : null;
 	if (file == null) {
 		return suggestion?.file.operation === 'create' ? (
-			<PageFrame className="pb-0">
-				<PageTitle path={path} />
-				<PageReviewBar path={path} className="mt-6" />
-			</PageFrame>
+			<>
+				{bar}
+				<PageFrame className="pt-8 pb-0">
+					<PageTitle path={path} />
+				</PageFrame>
+			</>
 		) : null;
 	}
 	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
@@ -177,9 +210,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 	};
 	const cover = frontmatterText(file.properties, 'cover');
-	const isHeaderReadOnly = isPending || file.isUnreadable;
+	const isHeaderReadOnly = isPending || isInPlace || file.isUnreadable;
 	return (
 		<>
+			{bar}
 			{cover != null ? (
 				<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
 			) : null}
@@ -198,7 +232,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						path={path}
 						schema={schema}
 						values={file.properties}
-						readOnly={isPending}
+						readOnly={isPending || isInPlace}
 						isUnreadable={file.isUnreadable}
 						onChange={(name, value) => {
 							const current = fileRef.current ?? file;
@@ -212,8 +246,17 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					/>
 				) : null}
 
-				<PageReviewBar path={path} className="mt-6 mb-2" />
+				{isInPlace && review != null ? (
+					<div className={cn(schema == null ? 'mt-4' : 'mt-6')}>
+						<PageChanges
+							review={review}
+							renderSame={(markdown) => <PagePart key={markdown} path={path} markdown={markdown} />}
+						/>
+					</div>
+				) : null}
 				<div
+					// The editor stays while the changes show, so Edit page brings back the caret where it was
+					hidden={isInPlace}
 					className={cn(schema == null && 'mt-4')}
 					onClickCapture={(e) => {
 						if (e.metaKey) {
@@ -269,6 +312,30 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 interface TPageViewProps {
 	path: string;
 }
+
+/** Unchanged blocks between a suggestion's changes, through the page's own renderer, read-only */
+const PagePart: React.FC<{ path: string; markdown: string }> = (props) => {
+	const { path, markdown } = props;
+	const workspace = useWorkspace();
+	return (
+		<MarkdownEditor
+			initial={markdown}
+			path={path}
+			readOnly
+			isPart
+			onChange={() => {}}
+			onOpenLink={(value) => void workspace.openLink(value)}
+			watchLinkIcon={(value, onIcon) =>
+				workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon)))
+			}
+			mediaUrl={(file) => workspace.mediaUrl(file)}
+			lastEdit={async () => null}
+			moveTo={async () => {
+				throw new Error("Blocks can't move while a page shows its changes");
+			}}
+		/>
+	);
+};
 
 /**
  * Opens a `[[link]]` that was ⌘-clicked or middle-clicked in a tab, before the editor opens it in this one. See

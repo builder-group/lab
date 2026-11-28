@@ -2,25 +2,36 @@ import { registerCustomTheme, type DiffLineAnnotation } from '@pierre/diffs';
 import { MultiFileDiff } from '@pierre/diffs/react';
 import React from 'react';
 import type { ThemeRegistration } from 'shiki';
+import { CONTEXT_LINES } from './diff-rows';
 
 /**
- * A file's change as a line diff, set up like Capy's `@pierre/diffs` surface: Kioku's code themes, words marked
- * inside changed lines, wrapped prose, and unchanged runs collapsed into "N unmodified lines" that expand.
- * `annotations` show something below a line, such as a change's Keep and Undo.
+ * A file's change as a line diff, set up like Capy's `@pierre/diffs` surface: words marked inside changed lines,
+ * wrapped prose, and unchanged runs collapsed into "N unchanged lines" that expand, counted like the rendered
+ * review's. Text keeps one colour with headings bold, so only the washes of changed lines carry meaning, and the
+ * gutter shows the old and the new line number. `annotations` show something below a line, such as a change's
+ * Keep and Discard.
  */
 export const SourceDiff = <GNote,>(props: TSourceDiffProps<GNote>): React.ReactElement => {
 	const { path, before, after, diffStyle, annotations, renderAnnotation } = props;
 	const isDark = useIsDark();
 	const options = React.useMemo(
 		() => ({
-			theme: { light: 'capy-light', dark: 'capy-dark' },
+			theme: { light: 'kioku-diff-light', dark: 'kioku-diff-dark' },
 			themeType: isDark ? ('dark' as const) : ('light' as const),
 			diffStyle,
 			lineDiffType: 'word-alt' as const,
 			overflow: 'wrap' as const,
 			expandUnchanged: false,
 			disableFileHeader: true,
-			unsafeCSS: UNSAFE_CSS
+			parseDiffOptions: { context: CONTEXT_LINES },
+			unsafeCSS: UNSAFE_CSS,
+			onPostRender: (node: HTMLElement) => {
+				const root = node.shadowRoot ?? node;
+				renameSeparators(root);
+				if (diffStyle === 'unified') {
+					numberOldLines(root);
+				}
+			}
 		}),
 		[isDark, diffStyle]
 	);
@@ -49,17 +60,60 @@ interface TSourceDiffProps<GNote> {
 	renderAnnotation?: (annotation: DiffLineAnnotation<GNote>) => React.ReactNode;
 }
 
-// The code blocks' themes, so the line diff reads like a page's code
-registerCustomTheme(
-	'capy-light',
-	async () =>
+// The code blocks' themes in one colour, with headings bold
+registerCustomTheme('kioku-diff-light', async () =>
+	plainTheme(
+		'kioku-diff-light',
 		(await import('../blocks/blocks/code/themes/capy-light.json')).default as ThemeRegistration
+	)
 );
-registerCustomTheme(
-	'capy-dark',
-	async () =>
+registerCustomTheme('kioku-diff-dark', async () =>
+	plainTheme(
+		'kioku-diff-dark',
 		(await import('../blocks/blocks/code/themes/capy-dark.json')).default as ThemeRegistration
+	)
 );
+
+function plainTheme(name: string, theme: ThemeRegistration): ThemeRegistration {
+	return {
+		...theme,
+		name,
+		tokenColors: [
+			{ scope: ['markup.heading', 'entity.name.section'], settings: { fontStyle: 'bold' } }
+		]
+	};
+}
+
+/** The library says "N unmodified lines"; Kioku says "unchanged", as the rendered review does */
+function renameSeparators(root: ParentNode): void {
+	for (const label of root.querySelectorAll<HTMLElement>('[data-unmodified-lines]')) {
+		const text = label.textContent;
+		if (text.includes('unmodified')) {
+			label.textContent = text.replace('unmodified', 'unchanged');
+		}
+	}
+}
+
+/**
+ * Gives each row of the one-column gutter its old line number, for the stylesheet to show before the new one. A
+ * context line's old number is its new one, plus the lines removed and minus the lines added above it.
+ */
+function numberOldLines(root: ParentNode): void {
+	let offset = 0;
+	for (const item of root.querySelectorAll<HTMLElement>('[data-gutter] [data-column-number]')) {
+		const number = Number(item.dataset['columnNumber']);
+		const type = item.dataset['lineType'];
+		if (type === 'change-deletion') {
+			item.dataset['oldNumber'] = String(number);
+			offset++;
+		} else if (type === 'change-addition') {
+			item.dataset['oldNumber'] = '';
+			offset--;
+		} else if (Number.isFinite(number)) {
+			item.dataset['oldNumber'] = String(number + offset);
+		}
+	}
+}
 
 /** Whether the app shows its dark theme, see `ThemeProvider` */
 function useIsDark(): boolean {
@@ -75,10 +129,18 @@ function useIsDark(): boolean {
 	return isDark;
 }
 
-// Capy's rules inside the diff's shadow root: the card behind code and gutter, washes for changed lines, and
-// "N unmodified lines" centred on a hairline with quiet expand buttons. The tokens come in through `.diff-surface`.
+// Capy's rules inside the diff's shadow root: the card behind code and gutter, washes on changed lines only, and
+// "N unchanged lines" centred on a hairline with quiet expand buttons. The tokens come in through `.diff-surface`.
+// The unified gutter shows a row's old number from `numberOldLines` before its new one, after the bars, which use
+// ::before; a removed line shows only its old number.
 const UNSAFE_CSS = `
 :host { --diffs-bg: var(--card); --diffs-selection-base: var(--primary); }
+[data-line], [data-line] span { color: var(--fg) !important; }
+[data-diff-type="single"] { --diffs-min-number-column-width: 7ch; }
+[data-diff-type="single"] [data-column-number] { display: flex; justify-content: flex-end; gap: 1ch; }
+[data-diff-type="single"] [data-column-number]::after { content: attr(data-old-number); order: -1; min-width: 3ch; text-align: right; }
+[data-diff-type="single"] [data-column-number] [data-line-number-content] { min-width: 3ch; }
+[data-diff-type="single"] [data-column-number][data-line-type="change-deletion"] [data-line-number-content] { visibility: hidden; }
 [data-background] [data-line][data-line-type="change-addition"],
 [data-background] [data-no-newline][data-line-type="change-addition"],
 [data-background] [data-column-number][data-line-type="change-addition"],

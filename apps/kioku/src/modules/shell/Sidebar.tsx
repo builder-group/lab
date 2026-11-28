@@ -487,7 +487,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<span
 						className={cn(
 							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
-							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-foreground-3'
+							marker === 'outside' || isSuggested ? 'bg-primary' : 'bg-muted-foreground-3'
 						)}
 					/>
 				) : null}
@@ -612,7 +612,7 @@ const ChangesButton: React.FC<{ shell: ShellCx }> = (props) => {
 				<span
 					className={cn(
 						'size-1.5 rounded-full',
-						toReview > 0 ? 'bg-attention' : unsaved > 0 ? 'bg-primary' : 'bg-success'
+						toReview > 0 ? 'bg-primary' : unsaved > 0 ? 'bg-muted-foreground-3' : 'bg-success'
 					)}
 				/>
 			</span>

@@ -2,7 +2,7 @@ import { diffArrays } from 'diff';
 import type { TSuggestionNote } from '@/environment';
 
 /**
- * A suggested edit split into parts the person keeps or undoes one at a time. Unchanged text and changed
+ * A suggested edit split into parts the person keeps or discards one at a time. Unchanged text and changed
  * runs of lines alternate; joining every part's `before` gives the base, every part's `after` the suggestion.
  */
 export type TSuggestionPart =

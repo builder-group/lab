@@ -12,8 +12,11 @@ test.describe('outside changes', () => {
 		const bar = page.getByRole('status').filter({ hasText: 'Changed outside Kioku' });
 		await expect(bar).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: '1 to review' })).toBeVisible();
-		// The page can't be edited until the change is kept or undone
-		await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
+		// The page shows the change in place and can't be edited until it is kept or discarded
+		const change = page.getByRole('main').getByRole('group', { name: 'Outside change' });
+		await expect(change).toContainText('An agent added peppers.');
+		await expect(editor(page)).toBeHidden();
+		await expect(page.getByRole('button', { name: 'Edit page' })).toBeHidden();
 
 		await bar.getByRole('button', { name: 'Review' }).click();
 		const main = page.getByRole('main');
@@ -33,7 +36,7 @@ test.describe('outside changes', () => {
 		).toBeVisible();
 	});
 
-	test("should restore the person's last text when undoing an outside edit", async ({
+	test("should restore the person's last text when discarding an outside edit", async ({
 		page,
 		workspace
 	}) => {
@@ -47,9 +50,9 @@ test.describe('outside changes', () => {
 
 		await workspace.write('Garden plan.md', 'Rewritten by an agent.\n');
 		await page.getByRole('status').getByRole('button', { name: 'Review' }).click();
-		await page.getByRole('main').getByRole('button', { name: 'Undo', exact: true }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
 
-		// Undo brings back the unsaved typing, not the last version
+		// Discard brings back the unsaved typing, not the last version
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
 		await page.keyboard.press('Meta+BracketLeft');
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();

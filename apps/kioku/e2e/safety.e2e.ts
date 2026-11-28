@@ -92,6 +92,7 @@ test.describe('data safety', () => {
 			]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('status').getByRole('button', { name: 'Edit page' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		// Keep right away, while the typing still waits for its 300 ms save
