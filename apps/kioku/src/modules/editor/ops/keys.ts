@@ -1,4 +1,10 @@
-import { chainCommands, deleteSelection, newlineInCode } from '@milkdown/kit/prose/commands';
+import {
+	chainCommands,
+	deleteSelection,
+	newlineInCode,
+	selectTextblockEnd,
+	selectTextblockStart
+} from '@milkdown/kit/prose/commands';
 import { redo, undo } from '@milkdown/kit/prose/history';
 import { keymap } from '@milkdown/kit/prose/keymap';
 import {
@@ -70,7 +76,12 @@ export function keysPlugin(registry: BlockRegistry): Plugin[] {
 			'Shift-Tab': tab(registry, -1),
 			'Mod-z': undo,
 			'Shift-Mod-z': redo,
-			'Mod-y': redo
+			'Mod-y': redo,
+			// The line's start and end, as Milkdown's editor had them, also with Emacs' keys on macOS
+			'Home': selectTextblockStart,
+			'End': selectTextblockEnd,
+			'Ctrl-a': selectTextblockStart,
+			'Ctrl-e': selectTextblockEnd
 		})
 	];
 }
@@ -398,7 +409,7 @@ function shortcutTyped(
 	const typed = $from.parent.textBetween(0, $from.parentOffset, '\n', '￼') + text;
 	const block = blockAround(state.doc, from)!;
 	const kind = blockAttrs(block.node).kind;
-	if (kind !== 'text' && kind !== 'heading') {
+	if (!['text', 'heading', 'bullet', 'numbered', 'todo'].includes(kind)) {
 		return false;
 	}
 	const isWholeLine = $from.parentOffset === $from.parent.content.size;

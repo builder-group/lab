@@ -108,6 +108,12 @@ export class PageSource {
 	}
 }
 
+/**
+ * Marks transactions that apply a save's answer or an outside change: they need no save of their own, and leave the
+ * block selection and the caret as they were
+ */
+export const PLACED = 'kioku-kernel-placed';
+
 export interface TSave {
 	doc: Node;
 	edit: TEditDocument;

@@ -47,11 +47,15 @@ describe('KernelEditorCx class', () => {
 		expect(view.state.selection.from).toBe(lineEnd(view.state.doc, 'Last'));
 		type(view, 'Last', '.');
 		await editor.settle();
-		expect(editor.currentText()).toBe(page.replace('Middle', 'Middle, by an agent').replace('Last', 'Last.'));
+		expect(editor.currentText()).toBe(
+			page.replace('Middle', 'Middle, by an agent').replace('Last', 'Last.')
+		);
 	});
 });
 
-async function mount(text: string): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
+async function mount(
+	text: string
+): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
 	const changes: string[] = [];
 	const editor = new KernelEditorCx({
 		registry,

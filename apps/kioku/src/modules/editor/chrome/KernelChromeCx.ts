@@ -23,6 +23,7 @@ import {
 	type TBlockSpec,
 	type TRect
 } from '../../blocks';
+import { PLACED } from '../model/page-source';
 import { blockAttrs } from '../model/schema';
 import {
 	blockAround,
@@ -820,8 +821,9 @@ export class KernelChromeCx extends BlockChromeCx {
 		if (mod && !event.shiftKey && event.key.toLowerCase() === 'a') {
 			return this.selectAll(view);
 		}
-		if (mod && !event.shiftKey && !event.altKey && /^[cx]$/i.test(event.key) && selected != null) {
-			this.copySelected(selected, event.key.toLowerCase() === 'x');
+		const isCopy = mod && !event.shiftKey && !event.altKey && /^[cx]$/i.test(event.key);
+		if (isCopy && selected != null) {
+			this.copySelected(null, event.key.toLowerCase() === 'x');
 			return true;
 		}
 		const turnKey = /^Digit([0-8])$/.exec(event.code);
@@ -927,15 +929,31 @@ export class KernelChromeCx extends BlockChromeCx {
 		return true;
 	}
 
-	private copySelected(range: TBlockRange, isCut: boolean): void {
-		void this.markdownOf(range)
-			.then((markdown) => navigator.clipboard.writeText(markdown))
-			.catch((error: unknown) =>
-				toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' })
-			);
+	/**
+	 * ⌘C and ⌘X, and Copy and Cut from the app menu, on selected blocks: their Markdown as the file has it; blocks
+	 * changed since the last save are written by the engine first
+	 */
+	private copySelected(event: ClipboardEvent | null, isCut: boolean): boolean {
+		const range = this.selected();
+		const doc = this.editor?.state.doc;
+		if (range == null || doc == null) {
+			return false;
+		}
+		event?.preventDefault();
+		const bytes = this.env.bytesOf(rangeBlocks(doc, range));
+		if (bytes != null && event?.clipboardData != null) {
+			event.clipboardData.setData('text/plain', bytes);
+		} else {
+			void this.markdownOf(range)
+				.then((markdown) => navigator.clipboard.writeText(markdown))
+				.catch((error: unknown) =>
+					toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' })
+				);
+		}
 		if (isCut) {
 			this.remove(range);
 		}
+		return true;
 	}
 
 	private moveKeepingCaret(
@@ -989,6 +1007,9 @@ export class KernelChromeCx extends BlockChromeCx {
 					if (meta !== undefined) {
 						return meta;
 					}
+					if (range != null && tr.getMeta(PLACED) != null) {
+						return { from: tr.mapping.map(range.from, 1), to: tr.mapping.map(range.to, -1) };
+					}
 					return tr.docChanged || tr.selectionSet ? null : range;
 				}
 			},
@@ -1032,7 +1053,9 @@ export class KernelChromeCx extends BlockChromeCx {
 							event.preventDefault();
 						}
 						return isHandled;
-					}
+					},
+					copy: (_view, event) => this.copySelected(event, false),
+					cut: (_view, event) => this.copySelected(event, true)
 				}
 			}
 		});

@@ -12,9 +12,10 @@ import { Mapping } from '@milkdown/kit/prose/transform';
 import { EditorView } from '@milkdown/kit/prose/view';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
-import { PageSource } from './model/page-source';
-import { emptyBlock } from './model/read';
+import { PageSource, PLACED } from './model/page-source';
+import { emptyBlock, readDocument } from './model/read';
 import { schema } from './model/schema';
+import { blockAround } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
 import type { BlockRegistry } from './spec/registry';
 import { rememberOpen, viewStatePlugin } from './state/view-state';
@@ -97,6 +98,7 @@ export class KernelEditorCx {
 				block: (node, view, getPos, decorations) =>
 					new BlockView(node, view, getPos, registry, decorations)
 			},
+			handlePaste: (view, event) => this.paste(view, event),
 			dispatchTransaction: (tr) => this.apply(tr)
 		});
 	}
@@ -257,6 +259,47 @@ export class KernelEditorCx {
 		}
 	}
 
+	// MARK: - Paste
+
+	/**
+	 * Pasted Markdown with more than one line, or a block's syntax, becomes blocks: in place of an empty line, else
+	 * below the caret's block. The engine reads it, so it reads as the file would.
+	 */
+	private paste(view: EditorView, event: ClipboardEvent): boolean {
+		const text = event.clipboardData?.getData('text/plain') ?? '';
+		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
+		if (!isBlocks || view.state.selection.$from.parent.type.name === 'code_text') {
+			return false;
+		}
+		event.preventDefault();
+		void this.options.host.parse(text).then((document) => {
+			const current = this.view;
+			if (current == null) {
+				return;
+			}
+			// Read without spans: pasted blocks are new to the page
+			const pasted = readDocument(document, text, this.options.registry, -1);
+			const blocks: Node[] = [];
+			pasted.forEach((block) => blocks.push(block));
+			const tr = current.state.tr;
+			if (!tr.selection.empty) {
+				tr.deleteSelection();
+			}
+			const block = blockAround(tr.doc, tr.selection.from);
+			if (block == null) {
+				return;
+			}
+			const line = block.node.firstChild;
+			const isEmptyLine =
+				line?.type.name === 'line' && line.content.size === 0 && block.node.childCount === 1;
+			const at = isEmptyLine ? block.pos : block.pos + block.node.nodeSize;
+			tr.replaceWith(at, isEmptyLine ? block.pos + block.node.nodeSize : at, blocks);
+			const end = at + blocks.reduce((sum, b) => sum + b.nodeSize, 0);
+			current.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).scrollIntoView());
+		});
+		return true;
+	}
+
 	// MARK: - Focus
 
 	focus(at: { text: string; offset: number } | 'end' | null): void {
@@ -327,8 +370,8 @@ export interface TKernelEditorOptions {
 	onError: (error: unknown) => void;
 }
 
-// Marks transactions that apply a save's answer or an outside change, which need no save of their own
-const PLACED = 'kioku-kernel-placed';
+// Text that starts a block other than a paragraph, which pastes as blocks even on one line
+const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 
 // Typing batches into one save; the page view waits its own delay before writing to disk
 const SAVE_DELAY_MS = 40;
