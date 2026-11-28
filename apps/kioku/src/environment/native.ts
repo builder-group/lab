@@ -67,6 +67,7 @@ export function onImportProgress(handler: (progress: TImportProgress) => void): 
 /** Items of the app menu that act in the window. See src-tauri/src/menu.rs */
 export type TAppMenuCommand =
 	| 'toggle_sidebar'
+	| 'show_changes'
 	| 'new_page'
 	| 'open_today'
 	| 'search'

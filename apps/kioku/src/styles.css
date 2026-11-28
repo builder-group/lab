@@ -83,6 +83,8 @@
 	--diff-del-wash: color-mix(in lab, var(--card) 94%, var(--diff-del));
 	--diff-add-emphasis: color-mix(in oklch, var(--diff-add) 20%, transparent);
 	--diff-del-emphasis: color-mix(in oklch, var(--diff-del) 20%, transparent);
+	--diff-add-block: color-mix(in oklch, var(--diff-add) 12%, transparent);
+	--diff-del-block: color-mix(in oklch, var(--diff-del) 12%, transparent);
 	--highlight-top: transparent;
 	--sh-card: 0 0 0 0.5px oklch(0% 0 0 / 0.11);
 	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
@@ -174,6 +176,8 @@
 	--diff-del-wash: color-mix(in lab, var(--card) 90%, var(--diff-del));
 	--diff-add-emphasis: color-mix(in oklch, var(--diff-add) 32%, transparent);
 	--diff-del-emphasis: color-mix(in oklch, var(--diff-del) 32%, transparent);
+	--diff-add-block: color-mix(in oklch, var(--diff-add) 16%, transparent);
+	--diff-del-block: color-mix(in oklch, var(--diff-del) 16%, transparent);
 	--highlight-top: oklch(100% 0 0 / 0.04);
 	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
@@ -236,6 +240,8 @@
 	--color-diff-del-wash: var(--diff-del-wash);
 	--color-diff-add-emphasis: var(--diff-add-emphasis);
 	--color-diff-del-emphasis: var(--diff-del-emphasis);
+	--color-diff-add-block: var(--diff-add-block);
+	--color-diff-del-block: var(--diff-del-block);
 	--shadow-card: var(--sh-card);
 	--shadow-plate: var(--sh-plate);
 	--shadow-overlay: var(--sh-overlay);
@@ -1135,4 +1141,26 @@ body.kioku-block-dragging * {
 	height: 1em;
 	vertical-align: -0.125em;
 	color: var(--icon-muted);
+}
+
+/* The line diff's tokens, which `@pierre/diffs` reads through its shadow root. See review/SourceDiff.tsx */
+.diff-surface {
+	--diffs-gap-block: 0px;
+	--diffs-font-family: var(--font-mono);
+	--diffs-header-font-family: var(--font-sans);
+	--diffs-font-size: var(--text-code-block);
+	--diffs-line-height: 1.5;
+	--diffs-bg-context-override: var(--card);
+	--diffs-bg-context-gutter-override: var(--card);
+	--diffs-bg-separator-override: var(--card);
+	--diffs-addition-color-override: var(--diff-add);
+	--diffs-deletion-color-override: var(--diff-del);
+	--diffs-bg-addition-override: var(--diff-add);
+	--diffs-bg-deletion-override: var(--diff-del);
+	--diffs-bg-addition-emphasis-override: var(--diff-add-emphasis);
+	--diffs-bg-deletion-emphasis-override: var(--diff-del-emphasis);
+}
+
+.diff-surface diffs-container {
+	background-color: var(--card);
 }

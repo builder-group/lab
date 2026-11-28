@@ -9,16 +9,24 @@ test.describe('outside changes', () => {
 
 		const agentText = 'Tomatoes along the fence.\n\nAn agent added peppers.\n';
 		await workspace.write('Garden plan.md', agentText);
-		await expect(page.getByText('Changed outside Kioku')).toBeVisible();
+		const bar = page.getByRole('status').filter({ hasText: 'Changed outside Kioku' });
+		await expect(bar).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: '1 to review' })).toBeVisible();
-		// The diff replaces the editor until the change is kept or undone
-		await expect(editor(page)).toBeHidden();
-		await expect(page.getByText('An agent added peppers.')).toBeVisible();
+		// The page can't be edited until the change is kept or undone
+		await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
 
-		await page.getByRole('button', { name: 'Keep', exact: true }).click();
+		await bar.getByRole('button', { name: 'Review' }).click();
+		const main = page.getByRole('main');
+		await expect(main.getByText('An agent added peppers.')).toBeVisible();
+		await expect(main.getByText("Kioku didn't make this change")).toBeVisible();
+		await main.getByRole('button', { name: 'Keep', exact: true }).click();
+		await expect(main.getByText('Nothing left to review here')).toBeVisible();
+		expect(await workspace.read('Garden plan.md')).toBe(agentText);
+
+		await main.getByRole('button', { name: 'Open page' }).click();
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('An agent added peppers.');
-		expect(await workspace.read('Garden plan.md')).toBe(agentText);
+		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
 		// A kept change counts as the person's own, so it goes into the next version
 		await expect(
 			sidebar(page).getByRole('button', { name: '1 edit not in a version' })
@@ -38,11 +46,12 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
 
 		await workspace.write('Garden plan.md', 'Rewritten by an agent.\n');
-		await expect(page.getByText('Changed outside Kioku')).toBeVisible();
-		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await page.getByRole('status').getByRole('button', { name: 'Review' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Undo', exact: true }).click();
 
 		// Undo brings back the unsaved typing, not the last version
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
+		await page.keyboard.press('Meta+BracketLeft');
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
 		await expect(
@@ -59,13 +68,13 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
 		await workspace.write('Welcome.md', 'Rewritten by an agent.\n');
 
-		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
-		const panel = page.getByRole('complementary');
-		await expect(panel.getByRole('heading', { name: 'Needs your review' })).toBeVisible();
-		await panel.getByRole('button', { name: /^Save version/ }).click();
+		await sidebar(page).getByRole('button', { name: '1 to review · 1 unsaved' }).click();
+		const changes = sidebar(page);
+		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeVisible();
+		await changes.getByRole('button', { name: /^Save version/ }).click();
 
 		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
-		await expect(panel.getByRole('heading', { name: 'Needs your review' })).toBeVisible();
-		await expect(panel.getByRole('heading', { name: 'Your edits' })).toBeHidden();
+		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeVisible();
+		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeHidden();
 	});
 });

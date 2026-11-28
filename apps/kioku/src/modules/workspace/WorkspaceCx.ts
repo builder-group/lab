@@ -19,6 +19,7 @@ import {
 	parentPath,
 	serializePageFile
 } from './page-file';
+import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
 import { tellError, tryOrTell } from './tell';
@@ -40,8 +41,6 @@ import {
 } from './templates';
 import { buildTree } from './tree';
 
-export type TSidePanel = 'changes' | 'history' | null;
-
 /** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
 export class WorkspaceCx {
 	readonly info: TWorkspaceInfo;
@@ -51,7 +50,6 @@ export class WorkspaceCx {
 	readonly $tree = createComputed(this.$files, buildTree);
 	/** Page and database icons by path, see `host.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
-	readonly $panel = createState<TSidePanel>(null);
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
 
@@ -99,9 +97,14 @@ export class WorkspaceCx {
 		};
 	}
 
-	/** The page or database shown: the current tab's */
+	/** The page or database shown: the current tab's, `null` while it shows a review */
 	get $openPath(): TabsCx['$path'] {
 		return this.tabs.$path;
+	}
+
+	/** The change the current tab shows for review */
+	get $openReview(): TabsCx['$review'] {
+		return this.tabs.$review;
 	}
 
 	get root(): string {
@@ -150,6 +153,10 @@ export class WorkspaceCx {
 	/** Shows a page or database in the current tab, or in a new tab */
 	open(path: string, target: TOpenTarget = 'current-tab'): void {
 		this.tabs.open(path, target);
+	}
+
+	openReview(review: TReviewTarget, target: TOpenTarget = 'current-tab'): void {
+		this.tabs.open(reviewPlace(review), target);
 	}
 
 	queryRows(query: TRowQuery): Promise<TRowPage> {
@@ -392,10 +399,6 @@ export class WorkspaceCx {
 		await this.write(path, content);
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
-	}
-
-	togglePanel(panel: Exclude<TSidePanel, null>): void {
-		this.$panel.set((current) => (current === panel ? null : panel));
 	}
 
 	private async settings(): Promise<TWorkspaceSettings> {

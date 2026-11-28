@@ -2,6 +2,8 @@ export interface TWorkspaceInfo {
 	path: string;
 	name: string;
 	isNew: boolean;
+	/** The name the person's versions are saved under, git's `user.name` */
+	user: string;
 }
 
 export interface TFileEntry {
@@ -36,6 +38,17 @@ export interface TVersion {
 	time: number;
 	/** Agents whose suggestions were kept in this version */
 	agents: string[];
+	/** The files it changed, the first 100, each by the path it had in this version */
+	files: TVersionFile[];
+	/** How many files it changed, also those left out of `files` */
+	fileCount: number;
+}
+
+export interface TVersionFile {
+	path: string;
+	state: TFileState;
+	/** The path before, when this version renamed the file */
+	from?: string;
 }
 
 export interface TSyncStatus {

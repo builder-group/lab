@@ -92,18 +92,19 @@ test.describe('data safety', () => {
 			]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await page.getByRole('button', { name: 'Show page' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		// Keep right away, while the typing still waits for its 300 ms save
 		await page.keyboard.type(' Beans.');
-		await page.getByRole('button', { name: 'Keep', exact: true }).click();
+		await page.getByRole('status').getByRole('button', { name: 'Review' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
 
 		const both =
 			'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
 		await page.waitForTimeout(1000);
 		expect(await workspace.read('Garden plan.md')).toBe(both);
+		await page.getByRole('button', { name: 'Open page' }).click();
 		await expect(editor(page)).toContainText('Beans.');
 		await expect(editor(page)).toContainText('Wednesdays');
 	});

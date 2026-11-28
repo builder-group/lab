@@ -9,7 +9,7 @@ use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
 /// Commands the window runs, with their menu label and shortcut
-const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 10] = [
+const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 11] = [
     ("new_page", "New Page", Some("CmdOrCtrl+N")),
     ("new_tab", "New Tab", Some("CmdOrCtrl+T")),
     ("open_today", "Today", Some("CmdOrCtrl+J")),
@@ -26,6 +26,7 @@ const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 10] = [
         "Toggle Sidebar",
         Some("CmdOrCtrl+Backslash"),
     ),
+    ("show_changes", "Changes", Some("CmdOrCtrl+Shift+G")),
     ("next_tab", "Next Tab", Some("CmdOrCtrl+Shift+BracketRight")),
     (
         "previous_tab",
@@ -87,6 +88,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .build()?;
     let view_menu = SubmenuBuilder::new(app, "View")
         .item(&item("toggle_sidebar")?)
+        .item(&item("show_changes")?)
         .separator()
         .fullscreen()
         .build()?;

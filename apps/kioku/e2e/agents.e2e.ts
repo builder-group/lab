@@ -1,4 +1,10 @@
+import type { Page } from '@playwright/test';
 import { editor, expect, sidebar, test } from './test';
+
+/** The suggestion's slim bar on its page */
+function suggestionBar(page: Page, agent = 'Claude Code') {
+	return page.getByRole('status').filter({ hasText: agent });
+}
 
 // The test plays an agent connected through `kioku mcp` by writing its change set itself
 test.describe('agent suggestions', () => {
@@ -23,30 +29,68 @@ test.describe('agent suggestions', () => {
 		});
 
 		await sidebar(page).getByRole('button', { name: '3 to review' }).click();
-		const set = page.getByRole('region', { name: 'Suggested by Claude Code' });
+		const set = sidebar(page).getByRole('region', { name: 'Suggested by Claude Code' });
 		await expect(set.getByText('Tidy the garden and reading notes')).toBeVisible();
-		await expect(set.getByText('Peppers by the shed.')).toBeVisible();
-		await expect(set.getByText('Rating:')).toBeVisible();
-
 		const row = (title: string) => set.getByRole('group', { name: title, exact: true });
+		// Each file shows how much it changes
+		await expect(row('Garden plan').getByText('+2')).toBeVisible();
+		await expect(row('Ideas').getByText('new')).toBeVisible();
+
+		await row('Garden plan').hover();
 		await row('Garden plan').getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('Tomatoes along the fence.\n\nPeppers by the shed.\n');
+		await row('Ideas').hover();
 		await row('Ideas').getByRole('button', { name: 'Undo', exact: true }).click();
+		await row('Piranesi').hover();
 		await row('Piranesi').getByRole('button', { name: 'Keep', exact: true }).click();
-		// The panel follows the 1.5 s change poll, which a busy machine can stretch
+		// The list follows the 1.5 s change poll, which a busy machine can stretch
 		await expect(set).toBeHidden({ timeout: 15_000 });
 
 		expect(await workspace.exists('Ideas.md')).toBe(false);
 		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toContain('Rating: 4');
 		// Kept suggestions are the person's edits and name the agent in the version
-		const panel = page.getByRole('complementary');
-		await panel.getByRole('button', { name: /^Save version/ }).click();
+		await sidebar(page)
+			.getByRole('button', { name: /^Save version/ })
+			.click();
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 	});
 
-	test('should keep one change on the page and undo the rest', async ({ page, workspace }) => {
+	test('should open a change from the list with its agent and reason', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Tidy the garden',
+			files: [
+				{
+					path: 'Garden plan.md',
+					text: 'Tomatoes along the fence.\n\nPeppers by the shed.\n',
+					reason: 'Add the peppers you mentioned'
+				}
+			]
+		});
+
+		await page.keyboard.press('Meta+Shift+KeyG');
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+
+		await expect(page.getByRole('tab', { name: 'Review: Garden plan' })).toBeVisible();
+		const main = page.getByRole('main');
+		await expect(main.getByText('suggested a change')).toBeVisible();
+		await expect(main.getByText('Claude Code', { exact: true })).toBeVisible();
+		await expect(main.getByText('Tidy the garden')).toBeVisible();
+		await expect(main.getByText('Add the peppers you mentioned')).toBeVisible();
+		await expect(main.getByText('Peppers by the shed.')).toBeVisible();
+		// The page itself shows no diff, only a bar that leads here
+		await main.getByRole('button', { name: 'Garden plan' }).click();
+		await expect(suggestionBar(page)).toContainText('suggests a change');
+		await expect(editor(page)).not.toContainText('Peppers');
+	});
+
+	test('should keep one change in the review and undo the rest', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await workspace.suggest({
 			agent: 'Claude Code',
@@ -61,19 +105,72 @@ test.describe('agent suggestions', () => {
 		});
 
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
-		await expect(page.getByText('Claude Code suggests changes')).toBeVisible();
-		await expect(editor(page)).toBeHidden();
-		const changes = page.getByRole('main').getByRole('group', { name: 'Suggested change' });
+		await expect(suggestionBar(page)).toContainText('suggests 2 changes');
+		await expect(editor(page)).toBeVisible();
+		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		const main = page.getByRole('main');
+		const changes = main.getByRole('group', { name: 'Suggested change' });
 		await expect(changes).toHaveCount(2);
 
 		await changes.first().getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect.poll(() => workspace.read('Welcome.md')).toContain('as you type, instantly');
 		await expect(changes).toHaveCount(1);
-		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await main.getByRole('button', { name: 'Undo', exact: true }).first().click();
 
-		await expect(page.getByText('Claude Code suggests changes')).toBeHidden();
+		await main.getByRole('button', { name: 'Open page' }).click();
+		await expect(suggestionBar(page)).toBeHidden();
 		await expect(editor(page)).toContainText('as you type, instantly');
 		expect(await workspace.read('Welcome.md')).toContain('one jar of marmalade.');
+	});
+
+	test('should show the line diff in Source', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Move the tomatoes',
+			files: [{ path: 'Garden plan.md', text: 'Tomatoes by the wall.\n', reason: 'Sunnier' }]
+		});
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		const main = page.getByRole('main');
+		await main.getByRole('button', { name: 'Source', exact: true }).click();
+
+		// The line diff draws inside its own shadow root
+		const line = (type: string) =>
+			main.locator(`diffs-container [data-line][data-line-type="${type}"]`).first();
+		await expect(line('change-deletion')).toContainText('Tomatoes along the fence.');
+		await expect(line('change-addition')).toContainText('Tomatoes by the wall.');
+		await main.getByRole('button', { name: 'Rendered', exact: true }).click();
+		await expect(main.locator('diffs-container')).toHaveCount(0);
+	});
+
+	test('should credit a kept suggestion to its agent in History', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Move the tomatoes',
+			files: [{ path: 'Garden plan.md', text: 'Tomatoes by the wall.\n', reason: 'Sunnier' }]
+		});
+		await page.keyboard.press('Meta+Shift+KeyG');
+		const row = sidebar(page).getByRole('group', { name: 'Garden plan', exact: true });
+		await row.hover();
+		await row.getByRole('button', { name: 'Keep', exact: true }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes by the wall.\n');
+		await sidebar(page)
+			.getByRole('button', { name: /^Save version/ })
+			.click();
+		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
+
+		await sidebar(page).getByRole('tab', { name: 'History' }).click();
+		await sidebar(page).getByRole('button', { name: 'All', exact: true }).click();
+		const version = sidebar(page).getByRole('button', { name: /Edit Garden plan/ });
+		await expect(version).toContainText('Claude Code, kept by you');
+		await version.click();
+
+		const main = page.getByRole('main');
+		await expect(main.getByText('Claude Code', { exact: true })).toBeVisible();
+		await expect(main.getByText(/suggested this, kept by you/)).toBeVisible();
+		await expect(main.getByText('wall', { exact: true })).toBeVisible();
 	});
 
 	test('should say what changed views do, with their YAML one click away', async ({
@@ -111,8 +208,10 @@ test.describe('agent suggestions', () => {
 			]
 		});
 
+		await page.keyboard.press('Meta+Shift+KeyG');
 		await sidebar(page).getByRole('button', { name: 'Books' }).click();
-		const changes = page.getByRole('main').getByRole('group', { name: 'Suggested change' });
+		const main = page.getByRole('main');
+		const changes = main.getByRole('group', { name: 'Suggested change' });
 		await expect(changes).toHaveCount(2);
 		const viewChange = changes.first();
 		await expect(viewChange.getByText('Notion showed finished books')).toBeVisible();
@@ -130,10 +229,9 @@ test.describe('agent suggestions', () => {
 		await expect.poll(() => workspace.read('Books.md')).toContain('type: gallery');
 		expect(await workspace.read('Books.md')).toContain('The end.\n');
 
-		await sidebar(page).getByRole('button', { name: '2 to review' }).click();
-		const set = page.getByRole('region', { name: 'Suggested by Claude Code' });
-		await expect(set.getByText('Adds view: Inbox')).toBeVisible();
-		await expect(set.getByText('Table · Status is empty')).toBeVisible();
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await expect(main.getByText('Adds view: Inbox')).toBeVisible();
+		await expect(main.getByText('Table · Status is empty')).toBeVisible();
 	});
 
 	test('should keep a suggestion on top of another set’s kept one', async ({ page, workspace }) => {
@@ -154,13 +252,14 @@ test.describe('agent suggestions', () => {
 		});
 
 		await sidebar(page).getByRole('button', { name: '2 to review' }).click();
-		const keep = (agent: string) =>
-			page
-				.getByRole('region', { name: `Suggested by ${agent}`, exact: true })
-				.getByRole('button', { name: 'Keep', exact: true });
-		await keep('Claude').click();
+		const keep = async (agent: string): Promise<void> => {
+			const set = sidebar(page).getByRole('region', { name: `Suggested by ${agent}`, exact: true });
+			await set.getByRole('group').hover();
+			await set.getByRole('button', { name: 'Keep', exact: true }).click();
+		};
+		await keep('Claude');
 		await expect.poll(() => workspace.read('Reading list/database.yaml')).toBe(changed);
-		await keep('Claude Code').click();
+		await keep('Claude Code');
 		await expect(page.getByText('You kept “Show what you read now” from Claude')).toBeVisible();
 
 		await page.getByRole('button', { name: 'Keep on top' }).click();
@@ -177,15 +276,15 @@ test.describe('agent suggestions', () => {
 			files: [{ path: 'Garden plan.md', text: 'Tomatoes by the wall.\n', reason: 'Sunnier' }]
 		});
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await page.getByRole('button', { name: 'Show page' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans too.');
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans too.');
 
-		await page.getByRole('button', { name: 'Keep', exact: true }).click();
+		await suggestionBar(page).getByRole('button', { name: 'Review' }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect(page.getByText("Couldn't keep a change")).toBeVisible();
 		expect(await workspace.read('Garden plan.md')).toContain('Beans too.');
-		await expect(page.getByText('Claude Code suggests changes')).toBeVisible();
+		await expect(page.getByRole('main').getByText('suggested a change')).toBeVisible();
 	});
 });

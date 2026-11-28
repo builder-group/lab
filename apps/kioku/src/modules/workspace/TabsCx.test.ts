@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseReviewPlace, reviewPlace } from './review-place';
 import { parseTabs, TabsCx } from './TabsCx';
 
 /** Tabs on `paths`, the first current */
@@ -123,6 +124,33 @@ describe('TabsCx class', () => {
 		expect(paths(tabs)).toEqual(['B.md']);
 		tabs.reopenClosed();
 		expect(paths(tabs)).toEqual(['B.md']);
+	});
+
+	it('should show a review in a tab with its own history, kept while its file is missing', () => {
+		// Prepare
+		const review = reviewPlace({ kind: 'suggestion', set: 's1', path: 'Notes/New.md' });
+		const tabs = tabsOn('A.md');
+
+		// Act
+		tabs.open(review);
+		tabs.keepExisting((path) => path === 'A.md');
+		tabs.followRename('Notes', 'Ideas');
+
+		// Assert
+		expect(tabs.$path.get()).toBeNull();
+		expect(tabs.$review.get()).toEqual({ kind: 'suggestion', set: 's1', path: 'Ideas/New.md' });
+		tabs.back();
+		expect(tabs.$path.get()).toBe('A.md');
+		expect(tabs.$review.get()).toBeNull();
+	});
+});
+
+describe('parseReviewPlace function', () => {
+	it('should read back a review place and nothing else', () => {
+		const target = { kind: 'version', id: 'abc', path: null, message: 'Edit A' } as const;
+		expect(parseReviewPlace(reviewPlace(target))).toEqual(target);
+		expect(parseReviewPlace('Notes/A.md')).toBeNull();
+		expect(parseReviewPlace('review:{"kind":"outside"}')).toBeNull();
 	});
 });
 

@@ -1,5 +1,5 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ArrowLeft, ArrowRight, PanelLeft, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, GitCompareArrows, PanelLeft, Plus, X } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -16,7 +16,16 @@ import {
 } from '@/components';
 import { hasTrafficLights } from '@/environment';
 import { cn } from '@/lib';
-import { findNode, PageIcon, pageTitle, useWorkspace, type TabsCx, type TTab } from '../workspace';
+import {
+	findNode,
+	PageIcon,
+	pageTitle,
+	parseReviewPlace,
+	reviewTitle,
+	useWorkspace,
+	type TabsCx,
+	type TTab
+} from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -125,10 +134,12 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		(tree) => (tab.path == null ? 'page' : (findNode(tree, tab.path)?.kind ?? 'page')),
 		[tab.path]
 	);
-	const title = tab.path == null ? 'New tab' : pageTitle(tab.path);
+	const review = parseReviewPlace(tab.path);
+	const title =
+		tab.path == null ? 'New tab' : review != null ? reviewTitle(review) : pageTitle(tab.path);
 
 	const copyPath = (): void => {
-		if (tab.path == null) {
+		if (tab.path == null || review != null) {
 			return;
 		}
 		navigator.clipboard.writeText(tab.path).then(
@@ -172,7 +183,9 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				}
 			>
 				<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[inherit] border-[0.5px] border-inherit px-2.5">
-					{tab.path != null ? (
+					{review != null ? (
+						<GitCompareArrows className="size-(--icon-sm) shrink-0 text-current" />
+					) : tab.path != null ? (
 						<PageIcon
 							path={tab.path}
 							kind={kind}
@@ -217,7 +230,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={() => tabs.duplicate(tab.id)}>Duplicate</MenuItem>
-				<MenuItem disabled={tab.path == null} onClick={copyPath}>
+				<MenuItem disabled={tab.path == null || review != null} onClick={copyPath}>
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>

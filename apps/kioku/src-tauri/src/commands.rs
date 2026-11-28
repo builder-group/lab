@@ -34,6 +34,8 @@ pub struct WorkspaceInfo {
     pub name: String,
     /// True when the folder has no versions yet, so the app should set it up
     pub is_new: bool,
+    /// The name the person's versions are saved under, git's `user.name`
+    pub user: String,
 }
 
 pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
@@ -51,7 +53,13 @@ pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
             opened.push(path);
         }
     }
-    return Ok(WorkspaceInfo { is_new, path, name });
+    let user = git::user_name(&root);
+    return Ok(WorkspaceInfo {
+        is_new,
+        path,
+        name,
+        user,
+    });
 }
 
 // Workspaces opened in this run, the only ones `media_file` serves from

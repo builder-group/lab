@@ -196,6 +196,37 @@ function removedLine(base: string, find: string): number | null {
 	return base.slice(0, start).split('\n').length - 1;
 }
 
+/**
+ * Where each change ends on both sides, as 1-based line numbers, so a line diff can show something below it: the
+ * last line it adds, or the last it removes when it only removes
+ */
+export function changeEnds(parts: TSuggestionPart[]): Map<number, TChangeEnd> {
+	const lines = (text: string): number => (text === '' ? 0 : lineCount([text]));
+	const ends = new Map<number, TChangeEnd>();
+	let oldLine = 0;
+	let newLine = 0;
+	for (const part of parts) {
+		if (part.kind === 'same') {
+			oldLine += lines(part.text);
+			newLine += lines(part.text);
+			continue;
+		}
+		oldLine += lines(part.before);
+		newLine += lines(part.after);
+		const isRemoval = part.after === '';
+		ends.set(part.index, {
+			side: isRemoval ? 'deletions' : 'additions',
+			line: isRemoval ? oldLine : newLine
+		});
+	}
+	return ends;
+}
+
+export interface TChangeEnd {
+	side: 'additions' | 'deletions';
+	line: number;
+}
+
 export function changeCount(parts: TSuggestionPart[]): number {
 	return parts.filter((p) => p.kind !== 'same').length;
 }

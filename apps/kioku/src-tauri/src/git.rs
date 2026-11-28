@@ -322,12 +322,9 @@ pub fn commit(root: &Path, paths: &[String], message: &str) -> Result<(), String
     add.extend(paths.iter().map(|s| s.as_str()));
     run_ok(root, &add)?;
 
-    let has_identity = run(root, &["config", "user.name"])
-        .map(|o| o.ok && !o.stdout.trim().is_empty())
-        .unwrap_or(false);
     // Note: signing is off because a passphrase prompt can't show from the app
     let mut args: Vec<&str> = vec!["-c", "commit.gpgsign=false"];
-    if !has_identity {
+    if configured_user(root).is_none() {
         args.extend(["-c", "user.name=Kioku", "-c", "user.email=kioku@localhost"]);
     }
     args.extend(["commit", "-q", "-m", message]);
@@ -345,6 +342,37 @@ pub struct Version {
     pub time: i64,
     /// Agents whose suggestions the person kept in this version, from `Kioku-Agent:` trailers
     pub agents: Vec<String>,
+    /// The files it changed, at most `VERSION_FILES`, each by the path it had in this version
+    pub files: Vec<VersionFile>,
+    /// How many files it changed, also those left out of `files`
+    pub file_count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VersionFile {
+    pub path: String,
+    /// `added`, `modified` or `deleted`, like a change
+    pub state: &'static str,
+    /// The path before, when this version renamed the file
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+}
+
+// An import changes thousands of files in one version; showing it needs only the first ones
+const VERSION_FILES: usize = 100;
+
+/// The name versions are saved under: git's `user.name`, or "Kioku" when there is none
+pub fn user_name(root: &Path) -> String {
+    return configured_user(root).unwrap_or_else(|| "Kioku".to_string());
+}
+
+fn configured_user(root: &Path) -> Option<String> {
+    return run(root, &["config", "user.name"])
+        .ok()
+        .filter(|o| o.ok)
+        .map(|o| o.stdout.trim().to_string())
+        .filter(|name| !name.is_empty());
 }
 
 pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>, String> {
@@ -352,40 +380,69 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
         return Ok(Vec::new());
     }
     let limit_arg = format!("-n{limit}");
+    // Each record starts with \x1e and ends its fields with \x1f, then lists its files, all ended by NULs
     let mut args = vec![
         "log",
-        "--format=%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1e",
+        "-z",
+        "--name-status",
+        "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f",
         limit_arg.as_str(),
     ];
     if let Some(rel) = rel {
         args.extend(["--follow", "--", rel]);
     }
     let out = run_ok(root, &args)?;
-    let versions = out
-        .split('\x1e')
-        .filter_map(|record| {
-            let fields: Vec<&str> = record.trim().split('\x1f').collect();
-            if fields.len() < 4 {
-                return None;
-            }
-            return Some(Version {
-                id: fields[0].to_string(),
-                author: fields[1].to_string(),
-                time: fields[2].parse().unwrap_or(0),
-                message: fields[3].to_string(),
-                agents: fields
-                    .get(4)
-                    .map(|t| {
-                        t.split('\x1d')
-                            .map(|a| a.trim().to_string())
-                            .filter(|a| !a.is_empty())
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-            });
-        })
-        .collect();
+    let versions = out.split('\x1e').filter_map(parse_version).collect();
     return Ok(versions);
+}
+
+fn parse_version(record: &str) -> Option<Version> {
+    let (header, files) = record.split_once('\0').unwrap_or((record, ""));
+    let fields: Vec<&str> = header.split('\x1f').collect();
+    if fields.len() < 5 {
+        return None;
+    }
+    let files = parse_name_status(files.trim_start_matches('\n'));
+    return Some(Version {
+        id: fields[0].to_string(),
+        author: fields[1].to_string(),
+        time: fields[2].parse().unwrap_or(0),
+        message: fields[3].to_string(),
+        agents: fields[4]
+            .split('\x1d')
+            .map(|a| a.trim().to_string())
+            .filter(|a| !a.is_empty())
+            .collect(),
+        file_count: files.len(),
+        files: files.into_iter().take(VERSION_FILES).collect(),
+    });
+}
+
+/// `--name-status -z` output: each file's status and path, or for a rename or copy its old and new paths
+fn parse_name_status(text: &str) -> Vec<VersionFile> {
+    let mut files = Vec::new();
+    let mut parts = text.split('\0').filter(|p| !p.is_empty());
+    while let (Some(status), Some(path)) = (parts.next(), parts.next()) {
+        let file = |state, from: Option<&str>, path: &str| VersionFile {
+            path: path.to_string(),
+            state,
+            from: from.map(str::to_string),
+        };
+        files.push(match status.chars().next() {
+            Some('R') => match parts.next() {
+                Some(to) => file("modified", Some(path), to),
+                None => break,
+            },
+            Some('C') => match parts.next() {
+                Some(to) => file("added", None, to),
+                None => break,
+            },
+            Some('A') => file("added", None, path),
+            Some('D') => file("deleted", None, path),
+            _ => file("modified", None, path),
+        });
+    }
+    return files;
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -767,5 +824,43 @@ mod tests {
         commit(root, &["What next?.md".to_string()], "Add").unwrap();
         let left: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
         assert_eq!(left, vec!["What nextX.md".to_string()]);
+    }
+
+    #[test]
+    fn versions_list_their_files_with_renames_and_agents() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::write(root.join("Bücher.md"), "Dune\nPiranesi\nHyperion\n").unwrap();
+        fs::write(root.join("Old.md"), "a\n").unwrap();
+        commit(root, &["Bücher.md".into(), "Old.md".into()], "Add").unwrap();
+        fs::rename(root.join("Bücher.md"), root.join("Books.md")).unwrap();
+        fs::remove_file(root.join("Old.md")).unwrap();
+        let paths = ["Bücher.md", "Books.md", "Old.md"].map(String::from);
+        commit(root, &paths, "Rename\n\nKioku-Agent: Claude Code").unwrap();
+
+        let versions = log(root, None, 10).unwrap();
+        let followed = log(root, Some("Books.md"), 10).unwrap();
+
+        assert_eq!(versions[0].agents, vec!["Claude Code".to_string()]);
+        assert_eq!(
+            versions[0].files,
+            vec![
+                VersionFile {
+                    path: "Books.md".into(),
+                    state: "modified",
+                    from: Some("Bücher.md".into())
+                },
+                VersionFile {
+                    path: "Old.md".into(),
+                    state: "deleted",
+                    from: None
+                }
+            ]
+        );
+        assert_eq!(versions[1].message, "Add");
+        assert_eq!(versions[1].file_count, 2);
+        assert_eq!(followed.len(), 2);
+        assert_eq!(followed[1].files[0].path, "Bücher.md");
     }
 }

@@ -3,12 +3,13 @@ import { isNative, onAppMenu, type TAppMenuCommand } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
-/** The Changes and History panel: at least 320px, and at most all but 320px of the window's panel */
-export const PANEL_WIDTH = { min: 320, initial: 400 } as const;
+
+/** What the sidebar shows: the pages, or like VS Code's source control the changes and history */
+export type TSidebarView = 'pages' | 'changes' | 'history';
 
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
-const PANEL_WIDTH_KEY = 'kioku:right-panel-width';
+const VIEW_KEY = 'kioku:sidebar-view';
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -19,7 +20,7 @@ export class ShellCx {
 	readonly $sidebarWidth = createState(readWidth());
 	/** While the sidebar's edge is dragged, so the frame follows it without easing */
 	readonly $isSidebarResizing = createState(false);
-	readonly $panelWidth = createState(readPanelWidth());
+	readonly $sidebarView = createState<TSidebarView>(readView());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	/** The component gallery, in development builds only */
@@ -60,6 +61,9 @@ export class ShellCx {
 		switch (command) {
 			case 'toggle_sidebar':
 				this.toggleSidebar();
+				break;
+			case 'show_changes':
+				this.showView('changes');
 				break;
 			case 'search':
 				this.$isPaletteOpen.set((isOpen) => !isOpen);
@@ -116,12 +120,13 @@ export class ShellCx {
 		localStorage.setItem(WIDTH_KEY, String(this.$sidebarWidth.get()));
 	}
 
-	resizePanel(width: number): void {
-		this.$panelWidth.set(Math.round(Math.max(PANEL_WIDTH.min, width)));
-	}
-
-	savePanelWidth(): void {
-		localStorage.setItem(PANEL_WIDTH_KEY, String(this.$panelWidth.get()));
+	/** Shows the pages, changes or history in the sidebar, opening it when it is closed */
+	showView(view: TSidebarView): void {
+		if (!this.$isSidebarOpen.get()) {
+			this.toggleSidebar();
+		}
+		localStorage.setItem(VIEW_KEY, view);
+		this.$sidebarView.set(view);
 	}
 }
 
@@ -135,6 +140,7 @@ const MENU_SHORTCUTS: Record<TAppMenuCommand, TShortcut> = {
 	new_page: { code: 'KeyN' },
 	save_version: { code: 'KeyS' },
 	toggle_sidebar: { code: 'Backslash' },
+	show_changes: { code: 'KeyG', shift: true },
 	new_tab: { code: 'KeyT' },
 	close_tab: { code: 'KeyW' },
 	reopen_closed_tab: { code: 'KeyT', shift: true },
@@ -180,9 +186,9 @@ function readWidth(): number {
 	return Number.isFinite(stored) && stored > 0 ? clampWidth(stored) : SIDEBAR_WIDTH.initial;
 }
 
-function readPanelWidth(): number {
-	const stored = Number(localStorage.getItem(PANEL_WIDTH_KEY));
-	return Number.isFinite(stored) && stored >= PANEL_WIDTH.min ? stored : PANEL_WIDTH.initial;
+function readView(): TSidebarView {
+	const stored = localStorage.getItem(VIEW_KEY);
+	return stored === 'changes' || stored === 'history' ? stored : 'pages';
 }
 
 function clampWidth(width: number): number {

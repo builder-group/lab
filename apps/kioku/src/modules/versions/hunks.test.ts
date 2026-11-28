@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	applyParts,
 	changeCount,
+	changeEnds,
 	noteMatches,
 	propertyChanges,
 	splitPage,
@@ -17,6 +18,16 @@ describe('splitParts', () => {
 		expect(changeCount(parts)).toBe(2);
 		expect(applyParts(parts, () => false)).toBe(base);
 		expect(applyParts(parts, () => true)).toBe(proposed);
+	});
+
+	it('should say where each change ends on each side', () => {
+		const parts = splitParts('One\nTwo\nThree\n', 'One\nTWO\nThree\nFour\nFive\n');
+		const removal = splitParts('One\nTwo\nThree\n', 'One\nThree\n');
+		expect([...changeEnds(parts).values()]).toEqual([
+			{ side: 'additions', line: 2 },
+			{ side: 'additions', line: 5 }
+		]);
+		expect([...changeEnds(removal).values()]).toEqual([{ side: 'deletions', line: 2 }]);
 	});
 
 	it('should apply one change at a time', () => {

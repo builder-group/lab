@@ -76,7 +76,7 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 			<p className="text-foreground text-sm font-medium">{change.label}</p>
 			{change.items?.map((item) => (
 				<p key={item.name} className="text-foreground pl-3 text-sm">
-					<span className="bg-diff-add-wash text-diff-add rounded-[2px]">{item.words}</span>
+					<span className="bg-diff-add-emphasis rounded-sm">{item.words}</span>
 				</p>
 			))}
 			{change.before != null || change.after != null ? (
@@ -95,7 +95,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 	const { before, after, children } = props;
 	const [isShowingYaml, setIsShowingYaml] = React.useState(false);
 	return (
-		<div className="border-attention bg-attention/15/50 flex flex-col gap-1 border-l-2 px-3 py-1.5 text-sm whitespace-normal">
+		<div className="flex flex-col gap-1 py-0.5 text-sm whitespace-normal">
 			{children}
 			<Button
 				variant="ghost"
@@ -110,7 +110,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 				<DiffView
 					before={before}
 					after={after}
-					className="bg-card -mx-3 rounded-md py-1 whitespace-pre-wrap"
+					className="bg-card -mx-1.5 rounded-md px-1.5 py-1 font-mono whitespace-pre-wrap"
 				/>
 			) : null}
 		</div>
@@ -124,9 +124,9 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 			{before != null ? (
 				<p
 					className={cn(
-						'rounded-[2px]',
+						'w-fit rounded-sm',
 						after == null
-							? 'bg-diff-del-wash text-diff-del line-through'
+							? 'bg-diff-del-emphasis decoration-diff-del/50 line-through'
 							: 'text-muted-foreground-1 line-through'
 					)}
 				>
@@ -138,7 +138,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 			) : null}
 			{after != null ? (
 				<p>
-					<span className="bg-diff-add-wash text-diff-add rounded-[2px]">{after}</span>
+					<span className="bg-diff-add-emphasis rounded-sm">{after}</span>
 				</p>
 			) : null}
 		</div>
