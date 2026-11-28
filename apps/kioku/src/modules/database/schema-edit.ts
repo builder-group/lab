@@ -19,6 +19,8 @@ export interface TOption {
 	name: string;
 	/** Status options only */
 	group?: TStatusGroup;
+	/** One of `OPTION_COLORS`, kept as written */
+	color?: string;
 }
 
 /** A new property's settings beyond name and type, by their key in database.yaml */
@@ -253,10 +255,12 @@ function readOptions(item: YAMLMap): TOption[] {
 		}
 		if (isMap(o)) {
 			const group = o.get('group');
+			const color = o.get('color');
 			return [
 				{
 					name: String(o.get('name')),
-					...(typeof group === 'string' ? { group: group as TStatusGroup } : {})
+					...(typeof group === 'string' ? { group: group as TStatusGroup } : {}),
+					...(typeof color === 'string' ? { color } : {})
 				}
 			];
 		}
@@ -264,11 +268,19 @@ function readOptions(item: YAMLMap): TOption[] {
 	});
 }
 
-/** Select options as `[A, B]`, status options as `- { name: A, group: todo }`, the way people write them */
+/**
+ * Select options as `[A, B]`, status options and options with a colour as `- { name: A, group: todo }`, the
+ * way people write them
+ */
 function optionsNode(doc: Document, type: TPropertyType, options: TOption[]): YAMLSeq {
-	if (type === 'status') {
+	const hasColors = options.some((o) => o.color != null);
+	if (type === 'status' || hasColors) {
 		const seq = doc.createNode(
-			options.map((o) => ({ name: o.name, group: o.group ?? 'todo' }))
+			options.map((o) => ({
+				name: o.name,
+				...(type === 'status' ? { group: o.group ?? 'todo' } : {}),
+				...(o.color != null ? { color: o.color } : {})
+			}))
 		) as YAMLSeq;
 		for (const item of seq.items) {
 			if (isMap(item)) {

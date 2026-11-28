@@ -1,6 +1,7 @@
 import yaml from 'js-yaml';
 import { isMap, parseDocument, stringify } from 'yaml';
 import type { TFilterOp, TQueryFilter, TRowQuery } from '@/environment';
+import { isOptionColor, type TOptionColor } from './option-colors';
 import { toText } from './schema-edit';
 
 export type TPropertyType =
@@ -37,6 +38,8 @@ export interface TProperty {
 	options?: string[];
 	/** Status options by group */
 	groups?: Record<string, TStatusGroup>;
+	/** Options' colours from their `color:`, see `optionColor` */
+	colors?: Record<string, TOptionColor>;
 	/** How numbers, rollups and formulas show */
 	format?: TNumberFormat;
 	currency?: string;
@@ -237,14 +240,18 @@ function parseProperty(name: string, item: Record<string, unknown>): TProperty {
 		: 'text';
 	const property: TProperty = { name, type };
 	if (Array.isArray(item['options'])) {
-		// Options are names, or `{ name, group }` for status
+		// Options are names, or `{ name, group, color }`
 		const options = item['options'].map((o: unknown) => {
-			const option = asObject<{ name?: unknown; group?: unknown }>(o);
+			const option = asObject<{ name?: unknown; group?: unknown; color?: unknown }>(o);
 			return option == null
-				? { name: String(o), group: undefined }
-				: { name: String(option.name), group: option.group };
+				? { name: String(o), group: undefined, color: undefined }
+				: { name: String(option.name), group: option.group, color: option.color };
 		});
 		property.options = options.map((o) => o.name);
+		const colors = options.flatMap((o) => (isOptionColor(o.color) ? [[o.name, o.color]] : []));
+		if (colors.length > 0) {
+			property.colors = Object.fromEntries(colors) as Record<string, TOptionColor>;
+		}
 		if (type === 'status') {
 			property.groups = Object.fromEntries(
 				options.map((o) => [

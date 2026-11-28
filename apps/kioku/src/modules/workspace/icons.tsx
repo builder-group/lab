@@ -2,26 +2,44 @@ import { useCompute } from 'feature-react/state';
 import { FileText, Folder, Table2 } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { imagePath } from './media-path';
 import type { TTreeKind } from './tree';
 import { useWorkspace } from './WorkspaceProvider';
 
 /**
- * A page's or database's icon: its emoji when it has one, otherwise the icon for its kind. `size` follows the
- * text it sits in, so it lines up in the sidebar, tabs and links alike.
+ * A page's or database's icon: its emoji or image when it has one, otherwise the icon for its kind. A page with subpages can also take the icon of its `companion`, the database or folder it shows as.
+ * `className` sizes it to the text it sits in, so it lines up in the sidebar, tabs and links alike.
  */
 export const PageIcon: React.FC<TPageIconProps> = (props) => {
-	const { path, kind = 'page', className } = props;
-	const icon = usePageIcon(path);
-	if (icon != null) {
-		return <EmojiIcon icon={icon} className={className} />;
+	const { path, companion, kind = 'page', className } = props;
+	const own = usePageIcon(path);
+	const other = usePageIcon(companion);
+	if (own != null) {
+		return <IconGlyph icon={own} owner={path} className={className} />;
+	}
+	if (other != null && companion != null) {
+		return <IconGlyph icon={other} owner={companion} className={className} />;
 	}
 	const Fallback = FALLBACKS[kind];
 	return <Fallback className={cn('text-icon-muted size-4 shrink-0', className)} />;
 };
 
-/** An emoji sized like a 16px icon */
-export const EmojiIcon: React.FC<{ icon: string; className?: string }> = (props) => {
-	const { icon, className } = props;
+interface TPageIconProps {
+	path: string;
+	companion?: string;
+	kind?: TTreeKind;
+	className?: string;
+}
+
+/**
+ * An `icon:` sized like a 16px icon: an emoji, or an image file relative to `owner`, the page or database folder
+ * whose icon it is. The image follows the font size, so `text-[72px]` sizes both kinds alike.
+ */
+export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
+	const { icon, owner, className } = props;
+	const workspace = useWorkspace();
+	const isImage = isImageIcon(icon);
+	const file = isImage ? imagePath(iconBase(owner), icon) : null;
 	return (
 		<span
 			aria-hidden
@@ -30,23 +48,43 @@ export const EmojiIcon: React.FC<{ icon: string; className?: string }> = (props)
 				className
 			)}
 		>
-			{icon}
+			{!isImage ? (
+				icon
+			) : file != null ? (
+				<img
+					src={workspace.mediaUrl(file)}
+					alt=""
+					draggable={false}
+					className="size-[1em] rounded-[0.12em] object-cover"
+				/>
+			) : null}
 		</span>
 	);
 };
 
-/** The emoji icon of a page, or of a database by its folder, `null` when it has none */
+interface TIconGlyphProps {
+	icon: string;
+	/** The page's path, or a database's folder */
+	owner: string;
+	className?: string;
+}
+
+/** An `icon:` that names an image file rather than an emoji */
+export function isImageIcon(icon: string): boolean {
+	return /\.(png|jpe?g|gif|svg|webp)$/i.test(icon.split(/[?#]/)[0] ?? '');
+}
+
+/** The file an icon or cover path is relative to: the page itself, or a database's `database.yaml` */
+export function iconBase(owner: string): string {
+	return /\.md$/i.test(owner) ? owner : `${owner}/database.yaml`;
+}
+
+/** The icon of a page, or of a database by its folder, `null` when it has none */
 export function usePageIcon(path: string | null | undefined): string | null {
 	const workspace = useWorkspace();
 	return useCompute(workspace.$icons, (icons) => (path == null ? null : (icons[path] ?? null)), [
 		path
 	]);
-}
-
-interface TPageIconProps {
-	path: string;
-	kind?: TTreeKind;
-	className?: string;
 }
 
 const FALLBACKS: Record<TTreeKind, React.FC<{ className?: string }>> = {

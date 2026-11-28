@@ -4,10 +4,11 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Capy's 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone, a
- * secondary fill when active. While
- * the window is in the background, the active fill fades like macOS source lists. Renders a button unless `render`
- * says otherwise, such as a div for rows that hold buttons of their own.
+ * Capy's 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
+ * is a light section fill and the active row a stronger secondary fill in the text colour, so the open page stays
+ * clear while the pointer rests on another row. While the window is in the background, the active fill fades like
+ * macOS source lists. Renders a button unless `render` says otherwise, such as a div for rows that hold buttons
+ * of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	const { isActive = false, render, className, ...rest } = props;
@@ -18,9 +19,9 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 			{
 				'data-active': isActive ? '' : undefined,
 				'className': cn(
-					'group/row text-muted-foreground-1 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset flex h-7 w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
+					'group/row text-muted-foreground-1 not-data-active:hover:bg-section hover:text-foreground focus-visible:outline-ring-inset flex h-7 w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
 					"[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-					'data-active:bg-secondary data-active:text-foreground inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-foreground-1',
+					'data-active:bg-secondary-hover data-active:text-foreground inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-foreground-1',
 					className
 				)
 			} as React.ComponentProps<'button'>,

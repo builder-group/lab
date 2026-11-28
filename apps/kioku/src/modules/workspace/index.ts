@@ -1,4 +1,7 @@
+export * from './ancestors';
+export * from './favorites';
 export * from './icons';
+export * from './image-upload';
 export * from './media-path';
 export * from './page-file';
 export * from './PageHeader';

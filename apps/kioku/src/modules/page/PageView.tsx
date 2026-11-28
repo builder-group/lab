@@ -237,6 +237,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			) : null}
 			<PageFrame className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}>
 				<PageHeader
+					owner={path}
 					icon={frontmatterText(file.properties, 'icon')}
 					hasCover={cover != null}
 					readOnly={isHeaderReadOnly}

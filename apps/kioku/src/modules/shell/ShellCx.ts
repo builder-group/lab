@@ -22,6 +22,8 @@ export class ShellCx {
 	readonly $panelWidth = createState(readPanelWidth());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
+	/** The page or database "Move to…" is choosing a place for */
+	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
 	readonly $isDesignOpen = createState(false);
 

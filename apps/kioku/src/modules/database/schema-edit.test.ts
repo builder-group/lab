@@ -103,6 +103,20 @@ describe('schema edits', () => {
 		expect(withOptions(SCHEMA, 'Category', [{ name: 'Home' }])).toContain('options: [Home]');
 	});
 
+	it('should keep option colours, writing coloured select options as maps', () => {
+		const next = withOptions(SCHEMA, 'Category', [
+			{ name: 'Home', color: 'green' },
+			{ name: 'Work' }
+		]);
+		expect(next).toContain('      - { name: Home, color: green }\n      - { name: Work }');
+		const category = parseSchema(next).properties.find((p) => p.name === 'Category');
+		expect(category?.options).toEqual(['Home', 'Work']);
+		expect(category?.colors).toEqual({ Home: 'green' });
+		// A colour Kioku doesn't know falls back to the one picked from the name
+		const unknown = parseSchema(withOptions(SCHEMA, 'Category', [{ name: 'A', color: 'teal' }]));
+		expect(unknown.properties.find((p) => p.name === 'Category')?.colors).toBeUndefined();
+	});
+
 	it('should remove a property and what views say about it', () => {
 		const schema = parseSchema(withPropertyRemoved(SCHEMA, 'Category'));
 		expect(schema.properties.map((p) => p.name)).toEqual(['Status', 'Outcomes', 'Score']);

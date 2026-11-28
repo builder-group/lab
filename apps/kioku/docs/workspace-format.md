@@ -10,7 +10,8 @@ Parts marked _planned_ are designed but not built yet.
 - Optional YAML frontmatter holds properties. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
 - Kioku keeps the text of every block the person didn't edit, moved ones included, and the frontmatter unless a property changed. Only edited top-level blocks are written in Kioku's Markdown style (`-` bullets, `---` dividers, padded tables); a list or table is one block. Opening a page never writes it. If the editor reads the page as different blocks than it has, such as two lists with different markers that it merges into one, the first edit writes the whole page in Kioku's style. See `src/modules/page/markdown/block-source.ts`.
 - Folders group pages. Names starting with `.` are ignored.
-- `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`) or an image path relative to the page, like an image in the text. Both are reserved: they aren't database properties.
+- `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji, or an image path relative to the page ending in `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg` or `.webp`, shown wherever emoji icons show. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`) or an image path relative to the page, like an image in the text. Both are reserved: they aren't database properties.
+- An icon or cover uploaded in the app is copied into the folder of the page's name beside it, where the Notion importer puts a page's attachments and its subpages live: `Trips/Lisbon.md` gets `Trips/Lisbon/photo.png` and `icon: Lisbon/photo.png`. A name that is taken gets ` 2`, and a `%` in it is written `%25`, as in a Markdown link. A database's go in its own folder. Renaming the page moves the folder with it and rewrites both keys.
 
 ### Blocks beyond CommonMark
 
@@ -37,7 +38,7 @@ A single `$` reads as math only the way Pandoc reads it: no space after the open
 
 A folder with a `database.yaml` is a database. Its rows are the `.md` files directly inside it. Each row is a page whose properties live in its frontmatter.
 
-A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with the cover's image path relative to the database folder.
+A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder.
 
 ```yaml
 properties:
@@ -71,7 +72,7 @@ default_template: New goal
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `text`                  | string                                                                                                                                             |
 | `number`                | number; `format: number`, `percent` or `currency` (with `currency: USD`)                                                                           |
-| `select`                | string, one of `options`                                                                                                                           |
+| `select`                | string, one of `options`; an option can be `{ name, color }`, see below                                                                            |
 | `multi_select`          | list of strings; a single string counts as a list of one                                                                                           |
 | `status`                | string; each option is `{ name, group }` with a `group` of `todo`, `doing` or `done`. `in_group: todo` also matches an empty status.               |
 | `date`                  | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM`. A range is `{ start, end }`.                                                                                  |
@@ -80,6 +81,20 @@ default_template: New goal
 | `relation`              | a wikilink `"[[Title]]"` or a list of them                                                                                                         |
 | `created`, `edited`     | not stored; the first and last version that touched the file. A file with changes since its last version, or none yet, uses its modification time. |
 | `rollup`, `formula`     | not stored; computed. `format` works as for numbers.                                                                                               |
+
+**Option colours.** Select, multi-select and status options can name a colour, as Notion's do: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`. An option without one, or with another word, gets a colour picked from its name, the same on every device. A status option's dot always shows its group: gray for `todo`, blue for `doing`, green for `done`.
+
+```yaml
+- name: Category
+  type: multi_select
+  options:
+    - { name: Writing, color: blue }
+    - Fitness # a colour picked from the name
+- name: Stage
+  type: status
+  options:
+    - { name: Shipped, group: done, color: purple }
+```
 
 The title column is called `Name` in views, filters and formulas. It is the file name, so it can't also be a frontmatter property.
 
@@ -187,6 +202,14 @@ A Notion database often sits on a page that introduces it with text and linked v
 journal:
   daily: Daily # Today opens Daily/YYYY-MM-DD.md
   weekly: Weekly reviews # Weekly review opens Weekly reviews/YYYY-Www.md
+```
+
+`favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
+
+```yaml
+favorites:
+  - LifeOS.md
+  - Projects
 ```
 
 When the folder is a database, a new page starts from its `default_template`, and its first `date` property is set to the day, or to the week as a range from Monday to Sunday. A folder that isn't a database uses the templates above.

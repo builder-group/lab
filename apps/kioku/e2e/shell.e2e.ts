@@ -1,0 +1,110 @@
+import { expect, sidebar, test } from './test';
+
+// A 1×1 PNG, for uploading an icon through the browser's file input
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+	'base64'
+);
+
+test.describe('shell', () => {
+	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('button', { name: 'Add to Favorites' }).click();
+
+		const favorites = sidebar(page).getByRole('group', { name: 'Favorites' });
+		await expect(favorites.getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		await expect.poll(() => workspace.read('kioku.yaml')).toBe('favorites:\n  - Garden plan.md\n');
+
+		// From a favourite, like from its row under Pages
+		await sidebar(page)
+			.getByRole('group', { name: 'Pages' })
+			.getByRole('button', { name: 'Welcome' })
+			.click();
+		await favorites.getByRole('button', { name: 'Garden plan' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+
+		await page.getByRole('button', { name: 'Remove from Favorites' }).click();
+		await expect(favorites).toBeHidden();
+		await expect.poll(() => workspace.read('kioku.yaml')).toBe('');
+	});
+
+	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await page.getByRole('table').getByRole('button', { name: 'Piranesi' }).first().click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+
+		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+		await expect(breadcrumb.getByRole('button', { name: 'Piranesi' })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		await breadcrumb.getByRole('button', { name: 'Reading list' }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('table')).toBeVisible();
+	});
+
+	test('should name the agent whose kept suggestion made the last edit', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Add the peppers',
+			files: [
+				{
+					path: 'Garden plan.md',
+					text: 'Tomatoes along the fence.\n\nPeppers by the shed.\n',
+					reason: 'Add the peppers you mentioned'
+				}
+			]
+		});
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await expect(page.getByText('Edited just now by you')).toBeVisible();
+		await page.getByRole('main').getByRole('button', { name: 'Keep', exact: true }).first().click();
+
+		await expect(page.getByText(/^Edited .+ by Claude Code$/)).toBeVisible({ timeout: 10_000 });
+		await expect(page.getByText('Unsaved', { exact: true })).toBeVisible();
+		// The version names the agent in its trailer, and the top bar keeps naming it
+		await page.keyboard.press('Meta+s');
+		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
+		await expect(page.getByText('Unsaved', { exact: true })).toBeHidden({ timeout: 10_000 });
+		await expect(page.getByText(/^Edited .+ by Claude Code$/)).toBeVisible();
+	});
+
+	test('should bold the letters search matched', async ({ page, workspace }) => {
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await page.keyboard.press('Meta+k');
+		// Recent pages lead before typing
+		await expect(palette.getByRole('group', { name: 'Recent' })).toBeVisible();
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('plan');
+		const result = palette.getByRole('button', { name: /^Garden plan/ });
+		await expect(result.locator('mark')).toHaveText('plan');
+	});
+
+	test('should upload an image as a page icon', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('textbox', { name: 'Page title' }).hover();
+		await page.getByRole('button', { name: 'Add icon' }).click();
+		await page.getByRole('button', { name: 'Change icon' }).click();
+		await page.getByRole('tab', { name: 'Upload' }).click();
+		await expect(page.getByRole('button', { name: 'Upload an image' })).toBeVisible();
+		await page
+			.getByLabel('Upload icon')
+			.setInputFiles({ name: 'sprout.png', mimeType: 'image/png', buffer: PNG });
+
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toContain('icon: Garden plan/sprout.png');
+		expect(await workspace.exists('Garden plan/sprout.png')).toBe(true);
+		// Shown as an image in the header and the sidebar
+		await expect(page.getByRole('button', { name: 'Change icon' }).locator('img')).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('button', { name: 'Garden plan' }).locator('img')
+		).toBeVisible();
+	});
+});

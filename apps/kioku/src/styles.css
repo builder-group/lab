@@ -84,6 +84,24 @@
 	--diff-add-emphasis: color-mix(in oklch, var(--diff-add) 20%, transparent);
 	--diff-del-emphasis: color-mix(in oklch, var(--diff-del) 20%, transparent);
 	--highlight-top: transparent;
+	/* Text selection and Notion's blue block selection, stronger in dark where a light tint disappears */
+	--selection: color-mix(in oklch, var(--primary) 20%, transparent);
+	--block-selection: color-mix(in oklch, var(--primary) 14%, transparent);
+	--selection-text: var(--primary-ink);
+	/* Notion's option colours, see src/modules/database/option-colors.ts. A pill fills with `--option-fill` of its
+	 * colour and writes in `--option-ink` of it mixed with the text colour, so one set works in both themes. */
+	--option-default: oklch(72% 0 0);
+	--option-gray: oklch(64% 0.006 80);
+	--option-brown: oklch(58% 0.06 50);
+	--option-orange: oklch(68% 0.14 55);
+	--option-yellow: oklch(80% 0.14 85);
+	--option-green: oklch(62% 0.11 150);
+	--option-blue: oklch(62% 0.11 240);
+	--option-purple: oklch(60% 0.13 305);
+	--option-pink: oklch(64% 0.14 350);
+	--option-red: oklch(61% 0.16 25);
+	--option-fill: 20%;
+	--option-ink: 58%;
 	--sh-card: 0 0 0 0.5px oklch(0% 0 0 / 0.11);
 	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
 	--sh-overlay:
@@ -175,6 +193,11 @@
 	--diff-add-emphasis: color-mix(in oklch, var(--diff-add) 32%, transparent);
 	--diff-del-emphasis: color-mix(in oklch, var(--diff-del) 32%, transparent);
 	--highlight-top: oklch(100% 0 0 / 0.04);
+	--selection: color-mix(in oklch, var(--primary) 42%, transparent);
+	--block-selection: color-mix(in oklch, var(--primary) 30%, transparent);
+	--selection-text: var(--fg);
+	--option-fill: 32%;
+	--option-ink: 32%;
 	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
 	--sh-overlay:
@@ -340,6 +363,64 @@
 	mask-image: linear-gradient(to right, transparent 0, black var(--mask-fade-ramp, 16px));
 }
 
+/*
+ * A box that scrolls fades at an edge with more beyond it, as a cue that it scrolls. `useScrollEdges` sets
+ * `data-overflow-start` and `-end`.
+ */
+@utility scroll-fade-x {
+	--fade-start: 0px;
+	--fade-end: 0px;
+	-webkit-mask-image: linear-gradient(
+		to right,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+
+	&[data-overflow-start] {
+		--fade-start: 40px;
+	}
+
+	&[data-overflow-end] {
+		--fade-end: 40px;
+	}
+}
+
+@utility scroll-fade-y {
+	--fade-start: 0px;
+	--fade-end: 0px;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+
+	&[data-overflow-start] {
+		--fade-start: 16px;
+	}
+
+	&[data-overflow-end] {
+		--fade-end: 24px;
+	}
+}
+
 /* In the base layer, so utilities such as `outline-none` on a popup still win */
 @layer base {
 	html,
@@ -367,8 +448,8 @@
 	}
 
 	::selection {
-		background: var(--color-primary-20);
-		color: var(--primary-ink);
+		background: var(--selection);
+		color: var(--selection-text);
 	}
 
 	input,
@@ -447,8 +528,8 @@
 }
 
 .milkdown .ProseMirror ::selection {
-	background: var(--color-primary-20);
-	color: var(--primary-ink);
+	background: var(--selection);
+	color: var(--selection-text);
 }
 
 /* Rhythm: blocks are spaced by margins in em, the first block sits at the top and a container's last child ends it */
@@ -666,7 +747,7 @@
 }
 
 .milkdown .milkdown-table-block .selectedCell::after {
-	background: var(--color-primary-20);
+	background: var(--selection);
 	opacity: 1;
 }
 
@@ -1058,7 +1139,7 @@
 /* Block chrome, see src/modules/page/chrome. Notion's blue block selection, over the whole row. */
 .milkdown .ProseMirror .kioku-block-selected {
 	border-radius: 4px;
-	background: color-mix(in oklch, var(--primary) 14%, transparent);
+	background: var(--block-selection);
 }
 
 .milkdown .ProseMirror.kioku-has-block-selection {

@@ -1,0 +1,271 @@
+import { useCompute, useFeatureState } from 'feature-react/state';
+import {
+	ChevronRight,
+	Copy,
+	CornerUpRight,
+	Ellipsis,
+	FolderOpen,
+	Link2,
+	PanelTopOpen,
+	Star,
+	Trash2
+} from 'lucide-react';
+import React from 'react';
+import {
+	Button,
+	IconButton,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+	Tooltip
+} from '@/components';
+import { isNative, revealInFinder, type TLastEdit } from '@/environment';
+import { cn, relativeTime } from '@/lib';
+import {
+	findNode,
+	openTargetOf,
+	pageAncestors,
+	PageIcon,
+	pageTitle,
+	tryOrTell,
+	useWorkspace,
+	type TTreeKind
+} from '../workspace';
+import { copyText, deleteWithUndo, nodeOf } from './page-actions';
+import type { ShellCx } from './ShellCx';
+
+/**
+ * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
+ * the page itself. Plain folders, such as Journal, show but open nothing.
+ */
+export const Breadcrumb: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const tree = useFeatureState(workspace.$tree);
+	const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
+	const kind: TTreeKind = path.endsWith('.md') ? 'page' : 'database';
+	const crumbs = [
+		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
+		{
+			folder: path,
+			title: pageTitle(path),
+			target: null,
+			kind,
+			icon: path,
+			companion: findNode(tree, path)?.companion
+		}
+	];
+
+	return (
+		<nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-0.5">
+			{crumbs.map((crumb, i) => {
+				const isLast = i === crumbs.length - 1;
+				const { target } = crumb;
+				return (
+					<React.Fragment key={crumb.folder}>
+						{i > 0 ? (
+							<ChevronRight className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
+						) : null}
+						<Button
+							variant="ghost"
+							size="xs"
+							disabled={target == null}
+							aria-current={isLast ? 'page' : undefined}
+							onClick={(e) => target != null && workspace.open(target, openTargetOf(e))}
+							className={cn(
+								'min-w-0 gap-1.5 text-sm disabled:opacity-100 data-disabled:opacity-100',
+								isLast ? 'shrink-0 [--intent-text:var(--fg)]' : 'max-w-52'
+							)}
+						>
+							<PageIcon
+								path={crumb.icon}
+								companion={crumb.companion}
+								kind={crumb.kind}
+								className="size-3.5 text-[13px]"
+							/>
+							<span className="truncate">{crumb.title}</span>
+						</Button>
+					</React.Fragment>
+				);
+			})}
+		</nav>
+	);
+};
+
+/**
+ * The top bar's right side for a page or database: when it was edited and by whom, other actions such as
+ * History, then its star and its menu
+ */
+export const PageActions: React.FC<TPageActionsProps> = (props) => {
+	const { path, shell, children } = props;
+	return (
+		<div className="flex items-center gap-0.5">
+			<LastEdited path={path} />
+			{children}
+			<FavoriteButton path={path} />
+			<PageMenu path={path} shell={shell} />
+		</div>
+	);
+};
+
+interface TPageActionsProps {
+	path: string;
+	shell: ShellCx;
+	children?: React.ReactNode;
+}
+
+/** "Edited 2 min ago by you", or by the agent whose suggestion was kept, and "Unsaved" until a version */
+const LastEdited: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const { edit, isOutside } = useLastEdit(path);
+	const now = useNow(30_000);
+	if (edit == null) {
+		return null;
+	}
+	const by = isOutside
+		? 'outside Kioku'
+		: `by ${edit.agents.length > 0 ? edit.agents.join(', ') : 'you'}`;
+	const at = new Date(edit.time * 1000);
+	return (
+		<Tooltip
+			content={`${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${
+				edit.isUnsaved ? ', not in a version yet' : ''
+			}`}
+		>
+			<span className="text-muted-foreground-2 mr-2 flex items-center gap-1.5 text-xs whitespace-nowrap">
+				<span>
+					Edited {relativeTime(edit.time * 1000, now)} {by}
+				</span>
+				{edit.isUnsaved ? (
+					<>
+						<span aria-hidden className="bg-muted-foreground-3 size-[3px] rounded-full" />
+						<span>Unsaved</span>
+					</>
+				) : null}
+			</span>
+		</Tooltip>
+	);
+};
+
+/** The page's last edit, read again whenever its changes do */
+function useLastEdit(path: string): { edit: TLastEdit | null; isOutside: boolean } {
+	const workspace = useWorkspace();
+	const changeKey = useCompute(
+		workspace.versions.$changes,
+		(changes) =>
+			changes
+				.filter((c) => c.path === path || c.path.startsWith(`${path}/`))
+				.map((c) => `${c.path}:${c.id ?? ''}:${c.origin}`)
+				.join('\n'),
+		[path]
+	);
+	const diskRevision = useFeatureState(workspace.$diskRevision);
+	const [result, setResult] = React.useState<{ path: string; edit: TLastEdit | null } | null>(null);
+
+	React.useEffect(() => {
+		let isCurrent = true;
+		workspace.lastEdit(path).then(
+			(edit) => {
+				if (isCurrent) {
+					setResult({ path, edit });
+				}
+			},
+			(error: unknown) => console.error(error)
+		);
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, path, changeKey, diskRevision]);
+
+	return {
+		edit: result?.path === path ? result.edit : null,
+		isOutside: changeKey.includes(':outside')
+	};
+}
+
+/** The time now, updated every `ms`, for relative times that stay current */
+function useNow(ms: number): number {
+	const [now, setNow] = React.useState(() => Date.now());
+	React.useEffect(() => {
+		const timer = window.setInterval(() => setNow(Date.now()), ms);
+		return () => window.clearInterval(timer);
+	}, [ms]);
+	return now;
+}
+
+const FavoriteButton: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(path), [path]);
+	return (
+		<IconButton
+			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+			aria-pressed={isFavorite}
+			onClick={() =>
+				void tryOrTell("Couldn't change Favorites", () => workspace.setFavorite(path, !isFavorite))
+			}
+		>
+			<Star className={cn(isFavorite && 'fill-(--warning) text-(--warning)')} />
+		</IconButton>
+	);
+};
+
+/** The page's or database's actions behind "…" */
+const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
+	const { path, shell } = props;
+	const workspace = useWorkspace();
+	const isPage = path.endsWith('.md');
+	const absolute = `${workspace.root}/${path}`;
+	return (
+		<Menu>
+			<MenuTrigger
+				render={
+					<IconButton label="Page actions">
+						<Ellipsis />
+					</IconButton>
+				}
+			/>
+			<MenuContent align="end" className="w-52">
+				<MenuItem onClick={() => copyText(absolute, 'path')}>
+					<Link2 />
+					Copy path
+				</MenuItem>
+				{isNative ? (
+					<MenuItem onClick={() => void revealInFinder(absolute)}>
+						<FolderOpen />
+						Reveal in Finder
+					</MenuItem>
+				) : null}
+				<MenuItem onClick={() => workspace.open(path, 'new-tab')}>
+					<PanelTopOpen />
+					Open in new tab
+				</MenuItem>
+				<MenuSeparator />
+				{isPage ? (
+					<MenuItem
+						onClick={() =>
+							void tryOrTell("Couldn't duplicate the page", () => workspace.duplicate(path))
+						}
+					>
+						<Copy />
+						Duplicate
+					</MenuItem>
+				) : null}
+				<MenuItem onClick={() => shell.$movingPath.set(path)}>
+					<CornerUpRight />
+					Move to…
+				</MenuItem>
+				<MenuSeparator />
+				<MenuItem
+					intent="danger"
+					onClick={() => void deleteWithUndo(workspace, nodeOf(workspace, path))}
+				>
+					<Trash2 />
+					Delete
+				</MenuItem>
+			</MenuContent>
+		</Menu>
+	);
+};

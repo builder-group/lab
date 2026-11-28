@@ -11,6 +11,8 @@ import {
 	Pencil,
 	Plus,
 	Search,
+	Star,
+	StarOff,
 	Sun,
 	Table2,
 	Trash2
@@ -31,22 +33,23 @@ import {
 	toasts
 } from '@/components';
 import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
-import { BUILD, cn } from '@/lib';
+import { BUILD, cn, useScrollEdges } from '@/lib';
 import {
 	baseName,
-	EmojiIcon,
+	IconGlyph,
 	JOURNAL_FOLDER,
 	openTargetOf,
 	pageTitle,
 	REVIEW_FOLDER,
 	TEMPLATE_FOLDER,
+	tryOrTell,
 	usePageIcon,
 	useWorkspace,
 	type TOpenTarget,
-	type TTreeNode,
-	type WorkspaceCx
+	type TTreeNode
 } from '../workspace';
 import { importFromNotion } from './import-notion';
+import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { SyncButton } from './SyncButton';
 
@@ -57,6 +60,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
 	const width = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
+	const treeRef = React.useRef<HTMLDivElement>(null);
+	const treeEdges = useScrollEdges(treeRef, 'y');
 
 	return (
 		<nav
@@ -64,8 +69,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			aria-hidden={!isOpen}
 			inert={!isOpen}
 			style={{ width: isOpen ? width : 0 }}
+			// Clipped rather than hidden, so scrolling a row into view never shifts the whole sidebar
 			className={cn(
-				'relative shrink-0 overflow-hidden',
+				'relative shrink-0 overflow-clip',
 				!isResizing && 'ease-out-quint transition-[width]',
 				isOpen ? 'duration-base' : 'duration-fast'
 			)}
@@ -105,24 +111,31 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					/>
 				</div>
 
-				<SidebarSection
-					label="Pages"
-					className="mx-2 mt-3"
-					action={
-						<IconButton
-							label="New page"
-							shortcut="⌘N"
-							size="2xs"
-							onClick={() => void workspace.createPage('')}
-						>
-							<Plus />
-						</IconButton>
-					}
-				/>
-				<div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-2">
-					{tree.map((node) => (
-						<TreeItem key={node.path} node={node} depth={0} />
-					))}
+				<div
+					ref={treeRef}
+					{...treeEdges}
+					className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+				>
+					<Favorites />
+					<SidebarSection
+						label="Pages"
+						className="mt-3"
+						action={
+							<IconButton
+								label="New page"
+								shortcut="⌘N"
+								size="2xs"
+								onClick={() => void workspace.createPage('')}
+							>
+								<Plus />
+							</IconButton>
+						}
+					/>
+					<div role="group" aria-label="Pages" className="flex flex-col gap-px">
+						{tree.map((node) => (
+							<TreeItem key={node.path} node={node} depth={0} />
+						))}
+					</div>
 				</div>
 
 				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
@@ -209,6 +222,34 @@ interface TWorkspaceMenuProps {
 	onClose: () => void;
 }
 
+/** Notion's Favorites: starred pages and databases, from kioku.yaml, each like its row under Pages */
+const Favorites: React.FC = () => {
+	const workspace = useWorkspace();
+	const favorites = useFeatureState(workspace.$favorites);
+	// Recomputed with the files, so a deleted favourite leaves and a restored one comes back
+	const files = useFeatureState(workspace.$files);
+	const nodes = React.useMemo(
+		() =>
+			favorites
+				.filter((path) => files.some((f) => f.path === path))
+				.map((path) => nodeOf(workspace, path)),
+		[workspace, favorites, files]
+	);
+	if (!nodes.length) {
+		return null;
+	}
+	return (
+		<>
+			<SidebarSection label="Favorites" className="mt-3" />
+			<div role="group" aria-label="Favorites" className="flex flex-col gap-px">
+				{nodes.map((node) => (
+					<TreeItem key={node.path} node={node} depth={0} />
+				))}
+			</div>
+		</>
+	);
+};
+
 const FOLDER_ICONS: Record<string, React.FC<{ className?: string }>> = {
 	[JOURNAL_FOLDER]: CalendarDays,
 	[REVIEW_FOLDER]: CalendarRange
@@ -265,9 +306,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
-	const ownEmoji = usePageIcon(node.path);
-	const companionEmoji = usePageIcon(node.companion);
-	const emoji = ownEmoji ?? companionEmoji;
+	const ownIcon = usePageIcon(node.path);
+	const companionIcon = usePageIcon(node.companion);
+	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [
+		node.path
+	]);
 	const Icon =
 		node.kind === 'database'
 			? Table2
@@ -293,6 +336,18 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const actions: TTreeAction[] = [
 		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
 		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),
+		...(isFolder
+			? []
+			: [
+					{
+						label: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
+						icon: isFavorite ? StarOff : Star,
+						run: () =>
+							void tryOrTell("Couldn't change Favorites", () =>
+								workspace.setFavorite(node.path, !isFavorite)
+							)
+					}
+				]),
 		...(isNative
 			? [
 					{
@@ -362,7 +417,13 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 							canExpand && 'group-hover/row:opacity-0'
 						)}
 					>
-						{emoji != null ? <EmojiIcon icon={emoji} /> : <Icon />}
+						{ownIcon != null ? (
+							<IconGlyph icon={ownIcon} owner={node.path} />
+						) : companionIcon != null && node.companion != null ? (
+							<IconGlyph icon={companionIcon} owner={node.companion} />
+						) : (
+							<Icon />
+						)}
 					</span>
 					{canExpand ? (
 						<button
@@ -498,27 +559,6 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 		/>
 	);
 };
-
-/** Deletes at once, with Undo in a toast. Until a version is saved, Changes can also revert it. */
-async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<void> {
-	// A page goes with its subpages, and a database with the page that introduces it
-	const restoreMain = await workspace.remove(node.path);
-	const restoreCompanion = node.companion != null ? await workspace.remove(node.companion) : null;
-	const restore = async (): Promise<void> => {
-		await restoreMain();
-		await restoreCompanion?.();
-	};
-	const id = toasts.add({
-		title: `Deleted “${node.title}”`,
-		actionProps: {
-			children: 'Undo',
-			onClick: () => {
-				toasts.close(id);
-				void restore();
-			}
-		}
-	});
-}
 
 /** Copies which build this is, for telling which one is under review */
 function copyBuild(): void {

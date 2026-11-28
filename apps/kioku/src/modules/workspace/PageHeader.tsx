@@ -1,4 +1,4 @@
-import { ImageIcon, Smile } from 'lucide-react';
+import { ImageIcon, Smile, Upload } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -10,19 +10,25 @@ import {
 	randomEmoji
 } from '@/components';
 import { cn } from '@/lib';
-import { COVERS, coverStyle } from './icons';
+import { COVERS, coverStyle, iconBase, IconGlyph } from './icons';
+import { useImageUpload } from './image-upload';
 import { imagePath } from './media-path';
 import { useWorkspace } from './WorkspaceProvider';
 
 /**
  * The top of a page as in Notion: a large icon, and on hover "Add icon" and "Add cover" above the title. Both
  * are frontmatter keys, `icon:` and `cover:`, so they travel with the file. The cover itself is `PageCover`,
- * placed above the page's column since it spans the whole width.
+ * placed above the page's column since it spans the whole width. Without a cover the title sits 48px below the
+ * top bar, or an icon 80px, like Notion's.
  */
 export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
-	const { icon, hasCover, readOnly, onSet, children } = props;
+	const { owner, icon, hasCover, readOnly, onSet, children } = props;
 	const [isPickingIcon, setIsPickingIcon] = React.useState(false);
 	const hasIcon = icon != null;
+	const upload = useImageUpload(iconBase(owner), 'Upload icon', (value) => {
+		onSet('icon', value);
+		setIsPickingIcon(false);
+	});
 
 	const addIcon = (): void => {
 		void randomEmoji().then((emoji) => onSet('icon', emoji));
@@ -30,15 +36,21 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 
 	return (
 		<div className="group/header">
-			<div className={cn('relative', hasCover ? (hasIcon ? '-mt-[46px]' : 'pt-3') : 'pt-8')}>
+			{upload.input}
+			<div
+				className={cn(
+					'relative',
+					hasCover ? (hasIcon ? '-mt-[46px]' : 'pt-3') : hasIcon && 'pt-16'
+				)}
+			>
 				{hasIcon ? (
 					<Popover open={isPickingIcon} onOpenChange={setIsPickingIcon}>
 						<PopoverTrigger
 							disabled={readOnly}
 							aria-label="Change icon"
-							className="hover:bg-secondary -ml-1 flex size-[86px] items-center justify-center rounded-lg text-[72px] leading-none transition-colors duration-100 disabled:hover:bg-transparent"
+							className="hover:bg-secondary -ml-1 flex size-[86px] items-center justify-center rounded-lg transition-colors duration-100 disabled:hover:bg-transparent"
 						>
-							{icon}
+							<IconGlyph icon={icon} owner={owner} className="size-[72px] text-[72px]" />
 						</PopoverTrigger>
 						<PopoverContent className="p-0">
 							<EmojiPicker
@@ -50,6 +62,17 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 									onSet('icon', null);
 									setIsPickingIcon(false);
 								}}
+								upload={
+									<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
+										<Button variant="solid" size="base" onClick={upload.pick}>
+											<Upload />
+											Upload an image
+										</Button>
+										<p className="text-muted-foreground-2 max-w-60 text-xs">
+											PNG, JPG, GIF, SVG or WebP. Square images of 280 by 280 pixels look best.
+										</p>
+									</div>
+								}
 							/>
 						</PopoverContent>
 					</Popover>
@@ -96,6 +119,8 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 };
 
 interface TPageHeaderProps {
+	/** The page's path, or a database's folder, which an image icon is relative to */
+	owner: string;
 	icon: string | null;
 	hasCover: boolean;
 	readOnly: boolean;
@@ -104,35 +129,52 @@ interface TPageHeaderProps {
 	children: React.ReactNode;
 }
 
-/** A cover across the whole page, above its column, with Change cover and Remove on hover */
+/**
+ * A cover across the whole page, above its column, with Change cover and Remove on hover. In dark mode it is
+ * dimmed, so a bright image doesn't glare above the dark page.
+ */
 export const PageCover: React.FC<TPageCoverProps> = (props) => {
 	const { path, cover, readOnly, onSet } = props;
 	const workspace = useWorkspace();
+	const [isOpen, setIsOpen] = React.useState(false);
 	const file = imagePath(path, cover);
 	const preset = coverStyle(cover);
+	const upload = useImageUpload(path, 'Upload cover', (value) => {
+		onSet('cover', value);
+		setIsOpen(false);
+	});
 	return (
-		<div
-			className="group/cover relative h-[30vh] max-h-[280px] min-h-[160px] w-full"
-			style={preset ?? undefined}
-		>
-			{preset == null && file != null ? (
-				<img
-					src={workspace.mediaUrl(file)}
-					alt=""
-					className="size-full object-cover"
-					draggable={false}
-				/>
-			) : null}
+		<div className="group/cover relative h-[30vh] max-h-[280px] min-h-[160px] w-full">
+			{upload.input}
+			<div
+				className="absolute inset-0 dark:brightness-[0.85] dark:after:absolute dark:after:inset-0 dark:after:bg-black/10 dark:after:content-['']"
+				style={preset ?? undefined}
+			>
+				{preset == null && file != null ? (
+					<img
+						src={workspace.mediaUrl(file)}
+						alt=""
+						className="size-full object-cover"
+						draggable={false}
+					/>
+				) : null}
+			</div>
 			{!readOnly ? (
-				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100">
-					<Popover>
+				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
+					<Popover open={isOpen} onOpenChange={setIsOpen}>
 						<PopoverTrigger
 							render={<Button size="xs" variant="solid" className="rounded-r-none" />}
 						>
 							Change cover
 						</PopoverTrigger>
 						<PopoverContent align="end" className="w-[340px] p-2">
-							<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
+							<div className="flex items-center justify-between gap-2 pr-0.5">
+								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
+								<Button variant="ghost" size="xs" onClick={upload.pick}>
+									<Upload />
+									Upload…
+								</Button>
+							</div>
 							<div className="grid grid-cols-4 gap-1.5 p-1">
 								{COVERS.map((c) => (
 									<button
@@ -165,6 +207,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 };
 
 interface TPageCoverProps {
+	/** The page's file, or a database's `database.yaml`, which an image cover is relative to */
 	path: string;
 	cover: string;
 	readOnly: boolean;

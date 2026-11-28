@@ -13,14 +13,21 @@ import {
 	Sun,
 	SunMedium,
 	Table2,
-	TextSearch,
 	type LucideIcon
 } from 'lucide-react';
 import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { TSearchHit } from '@/environment';
 import { cn } from '@/lib';
-import { DATABASE_FILE, EmojiIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
+import {
+	DATABASE_FILE,
+	IconGlyph,
+	pageAncestors,
+	pageTitle,
+	parentPath,
+	useWorkspace,
+	type TAncestor
+} from '../workspace';
 import { importFromNotion } from './import-notion';
 import type { ShellCx } from './ShellCx';
 
@@ -44,6 +51,8 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const { setTheme } = useTheme();
 	const files = useFeatureState(workspace.$files);
 	const icons = useFeatureState(workspace.$icons);
+	const tree = useFeatureState(workspace.$tree);
+	const recent = useFeatureState(workspace.$recent);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -112,61 +121,58 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					]
 				: [])
 		];
+		const exists = (path: string): boolean => files.some((f) => f.path === path);
+		const pageItem = (path: string, id = path): TItem => ({
+			id,
+			icon: path.endsWith('.md') ? FileText : Table2,
+			path,
+			pageIcon: icons[path],
+			ancestors: pageAncestors(path, tree, exists),
+			label: pageTitle(path),
+			run: () => workspace.open(path)
+		});
 		const databases = files
 			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
 			.map((f) => parentPath(f.path));
-		const pages: TItem[] = [
-			...databases.map((path) => ({
-				id: path,
-				icon: Table2,
-				emoji: icons[path],
-				label: pageTitle(path),
-				detail: parentPath(path),
-				run: () => workspace.open(path)
-			})),
-			...files
-				.filter((f) => !f.isDir && f.path.endsWith('.md'))
-				.map((f) => ({
-					id: f.path,
-					icon: FileText,
-					emoji: icons[f.path],
-					label: pageTitle(f.path),
-					detail: parentPath(f.path),
-					run: () => workspace.open(f.path)
-				}))
+		const paths = [
+			...databases,
+			...files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path)
 		];
 		if (query.trim() === '') {
-			return [
+			const recentItems = recent
+				.filter((path) => paths.includes(path))
+				.slice(0, RECENT_COUNT)
+				.map((path) => pageItem(path, `recent:${path}`));
+			const all: TGroup[] = [
+				{ label: 'Recent', items: recentItems },
 				{ label: 'Commands', items: commands.filter((c) => c.isSearchOnly !== true) },
-				{ label: 'Pages', items: pages }
+				{ label: 'Pages', items: paths.slice(0, LIST_LIMIT).map((path) => pageItem(path)) }
 			];
+			return all.filter((group) => group.items.length > 0);
 		}
 		const byScore = (list: TItem[]): TItem[] =>
 			list
-				.map((item) => ({ item, score: score(`${item.label} ${item.detail ?? ''}`, query) }))
-				.filter((s) => s.score > 0)
+				.flatMap((item) => {
+					const found =
+						match(item.label, query) ??
+						scaled(match((item.ancestors ?? []).map((a) => a.title).join(' / '), query, false));
+					return found == null ? [] : [{ item: { ...item, matches: found.positions }, ...found }];
+				})
 				.sort((a, b) => b.score - a.score)
 				.map((s) => s.item);
-		const matchingPages = byScore(pages);
+		const matchingPages = byScore(paths.map((path) => pageItem(path))).slice(0, LIST_LIMIT);
 		// Pages whose text matches come last, unless their name already matched
 		const shown = new Set(matchingPages.map((item) => item.id));
 		const byText = hits
 			.filter((hit) => !shown.has(hit.path))
-			.map((hit): TItem => ({
-				id: `text:${hit.path}`,
-				icon: TextSearch,
-				emoji: icons[hit.path],
-				label: pageTitle(hit.path),
-				snippet: hit.snippet,
-				run: () => workspace.open(hit.path)
-			}));
+			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const all: TGroup[] = [
 			{ label: 'Pages', items: matchingPages },
 			{ label: 'Commands', items: byScore(commands) },
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [files, icons, query, hits, workspace, shell, setTheme]);
+	}, [files, icons, tree, recent, query, hits, workspace, shell, setTheme]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -271,9 +277,11 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
+/** 32px rows like Capy's command menu, and two lines for a match in a page's text, with its snippet */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, isActive, onHover, onRun } = props;
 	const Icon = item.icon;
+	const hasSnippet = item.snippet != null;
 	return (
 		<button
 			type="button"
@@ -281,23 +289,102 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={() => onRun(item)}
 			className={cn(
-				'flex h-(--h-palette-row) w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
+				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
+				hasSnippet ? 'min-h-12 py-1.5' : 'h-8',
 				isActive && 'bg-popover-hover'
 			)}
 		>
-			{item.emoji != null ? (
-				<EmojiIcon icon={item.emoji} />
+			{item.pageIcon != null && item.path != null ? (
+				<IconGlyph
+					icon={item.pageIcon}
+					owner={item.path}
+					className={cn(hasSnippet && 'mt-px self-start')}
+				/>
 			) : (
-				<Icon className="text-icon-muted size-(--icon-base) shrink-0" />
+				<Icon
+					className={cn(
+						'text-icon-muted size-(--icon-base) shrink-0',
+						hasSnippet && 'mt-px self-start'
+					)}
+				/>
 			)}
-			<span className="text-foreground shrink-0 truncate text-sm">{item.label}</span>
-			{item.detail != null && item.detail !== '' ? (
-				<span className="text-muted-foreground-2 min-w-0 truncate text-xs">{item.detail}</span>
-			) : null}
-			{item.snippet != null ? <Snippet text={item.snippet} /> : null}
-			<span className="flex-1" />
+			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<span className="flex min-w-0 items-center gap-2">
+					<Highlighted
+						text={item.label}
+						positions={item.matches}
+						className="text-foreground shrink-0 truncate text-sm"
+					/>
+					{item.ancestors != null && item.ancestors.length > 0 ? (
+						<PathTrail ancestors={item.ancestors} />
+					) : null}
+				</span>
+				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
+			</span>
 			{item.hint != null ? <Kbd>{item.hint}</Kbd> : null}
 		</button>
+	);
+};
+
+/** A page's ancestors, muted, each with its icon */
+const PathTrail: React.FC<{ ancestors: TAncestor[] }> = (props) => {
+	const { ancestors } = props;
+	const workspace = useWorkspace();
+	const icons = useFeatureState(workspace.$icons);
+	return (
+		<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1 overflow-hidden text-xs whitespace-nowrap">
+			{ancestors.map((ancestor, i) => {
+				const owner = ancestor.target ?? ancestor.folder;
+				const icon = icons[owner];
+				return (
+					<React.Fragment key={ancestor.folder}>
+						{i > 0 ? <span className="text-muted-foreground-3">/</span> : null}
+						<span className="flex min-w-0 shrink items-center gap-1">
+							{icon != null ? (
+								<IconGlyph icon={icon} owner={owner} className="size-3 text-[11px]" />
+							) : null}
+							<span className="truncate">{ancestor.title}</span>
+						</span>
+					</React.Fragment>
+				);
+			})}
+		</span>
+	);
+};
+
+/** Text with the characters at `positions` in bold, as the query matched them */
+const Highlighted: React.FC<{ text: string; positions?: number[]; className?: string }> = (
+	props
+) => {
+	const { text, positions, className } = props;
+	if (positions == null || !positions.length) {
+		return <span className={className}>{text}</span>;
+	}
+	const marked = new Set(positions);
+	const runs: { text: string; isMatch: boolean }[] = [];
+	for (const [i, char] of text.split('').entries()) {
+		const isMatch = marked.has(i);
+		const last = runs.at(-1);
+		if (last?.isMatch === isMatch) {
+			last.text += char;
+		} else {
+			runs.push({ text: char, isMatch });
+		}
+	}
+	return (
+		<span className={className}>
+			{runs.map((run, i) =>
+				run.isMatch ? (
+					// Runs have no identity beyond their order
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					<mark key={i} className="text-foreground bg-transparent font-bold">
+						{run.text}
+					</mark>
+				) : (
+					run.text
+				)
+			)}
+		</span>
 	);
 };
 
@@ -317,10 +404,15 @@ interface TGroup {
 interface TItem {
 	id: string;
 	icon: LucideIcon;
-	/** The page's emoji, shown instead of `icon` */
-	emoji?: string;
+	/** The page or database it opens */
+	path?: string;
+	/** The page's `icon:`, shown instead of `icon` */
+	pageIcon?: string;
+	/** The folders above the page, shown muted after its title */
+	ancestors?: TAncestor[];
 	label: string;
-	detail?: string;
+	/** Characters of the label the query matched */
+	matches?: number[];
 	/** Text around a match inside the page */
 	snippet?: string;
 	hint?: string;
@@ -328,6 +420,10 @@ interface TItem {
 	isSearchOnly?: boolean;
 	run: () => void;
 }
+
+// Recent pages shown before typing, and pages listed at most, so a big workspace still opens the palette at once
+const RECENT_COUNT = 5;
+const LIST_LIMIT = 60;
 
 const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
 	{ theme: 'light', label: 'Light appearance', icon: SunMedium },
@@ -416,21 +512,51 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 	);
 };
 
-/** Fuzzy score: every query letter must appear in order, earlier and consecutive matches count more */
-function score(text: string, query: string): number {
+interface TMatch {
+	score: number;
+	/** Indexes of the matched characters */
+	positions: number[];
+}
+
+/**
+ * How well `query` matches `text`: the query as one run scores most, at the start or a word's start more, then,
+ * when `isFuzzy`, its letters in order, earlier and consecutive ones counting more. `null` when it doesn't match.
+ */
+function match(text: string, query: string, isFuzzy = true): TMatch | null {
 	const haystack = text.toLowerCase();
-	const needle = query.toLowerCase().replace(/\s+/g, '');
+	const needle = query.toLowerCase().trim();
+	if (needle === '') {
+		return null;
+	}
+	const at = haystack.indexOf(needle);
+	if (at >= 0) {
+		const isWordStart = at === 0 || /[\s\-_/([]/.test(haystack[at - 1] ?? '');
+		return {
+			score: 1000 + (at === 0 ? 300 : isWordStart ? 200 : 0) - at,
+			positions: Array.from({ length: needle.length }, (_, i) => at + i)
+		};
+	}
+	if (!isFuzzy) {
+		return null;
+	}
+	const positions: number[] = [];
 	let total = 0;
 	let position = 0;
 	let streak = 0;
-	for (const char of needle) {
+	for (const char of needle.replace(/\s+/g, '')) {
 		const found = haystack.indexOf(char, position);
 		if (found < 0) {
-			return 0;
+			return null;
 		}
 		streak = found === position ? streak + 1 : 0;
 		total += 1 + streak * 2 + (found === 0 ? 3 : 0);
+		positions.push(found);
 		position = found + 1;
 	}
-	return total;
+	return { score: total, positions };
+}
+
+/** A match in a page's ancestors ranks below matches in titles and marks nothing in the title */
+function scaled(found: TMatch | null): TMatch | null {
+	return found == null ? null : { score: found.score / 4, positions: [] };
 }

@@ -90,8 +90,11 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			{isFiltered ? <ListFilter className="text-primary-ink size-3 shrink-0" /> : null}
 		</>
 	);
-	const trigger =
-		'flex h-8 w-full items-center gap-1.5 rounded px-2 text-left transition-colors duration-100';
+	// Numbers align right in their cells, so their title does too
+	const trigger = cn(
+		'flex h-8 w-full items-center gap-1.5 rounded px-2 text-left transition-colors duration-100',
+		property?.type === 'number' && 'justify-end'
+	);
 
 	return (
 		<th className={cn('h-8 p-0 font-normal', className)}>
@@ -481,7 +484,8 @@ const OptionsEditor: React.FC<{
 	const [draft, setDraft] = React.useState('');
 	const options: TOption[] = (property.options ?? []).map((name) => ({
 		name,
-		...(property.type === 'status' ? { group: property.groups?.[name] ?? 'todo' } : {})
+		...(property.type === 'status' ? { group: property.groups?.[name] ?? 'todo' } : {}),
+		...(property.colors?.[name] != null ? { color: property.colors[name] } : {})
 	}));
 	const save = (next: TOption[]): Promise<void> =>
 		editSchema((text) => withOptions(text, property.name, next));

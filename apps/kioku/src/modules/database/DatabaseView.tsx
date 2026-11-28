@@ -1,5 +1,5 @@
 import React from 'react';
-import { PAGE_TITLE, PageFrame } from '@/components';
+import { PAGE_BLEED_RIGHT, PAGE_TITLE, PageFrame } from '@/components';
 import { PageCover, PageHeader, pageTitle, useWorkspace } from '../workspace';
 import { DatabaseContent } from './DatabaseContent';
 import { NewRowButton } from './NewRowButton';
@@ -45,8 +45,9 @@ export const DatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 			{schema.cover != null ? (
 				<PageCover path={coverBase} cover={schema.cover} readOnly={false} onSet={setKey} />
 			) : null}
-			<PageFrame width="wide" className={schema.cover != null ? 'pt-0' : 'pt-4'}>
+			<PageFrame className={schema.cover != null ? 'pt-0' : 'pt-4'}>
 				<PageHeader
+					owner={folder}
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
 					readOnly={false}
@@ -54,34 +55,36 @@ export const DatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 				>
 					{title}
 				</PageHeader>
-				<div className="mt-6">
-					<ViewBar
-						views={views}
-						properties={rows.properties}
+				<div className={PAGE_BLEED_RIGHT}>
+					<div className="mt-6">
+						<ViewBar
+							views={views}
+							properties={rows.properties}
+							schemas={schemas}
+							count={page == null ? '' : count}
+							countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
+							isFilterOpen={isFilterOpen}
+							setIsFilterOpen={setIsFilterOpen}
+							trailing={
+								<NewRowButton
+									folder={folder}
+									schema={schema}
+									properties={rows.properties}
+									view={views.view}
+									onCreated={rows.reload}
+								/>
+							}
+						/>
+					</div>
+					<DatabaseContent
+						folder={folder}
+						schema={schema}
 						schemas={schemas}
-						count={page == null ? '' : count}
-						countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
-						isFilterOpen={isFilterOpen}
-						setIsFilterOpen={setIsFilterOpen}
-						trailing={
-							<NewRowButton
-								folder={folder}
-								schema={schema}
-								properties={rows.properties}
-								view={views.view}
-								onCreated={rows.reload}
-							/>
-						}
+						view={views.view}
+						rows={rows}
+						controls={controls}
 					/>
 				</div>
-				<DatabaseContent
-					folder={folder}
-					schema={schema}
-					schemas={schemas}
-					view={views.view}
-					rows={rows}
-					controls={controls}
-				/>
 			</PageFrame>
 		</>
 	);

@@ -22,7 +22,7 @@ import React from 'react';
 import { Badge, Checkbox, Tooltip } from '@/components';
 import { openLink } from '@/environment';
 import { cn } from '@/lib';
-import type { TProperty, TPropertyType, TStatusGroup } from './database';
+import type { TProperty, TPropertyType } from './database';
 import {
 	formatDate,
 	formatNumber,
@@ -33,14 +33,24 @@ import {
 	readList,
 	type TLinkedRow
 } from './format';
+import { GROUP_COLORS, OPTION_PILL, optionColor, optionStyle } from './option-colors';
 
 /**
  * A property value as it shows in a cell, a list row, a card or a page's properties: options as badges,
  * related pages as chips, dates in words and links that open with the system. Editing lives in PropertyField.
  */
 export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
-	const { property, value, isWrapped = false, onOpenRow, onToggle, className } = props;
-	const wrap = isWrapped ? 'flex-wrap' : 'overflow-hidden';
+	const {
+		property,
+		value,
+		isWrapped = false,
+		isClipped = true,
+		onOpenRow,
+		onToggle,
+		className
+	} = props;
+	const wrap = isWrapped ? 'flex-wrap' : isClipped ? 'overflow-hidden' : '';
+	const clip = isClipped ? 'truncate' : 'whitespace-nowrap';
 
 	const error = readError(value);
 	if (error != null) {
@@ -107,9 +117,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'edited': {
 			const date = readDate(value);
 			return date == null ? null : (
-				<span className={cn('text-foreground truncate text-sm', className)}>
-					{formatDate(date)}
-				</span>
+				<span className={cn('text-foreground text-sm', clip, className)}>{formatDate(date)}</span>
 			);
 		}
 		case 'url':
@@ -152,13 +160,14 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 						property={{ ...property, type: 'relation' }}
 						value={value}
 						isWrapped={isWrapped}
+						isClipped={isClipped}
 						onOpenRow={onOpenRow}
 						className={className}
 					/>
 				);
 			}
 			return value == null || value === '' ? null : (
-				<span className={cn('text-foreground truncate text-sm tabular-nums', className)}>
+				<span className={cn('text-foreground text-sm tabular-nums', clip, className)}>
 					{typeof value === 'number'
 						? formatNumber(value, numberFormat(property))
 						: formatValue(value)}
@@ -166,17 +175,15 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 		case 'number':
 			return typeof value === 'number' ? (
-				<span className={cn('text-foreground truncate text-sm tabular-nums', className)}>
+				<span className={cn('text-foreground text-sm tabular-nums', clip, className)}>
 					{formatNumber(value, property)}
 				</span>
 			) : value == null ? null : (
-				<span className={cn('text-foreground truncate text-sm', className)}>{String(value)}</span>
+				<span className={cn('text-foreground text-sm', clip, className)}>{String(value)}</span>
 			);
 		case 'text':
 			return value == null || value === '' ? null : (
-				<span className={cn('text-foreground truncate text-sm', className)}>
-					{formatValue(value)}
-				</span>
+				<span className={cn('text-foreground text-sm', clip, className)}>{formatValue(value)}</span>
 			);
 	}
 };
@@ -186,6 +193,11 @@ interface TPropertyValueProps {
 	value: unknown;
 	/** Lets badges and chips wrap onto more lines, as in a page's properties; cells stay one line */
 	isWrapped?: boolean;
+	/**
+	 * Ends long values with an ellipsis. Table cells turn it off and fade the value out at their own edge
+	 * instead.
+	 */
+	isClipped?: boolean;
 	/** Makes related pages open on click */
 	onOpenRow?: (path: string) => void;
 	/** Makes a checkbox toggle in place */
@@ -200,37 +212,31 @@ function numberFormat(property: TProperty): TProperty {
 		: property;
 }
 
-/** An option as a badge; status options carry their group's color and a dot, like Notion */
+/**
+ * An option as a badge in its colour, see `optionColor`. Status options also have a dot in their group's colour,
+ * so to-do, in progress and complete read apart whatever their options' colours.
+ */
 export const OptionBadge: React.FC<{ property: TProperty; option: string; className?: string }> = (
 	props
 ) => {
 	const { property, option, className } = props;
-	if (property.type !== 'status') {
-		return (
-			<Badge variant="tint" size="sm" className={className}>
-				{option}
-			</Badge>
-		);
-	}
-	const group = property.groups?.[option] ?? 'todo';
+	const isStatus = property.type === 'status';
 	return (
 		<Badge
-			variant="tint"
+			variant="ghost"
 			size="sm"
-			color={STATUS_COLORS[group]}
-			className={cn('gap-1.5', className)}
+			style={optionStyle(optionColor(property, option))}
+			className={cn(OPTION_PILL, isStatus && 'gap-1.5', className)}
 		>
-			<span className={cn('size-1.5 shrink-0 rounded-full', STATUS_DOTS[group])} />
+			{isStatus ? (
+				<span
+					className="size-1.5 shrink-0 rounded-full bg-(--option)"
+					style={optionStyle(GROUP_COLORS[property.groups?.[option] ?? 'todo'])}
+				/>
+			) : null}
 			{option}
 		</Badge>
 	);
-};
-
-const STATUS_COLORS = { todo: 'neutral', doing: 'accent', done: 'success' } as const;
-const STATUS_DOTS: Record<TStatusGroup, string> = {
-	todo: 'bg-muted-foreground-2',
-	doing: 'bg-primary-ink',
-	done: 'bg-success'
 };
 
 /** A related page; opens it when `onOpen` is given and the link names a row */

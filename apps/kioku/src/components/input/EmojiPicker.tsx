@@ -12,14 +12,22 @@ import { Button } from './Button';
 import { inputVariants } from './Input';
 
 /**
- * Notion's emoji picker: a filter field, a random pick and Remove on top, then the emoji by category. The emoji
- * data ships with the app, so it works offline.
+ * Notion's emoji picker: a filter field, a random pick and Remove on top, then the emoji by category. With
+ * `upload`, tabs for Emoji and Upload lead it, with Remove beside them. The emoji data ships with the app, so it
+ * works offline.
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
-	const { onPick, onRemove, className } = props;
-	return (
+	const { onPick, onRemove, upload, className } = props;
+	const [tab, setTab] = React.useState<'emoji' | 'upload'>('emoji');
+	const remove =
+		onRemove != null ? (
+			<Button size="sm" variant="ghost" className="shrink-0" onClick={onRemove}>
+				Remove
+			</Button>
+		) : null;
+	const picker = (
 		<Picker.Root
-			className={cn('flex h-[340px] w-[348px] flex-col', className)}
+			className={cn('flex min-h-0 flex-1 flex-col', upload == null && className)}
 			columns={COLUMNS}
 			resolveEmojiData={resolveEmojiData}
 			onEmojiSelect={({ emoji }) => onPick(emoji)}
@@ -42,11 +50,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 						<Shuffle />
 					</Button>
 				</Tooltip>
-				{onRemove != null ? (
-					<Button size="sm" variant="ghost" className="shrink-0" onClick={onRemove}>
-						Remove
-					</Button>
-				) : null}
+				{upload == null ? remove : null}
 			</div>
 			<Picker.Viewport className="relative min-h-0 flex-1 outline-none">
 				<Picker.Loading className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
@@ -59,14 +63,55 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			</Picker.Viewport>
 		</Picker.Root>
 	);
+	if (upload == null) {
+		return <div className={cn('flex h-[340px] w-[348px] flex-col', className)}>{picker}</div>;
+	}
+	return (
+		<div className={cn('flex h-[340px] w-[348px] flex-col', className)}>
+			<div
+				role="tablist"
+				className="border-border-1 flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
+			>
+				{TABS.map(({ value, label }) => (
+					<Button
+						key={value}
+						role="tab"
+						size="sm"
+						variant="ghost"
+						aria-selected={tab === value}
+						data-selected={tab === value ? '' : undefined}
+						onClick={() => setTab(value)}
+					>
+						{label}
+					</Button>
+				))}
+				<span className="flex-1" />
+				{remove}
+			</div>
+			{tab === 'emoji' ? (
+				picker
+			) : (
+				<div role="tabpanel" className="flex min-h-0 flex-1 flex-col p-3">
+					{upload}
+				</div>
+			)}
+		</div>
+	);
 };
 
 export interface TEmojiPickerProps {
 	onPick: (emoji: string) => void;
 	/** Shows Remove, for clearing an icon that is set */
 	onRemove?: () => void;
+	/** The Upload tab's content, such as a button that picks an image */
+	upload?: React.ReactNode;
 	className?: string;
 }
+
+const TABS = [
+	{ value: 'emoji', label: 'Emoji' },
+	{ value: 'upload', label: 'Upload' }
+] as const;
 
 const COLUMNS = 10;
 

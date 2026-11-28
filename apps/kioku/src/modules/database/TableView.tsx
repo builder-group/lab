@@ -2,8 +2,9 @@ import { useCompute, useEventCallback } from 'feature-react/state';
 import { ArrowUpRight, Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
+import { Button } from '@/components';
 import type { TRow } from '@/environment';
-import { cn } from '@/lib';
+import { cn, useScrollEdges } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { COMPUTED_TYPES, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader, groupKey } from './GroupHeader';
@@ -19,6 +20,10 @@ const HEADER_ROW =
 // Capy's row hover: the same pill, under the row's cells
 const BODY_ROW =
 	'group [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-section [&>td:first-child]:rounded-l [&>td:last-child]:rounded-r';
+// Long values run into the cell's right padding and fade out there, like Capy's titles, instead of clipping
+const FADE = 'overflow-hidden mask-fade-r';
+// Types whose cells end in a button or align right, so they keep an ellipsis
+const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
 
 interface TCell {
 	path: string;
@@ -77,6 +82,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 	}, [cursor]);
 
+	const edges = useScrollEdges(gridRef, 'x');
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
 	const open = useEventCallback((path: string) => workspace.open(path));
 
@@ -200,7 +206,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					setCursor(null);
 				}
 			}}
-			className="overflow-x-auto outline-none"
+			{...edges}
+			className="scroll-fade-x overflow-x-auto outline-none"
 		>
 			<table className="w-full border-separate border-spacing-0 text-sm">
 				<thead>
@@ -337,40 +344,61 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		<tr className={BODY_ROW}>
 			<td
 				data-cell={`${row.path}:0`}
-				className={cn(cell(0), 'max-w-0 px-2')}
+				className={cn(cell(0), 'relative max-w-0')}
 				onPointerDown={() => onSelect({ path: row.path, column: 0 })}
 			>
 				{editing?.column === 0 ? (
-					<TitleEditor
-						title={row.title}
-						initialText={editing.initialText}
-						onCommit={(title) => {
-							onStopEditing();
-							if (title != null) {
-								onRename(row, title);
-							}
-						}}
-					/>
+					<div className="px-2">
+						<TitleEditor
+							title={row.title}
+							initialText={editing.initialText}
+							onCommit={(title) => {
+								onStopEditing();
+								if (title != null) {
+									onRename(row, title);
+								}
+							}}
+						/>
+					</div>
 				) : (
-					<button
-						type="button"
-						tabIndex={-1}
-						onClick={() => onOpen(row.path)}
-						className="text-foreground flex max-w-full items-center gap-1.5 text-left font-medium"
-					>
-						<span className="truncate">{row.title}</span>
-						{isLocked ? (
-							<Bot aria-label="Changed outside Kioku" className="text-attention size-3.5 shrink-0">
-								<title>Changed outside Kioku. Review the change to edit this row again.</title>
-							</Bot>
-						) : null}
-						<ArrowUpRight className="text-icon-muted size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
-					</button>
+					<>
+						<div className={cn('flex h-8 items-center pr-4 pl-2', FADE)}>
+							<button
+								type="button"
+								tabIndex={-1}
+								data-row-title=""
+								onClick={() => onOpen(row.path)}
+								className="text-foreground flex items-center gap-1.5 text-left font-medium whitespace-nowrap"
+							>
+								{row.title}
+								{isLocked ? (
+									<Bot
+										aria-label="Changed outside Kioku"
+										className="text-attention size-3.5 shrink-0"
+									>
+										<title>Changed outside Kioku. Review the change to edit this row again.</title>
+									</Bot>
+								) : null}
+							</button>
+						</div>
+						{/* Notion's Open on the hovered row's title */}
+						<Button
+							variant="solid"
+							size="xs"
+							tabIndex={-1}
+							onClick={() => onOpen(row.path)}
+							className="text-muted-foreground-1 absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-[11px] opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+						>
+							<ArrowUpRight />
+							Open
+						</Button>
+					</>
 				)}
 			</td>
 			{columns.map((property, i) => {
 				const column = i + 1;
 				const isEditing = editing?.column === column;
+				const fades = !isEditing && !NO_FADE.has(property.type);
 				return (
 					<td
 						key={property.name}
@@ -392,7 +420,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							}
 							onChange={(value) => onSetValue(row, property.name, value)}
 							className={cn(
-								'h-8 max-w-72 px-2',
+								'h-8 max-w-72 pl-2',
+								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!COMPUTED_TYPES.has(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
 							)}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imagePath } from './media-path';
+import { assetFolder, imagePath, relativeImagePath } from './media-path';
 
 describe('imagePath function', () => {
 	it('should resolve a percent-encoded path next to the page', () => {
@@ -13,6 +13,16 @@ describe('imagePath function', () => {
 		expect(imagePath('A/B/Page.md', '../../Files/x.jpg')).toBe('Files/x.jpg');
 		expect(imagePath('A/Page.md', '../../x.jpg')).toBeNull();
 		expect(imagePath('Page.md', 'a%2F..%2F..%2Fx.png')).toBeNull();
+	});
+
+	it('should name uploaded images so they resolve back to their file', () => {
+		expect(assetFolder('Trips/Kyoto.md')).toBe('Trips/Kyoto');
+		expect(assetFolder('Books/database.yaml')).toBe('Books');
+		const page = relativeImagePath('Trips/Kyoto.md', 'Trips/Kyoto/100% fun.png');
+		expect(page).toBe('Kyoto/100%25 fun.png');
+		expect(imagePath('Trips/Kyoto.md', page)).toBe('Trips/Kyoto/100% fun.png');
+		expect(relativeImagePath('Books/database.yaml', 'Books/cover.jpg')).toBe('cover.jpg');
+		expect(relativeImagePath('Home.md', 'Home/icon.svg')).toBe('Home/icon.svg');
 	});
 
 	it('should leave web, data and absolute URLs alone', () => {

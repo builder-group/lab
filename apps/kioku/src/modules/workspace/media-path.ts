@@ -30,6 +30,26 @@ export function imagePath(pagePath: string, src: string): string | null {
 	return parts.length > 0 ? parts.join('/') : null;
 }
 
+/**
+ * The folder a page's uploaded images go in: the folder of the same name beside it, where the Notion importer
+ * puts a page's attachments and its subpages live. A database's go in its own folder. `base` is the page's file,
+ * or the database's `database.yaml`, as for `imagePath`.
+ */
+export function assetFolder(base: string): string {
+	return /\.md$/i.test(base) ? base.slice(0, -3) : parentOf(base);
+}
+
+/** How the frontmatter of `base` names the workspace file `path`: relative to its folder, `%` escaped */
+export function relativeImagePath(base: string, path: string): string {
+	const folder = parentOf(base);
+	const relative = folder === '' ? path : path.slice(folder.length + 1);
+	return relative.replace(/%/g, '%25');
+}
+
+function parentOf(path: string): string {
+	return path.split('/').slice(0, -1).join('/');
+}
+
 function decodeSegment(segment: string): string {
 	try {
 		return decodeURIComponent(segment);

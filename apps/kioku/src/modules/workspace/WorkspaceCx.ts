@@ -1,9 +1,11 @@
 import { createComputed, createState } from 'feature-state';
 import {
 	host,
+	type TAddedFile,
 	type TChange,
 	type TFileEntry,
 	type TImportSummary,
+	type TLastEdit,
 	type TRowPage,
 	type TRowQuery,
 	type TSearchHit,
@@ -11,13 +13,18 @@ import {
 } from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
+import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
+import { isImageIcon } from './icons';
+import { assetFolder, relativeImagePath } from './media-path';
 import {
 	baseName,
 	fileNameFromTitle,
 	joinPath,
 	pageTitle,
 	parentPath,
-	serializePageFile
+	parsePageFile,
+	serializePageFile,
+	withProperty
 } from './page-file';
 import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
@@ -52,6 +59,10 @@ export class WorkspaceCx {
 	/** Page and database icons by path, see `host.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
 	readonly $panel = createState<TSidePanel>(null);
+	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
+	readonly $favorites = createState<string[]>([]);
+	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
+	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
 
@@ -61,6 +72,7 @@ export class WorkspaceCx {
 	constructor(info: TWorkspaceInfo) {
 		this.info = info;
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
+		this.$recent = createState(readList(`kioku:recent:${info.path}`));
 		this.versions = new VersionsCx(info.path, async (paths) => {
 			await Promise.all(paths.map((path) => this.flushBelow(path)));
 		});
@@ -90,7 +102,16 @@ export class WorkspaceCx {
 		const unmountTabs = this.tabs.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
 		const unlistenFiles = this.$files.listen(() => this.tabs.keepExisting((p) => this.exists(p)));
+		const visit = (path: string | null): void => {
+			if (path != null) {
+				this.$recent.set((list) => [path, ...list.filter((p) => p !== path)].slice(0, 20));
+				writeList(`kioku:recent:${this.root}`, this.$recent.get());
+			}
+		};
+		visit(this.$openPath.get());
+		const unlistenRecent = this.$openPath.listen(({ value }) => visit(value));
 		return () => {
+			unlistenRecent();
 			unmountVersions();
 			unlisten();
 			unlistenPulls();
@@ -119,6 +140,35 @@ export class WorkspaceCx {
 		if (JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
+		const favorites = this.exists(SETTINGS_FILE)
+			? readFavorites(await this.read(SETTINGS_FILE).catch(() => ''))
+			: [];
+		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
+			this.$favorites.set(favorites);
+		}
+	}
+
+	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
+	async setFavorite(path: string, isFavorite: boolean): Promise<void> {
+		const text = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : '';
+		await this.write(SETTINGS_FILE, withFavorite(text, path, isFavorite));
+		this.$favorites.set(readFavorites(withFavorite(text, path, isFavorite)));
+	}
+
+	/** When a page or database last changed and by whom, see `host.lastEdit` */
+	lastEdit(path: string): Promise<TLastEdit | null> {
+		return host.lastEdit(this.root, path);
+	}
+
+	/**
+	 * Adds an image for the page or database whose file is `base`, such as an uploaded icon or cover, in the
+	 * folder beside the page, and returns how its frontmatter names it
+	 */
+	async addImage(base: string, file: TAddedFile): Promise<string> {
+		const path = await host.addFile(this.root, assetFolder(base), file);
+		await this.refreshFiles();
+		await this.versions.refresh();
+		return relativeImagePath(base, path);
 	}
 
 	/** Shows a new icon right away; the next refresh reads it back from the file */
@@ -137,6 +187,17 @@ export class WorkspaceCx {
 		}
 		const first = this.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
+	}
+
+	// Like `freePath`, for a folder such as a moved database
+	private freeFolder(folder: string, name: string): string {
+		const taken = new Set(this.$files.get().map((f) => f.path.toLowerCase()));
+		for (let n = 1; ; n++) {
+			const candidate = joinPath(folder, n === 1 ? name : `${name} ${n}`);
+			if (!taken.has(candidate.toLowerCase())) {
+				return candidate;
+			}
+		}
 	}
 
 	private isDir(path: string): boolean {
@@ -267,7 +328,9 @@ export class WorkspaceCx {
 		let last: string | null | undefined;
 		const emit = (): void => {
 			const path = this.linkedPage(value);
-			const icon = path == null ? null : (this.$icons.get()[path] ?? null);
+			const own = path == null ? null : (this.$icons.get()[path] ?? null);
+			// Links show emoji only; an image icon leaves the page glyph
+			const icon = own != null && isImageIcon(own) ? null : own;
 			if (icon !== last) {
 				last = icon;
 				onIcon(icon);
@@ -291,7 +354,6 @@ export class WorkspaceCx {
 		return joinPath(folder, `${kind === 'daily' ? isoDate(date) : isoWeek(date)}.md`);
 	}
 
-	/** Renames a page from a new title and returns its new path */
 	registerFlush(path: string, flush: () => Promise<void>): () => void {
 		this.flushers.set(path, flush);
 		return () => {
@@ -301,25 +363,100 @@ export class WorkspaceCx {
 		};
 	}
 
+	/** Renames a page from a new title and returns its new path */
 	async rename(path: string, title: string): Promise<string> {
 		const next = this.freePath(parentPath(path), fileNameFromTitle(title), path);
 		if (next === path) {
 			return path;
 		}
+		await this.relocate(path, next);
+		return next;
+	}
+
+	/** Moves a page or database into `folder`, `''` for the top level, and returns its new path */
+	async move(path: string, folder: string): Promise<string> {
+		if (parentPath(path) === folder) {
+			return path;
+		}
+		const isPage = /\.md$/i.test(path);
+		const own = isPage ? path.slice(0, -3) : path;
+		if (folder === own || folder.startsWith(`${own}/`)) {
+			throw new Error("A page can't move into itself");
+		}
+		const next = isPage
+			? this.freePath(folder, baseName(path))
+			: this.freeFolder(folder, path.split('/').pop() ?? path);
+		await this.relocate(path, next);
+		return next;
+	}
+
+	/** A copy of a page next to it, named like it with ` 2`, opened in the current tab */
+	async duplicate(path: string): Promise<string> {
+		await this.flushBelow(path);
+		const next = this.freePath(parentPath(path), baseName(path));
+		await this.write(next, await this.read(path));
+		await this.versions.refresh();
+		this.open(next);
+		return next;
+	}
+
+	/**
+	 * Renames or moves a page or folder with what belongs to it: a page's folder of subpages and images, a
+	 * database's introducing page, the tabs on them and their favourites. Rust rewrites links to them.
+	 */
+	private async relocate(path: string, next: string): Promise<void> {
 		await this.flushBelow(path);
 		await host.renamePath(this.root, path, next);
 		// Before the files refresh, which would close tabs on the old path
 		this.tabs.followRename(path, next);
-		// A page's subpages live in the folder of the same name, which moves with it
-		const folder = path.replace(/\.md$/i, '');
-		const nextFolder = next.replace(/\.md$/i, '');
-		if (folder !== path && this.isDir(folder) && !this.isDir(nextFolder)) {
-			await this.flushBelow(folder);
-			await host.renamePath(this.root, folder, nextFolder);
-			this.tabs.followRename(folder, nextFolder);
+		const moves: [string, string][] = [[path, next]];
+		const isPage = /\.md$/i.test(path);
+		const companion = isPage ? path.slice(0, -3) : `${path}.md`;
+		const nextCompanion = isPage ? next.slice(0, -3) : `${next}.md`;
+		const hasCompanion = isPage ? this.isDir(companion) : this.exists(companion);
+		const isCompanionFree = isPage ? !this.isDir(nextCompanion) : !this.exists(nextCompanion);
+		if (hasCompanion && isCompanionFree) {
+			await this.flushBelow(companion);
+			await host.renamePath(this.root, companion, nextCompanion);
+			this.tabs.followRename(companion, nextCompanion);
+			moves.push([companion, nextCompanion]);
+		}
+		const hasMovedImages = isPage && moves.length > 1 && baseName(path) !== baseName(next);
+		if (hasMovedImages) {
+			await this.followImages(next, baseName(path), baseName(next));
+		}
+		if (this.exists(SETTINGS_FILE)) {
+			const text = await this.read(SETTINGS_FILE);
+			const renamed = moves.reduce((t, [from, to]) => withFavoritesRenamed(t, from, to), text);
+			if (renamed !== text) {
+				await this.write(SETTINGS_FILE, renamed);
+			}
 		}
 		await this.refreshFiles();
-		return next;
+	}
+
+	/** A renamed page's icon and cover in its folder of images follow the folder's new name */
+	private async followImages(path: string, from: string, to: string): Promise<void> {
+		const text = await this.read(path).catch(() => null);
+		const file = text == null ? null : parsePageFile(text);
+		if (file == null || file.isUnreadable) {
+			return;
+		}
+		// Written like `relativeImagePath` writes them
+		const [old, folder] = [from, to].map((name) => `${name.replace(/%/g, '%25')}/`) as [
+			string,
+			string
+		];
+		let next = file;
+		for (const key of ['icon', 'cover'] as const) {
+			const value = next.properties[key];
+			if (typeof value === 'string' && value.startsWith(old)) {
+				next = withProperty(next, key, folder + value.slice(old.length));
+			}
+		}
+		if (next !== file) {
+			await this.write(path, serializePageFile(next));
+		}
 	}
 
 	/**
@@ -545,6 +682,23 @@ function hiddenEntries(changes: readonly TChange[]): string[] {
 			return `${parts.slice(0, index + 1).join('/')}${isFolder ? '/' : ''}`;
 		});
 	return [...new Set(entries)].sort();
+}
+
+function readList(key: string): string[] {
+	try {
+		const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+		return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+function writeList(key: string, list: string[]): void {
+	try {
+		localStorage.setItem(key, JSON.stringify(list));
+	} catch {
+		// Storage can be full or blocked; the list then lasts until the window closes
+	}
 }
 
 /** Lowercase without accents, so links match titles the way the index does */

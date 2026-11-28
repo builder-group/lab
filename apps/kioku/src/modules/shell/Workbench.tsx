@@ -1,24 +1,19 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ChevronRight, History, X } from 'lucide-react';
+import { History, X } from 'lucide-react';
 import React from 'react';
 import { Button, Card, IconButton, ResizeRail, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabaseView } from '../database';
 import { PageView } from '../page';
 import { ChangesPanel, HistoryPanel } from '../versions';
-import {
-	EmojiIcon,
-	findNode,
-	pageTitle,
-	usePageIcon,
-	useWorkspace,
-	type TSidePanel
-} from '../workspace';
+import { findNode, useWorkspace, type TSidePanel } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
+import { MoveDialog } from './MoveDialog';
 import { PANEL_WIDTH, ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
 import { TabStrip } from './TabStrip';
+import { Breadcrumb, PageActions } from './TopBar';
 
 /**
  * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, and the current
@@ -47,6 +42,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 
 	const isDatabase = openKind === 'database';
 	const isPage = openPath?.endsWith('.md') === true;
+	const shownPath = !isDesignOpen && (isPage || isDatabase) ? openPath : null;
 	return (
 		<div className="bg-chrome flex h-full flex-col">
 			<TabStrip shell={shell} />
@@ -58,21 +54,26 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							<WindowHeader
 								className="pr-1.5 pl-4"
 								trailing={
-									isPage && !isDesignOpen ? (
-										<Button
-											variant="ghost"
-											data-selected={panel === 'history' ? '' : undefined}
-											onClick={() => workspace.togglePanel('history')}
-										>
-											<History />
-											History
-										</Button>
+									shownPath != null ? (
+										<PageActions path={shownPath} shell={shell}>
+											{isPage ? (
+												<Button
+													variant="ghost"
+													data-selected={panel === 'history' ? '' : undefined}
+													onClick={() => workspace.togglePanel('history')}
+												>
+													<History />
+													History
+												</Button>
+											) : null}
+										</PageActions>
 									) : null
 								}
 							>
-								<Breadcrumb path={isDesignOpen ? null : openPath} />
+								{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
 							</WindowHeader>
-							<div className="relative min-h-0 flex-1 overflow-y-auto">
+							{/* A size container, so a database's table can run to the panel's right padding */}
+							<div className="@container relative min-h-0 flex-1 overflow-y-auto">
 								{isDesignOpen && DesignGallery != null ? (
 									<React.Suspense>
 										<DesignGallery />
@@ -92,6 +93,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			</div>
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
+			<MoveDialog shell={shell} />
 		</div>
 	);
 };
@@ -200,56 +202,6 @@ const RightPanel: React.FC<{ shell: ShellCx; panel: TSidePanel }> = (props) => {
 			) : null}
 		</aside>
 	);
-};
-
-const Breadcrumb: React.FC<{ path: string | null }> = (props) => {
-	const { path } = props;
-	const workspace = useWorkspace();
-	if (path == null) {
-		return null;
-	}
-	const parts = path.split('/');
-	return (
-		<nav className="flex min-w-0 items-center gap-0.5">
-			{parts.map((part, i) => {
-				const partPath = parts.slice(0, i + 1).join('/');
-				const isLast = i === parts.length - 1;
-				const isFolder = !isLast;
-				return (
-					<React.Fragment key={partPath}>
-						{i > 0 ? (
-							<ChevronRight className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
-						) : null}
-						<Button
-							variant="ghost"
-							size="xs"
-							disabled={
-								isLast ||
-								(isFolder && findNode(workspace.$tree.get(), partPath)?.kind !== 'database')
-							}
-							onClick={() => workspace.open(partPath)}
-							className={cn(
-								'min-w-0 text-sm disabled:opacity-100 data-disabled:opacity-100',
-								isLast && '[--intent-text:var(--fg)]'
-							)}
-						>
-							<CrumbIcon path={partPath} />
-							<span className="truncate">{pageTitle(part)}</span>
-						</Button>
-					</React.Fragment>
-				);
-			})}
-		</nav>
-	);
-};
-
-/** A crumb's emoji: the page's, the database's, or for a folder of subpages its page's */
-const CrumbIcon: React.FC<{ path: string }> = (props) => {
-	const { path } = props;
-	const own = usePageIcon(path);
-	const page = usePageIcon(`${path}.md`);
-	const icon = own ?? page;
-	return icon != null ? <EmojiIcon icon={icon} className="text-[14px]" /> : null;
 };
 
 const EmptyState: React.FC = () => {
