@@ -199,6 +199,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -250,6 +251,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",

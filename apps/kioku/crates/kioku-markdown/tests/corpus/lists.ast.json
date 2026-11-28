@@ -21,6 +21,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -98,6 +99,7 @@
                     "type": "paragraph"
                   }
                 ],
+                "indent": 2,
                 "list": {
                   "delimiter": "-",
                   "kind": "bullet",
@@ -118,6 +120,7 @@
                 "type": "item"
               }
             ],
+            "indent": 2,
             "list": {
               "delimiter": "-",
               "kind": "bullet",
@@ -138,6 +141,7 @@
             "type": "item"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -177,6 +181,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -216,6 +221,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "*",
           "kind": "bullet",
@@ -255,6 +261,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "*",
           "kind": "bullet",
@@ -294,6 +301,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "+",
           "kind": "bullet",
@@ -333,6 +341,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ".",
           "kind": "ordered",
@@ -374,6 +383,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ".",
           "kind": "ordered",
@@ -415,6 +425,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ".",
           "kind": "ordered",
@@ -456,6 +467,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ")",
           "kind": "ordered",
@@ -497,6 +509,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ")",
           "kind": "ordered",
@@ -538,6 +551,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ".",
           "kind": "ordered",
@@ -579,6 +593,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ".",
           "kind": "ordered",
@@ -620,6 +635,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -666,6 +682,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -712,6 +729,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -740,6 +758,7 @@
       },
       {
         "children": [],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -786,6 +805,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -825,6 +845,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 3,
         "list": {
           "delimiter": ".",
           "kind": "ordered",
@@ -873,6 +894,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -929,6 +951,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -983,6 +1006,7 @@
             "type": "code"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -1004,6 +1028,7 @@
       },
       {
         "children": [],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -1043,6 +1068,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -1084,6 +1110,7 @@
                 "type": "paragraph"
               }
             ],
+            "indent": 2,
             "list": {
               "delimiter": "-",
               "kind": "bullet",
@@ -1104,6 +1131,7 @@
             "type": "item"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -1158,6 +1186,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 4,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
@@ -1212,6 +1241,7 @@
             "type": "paragraph"
           }
         ],
+        "indent": 4,
         "list": {
           "delimiter": ".",
           "kind": "ordered",

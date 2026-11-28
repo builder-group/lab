@@ -1,0 +1,474 @@
+//! Rules of writing, one by one: escaping, canonical forms, moves between containers, the payload, and the write
+//! guard refusing what a broken serializer would write.
+
+mod support;
+
+use kioku_markdown::{
+    check, parse, serialize, Attr, BlockKind, Change, EditAttrs, EditBlock, EditDocument,
+    EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode, ListKind, Span,
+};
+use support::{meaning, save};
+
+fn text(s: &str) -> EditInline {
+    inline(EditInlineKind::Text { text: s.into() })
+}
+
+fn inline(kind: EditInlineKind) -> EditInline {
+    EditInline::Node(Box::new(EditInlineNode { span: None, kind }))
+}
+
+fn node(kind: EditKind) -> EditBlock {
+    EditBlock::Node(Box::new(EditNode { span: None, kind }))
+}
+
+fn paragraph(content: Vec<EditInline>) -> EditBlock {
+    node(EditKind::Paragraph {
+        content,
+        attrs: None,
+    })
+}
+
+fn page(blocks: Vec<EditBlock>) -> EditDocument {
+    EditDocument {
+        frontmatter: None,
+        blocks,
+    }
+}
+
+/// Writes a new page and parses it back
+fn write(blocks: Vec<EditBlock>) -> (String, kioku_markdown::Document) {
+    let output = save(&page(blocks), "").expect("saves");
+    let document = parse(&output.text);
+    (output.text, document)
+}
+
+fn first_text(document: &kioku_markdown::Document) -> String {
+    match &document.blocks[0].kind {
+        BlockKind::Paragraph { content, .. } => kioku_markdown::plain_text(content),
+        other => panic!("not a paragraph: {other:?}"),
+    }
+}
+
+#[test]
+fn text_that_would_read_as_syntax_is_escaped() {
+    let cases = [
+        "# not a heading",
+        "- not a list",
+        "+ not a list",
+        "1. not a list",
+        "2) not a list",
+        "> not a quote",
+        ":::toggle not a toggle",
+        "```not code",
+        "$$",
+        "---",
+        "<div>not html</div>",
+        "[ ] not a to-do",
+        "[label]: not-a-definition",
+        "*not emphasis*",
+        "_not emphasis_",
+        "**not strong**",
+        "~~not struck~~ and ~one~",
+        "==not highlighted==",
+        "`not code`",
+        "[[Not a page link]]",
+        "![[Not an embed]]",
+        "[not a span]{color=red}",
+        "[not a link](https://example.com)",
+        "<https://not.an.autolink>",
+        "on @2026-12-02 and @2026-11-23/2026-11-29",
+        "$x^2$ is not math",
+        "&amp; and &#35; stay as typed",
+        "Ends with attributes {color=red}",
+        "a backslash \\ and one at the end \\",
+        "snake_case, 5 * 3, $5 and $10, [note], me@x.com",
+    ];
+    for case in cases {
+        let (written, document) = write(vec![paragraph(vec![text(case)])]);
+        assert_eq!(document.blocks.len(), 1, "{case:?} wrote {written:?}");
+        assert_eq!(first_text(&document), case, "{case:?} wrote {written:?}");
+    }
+    // Prose is written as typed
+    let (written, _) = write(vec![paragraph(vec![text(
+        "snake_case, 5 * 3, $5 and $10, [note], me@x.com",
+    )])]);
+    assert_eq!(written, "snake_case, 5 * 3, $5 and $10, [note], me@x.com\n");
+}
+
+#[test]
+fn text_at_a_continuation_line_is_escaped_too() {
+    for case in [
+        "# no",
+        "- no",
+        "===",
+        "---",
+        "| --- | --- |",
+        "1. no",
+        "> no",
+    ] {
+        let content = vec![text("First"), inline(EditInlineKind::SoftBreak), text(case)];
+        let (written, document) = write(vec![paragraph(content)]);
+        assert_eq!(document.blocks.len(), 1, "{case:?} wrote {written:?}");
+        let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+            panic!("a paragraph: {written:?}");
+        };
+        assert_eq!(content.len(), 3, "{case:?} wrote {written:?}");
+        assert_eq!(kioku_markdown::plain_text(&content[2..]), case);
+    }
+}
+
+#[test]
+fn table_cells_escape_pipes() {
+    let cell = |s: &str| kioku_markdown::EditCell {
+        span: None,
+        content: vec![text(s)],
+    };
+    let code = |s: &str| kioku_markdown::EditCell {
+        span: None,
+        content: vec![inline(EditInlineKind::Code { text: s.into() })],
+    };
+    let row = |cells| kioku_markdown::EditRow::Row { span: None, cells };
+    let (written, document) = write(vec![node(EditKind::Table {
+        align: vec![kioku_markdown::Align::None, kioku_markdown::Align::Right],
+        rows: vec![
+            row(vec![cell("a | b"), cell("Cost")]),
+            row(vec![code("x|y"), cell("5")]),
+        ],
+    })]);
+    assert_eq!(
+        written,
+        "| a \\| b | Cost |\n| ------ | ---: |\n| `x\\|y` | 5    |\n"
+    );
+    let BlockKind::Table { rows, .. } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    assert_eq!(
+        kioku_markdown::plain_text(&rows[0].cells[0].content),
+        "a | b"
+    );
+}
+
+#[test]
+fn kiokus_forms_are_written_canonically() {
+    let attrs = |entries: Vec<Attr>| EditAttrs {
+        span: None,
+        entries,
+    };
+    let pair = |k: &str, v: &str| Attr::Pair {
+        key: k.into(),
+        value: v.into(),
+    };
+    let blocks = vec![
+        node(EditKind::Callout {
+            kind: "note".into(),
+            metadata: None,
+            fold: Some('-'),
+            title: Some(vec![text("Packing")]),
+            attrs: Some(attrs(vec![pair("icon", "🌱"), pair("background", "red")])),
+            children: vec![paragraph(vec![
+                inline(EditInlineKind::WikiLink {
+                    target: "Trips/Lisbon".into(),
+                    heading: Some("Day 1".into()),
+                    embed: false,
+                    children: vec![text("Lisbon")],
+                }),
+                text(" on "),
+                inline(EditInlineKind::Date {
+                    value: "2026-12-02T09:30".into(),
+                }),
+                text(", "),
+                inline(EditInlineKind::Highlight {
+                    children: vec![text("marked")],
+                }),
+                text(", "),
+                inline(EditInlineKind::Span {
+                    attrs: attrs(vec![pair("color", "blue")]),
+                    children: vec![text("blue")],
+                }),
+                text(" and "),
+                inline(EditInlineKind::Math {
+                    text: "x^2".into(),
+                    display: false,
+                }),
+            ])],
+        }),
+        node(EditKind::Item {
+            list: ListKind::Bullet,
+            number: None,
+            task: Some(true),
+            children: vec![paragraph(vec![text("Done")])],
+        }),
+        node(EditKind::Item {
+            list: ListKind::Bullet,
+            number: None,
+            task: Some(false),
+            children: vec![paragraph(vec![text("Open")])],
+        }),
+        node(EditKind::Heading {
+            level: 2,
+            setext: false,
+            content: vec![text("Plans # 1 #")],
+            attrs: Some(attrs(vec![
+                Attr::Class {
+                    class: "wide".into(),
+                },
+                pair("title", "a \"b\""),
+                pair("color", "gray"),
+            ])),
+        }),
+        node(EditKind::Math {
+            text: "E = mc^2\n".into(),
+            closed: true,
+        }),
+        node(EditKind::Rule),
+    ];
+    let (written, document) = write(blocks.clone());
+    assert_eq!(
+        written,
+        "> [!note]- Packing {background=red icon=🌱}\n\
+         > [[Trips/Lisbon#Day 1|Lisbon]] on @2026-12-02T09:30, ==marked==, [blue]{color=blue} and $x^2$\n\
+         \n\
+         - [x] Done\n\
+         - [ ] Open\n\
+         \n\
+         ## Plans # 1 # {color=gray title=\"a \\\"b\\\"\" .wide}\n\
+         \n\
+         $$\nE = mc^2\n$$\n\
+         \n\
+         ---\n"
+    );
+    assert_eq!(document.blocks.len(), 6);
+}
+
+#[test]
+fn a_closing_sequence_typed_into_a_heading_is_escaped() {
+    let (written, document) = write(vec![node(EditKind::Heading {
+        level: 2,
+        setext: false,
+        content: vec![text("Plans #")],
+        attrs: None,
+    })]);
+    assert_eq!(written, "## Plans \\#\n");
+    let BlockKind::Heading { content, .. } = &document.blocks[0].kind else {
+        panic!("a heading");
+    };
+    assert_eq!(kioku_markdown::plain_text(content), "Plans #");
+}
+
+#[test]
+fn nested_toggles_get_longer_outer_fences() {
+    let toggle = |title: &str, children| {
+        node(EditKind::Directive {
+            name: "toggle".into(),
+            title: Some(vec![text(title)]),
+            attrs: None,
+            closed: true,
+            children,
+        })
+    };
+    let (written, _) = write(vec![toggle(
+        "Outer",
+        vec![toggle("Inner", vec![paragraph(vec![text("Deep")])])],
+    )]);
+    assert_eq!(
+        written,
+        "::::toggle Outer\n:::toggle Inner\nDeep\n:::\n::::\n"
+    );
+}
+
+#[test]
+fn moving_a_toggle_into_another_lengthens_the_outer_fences() {
+    let original = ":::toggle Outer\nBody\n:::\n\n:::toggle Moved\nInside\n:::\n\nAfter\n";
+    let document = parse(original);
+    let outer = &document.blocks[0];
+    let moved = &document.blocks[1];
+    let BlockKind::Directive { children, .. } = &outer.kind else {
+        panic!("a toggle");
+    };
+    // The outer toggle gets the moved one as its last block; both keep their text
+    let mut node_outer = EditNode::from_block(outer, &EditBlock::keep);
+    if let EditKind::Directive { children: c, .. } = &mut node_outer.kind {
+        *c = vec![EditBlock::keep(&children[0]), EditBlock::keep(moved)];
+    }
+    let edit = EditDocument {
+        frontmatter: None,
+        blocks: vec![
+            EditBlock::Node(Box::new(node_outer)),
+            EditBlock::keep(&document.blocks[2]),
+        ],
+    };
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "::::toggle Outer\nBody\n\n:::toggle Moved\nInside\n:::\n::::\n\nAfter\n"
+    );
+    let BlockKind::Directive { children, .. } = &parse(&output.text).blocks[0].kind else {
+        panic!("a toggle");
+    };
+    assert_eq!(children.len(), 2);
+}
+
+#[test]
+fn a_block_moved_into_a_list_item_takes_its_indent() {
+    let original = "- Item\n\n> Quoted\n> on two lines\n";
+    let document = parse(original);
+    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    if let EditKind::Item { children, .. } = &mut item.kind {
+        children.push(EditBlock::keep(&document.blocks[1]));
+    }
+    let edit = page(vec![EditBlock::Node(Box::new(item))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "- Item\n\n  > Quoted\n  > on two lines\n");
+    support::placed_match(&output).expect("spans match the parse");
+}
+
+#[test]
+fn a_new_item_matches_its_neighbours() {
+    let original = "* One\n* Two\n\n3) Three\n";
+    let document = parse(original);
+    let item = |list| {
+        node(EditKind::Item {
+            list,
+            number: None,
+            task: None,
+            children: vec![paragraph(vec![text("New")])],
+        })
+    };
+    let edit = page(vec![
+        EditBlock::keep(&document.blocks[0]),
+        item(ListKind::Bullet),
+        EditBlock::keep(&document.blocks[1]),
+        EditBlock::keep(&document.blocks[2]),
+        item(ListKind::Ordered),
+    ]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "* One\n* New\n* Two\n\n3) Three\n4) New\n");
+}
+
+#[test]
+fn toggling_a_to_do_changes_its_checkbox_only() {
+    let original = "- [ ]  Pack  {color=red}\n";
+    let document = parse(original);
+    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    if let EditKind::Item { task, .. } = &mut item.kind {
+        *task = Some(true);
+    }
+    let output = save(&page(vec![EditBlock::Node(Box::new(item))]), original).expect("saves");
+    assert_eq!(output.text, "- [x]  Pack  {color=red}\n");
+}
+
+#[test]
+fn the_payload_reads_from_json() {
+    let original = "# Plans\n\nPack the tent\n";
+    let edit: EditDocument = serde_json::from_str(
+        r#"{
+            "blocks": [
+                {"span": [0, 7]},
+                {"type": "paragraph", "span": [9, 22], "content": [
+                    {"span": [9, 22], "type": "text", "text": "Pack the stove"}
+                ]},
+                {"type": "item", "list": "bullet", "task": false, "children": [
+                    {"type": "paragraph", "content": [{"type": "text", "text": "New to-do"}]}
+                ]}
+            ]
+        }"#,
+    )
+    .expect("a payload");
+    let output = serialize(&edit, original).expect("serializes");
+    assert_eq!(
+        output.text,
+        "# Plans\n\nPack the stove\n\n- [ ] New to-do\n"
+    );
+    assert_eq!(
+        serde_json::to_value(&output.blocks).expect("json"),
+        serde_json::json!([
+            {"span": [0, 7]},
+            {"span": [9, 23]},
+            {"span": [25, 40], "children": [{"span": [31, 40]}]}
+        ])
+    );
+    check(original, &output.text, &output.changes).expect("passes the guard");
+}
+
+#[test]
+fn unwritable_nodes_are_refused() {
+    let link = |target: &str| {
+        paragraph(vec![inline(EditInlineKind::WikiLink {
+            target: target.into(),
+            heading: None,
+            embed: false,
+            children: vec![],
+        })])
+    };
+    assert!(serialize(&page(vec![link("a]]b")]), "").is_err());
+    let date_after_word = paragraph(vec![
+        text("word"),
+        inline(EditInlineKind::Date {
+            value: "2026-12-02".into(),
+        }),
+    ]);
+    assert!(serialize(&page(vec![date_after_word]), "").is_err());
+}
+
+// MARK: - The write guard
+
+/// A save of one new paragraph after the first of two, and the guard's verdict on texts a broken serializer
+/// might write instead
+#[test]
+fn the_guard_refuses_what_a_broken_serializer_writes() {
+    let original =
+        "First paragraph\n\nKept paragraph\n\n[ref]: https://example.com\n\nA [link][ref]\n";
+    let good =
+        "First paragraph\n\nNew\n\nKept paragraph\n\n[ref]: https://example.com\n\nA [link][ref]\n";
+    // The new paragraph replaces nothing: an insertion after the first paragraph's blank line
+    let changes = |output: &str| {
+        let inserted = output.len() - original.len();
+        vec![Change {
+            original: Span(17, 17),
+            output: Span(17, 17 + inserted),
+        }]
+    };
+    check(original, good, &changes(good)).expect("a good save passes");
+
+    // Without the blank line, the kept paragraph joins the new one
+    let joined =
+        "First paragraph\n\nNew\nKept paragraph\n\n[ref]: https://example.com\n\nA [link][ref]\n";
+    let broken = changes(joined);
+    let error = check(original, joined, &broken).expect_err("joining blocks is refused");
+    assert_eq!(error.line, 3);
+
+    // A change outside the changed ranges is refused even when it parses
+    let sneaky = good.replace("Kept paragraph", "Kept paragraxh");
+    let error = check(original, &sneaky, &changes(&sneaky)).expect_err("hidden bytes are refused");
+    assert!(error.message.contains("outside"), "{error}");
+
+    // A paragraph line right before a definition swallows it, so the kept link that uses it breaks
+    let lost = original.replace("[ref]:", "New\n[ref]:");
+    let at = original.find("[ref]:").expect("the definition");
+    let lost_changes = vec![Change {
+        original: Span(at, at),
+        output: Span(at, at + 4),
+    }];
+    assert!(check(original, &lost, &lost_changes).is_err(), "{lost}");
+}
+
+#[test]
+fn a_new_last_block_in_a_toggle_passes_the_guard() {
+    // The change starts at the toggle's end, which counts as touching it
+    let original = ":::toggle A\nOne\n:::\n\nAfter\n";
+    let document = parse(original);
+    let mut toggle = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    if let EditKind::Directive { children, .. } = &mut toggle.kind {
+        children.push(paragraph(vec![text("Two")]));
+    }
+    let edit = page(vec![
+        EditBlock::Node(Box::new(toggle)),
+        EditBlock::keep(&document.blocks[1]),
+    ]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, ":::toggle A\nOne\n\nTwo\n:::\n\nAfter\n");
+    assert_eq!(
+        meaning(&parse(&output.text)).as_array().map(Vec::len),
+        Some(2)
+    );
+}

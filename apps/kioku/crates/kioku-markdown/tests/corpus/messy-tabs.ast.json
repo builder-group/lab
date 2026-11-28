@@ -53,6 +53,8 @@
                 "type": "paragraph"
               }
             ],
+            "indent": 2,
+            "lead": 2,
             "list": {
               "delimiter": "-",
               "kind": "bullet",
@@ -73,6 +75,7 @@
             "type": "item"
           }
         ],
+        "indent": 2,
         "list": {
           "delimiter": "-",
           "kind": "bullet",
