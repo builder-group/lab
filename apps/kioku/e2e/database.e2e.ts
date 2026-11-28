@@ -58,9 +58,11 @@ test.describe('databases', () => {
 		await grid.locator('..').getByRole('button', { name: 'Scroll right' }).click();
 		await expect.poll(() => x(stage)).toBeLessThan(stageBefore - 100);
 		expect(await x(name)).toBe(nameBefore);
-		// At the end, the cue leads back
+		// At the end the cue leaves, so Add a property can be clicked
 		await grid.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-		await expect(grid.locator('..').getByRole('button', { name: 'Scroll back' })).toBeVisible();
+		await expect(grid.locator('..').getByRole('button', { name: 'Scroll right' })).toBeHidden();
 		expect(await x(name)).toBe(nameBefore);
+		await grid.getByRole('button', { name: 'Add a property' }).click();
+		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
 	});
 });

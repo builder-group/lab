@@ -1,5 +1,5 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
-import { ArrowUpRight, Bot, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, Bot, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Button, IconButton } from '@/components';
@@ -108,9 +108,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	}, [cursor]);
 
 	const edges = useScrollEdges(gridRef, 'x');
-	const scrollBy = (direction: 1 | -1): void => {
+	const scrollRight = (): void => {
 		const grid = gridRef.current;
-		grid?.scrollBy({ left: direction * grid.clientWidth * 0.6, behavior: 'smooth' });
+		grid?.scrollBy({ left: grid.clientWidth * 0.6, behavior: 'smooth' });
 	};
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
 	const open = useEventCallback((path: string) => workspace.open(path));
@@ -325,34 +325,25 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					</tbody>
 				</table>
 			</div>
-			{edges['data-overflow-end'] != null || edges['data-overflow-start'] != null ? (
-				<ScrollCue
-					direction={edges['data-overflow-end'] != null ? 1 : -1}
-					onClick={(direction) => scrollBy(direction)}
-				/>
-			) : null}
+			{/* Gone at the end, where the header's Add a property sits under it */}
+			{edges['data-overflow-end'] != null ? <ScrollCue onClick={scrollRight} /> : null}
 		</div>
 	);
 };
 
-/**
- * A round arrow at the right end of the header row while columns are out of view: it scrolls to more columns, or
- * back once the last one shows
- */
-const ScrollCue: React.FC<{ direction: 1 | -1; onClick: (direction: 1 | -1) => void }> = (
-	props
-) => {
-	const { direction, onClick } = props;
+/** A round arrow at the right end of the header row while columns are out of view, scrolling to them */
+const ScrollCue: React.FC<{ onClick: () => void }> = (props) => {
+	const { onClick } = props;
 	return (
 		<IconButton
 			variant="solid"
 			size="2xs"
 			tabIndex={-1}
-			label={direction === 1 ? 'Scroll right' : 'Scroll back'}
-			onClick={() => onClick(direction)}
+			label="Scroll right"
+			onClick={onClick}
 			className="shadow-overlay absolute top-1.5 right-1 z-[2] rounded-full"
 		>
-			{direction === 1 ? <ChevronRight /> : <ChevronLeft />}
+			<ChevronRight />
 		</IconButton>
 	);
 };

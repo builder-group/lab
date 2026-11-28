@@ -151,18 +151,18 @@
 }
 
 /*
- * Capy's dark steps, lifted 2.5% so the window background with the sidebar reads as a dark grey layer under the
+ * Capy's dark steps, lifted 3 to 4.5% so the window background with the sidebar reads as a dark grey layer under the
  * panel rather than black, and popovers stand further off the page
  */
 :root.dark {
 	color-scheme: dark;
-	--bg: oklch(16.5% 0.0022 286.1);
-	--panel: oklch(20.5% 0.002 286.2);
-	--card: oklch(24% 0.0019 286.2);
-	--card-hover: oklch(26% 0.0019 286.3);
-	--popover: oklch(27.5% 0.0019 286.3);
+	--bg: oklch(18.5% 0.0022 286.1);
+	--panel: oklch(21.5% 0.002 286.2);
+	--card: oklch(25% 0.0019 286.2);
+	--card-hover: oklch(27% 0.0019 286.3);
+	--popover: oklch(28.5% 0.0019 286.3);
 	--popover-hover: oklch(100% 0 0 / 0.065);
-	--input: oklch(24% 0.0019 286.2);
+	--input: oklch(25% 0.0019 286.2);
 	--button: color-mix(in srgb, white 7%, var(--bg));
 	--button-hover: color-mix(in srgb, white 10%, var(--bg));
 	--secondary: oklch(100% 0 0 / 0.08);
