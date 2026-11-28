@@ -1,4 +1,4 @@
-import type { FilterNode } from '@/environment';
+import { CommandError, type FilterNode } from '@/environment';
 import {
 	baseName,
 	instantiateTemplate,
@@ -74,12 +74,18 @@ export async function setRowValue(
 	});
 }
 
-/** Throws when one of `paths` has an outside change waiting for review, with the message Rust gives */
+/**
+ * Throws when one of `paths` has an outside change waiting for review, before any of them is written, as Rust's
+ * `outsideChanged` refusal of one write would
+ */
 export function refuseOutsideChanges(workspace: WorkspaceCx, paths: readonly string[]): void {
 	const wanted = new Set(paths);
 	const pending = workspace.versions.$outside.get().find((change) => wanted.has(change.path));
 	if (pending != null) {
-		throw new Error(`${baseName(pending.path)} changed outside Kioku. Review the change first.`);
+		throw new CommandError({
+			kind: 'outsideChanged',
+			message: `${baseName(pending.path)} changed outside Kioku. Review the change first.`
+		});
 	}
 }
 

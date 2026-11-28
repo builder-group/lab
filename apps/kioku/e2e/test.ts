@@ -36,9 +36,10 @@ export async function invoke<T>(command: string, args: Record<string, unknown>):
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(args)
 	});
-	const body = (await response.json()) as T | { error: string };
+	const body = (await response.json()) as T | { error: { kind: string; message: string } };
 	if (!response.ok) {
-		throw new Error(`${command}: ${(body as { error: string }).error}`);
+		const { error } = body as { error: { kind: string; message: string } };
+		throw new Error(`${command}: ${error.kind}: ${error.message}`);
 	}
 	return body as T;
 }
