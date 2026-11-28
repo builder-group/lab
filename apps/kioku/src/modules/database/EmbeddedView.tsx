@@ -159,58 +159,67 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
-				<span
-					aria-label={`${matching} ${matching === 1 ? 'page' : 'pages'}`}
-					className="text-muted-2 mr-1 text-xs tabular-nums"
-				>
-					{page == null ? '' : matching === total ? total : `${matching} of ${total}`}
-				</span>
-				{/* Like Notion, a view's tools show while the pointer is over it, so a dashboard stays calm */}
-				<div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/embed:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
-					{readOnly ? null : (
-						<>
-							<Popover>
-								<PopoverTrigger
-									render={
-										<IconButton
-											label={filterCount > 0 ? `${filterCount} filters` : 'Filter'}
-											className={cn(filterCount > 0 && active)}
+				{/*
+				 * Like Notion, a view's tools show while the pointer is over it, so a dashboard stays calm. The row count
+				 * sits at the end until then, and the tools take its place.
+				 */}
+				<div className="group/tools relative flex h-7 items-center">
+					<span
+						aria-label={`${matching} ${matching === 1 ? 'page' : 'pages'}`}
+						className="text-muted-2 mr-1 text-xs tabular-nums transition-opacity group-focus-within/tools:opacity-0 group-hover/embed:opacity-0 group-has-[[data-popup-open]]/tools:opacity-0"
+					>
+						{page == null ? '' : matching === total ? total : `${matching} of ${total}`}
+					</span>
+					<div className="absolute right-0 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/embed:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
+						{readOnly ? null : (
+							<>
+								<Popover>
+									<PopoverTrigger
+										render={
+											<IconButton
+												label={filterCount > 0 ? `${filterCount} filters` : 'Filter'}
+												className={cn(filterCount > 0 && active)}
+											/>
+										}
+									>
+										<ListFilter />
+									</PopoverTrigger>
+									<PopoverContent align="end">
+										<FilterEditor
+											views={localViews}
+											properties={rows.properties}
+											schemas={schemas}
 										/>
-									}
-								>
-									<ListFilter />
-								</PopoverTrigger>
-								<PopoverContent align="end" className="w-[560px]">
-									<FilterEditor views={localViews} properties={rows.properties} schemas={schemas} />
-								</PopoverContent>
-							</Popover>
-							<Popover>
-								<PopoverTrigger
-									render={<IconButton label="Sort" className={cn(sortCount > 0 && active)} />}
-								>
-									<ArrowDownUp />
-								</PopoverTrigger>
-								<PopoverContent align="end" className="w-[360px]">
-									<SortEditor views={localViews} properties={rows.properties} />
-								</PopoverContent>
-							</Popover>
-						</>
-					)}
-					<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
-						<ArrowUpRight />
-					</IconButton>
-					{readOnly ? null : (
-						<div className="ml-1">
-							<NewRowButton
-								folder={folder}
-								schema={schema}
-								properties={rows.properties}
-								view={view}
-								thisPath={thisPath}
-								onCreated={rows.reload}
-							/>
-						</div>
-					)}
+									</PopoverContent>
+								</Popover>
+								<Popover>
+									<PopoverTrigger
+										render={<IconButton label="Sort" className={cn(sortCount > 0 && active)} />}
+									>
+										<ArrowDownUp />
+									</PopoverTrigger>
+									<PopoverContent align="end">
+										<SortEditor views={localViews} properties={rows.properties} />
+									</PopoverContent>
+								</Popover>
+							</>
+						)}
+						<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
+							<ArrowUpRight />
+						</IconButton>
+						{readOnly ? null : (
+							<div className="ml-1">
+								<NewRowButton
+									folder={folder}
+									schema={schema}
+									properties={rows.properties}
+									view={view}
+									thisPath={thisPath}
+									onCreated={rows.reload}
+								/>
+							</div>
+						)}
+					</div>
 				</div>
 			</header>
 			<DatabaseContent

@@ -76,7 +76,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
 						: 'Filter'}
 				</PopoverTrigger>
-				<PopoverContent align="end" className="w-[560px]">
+				<PopoverContent align="end">
 					<FilterEditor views={views} properties={properties} schemas={schemas} />
 				</PopoverContent>
 			</Popover>
@@ -85,7 +85,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					<ArrowDownUp />
 					{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
 				</PopoverTrigger>
-				<PopoverContent align="end" className="w-[360px]">
+				<PopoverContent align="end">
 					<SortEditor views={views} properties={properties} />
 				</PopoverContent>
 			</Popover>
@@ -262,7 +262,8 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 	const unused = names.find((name) => !sorts.some((s) => s.property === name));
 
 	return (
-		<div className="flex flex-col gap-1 p-1">
+		// Room for a sort's fields once there is one; until then only as wide as its button
+		<div className={cn('flex flex-col gap-1 p-1', sorts.length > 0 && 'w-[352px]')}>
 			{sorts.map((sort, i) => (
 				<div key={sort.property} className="flex items-center gap-1">
 					<Select
@@ -450,7 +451,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			))}
 			{hidden.length > 0 ? (
 				<>
-					<div className="flex items-center">
+					<div className="mt-2 flex items-center">
 						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
 						<Button size="xs" onClick={() => setColumns(properties.map((p) => p.name))}>
 							Show all

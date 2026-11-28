@@ -50,7 +50,8 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 	const first = properties[0]?.name ?? TITLE;
 
 	return (
-		<div className="flex flex-col gap-1 p-1">
+		// Room for a rule's fields once there is one; until then only as wide as its buttons
+		<div className={cn('flex flex-col gap-1 p-1', root.items.length > 0 && 'w-[552px]')}>
 			<FilterList
 				root={root}
 				onChange={setRoot}
