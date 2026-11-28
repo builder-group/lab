@@ -4,7 +4,7 @@ import React from 'react';
 import { Button, Kbd, Switch } from '@/components';
 import type { TChange, TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
-import { pageTitle, parentPath, useWorkspace } from '../workspace';
+import { DATABASE_FILE, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { ChangeDiff } from './ChangeDiff';
 import { describeChanges } from './describe-changes';
 import { keepOrTell, SuggestionReview } from './SuggestionReview';
@@ -130,7 +130,6 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 	const [isOpen, setIsOpen] = React.useState(isOutside);
 	const Icon =
 		change.state === 'added' ? FilePlus : change.state === 'deleted' ? FileMinus : FilePen;
-	const folder = parentPath(change.path);
 	const canOpen = change.state !== 'deleted' && change.path.endsWith('.md');
 
 	return (
@@ -148,8 +147,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 						)}
 					/>
 					<Icon className="text-icon size-3.5 shrink-0" />
-					<span className="text-fg truncate text-sm">{pageTitle(change.path)}</span>
-					{folder !== '' ? <span className="text-muted-2 truncate text-xs">{folder}</span> : null}
+					<FileLabel path={change.path} />
 				</button>
 				{canOpen ? (
 					<Button
@@ -244,7 +242,6 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 	const workspace = useWorkspace();
 	const [isOpen, setIsOpen] = React.useState(true);
 	const Icon = SUGGESTION_ICONS[file.operation];
-	const folder = parentPath(file.path);
 	const canOpen = file.operation !== 'delete' && file.path.endsWith('.md');
 	return (
 		<div role="group" aria-label={pageTitle(file.path)}>
@@ -261,8 +258,7 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 						)}
 					/>
 					<Icon className="text-icon size-3.5 shrink-0" />
-					<span className="text-fg truncate text-sm">{pageTitle(file.path)}</span>
-					{folder !== '' ? <span className="text-muted-2 truncate text-xs">{folder}</span> : null}
+					<FileLabel path={file.path} />
 				</button>
 				{canOpen ? (
 					<Button
@@ -316,4 +312,25 @@ const SUGGESTION_ICONS: Record<TFileSuggestion['operation'], React.FC<{ classNam
 	create: FilePlus,
 	rename: FileInput,
 	delete: FileMinus
+};
+
+/**
+ * A changed file by the name people know it by: a page by its title with the folder it's in, and a database's
+ * `database.yaml` by the database's name, so a deep imported path doesn't crowd out what changed
+ */
+const FileLabel: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const isSchema = path.endsWith(`/${DATABASE_FILE}`);
+	const title = isSchema ? pageTitle(parentPath(path)) : pageTitle(path);
+	const detail = isSchema ? 'columns and views' : (parentPath(path).split('/').pop() ?? '');
+	return (
+		<>
+			<span className="text-fg max-w-[75%] shrink-0 truncate text-sm" title={path}>
+				{title}
+			</span>
+			{detail !== '' ? (
+				<span className="text-muted-2 min-w-0 truncate text-xs">{detail}</span>
+			) : null}
+		</>
+	);
 };
