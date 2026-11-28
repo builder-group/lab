@@ -3,7 +3,7 @@ import React from 'react';
 import {
 	Button,
 	buttonVariants,
-	Calendar,
+	DatePicker,
 	IconButton,
 	Input,
 	Popover,
@@ -15,7 +15,6 @@ import {
 import { cn } from '@/lib';
 import {
 	conditionsFor,
-	localDate,
 	RELATIVE_DAYS,
 	relativeDay,
 	resolveDatabase,
@@ -394,15 +393,14 @@ const RowValue: React.FC<{
 };
 
 /**
- * A day for is, before and after, picked on a calendar, or Today, Yesterday or Tomorrow, which move with the
+ * A day for is, before and after, picked in the date picker, or Today, Yesterday or Tomorrow, which move with the
  * day like Notion's relative dates
  */
 const DayValue: React.FC<{ value: string; onChange: (value: unknown) => void }> = (props) => {
 	const { value, onChange } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [now] = React.useState(() => new Date());
-	const today = localDate(now);
-	const relative = relativeDay(value, now);
+	const day = relativeDay(value, now) ?? (value === '' ? null : value.slice(0, 10));
 	const pick = (day: string): void => {
 		onChange(day);
 		setIsOpen(false);
@@ -416,26 +414,29 @@ const DayValue: React.FC<{ value: string; onChange: (value: unknown) => void }> 
 					dayLabel(value)
 				)}
 			</PopoverTrigger>
-			<PopoverContent className="w-64">
-				<div className="mb-1 flex gap-1">
-					{[...RELATIVE_DAYS.keys()].map((day) => (
-						<Button
-							variant="ghost"
-							key={day}
-							size="xs"
-							aria-pressed={value === day}
-							className={cn('flex-1', value === day && 'text-primary-ink')}
-							onClick={() => pick(day)}
-						>
-							{dayLabel(day)}
-						</Button>
-					))}
-				</div>
-				<Calendar
-					start={relative ?? (value === '' ? null : value.slice(0, 10))}
-					today={today}
-					onPick={pick}
-				/>
+			<PopoverContent className="w-64 p-0">
+				<DatePicker
+					value={day != null ? { start: day, end: null } : null}
+					hasEnd={false}
+					hasTime={false}
+					onChange={(next) => onChange(next?.start ?? '')}
+					onDone={() => setIsOpen(false)}
+				>
+					<div className="flex gap-1 px-2 pb-1">
+						{[...RELATIVE_DAYS.keys()].map((relativeDay) => (
+							<Button
+								variant="ghost"
+								key={relativeDay}
+								size="xs"
+								aria-pressed={value === relativeDay}
+								className={cn('flex-1', value === relativeDay && 'text-primary-ink')}
+								onClick={() => pick(relativeDay)}
+							>
+								{dayLabel(relativeDay)}
+							</Button>
+						))}
+					</div>
+				</DatePicker>
 			</PopoverContent>
 		</Popover>
 	);

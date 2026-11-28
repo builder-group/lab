@@ -1611,6 +1611,24 @@ body.kioku-block-dragging * {
 	color: var(--icon-muted);
 }
 
+/* A date mention reads like Notion's: muted text after a fainter @, a quiet fill on hover */
+.milkdown .ProseMirror .kioku-date-mention-chip {
+	padding: 0 1px;
+	border-radius: 3px;
+	color: var(--muted-foreground-1);
+	cursor: pointer;
+	transition: background-color 100ms;
+}
+
+.milkdown .ProseMirror .kioku-date-mention-chip:hover,
+.milkdown .ProseMirror .kioku-date-mention.ProseMirror-selectednode .kioku-date-mention-chip {
+	background: var(--secondary);
+}
+
+.milkdown .ProseMirror .kioku-date-mention-at {
+	color: var(--muted-foreground-3);
+}
+
 /* A row page's properties at the content's property size, their values included, see database/PropertyList.tsx */
 .kioku-properties,
 .kioku-properties .text-sm {

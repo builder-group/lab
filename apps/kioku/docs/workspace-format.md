@@ -29,9 +29,18 @@ Each extra block uses syntax that GitHub and Obsidian already render.
 | Inline equation     | `$E = mc^2$` or `$$E = mc^2$$` in text                                                           |
 | Mermaid diagram     | a ` ```mermaid ` fence                                                                           |
 | Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                   |
+| Date mention        | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                |
 | Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                        |
 
 A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Toggles open and close in the app only; `<details open>` is kept as written.
+
+### Date mentions
+
+Notion's @Today is `@` and an ISO 8601 date in text: a day `@2026-12-02`, a day and time `@2026-12-02T09:30`, or a range as ISO's interval, `@2026-11-23/2026-11-29`, each end with or without a time. Dates are in the person's time zone, as in properties. The app shows them as Today, Tomorrow or Yesterday on those days and as the day otherwise, such as "2 Dec 2026", so the file stays the same while the words follow the calendar. A page mention is a page link, `[[Page]]`.
+
+- The `@` starts a word: after a letter, digit, `@`, `.`, `/` or `-` it is text, so `me@2026-12-02.com` stays an email. A date that doesn't exist, such as `@2026-02-30`, and `@2026` stay text, as does anything in code.
+- In a template, `@{{date:iso}}` is a mention of the day a page is made from it, since the template's `{{date:iso}}` fills it in. Today in the @ menu of a page under `Templates/` writes it.
+- _Planned:_ an index of mentions by day, for a view of pages mentioning today. Until then, full-text search reads a mention's date as its numbers, so searching `2026-11-28` in ⌘K finds the pages that mention the day, with those whose title or properties hold it.
 
 ### Colours and attributes
 

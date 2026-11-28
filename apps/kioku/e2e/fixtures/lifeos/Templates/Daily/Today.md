@@ -5,6 +5,8 @@ Archived: false
 
 - [ ] Three priorities
 
+Started @{{date:iso}}.
+
 ```kioku-view
 database: Daily Tracking
 filter:

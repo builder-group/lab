@@ -5,12 +5,15 @@ import { createState } from 'feature-state';
 import { contentBounds, type TBox } from '../../blocks';
 
 /*
- * The page search typing `[[` opens. Picking a page replaces the typed text with a page link, the inline node
- * in `../blocks/wikilink.ts`.
+ * The page search typing `[[` opens, and the mention menu typing `@` opens. Picking a page replaces the typed text
+ * with a page link, the inline node in `blocks/inline/wikilink`; picking a date with a date mention, in
+ * `blocks/inline/date-mention`.
  */
 
 export interface TLinkQuery {
-	/** Text typed after `[[` */
+	/** `[[` for a page link, `@` for a mention of a page or a date */
+	trigger: '[[' | '@';
+	/** Text typed after the trigger */
 	query: string;
 	from: number;
 	to: number;
@@ -22,8 +25,8 @@ export interface TLinkQuery {
 }
 
 /**
- * The `[[` page search: the editor reports what is typed, the React popup lists pages, and arrow keys and Enter
- * reach the popup through `onKey` while it shows
+ * The `[[` page search and `@` menu: the editor reports what is typed, the React popup lists pages and dates, and
+ * arrow keys, Enter and Escape reach the popup through `onKey` while it shows
  */
 export class LinkSearch {
 	readonly $query = createState<TLinkQuery | null>(null);
@@ -40,13 +43,14 @@ export class LinkSearch {
 		};
 	}
 
-	pick(value: string): void {
+	/** Replaces the typed text with a page link or a date mention */
+	pick(node: 'wiki_link' | 'date_mention', value: string): void {
 		const view = this.view;
 		const query = this.$query.get();
 		if (view == null || query == null) {
 			return;
 		}
-		const type = view.state.schema.nodes['wiki_link'];
+		const type = view.state.schema.nodes[node];
 		if (type == null) {
 			return;
 		}
@@ -85,8 +89,8 @@ export class LinkSearch {
 								if (this.$query.get() == null || this.onKey == null) {
 									return false;
 								}
-								const isHandled = event.key === 'Escape' || this.onKey(event.key);
-								if (event.key === 'Escape') {
+								const isHandled = this.onKey(event.key);
+								if (isHandled && event.key === 'Escape') {
 									this.close();
 								}
 								if (isHandled) {
@@ -102,6 +106,8 @@ export class LinkSearch {
 }
 
 const OPEN_LINK = /\[\[([^[\]\n]*)$/;
+// An `@` starting a word, so an email doesn't open the menu, then up to 40 characters not starting with a space
+const OPEN_MENTION = /(?:^|[\s([{"'“‘])@((?:[^\s@][^@\n]{0,39})?)$/;
 
 function findQuery(state: EditorState, view: EditorView): TLinkQuery | null {
 	const { selection } = state;
@@ -113,13 +119,17 @@ function findQuery(state: EditorState, view: EditorView): TLinkQuery | null {
 		return null;
 	}
 	const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
-	const match = OPEN_LINK.exec(before);
+	const link = OPEN_LINK.exec(before);
+	const mention = link == null ? OPEN_MENTION.exec(before) : null;
+	const match = link ?? mention;
 	if (match == null) {
 		return null;
 	}
-	const from = $from.pos - match[0].length;
+	// A mention's match starts with the character before the `@`
+	const from = $from.pos - (match[0].length - (mention != null ? match[0].indexOf('@') : 0));
 	const coords = view.coordsAtPos(from);
 	return {
+		trigger: link != null ? '[[' : '@',
 		query: match[1] ?? '',
 		from,
 		to: $from.pos,

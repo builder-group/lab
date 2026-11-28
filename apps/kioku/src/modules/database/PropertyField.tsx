@@ -1,12 +1,10 @@
 import { ArrowUpRight, FileText, X } from 'lucide-react';
 import React from 'react';
 import {
-	Button,
-	Calendar,
+	DatePicker,
 	Popover,
 	PopoverContent,
 	SearchList,
-	Switch,
 	type TSearchListItem
 } from '@/components';
 import { cn } from '@/lib';
@@ -15,7 +13,6 @@ import { DATABASE_FILE } from '../workspace/tree';
 import {
 	COMPUTED_TYPES,
 	isEditableRelation,
-	localDate,
 	parseInput,
 	resolveDatabase,
 	STATUS_GROUPS,
@@ -23,7 +20,7 @@ import {
 	type TProperty,
 	type TPropertyType
 } from './database';
-import { formatDate, readDate, readLinks, readList, writeDate, type TDateValue } from './format';
+import { readDate, readLinks, readList, writeDate } from './format';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 import { withOptions } from './schema-edit';
 import { useRowSearch } from './use-database';
@@ -86,7 +83,13 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 				<PopoverContent
 					anchor={anchorRef}
 					sideOffset={variant === 'cell' ? 0 : 4}
-					className="flex max-h-[min(22rem,var(--available-height))] w-64 flex-col overflow-hidden p-0"
+					className={cn(
+						'flex w-64 flex-col overflow-hidden p-0',
+						// The date picker is as tall as Notion's; lists scroll inside their 22rem
+						property.type === 'date'
+							? 'overflow-y-auto'
+							: 'max-h-[min(22rem,var(--available-height))]'
+					)}
 				>
 					{property.type === 'date' ? (
 						<DateEditor value={value} onChange={onChange} onDone={close} />
@@ -303,90 +306,19 @@ const OptionEditor: React.FC<{
 	);
 };
 
-/**
- * A day or a range picked on a calendar, like Notion's date picker. Picking a day saves it; with an end date,
- * the first pick is the start and the second the end.
- */
+/** A date property's value in the shared date picker, written as frontmatter stores dates */
 const DateEditor: React.FC<{
 	value: unknown;
 	onChange: (value: unknown) => void;
 	onDone: () => void;
 }> = (props) => {
 	const { value, onChange, onDone } = props;
-	const stored = readDate(value);
-	const [date, setDate] = React.useState<TDateValue | null>(stored);
-	const [isRange, setIsRange] = React.useState(stored?.end != null);
-	const [pickingEnd, setPickingEnd] = React.useState(false);
-	const [today] = React.useState(() => localDate(new Date()));
-	const save = (next: TDateValue | null): void => {
-		setDate(next);
-		onChange(writeDate(next));
-	};
-	// A time written in the file stays when another day is picked
-	const withTime = (day: string, previous: string | undefined): string =>
-		previous != null && previous.length > 10 ? day + previous.slice(10) : day;
-
-	const pick = (day: string): void => {
-		if (!isRange) {
-			save({ start: withTime(day, date?.start), end: null });
-			onDone();
-			return;
-		}
-		if (!pickingEnd || date == null) {
-			const end = date?.end != null && date.end >= day ? date.end : day;
-			save({ start: withTime(day, date?.start), end });
-			setPickingEnd(true);
-			return;
-		}
-		const [start, end] = day < date.start ? [day, date.start] : [date.start, day];
-		save({ start, end });
-		setPickingEnd(false);
-	};
-
 	return (
-		<div className="flex flex-col">
-			<div className="border-border-1 flex h-9 items-center border-b-[0.5px] px-3 text-sm">
-				{date == null ? (
-					<span className="text-muted-foreground-3">Pick a day</span>
-				) : (
-					<span className="text-foreground">{formatDate(date)}</span>
-				)}
-			</div>
-			<Calendar
-				start={date?.start.slice(0, 10) ?? null}
-				end={date?.end?.slice(0, 10) ?? null}
-				today={today}
-				onPick={pick}
-				className="p-1"
-			/>
-			<div className="border-border-1 flex flex-col border-t-[0.5px] p-1">
-				<label className="text-foreground flex h-7 items-center gap-2 px-2 text-sm">
-					<span className="flex-1">End date</span>
-					<Switch
-						checked={isRange}
-						onCheckedChange={(checked) => {
-							setIsRange(checked);
-							setPickingEnd(checked);
-							if (!checked && date != null) {
-								save({ start: date.start, end: null });
-							}
-						}}
-					/>
-				</label>
-				<Button
-					variant="ghost"
-					size="xs"
-					className="justify-start"
-					disabled={date == null}
-					onClick={() => {
-						save(null);
-						onDone();
-					}}
-				>
-					Clear
-				</Button>
-			</div>
-		</div>
+		<DatePicker
+			value={readDate(value)}
+			onChange={(next) => onChange(writeDate(next))}
+			onDone={onDone}
+		/>
 	);
 };
 

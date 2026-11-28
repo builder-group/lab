@@ -111,6 +111,23 @@ Inside
 Costs {5} and a [link](https://example.com){.wide} stay as they are.
 `;
 
+// Date mentions, and text that only looks like one: emails, handles, days that don't exist, code
+const MENTIONS = `Call Sam @2026-11-28 about [[Projects]], then @2026-12-02T09:30.
+
+## Week @2026-11-23/2026-11-29
+
+- Made on @{{date:iso}}
+- Mail me@2026-12-02.com or @bennobuilder, not @2026-02-30 or \`@2026-12-02\`
+
+> Due (@2026-12-03).
+`;
+
+// The test's editor writes `*` bullets, and GFM writes an email as an autolink
+const MENTIONS_WRITTEN = MENTIONS.replaceAll('\n- ', '\n* ').replace(
+	'me@2026-12-02.com',
+	'<me@2026-12-02.com>'
+);
+
 describe('editor round trip', () => {
 	it('should write code, math, Mermaid and settings blocks back as they were read', async () => {
 		const editor = await openEditor(PAGE);
@@ -196,6 +213,35 @@ describe('editor round trip', () => {
 		editor.action(insert('A new paragraph.'));
 		const saved = preserveBlocks(COLOURED, baseline, editor.action(getMarkdown()));
 		expect(saved).toBe(`A new paragraph.\n\n${COLOURED}`);
+	});
+
+	it('should read date mentions and write them back as written', async () => {
+		const editor = await openEditor(MENTIONS);
+		const markdown = editor.action(getMarkdown());
+		expect(markdown).toBe(MENTIONS_WRITTEN);
+		const mentions: string[] = [];
+		editor.action((ctx) =>
+			ctx.get(editorViewCtx).state.doc.descendants((node) => {
+				if (node.type.name === 'date_mention') {
+					mentions.push(String(node.attrs['value']));
+				}
+			})
+		);
+		expect(mentions).toEqual([
+			'2026-11-28',
+			'2026-12-02T09:30',
+			'2026-11-23/2026-11-29',
+			'{{date:iso}}',
+			'2026-12-03'
+		]);
+	});
+
+	it('should keep date mentions byte-identical when another block changes', async () => {
+		const editor = await openEditor(MENTIONS);
+		const baseline = editor.action(getMarkdown());
+		editor.action(insert('A new paragraph.'));
+		const saved = preserveBlocks(MENTIONS, baseline, editor.action(getMarkdown()));
+		expect(saved).toBe(`A new paragraph.\n\n${MENTIONS}`);
 	});
 
 	it('should keep every other block byte-identical when one paragraph changes', async () => {

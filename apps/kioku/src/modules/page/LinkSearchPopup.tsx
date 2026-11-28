@@ -1,17 +1,21 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
-import { FileText, Plus } from 'lucide-react';
+import { CalendarDays, FileText, Plus } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { addDays, formatDay, isoDay, parseDateText } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn } from '@/lib';
-import { placeAtLine } from '../blocks';
+import { placeAtLine, TEMPLATE_TODAY } from '../blocks';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
-import type { LinkSearch } from './editor/link-search';
+import type { LinkSearch, TLinkQuery } from './editor/link-search';
 import { foldText as fold, matchPages } from './page-search';
 
-/** The page search typing `[[` opens: pages by title, Enter links the highlighted one */
-export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
-	const { search } = props;
+/**
+ * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
+ * Yesterday, the day typed text means, such as "next fri", then pages. Enter picks the highlighted row.
+ */
+export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
+	const { search, isTemplate } = props;
 	const workspace = useWorkspace();
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(
@@ -20,19 +24,26 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 		[]
 	);
 	const needle = fold(query?.query.trim() ?? '');
-	// The highlight goes back to the first page whenever the search changes
+	// The highlight goes back to the first row whenever the search changes
 	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
 	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
 	const setHighlight = (index: number): void => setHighlightFor({ needle, index });
-	const matches = React.useMemo(() => matchPages(pages, needle), [pages, needle]);
-	const hasExact = matches.some((path) => fold(baseName(path)) === needle);
-	const options = [
-		...matches.map((path) => ({ value: linkValue(path, pages), path })),
-		...(needle !== '' && !hasExact ? [{ value: query?.query.trim() ?? '', path: null }] : [])
-	];
+	const options = React.useMemo(
+		() => (query == null ? [] : searchOptions(query, pages, isTemplate)),
+		[query, pages, isTemplate]
+	);
 	const active = Math.min(highlight, Math.max(0, options.length - 1));
+	// A mention menu that finds nothing once a space is typed was likely just an @ in text, so it steps aside
+	const isHidden = query?.trigger === '@' && !options.length && needle.includes(' ');
+
+	const pick = (option: TOption): void => {
+		search.pick(option.kind === 'date' ? 'date_mention' : 'wiki_link', option.value);
+	};
 
 	const onKey = useEventCallback((key: string): boolean => {
+		if (isHidden) {
+			return false;
+		}
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
 			const step = key === 'ArrowDown' ? 1 : -1;
 			setHighlight((active + step + options.length) % Math.max(1, options.length));
@@ -43,15 +54,15 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 			if (option == null) {
 				return false;
 			}
-			search.pick(option.value);
+			pick(option);
 			return true;
 		}
-		return false;
+		return key === 'Escape';
 	});
 
 	React.useEffect(() => search.handleKeys(onKey), [search, onKey]);
 
-	if (query == null) {
+	if (query == null || isHidden) {
 		return null;
 	}
 	// Below the line, or above it when the content area is short there, like the / menu
@@ -61,10 +72,11 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 		minBelow: 200,
 		gap: 4
 	});
+	const label = query.trigger === '@' ? 'Mention' : 'Link to page';
 	return createPortal(
 		<div
 			role="listbox"
-			aria-label="Link to page"
+			aria-label={label}
 			style={
 				place.isAbove
 					? {
@@ -77,36 +89,131 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 			className={cn(OVERLAY_SURFACE, 'fixed z-[560] w-72 overflow-y-auto overscroll-contain p-1')}
 			onPointerDown={(e) => e.preventDefault()}
 		>
-			<div className={OVERLAY_LABEL}>Link to page</div>
 			{options.map((option, index) => (
-				<div
-					key={option.path ?? `new:${option.value}`}
-					role="option"
-					aria-selected={index === active}
-					aria-label={option.path == null ? `New page ${option.value}` : baseName(option.path)}
-					data-highlighted={index === active ? '' : undefined}
-					onPointerMove={() => setHighlight(index)}
-					onClick={() => search.pick(option.value)}
-					className={OVERLAY_ROW}
-				>
-					{option.path == null ? <Plus /> : <FileText />}
-					<span className="min-w-0 flex-1 truncate">
-						{option.path == null ? `New page “${option.value}”` : pageTitle(option.path)}
-					</span>
-					{option.path != null && parentPath(option.path) !== '' ? (
-						<span className="text-muted-foreground-3 max-w-28 truncate text-xs">
-							{parentPath(option.path)}
-						</span>
+				<React.Fragment key={`${option.kind}:${option.value}`}>
+					{option.group !== options[index - 1]?.group ? (
+						<div className={OVERLAY_LABEL}>{option.group}</div>
 					) : null}
-				</div>
+					<div
+						role="option"
+						aria-selected={index === active}
+						aria-label={option.name}
+						data-highlighted={index === active ? '' : undefined}
+						onPointerMove={() => setHighlight(index)}
+						onClick={() => pick(option)}
+						className={OVERLAY_ROW}
+					>
+						{option.kind === 'new' ? (
+							<Plus />
+						) : option.kind === 'date' ? (
+							<CalendarDays />
+						) : (
+							<FileText />
+						)}
+						<span className="min-w-0 flex-1 truncate">
+							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
+						</span>
+						{option.detail !== '' ? (
+							<span className="text-muted-foreground-3 max-w-28 truncate text-xs">
+								{option.detail}
+							</span>
+						) : null}
+					</div>
+				</React.Fragment>
 			))}
 			{!options.length ? (
-				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">Type a page name</p>
+				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">
+					{query.trigger === '@' ? 'No results' : 'Type a page name'}
+				</p>
 			) : null}
 		</div>,
 		document.body
 	);
 };
+
+interface TLinkSearchPopupProps {
+	search: LinkSearch;
+	/** The page is a template, where Today is the day a page is made from it */
+	isTemplate: boolean;
+}
+
+interface TOption {
+	kind: 'page' | 'new' | 'date';
+	/** A page link's value, or a date mention's */
+	value: string;
+	label: string;
+	/** What the row is called for screen readers and tests: a page's file name, a date as shown */
+	name: string;
+	/** Muted text at the row's end: a page's folder, a date's day */
+	detail: string;
+	group: string;
+}
+
+/** The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page */
+function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean): TOption[] {
+	const typed = query.query.trim();
+	const needle = fold(typed);
+	const matches = matchPages(pages, needle, query.trigger === '@' ? 6 : 8);
+	const pageOptions = matches.map((path): TOption => ({
+		kind: 'page',
+		value: linkValue(path, pages),
+		label: pageTitle(path),
+		name: baseName(path),
+		detail: parentPath(path),
+		group: 'Link to page'
+	}));
+	if (query.trigger === '[[') {
+		const hasExact = matches.some((path) => fold(baseName(path)) === needle);
+		const create: TOption[] =
+			needle !== '' && !hasExact
+				? [
+						{
+							kind: 'new',
+							value: typed,
+							label: typed,
+							name: `New page ${typed}`,
+							detail: '',
+							group: 'Link to page'
+						}
+					]
+				: [];
+		return [...pageOptions, ...create];
+	}
+	return [...dateOptions(needle, isTemplate), ...pageOptions];
+}
+
+/** Today, Tomorrow and Yesterday while their names match, then the day the text means when it is another */
+function dateOptions(needle: string, isTemplate: boolean): TOption[] {
+	const today = isoDay(new Date());
+	const option = (day: string, label: string | null): TOption => {
+		const isTemplateToday = isTemplate && day === today;
+		const weekday = new Date(`${day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' });
+		return {
+			kind: 'date',
+			value: isTemplateToday ? TEMPLATE_TODAY : day,
+			label: label ?? formatDay(day),
+			name: label ?? formatDay(day),
+			detail: isTemplateToday ? 'When used' : label != null ? formatDay(day) : weekday,
+			group: 'Date'
+		};
+	};
+	const days = NEAR_DAYS.filter((near) => fold(near.label).startsWith(needle)).map((near) =>
+		addDays(today, near.days)
+	);
+	const typed = parseDateText(needle, today);
+	if (typed != null && !days.includes(typed)) {
+		days.push(typed);
+	}
+	return days.map((day) =>
+		option(day, NEAR_DAYS.find((near) => addDays(today, near.days) === day)?.label ?? null)
+	);
+}
+
+const NEAR_DAYS = [
+	{ label: 'Today', days: 0 },
+	{ label: 'Tomorrow', days: 1 },
+	{ label: 'Yesterday', days: -1 }
+];
 
 /** A link by title, with the folder only when another page has the same title */
 function linkValue(path: string, pages: string[]): string {

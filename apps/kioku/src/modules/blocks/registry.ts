@@ -15,6 +15,7 @@ import { table } from './blocks/table/table';
 import { text } from './blocks/text/text';
 import { toggle } from './blocks/toggle/toggle';
 import { textColor } from './inline/color/color';
+import { dateMention } from './inline/date-mention/date-mention';
 import { wikiLink } from './inline/wikilink/wikilink';
 import type { TBlockGroup, TBlockSpec, TEditorEnv, TRemarkPlugin } from './types';
 
@@ -41,6 +42,7 @@ export const BLOCKS: readonly TBlockSpec[] = [
 	mermaidBlock,
 	databaseView,
 	wikiLink,
+	dateMention,
 	inlineMath,
 	// After page links, so `[[Page]]` is a link before brackets are read as spans
 	textColor

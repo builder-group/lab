@@ -1,0 +1,176 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React from 'react';
+import { cn } from '@/lib';
+import { addDays, addMonths, formatDay, formatMonth, weekdayIndex } from './dates';
+
+/**
+ * Six weeks of days to pick from, Monday first, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
+ * mark the chosen day or range. Arrow keys move between days and months, Page Up and Page Down by a month, and
+ * Enter picks.
+ */
+export const Calendar: React.FC<TCalendarProps> = (props) => {
+	const { start, end, today, onPick, className } = props;
+	// The day keyboard focus is on, which also decides the month shown
+	const [focus, setFocus] = React.useState(() => start ?? today);
+	const [month, setMonth] = React.useState(() => (start ?? today).slice(0, 7));
+	const gridRef = React.useRef<HTMLDivElement>(null);
+	const shouldFocusRef = React.useRef(false);
+	// A day typed in the picker's field shows its month
+	const [shownStart, setShownStart] = React.useState(start);
+	if (start !== shownStart) {
+		setShownStart(start);
+		if (start != null) {
+			setFocus(start);
+			setMonth(start.slice(0, 7));
+		}
+	}
+
+	const first = `${month}-01`;
+	const cells = Array.from({ length: 42 }, (_v, i) => addDays(first, i - weekdayIndex(first)));
+	const low = start != null && end != null && end < start ? end : start;
+	const high = start != null && end != null && end < start ? start : end;
+	const focusInMonth = focus.startsWith(month) ? focus : first;
+
+	const showMonth = (step: number): void => {
+		const next = addMonths(first, step);
+		setMonth(next.slice(0, 7));
+		setFocus(addMonths(focusInMonth, step));
+	};
+	const moveFocus = (day: string): void => {
+		setFocus(day);
+		setMonth(day.slice(0, 7));
+		shouldFocusRef.current = true;
+	};
+
+	React.useEffect(() => {
+		if (shouldFocusRef.current) {
+			shouldFocusRef.current = false;
+			gridRef.current?.querySelector<HTMLElement>(`[data-day="${focus}"]`)?.focus();
+		}
+	}, [focus]);
+
+	const onKeyDown = (event: React.KeyboardEvent): void => {
+		const step = KEY_STEPS[event.key];
+		if (step == null) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		if (event.key === 'PageUp' || event.key === 'PageDown') {
+			moveFocus(addMonths(focusInMonth, step));
+		} else if (event.key === 'Home' || event.key === 'End') {
+			moveFocus(
+				addDays(
+					focusInMonth,
+					step === -1 ? -weekdayIndex(focusInMonth) : 6 - weekdayIndex(focusInMonth)
+				)
+			);
+		} else {
+			moveFocus(addDays(focusInMonth, step));
+		}
+	};
+
+	return (
+		<div className={cn('select-none', className)}>
+			<div className="flex h-8 items-center gap-0.5 pl-2">
+				<span className="text-foreground flex-1 text-sm font-medium">{formatMonth(first)}</span>
+				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
+				<button
+					type="button"
+					onClick={() => moveFocus(today)}
+					className={cn(NAV, 'w-auto px-1.5 text-xs font-medium')}
+				>
+					Today
+				</button>
+				<button
+					type="button"
+					aria-label="Previous month"
+					onClick={() => showMonth(-1)}
+					className={NAV}
+				>
+					<ChevronLeft className="size-3.5" />
+				</button>
+				<button type="button" aria-label="Next month" onClick={() => showMonth(1)} className={NAV}>
+					<ChevronRight className="size-3.5" />
+				</button>
+			</div>
+			<div
+				ref={gridRef}
+				role="grid"
+				aria-label={formatMonth(first)}
+				onKeyDown={onKeyDown}
+				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1"
+			>
+				{WEEKDAYS.map((day) => (
+					<span
+						key={day}
+						role="columnheader"
+						className="text-muted-foreground-3 flex h-7 items-center justify-center text-xs"
+					>
+						{day}
+					</span>
+				))}
+				{cells.map((day) => {
+					const isEdge = day === low || day === high;
+					const isInside = low != null && high != null && day > low && day < high;
+					const isOutside = !day.startsWith(month);
+					return (
+						<button
+							key={day}
+							type="button"
+							role="gridcell"
+							data-day={day}
+							aria-label={formatDay(day)}
+							aria-selected={isEdge}
+							tabIndex={day === focusInMonth ? 0 : -1}
+							onClick={() => {
+								setFocus(day);
+								onPick(day);
+							}}
+							className={cn(
+								'focus-visible:outline-ring flex h-7 items-center justify-center rounded-md text-sm tabular-nums transition-colors duration-100 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+								isEdge
+									? 'bg-primary text-primary-foreground'
+									: isInside
+										? 'bg-primary-soft text-foreground'
+										: cn(
+												'hover:bg-popover-hover',
+												isOutside ? 'text-muted-foreground-3' : 'text-foreground'
+											),
+								day === today && !isEdge && 'text-primary-ink font-semibold'
+							)}
+						>
+							{Number(day.slice(8))}
+						</button>
+					);
+				})}
+			</div>
+		</div>
+	);
+};
+
+export interface TCalendarProps {
+	start: string | null;
+	end?: string | null;
+	/** `YYYY-MM-DD`, shown first when nothing is chosen */
+	today: string;
+	onPick: (day: string) => void;
+	className?: string;
+}
+
+const NAV =
+	'text-icon-muted hover:bg-popover-hover hover:text-foreground flex h-6 min-w-6 items-center justify-center rounded-md transition-colors duration-100';
+
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+// Days for arrows, months for Page Up and Down, the week's ends for Home and End
+const KEY_STEPS: Record<string, number> = {
+	ArrowLeft: -1,
+	ArrowRight: 1,
+	ArrowUp: -7,
+	ArrowDown: 7,
+	PageUp: -1,
+	PageDown: 1,
+	Home: -1,
+	End: 1
+};
