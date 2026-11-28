@@ -123,7 +123,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const person = edit.author == null || edit.author === workspace.info.user ? 'you' : edit.author;
 	const by = isOutside
 		? 'outside Kioku'
-		: `by ${edit.agents.length > 0 ? edit.agents.join(', ') : person}`;
+		: `by ${edit.agents.length > 0 ? [...new Set(edit.agents)].join(', ') : person}`;
 	const at = new Date(edit.time * 1000);
 	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
 	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;

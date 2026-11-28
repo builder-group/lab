@@ -517,14 +517,26 @@ fn parse_version(record: &str) -> Option<Version> {
         author: fields[1].to_string(),
         time: fields[2].parse().unwrap_or(0),
         message: fields[3].to_string(),
-        agents: fields[4]
-            .split('\x1d')
-            .map(|a| a.trim().to_string())
-            .filter(|a| !a.is_empty())
-            .collect(),
+        agents: unique_agents(fields[4]),
         file_count: files.len(),
         files: files.into_iter().take(VERSION_FILES).collect(),
     });
+}
+
+/// Agent names from `Kioku-Agent:` trailers, once each in order: a version keeps one trailer per session, so the
+/// same agent often appears several times
+fn unique_agents(trailers: &str) -> Vec<String> {
+    let mut agents: Vec<String> = Vec::new();
+    for agent in trailers
+        .split('\x1d')
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+    {
+        if !agents.iter().any(|known| known == agent) {
+            agents.push(agent.to_string());
+        }
+    }
+    return agents;
 }
 
 /// `--name-status -z` output: each file's status and path, or for a rename or copy its old and new paths
@@ -937,6 +949,15 @@ mod tests {
         commit(root, &["What next?.md".to_string()], "Add").unwrap();
         let left: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
         assert_eq!(left, vec!["What nextX.md".to_string()]);
+    }
+
+    #[test]
+    fn agents_appear_once_per_version() {
+        assert_eq!(
+            unique_agents("Claude Code\x1dClaude Code\x1d Codex \x1dClaude Code"),
+            vec!["Claude Code".to_string(), "Codex".to_string()]
+        );
+        assert!(unique_agents("").is_empty());
     }
 
     #[test]
