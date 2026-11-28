@@ -15,21 +15,7 @@ import { DiffView } from './DiffView';
  */
 export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const { before, after } = props;
-	const schemas = useDatabaseSchemas();
-	const words = (block: string): string | null => {
-		if (block === '') {
-			return null;
-		}
-		const spec = parseEmbed(blockSource(block));
-		const folders = [...schemas.keys()];
-		const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
-		const schema = folder == null ? null : schemas.get(folder);
-		const properties =
-			folder == null || schema == null
-				? []
-				: [...schema.properties, ...reverseProperties(folder, schemas)];
-		return describeEmbed(spec, properties);
-	};
+	const words = useViewWords();
 	const old = words(before);
 	const next = words(after);
 	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
@@ -45,6 +31,36 @@ interface TViewBlockChangeProps {
 	/** The whole block with its fence lines, or '' when it is new or removed */
 	before: string;
 	after: string;
+}
+
+/** An unchanged ` ```kioku-view ` block in words, beside changes that show the page around it */
+export const ViewWords: React.FC<{ block: string }> = (props) => {
+	const { block } = props;
+	const words = useViewWords()(block);
+	return (
+		<p className="border-border-1 text-muted-foreground-1 my-1 rounded-md border-[0.5px] px-3 py-2 text-sm">
+			{words ?? 'Linked view'}
+		</p>
+	);
+};
+
+/** Reads a view block in words, "Media › Inbox · Gallery · Date is within next 7 days", `null` for '' */
+function useViewWords(): (block: string) => string | null {
+	const schemas = useDatabaseSchemas();
+	return (block) => {
+		if (block === '') {
+			return null;
+		}
+		const spec = parseEmbed(blockSource(block));
+		const folders = [...schemas.keys()];
+		const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
+		const schema = folder == null ? null : schemas.get(folder);
+		const properties =
+			folder == null || schema == null
+				? []
+				: [...schema.properties, ...reverseProperties(folder, schemas)];
+		return describeEmbed(spec, properties);
+	};
 }
 
 /** A database.yaml change in words, "Adds views: Inbox, Active", with its YAML behind Show YAML */
@@ -126,7 +142,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 					className={cn(
 						'w-fit rounded-sm',
 						after == null
-							? 'bg-diff-del-emphasis decoration-diff-del/50 line-through'
+							? 'text-diff-del decoration-diff-del/70 line-through'
 							: 'text-muted-foreground-1 line-through'
 					)}
 				>

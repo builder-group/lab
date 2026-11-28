@@ -14,7 +14,9 @@ import {
 	type TReviewTarget
 } from '../workspace';
 import { versionAuthors, type TAuthor } from './authors';
+import { KeepDiscard } from './ChangeActions';
 import { RenderedDiff } from './RenderedDiff';
+import { keepOutside, useReviewKeys } from './review-actions';
 import { findItem, nextToReview, type TReviewItem, type TReviewStatus } from './review-items';
 import { ChangeStats, ReviewComment, ReviewFrame } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
@@ -47,7 +49,7 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	return <ChangeReview item={item} isOutside={target.kind === 'outside'} settings={settings} />;
 };
 
-/** A file changed outside Kioku, kept or undone as a whole, or one of your edits not in a version yet */
+/** A file changed outside Kioku, kept or discarded as a whole, or one of your edits not in a version yet */
 const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const { item, isOutside, settings } = props;
 	const workspace = useWorkspace();
@@ -57,21 +59,9 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 		? { kind: 'outside' }
 		: { kind: 'you', name: workspace.info.user };
 
-	const keep = async (): Promise<void> => {
-		const change = workspace.versions.$outside.get().find((c) => c.path === item.path);
-		if (change == null) {
-			return;
-		}
-		const changedAgain = await workspace.versions.keep([change]);
-		if (changedAgain.length > 0) {
-			toasts.add({
-				title: 'It changed again',
-				type: 'warning',
-				description:
-					'The file changed while you reviewed it, so it stays for review with its new diff.'
-			});
-		}
-	};
+	const keep = (): void => void keepOutside(workspace, item.path);
+	const discard = (): void => void workspace.undo(item.path);
+	useReviewKeys(isOutside ? keep : null, isOutside ? discard : null);
 
 	return (
 		<ReviewFrame
@@ -81,14 +71,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			counts={isLoaded ? lineCounts(before ?? '', after ?? '') : null}
 			actions={
 				isOutside ? (
-					<>
-						<Button variant="ghost" onClick={() => void workspace.undo(item.path)}>
-							Undo
-						</Button>
-						<Button variant="solid" intent="accent" onClick={() => void keep()}>
-							Keep
-						</Button>
-					</>
+					<KeepDiscard onKeep={keep} onDiscard={discard} />
 				) : (
 					<Button variant="ghost" onClick={() => void workspace.revert(item.path)}>
 						<RotateCcw />
@@ -100,7 +83,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 				isOutside ? (
 					<ReviewComment authors={[author]} verb="changed this file">
 						Kioku didn't make this change, so it can't say who did or why. Keep it to make it yours,
-						or undo it to bring back your own last text.
+						or discard it to bring back your own last text.
 					</ReviewComment>
 				) : (
 					<ReviewComment authors={[author]} verb="edited this · not in a version yet" />
@@ -321,7 +304,7 @@ async function restore(
 	toasts.add({ title: `Restored ${pageTitle(path)}`, type: 'success' });
 }
 
-/** What's left once a review's change was kept, undone or saved, with the way on */
+/** What's left once a review's change was kept, discarded or saved, with the way on */
 const ReviewDone: React.FC<TReviewDoneProps> = (props) => {
 	const { target, sets, next } = props;
 	const workspace = useWorkspace();
@@ -334,7 +317,7 @@ const ReviewDone: React.FC<TReviewDoneProps> = (props) => {
 		status === 'kept'
 			? 'You kept this change'
 			: status === 'undone'
-				? 'You undid this change'
+				? 'You discarded this change'
 				: target.kind === 'yours'
 					? 'Nothing left to save here'
 					: 'Nothing left to review here';

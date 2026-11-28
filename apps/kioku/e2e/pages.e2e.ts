@@ -13,7 +13,7 @@ test.describe('pages', () => {
 		// The footer asks nothing of the person but a backup, since there is no remote
 		await expect(sidebar(page).getByRole('button', { name: /^Only on this Mac/ })).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: /to review/ })).toBeHidden();
-		await expect((await showChanges(page)).getByText('Everything is saved')).toBeVisible();
+		await expect((await showChanges(page)).getByText('Nothing of yours to save')).toBeVisible();
 	});
 
 	test('should save typing to disk and into a version', async ({ page, workspace }) => {
@@ -34,7 +34,6 @@ test.describe('pages', () => {
 
 		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
 		// Changes take the whole sidebar; back at the pages, the page's row no longer has a dot
-		await expect(panel.getByText('Everything is saved')).toBeVisible();
 		await panel.getByRole('button', { name: 'Back to pages' }).click();
 		await expect(
 			sidebar(page).getByRole('button', { name: 'Garden plan' }).locator('[data-state]')

@@ -40,7 +40,7 @@ Connect Claude Code, or another MCP-capable agent, to both Notion (with Notion's
 
 > Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, suggest the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them. Don't change anything in Notion.
 
-The agent reads Notion and suggests changes through Kioku's MCP tools. Each suggestion waits in Changes with the agent's reason, and you keep or undo it per change, per page or all at once. Nothing reaches your files until you keep it.
+The agent reads Notion and suggests changes through Kioku's MCP tools. Each suggestion waits in Changes with the agent's reason, and you keep or discard it per change, per page or all at once. Nothing reaches your files until you keep it.
 
 ## Known gaps
 

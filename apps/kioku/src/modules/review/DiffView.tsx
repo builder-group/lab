@@ -1,23 +1,30 @@
-import { diffLines, diffWordsWithSpace, type Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
 import { CALLOUT_ICONS } from '../blocks';
+import { splitParts } from '../versions/hunks';
+import {
+	blocksOf,
+	rowsOf,
+	rowText,
+	type TChangePart,
+	type TDiffBlock,
+	type TDiffRow
+} from './diff-rows';
+import { ViewWords } from './ViewChanges';
 
-/** Shows what changed between two texts, word by word inside edited lines */
+/** Shows what changed between two texts, such as a view's YAML, word by word inside edited lines */
 export const DiffView: React.FC<TDiffViewProps> = (props) => {
 	const { before, after, className } = props;
-	const blocks = React.useMemo(() => toBlocks(before ?? '', after ?? ''), [before, after]);
-
+	const blocks = React.useMemo(
+		() => blocksOf(rowsOf(splitParts(before ?? '', after ?? ''), false, true)),
+		[before, after]
+	);
 	if (before === after) {
 		return <p className="text-muted-foreground-2 px-3 py-2 text-xs">No differences</p>;
 	}
 	return (
 		<div className={cn('text-[13px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
-			{blocks.map((block, i) => (
-				// Blocks are derived from the two texts and have no identity beyond their order
-				// eslint-disable-next-line @eslint-react/no-array-index-key
-				<DiffBlock key={i} block={block} />
-			))}
+			<DiffBlocks blocks={blocks} />
 		</div>
 	);
 };
@@ -28,46 +35,211 @@ interface TDiffViewProps {
 	className?: string;
 }
 
-const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
-	const { block } = props;
+/**
+ * Blocks of a change rendered roughly as the page shows them: callouts in their box, toggles, code and quotes,
+ * headings, bullets, checkboxes and page links without their markup. Added text is highlighted and removed text
+ * struck through in the diff colours.
+ */
+export const DiffBlocks: React.FC<TDiffBlocksProps> = (props) => {
+	const { blocks, renderPart } = props;
+	return blocks.map((block, i) => (
+		// Blocks have no identity beyond their order
+		// eslint-disable-next-line @eslint-react/no-array-index-key
+		<DiffBlockView key={i} block={block} renderPart={renderPart} />
+	));
+};
+
+interface TDiffBlocksProps {
+	blocks: TDiffBlock[];
+	/** A change that reads in words, such as a view block or the page's properties */
+	renderPart?: (part: TChangePart) => React.ReactNode;
+}
+
+const DiffBlockView: React.FC<{ block: TDiffBlock } & Pick<TDiffBlocksProps, 'renderPart'>> = (
+	props
+) => {
+	const { block, renderPart } = props;
+	const { rows } = block;
 	switch (block.kind) {
-		case 'same':
-			return <ProseLines text={block.text} className="text-foreground" />;
-		case 'skip':
-			return <UnchangedLines text={block.text} />;
-		case 'added':
-			return <ProseLines text={block.text} className={cn(BLOCK, 'bg-diff-add-block')} />;
-		case 'removed':
+		case 'skip': {
+			const row = rows[0];
+			return row?.kind === 'skip' ? <UnchangedLines lines={row.lines} /> : null;
+		}
+		case 'part': {
+			const row = rows[0];
+			return row?.kind === 'part' ? renderPart?.(row.part) : null;
+		}
+		case 'callout':
+			return <CalloutBlock rows={rows} />;
+		case 'quote':
 			return (
-				<ProseLines
-					text={block.text}
-					className={cn(BLOCK, 'bg-diff-del-block text-muted-foreground-1')}
-				/>
+				<div className="border-border-3 my-1 border-l-[3px] pl-3.5">
+					<Rows rows={rows} styleOf={(text) => insideQuote(text, false)} />
+				</div>
 			);
-		case 'edited':
-			return <EditedLine parts={block.parts} />;
+		case 'fence':
+			return <FenceBlock rows={rows} />;
+		default:
+			return <Rows rows={rows} styleOf={null} />;
 	}
 };
 
-// Capy's rendered diff: whole added or removed blocks on a light wash, changed words on a stronger one
-const BLOCK = 'text-foreground -mx-1.5 rounded-sm px-1.5';
+/** A callout as the page draws it: its kind's icon in a tinted box, the first line as its title */
+const CalloutBlock: React.FC<{ rows: TDiffRow[] }> = (props) => {
+	const { rows } = props;
+	const first = rowText(rows[0] ?? { kind: 'same', text: '', change: null });
+	const kind = /^>\s?\[!([\w-]+)\]/.exec(first)?.[1]?.toLowerCase() ?? 'note';
+	return (
+		<div
+			style={
+				{ '--callout': CALLOUT_COLORS[kind] ?? 'var(--muted-foreground-2)' } as React.CSSProperties
+			}
+			className="my-1 flex gap-2 rounded-lg bg-[color-mix(in_oklch,var(--callout)_9%,transparent)] py-2.5 pr-3.5 pl-2.5"
+		>
+			<span
+				aria-hidden
+				className="flex h-[1.5em] w-6 shrink-0 items-center justify-center text-[1em]"
+			>
+				{CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note']}
+			</span>
+			<div className="min-w-0 flex-1">
+				<Rows rows={rows} styleOf={(text, i) => insideQuote(text, i === 0)} />
+			</div>
+		</div>
+	);
+};
+
+// The editor's callout tints, see `.kioku-callout` in styles.css
+const CALLOUT_COLORS: Record<string, string> = {
+	tip: 'var(--success)',
+	important: 'var(--primary)',
+	warning: 'var(--attention)',
+	caution: 'var(--attention)'
+};
+
+/** A code block or equation as a card of its lines, a database view block in words */
+const FenceBlock: React.FC<{ rows: TDiffRow[] }> = (props) => {
+	const { rows } = props;
+	const isFenceLine = (row: TDiffRow, i: number): boolean =>
+		row.kind === 'same' &&
+		(i === 0 || i === rows.length - 1) &&
+		/^\s*(```|~~~|\$\$)/.test(rowText(row));
+	const text = rows.map(rowText).join('\n');
+	// Context next to a change can hold only part of a block
+	const isWhole = rows.length > 1 && /^```kioku-view/.test(text) && /\n\s*```\s*$/.test(text);
+	if (isWhole && rows.every((r) => r.change == null)) {
+		return <ViewWords block={text} />;
+	}
+	const lines = rows.map((row, i) => (isFenceLine(row, i) ? null : row));
+	if (lines.every((row) => row == null)) {
+		return null;
+	}
+	return (
+		<div className="bg-secondary my-1 rounded-md px-3 py-2 font-mono text-[0.85em] leading-normal">
+			{lines.map((row, i) =>
+				row == null ? null : (
+					// Lines have no identity beyond their position in this block
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					<div key={i} className="min-h-[1.5em]">
+						<RowContent row={row} prefix={0} />
+					</div>
+				)
+			)}
+		</div>
+	);
+};
 
 /**
- * "N unchanged lines" on a hairline, like Capy's, showing the lines when clicked. In a page's review, the lines
- * next to a change show beside it, see `UnchangedText`.
+ * A block's lines, each styled like the page shows it. `styleOf` reads a line inside a container, such as a
+ * callout's; otherwise lines read as on the page, with a toggle's body under its summary.
  */
-export const UnchangedLines: React.FC<{ text: string }> = (props) => {
-	const { text } = props;
+const Rows: React.FC<TRowsProps> = (props) => {
+	const { rows, styleOf } = props;
+	const styles = styleOf == null ? lineStyles(rows.map(rowText)) : null;
+	return rows.map((row, i) => {
+		const style = styleOf?.(rowText(row), i) ?? styles?.[i] ?? PLAIN;
+		return (
+			// Lines have no identity beyond their position in this block
+			// eslint-disable-next-line @eslint-react/no-array-index-key
+			<RowLine key={i} row={row} style={style} />
+		);
+	});
+};
+
+interface TRowsProps {
+	rows: TDiffRow[];
+	styleOf: ((text: string, index: number) => TLineStyle) | null;
+}
+
+const RowLine: React.FC<{ row: TDiffRow; style: TLineStyle }> = (props) => {
+	const { row, style } = props;
+	// An edit that touches a line's markup, such as its bullet, shows the line as written
+	const first = row.kind === 'edited' ? row.words[0] : null;
+	const canHideMarkup =
+		row.kind !== 'edited' ||
+		(first != null && !first.added && !first.removed && first.value.length >= style.prefix);
+	const shown = canHideMarkup ? style : { ...PLAIN, isBlank: style.isBlank === true };
+	return (
+		<ProseLine style={shown}>
+			<RowContent row={row} prefix={shown.prefix} suffix={shown.suffix} />
+		</ProseLine>
+	);
+};
+
+/** A line's text without `prefix` and `suffix` characters of markup, marked as added, removed or edited */
+const RowContent: React.FC<{ row: TDiffRow; prefix: number; suffix?: number }> = (props) => {
+	const { row, prefix, suffix = 0 } = props;
+	const cut = (text: string): string => text.slice(prefix, text.length - suffix);
+	switch (row.kind) {
+		case 'same':
+			return withPageLinks(cut(row.text));
+		case 'added':
+			return <ins className={ADDED}>{withPageLinks(cut(row.text))}</ins>;
+		case 'removed':
+			return <del className={REMOVED}>{withPageLinks(cut(row.text))}</del>;
+		case 'edited':
+			return row.words.map((word, i) => {
+				const value = i === 0 ? word.value.slice(prefix) : word.value;
+				return word.added ? (
+					// Words have no identity beyond their order
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					<ins key={i} className={ADDED_WORDS}>
+						{value}
+					</ins>
+				) : word.removed ? (
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					<del key={i} className={REMOVED}>
+						{value}
+					</del>
+				) : (
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					<React.Fragment key={i}>{value}</React.Fragment>
+				);
+			});
+		default:
+			return null;
+	}
+};
+
+// Like a suggestion in a shared document: new text highlighted, removed text struck through in the diff colour
+const ADDED = 'bg-diff-add-block rounded-sm no-underline box-decoration-clone';
+const ADDED_WORDS = 'bg-diff-add-emphasis rounded-sm no-underline box-decoration-clone';
+const REMOVED = 'text-diff-del decoration-diff-del/70 line-through';
+
+/** "N unchanged lines" on a hairline, like Capy's and the line diff's, showing the lines when clicked */
+export const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
+	const { lines } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	if (isOpen) {
-		return <ProseLines text={text} className="text-foreground" />;
+		const rows = lines.map((text): TDiffRow => ({ kind: 'same', text, change: null }));
+		return <DiffBlocks blocks={blocksOf(rows)} />;
 	}
-	const count = text.split('\n').length;
+	const count = lines.length;
 	return (
 		<button
 			type="button"
 			onClick={() => setIsOpen(true)}
-			className="group/skip text-2xs text-muted-foreground-2 hover:text-foreground my-2 flex h-6 w-full items-center gap-2 transition-colors duration-100 select-none"
+			className="text-2xs text-muted-foreground-2 hover:text-foreground my-2 flex h-6 w-full items-center gap-2 transition-colors duration-100 select-none"
 		>
 			<span className="bg-border-1 h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
@@ -75,85 +247,6 @@ export const UnchangedLines: React.FC<{ text: string }> = (props) => {
 		</button>
 	);
 };
-
-/** A line changed word by word. Its markup, such as a bullet, shows like the page when the edit leaves it alone. */
-const EditedLine: React.FC<{ parts: Change[] }> = (props) => {
-	const { parts } = props;
-	const first = parts[0];
-	const style = first != null && !first.added && !first.removed ? lineStyle(first.value) : PLAIN;
-	const shown =
-		first != null && style.prefix > 0
-			? [{ ...first, value: first.value.slice(style.prefix) }, ...parts.slice(1)]
-			: parts;
-	return (
-		<div className="text-foreground">
-			<ProseLine style={{ ...style, suffix: 0, isBlank: false, isHidden: false }}>
-				{shown.map((part, i) => (
-					<span
-						// Parts have no identity beyond their order
-						// eslint-disable-next-line @eslint-react/no-array-index-key
-						key={i}
-						className={cn(
-							part.added && 'bg-diff-add-emphasis rounded-sm',
-							part.removed && 'bg-diff-del-emphasis decoration-diff-del/50 rounded-sm line-through'
-						)}
-					>
-						{part.value}
-					</span>
-				))}
-			</ProseLine>
-		</div>
-	);
-};
-
-/**
- * Renders Markdown lines roughly as they look on the page: headings, bullets, checkboxes, callouts, toggles and
- * page links without their markup
- */
-export const ProseLines: React.FC<{ text: string; className: string }> = (props) => {
-	const { text, className } = props;
-	const lines = text.split('\n');
-	const styles = lineStyles(lines);
-	return (
-		<div className={className}>
-			{lines.map((line, i) => {
-				const style = styles[i] ?? PLAIN;
-				return (
-					// Lines have no identity beyond their position in this block
-					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<ProseLine key={i} style={style}>
-						{withPageLinks(line.slice(style.prefix, line.length - style.suffix))}
-					</ProseLine>
-				);
-			})}
-		</div>
-	);
-};
-
-/**
- * Unchanged text between changes: whole when short, otherwise the lines next to the changes with the rest
- * collapsed into "N unchanged lines", like a diff's context
- */
-export const UnchangedText: React.FC<TUnchangedTextProps> = (props) => {
-	const { text, isFirst, isLast } = props;
-	return contextBlocks(text, isFirst, isLast).map((block, i) =>
-		block.kind === 'skip' ? (
-			// Blocks have no identity beyond their order
-			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<UnchangedLines key={i} text={block.text} />
-		) : block.kind === 'same' ? (
-			// eslint-disable-next-line @eslint-react/no-array-index-key
-			<ProseLines key={i} text={block.text} className="text-foreground" />
-		) : null
-	);
-};
-
-interface TUnchangedTextProps {
-	text: string;
-	/** Nothing comes before it, so it needs no lines at its start */
-	isFirst: boolean;
-	isLast: boolean;
-}
 
 const ProseLine: React.FC<{ style: TLineStyle; children: React.ReactNode }> = (props) => {
 	const { style, children } = props;
@@ -193,8 +286,19 @@ interface TLineStyle {
 
 const PLAIN: TLineStyle = { prefix: 0, suffix: 0, indent: 0, marker: null };
 
-/** Lines up text with the text after a marker, such as a callout's body under its title */
+/** Lines up text with the text after a marker, such as a toggle's body under its summary */
 const MARKER_INDENT = 'pl-[calc(1.25em+6px)]';
+
+/** A line inside a callout or quote: its `>` markup hidden, the callout's `[!kind]` title in bold */
+function insideQuote(text: string, isTitle: boolean): TLineStyle {
+	const title = isTitle ? /^>\s?\[![\w-]+\][+-]?[ \t]*/.exec(text) : null;
+	if (title != null) {
+		return { ...PLAIN, prefix: title[0].length, className: 'font-semibold' };
+	}
+	const quote = /^>\s?/.exec(text)?.[0].length ?? 0;
+	const inner = lineStyle(text.slice(quote));
+	return { ...inner, prefix: quote + inner.prefix };
+}
 
 /** Each line's style, with a toggle's body lined up under its summary as on the page */
 function lineStyles(lines: string[]): TLineStyle[] {
@@ -221,12 +325,12 @@ function lineStyle(line: string): TLineStyle {
 	const heading = /^(\s*)(#{1,6})\s+/.exec(line);
 	if (heading != null) {
 		const level = heading[2]?.length ?? 3;
-		const size = level === 1 ? 'text-[1.35em]' : level === 2 ? 'text-[1.15em]' : '';
+		const size = level === 1 ? 'text-[1.875em]' : level === 2 ? 'text-[1.5em]' : 'text-[1.25em]';
 		return {
 			...PLAIN,
 			prefix: heading[0].length,
 			indent: heading[1]?.length ?? 0,
-			className: cn('pt-1 font-semibold', size)
+			className: cn('pt-2 pb-0.5 leading-[1.3] font-[560]', size)
 		};
 	}
 	const task = /^(\s*)[-*+]\s+\[([ xX])\]\s?/.exec(line);
@@ -247,7 +351,6 @@ function lineStyle(line: string): TLineStyle {
 	}
 	const quote = /^>\s?/.exec(line);
 	if (quote != null) {
-		// A callout's body lines up under its title
 		return { ...PLAIN, prefix: quote[0].length, className: MARKER_INDENT };
 	}
 	const summary = /^<details(?:\s[^>]*)?>\s*<summary>/i.exec(line);
@@ -314,83 +417,3 @@ function withPageLinks(text: string): React.ReactNode {
 // Page links, links, bold, code and italic, in the order they are tried
 const INLINE =
 	/(\[\[[^[\]\n]+?\]\]|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+?\*\*|`[^`\n]+`|(?<![*\w])\*[^*\s][^*\n]*?\*(?![*\w]))/g;
-
-type TBlock =
-	| { kind: 'same' | 'added' | 'removed' | 'skip'; text: string }
-	| { kind: 'edited'; parts: Change[] };
-
-const CONTEXT = 2;
-
-function toBlocks(before: string, after: string): TBlock[] {
-	const changes = diffLines(before, after);
-	const blocks: TBlock[] = [];
-	for (let i = 0; i < changes.length; i++) {
-		const change = changes[i];
-		if (change == null) {
-			continue;
-		}
-		const next = changes[i + 1];
-		// A removal right before an addition is an edit. Lines pair up and show word by word; lines only one
-		// side has show as added or removed, so new bullets and headings still render like the page.
-		if (change.removed && next?.added === true) {
-			const removed = trimEnd(change.value).split('\n');
-			const added = trimEnd(next.value).split('\n');
-			const paired = Math.min(removed.length, added.length);
-			for (let line = 0; line < paired; line++) {
-				const old = removed[line] ?? '';
-				const next = added[line] ?? '';
-				const parts = diffWordsWithSpace(old, next);
-				// A line rewritten through reads better as the old line and the new one than as mixed words
-				if (isMostlyKept(parts, old, next)) {
-					blocks.push({ kind: 'edited', parts });
-				} else {
-					blocks.push({ kind: 'removed', text: old }, { kind: 'added', text: next });
-				}
-			}
-			if (removed.length > paired) {
-				blocks.push({ kind: 'removed', text: removed.slice(paired).join('\n') });
-			}
-			if (added.length > paired) {
-				blocks.push({ kind: 'added', text: added.slice(paired).join('\n') });
-			}
-			i++;
-			continue;
-		}
-		if (change.added || change.removed) {
-			blocks.push({ kind: change.added ? 'added' : 'removed', text: trimEnd(change.value) });
-			continue;
-		}
-		blocks.push(...contextBlocks(change.value, i === 0, i === changes.length - 1));
-	}
-	return blocks;
-}
-
-/** Whether at least about half of the longer line stays, so marking words inside it helps */
-function isMostlyKept(parts: Change[], before: string, after: string): boolean {
-	const kept = parts
-		.filter((p) => !p.added && !p.removed)
-		.reduce((sum, p) => sum + p.value.trim().length, 0);
-	return kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
-}
-
-function contextBlocks(text: string, isFirst: boolean, isLast: boolean): TBlock[] {
-	const lines = trimEnd(text).split('\n');
-	const keepStart = isFirst ? 0 : CONTEXT;
-	const keepEnd = isLast ? 0 : CONTEXT;
-	if (lines.length <= keepStart + keepEnd + 1) {
-		return [{ kind: 'same', text: lines.join('\n') }];
-	}
-	const blocks: TBlock[] = [];
-	if (keepStart > 0) {
-		blocks.push({ kind: 'same', text: lines.slice(0, keepStart).join('\n') });
-	}
-	blocks.push({ kind: 'skip', text: lines.slice(keepStart, lines.length - keepEnd).join('\n') });
-	if (keepEnd > 0) {
-		blocks.push({ kind: 'same', text: lines.slice(-keepEnd).join('\n') });
-	}
-	return blocks;
-}
-
-function trimEnd(text: string): string {
-	return text.endsWith('\n') ? text.slice(0, -1) : text;
-}

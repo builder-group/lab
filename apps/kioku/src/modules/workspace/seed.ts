@@ -23,7 +23,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 ## Changing pages
 
 - Use Kioku's MCP tools (\`kioku mcp\`; connect it from "Connect an agent" in the app): read with \`read_page\`, \`search\` and \`query_database\`, and change pages with \`suggest_edit\`, \`create_page\`, \`suggest_rename\` and \`suggest_delete\`.
-- Each change is a suggestion with your reason. The person keeps or undoes it in Kioku, change by change, and sees which agent and session made it. Nothing changes until they keep it.
+- Each change is a suggestion with your reason. The person keeps or discards it in Kioku, change by change, and sees which agent and session made it. Nothing changes until they keep it.
 - If you edit files directly instead, Kioku still shows those edits for review, but without your name or reasons.
 - Do not commit: the person saves versions in the app after reviewing your changes.
 
@@ -44,10 +44,10 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 const WELCOME = `Everything here is a plain file in a folder you own. Kioku saves as you type, keeps versions with git, and syncs when you are online.
 
 - **Today** opens your journal page for the day, made from a template you can change in *Templates*
-- **Changes** shows what changed since your last version. Changes made by agents or other apps wait there until you keep or undo them
+- **Changes** shows what changed since your last version. Changes made by agents or other apps wait there until you keep or discard them
 - **History** on any page lets you see and restore earlier versions
 
-Try connecting an agent such as Claude Code from the workspace menu and asking it to tidy a page. Its suggestions show up under Changes and on the page, to keep or undo.
+Try connecting an agent such as Claude Code from the workspace menu and asking it to tidy a page. Its suggestions show up under Changes and on the page, to keep or discard.
 `;
 
 const READING_SCHEMA = `properties:

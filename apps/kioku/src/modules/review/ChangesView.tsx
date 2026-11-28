@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { RotateCcw } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, IconButton, Kbd, Switch, Textarea } from '@/components';
+import { Button, IconButton, Kbd, Textarea } from '@/components';
 import { cn, relativeTime } from '@/lib';
 import { describeChanges } from '../versions/describe-changes';
 import {
@@ -11,26 +11,33 @@ import {
 	PageIcon,
 	pageTitle,
 	parentPath,
-	useWorkspace
+	useWorkspace,
+	type WorkspaceCx
 } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import type { TAuthor } from './authors';
+import { QuickActions } from './ChangeActions';
 import { keepOrTell } from './keep-or-tell';
+import { keepOutside, reviewKeyOf } from './review-actions';
 import type { TReviewGroup, TReviewItem } from './review-items';
 import { ChangeStats } from './ReviewFrame';
 import { useLineCounts, useReviewGroups } from './use-review-data';
 
 /**
- * The sidebar's Changes, like VS Code's source control: a version message at the top, then each agent's change
- * set, files changed outside Kioku and your own edits. A file opens its diff in the main area.
+ * The sidebar's Changes, like VS Code's source control: each agent's change set, files changed outside Kioku and
+ * your own edits, with a version message and Save version on top while you have edits to save. A file opens its
+ * diff in the main area.
  */
 export const ChangesView: React.FC = () => {
 	const groups = useReviewGroups();
+	const hasYours = groups.some((g) => g.kind === 'yours');
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			<SaveBox />
+			{hasYours ? <SaveBox /> : null}
 			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1 pb-3">
-				{!groups.length ? <EmptyState variant="panel" title="Everything is saved" /> : null}
+				{!groups.length ? (
+					<p className="text-muted-foreground-2 px-2 py-1 text-sm">Nothing of yours to save</p>
+				) : null}
 				{groups.map((group) => (
 					<GroupSection key={group.kind === 'agent' ? group.set.id : group.kind} group={group} />
 				))}
@@ -39,11 +46,10 @@ export const ChangesView: React.FC = () => {
 	);
 };
 
-/** VS Code's commit box: a message, Save version for your edits, and saving on its own after a pause */
+/** VS Code's commit box: a message and Save version for your edits */
 const SaveBox: React.FC = () => {
 	const { versions } = useWorkspace();
 	const yours = useFeatureState(versions.$yours);
-	const autoSave = useFeatureState(versions.$autoSave);
 	const [message, setMessage] = React.useState('');
 	const [isSaving, setIsSaving] = React.useState(false);
 
@@ -69,9 +75,8 @@ const SaveBox: React.FC = () => {
 						void save();
 					}
 				}}
-				placeholder={yours.length > 0 ? describeChanges(yours) : 'Nothing of yours to save'}
+				placeholder={describeChanges(yours)}
 				aria-label="Version message"
-				disabled={!yours.length}
 				className="min-h-[44px] text-sm leading-snug"
 			/>
 			<Button
@@ -85,10 +90,6 @@ const SaveBox: React.FC = () => {
 				Save version
 				<Kbd variant="onFill">⌘S</Kbd>
 			</Button>
-			<label className="text-muted-foreground-2 flex items-center justify-between gap-2 px-0.5 pt-0.5 text-xs">
-				Save on its own after 2 min idle
-				<Switch checked={autoSave} onCheckedChange={(checked) => versions.setAutoSave(checked)} />
-			</label>
 		</div>
 	);
 };
@@ -111,7 +112,7 @@ const GroupSection: React.FC<{ group: TReviewGroup }> = (props) => {
 			void versions.keep(versions.$outside.get());
 		}
 	};
-	const undoAll = async (): Promise<void> => {
+	const discardAll = async (): Promise<void> => {
 		if (group.kind === 'agent') {
 			await versions.undoSuggestion(group.set.id, paths);
 			return;
@@ -140,25 +141,25 @@ const GroupSection: React.FC<{ group: TReviewGroup }> = (props) => {
 						</p>
 					) : null}
 				</div>
+				<span
+					className={cn(
+						'text-muted-foreground-2 pt-0.5 text-xs whitespace-nowrap tabular-nums',
+						group.kind !== 'yours' &&
+							'group-hover/header:hidden group-has-focus-visible/header:hidden'
+					)}
+				>
+					{group.items.length === 1 ? '1 file' : `${group.items.length} files`}
+				</span>
 				{group.kind !== 'yours' ? (
-					<>
-						<span className="text-muted-foreground-2 pt-0.5 text-xs tabular-nums group-hover/header:hidden group-has-focus-visible/header:hidden">
-							{group.items.length}
-						</span>
-						<div className="hidden shrink-0 gap-0.5 group-hover/header:flex group-has-focus-visible/header:flex">
-							<Button variant="ghost" size="xs" onClick={() => void undoAll()}>
-								Undo all
-							</Button>
-							<Button variant="solid" size="xs" onClick={keepAll}>
-								Keep all
-							</Button>
-						</div>
-					</>
-				) : (
-					<span className="text-muted-foreground-2 pt-0.5 text-xs tabular-nums">
-						{group.items.length}
-					</span>
-				)}
+					<div className="hidden shrink-0 gap-0.5 group-hover/header:flex group-has-focus-visible/header:flex">
+						<QuickActions
+							keepLabel="Keep all"
+							discardLabel="Discard all"
+							onKeep={keepAll}
+							onDiscard={() => void discardAll()}
+						/>
+					</div>
+				) : null}
 			</div>
 			{group.items.map((item) => (
 				<FileRow key={item.path} item={item} group={group} />
@@ -197,8 +198,9 @@ function groupHeader(
 }
 
 /**
- * A changed file: its icon, title and folder, and its counts; Keep and Undo, or Revert for your own edit, on
- * hover. A click opens its diff, in the review tab when one is open and otherwise in a new tab.
+ * A changed file: its icon, title and folder, and its counts; on hover, VS Code's quick actions, or Revert for
+ * your own edit. ⌘↵ and ⌘⌫ keep or discard the focused file. A click opens its review in the current tab, or in a
+ * new one when the current tab's page has edits of yours not in a version.
  */
 const FileRow: React.FC<{ item: TReviewItem; group: TReviewGroup }> = (props) => {
 	const { item, group } = props;
@@ -212,9 +214,11 @@ const FileRow: React.FC<{ item: TReviewItem; group: TReviewGroup }> = (props) =>
 	const folder = isSchema ? 'columns and views' : (parentPath(item.path).split('/').pop() ?? '');
 
 	const open = (e: React.MouseEvent): void => {
-		const current = workspace.tabs.$current.get();
-		const isReviewOrEmpty = openReview != null || current.path == null;
-		const target = e.metaKey ? openTargetOf(e) : isReviewOrEmpty ? 'current-tab' : 'new-tab';
+		const target = e.metaKey
+			? openTargetOf(e)
+			: hasUnsavedWork(workspace)
+				? 'new-tab'
+				: 'current-tab';
 		workspace.openReview(item.target, target);
 	};
 
@@ -224,14 +228,11 @@ const FileRow: React.FC<{ item: TReviewItem; group: TReviewGroup }> = (props) =>
 				versions,
 				set: group.set.id
 			});
-			return;
-		}
-		const change = versions.$outside.get().find((c) => c.path === item.path);
-		if (change != null) {
-			void versions.keep([change]);
+		} else {
+			void keepOutside(workspace, item.path);
 		}
 	};
-	const undo = (): void => {
+	const discard = (): void => {
 		if (group.kind === 'agent') {
 			void versions.undoSuggestion(group.set.id, [item.path]);
 		} else {
@@ -249,6 +250,13 @@ const FileRow: React.FC<{ item: TReviewItem; group: TReviewGroup }> = (props) =>
 			<button
 				type="button"
 				onClick={open}
+				onKeyDown={(e) => {
+					const action = group.kind === 'yours' ? null : reviewKeyOf(e);
+					if (action != null) {
+						e.preventDefault();
+						(action === 'keep' ? keep : discard)();
+					}
+				}}
 				title={item.path}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded pl-2 text-left text-sm outline-none"
 			>
@@ -278,16 +286,15 @@ const FileRow: React.FC<{ item: TReviewItem; group: TReviewGroup }> = (props) =>
 						<RotateCcw />
 					</IconButton>
 				) : (
-					<>
-						<Button variant="ghost" size="xs" onClick={undo}>
-							Undo
-						</Button>
-						<Button variant="solid" size="xs" onClick={keep}>
-							Keep
-						</Button>
-					</>
+					<QuickActions keepLabel="Keep" discardLabel="Discard" onKeep={keep} onDiscard={discard} />
 				)}
 			</div>
 		</div>
 	);
 };
+
+/** Whether the current tab shows a page with edits of yours not in a version yet */
+function hasUnsavedWork(workspace: WorkspaceCx): boolean {
+	const current = workspace.tabs.$current.get().path;
+	return current != null && workspace.versions.$yours.get().some((c) => c.path === current);
+}

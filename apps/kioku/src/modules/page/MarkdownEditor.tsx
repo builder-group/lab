@@ -39,6 +39,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 		initial,
 		path,
 		readOnly,
+		isPart = false,
 		onChange,
 		onOpenLink,
 		watchLinkIcon,
@@ -149,7 +150,11 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			}));
 			ctx.update(editorViewOptionsCtx, (prev) => ({
 				...prev,
-				attributes: { 'role': 'textbox', 'aria-multiline': 'true', 'aria-label': 'Page text' }
+				attributes: {
+					'role': 'textbox',
+					'aria-multiline': 'true',
+					'aria-label': isPart ? 'Unchanged text' : 'Page text'
+				}
 			}));
 		});
 		crepe.on((listener) => {
@@ -211,7 +216,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 	return (
 		<>
 			<div ref={frameRef} className="relative">
-				<div ref={rootRef} className="min-h-[50vh]" />
+				<div ref={rootRef} className={isPart ? undefined : 'min-h-[50vh]'} />
 				<BlockGutter chrome={chrome} />
 			</div>
 			<BlockMenu chrome={chrome} />
@@ -227,6 +232,8 @@ interface TMarkdownEditorProps {
 	/** The page's path, which `this` in embedded views means */
 	path: string;
 	readOnly: boolean;
+	/** Unchanged blocks between a suggestion's changes: as tall as its text, and not the page's text */
+	isPart?: boolean;
 	onChange: (markdown: string) => void;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
