@@ -263,7 +263,7 @@ const ProseLine: React.FC<{ style: TLineStyle; children: React.ReactNode }> = (p
 			style={style.indent > 0 ? { paddingLeft: style.indent * 8 } : undefined}
 		>
 			{style.marker != null ? (
-				<span className="text-muted-foreground-2 mr-1.5 inline-block w-[1.25em] text-center">
+				<span className="text-foreground mr-2.5 inline-block w-[1.5em] text-center">
 					{style.marker}
 				</span>
 			) : null}
@@ -287,7 +287,7 @@ interface TLineStyle {
 const PLAIN: TLineStyle = { prefix: 0, suffix: 0, indent: 0, marker: null };
 
 /** Lines up text with the text after a marker, such as a toggle's body under its summary */
-const MARKER_INDENT = 'pl-[calc(1.25em+6px)]';
+const MARKER_INDENT = 'pl-[calc(1.5em+10px)]';
 
 /** A line inside a callout or quote: its `>` markup hidden, the callout's `[!kind]` title in bold */
 function insideQuote(text: string, isTitle: boolean): TLineStyle {

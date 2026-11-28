@@ -609,6 +609,11 @@
 	padding: 0;
 }
 
+/* The empty line the editor keeps after a last list or block, for typing below it, which a read-only part never needs */
+.kioku-part .milkdown .ProseMirror > p:last-child:has(> .ProseMirror-trailingBreak:only-child) {
+	display: none;
+}
+
 .milkdown .ProseMirror ::selection {
 	background: var(--selection);
 	color: var(--selection-text);
