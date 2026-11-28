@@ -214,8 +214,9 @@ const toggleView: MilkdownPlugin = $view(toggleSchema.node, () => (initial) => {
 	const contentDOM = document.createElement('div');
 	contentDOM.className = 'kioku-toggle-content';
 	dom.append(button, contentDOM);
-	// A toggle without a body starts open to type into
-	let isOpen = node.attrs['open'] === true || node.childCount <= 1;
+	// Toggles start closed, like Notion's; a new one, still without a title or body, opens to type into
+	const isNew = node.childCount <= 1 && node.textContent === '';
+	let isOpen = node.attrs['open'] === true || isNew;
 	const render = (): void => {
 		dom.toggleAttribute('data-open', isOpen);
 		setColorDataset(dom, node.attrs);

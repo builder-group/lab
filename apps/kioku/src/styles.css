@@ -1600,11 +1600,13 @@ body.kioku-block-dragging * {
 	text-decoration-color: var(--border-3);
 }
 
+/* Centred on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon */
 .milkdown .ProseMirror .kioku-wikilink-icon {
 	width: var(--icon-inline);
 	height: var(--icon-inline);
+	margin-top: 0.04em;
 	margin-right: 0.2em;
-	vertical-align: -0.2em;
+	vertical-align: text-top;
 }
 
 .milkdown .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
