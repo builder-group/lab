@@ -14,9 +14,10 @@ import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
-import { schema } from './model/schema';
+import { nodeType } from './model/schema';
 import { blockAround } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
+import { marksPlugins } from './ops/marks';
 import type { BlockRegistry } from './spec/registry';
 import { rememberOpen, viewStatePlugin } from './state/view-state';
 import { BlockView } from './view/block-view';
@@ -80,6 +81,7 @@ export class KernelEditorCx {
 			plugins: [
 				...this.options.plugins,
 				...keysPlugin(registry),
+				...marksPlugins(),
 				history(),
 				dropCursor({ color: false }),
 				viewStatePlugin(this.options.path),
@@ -155,11 +157,13 @@ export class KernelEditorCx {
 			.serialize(save.edit, save.original)
 			.then(
 				(output) => {
-					const current = this.state!;
+					const current = this.state;
+					if (current == null) {
+						return;
+					}
 					const tr = current.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
 					const unchanged = this.source.place(tr, save, output, mapping);
-					this.applyPlaced(tr);
-					this.source.settle(this.state!.doc, unchanged);
+					this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
 					if (output.text !== this.reported) {
 						this.reported = output.text;
 						this.options.onChange(output.text);
@@ -176,10 +180,11 @@ export class KernelEditorCx {
 			});
 	}
 
-	private applyPlaced(tr: Transaction): void {
-		const next = this.state!.apply(tr);
+	private applyPlaced(state: EditorState, tr: Transaction): EditorState {
+		const next = state.apply(tr);
 		this.state = next;
 		this.view?.updateState(next);
+		return next;
 	}
 
 	// MARK: - Outside changes
@@ -194,7 +199,7 @@ export class KernelEditorCx {
 			const document = await this.options.host.parse(text);
 			await this.whenNotComposing();
 			if (!this.isDisposed && this.state != null && text !== this.source.text) {
-				this.applyExternal(document, text);
+				this.applyExternal(this.state, document, text);
 			}
 		});
 	}
@@ -204,21 +209,20 @@ export class KernelEditorCx {
 	 * them whose bytes are the same. Note: blocks typed into since the last save count as different; merging those
 	 * with the outside change is the save path's, see `docs/architecture.md`.
 	 */
-	private applyExternal(document: TMdDocument, text: string): void {
-		const state = this.state!;
+	private applyExternal(state: EditorState, document: TMdDocument, text: string): void {
 		const doc = state.doc;
 		const old: { pos: number; node: Node; bytes: string | null }[] = [];
 		doc.forEach((node, pos) => old.push({ pos, node, bytes: this.source.bytesOf(node) }));
 		const fresh = document.blocks.map((block) => text.slice(block.span[0], block.span[1]));
 		let start = 0;
-		while (start < old.length && start < fresh.length && old[start]!.bytes === fresh[start]) {
+		while (start < old.length && start < fresh.length && old[start]?.bytes === fresh[start]) {
 			start++;
 		}
 		let end = 0;
 		while (
 			end < old.length - start &&
 			end < fresh.length - start &&
-			old[old.length - 1 - end]!.bytes === fresh[fresh.length - 1 - end]
+			old[old.length - 1 - end]?.bytes === fresh[fresh.length - 1 - end]
 		) {
 			end++;
 		}
@@ -226,9 +230,12 @@ export class KernelEditorCx {
 		const tr = state.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
 		const kept: number[] = [];
 		const respan = (index: number, freshIndex: number): void => {
-			const block = old[index]!;
-			const delta =
-				document.blocks[freshIndex]!.span[0] - (block.node.attrs['span'] as [number, number])[0];
+			const block = old[index];
+			const span = document.blocks[freshIndex]?.span;
+			if (block == null || span == null) {
+				return;
+			}
+			const delta = span[0] - (block.node.attrs['span'] as [number, number])[0];
 			shiftSpans(tr, block.pos, block.node, delta, this.source.rev);
 			kept.push(block.pos);
 		};
@@ -239,12 +246,11 @@ export class KernelEditorCx {
 			respan(old.length - 1 - i, fresh.length - 1 - i);
 		}
 		const from = old[start]?.pos ?? doc.content.size;
-		const to = end > 0 ? old[old.length - end]!.pos : doc.content.size;
+		const to = end > 0 ? (old[old.length - end]?.pos ?? doc.content.size) : doc.content.size;
 		const blocks = this.source.readBlocks(document.blocks.slice(start, fresh.length - end));
 		const isEmpty = blocks.length === 0 && start === 0 && end === 0;
 		tr.replaceWith(from, to, isEmpty ? [emptyBlock()] : blocks);
-		this.applyPlaced(tr);
-		const now = this.state!.doc;
+		const now = this.applyPlaced(state, tr).doc;
 		for (const pos of kept) {
 			const node = now.nodeAt(tr.mapping.map(pos, 1));
 			if (node != null) {
@@ -326,7 +332,7 @@ export class KernelEditorCx {
 
 	/** The engine's Markdown for blocks, written over the page as last saved */
 	async writeBlocks(nodes: readonly Node[]): Promise<string> {
-		const doc = schema.nodes['doc']!.create(null, nodes);
+		const doc = nodeType('doc').create(null, nodes);
 		const save = this.source.write(doc);
 		const output = await this.options.host.serialize({ blocks: save.edit.blocks }, save.original);
 		return output.text.trim();

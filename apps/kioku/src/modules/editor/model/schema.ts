@@ -1,4 +1,4 @@
-import { Schema, type Node } from '@milkdown/kit/prose/model';
+import { Schema, type MarkType, type Node, type NodeType } from '@milkdown/kit/prose/model';
 import type { TSpan } from '../markdown/ast';
 import type { TBlockAttrs } from '../spec/types';
 
@@ -156,6 +156,22 @@ export const schema = new Schema({
 		code: { excludes: '_', code: true, toDOM: () => ['code', 0] }
 	}
 });
+
+export function nodeType(name: string): NodeType {
+	const type = schema.nodes[name];
+	if (type == null) {
+		throw new Error(`The kernel's schema has no node "${name}"`);
+	}
+	return type;
+}
+
+export function markType(name: string): MarkType {
+	const type = schema.marks[name];
+	if (type == null) {
+		throw new Error(`The kernel's schema has no mark "${name}"`);
+	}
+	return type;
+}
 
 export function blockAttrs(node: Node): TBlockNodeAttrs {
 	return node.attrs as TBlockNodeAttrs;

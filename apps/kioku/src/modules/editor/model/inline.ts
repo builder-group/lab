@@ -6,7 +6,7 @@ import {
 	type TMdInline,
 	type TSpan
 } from '../markdown/ast';
-import { schema } from './schema';
+import { markType, nodeType, schema } from './schema';
 
 /*
  * A line's inline content, between the Markdown tree and the editor.
@@ -29,7 +29,7 @@ export function readInlines(nodes: readonly TMdInline[], lineStart: number, key:
 		if (!pieces.length) {
 			pieces = [atomOf(node, [])];
 		}
-		const origin = schema.marks['origin']!.create({
+		const origin = markType('origin').create({
 			key,
 			at: node.span[0] - lineStart,
 			len: node.span[1] - node.span[0],
@@ -45,27 +45,26 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 	const with_ = (mark: Mark): readonly Mark[] => mark.addToSet(marks);
 	const children = (nodes: readonly TMdInline[], next: readonly Mark[]): Node[] =>
 		nodes.flatMap((child) => inlineNodes(child, next));
-	const m = schema.marks;
 	switch (node.type) {
 		case 'text':
 			return node.text !== '' ? [schema.text(node.text, marks)] : [];
 		case 'code':
-			return node.text !== '' ? [schema.text(node.text, with_(m['code']!.create()))] : [];
+			return node.text !== '' ? [schema.text(node.text, with_(markType('code').create()))] : [];
 		case 'soft_break':
-			return [schema.nodes['soft_break']!.create(null, null, marks)];
+			return [nodeType('soft_break').create(null, null, marks)];
 		case 'line_break':
-			return [schema.nodes['hard_break']!.create(null, null, marks)];
+			return [nodeType('hard_break').create(null, null, marks)];
 		case 'emph':
-			return children(node.children, with_(m['em']!.create()));
+			return children(node.children, with_(markType('em').create()));
 		case 'strong':
 		case 'strike':
 		case 'highlight':
-			return children(node.children, with_(m[node.type]!.create()));
+			return children(node.children, with_(markType(node.type).create()));
 		case 'link':
 			return children(
 				node.children,
 				with_(
-					m['link']!.create({
+					markType('link').create({
 						url: node.url,
 						title: node.title ?? '',
 						autolink: node.autolink ?? false
@@ -78,7 +77,7 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 }
 
 function atomOf(node: TMdInline, marks: readonly Mark[]): Node {
-	return schema.nodes['inline_atom']!.create({ md: node, label: labelOf(node) }, null, marks);
+	return nodeType('inline_atom').create({ md: node, label: labelOf(node) }, null, marks);
 }
 
 /** What an inline node the kernel doesn't edit yet shows */
@@ -107,8 +106,7 @@ function labelOf(node: TMdInline): string {
 export function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
 	const out: TEditInlineNode[] = [];
 	let i = 0;
-	while (i < nodes.length) {
-		const node = nodes[i]!;
+	for (let node = nodes[0]; node != null; node = nodes[i]) {
 		const wrap = node.marks.find((mark) => (WRAPS as readonly string[]).includes(mark.type.name));
 		if (wrap == null) {
 			out.push(leafOf(node));
@@ -116,7 +114,7 @@ export function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
 			continue;
 		}
 		let j = i + 1;
-		while (j < nodes.length && wrap.isInSet(nodes[j]!.marks)) {
+		while (j < nodes.length && wrap.isInSet(nodes[j]?.marks ?? [])) {
 			j++;
 		}
 		const inner = nodes.slice(i, j).map((n) => n.mark(wrap.removeFromSet(n.marks)));
@@ -200,7 +198,9 @@ export function writeInlines(
 				isKept = false;
 				const md = origin.attrs['md'] as TMdInline;
 				content.push(
-					...(written.length === 1 ? [withOrigins(written[0]!, md, span[0] - md.span[0])] : written)
+					...(written.length === 1 && written[0] != null
+						? [withOrigins(written[0], md, span[0] - md.span[0])]
+						: written)
 				);
 			}
 		} else {
@@ -234,7 +234,9 @@ function pieces(
 	for (const run of runs) {
 		const last = joined.at(-1);
 		const isNew = run.origin == null || last?.origin == null;
-		if (last != null && isNew && sharesWrap(last.nodes.at(-1)!, run.nodes[0]!)) {
+		const before = last?.nodes.at(-1);
+		const after = run.nodes[0];
+		if (last != null && isNew && before != null && after != null && sharesWrap(before, after)) {
 			last.nodes.push(...run.nodes);
 			last.origin ??= run.origin;
 		} else {

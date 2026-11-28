@@ -91,7 +91,7 @@ export class KernelSlashCx extends SlashMenuCx {
 			if (spec.viewState?.open.whenNew === true) {
 				setOpen(tr, [line.pos], true);
 			}
-			const end = line.pos + 1 + tr.doc.nodeAt(line.pos)!.child(0).nodeSize - 1;
+			const end = line.pos + 1 + (tr.doc.nodeAt(line.pos)?.child(0).nodeSize ?? 1) - 1;
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, end)).scrollIntoView());
 			view.focus();
 			return;
@@ -102,7 +102,7 @@ export class KernelSlashCx extends SlashMenuCx {
 		const after = line.pos + line.node.nodeSize;
 		const at = isEmptyLine && !isText ? line.pos : after;
 		if (isEmptyLine && !isText) {
-			tr.replaceWith(line.pos, after, [made, newBlock(this.registry.get('text')!)]);
+			tr.replaceWith(line.pos, after, [made, newBlock(this.registry.require('text'))]);
 		} else {
 			tr.insert(at, made);
 		}
@@ -111,7 +111,7 @@ export class KernelSlashCx extends SlashMenuCx {
 		}
 		const caret = isText ? at + 2 : at + made.nodeSize + 2;
 		if (!isText && !isEmptyLine) {
-			tr.insert(at + made.nodeSize, newBlock(this.registry.get('text')!));
+			tr.insert(at + made.nodeSize, newBlock(this.registry.require('text')));
 		}
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 		view.focus();

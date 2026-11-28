@@ -38,15 +38,14 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
-	const readOnlyRef = React.useRef(readOnly);
-	readOnlyRef.current = readOnly;
 	const handleChange = useEventCallback(onChange);
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
 	const [isReady, setIsReady] = React.useState(false);
 
 	const [slash] = React.useState(() => new KernelSlashCx(REGISTRY));
-	const editorRef = React.useRef<KernelEditorCx | null>(null);
+	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
+	const [link] = React.useState(() => new EditorLink(readOnly));
 	const [chrome] = React.useState(
 		() =>
 			new KernelChromeCx(
@@ -59,11 +58,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				},
 				REGISTRY,
 				{
-					bytesOf: (blocks) => editorRef.current?.bytesOf(blocks.map((b) => b.node)) ?? null,
+					bytesOf: (blocks) => link.editor?.bytesOf(blocks.map((b) => b.node)) ?? null,
 					writeBlocks: (blocks) =>
-						editorRef.current?.writeBlocks(blocks.map((b) => b.node)) ?? Promise.resolve(''),
+						link.editor?.writeBlocks(blocks.map((b) => b.node)) ?? Promise.resolve(''),
 					lastEdit: async (blocks) => {
-						const lines = editorRef.current?.linesOf(blocks.map((b) => b.node));
+						const lines = link.editor?.linesOf(blocks.map((b) => b.node));
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					}
 				}
@@ -87,7 +86,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			path,
 			label: 'Page text',
 			plugins: [slash.kernelPlugin(), chrome.kernelPlugin()],
-			isReadOnly: () => readOnlyRef.current,
+			isReadOnly: () => link.isReadOnly,
 			onChange: (text) => handleChange(text),
 			onError: (error) =>
 				toasts.add({
@@ -96,7 +95,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					type: 'error'
 				})
 		});
-		editorRef.current = editor;
+		link.attach(editor);
 		const mounted = editor.mount(root, initial);
 		const handle: TKernelEditorHandle = {
 			currentText: () => editor.currentText(),
@@ -119,21 +118,20 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				handleRef.current = null;
 			}
 			mounted.unmount();
-			if (editorRef.current === editor) {
-				editorRef.current = null;
-			}
+			link.detach(editor);
 		};
 		// One editor per page: the page view keys this component by path
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	React.useEffect(() => {
-		editorRef.current?.receive(initial);
-	}, [initial]);
+		link.editor?.receive(initial);
+	}, [link, initial]);
 
 	React.useEffect(() => {
-		editorRef.current?.refresh();
-	}, [readOnly]);
+		link.setReadOnly(readOnly);
+		link.editor?.refresh();
+	}, [link, readOnly]);
 
 	return (
 		<>
@@ -178,5 +176,26 @@ export interface TKernelEditorHandle {
 }
 
 const REGISTRY = new BlockRegistry(BASIC_BLOCKS);
+
+/** The page's editor once it is made, and whether it is read-only, for callbacks made before it */
+class EditorLink {
+	editor: KernelEditorCx | null = null;
+
+	constructor(public isReadOnly: boolean) {}
+
+	attach(editor: KernelEditorCx): void {
+		this.editor = editor;
+	}
+
+	detach(editor: KernelEditorCx): void {
+		if (this.editor === editor) {
+			this.editor = null;
+		}
+	}
+
+	setReadOnly(isReadOnly: boolean): void {
+		this.isReadOnly = isReadOnly;
+	}
+}
 
 const NoPagePicker: React.FC<TPagePickerProps> = () => null;

@@ -16,7 +16,7 @@ import {
 	type EditorState,
 	type Transaction
 } from '@milkdown/kit/prose/state';
-import { blockAttrs, schema } from '../model/schema';
+import { blockAttrs, nodeType } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
@@ -97,10 +97,11 @@ function enter(
 		if ($from.parent.type.name !== 'line') {
 			return null;
 		}
-		const block = blockAround(tr.doc, $from.pos)!;
-		const attrs = blockAttrs(block.node);
-		const spec = registry.get(attrs.kind);
-		if (spec == null) {
+		const block = blockAround(tr.doc, $from.pos);
+		const attrs = block != null ? blockAttrs(block.node) : null;
+		const spec = attrs != null ? registry.get(attrs.kind) : null;
+		const end = block != null ? lineEnd(block) : null;
+		if (block == null || attrs == null || spec == null || end == null) {
 			return null;
 		}
 		const isEmpty = $from.parent.content.size === 0;
@@ -118,10 +119,9 @@ function enter(
 				const moved = outdent(tr, blockRange(block));
 				return moved != null ? tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)) : null;
 			}
-			turnInto(tr, block.pos, registry.get('text')!, {}, registry);
+			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			return tr.setSelection(TextSelection.create(tr.doc, block.pos + 2));
 		}
-		const end = lineEnd(block)!;
 		const rest = tr.doc.slice($from.pos, end).content;
 		const group = groupOf(block);
 		const isToggle = spec.viewState?.open != null;
@@ -132,11 +132,11 @@ function enter(
 				: group != null || spec.id === 'callout' || spec.id === 'quote');
 		const next =
 			isShowingGroup && !isItem(spec)
-				? { spec: registry.get('text')!, attrs: {} as TBlockAttrs }
+				? { spec: registry.require('text'), attrs: {} as TBlockAttrs }
 				: isToggle
 					? { spec, attrs: { level: attrs.data['level'] } }
 					: spec.id === 'heading'
-						? { spec: registry.get('text')!, attrs: {} }
+						? { spec: registry.require('text'), attrs: {} }
 						: nextKind(registry, spec.id);
 		const made = newBlock(next.spec, next.attrs, rest);
 		tr.delete($from.pos, end);
@@ -144,7 +144,7 @@ function enter(
 			const range = insertInto(tr, block.pos, [made], true);
 			return tr.setSelection(TextSelection.create(tr.doc, range.from + 2)).scrollIntoView();
 		}
-		const at = block.pos + tr.doc.nodeAt(block.pos)!.nodeSize;
+		const at = block.pos + (tr.doc.nodeAt(block.pos)?.nodeSize ?? block.node.nodeSize);
 		tr.insert(at, made);
 		if (next.spec.viewState?.open.whenNew === true) {
 			setOpen(tr, [at], true);
@@ -178,7 +178,7 @@ const hardBreak: Command = (state, dispatch) => {
 	if (state.selection.$from.parent.type.name !== 'line') {
 		return false;
 	}
-	dispatch?.(state.tr.replaceSelectionWith(schema.nodes['hard_break']!.create()).scrollIntoView());
+	dispatch?.(state.tr.replaceSelectionWith(nodeType('hard_break').create()).scrollIntoView());
 	return true;
 };
 
@@ -224,7 +224,7 @@ function backspace(registry: BlockRegistry): Command {
 			if ($from.parent.content.size > 0) {
 				return false;
 			}
-			turnInto(tr, block.pos, registry.get('text')!, {}, registry);
+			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
 			return true;
 		}
@@ -232,7 +232,7 @@ function backspace(registry: BlockRegistry): Command {
 			return false;
 		}
 		if (kind !== 'text') {
-			turnInto(tr, block.pos, registry.get('text')!, {}, registry);
+			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
 			return true;
 		}
@@ -255,7 +255,10 @@ function backspace(registry: BlockRegistry): Command {
 			dispatch?.(tr.setSelection(NodeSelection.create(tr.doc, above.pos)));
 			return true;
 		}
-		const joinAt = lineEnd(above)!;
+		const joinAt = lineEnd(above);
+		if (joinAt == null) {
+			return true;
+		}
 		const content = $from.parent.content;
 		const nested = groupOf(block);
 		removeRange(tr, blockRange(block));
@@ -295,7 +298,10 @@ function lineAbove(state: EditorState, block: TBlock): TBlock | null {
 		if (group == null || isHidden) {
 			return found;
 		}
-		const last = group.node.lastChild!;
+		const last = group.node.lastChild;
+		if (last == null) {
+			return found;
+		}
 		found = { pos: group.pos + group.node.nodeSize - 1 - last.nodeSize, node: last };
 	}
 }
@@ -310,7 +316,10 @@ const deleteForward: Command = (state, dispatch) => {
 	) {
 		return false;
 	}
-	const block = blockAround(state.doc, $from.pos)!;
+	const block = blockAround(state.doc, $from.pos);
+	if (block == null) {
+		return false;
+	}
 	const next =
 		groupOf(block) != null ? null : state.doc.resolve(block.pos + block.node.nodeSize).nodeAfter;
 	if (
@@ -407,9 +416,13 @@ function shortcutTyped(
 		return false;
 	}
 	const typed = $from.parent.textBetween(0, $from.parentOffset, '\n', '￼') + text;
-	const block = blockAround(state.doc, from)!;
-	const kind = blockAttrs(block.node).kind;
-	if (!['text', 'heading', 'bullet', 'numbered', 'todo'].includes(kind)) {
+	const block = blockAround(state.doc, from);
+	const kind = block != null ? blockAttrs(block.node).kind : null;
+	if (
+		block == null ||
+		kind == null ||
+		!['text', 'heading', 'bullet', 'numbered', 'todo'].includes(kind)
+	) {
 		return false;
 	}
 	const isWholeLine = $from.parentOffset === $from.parent.content.size;
@@ -419,7 +432,7 @@ function shortcutTyped(
 			return false;
 		}
 		const tr = state.tr;
-		const line = newBlock(registry.get('text')!, {});
+		const line = newBlock(registry.require('text'), {});
 		tr.replaceWith(block.pos, block.pos + block.node.nodeSize, [newBlock(divider), line]);
 		const linePos = block.pos + newBlock(divider).nodeSize;
 		dispatch(tr.setSelection(TextSelection.create(tr.doc, linePos + 2)).scrollIntoView());

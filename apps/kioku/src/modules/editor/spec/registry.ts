@@ -24,6 +24,15 @@ export class BlockRegistry {
 		return this.byId.get(id) ?? null;
 	}
 
+	/** A block the kernel can't work without, such as text */
+	require(id: string): TBlockDefinition {
+		const spec = this.byId.get(id);
+		if (spec == null) {
+			throw new Error(`No block "${id}" is registered`);
+		}
+		return spec;
+	}
+
 	/** The spec and the attributes a `/` menu id, such as `h2`, stands for */
 	slash(id: string): { spec: TBlockDefinition; attrs: TBlockAttrs } | null {
 		const found = this.bySlash.get(id);

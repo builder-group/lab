@@ -1,7 +1,7 @@
 import { EditorState } from '@milkdown/kit/prose/state';
 import { describe, expect, it } from 'vitest';
 import { emptyBlock } from '../model/read';
-import { schema } from '../model/schema';
+import { nodeType } from '../model/schema';
 import { insertInto } from '../ops/blocks';
 import { isOpen, rememberOpen, setOpen, viewStatePlugin } from './view-state';
 
@@ -38,7 +38,7 @@ describe('view state', () => {
 
 /** A page of a text block, then a toggle holding a toggle */
 function page(path: string): EditorState {
-	const doc = schema.nodes['doc']!.create(null, [emptyBlock(), emptyBlock('toggle')]);
+	const doc = nodeType('doc').create(null, [emptyBlock(), emptyBlock('toggle')]);
 	const state = EditorState.create({ doc, plugins: [viewStatePlugin(path)] });
 	const tr = state.tr;
 	insertInto(tr, doc.child(0).nodeSize, [emptyBlock('toggle')], true);

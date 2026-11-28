@@ -73,7 +73,7 @@ describe('block operations', () => {
 	it('should turn a toggle into text and put its blocks after it', async () => {
 		const page = await open(':::toggle Tog\nChild\n:::\n');
 		const text = await page.run((tr) =>
-			turnInto(tr, page.find('Tog').pos, registry.get('text')!, {}, registry)
+			turnInto(tr, page.find('Tog').pos, registry.require('text'), {}, registry)
 		);
 		expect(text).toBe('Tog\n\nChild\n');
 	});
@@ -81,7 +81,7 @@ describe('block operations', () => {
 	it('should keep a to-do’s line when it turns into a bulleted item', async () => {
 		const page = await open('- [ ] Task with _style_\n');
 		const text = await page.run((tr) =>
-			turnInto(tr, page.find('Task with style').pos, registry.get('bullet')!, {}, registry)
+			turnInto(tr, page.find('Task with style').pos, registry.require('bullet'), {}, registry)
 		);
 		expect(text).toBe('- Task with _style_\n');
 	});

@@ -195,7 +195,7 @@ export class KernelChromeCx extends BlockChromeCx {
 				setOpen(tr, [block.pos], true);
 			}
 		}
-		const first = blocks[0]!.pos;
+		const first = blocks[0]?.pos ?? range.from;
 		this.dispatchWith(tr, { from: first, to: endOfRun(tr, first, blocks.length) });
 	}
 

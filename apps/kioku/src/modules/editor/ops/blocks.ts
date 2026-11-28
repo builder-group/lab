@@ -1,7 +1,7 @@
 import { Fragment, type Node } from '@milkdown/kit/prose/model';
 import type { EditorState, Transaction } from '@milkdown/kit/prose/state';
 import { emptyLine } from '../model/read';
-import { blockAttrs, schema } from '../model/schema';
+import { blockAttrs, nodeType, schema } from '../model/schema';
 import { withDefaults, type BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
@@ -133,16 +133,16 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 	const data = withDefaults(spec, attrs);
 	if (isCode(spec)) {
 		const text = line?.textBetween(0, line.size, '\n', ' ') ?? '';
-		return schema.nodes['block']!.create(
+		return nodeType('block').create(
 			{ kind: spec.id, data },
-			schema.nodes['code_text']!.create(null, text !== '' ? schema.text(text) : null)
+			nodeType('code_text').create(null, text !== '' ? schema.text(text) : null)
 		);
 	}
 	if (!hasLine(spec)) {
-		return schema.nodes['block']!.create({ kind: spec.id, data }, schema.nodes['atom']!.create());
+		return nodeType('block').create({ kind: spec.id, data }, nodeType('atom').create());
 	}
 	const first = emptyLine().copy(line ?? Fragment.empty);
-	return schema.nodes['block']!.create(
+	return nodeType('block').create(
 		{
 			kind: spec.id,
 			data,
@@ -159,7 +159,7 @@ export function nextKind(
 ): { spec: TBlockDefinition; attrs: TBlockAttrs } {
 	const spec = registry.get(kind);
 	const isItem = spec != null && 'native' in spec.markdown && spec.markdown.native === 'item';
-	return isItem ? { spec, attrs: {} } : { spec: registry.get('text')!, attrs: {} };
+	return isItem ? { spec, attrs: {} } : { spec: registry.require('text'), attrs: {} };
 }
 
 // MARK: - Moving blocks
@@ -175,7 +175,7 @@ export function removeRange(tr: Transaction, range: TBlockRange): number {
 		return at;
 	}
 	if (isAll && parent.type.name === 'doc') {
-		tr.replaceWith(range.from, range.to, schema.nodes['block']!.create(null, emptyLine()));
+		tr.replaceWith(range.from, range.to, nodeType('block').create(null, emptyLine()));
 		return range.from;
 	}
 	tr.delete(range.from, range.to);
@@ -189,8 +189,11 @@ export function insertInto(
 	blocks: readonly Node[],
 	isFirst: boolean
 ): TBlockRange {
-	const holder = tr.doc.nodeAt(holderPos)!;
+	const holder = tr.doc.nodeAt(holderPos);
 	const size = blocks.reduce((sum, b) => sum + b.nodeSize, 0);
+	if (holder == null) {
+		return { from: holderPos, to: holderPos };
+	}
 	const group = groupOf({ pos: holderPos, node: holder });
 	if (group != null) {
 		const at = isFirst ? group.pos + 1 : group.pos + group.node.nodeSize - 1;
@@ -198,7 +201,7 @@ export function insertInto(
 		return { from: at, to: at + size };
 	}
 	const at = holderPos + holder.nodeSize - 1;
-	tr.insert(at, schema.nodes['group']!.create(null, blocks));
+	tr.insert(at, nodeType('group').create(null, blocks));
 	return { from: at + 1, to: at + 1 + size };
 }
 
@@ -341,18 +344,22 @@ export function turnInto(
 	if (!holdsBlocks(spec)) {
 		liftChildren(tr, pos);
 	}
-	const lifted = tr.doc.nodeAt(pos)!;
+	const lifted = tr.doc.nodeAt(pos);
+	const liftedFirst = lifted?.firstChild;
+	if (lifted == null || liftedFirst == null) {
+		return false;
+	}
 	const isLineNow = first.type.name === 'line';
 	if (isCode(spec) === !isLineNow) {
 		// Same content: only the kind and attributes change, so the line and its pieces stay as they were
 		tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
 		return true;
 	}
-	const text = lifted.firstChild!.textContent;
+	const text = liftedFirst.textContent;
 	const content = isCode(spec)
-		? schema.nodes['code_text']!.create(null, text !== '' ? schema.text(text) : null)
+		? nodeType('code_text').create(null, text !== '' ? schema.text(text) : null)
 		: emptyLine().copy(text !== '' ? Fragment.from(schema.text(text)) : Fragment.empty);
-	tr.replaceWith(pos + 1, pos + 1 + lifted.firstChild!.nodeSize, content);
+	tr.replaceWith(pos + 1, pos + 1 + liftedFirst.nodeSize, content);
 	tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
 	return true;
 }

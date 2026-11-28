@@ -11,7 +11,7 @@ import type {
 import { attrsSig, entryAttrs, nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../spec/types';
 import { readInlines } from './inline';
-import { newLineKey, schema, type TBlockNodeAttrs } from './schema';
+import { newLineKey, nodeType, schema, type TBlockNodeAttrs } from './schema';
 
 /**
  * The editor's document for a page's Markdown tree. Each block remembers its span and how it was written, each line
@@ -25,7 +25,7 @@ export function readDocument(
 	rev: number
 ): Node {
 	const blocks = document.blocks.map((block) => readBlock(block, text, registry, rev));
-	return schema.nodes['doc']!.create(null, blocks.length > 0 ? blocks : [emptyBlock()]);
+	return nodeType('doc').create(null, blocks.length > 0 ? blocks : [emptyBlock()]);
 }
 
 /** A block of the tree of `text`, revision `rev` of the page's text, which its spans and its lines' refer to */
@@ -48,8 +48,8 @@ export function readBlock(
 		nested: readonly TMdBlock[]
 	): Node => {
 		const content =
-			nested.length > 0 ? [first, schema.nodes['group']!.create(null, children(nested))] : [first];
-		return schema.nodes['block']!.create(
+			nested.length > 0 ? [first, nodeType('group').create(null, children(nested))] : [first];
+		return nodeType('block').create(
 			{ kind: spec.id, span: block.span, rev, read: spec.id, ...attrs },
 			content
 		);
@@ -107,11 +107,11 @@ export function readBlock(
 		case 'code':
 			return make(
 				{ data: withDefaults(spec, { info: block.info ?? '' }) },
-				schema.nodes['code_text']!.create(null, codeText(block.text)),
+				nodeType('code_text').create(null, codeText(block.text)),
 				[]
 			);
 		case 'rule':
-			return make({ data: {} }, schema.nodes['atom']!.create(), []);
+			return make({ data: {} }, nodeType('atom').create(), []);
 		default:
 			return sourceBlock(block, text);
 	}
@@ -181,10 +181,7 @@ let readRev = 0;
 
 function lineOf(span: TSpan, content: readonly TMdInline[]): Node {
 	const key = newLineKey();
-	return schema.nodes['line']!.create(
-		{ span, key, rev: readRev },
-		readInlines(content, span[0], key)
-	);
+	return nodeType('line').create({ span, key, rev: readRev }, readInlines(content, span[0], key));
 }
 
 function titleLine(title: TMdLine): Node {
@@ -192,11 +189,11 @@ function titleLine(title: TMdLine): Node {
 }
 
 export function emptyLine(): Node {
-	return schema.nodes['line']!.create({ span: null, key: newLineKey() });
+	return nodeType('line').create({ span: null, key: newLineKey() });
 }
 
 export function emptyBlock(kind = 'text', data: TBlockAttrs = {}): Node {
-	return schema.nodes['block']!.create({ kind, data }, emptyLine());
+	return nodeType('block').create({ kind, data }, emptyLine());
 }
 
 function codeText(text: string): Node | null {
@@ -205,9 +202,9 @@ function codeText(text: string): Node | null {
 }
 
 function sourceBlock(block: TMdBlock, text: string): Node {
-	return schema.nodes['block']!.create(
+	return nodeType('block').create(
 		{ kind: 'source', span: block.span, rev: readRev, read: 'source', md: block },
-		schema.nodes['atom']!.create({ text: text.slice(block.span[0], block.span[1]) })
+		nodeType('atom').create({ text: text.slice(block.span[0], block.span[1]) })
 	);
 }
 
