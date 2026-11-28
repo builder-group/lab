@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import type { TRow, TRowGroup, TRowPage, TRowQuery } from '@/environment';
+import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { joinPath, parentPath, tryOrTell, useWorkspace, type WorkspaceCx } from '../workspace';
 import { DATABASE_FILE } from '../workspace/tree';
 import {
@@ -176,7 +176,7 @@ function readSchemas(
  * One page of rows from the index, queried again when files change on disk. `reload` queries again and returns
  * the revision `revision` reaches once those rows show.
  */
-export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
+export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
@@ -184,7 +184,7 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 	const [revision, setRevision] = React.useState(0);
 	const [page, setPage] = React.useState<{
 		key: string;
-		page: TRowPage;
+		page: RowPage;
 		error: string | null;
 		revision: number;
 	} | null>(null);
@@ -196,7 +196,7 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 		}
 		let isCurrent = true;
 		workspace
-			.queryRows(JSON.parse(key) as TRowQuery)
+			.queryRows(JSON.parse(key) as RowQuery)
 			.then((result) => {
 				if (isCurrent) {
 					setPage({ key, page: result, error: null, revision });
@@ -208,7 +208,7 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 				if (isCurrent) {
 					setPage({
 						key,
-						page: { matching: 0, offset: 0, total: 0, rows: [] },
+						page: { matching: 0, offset: 0, total: 0, rows: [], groups: null, reverse: [] },
 						error: error instanceof Error ? error.message : String(error),
 						revision
 					});
@@ -225,7 +225,7 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 		return revisionRef.current;
 	}, []);
 	const shownQuery = React.useMemo(
-		() => (page == null ? null : (JSON.parse(page.key) as TRowQuery)),
+		() => (page == null ? null : (JSON.parse(page.key) as RowQuery)),
 		[page]
 	);
 	// While a new query runs, the rows of the last one stay, so the table doesn't flash empty
@@ -240,9 +240,9 @@ export function useDatabaseRows(query: TRowQuery | null): TDatabaseRowsState {
 }
 
 interface TDatabaseRowsState {
-	page: TRowPage | null;
+	page: RowPage | null;
 	/** The query `page` answers, the last one until the current one's rows arrive */
-	shownQuery: TRowQuery | null;
+	shownQuery: RowQuery | null;
 	/** The count of `reload` calls when `page` was queried */
 	revision: number;
 	/** Why the last query failed, such as a filter the index can't read */
@@ -321,7 +321,7 @@ export function useViewRows(
 }
 
 interface TViewRowsState {
-	page: TRowPage | null;
+	page: RowPage | null;
 	error: string | null;
 	isStale: boolean;
 	revision: number;
@@ -335,11 +335,11 @@ interface TViewRowsState {
 	loadMore: () => void;
 }
 
-function isSameView(a: TRowQuery | null, b: TRowQuery | null): boolean {
+function isSameView(a: RowQuery | null, b: RowQuery | null): boolean {
 	if (a == null || b == null) {
 		return a === b;
 	}
-	const rest = (q: TRowQuery): string => JSON.stringify({ ...q, offset: 0, limit: 0 });
+	const rest = (q: RowQuery): string => JSON.stringify({ ...q, offset: 0, limit: 0 });
 	return rest(a) === rest(b);
 }
 
@@ -389,12 +389,12 @@ export function useRowSearch(
 
 export interface TRowSection {
 	/** `null` when the view doesn't group */
-	group: TRowGroup | null;
-	rows: TRow[];
+	group: RowGroup | null;
+	rows: Row[];
 }
 
 /** Splits rows into their groups: the index sends rows in group order and each group's count */
-export function rowSections(page: TRowPage): TRowSection[] {
+export function rowSections(page: RowPage): TRowSection[] {
 	if (page.groups == null) {
 		return [{ group: null, rows: page.rows }];
 	}

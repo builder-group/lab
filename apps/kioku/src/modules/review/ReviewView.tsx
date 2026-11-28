@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { GitCompareArrows, RotateCcw, Undo2 } from 'lucide-react';
 import React from 'react';
 import { Button, EmptyState, IconButton, toasts } from '@/components';
-import type { TVersion, TVersionFile } from '@/environment';
+import type { Version, VersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
 import { changeCount, partsAt, splitPage } from '../versions/hunks';
 import {
@@ -278,7 +278,7 @@ interface TVersionReviewProps {
 }
 
 /** Who made a version, when, and its message, for the authors' hover */
-function versionLines(version: TVersion, user: string): TAuthorLine[] {
+function versionLines(version: Version, user: string): TAuthorLine[] {
 	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
 		dateStyle: 'medium',
 		timeStyle: 'short'
@@ -370,15 +370,15 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 
 interface TPageVersionProps {
 	target: Extract<TReviewTarget, { kind: 'version' }>;
-	version: TVersion;
-	file: TVersionFile;
+	version: Version;
+	file: VersionFile;
 	settings: TReviewSettings;
 }
 
 /** A file's text before and after a version: in its parent, by the path it had there, and in the version */
 function useVersionTexts(
-	version: TVersion,
-	file: TVersionFile
+	version: Version,
+	file: VersionFile
 ): [string | null | undefined, string | null | undefined] {
 	const before = file.state === 'added' ? null : `${version.id}^:${file.from ?? file.path}`;
 	const after = file.state === 'deleted' ? null : `${version.id}:${file.path}`;

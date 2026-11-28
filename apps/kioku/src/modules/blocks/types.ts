@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Root } from 'mdast';
 import type React from 'react';
 import type { Plugin } from 'unified';
-import type { TRowPage, TRowQuery } from '@/environment';
+import type { RowPage, RowQuery } from '@/environment';
 import type { TDatabaseSchema } from '../database';
 import type { BlockPortals, TPortalContext } from './kit/BlockPortals';
 
@@ -129,7 +129,7 @@ export interface TDataApi {
 	/** A database's properties and views, from its `database.yaml` */
 	readSchema: (database: string) => Promise<TDatabaseSchema>;
 	/** Rows matching a view's filters, sorted and grouped by the index */
-	queryRows: (query: TRowQuery) => Promise<TRowPage>;
+	queryRows: (query: RowQuery) => Promise<RowPage>;
 	/** Sets one property of a row, in the row page's frontmatter */
 	writeRow: (path: string, property: string, value: unknown) => Promise<void>;
 }

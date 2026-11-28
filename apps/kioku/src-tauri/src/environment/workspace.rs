@@ -19,7 +19,7 @@ pub fn root(path: &str) -> Result<PathBuf, String> {
     return Ok(root);
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceInfo {
     pub path: String,
@@ -30,7 +30,18 @@ pub struct WorkspaceInfo {
     pub user: String,
 }
 
+/// Opens a folder as a workspace, made a git repository if it isn't one, and remembers it for `kioku mcp`
+#[tauri::command(async)]
+#[specta::specta]
 pub fn open_workspace(path: String) -> Result<WorkspaceInfo, String> {
+    let info = open(path)?;
+    // So `kioku mcp` finds the workspace while the app is closed
+    crate::modules::agents::mcp::remember_workspace(&info.path);
+    return Ok(info);
+}
+
+/// Opens a folder as a workspace, made a git repository if it isn't one
+pub fn open(path: String) -> Result<WorkspaceInfo, String> {
     std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     let root = root(&path)?;
     git::init_if_needed(&root)?;
@@ -75,9 +86,11 @@ pub fn media_file(file: &str) -> Result<(Vec<u8>, &'static str), String> {
 }
 
 /// Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE`
-pub fn launch_workspace() -> Option<String> {
+#[tauri::command]
+#[specta::specta]
+pub fn launch_workspace() -> Result<Option<String>, String> {
     let from_args = std::env::args().skip(1).find(|a| !a.starts_with('-'));
-    return from_args.or_else(|| std::env::var("KIOKU_WORKSPACE").ok());
+    return Ok(from_args.or_else(|| std::env::var("KIOKU_WORKSPACE").ok()));
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-import type { TFilterOp } from '@/environment';
+import type { FilterOp } from '@/environment';
 import {
 	conditionsFor,
 	TITLE,
@@ -93,6 +93,6 @@ export const RELATIVE_DATES: { value: string; label: string }[] = [
 ];
 
 /** Conditions that need no value besides the one they carry */
-export function needsValue(op: TFilterOp): boolean {
+export function needsValue(op: FilterOp): boolean {
 	return op !== 'is_empty' && op !== 'is_not_empty';
 }

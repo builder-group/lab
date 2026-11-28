@@ -4,31 +4,83 @@
 //! `src/environment/native.ts`. Their accelerators own the shortcuts in the app; only the browser build reads
 //! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window.
 
+use serde::Serialize;
 use std::path::Path;
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Wry};
+use tauri_specta::Event;
 
-/// Commands the window runs, with their menu label and shortcut
-const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 11] = [
-    ("new_page", "New Page", Some("CmdOrCtrl+N")),
-    ("new_tab", "New Tab", Some("CmdOrCtrl+T")),
-    ("open_today", "Open Today's Page", Some("CmdOrCtrl+J")),
-    ("search", "Search…", Some("CmdOrCtrl+K")),
-    ("save_version", "Save Version", Some("CmdOrCtrl+S")),
-    ("close_tab", "Close Tab", Some("CmdOrCtrl+W")),
+/// An app menu item that acts in the window, sent to it as an `app-menu` event
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "snake_case")]
+pub enum AppMenu {
+    NewPage,
+    NewTab,
+    OpenToday,
+    Search,
+    SaveVersion,
+    CloseTab,
+    ReopenClosedTab,
+    ToggleSidebar,
+    ShowChanges,
+    NextTab,
+    PreviousTab,
+}
+
+/// Commands the window runs, with their menu id, label and shortcut
+const WINDOW_COMMANDS: [(AppMenu, &str, &str, Option<&str>); 11] = [
     (
+        AppMenu::NewPage,
+        "new_page",
+        "New Page",
+        Some("CmdOrCtrl+N"),
+    ),
+    (AppMenu::NewTab, "new_tab", "New Tab", Some("CmdOrCtrl+T")),
+    (
+        AppMenu::OpenToday,
+        "open_today",
+        "Open Today's Page",
+        Some("CmdOrCtrl+J"),
+    ),
+    (AppMenu::Search, "search", "Search…", Some("CmdOrCtrl+K")),
+    (
+        AppMenu::SaveVersion,
+        "save_version",
+        "Save Version",
+        Some("CmdOrCtrl+S"),
+    ),
+    (
+        AppMenu::CloseTab,
+        "close_tab",
+        "Close Tab",
+        Some("CmdOrCtrl+W"),
+    ),
+    (
+        AppMenu::ReopenClosedTab,
         "reopen_closed_tab",
         "Reopen Closed Tab",
         Some("CmdOrCtrl+Shift+T"),
     ),
     (
+        AppMenu::ToggleSidebar,
         "toggle_sidebar",
         "Toggle Sidebar",
         Some("CmdOrCtrl+Backslash"),
     ),
-    ("show_changes", "Changes", Some("CmdOrCtrl+Shift+G")),
-    ("next_tab", "Next Tab", Some("CmdOrCtrl+Shift+BracketRight")),
     (
+        AppMenu::ShowChanges,
+        "show_changes",
+        "Changes",
+        Some("CmdOrCtrl+Shift+G"),
+    ),
+    (
+        AppMenu::NextTab,
+        "next_tab",
+        "Next Tab",
+        Some("CmdOrCtrl+Shift+BracketRight"),
+    ),
+    (
+        AppMenu::PreviousTab,
         "previous_tab",
         "Previous Tab",
         Some("CmdOrCtrl+Shift+BracketLeft"),
@@ -40,9 +92,9 @@ const QUIT: &str = "quit";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
-        let (id, label, shortcut) = WINDOW_COMMANDS
+        let (_, id, label, shortcut) = WINDOW_COMMANDS
             .iter()
-            .find(|(command, _, _)| *command == id)
+            .find(|(_, item, _, _)| *item == id)
             .copied()
             .expect("menu command is listed in WINDOW_COMMANDS");
         return MenuItem::with_id(app, id, label, true, shortcut);
@@ -134,16 +186,14 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         }
         return;
     }
-    if let Some((command, _, _)) = WINDOW_COMMANDS
-        .iter()
-        .find(|(command, _, _)| *command == id)
-    {
-        let _ = app.emit("app-menu", *command);
+    if let Some((command, _, _, _)) = WINDOW_COMMANDS.iter().find(|(_, item, _, _)| *item == id) {
+        let _ = app.emit(AppMenu::NAME, command);
     }
 }
 
 /// Shows a file or folder selected in a Finder window
 #[tauri::command]
+#[specta::specta]
 pub fn reveal_in_finder(path: String) -> Result<(), String> {
     let path = Path::new(&path);
     if !path.is_absolute() || !path.exists() {
@@ -162,6 +212,7 @@ pub fn reveal_in_finder(path: String) -> Result<(), String> {
 
 /// Opens a link from a url, email or phone property with the system's default app
 #[tauri::command]
+#[specta::specta]
 pub fn open_url(url: String) -> Result<(), String> {
     let allowed = ["https://", "http://", "mailto:", "tel:"];
     if !allowed.iter().any(|scheme| url.starts_with(scheme)) {

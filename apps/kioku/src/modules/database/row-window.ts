@@ -1,4 +1,4 @@
-import type { TRow, TRowGroup, TRowPage } from '@/environment';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import { groupKey } from './GroupHeader';
 
 /**
@@ -30,7 +30,7 @@ export interface TRowWindow {
 }
 
 export type TRowItem =
-	| { kind: 'group'; group: TRowGroup; key: string; isCollapsed: boolean }
+	| { kind: 'group'; group: RowGroup; key: string; isCollapsed: boolean }
 	/** `index` is the row's position among all matching rows, in the index's order */
 	| { kind: 'row'; index: number };
 
@@ -39,7 +39,7 @@ export type TRowItem =
  * the first `count` rows. The index sends rows in group order, so a group's rows follow the earlier groups'.
  */
 export function rowItems(
-	groups: readonly TRowGroup[] | null | undefined,
+	groups: readonly RowGroup[] | null | undefined,
 	count: number,
 	collapsed: ReadonlySet<string>
 ): TRowItem[] {
@@ -67,7 +67,7 @@ export function rowItems(
 }
 
 /** The row at `index` among all matching rows, when `page` holds it */
-export function rowAt(page: TRowPage, index: number): TRow | undefined {
+export function rowAt(page: RowPage, index: number): Row | undefined {
 	return page.rows[index - page.offset];
 }
 
@@ -79,7 +79,7 @@ export interface TCellEdit {
 }
 
 /** `page` with `edits` laid over its rows; rows without an edit keep their identity, so they don't render again */
-export function withEdits(page: TRowPage, edits: readonly TCellEdit[]): TRowPage {
+export function withEdits(page: RowPage, edits: readonly TCellEdit[]): RowPage {
 	if (!edits.length) {
 		return page;
 	}
@@ -100,7 +100,7 @@ export function withEdits(page: TRowPage, edits: readonly TCellEdit[]): TRowPage
 }
 
 /** Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it */
-export function rowIndex(page: TRowPage, path: string): number {
+export function rowIndex(page: RowPage, path: string): number {
 	const found = page.rows.findIndex((row) => row.path === path);
 	return found < 0 ? -1 : found + page.offset;
 }

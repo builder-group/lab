@@ -48,15 +48,16 @@ use values::Inferred;
 
 pub const REPORT_TITLE: &str = "Imported from Notion";
 
-#[derive(Debug, Clone, Serialize)]
+/// How far a running import is, sent to the window as `import-progress` events
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
-pub struct Progress {
+pub struct ImportProgress {
     pub phase: &'static str,
     pub done: usize,
     pub total: usize,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportSummary {
     /// The report page
@@ -79,10 +80,10 @@ pub struct ImportSummary {
 pub fn import_notion(
     root: &Path,
     source: &Path,
-    progress: &dyn Fn(Progress),
+    progress: &dyn Fn(ImportProgress),
 ) -> Result<ImportSummary, String> {
     let started = Instant::now();
-    progress(Progress {
+    progress(ImportProgress {
         phase: "Reading the export",
         done: 0,
         total: 0,
@@ -113,9 +114,10 @@ pub fn run_cli(args: &[String]) -> i32 {
         eprintln!("Usage: kioku import-notion <workspace folder> <export zip or folder>");
         return 2;
     };
-    let result = crate::environment::workspace::open_workspace(root.clone()).and_then(|_| {
-        let progress = |p: Progress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
-        return commands::import_notion(root.clone(), source.clone(), &progress);
+    let result = crate::environment::workspace::open(root.clone()).and_then(|_| {
+        let progress = |p: ImportProgress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
+        let root = crate::environment::workspace::root(root)?;
+        return import_notion(&root, Path::new(source), &progress);
     });
     return match result {
         Ok(summary) => {
@@ -497,12 +499,12 @@ impl<'a> Import<'a> {
     fn read_pages(
         &mut self,
         export: &mut Export,
-        progress: &dyn Fn(Progress),
+        progress: &dyn Fn(ImportProgress),
     ) -> Result<(), String> {
         let total = self.pages.len();
         for i in 0..total {
             if i % 250 == 0 {
-                progress(Progress {
+                progress(ImportProgress {
                     phase: "Reading pages",
                     done: i,
                     total,
@@ -1049,7 +1051,11 @@ impl<'a> Import<'a> {
         return Ok(dest);
     }
 
-    fn write(&mut self, export: &mut Export, progress: &dyn Fn(Progress)) -> Result<(), String> {
+    fn write(
+        &mut self,
+        export: &mut Export,
+        progress: &dyn Fn(ImportProgress),
+    ) -> Result<(), String> {
         // Database pages first: their views become the databases' saved views
         for d in 0..self.databases.len() {
             let mut note = String::new();
@@ -1089,7 +1095,7 @@ impl<'a> Import<'a> {
         let total = self.pages.len();
         for p in 0..total {
             if p % 250 == 0 {
-                progress(Progress {
+                progress(ImportProgress {
                     phase: "Writing pages",
                     done: p,
                     total,
@@ -1120,7 +1126,7 @@ impl<'a> Import<'a> {
         let assets = self.assets.clone();
         for (n, (entry, _)) in assets.iter().enumerate() {
             if n % 100 == 0 {
-                progress(Progress {
+                progress(ImportProgress {
                     phase: "Copying attachments",
                     done: n,
                     total: assets.len(),
@@ -1519,7 +1525,7 @@ impl<'a> Import<'a> {
         &mut self,
         source_name: &str,
         started: Instant,
-        progress: &dyn Fn(Progress),
+        progress: &dyn Fn(ImportProgress),
     ) -> Result<ImportSummary, String> {
         let mut summary = ImportSummary {
             pages: self
@@ -1563,7 +1569,7 @@ impl<'a> Import<'a> {
         summary.seconds = started.elapsed().as_secs_f64();
         let text = report::render(self, &summary, source_name);
         self.write_file(&summary.report.clone(), &text)?;
-        progress(Progress {
+        progress(ImportProgress {
             phase: "Saving a version",
             done: 0,
             total: 0,

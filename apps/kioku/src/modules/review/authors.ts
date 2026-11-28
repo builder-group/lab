@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { TVersion } from '@/environment';
+import type { Version } from '@/environment';
 
 /**
  * Who made a change, like a GitHub user: you, under git's `user.name`, an agent by the name its MCP client gives,
@@ -19,7 +19,7 @@ export function authorName(author: TAuthor): string {
  * A version's authors, the first leading: the agents whose writes are in it, then whoever saved it.
  * `user` is the name your versions are saved under.
  */
-export function versionAuthors(version: TVersion, user: string): TAuthor[] {
+export function versionAuthors(version: Version, user: string): TAuthor[] {
 	const saver: TAuthor =
 		version.author === user
 			? { kind: 'you', name: version.author }
@@ -29,7 +29,7 @@ export function versionAuthors(version: TVersion, user: string): TAuthor[] {
 }
 
 /** "Claude Code · saved by you", "You" or "Benno": who made a version, in the person's words */
-export function versionByline(version: TVersion, user: string): string {
+export function versionByline(version: Version, user: string): string {
 	const saver = version.author === user ? 'you' : version.author;
 	if (!version.agents.length) {
 		return version.author === user ? 'You' : version.author;

@@ -1,4 +1,4 @@
-import type { TQueryFilter } from '@/environment';
+import type { FilterNode } from '@/environment';
 import {
 	baseName,
 	instantiateTemplate,
@@ -87,7 +87,7 @@ export function refuseOutsideChanges(workspace: WorkspaceCx, paths: readonly str
 async function matchingRows(
 	workspace: WorkspaceCx,
 	folder: string,
-	filter: TQueryFilter
+	filter: FilterNode
 ): Promise<string[]> {
 	const page = await workspace.queryRows({
 		folder,

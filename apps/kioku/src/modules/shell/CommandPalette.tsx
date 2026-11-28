@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
-import type { TSearchHit } from '@/environment';
+import type { SearchHit } from '@/environment';
 import { cn } from '@/lib';
 import {
 	DATABASE_FILE,
@@ -452,9 +452,9 @@ const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
 const SEARCH_DELAY_MS = 120;
 
 /** Pages whose text, title or properties contain the words, from the index */
-function useTextSearch(query: string): { hits: TSearchHit[]; isSearching: boolean } {
+function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean } {
 	const workspace = useWorkspace();
-	const [result, setResult] = React.useState<{ query: string; hits: TSearchHit[] }>({
+	const [result, setResult] = React.useState<{ query: string; hits: SearchHit[] }>({
 		query: '',
 		hits: []
 	});
@@ -492,7 +492,7 @@ function useTextSearch(query: string): { hits: TSearchHit[]; isSearching: boolea
 	return { hits: isSearching ? [] : result.hits, isSearching };
 }
 
-// Marks around matched words in a search snippet, see TSearchHit
+// Marks around matched words in a search snippet, see SearchHit
 const MATCH_START = '\u0002';
 const MATCH_END = '\u0003';
 

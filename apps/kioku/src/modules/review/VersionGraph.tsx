@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { host, type TVersion } from '@/environment';
+import { commands, type Version } from '@/environment';
 import { cn, relativeTime } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget, type WorkspaceCx } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
@@ -165,7 +165,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 };
 
 interface TVersionRowProps {
-	version: TVersion;
+	version: Version;
 	path: string | null;
 	branch: string | null;
 	dot: TDot;
@@ -174,7 +174,7 @@ interface TVersionRowProps {
 }
 
 /** A version's files under it, like VS Code's graph, each opening its change in that version */
-const VersionFiles: React.FC<{ version: TVersion; hasBelow: boolean }> = (props) => {
+const VersionFiles: React.FC<{ version: Version; hasBelow: boolean }> = (props) => {
 	const { version, hasBelow } = props;
 	const workspace = useWorkspace();
 	const openReview = useFeatureState(workspace.$openReview);
@@ -254,7 +254,7 @@ interface TGutterProps {
 const ROW =
 	'hover:bg-secondary data-active:bg-secondary focus-visible:outline-ring-inset flex h-6 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-[13px] transition-colors duration-100 outline-none';
 
-function versionTarget(version: TVersion, path: string | null): TReviewTarget {
+function versionTarget(version: Version, path: string | null): TReviewTarget {
 	return { kind: 'version', id: version.id, path, message: version.message };
 }
 
@@ -269,7 +269,7 @@ export async function openLatestEdit(workspace: WorkspaceCx, path: string): Prom
 		workspace.openReview(waiting.target);
 		return;
 	}
-	const [latest] = await host.versions(workspace.root, path);
+	const [latest] = await commands.versions(workspace.root, path);
 	if (latest != null) {
 		workspace.openReview(versionTarget(latest, path));
 	}

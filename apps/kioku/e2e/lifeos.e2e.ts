@@ -1,12 +1,12 @@
-import type { TRowPage, TRowQuery } from '../src/environment';
+import type { RowPage, RowQuery } from '../src/environment';
 import { expect, invoke, sidebar, test, type TWorkspace } from './test';
 
 /** Rows of a LifeOS database as the index returns them, on a fixed day inside the fixture's dates */
 function query(
 	workspace: TWorkspace,
-	query: Partial<TRowQuery> & { folder: string }
-): Promise<TRowPage> {
-	const full: TRowQuery = {
+	query: Partial<RowQuery> & { folder: string }
+): Promise<RowPage> {
+	const full: RowQuery = {
 		filters: [],
 		sorts: [],
 		groupBy: null,
@@ -15,10 +15,10 @@ function query(
 		today: '2026-10-14',
 		...query
 	};
-	return invoke<TRowPage>('query_rows', { rootPath: workspace.root, query: full });
+	return invoke<RowPage>('query_rows', { rootPath: workspace.root, query: full });
 }
 
-function row(page: TRowPage, title: string): Record<string, unknown> {
+function row(page: RowPage, title: string): Record<string, unknown> {
 	const found = page.rows.find((r) => r.title === title);
 	expect(found, title).toBeDefined();
 	return found?.properties ?? {};

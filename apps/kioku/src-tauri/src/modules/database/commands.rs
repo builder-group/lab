@@ -9,6 +9,8 @@ use serde_json::Value;
 
 /// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 /// property the link is written in the other row, which holds the relation, so it is never stored twice.
+#[tauri::command(async)]
+#[specta::specta]
 pub fn link_row(
     root_path: String,
     folder: String,
@@ -60,6 +62,8 @@ pub fn link_row(
     });
 }
 
+#[tauri::command(async)]
+#[specta::specta]
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
     let root = root(&root_path)?;
     return index::with_index(&root, |conn| index::query_rows(conn, &root, &query));

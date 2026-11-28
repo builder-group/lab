@@ -3,7 +3,7 @@ import { ArrowUpRight, Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/components';
-import type { TRow, TRowPage } from '@/environment';
+import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { columnWidth, END_CELL, fittingColumns, nameWidth } from './column-widths';
@@ -91,7 +91,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		const index = rowIndex(page, path);
 		return index < 0 ? -1 : items.findIndex((item) => item.kind === 'row' && item.index === index);
 	};
-	const rowOfLine = (line: number): TRow | undefined => {
+	const rowOfLine = (line: number): Row | undefined => {
 		const item = items[line];
 		return item?.kind === 'row' ? rowAt(page, item.index) : undefined;
 	};
@@ -490,7 +490,7 @@ function measureTitle(text: string): number {
 interface TTableViewProps {
 	folder: string;
 	/** The fetched rows, those around the part in view */
-	page: TRowPage;
+	page: RowPage;
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
 	/** The shown properties, in order */
@@ -504,8 +504,8 @@ interface TTableViewProps {
 	onToggleGroup: (key: string) => void;
 	/** `null` shows the rows without header menus, as an embedded view might */
 	controls: TDatabaseControls | null;
-	onSetValue: (row: TRow, name: string, value: unknown) => void;
-	onRename: (row: TRow, title: string) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: string) => void;
 }
 
 const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60%,transparent)]';
@@ -635,7 +635,7 @@ interface TTableRowProps {
 	line: number;
 	measureRef: (element: HTMLTableRowElement | null) => void;
 	folder: string;
-	row: TRow;
+	row: Row;
 	columns: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** The row changed outside Kioku and waits for review, so its cells don't edit */
@@ -645,8 +645,8 @@ interface TTableRowProps {
 	onSelect: (cell: TCell) => void;
 	onStartEditing: (cell: TCell, initialText: string | null) => void;
 	onStopEditing: () => void;
-	onSetValue: (row: TRow, name: string, value: unknown) => void;
-	onRename: (row: TRow, title: string) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: string) => void;
 	onOpen: (path: string) => void;
 }
 

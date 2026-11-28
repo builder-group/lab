@@ -1,6 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { toasts } from '@/components';
-import { onImportProgress } from '@/environment';
+import { errorMessage, onImportProgress } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 
 /**
@@ -32,7 +32,7 @@ export async function importFromNotion(workspace: WorkspaceCx): Promise<void> {
 		toasts.update(id, {
 			title: "Couldn't import from Notion",
 			type: 'error',
-			description: String(e),
+			description: errorMessage(e),
 			timeout: 10000
 		});
 	} finally {

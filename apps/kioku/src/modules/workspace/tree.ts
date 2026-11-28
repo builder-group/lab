@@ -1,4 +1,4 @@
-import type { TFileEntry } from '@/environment';
+import type { FileEntry } from '@/environment';
 import { pageTitle } from './page-file';
 
 export const DATABASE_FILE = 'database.yaml';
@@ -21,7 +21,7 @@ export interface TTreeNode {
 const HIDDEN_AT_ROOT = new Set(['AGENTS.md', 'README.md', 'CLAUDE.md']);
 
 /** Builds the sidebar tree: folders, Markdown pages and databases (folders with a `database.yaml`) */
-export function buildTree(entries: TFileEntry[]): TTreeNode[] {
+export function buildTree(entries: FileEntry[]): TTreeNode[] {
 	const databases = new Set(
 		entries
 			.filter((e) => !e.isDir && e.path.endsWith(`/${DATABASE_FILE}`))

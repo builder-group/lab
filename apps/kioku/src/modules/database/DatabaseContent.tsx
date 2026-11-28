@@ -2,7 +2,7 @@ import { useEventCallback } from 'feature-react/state';
 import { Plus } from 'lucide-react';
 import React from 'react';
 import { Button, EmptyState } from '@/components';
-import type { TRow } from '@/environment';
+import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, tryOrTell, useWorkspace } from '../workspace';
 import { newRowProperties, shownProperties, type TDatabaseSchema, type TView } from './database';
@@ -42,7 +42,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 
 	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit
-	const onSetValue = useEventCallback((row: TRow, name: string, value: unknown) => {
+	const onSetValue = useEventCallback((row: Row, name: string, value: unknown) => {
 		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
@@ -54,7 +54,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			await workspace.versions.refresh();
 		});
 	});
-	const onRename = useEventCallback((row: TRow, title: string) => {
+	const onRename = useEventCallback((row: Row, title: string) => {
 		void tryOrTell("Couldn't rename the page", () => workspace.rename(row.path, title)).then(
 			reload
 		);

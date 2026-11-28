@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { TRowPage } from '@/environment';
+import type { RowPage } from '@/environment';
 import { groupKey } from './GroupHeader';
 import { ROW_MARGIN, rowAt, rowIndex, rowItems, rowWindow, withEdits } from './row-window';
 
-function page(offset: number, titles: string[]): TRowPage {
+function page(offset: number, titles: string[]): RowPage {
 	return {
 		matching: 1000,
 		offset,
 		total: 1000,
-		rows: titles.map((title) => ({ path: `Books/${title}.md`, title, properties: { Rating: 1 } }))
+		rows: titles.map((title) => ({ path: `Books/${title}.md`, title, properties: { Rating: 1 } })),
+		groups: null,
+		reverse: []
 	};
 }
 

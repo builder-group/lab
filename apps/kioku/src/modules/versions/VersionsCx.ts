@@ -1,8 +1,14 @@
 import { createComputed, createState } from 'feature-state';
-import { host, type TChange, type TSyncResult, type TSyncStatus } from '@/environment';
+import {
+	commands,
+	errorMessage,
+	type FileChange,
+	type SyncResult,
+	type SyncStatus
+} from '@/environment';
 import { tellError } from '../workspace/tell';
 
-export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (TSyncResult & { at: number });
+export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (SyncResult & { at: number });
 
 /** How versions are made, a personal preference kept per workspace on this device */
 export interface TVersionSettings {
@@ -33,8 +39,8 @@ const DEFAULT_SETTINGS: TVersionSettings = {
  * become a version of their own, after the person's edits.
  */
 export class VersionsCx {
-	readonly $changes = createState<TChange[]>([]);
-	readonly $sync = createState<TSyncStatus>({
+	readonly $changes = createState<FileChange[]>([]);
+	readonly $sync = createState<SyncStatus>({
 		remote: null,
 		ahead: 0,
 		behind: 0,
@@ -86,7 +92,7 @@ export class VersionsCx {
 		return () => {
 			window.clearInterval(poll);
 			window.removeEventListener('focus', onFocus);
-			void host.versionOnClose(null);
+			void commands.versionOnClose(null);
 		};
 	}
 
@@ -96,7 +102,7 @@ export class VersionsCx {
 	}
 
 	async refresh(): Promise<void> {
-		const changes = await host.changes(this.root);
+		const changes = await commands.changes(this.root);
 		if (JSON.stringify(changes) !== JSON.stringify(this.$changes.get())) {
 			const yoursBefore = JSON.stringify(this.$yours.get());
 			this.$changes.set(changes);
@@ -114,7 +120,7 @@ export class VersionsCx {
 			return;
 		}
 		this.noteEdit();
-		this.$message.set(await host.versionMessage(this.root).catch(() => null));
+		this.$message.set(await commands.versionMessage(this.root).catch(() => null));
 	}
 
 	// MARK: - Versions
@@ -145,7 +151,7 @@ export class VersionsCx {
 
 	// So closing the window or quitting makes a version even when the page can't run anything any more
 	private async watchClose(): Promise<void> {
-		await host.versionOnClose(this.$settings.get().isAutomatic ? this.root : null);
+		await commands.versionOnClose(this.$settings.get().isAutomatic ? this.root : null);
 	}
 
 	/** Resolves to whether it saved anything. Failures are told, and tried again at the next break. */
@@ -159,7 +165,7 @@ export class VersionsCx {
 		this.isVersioning = true;
 		let saved = 0;
 		try {
-			saved = await host.makeVersion(this.root, name);
+			saved = await commands.makeVersion(this.root, name);
 		} catch (error) {
 			this.lastEditAt = Date.now();
 			tellError("Couldn't save a version", error);
@@ -212,8 +218,8 @@ export class VersionsCx {
 	 * Keeps outside changes as your own, each only while its file is still what was reviewed. Returns the
 	 * paths that changed again since, which stay for review with their new diff.
 	 */
-	async keep(changes: TChange[]): Promise<string[]> {
-		const skipped = await host.keepChanges(
+	async keep(changes: FileChange[]): Promise<string[]> {
+		const skipped = await commands.keepChanges(
 			this.root,
 			changes.map((c) => ({ path: c.path, id: c.id }))
 		);
@@ -222,14 +228,14 @@ export class VersionsCx {
 	}
 
 	async undo(path: string): Promise<void> {
-		await host.undoChange(this.root, path);
+		await commands.undoChange(this.root, path);
 		await this.refresh();
 	}
 
 	// MARK: - Sync and branches
 
 	async refreshSync(): Promise<void> {
-		this.$sync.set(await host.syncStatus(this.root));
+		this.$sync.set(await commands.syncStatus(this.root));
 	}
 
 	/** Makes a version of your edits first while versions are automatic, so a pull merges onto a clean state */
@@ -248,13 +254,13 @@ export class VersionsCx {
 		}
 		this.$syncState.set({ kind: 'syncing' });
 		try {
-			const result = await host.sync(this.root);
+			const result = await commands.sync(this.root);
 			this.$syncState.set({ ...result, at: Date.now() });
 			if (result.kind === 'synced' && result.pulled) {
 				this.$pulls.set((n) => n + 1);
 			}
 		} catch (error) {
-			this.$syncState.set({ kind: 'failed', message: String(error), at: Date.now() });
+			this.$syncState.set({ kind: 'failed', message: errorMessage(error), at: Date.now() });
 		}
 		await this.refreshSync();
 		await this.refresh();
@@ -265,13 +271,13 @@ export class VersionsCx {
 	}
 
 	async connect(url: string): Promise<void> {
-		await host.setRemote(this.root, url);
+		await commands.setRemote(this.root, url);
 		await this.refreshSync();
 		await this.sync();
 	}
 
 	branches(): Promise<string[]> {
-		return host.branches(this.root);
+		return commands.branches(this.root);
 	}
 
 	/** Switches branch, after making a version of your edits when `isSavingFirst`, since only versions move */
@@ -280,7 +286,7 @@ export class VersionsCx {
 			await this.flush(['']);
 			await this.makeVersion(null, { isBackup: false });
 		}
-		await host.switchBranch(this.root, branch);
+		await commands.switchBranch(this.root, branch);
 		await this.refreshSync();
 		await this.refresh();
 		this.$pulls.set((n) => n + 1);

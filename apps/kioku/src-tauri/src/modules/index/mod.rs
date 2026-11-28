@@ -32,7 +32,7 @@ const VERSION: i64 = 4;
 const MATCH_START: &str = "\u{2}";
 const MATCH_END: &str = "\u{3}";
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RowQuery {
     /// The database folder; its rows are the pages directly inside it
@@ -56,7 +56,7 @@ pub struct RowQuery {
     pub today: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(untagged)]
 pub enum FilterNode {
     Any { any: Vec<FilterNode> },
@@ -64,17 +64,18 @@ pub enum FilterNode {
     Condition(Filter),
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Filter {
     /// Property name, or `None` for the page title
     pub property: Option<String>,
     pub op: FilterOp,
     #[serde(default)]
+    #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOp {
     Is,
@@ -94,7 +95,7 @@ pub enum FilterOp {
     Within,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Sort {
     /// Property name, or `None` for the page title
@@ -102,7 +103,7 @@ pub struct Sort {
     pub descending: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupBy {
     /// Property name, or `None` for the page title
@@ -111,7 +112,7 @@ pub struct GroupBy {
     pub hide_empty: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RowPage {
     /// Rows matching the filters, of which `rows` holds `limit` from `offset` on
@@ -123,29 +124,31 @@ pub struct RowPage {
     /// Rows in group order when the query groups, then in sort order
     pub rows: Vec<Row>,
     /// Groups in option order with their matching rows, when the query groups
-    pub groups: Option<Vec<Group>>,
+    pub groups: Option<Vec<RowGroup>>,
     /// Properties other databases add to this one with `reverse:`
     pub reverse: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Row {
     pub path: String,
     pub title: String,
     /// Frontmatter values, with relations as `{ path, title }` lists and computed values added
+    #[specta(type = std::collections::HashMap<String, specta_typescript::Unknown>)]
     pub properties: Value,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct Group {
+pub struct RowGroup {
     /// The group's value, `null` for rows without one
+    #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
     pub count: u32,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchHit {
     pub path: String,

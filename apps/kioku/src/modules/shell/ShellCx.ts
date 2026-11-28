@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { isNative, onAppMenu, type TAppMenuCommand } from '@/environment';
+import { isNative, onAppMenu, type AppMenu } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
@@ -173,10 +173,10 @@ export class ShellCx {
 }
 
 /** A menu command, or a shortcut that has no menu item */
-type TShellCommand = TAppMenuCommand | 'back' | 'forward' | { tab: number };
+type TShellCommand = AppMenu | 'back' | 'forward' | { tab: number };
 
 /** Shortcuts of the app menu's items, by command. See src-tauri/src/app/menu.rs */
-const MENU_SHORTCUTS: Record<TAppMenuCommand, TShortcut> = {
+const MENU_SHORTCUTS: Record<AppMenu, TShortcut> = {
 	search: { code: 'KeyK' },
 	open_today: { code: 'KeyJ' },
 	new_page: { code: 'KeyN' },
@@ -196,11 +196,11 @@ interface TShortcut {
 }
 
 // Matched on the physical key, so shortcuts work the same on every keyboard layout
-function menuCommandOf(e: KeyboardEvent): TAppMenuCommand | null {
+function menuCommandOf(e: KeyboardEvent): AppMenu | null {
 	if (!e.metaKey || e.altKey || e.ctrlKey) {
 		return null;
 	}
-	const commands = Object.keys(MENU_SHORTCUTS) as TAppMenuCommand[];
+	const commands = Object.keys(MENU_SHORTCUTS) as AppMenu[];
 	const command = commands.find((c) => {
 		const shortcut = MENU_SHORTCUTS[c];
 		return shortcut.code === e.code && (shortcut.shift ?? false) === e.shiftKey;

@@ -7,7 +7,7 @@ use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
 use crate::modules::index::{
-    fold_text, refresh, sql, Filter, FilterNode, FilterOp, Group, Row, RowPage, RowQuery, Sort,
+    fold_text, refresh, sql, Filter, FilterNode, FilterOp, Row, RowGroup, RowPage, RowQuery, Sort,
 };
 use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
@@ -593,7 +593,11 @@ fn sql_json(value: ValueRef) -> Value {
 
 /// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
 /// option shows, also without rows.
-fn order_groups(counted: Vec<(Value, u32)>, kind: Option<&Kind>, hide_empty: bool) -> Vec<Group> {
+fn order_groups(
+    counted: Vec<(Value, u32)>,
+    kind: Option<&Kind>,
+    hide_empty: bool,
+) -> Vec<RowGroup> {
     let mut groups = Vec::new();
     let mut rest: Vec<(Value, u32)> = Vec::new();
     let mut empty = 0;
@@ -624,7 +628,7 @@ fn order_groups(counted: Vec<(Value, u32)>, kind: Option<&Kind>, hide_empty: boo
             .sum();
         rest.retain(|(v, _)| !matches(v));
         if count > 0 || !hide_empty {
-            groups.push(Group {
+            groups.push(RowGroup {
                 value: option,
                 count,
             });
@@ -632,10 +636,10 @@ fn order_groups(counted: Vec<(Value, u32)>, kind: Option<&Kind>, hide_empty: boo
     }
     groups.extend(
         rest.into_iter()
-            .map(|(value, count)| Group { value, count }),
+            .map(|(value, count)| RowGroup { value, count }),
     );
     if empty > 0 {
-        groups.push(Group {
+        groups.push(RowGroup {
             value: Value::Null,
             count: empty,
         });

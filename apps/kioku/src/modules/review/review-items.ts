@@ -1,4 +1,4 @@
-import type { TAgentEdit, TChange } from '@/environment';
+import type { AgentEdit, FileChange } from '@/environment';
 import { isSameReview, type TReviewTarget } from '../workspace/review-place';
 import type { TAuthor } from './authors';
 
@@ -10,7 +10,7 @@ export interface TReviewItem {
 	/** Who changed it, agents first: an agent, you, or something outside Kioku */
 	authors: TAuthor[];
 	/** The agent sessions whose writes are in it */
-	agents: TAgentEdit[];
+	agents: AgentEdit[];
 	isOutside: boolean;
 	/** Blob specs of the text before and after, `null` for a side that doesn't exist; `disk:` reads the file */
 	before: string | null;
@@ -23,7 +23,7 @@ export interface TReviewItem {
 export type TReviewStatus = 'added' | 'modified' | 'deleted' | 'renamed';
 
 /** Every change not in a version yet, by path. `user` is the name your versions are saved under. */
-export function reviewItems(changes: TChange[], user: string): TReviewItem[] {
+export function reviewItems(changes: FileChange[], user: string): TReviewItem[] {
 	return changes
 		.map((change) => changeItem(change, user))
 		.sort((a, b) => a.path.localeCompare(b.path));
@@ -39,7 +39,7 @@ export function outsideCount(items: TReviewItem[]): number {
 	return items.filter((i) => i.isOutside).length;
 }
 
-function changeItem(change: TChange, user: string): TReviewItem {
+function changeItem(change: FileChange, user: string): TReviewItem {
 	const isOutside = change.origin === 'outside';
 	return {
 		target: { kind: isOutside ? 'outside' : 'change', path: change.path },
@@ -58,7 +58,7 @@ function changeItem(change: TChange, user: string): TReviewItem {
  * Who changed a file: something outside Kioku, or the agents that wrote it, then you when the file differs from what
  * every agent last wrote, or else only you
  */
-export function changeAuthors(change: TChange, user: string): TAuthor[] {
+export function changeAuthors(change: FileChange, user: string): TAuthor[] {
 	if (change.origin === 'outside') {
 		return [{ kind: 'outside' }];
 	}

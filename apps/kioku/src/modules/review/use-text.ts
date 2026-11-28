@@ -1,5 +1,5 @@
 import React from 'react';
-import { host } from '@/environment';
+import { commands } from '@/environment';
 
 /** Loads a blob spec such as `HEAD:Notes.md`, or a file on disk with `disk:` prefix, `null` when missing */
 export function useText(
@@ -15,9 +15,9 @@ export function useText(
 				return null;
 			}
 			if (spec.startsWith('disk:')) {
-				return host.readText(root, spec.slice(5)).catch(() => null);
+				return commands.readText(root, spec.slice(5)).catch(() => null);
 			}
-			return host.readBlob(root, spec);
+			return commands.readBlob(root, spec);
 		};
 		void load().then((value) => {
 			if (isCurrent) {

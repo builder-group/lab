@@ -1,5 +1,5 @@
 import { toasts } from '@/components';
-import type { TFileEntry } from '@/environment';
+import type { FileEntry } from '@/environment';
 import {
 	baseName,
 	DATABASE_FILE,
@@ -17,7 +17,7 @@ import {
  */
 
 /** Names of the templates in `Templates/<database name>/`, for the menu next to New */
-export function rowTemplates(files: readonly TFileEntry[], folder: string): string[] {
+export function rowTemplates(files: readonly FileEntry[], folder: string): string[] {
 	const prefix = `${templateFolder(folder)}/`;
 	return files
 		.filter((f) => !f.isDir && f.path.startsWith(prefix) && f.path.endsWith('.md'))

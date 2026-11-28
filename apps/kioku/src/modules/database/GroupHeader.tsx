@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import React from 'react';
-import type { TRowGroup } from '@/environment';
+import type { RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import type { TProperty } from './database';
 import { formatValue, linkTitle } from './format';
@@ -32,7 +32,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 };
 
 interface TGroupHeaderProps {
-	group: TRowGroup;
+	group: RowGroup;
 	property: TProperty | undefined;
 	/** The grouping property's name, for "No Status" */
 	name: string;

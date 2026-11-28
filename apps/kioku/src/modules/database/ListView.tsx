@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react';
 import React from 'react';
-import type { TRow, TRowPage } from '@/environment';
+import type { Row, RowPage } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
@@ -79,7 +79,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 
 interface TListViewProps {
 	/** The fetched rows, those around the part in view */
-	page: TRowPage;
+	page: RowPage;
 	/** Every line the list shows, see `rowItems` */
 	items: TRowItem[];
 	columns: TProperty[];
@@ -125,7 +125,7 @@ interface TListRowProps {
 	/** The row's place among the list's lines, which the virtualizer measures it by */
 	line: number;
 	measureRef: (element: HTMLDivElement | null) => void;
-	row: TRow;
+	row: Row;
 	columns: TProperty[];
 }
 
@@ -133,7 +133,7 @@ const LABELLED = new Set<TPropertyType>(['number', 'checkbox', 'rollup', 'formul
 
 /** A row's non-empty shown properties side by side; empty ones leave no gap */
 export const RowProperties: React.FC<{
-	row: TRow;
+	row: Row;
 	columns: TProperty[];
 	isStacked?: boolean;
 	className?: string;

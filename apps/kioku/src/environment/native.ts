@@ -1,7 +1,6 @@
-import { invoke, isTauri } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { isTauri } from '@tauri-apps/api/core';
 import { Menu } from '@tauri-apps/api/menu';
-import type { TImportProgress } from './host';
+import { commands, events, type AppMenu, type ImportProgress } from './host';
 
 /** Runs inside the Tauri app, so native menus, window controls and Finder are there */
 export const isNative = isTauri();
@@ -29,11 +28,6 @@ export async function showContextMenu(items: TContextMenuItem[]): Promise<boolea
 	return true;
 }
 
-/** Shows a file or folder selected in Finder. See src-tauri/src/app/menu.rs */
-export function revealInFinder(absolutePath: string): Promise<void> {
-	return invoke('reveal_in_finder', { path: absolutePath });
-}
-
 /**
  * Opens a url, email or phone property's link with the system, adding `mailto:` or `tel:` for addresses and
  * numbers. In the browser build it opens a tab.
@@ -49,18 +43,15 @@ export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
 					? trimmed
 					: `https://${trimmed}`;
 	if (isNative) {
-		void invoke('open_url', { url }).catch((error: unknown) => console.error(error));
+		void commands.openUrl(url).catch((error: unknown) => console.error(error));
 	} else {
 		window.open(url, '_blank', 'noopener');
 	}
 }
 
 /** Calls `handler` with the progress of a running Notion import. See src-tauri/src/modules/import/mod.rs */
-export function onImportProgress(handler: (progress: TImportProgress) => void): () => void {
-	if (!isNative) {
-		return () => {};
-	}
-	const unlisten = listen<TImportProgress>('import-progress', (event) => handler(event.payload));
+export function onImportProgress(handler: (progress: ImportProgress) => void): () => void {
+	const unlisten = events.importProgress.listen((event) => handler(event.payload));
 	return () => void unlisten.then((stop) => stop());
 }
 
@@ -69,36 +60,16 @@ export function onImportProgress(handler: (progress: TImportProgress) => void): 
  * reaches disk before the close version. The app waits at most a couple of seconds. See src-tauri/src/app/closing.rs.
  */
 export function onAppClosing(flush: () => Promise<void>): () => void {
-	if (!isNative) {
-		return () => {};
-	}
-	const unlisten = listen<number>('app-closing', (event) => {
+	const unlisten = events.appClosing.listen((event) => {
 		void flush()
 			.catch((error: unknown) => console.error(error))
-			.finally(() => void invoke('closing_flushed', { id: event.payload }));
+			.finally(() => void commands.closingFlushed(event.payload));
 	});
 	return () => void unlisten.then((stop) => stop());
 }
 
-/** Items of the app menu that act in the window. See src-tauri/src/app/menu.rs */
-export type TAppMenuCommand =
-	| 'toggle_sidebar'
-	| 'show_changes'
-	| 'new_page'
-	| 'open_today'
-	| 'search'
-	| 'save_version'
-	| 'new_tab'
-	| 'close_tab'
-	| 'reopen_closed_tab'
-	| 'next_tab'
-	| 'previous_tab';
-
-/** Calls `handler` when the person picks an app menu item that acts in the window */
-export function onAppMenu(handler: (command: TAppMenuCommand) => void): () => void {
-	if (!isNative) {
-		return () => {};
-	}
-	const unlisten = listen<TAppMenuCommand>('app-menu', (event) => handler(event.payload));
+/** Calls `handler` when the person picks an app menu item that acts in the window. See src-tauri/src/app/menu.rs */
+export function onAppMenu(handler: (command: AppMenu) => void): () => void {
+	const unlisten = events.appMenu.listen((event) => handler(event.payload));
 	return () => void unlisten.then((stop) => stop());
 }

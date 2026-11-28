@@ -54,4 +54,39 @@ test.describe('import from Notion', () => {
 			.poll(() => workspace.read('Café Notes.md'))
 			.toBe(cafe.replace('oat milk', 'oat milk please'));
 	});
+
+	test('should send its progress to the page as events through the bridge', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		// Listens as the generated `events.importProgress` does, through Tauri's event API in the page
+		await page.evaluate(async () => {
+			const scope = window as unknown as TProgressScope;
+			scope.phases = [];
+			const internals = scope.__TAURI_INTERNALS__;
+			await internals.invoke('plugin:event|listen', {
+				event: 'import-progress',
+				target: { kind: 'Any' },
+				handler: internals.transformCallback((event) => scope.phases.push(event.payload.phase))
+			});
+		});
+
+		await invoke('import_notion', {
+			rootPath: workspace.root,
+			sourcePath: path.join(import.meta.dirname, 'fixtures', 'notion-export')
+		});
+
+		await expect
+			.poll(() => page.evaluate(() => (window as unknown as TProgressScope).phases))
+			.toContain('Reading the export');
+	});
 });
+
+interface TProgressScope {
+	phases: string[];
+	__TAURI_INTERNALS__: {
+		invoke: (command: string, args: Record<string, unknown>) => Promise<unknown>;
+		transformCallback: (callback: (event: { payload: { phase: string } }) => void) => number;
+	};
+}

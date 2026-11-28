@@ -1,18 +1,18 @@
-import type { TVersion } from '@/environment';
+import type { Version } from '@/environment';
 
 /** A row of the version graph: one version, or a run of versions by the same author folded into one */
 export type TGraphRow =
-	| { kind: 'version'; version: TVersion; isTip: boolean }
-	| { kind: 'run'; versions: TVersion[]; by: string };
+	| { kind: 'version'; version: Version; isTip: boolean }
+	| { kind: 'run'; versions: Version[]; by: string };
 
 /**
  * The graph's rows, newest first. Versions saved one after another by the same author with no agent's writes,
  * such as versions saved after 2 min idle, fold into "12 versions by you" from `RUN_MIN` on, so many small
  * versions don't bury the others. The tip always shows on its own. `user` is the name your versions are saved under.
  */
-export function graphRows(versions: TVersion[], user: string): TGraphRow[] {
+export function graphRows(versions: Version[], user: string): TGraphRow[] {
 	const rows: TGraphRow[] = [];
-	let run: TVersion[] = [];
+	let run: Version[] = [];
 	const endRun = (): void => {
 		const first = run[0];
 		if (first != null && run.length >= RUN_MIN) {
@@ -46,7 +46,7 @@ export function graphRows(versions: TVersion[], user: string): TGraphRow[] {
 export const RUN_MIN = 3;
 
 /** Who made a version, short for the graph: the agents whose writes it holds, else you or the person */
-export function versionWho(version: TVersion, user: string): string {
+export function versionWho(version: Version, user: string): string {
 	return version.agents.length > 0 ? version.agents.join(', ') : personName(version.author, user);
 }
 
