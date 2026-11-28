@@ -9,7 +9,6 @@ import {
 	Moon,
 	PanelLeft,
 	Save,
-	Search,
 	Sun,
 	SunMedium,
 	Table2,
@@ -181,8 +180,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-border-1 flex h-11 shrink-0 items-center gap-2.5 border-b px-4">
-				<Search className="text-icon-muted size-4 shrink-0" />
+			<div className="flex h-11 shrink-0 items-center gap-2.5 px-4">
 				<input
 					autoFocus
 					value={query}
@@ -202,19 +200,27 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					}}
 					placeholder="Search pages or type a command"
 					aria-label="Search pages or type a command"
-					className="text-foreground placeholder:text-muted-foreground-3 h-full flex-1 bg-transparent text-sm outline-none"
+					className="text-foreground placeholder:text-muted-foreground-3 h-full w-full min-w-0 flex-1 bg-transparent text-sm font-normal outline-none"
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
-			<div ref={listRef} className="max-h-[min(440px,55vh)] overflow-y-auto p-1.5">
+			<div
+				ref={listRef}
+				className="max-h-[min(400px,60vh)] min-h-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
+			>
 				{!items.length ? (
-					<p className="text-muted-foreground-2 px-3 py-10 text-center text-sm">
+					<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">
 						{isSearching ? 'Searching…' : 'No matches'}
 					</p>
 				) : null}
 				{groups.map((group, g) => (
-					<div key={group.label} role="group" aria-label={group.label}>
-						<p className="text-muted-foreground-2 flex h-7 items-center px-2.5 text-xs font-medium">
+					<div
+						key={group.label}
+						role="group"
+						aria-label={group.label}
+						className="flex flex-col gap-px"
+					>
+						<p className="text-muted-foreground-2 flex min-h-7 items-center px-2.5 text-xs font-medium">
 							{group.label}
 						</p>
 						{group.items.map((item, i) => {
@@ -233,7 +239,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					</div>
 				))}
 			</div>
-			<div className="border-border-1 text-muted-foreground-2 flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
+			<div className="border-border-1 text-muted-foreground-2 flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -262,14 +268,14 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={() => onRun(item)}
 			className={cn(
-				'flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left outline-none',
+				'flex h-(--h-palette-row) w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				isActive && 'bg-popover-hover'
 			)}
 		>
 			{item.emoji != null ? (
 				<EmojiIcon icon={item.emoji} />
 			) : (
-				<Icon className="text-icon-muted size-4 shrink-0" />
+				<Icon className="text-icon-muted size-(--icon-base) shrink-0" />
 			)}
 			<span className="text-foreground shrink-0 truncate text-sm">{item.label}</span>
 			{item.detail != null && item.detail !== '' ? (

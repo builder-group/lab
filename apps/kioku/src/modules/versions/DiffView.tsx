@@ -57,7 +57,9 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 const SkippedLines: React.FC<{ count: number }> = (props) => {
 	const { count } = props;
 	return (
-		<div className="text-2xs text-muted-foreground-2 px-3 py-0.5 select-none">{count} unchanged lines</div>
+		<div className="text-2xs text-muted-foreground-2 px-3 py-0.5 select-none">
+			{count} unchanged lines
+		</div>
 	);
 };
 

@@ -41,7 +41,10 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 			</div>
 			<div className="grid grid-cols-7 gap-y-0.5 px-1 pb-1">
 				{WEEKDAYS.map((day) => (
-					<span key={day} className="text-muted-foreground-3 flex h-7 items-center justify-center text-xs">
+					<span
+						key={day}
+						className="text-muted-foreground-3 flex h-7 items-center justify-center text-xs"
+					>
 						{day}
 					</span>
 				))}

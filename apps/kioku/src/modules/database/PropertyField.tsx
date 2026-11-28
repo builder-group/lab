@@ -372,6 +372,7 @@ const DateEditor: React.FC<{
 					/>
 				</label>
 				<Button
+					variant="ghost"
 					size="xs"
 					className="justify-start"
 					disabled={date == null}

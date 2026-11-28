@@ -51,7 +51,9 @@ const GroupLabel: React.FC<{ value: unknown; property: TProperty | undefined; na
 	const type = property?.type;
 	if (type === 'checkbox') {
 		return (
-			<span className="text-foreground">{value === true || value === 1 ? 'Checked' : 'Unchecked'}</span>
+			<span className="text-foreground">
+				{value === true || value === 1 ? 'Checked' : 'Unchecked'}
+			</span>
 		);
 	}
 	if (property != null && (type === 'select' || type === 'status' || type === 'multi_select')) {

@@ -60,6 +60,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 						trailing={
 							isPage ? (
 								<Button
+									variant="ghost"
 									className={cn(panel === 'history' && 'bg-secondary text-foreground')}
 									onClick={() => workspace.togglePanel('history')}
 								>

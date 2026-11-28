@@ -178,7 +178,10 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 		>
 			<div className="min-w-0 flex-1">
 				{reasons.map((reason) => (
-					<p key={reason} className="text-muted-foreground-1 px-3 text-xs leading-snug whitespace-normal">
+					<p
+						key={reason}
+						className="text-muted-foreground-1 px-3 text-xs leading-snug whitespace-normal"
+					>
 						{reason}
 					</p>
 				))}
@@ -193,7 +196,7 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 			</div>
 			{onKeep != null && onUndo != null ? (
 				<div className="flex shrink-0 gap-1 pl-2">
-					<Button size="xs" onClick={onUndo}>
+					<Button variant="ghost" size="xs" onClick={onUndo}>
 						Undo
 					</Button>
 					<Button size="xs" variant="solid" onClick={onKeep}>
@@ -273,6 +276,7 @@ export async function keepOrTell(
 			onTop != null && error instanceof SuggestionError && message.includes('Keep it on top');
 		toasts.add({
 			title: "Couldn't keep a change",
+			type: 'error',
 			description: message,
 			...(canKeepOnTop
 				? {
@@ -295,6 +299,7 @@ async function keepOnTop(versions: VersionsCx, set: string, path: string): Promi
 	if (!isKept) {
 		toasts.add({
 			title: 'Shown against the page as it is now',
+			type: 'warning',
 			description:
 				'It changes the same lines as what you kept, so review it again: each change shows what it would replace.'
 		});

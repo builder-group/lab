@@ -100,7 +100,9 @@ export const SearchList = <GValue extends string>(
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
-								{item.isSelected === true ? <Check className="text-foreground absolute right-2" /> : null}
+								{item.isSelected === true ? (
+									<Check className="text-foreground absolute right-2" />
+								) : null}
 							</div>
 						</React.Fragment>
 					);
@@ -120,7 +122,9 @@ export const SearchList = <GValue extends string>(
 						<span className="truncate">{query.trim()}</span>
 					</div>
 				) : null}
-				{count === 0 ? <div className="text-muted-foreground-2 px-2 py-1.5 text-sm">{emptyText}</div> : null}
+				{count === 0 ? (
+					<div className="text-muted-foreground-2 px-2 py-1.5 text-sm">{emptyText}</div>
+				) : null}
 			</div>
 		</div>
 	);

@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Bot, ChevronRight, FileInput, FileMinus, FilePen, FilePlus } from 'lucide-react';
 import React from 'react';
-import { Button, Kbd, Switch } from '@/components';
+import { Button, Kbd, Switch, Textarea } from '@/components';
 import type { TChange, TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
 import { DATABASE_FILE, pageTitle, parentPath, useWorkspace } from '../workspace';
@@ -35,7 +35,9 @@ export const ChangesPanel: React.FC = () => {
 		<div className="flex h-full flex-col">
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
 				{isEmpty ? (
-					<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">Everything is saved</p>
+					<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">
+						Everything is saved
+					</p>
 				) : null}
 
 				{sets.map((set) => (
@@ -49,7 +51,7 @@ export const ChangesPanel: React.FC = () => {
 							isAttention
 							action={
 								outside.length > 1 ? (
-									<Button size="xs" onClick={() => void versions.keep(outside)}>
+									<Button variant="ghost" size="xs" onClick={() => void versions.keep(outside)}>
 										Keep all
 									</Button>
 								) : null
@@ -71,25 +73,25 @@ export const ChangesPanel: React.FC = () => {
 				) : null}
 			</div>
 
-			<div className="border-border-2 flex flex-col gap-2 border-t-[0.5px] p-3">
-				<textarea
+			<div className="border-border-1 flex flex-col gap-2 border-t-[0.5px] p-3">
+				<Textarea
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}
 					placeholder={yours.length > 0 ? describeChanges(yours) : 'Describe this version'}
 					aria-label="Version message"
-					rows={2}
 					disabled={!yours.length}
-					className="bg-card text-foreground border-border-2 placeholder:text-muted-foreground-3 focus:border-ring w-full resize-none rounded-md border-[0.5px] px-2.5 py-2 text-sm leading-snug transition-[border-color,box-shadow] outline-none focus:shadow-[inset_0_0_0_0.5px_var(--ring)] disabled:opacity-55"
+					className="min-h-[52px] leading-snug"
 				/>
 				<Button
-					variant="primary"
+					variant="solid"
+					intent="accent"
 					size="base"
 					className="w-full"
 					disabled={!yours.length || isSaving}
 					onClick={() => void save()}
 				>
 					Save version
-					<Kbd variant="inverse">⌘S</Kbd>
+					<Kbd variant="onFill">⌘S</Kbd>
 				</Button>
 				<label className="text-muted-foreground-1 mt-1 flex items-center justify-between gap-2 text-xs">
 					Save a version after 2 minutes without edits
@@ -151,6 +153,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				</button>
 				{canOpen ? (
 					<Button
+						variant="ghost"
 						size="xs"
 						className="hidden group-hover:inline-flex"
 						onClick={() => workspace.open(change.path)}
@@ -160,6 +163,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				) : null}
 				{!isOutside ? (
 					<Button
+						variant="ghost"
 						size="xs"
 						className="hidden group-hover:inline-flex"
 						onClick={() => void workspace.revert(change.path)}
@@ -169,7 +173,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				) : null}
 				{isOutside ? (
 					<>
-						<Button size="xs" onClick={() => void workspace.undo(change.path)}>
+						<Button variant="ghost" size="xs" onClick={() => void workspace.undo(change.path)}>
 							Undo
 						</Button>
 						<Button
@@ -212,7 +216,11 @@ const ChangeSetSection: React.FC<{ set: TChangeSet }> = (props) => {
 				</div>
 				{pending.length > 1 ? (
 					<div className="flex shrink-0 gap-1">
-						<Button size="xs" onClick={() => void versions.undoSuggestion(set.id, paths)}>
+						<Button
+							variant="ghost"
+							size="xs"
+							onClick={() => void versions.undoSuggestion(set.id, paths)}
+						>
 							Undo all
 						</Button>
 						<Button
@@ -262,6 +270,7 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 				</button>
 				{canOpen ? (
 					<Button
+						variant="ghost"
 						size="xs"
 						className="hidden group-hover:inline-flex"
 						onClick={() => workspace.open(file.path)}
@@ -270,6 +279,7 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 					</Button>
 				) : null}
 				<Button
+					variant="ghost"
 					size="xs"
 					onClick={() => void workspace.versions.undoSuggestion(set.id, [file.path])}
 				>

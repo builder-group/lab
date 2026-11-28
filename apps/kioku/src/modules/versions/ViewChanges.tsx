@@ -98,6 +98,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 		<div className="border-attention bg-attention/15/50 flex flex-col gap-1 border-l-2 px-3 py-1.5 text-sm whitespace-normal">
 			{children}
 			<Button
+				variant="ghost"
 				size="xs"
 				aria-expanded={isShowingYaml}
 				className="text-muted-foreground-1 -ml-2 self-start"

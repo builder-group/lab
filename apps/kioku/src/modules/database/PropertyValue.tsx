@@ -47,7 +47,10 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		return (
 			<Tooltip content={error}>
 				<span
-					className={cn('text-muted-foreground-3 inline-flex items-center gap-1 text-sm', className)}
+					className={cn(
+						'text-muted-foreground-3 inline-flex items-center gap-1 text-sm',
+						className
+					)}
 					aria-label={`Error: ${error}`}
 				>
 					<CircleAlert className="size-3.5 shrink-0" />
@@ -104,7 +107,9 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'edited': {
 			const date = readDate(value);
 			return date == null ? null : (
-				<span className={cn('text-foreground truncate text-sm', className)}>{formatDate(date)}</span>
+				<span className={cn('text-foreground truncate text-sm', className)}>
+					{formatDate(date)}
+				</span>
 			);
 		}
 		case 'url':
@@ -169,7 +174,9 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 		case 'text':
 			return value == null || value === '' ? null : (
-				<span className={cn('text-foreground truncate text-sm', className)}>{formatValue(value)}</span>
+				<span className={cn('text-foreground truncate text-sm', className)}>
+					{formatValue(value)}
+				</span>
 			);
 	}
 };
@@ -199,13 +206,19 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 ) => {
 	const { property, option, className } = props;
 	if (property.type !== 'status') {
-		return <Badge className={className}>{option}</Badge>;
+		return (
+			<Badge variant="tint" size="sm" className={className}>
+				{option}
+			</Badge>
+		);
 	}
 	const group = property.groups?.[option] ?? 'todo';
 	return (
 		<Badge
-			variant={STATUS_VARIANTS[group]}
-			className={cn('gap-1.5 rounded-full pl-1.5', className)}
+			variant="tint"
+			size="sm"
+			color={STATUS_COLORS[group]}
+			className={cn('gap-1.5', className)}
 		>
 			<span className={cn('size-1.5 shrink-0 rounded-full', STATUS_DOTS[group])} />
 			{option}
@@ -213,7 +226,7 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 	);
 };
 
-const STATUS_VARIANTS = { todo: 'default', doing: 'primary', done: 'success' } as const;
+const STATUS_COLORS = { todo: 'neutral', doing: 'accent', done: 'success' } as const;
 const STATUS_DOTS: Record<TStatusGroup, string> = {
 	todo: 'bg-muted-foreground-2',
 	doing: 'bg-primary-ink',

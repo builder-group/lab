@@ -1,19 +1,26 @@
+import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
-import { cva, type VariantProps } from 'class-variance-authority';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { Kbd } from '../display/Kbd';
 import {
+	CHECKBOX_BOX,
+	OVERLAY_FRAME,
+	OVERLAY_ICON_SLOT,
 	OVERLAY_LABEL,
+	OVERLAY_LIST,
 	OVERLAY_MOTION,
 	OVERLAY_ROW,
 	OVERLAY_SEPARATOR,
-	OVERLAY_SURFACE
+	OVERLAY_SURFACE,
+	OVERLAY_TRAILING
 } from '../overlay';
 
 /**
- * A dropdown menu. Compose it as `<Menu><MenuTrigger render={<Button />} /><MenuContent>…</MenuContent></Menu>`.
- * Rows are 28px with 14px icons, like Capy.
+ * A dropdown menu, like Capy's. Compose it as
+ * `<Menu><MenuTrigger render={<Button variant="ghost" />} /><MenuContent>…</MenuContent></Menu>`.
+ * Rows are 28px with 14px icons; a leading icon is muted, shortcuts and values sit at the end.
  */
 export const Menu: React.FC<TMenuProps> = (props) => {
 	return <MenuPrimitive.Root {...props} />;
@@ -26,25 +33,21 @@ export const MenuTrigger: React.FC<MenuPrimitive.Trigger.Props> = (props) => {
 };
 
 export const MenuContent: React.FC<TMenuContentProps> = (props) => {
-	const { side = 'bottom', align = 'start', sideOffset = 4, className, ...rest } = props;
+	const { side = 'bottom', align = 'start', sideOffset = 4, className, children, ...rest } = props;
 	return (
 		<MenuPrimitive.Portal>
 			<MenuPrimitive.Positioner
 				side={side}
 				align={align}
 				sideOffset={sideOffset}
-				className="z-[550]"
+				collisionPadding={12}
+				className="z-(--z-overlay-content) outline-none"
 			>
-				<MenuPrimitive.Popup
-					data-slot="menu"
-					className={cn(
-						OVERLAY_SURFACE,
-						OVERLAY_MOTION,
-						'max-h-(--available-height) min-w-44 overflow-y-auto p-1',
-						className
-					)}
-					{...rest}
-				/>
+				<MenuPrimitive.Popup data-slot="menu" className={cn(MENU_POPUP, className)} {...rest}>
+					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
+						{children}
+					</div>
+				</MenuPrimitive.Popup>
 			</MenuPrimitive.Positioner>
 		</MenuPrimitive.Portal>
 	);
@@ -53,39 +56,60 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
 	Pick<MenuPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset'>;
 
+const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-32 p-1');
+
+/** A row. `intent="danger"` makes it red, with a red highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
-	const { variant = 'default', className, ...rest } = props;
+	const { intent = 'neutral', className, ...rest } = props;
 	return (
 		<MenuPrimitive.Item
 			data-slot="menu-item"
-			className={cn(menuItemVariants({ variant }), className)}
+			data-intent={intent}
+			className={cn(OVERLAY_ROW, className)}
 			{...rest}
 		/>
 	);
 };
 
-export type TMenuItemProps = MenuPrimitive.Item.Props & VariantProps<typeof menuItemVariants>;
+export type TMenuItemProps = MenuPrimitive.Item.Props & { intent?: 'neutral' | 'danger' };
 
-const menuItemVariants = cva(OVERLAY_ROW, {
-	variants: {
-		variant: {
-			default: '',
-			danger: 'text-destructive [&_svg]:text-destructive'
-		}
-	},
-	defaultVariants: { variant: 'default' }
-});
-
-/** A row with a check mark when on */
+/** A row with a leading checkbox, for settings that are each on or off */
 export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
 	const { className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, 'pr-7', className)} {...rest}>
+		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, className)} {...rest}>
+			<span className={OVERLAY_ICON_SLOT}>
+				<MenuPrimitive.CheckboxItemIndicator
+					keepMounted
+					className={cn(CHECKBOX_BOX, '[&>*]:hidden data-checked:[&>*]:block')}
+				>
+					<Check className="size-3" strokeWidth={2.5} />
+				</MenuPrimitive.CheckboxItemIndicator>
+			</span>
 			{children}
-			<MenuPrimitive.CheckboxItemIndicator className="absolute right-2 flex">
-				<Check className="text-foreground" />
-			</MenuPrimitive.CheckboxItemIndicator>
 		</MenuPrimitive.CheckboxItem>
+	);
+};
+
+/**
+ * One choice of several, such as a view's layout. The chosen row shows a check at its end, so rows with icons
+ * keep them lined up with the menu's other rows.
+ */
+export const MenuRadioGroup: React.FC<MenuPrimitive.RadioGroup.Props> = (props) => {
+	return <MenuPrimitive.RadioGroup {...props} />;
+};
+
+export const MenuRadioItem: React.FC<MenuPrimitive.RadioItem.Props> = (props) => {
+	const { className, children, ...rest } = props;
+	return (
+		<MenuPrimitive.RadioItem className={cn(OVERLAY_ROW, className)} {...rest}>
+			{children}
+			<MenuTrailing>
+				<MenuPrimitive.RadioItemIndicator className={OVERLAY_ICON_SLOT}>
+					<Check className="text-foreground" strokeWidth={2.25} />
+				</MenuPrimitive.RadioItemIndicator>
+			</MenuTrailing>
+		</MenuPrimitive.RadioItem>
 	);
 };
 
@@ -101,11 +125,85 @@ export const MenuLabel: React.FC<MenuPrimitive.GroupLabel.Props> = (props) => {
 
 export const MenuSeparator: React.FC<MenuPrimitive.Separator.Props> = (props) => {
 	const { className, ...rest } = props;
-	return <MenuPrimitive.Separator className={cn(OVERLAY_SEPARATOR, className)} {...rest} />;
+	return (
+		<MenuPrimitive.Separator
+			data-slot="menu-separator"
+			className={cn(OVERLAY_SEPARATOR, className)}
+			{...rest}
+		/>
+	);
 };
 
-/** A shortcut at the end of a row */
-export const MenuShortcut: React.FC<React.ComponentProps<'span'>> = (props) => {
+/** The end of a row: a value such as "Default", or `<Kbd>` keys */
+export const MenuTrailing: React.FC<React.ComponentProps<'span'>> = (props) => {
 	const { className, ...rest } = props;
-	return <span className={cn('text-muted-foreground-3 ml-auto pl-4 text-xs', className)} {...rest} />;
+	return <span className={cn(OVERLAY_TRAILING, className)} {...rest} />;
+};
+
+/** A row's shortcut, such as ⌘N */
+export const MenuShortcut: React.FC<{ children: string }> = (props) => {
+	const { children } = props;
+	return (
+		<MenuTrailing>
+			<Kbd>{children}</Kbd>
+		</MenuTrailing>
+	);
+};
+
+/** A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`. */
+export const MenuSubmenu: React.FC<MenuPrimitive.SubmenuRoot.Props> = (props) => {
+	return <MenuPrimitive.SubmenuRoot {...props} />;
+};
+
+export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
+	const { value, className, children, ...rest } = props;
+	return (
+		<MenuPrimitive.SubmenuTrigger className={cn(OVERLAY_ROW, className)} {...rest}>
+			{children}
+			<MenuTrailing>
+				{value}
+				<ChevronRight className="text-muted-foreground-3 size-(--icon-sm)" />
+			</MenuTrailing>
+		</MenuPrimitive.SubmenuTrigger>
+	);
+};
+
+export type TMenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & {
+	/** The current choice, shown before the chevron, such as "Recently updated" */
+	value?: React.ReactNode;
+};
+
+export const MenuSubContent: React.FC<Omit<TMenuContentProps, 'side' | 'align'>> = (props) => {
+	return <MenuContent side="right" align="start" sideOffset={-4} {...props} />;
+};
+
+/** A menu at the pointer on right click, with the same rows as `Menu` */
+export const ContextMenu: React.FC<ContextMenuPrimitive.Root.Props> = (props) => {
+	return <ContextMenuPrimitive.Root {...props} />;
+};
+
+export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = (props) => {
+	return <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />;
+};
+
+export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
+	const { className, children, ...rest } = props;
+	return (
+		<ContextMenuPrimitive.Portal>
+			<ContextMenuPrimitive.Positioner
+				collisionPadding={12}
+				className="z-(--z-overlay-content) outline-none"
+			>
+				<ContextMenuPrimitive.Popup
+					data-slot="menu"
+					className={cn(MENU_POPUP, className)}
+					{...rest}
+				>
+					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
+						{children}
+					</div>
+				</ContextMenuPrimitive.Popup>
+			</ContextMenuPrimitive.Positioner>
+		</ContextMenuPrimitive.Portal>
+	);
 };

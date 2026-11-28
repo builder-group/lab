@@ -1,22 +1,26 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast';
-import { X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { buttonVariants } from '../input/Button';
 
 /**
- * Shows toasts from anywhere, also outside React: `toasts.add({ title, actionProps: { children: 'Undo', onClick } })`.
+ * Shows toasts from anywhere, also outside React: `toasts.add({ title, type: 'success', actionProps: { children:
+ * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information.
  * Timers pause while the pointer is over a toast and while the window is in the background.
  */
 export const toasts = ToastPrimitive.createToastManager();
 
-/** Renders the toasts, stacked in the bottom right corner */
+export type TToastType = 'success' | 'error' | 'warning' | 'loading';
+
+/** Renders the toasts, stacked in the bottom right corner, 382px wide like Capy's */
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
 		<ToastPrimitive.Provider toastManager={toasts} limit={3} timeout={6000}>
 			{children}
 			<ToastPrimitive.Portal>
-				<ToastPrimitive.Viewport className="fixed right-4 bottom-4 z-[600] w-[min(340px,calc(100vw-2rem))] outline-none">
+				<ToastPrimitive.Viewport className="fixed right-4 bottom-4 z-(--z-toast) w-[min(382px,calc(100vw-2rem))] outline-none">
 					<ToastList />
 				</ToastPrimitive.Viewport>
 			</ToastPrimitive.Portal>
@@ -32,10 +36,10 @@ const ToastList: React.FC = () => {
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-popover text-foreground border-border-2 shadow-overlay absolute inset-x-0 bottom-0 rounded-lg border-[0.5px] outline-none select-none',
+				'bg-popover text-foreground border-border-2 shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
-				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_150ms]',
+				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',
 				'data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:opacity-0'
 			)}
 			style={(state) => ({
@@ -47,21 +51,48 @@ const ToastList: React.FC = () => {
 				transformOrigin: 'bottom center'
 			})}
 		>
-			<ToastPrimitive.Content className="flex h-full items-center gap-2 overflow-hidden py-2 pr-2 pl-3 transition-opacity duration-200 data-behind:opacity-0 data-expanded:opacity-100">
-				<div className="min-w-0 flex-1">
-					<ToastPrimitive.Title className="truncate text-sm font-medium" />
-					<ToastPrimitive.Description className="text-muted-foreground-1 text-xs" />
+			<ToastPrimitive.Content className="flex h-full items-start gap-2 overflow-hidden p-4 transition-opacity duration-200 data-behind:opacity-0 data-expanded:opacity-100">
+				<span className="flex h-4 items-center [&_svg:not([class*='size-'])]:size-(--icon-base)">
+					<ToastIcon type={toast.type} />
+				</span>
+				<div className="flex w-full min-w-0 items-start gap-2 pr-8">
+					<div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-3.5">
+						<div className="flex min-w-0 flex-auto flex-col gap-0.5">
+							<ToastPrimitive.Title className="text-foreground min-w-0 text-sm font-medium" />
+							<ToastPrimitive.Description className="text-muted-foreground-2 text-sm font-normal break-words" />
+						</div>
+						{toast.actionProps != null ? (
+							<ToastPrimitive.Action
+								className={cn(buttonVariants({ variant: 'solid', size: 'sm' }), '-my-1 shrink-0')}
+							/>
+						) : null}
+					</div>
 				</div>
-				<ToastPrimitive.Action className="text-primary-ink hover:bg-secondary h-6 shrink-0 rounded-md px-2 text-xs font-medium transition-colors" />
 				<ToastPrimitive.Close
 					aria-label="Dismiss"
-					className="text-icon-muted hover:bg-secondary hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
+					className="text-muted-foreground-3 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded-(--radius-sm) transition-colors duration-100 outline-none"
 				>
-					<X className="size-3.5" />
+					<X className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>
 			</ToastPrimitive.Content>
 		</ToastPrimitive.Root>
 	));
+};
+
+const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {
+	const { type } = props;
+	switch (type as TToastType | undefined) {
+		case 'success':
+			return <CircleCheck className="text-success" />;
+		case 'error':
+			return <CircleAlert className="text-destructive" />;
+		case 'warning':
+			return <TriangleAlert className="text-warning-fg" />;
+		case 'loading':
+			return <LoaderCircle className="text-muted-foreground-2 animate-spin" />;
+		default:
+			return <Info className="text-muted-foreground-2" />;
+	}
 };
 
 // Collapsed, toasts behind the front one peek out slightly smaller; hovered, they spread into a list

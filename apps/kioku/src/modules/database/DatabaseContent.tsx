@@ -82,7 +82,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<GalleryView {...shared} />
 			)}
 			{!page.rows.length && page.total > 0 ? (
-				<p className="text-muted-foreground-2 py-10 text-center text-sm">No pages match the filters</p>
+				<p className="text-muted-foreground-2 py-10 text-center text-sm">
+					No pages match the filters
+				</p>
 			) : null}
 			{page.matching > page.rows.length ? (
 				<div

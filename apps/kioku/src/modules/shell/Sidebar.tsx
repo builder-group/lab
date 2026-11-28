@@ -148,7 +148,12 @@ const NavRow: React.FC<TNavRowProps> = (props) => {
 			<Icon />
 			<span className="flex-1 truncate">{label}</span>
 			{shortcut != null ? (
-				<Kbd className="opacity-0 transition-opacity group-hover/row:opacity-100">{shortcut}</Kbd>
+				<Kbd
+					variant="chip"
+					className="ml-auto opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+				>
+					{shortcut}
+				</Kbd>
 			) : null}
 		</SidebarRow>
 	);
@@ -425,10 +430,7 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 				{actions.map((action) => (
 					<React.Fragment key={action.label}>
 						{action.isDanger === true ? <MenuSeparator /> : null}
-						<MenuItem
-							variant={action.isDanger === true ? 'danger' : 'default'}
-							onClick={action.run}
-						>
+						<MenuItem intent={action.isDanger === true ? 'danger' : 'neutral'} onClick={action.run}>
 							{action.label}
 						</MenuItem>
 					</React.Fragment>
@@ -492,8 +494,8 @@ async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<
 function copyBuild(): void {
 	const text = `Kioku ${BUILD}`;
 	navigator.clipboard.writeText(text).then(
-		() => toasts.add({ title: `Copied ${text}` }),
-		() => toasts.add({ title: "The build couldn't be copied" })
+		() => toasts.add({ title: `Copied ${text}`, type: 'success' }),
+		() => toasts.add({ title: "The build couldn't be copied", type: 'error' })
 	);
 }
 
@@ -528,7 +530,9 @@ const ChangesButton: React.FC = () => {
 				/>
 			</span>
 			<span className="flex-1 truncate">{label}</span>
-			{outside > 0 && yours > 0 ? <span className="text-muted-foreground-2 text-xs">+{yours}</span> : null}
+			{outside > 0 && yours > 0 ? (
+				<span className="text-muted-foreground-2 text-xs">+{yours}</span>
+			) : null}
 		</SidebarRow>
 	);
 };

@@ -3,23 +3,40 @@ import React from 'react';
 import { cn } from '@/lib';
 import { Kbd } from './Kbd';
 
-/** A short label, and optionally its shortcut, shown when hovering or focusing the child */
+/**
+ * A short label, and optionally its shortcut, shown when hovering or focusing the child. Capy's light popover
+ * surface with a hairline, fading in over 140ms.
+ */
 export const Tooltip: React.FC<TTooltipProps> = (props) => {
 	const { content, shortcut, side = 'bottom', children, className } = props;
 	return (
 		<TooltipPrimitive.Root disableHoverablePopup>
 			<TooltipPrimitive.Trigger render={children} />
 			<TooltipPrimitive.Portal>
-				<TooltipPrimitive.Positioner side={side} sideOffset={6} className="z-[700]">
+				<TooltipPrimitive.Positioner
+					side={side}
+					sideOffset={4}
+					collisionPadding={12}
+					className="z-(--z-tooltip) outline-none"
+				>
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-foreground text-background shadow-overlay ease-out-quint flex origin-(--transform-origin) items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-[opacity,scale] duration-150 data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:duration-0 data-starting-style:scale-97 data-starting-style:opacity-0',
+							'bg-popover border-border-2 shadow-overlay text-foreground data-open:animate-tooltip-in w-fit max-w-xs rounded border-[0.5px] px-2 py-1 text-xs font-medium text-balance data-instant:animate-none',
+							shortcut != null && 'flex items-center gap-1.5',
 							className
 						)}
 					>
-						{content}
-						{shortcut != null ? <Kbd>{shortcut}</Kbd> : null}
+						{shortcut != null ? (
+							<>
+								<span className="min-w-0">{content}</span>
+								<Kbd variant="chip" className="-mr-0.5">
+									{shortcut}
+								</Kbd>
+							</>
+						) : (
+							content
+						)}
 					</TooltipPrimitive.Popup>
 				</TooltipPrimitive.Positioner>
 			</TooltipPrimitive.Portal>

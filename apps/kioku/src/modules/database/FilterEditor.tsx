@@ -53,7 +53,7 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 
 	return (
 		// Room for a rule's fields once there is one; until then only as wide as its buttons
-		<div className={cn('flex flex-col gap-1 p-1', root.items.length > 0 && 'w-[552px]')}>
+		<div className={cn('flex flex-col gap-1', root.items.length > 0 && 'w-[544px]')}>
 			<FilterList
 				root={root}
 				onChange={setRoot}
@@ -63,6 +63,7 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 			/>
 			<div className="flex items-center gap-1">
 				<Button
+					variant="ghost"
 					size="xs"
 					onClick={() => setRoot({ ...root, items: [...root.items, newFilter(first, properties)] })}
 				>
@@ -70,6 +71,7 @@ export const FilterEditor: React.FC<TFilterEditorProps> = (props) => {
 					Add a filter
 				</Button>
 				<Button
+					variant="ghost"
 					size="xs"
 					onClick={() =>
 						setRoot({
@@ -158,6 +160,7 @@ const FilterList: React.FC<{
 								depth={depth + 1}
 							/>
 							<Button
+								variant="ghost"
 								size="xs"
 								className="self-start"
 								onClick={() => {
@@ -322,6 +325,7 @@ const FilterValue: React.FC<{
 	}
 	return (
 		<Input
+			size="sm"
 			autoFocus
 			inputMode={type === 'number' || type === 'rollup' ? 'decimal' : undefined}
 			value={text}
@@ -403,12 +407,17 @@ const DayValue: React.FC<{ value: string; onChange: (value: unknown) => void }> 
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger className={cn(VALUE_TRIGGER, 'tabular-nums')}>
-				{value === '' ? <span className="text-muted-foreground-3">Pick a day</span> : dayLabel(value)}
+				{value === '' ? (
+					<span className="text-muted-foreground-3">Pick a day</span>
+				) : (
+					dayLabel(value)
+				)}
 			</PopoverTrigger>
 			<PopoverContent className="w-64">
 				<div className="mb-1 flex gap-1">
 					{[...RELATIVE_DAYS.keys()].map((day) => (
 						<Button
+							variant="ghost"
 							key={day}
 							size="xs"
 							aria-pressed={value === day}

@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import React from 'react';
 import { cn } from '@/lib';
 import {
+	OVERLAY_BUTTON_ROW,
 	OVERLAY_LABEL,
 	OVERLAY_MOTION,
 	OVERLAY_ROW,
@@ -22,27 +23,47 @@ export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
 
 export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 
+/**
+ * Capy's popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
+ * menu, passes `p-1`.
+ */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
-	const { side = 'bottom', align = 'start', sideOffset = 4, anchor, className, ...rest } = props;
+	const {
+		side = 'bottom',
+		align = 'start',
+		sideOffset = 4,
+		anchor,
+		hasArrow = false,
+		className,
+		children,
+		...rest
+	} = props;
 	return (
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Positioner
 				side={side}
 				align={align}
-				sideOffset={sideOffset}
+				sideOffset={hasArrow && typeof sideOffset === 'number' ? sideOffset + 4 : sideOffset}
 				anchor={anchor}
-				className="z-[550]"
+				collisionPadding={12}
+				collisionAvoidance={{ fallbackAxisSide: 'none' }}
+				className="z-(--z-overlay-content) outline-none"
 			>
 				<PopoverPrimitive.Popup
 					data-slot="popover"
 					className={cn(
 						OVERLAY_SURFACE,
 						OVERLAY_MOTION,
-						'max-h-(--available-height) max-w-(--available-width) overflow-y-auto p-1',
+						'max-h-[min(60dvh,var(--available-height))] max-w-(--available-width) overflow-y-auto p-2',
 						className
 					)}
 					{...rest}
-				/>
+				>
+					{hasArrow ? (
+						<PopoverPrimitive.Arrow className="border-border-2 bg-popover size-2.5 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t-[0.5px] data-[side=bottom]:border-l-[0.5px] data-[side=left]:-right-[5px] data-[side=left]:border-t-[0.5px] data-[side=left]:border-r-[0.5px] data-[side=right]:-left-[5px] data-[side=right]:border-b-[0.5px] data-[side=right]:border-l-[0.5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-r-[0.5px] data-[side=top]:border-b-[0.5px]" />
+					) : null}
+					{children}
+				</PopoverPrimitive.Popup>
 			</PopoverPrimitive.Positioner>
 		</PopoverPrimitive.Portal>
 	);
@@ -50,7 +71,9 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 
 /** `anchor` places the popover against another element than its trigger, such as a table cell */
 export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
-	Pick<PopoverPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'anchor'>;
+	Pick<PopoverPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'anchor'> & {
+		hasArrow?: boolean;
+	};
 
 export const PopoverClose: React.FC<PopoverPrimitive.Close.Props> = (props) => {
 	return <PopoverPrimitive.Close {...props} />;
@@ -58,28 +81,30 @@ export const PopoverClose: React.FC<PopoverPrimitive.Close.Props> = (props) => {
 
 /** A 28px row in a popover that acts like a menu item, such as Sort or Hide in a column's popover */
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
-	const { variant = 'default', className, ...rest } = props;
+	const { intent = 'neutral', className, ...rest } = props;
 	return (
 		<button
 			type="button"
 			data-slot="popover-item"
-			className={cn(
-				OVERLAY_ROW,
-				'hover:bg-popover-hover focus-visible:bg-popover-hover',
-				variant === 'danger' && 'text-destructive [&_svg]:text-destructive',
-				className
-			)}
+			data-intent={intent}
+			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, className)}
 			{...rest}
 		/>
 	);
 };
 
 export interface TPopoverItemProps extends React.ComponentProps<'button'> {
-	variant?: 'default' | 'danger';
+	intent?: 'neutral' | 'danger';
 }
 
 export const PopoverSeparator: React.FC<{ className?: string }> = (props) => {
-	return <div role="separator" className={cn(OVERLAY_SEPARATOR, props.className)} />;
+	return (
+		<div
+			role="separator"
+			data-slot="menu-separator"
+			className={cn(OVERLAY_SEPARATOR, props.className)}
+		/>
+	);
 };
 
 /** A small heading above a group of rows in a popover */

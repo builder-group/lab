@@ -34,7 +34,9 @@ export const HistoryPanel: React.FC = () => {
 
 	if (path == null) {
 		return (
-			<p className="text-muted-foreground-2 px-4 py-10 text-center text-sm">Open a page to see its history</p>
+			<p className="text-muted-foreground-2 px-4 py-10 text-center text-sm">
+				Open a page to see its history
+			</p>
 		);
 	}
 	const hasUnsaved = changes.some((c) => c.path === path);

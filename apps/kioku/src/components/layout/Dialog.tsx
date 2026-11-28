@@ -1,65 +1,121 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { X } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { IconButton } from '../input/Button';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
 export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 	return <DialogPrimitive.Root {...props} />;
 };
 
+/** Capy's dialog: centred, or for the command palette 15% from the top so results grow downwards */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const { size = 'base', className, children, ...rest } = props;
 	return (
 		<DialogPrimitive.Portal>
-			<DialogPrimitive.Backdrop className="bg-overlay ease-out-quint fixed inset-0 z-[500] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+			<DialogPrimitive.Backdrop className="bg-overlay duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
-			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-[500] h-11" />
-			<DialogPrimitive.Popup className={cn(dialogVariants({ size }), className)} {...rest}>
-				{children}
-			</DialogPrimitive.Popup>
+			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />
+			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
+				<DialogPrimitive.Popup className={cn(dialogVariants({ size }), className)} {...rest}>
+					{children}
+				</DialogPrimitive.Popup>
+			</DialogPrimitive.Viewport>
 		</DialogPrimitive.Portal>
 	);
 };
 
 export type TDialogContentProps = DialogPrimitive.Popup.Props & VariantProps<typeof dialogVariants>;
 
-const dialogVariants = cva(
-	'bg-popover text-foreground border-border-2 shadow-sheet ease-out-quint fixed left-1/2 z-[500] flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border-[0.5px] transition-[opacity,scale] duration-200 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+const dialogViewportVariants = cva(
+	'pointer-events-none fixed inset-0 z-(--z-dialog) flex h-dvh px-4',
 	{
 		variants: {
 			size: {
-				base: 'top-1/2 max-w-[512px] origin-center -translate-y-1/2',
-				// The command palette: wide and high, so results grow downwards
-				palette: 'top-[15vh] max-w-[720px] origin-top'
+				base: 'items-center justify-center py-4',
+				palette: 'flex-col items-center pt-[15dvh] pb-4'
 			}
 		},
 		defaultVariants: { size: 'base' }
 	}
 );
 
-export const DialogHeader: React.FC<React.ComponentProps<'div'>> = (props) => {
-	const { className, ...rest } = props;
-	return <div className={cn('flex flex-col gap-1 px-5 pt-4', className)} {...rest} />;
+const dialogVariants = cva(
+	'bg-popover text-foreground border-border-2 shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	{
+		variants: {
+			size: {
+				base: 'max-w-lg overflow-y-auto',
+				palette: 'max-h-full min-h-0 max-w-[720px] origin-top overflow-hidden'
+			}
+		},
+		defaultVariants: { size: 'base' }
+	}
+);
+
+/** The title, an optional description below it, and a close button in the corner */
+export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
+	const { hasClose = true, className, children, ...rest } = props;
+	return (
+		<div
+			className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-5 pt-4', className)}
+			{...rest}
+		>
+			{children}
+			{hasClose ? (
+				<DialogPrimitive.Close
+					render={
+						<IconButton
+							label="Close"
+							className="text-icon-muted col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
+						/>
+					}
+				>
+					<X />
+				</DialogPrimitive.Close>
+			) : null}
+		</div>
+	);
 };
+
+export type TDialogHeaderProps = React.ComponentProps<'div'> & { hasClose?: boolean };
 
 export const DialogTitle: React.FC<DialogPrimitive.Title.Props> = (props) => {
 	const { className, ...rest } = props;
 	return (
-		<DialogPrimitive.Title className={cn('text-foreground text-base font-medium', className)} {...rest} />
+		<DialogPrimitive.Title
+			className={cn(
+				'text-foreground col-start-1 row-start-1 self-center font-medium text-balance',
+				className
+			)}
+			{...rest}
+		/>
+	);
+};
+
+export const DialogDescription: React.FC<DialogPrimitive.Description.Props> = (props) => {
+	const { className, ...rest } = props;
+	return (
+		<DialogPrimitive.Description
+			className={cn(
+				'text-muted-foreground-2 col-span-full row-start-2 mt-1 text-sm text-pretty',
+				className
+			)}
+			{...rest}
+		/>
 	);
 };
 
 export const DialogBody: React.FC<React.ComponentProps<'div'>> = (props) => {
 	const { className, ...rest } = props;
-	return <div className={cn('px-5 pt-3 pb-4', className)} {...rest} />;
+	return <div className={cn('flex flex-col gap-3 px-5 py-4', className)} {...rest} />;
 };
 
 export const DialogFooter: React.FC<React.ComponentProps<'div'>> = (props) => {
 	const { className, ...rest } = props;
-	return (
-		<div className={cn('flex items-center justify-end gap-2 px-5 pb-4', className)} {...rest} />
-	);
+	return <div className={cn('flex flex-row justify-end gap-2 px-5 pb-4', className)} {...rest} />;
 };
 
 export const DialogClose: React.FC<DialogPrimitive.Close.Props> = (props) => {

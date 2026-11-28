@@ -9,7 +9,13 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 		<div data-tauri-drag-region className="relative flex h-full items-center justify-center p-8">
 			<div className="w-full max-w-xs">
 				<h1 className="text-foreground text-2xl font-semibold">Kioku</h1>
-				<Button variant="primary" size="base" className="mt-5 w-full" onClick={onChoose}>
+				<Button
+					variant="solid"
+					intent="accent"
+					size="base"
+					className="mt-5 w-full"
+					onClick={onChoose}
+				>
 					<FolderOpen />
 					Open or create a workspace
 				</Button>
@@ -19,7 +25,9 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 				</Button>
 				{recent.length > 0 ? (
 					<div className="mt-8 flex flex-col gap-px">
-						<p className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium">Recent</p>
+						<p className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium">
+							Recent
+						</p>
 						{recent.map((path) => (
 							<Tooltip key={path} content={path} side="right">
 								<SidebarRow onClick={() => onOpen(path)}>

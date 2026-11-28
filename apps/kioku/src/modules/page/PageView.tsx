@@ -167,11 +167,16 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				<span className="text-muted-foreground-1"> · {suggestion.file.reason}</span>
 			</p>
 			{file != null && suggestion.file.operation !== 'rename' ? (
-				<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : suggestionKey)}>
+				<Button
+					variant="ghost"
+					size="xs"
+					onClick={() => setPageShownFor(isShowingPage ? null : suggestionKey)}
+				>
 					{isShowingPage ? 'Show suggestion' : 'Show page'}
 				</Button>
 			) : null}
 			<Button
+				variant="ghost"
 				size="xs"
 				onClick={() => void workspace.versions.undoSuggestion(suggestion.set.id, [path])}
 			>
@@ -255,10 +260,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<p className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
 							Changed outside Kioku
 						</p>
-						<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : outsideId)}>
+						<Button
+							variant="ghost"
+							size="xs"
+							onClick={() => setPageShownFor(isShowingPage ? null : outsideId)}
+						>
 							{isShowingPage ? 'Show changes' : 'Show page'}
 						</Button>
-						<Button size="xs" onClick={() => void workspace.undo(path)}>
+						<Button variant="ghost" size="xs" onClick={() => void workspace.undo(path)}>
 							Undo
 						</Button>
 						<Button

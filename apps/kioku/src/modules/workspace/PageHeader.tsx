@@ -64,13 +64,19 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 						)}
 					>
 						{!hasIcon ? (
-							<Button size="sm" className="text-muted-foreground-2 text-sm" onClick={addIcon}>
+							<Button
+								variant="ghost"
+								size="sm"
+								className="text-muted-foreground-2 text-sm"
+								onClick={addIcon}
+							>
 								<Smile />
 								Add icon
 							</Button>
 						) : null}
 						{!hasCover ? (
 							<Button
+								variant="ghost"
 								size="sm"
 								className={cn('text-muted-foreground-2 text-sm', hasIcon && '-ml-2')}
 								onClick={() =>
