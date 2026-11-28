@@ -130,6 +130,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert!(!root.join("LifeOS/Goals.md").exists());
     assert!(!root.join("LifeOS/Daily.md").exists());
 
+    // The export names the relations `Pillar (DB)` and `Goals (DB)`, which lose the " (DB)" everywhere
     let goals = read(root, "LifeOS/Goals/database.yaml");
     assert_eq!(
         goals,
@@ -388,4 +389,17 @@ fn makes_relative_urls() {
     assert_eq!(relative_url("", "A/x.png"), "A/x.png");
     assert_eq!(normalize("A/B/../../C/./x"), Some("C/x".to_string()));
     assert_eq!(normalize("../x"), None);
+}
+
+#[test]
+fn strips_db_from_property_names_unless_taken() {
+    let columns = [
+        "*Week (DB)".to_string(),
+        "Tags (DB)".to_string(),
+        "Tags".to_string(),
+    ];
+    assert_eq!(property_name("*Week (DB)", &columns), "*Week");
+    assert_eq!(property_name("Tags (DB)", &columns), "Tags (DB)");
+    assert_eq!(property_name("Name (DB)", &columns), "Name (Notion)");
+    assert_eq!(property_name(" (DB)", &columns), " (DB)");
 }

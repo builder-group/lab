@@ -269,6 +269,20 @@ struct Import<'a> {
     staging: PathBuf,
 }
 
+/// A database property's name from its CSV column: without the " (DB)" some name their relations with, as
+/// databases are named, unless another column already has that name. "Name" is the title in Kioku.
+fn property_name(source: &str, columns: &[String]) -> String {
+    let stripped = source
+        .strip_suffix(" (DB)")
+        .filter(|s| !s.trim().is_empty())
+        .filter(|s| !columns.iter().any(|c| c.eq_ignore_ascii_case(s)));
+    let name = stripped.unwrap_or(source);
+    if name.eq_ignore_ascii_case("name") {
+        return format!("{name} (Notion)");
+    }
+    return name.to_string();
+}
+
 fn parent(path: &str) -> &str {
     return path.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
 }
@@ -775,7 +789,7 @@ impl<'a> Import<'a> {
             self.pages[p].first_paragraph.clear();
         }
         let mut props = Vec::new();
-        for source in order {
+        for source in order.clone() {
             let values: Vec<(usize, String)> = rows
                 .iter()
                 .filter_map(|&p| {
@@ -790,11 +804,7 @@ impl<'a> Import<'a> {
                 })
                 .collect();
             let kind = self.infer_property(&values, &source);
-            let name = if source.eq_ignore_ascii_case("name") {
-                format!("{source} (Notion)")
-            } else {
-                source.clone()
-            };
+            let name = property_name(&source, &order);
             props.push(Prop { name, source, kind });
         }
         self.databases[d].properties = props;
