@@ -276,8 +276,8 @@ export class WorkspaceCx {
 		const below = this.$files
 			.get()
 			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)));
-		// Pages come back from their text. Attachments, such as images, aren't text, so they come back from git,
-		// where the delete is undone like any change of yours.
+		// Pages come back from their text. Attachments, such as images, aren't text, so they come back byte for byte
+		// from their last version.
 		const read = await Promise.all(
 			below.map(async (f) => [f.path, await this.read(f.path).catch(() => null)] as const)
 		);
@@ -297,7 +297,7 @@ export class WorkspaceCx {
 				await host.writeText(this.root, file, content);
 			}
 			for (const file of binaries) {
-				await host.undoChange(this.root, file).catch((error: unknown) => console.error(error));
+				await host.revertChange(this.root, file).catch((error: unknown) => console.error(error));
 			}
 			await this.refreshFiles();
 			const missing = binaries.filter((file) => !this.exists(file));
@@ -461,12 +461,15 @@ export class WorkspaceCx {
 		}
 		// The files were there before Kioku, so they are the person's own, not changes to review. Hidden files
 		// a `.gitignore` already there doesn't ignore stay for the person to keep or leave.
-		const paths = (await host.changes(this.root))
+		const existing = (await host.changes(this.root))
 			.filter((change) => change.state !== 'deleted')
-			.map((change) => change.path)
-			.filter((path) => path === '.gitignore' || !isHidden(path));
+			.filter((change) => change.path === '.gitignore' || !isHidden(change.path));
+		const paths = existing.map((change) => change.path);
 		if (paths.length > 0) {
-			await host.keepChanges(this.root, paths);
+			await host.keepChanges(
+				this.root,
+				existing.map((change) => ({ path: change.path, id: change.id }))
+			);
 			await host.saveVersion(this.root, paths, 'Start versions');
 		}
 	}

@@ -224,8 +224,8 @@ pub fn disk_blob(root: &Path, rel: &str) -> Result<Option<String>, String> {
     return git::store_file(root, rel).map(Some);
 }
 
-fn read_blob(root: &Path, id: &str) -> Result<String, String> {
-    return git::read_blob(root, id)?.ok_or_else(|| format!("Missing content {id}"));
+fn read_blob(root: &Path, id: &str) -> Result<Vec<u8>, String> {
+    return git::read_blob_bytes(root, id)?.ok_or_else(|| format!("Missing content {id}"));
 }
 
 /// Adds a suggestion to the agent's change set. A second suggestion for the same file replaces the first,
@@ -380,12 +380,21 @@ fn apply(
     proposed: Option<String>,
 ) -> Result<(), String> {
     let rel = file.path.as_str();
+    // Keeping writes the result as the person's, which would make the outside change theirs unreviewed
+    let targets = [Some(rel), file.to.as_deref()];
+    for path in targets.into_iter().flatten() {
+        if trust::has_outside_change(root, path)? {
+            return Err(format!(
+                "{path} changed outside Kioku. Review that change first, then keep the suggestion."
+            ));
+        }
+    }
     let current = disk_blob(root, rel)?;
     let mut touched = vec![rel.to_string()];
     match file.operation {
         Operation::Edit | Operation::Create => {
             let proposed = proposed.ok_or("The suggestion has no content")?;
-            let text = match (&current, &file.base) {
+            let content = match (&current, &file.base) {
                 (None, None) => read_blob(root, &proposed)?,
                 (Some(current), _) if *current == proposed => read_blob(root, &proposed)?,
                 (Some(current), Some(base)) if current == base => read_blob(root, &proposed)?,
@@ -393,7 +402,7 @@ fn apply(
                 (Some(_), None) => return Err(format!("{rel} already exists")),
                 (None, Some(_)) => return Err(format!("{rel} was deleted since the suggestion")),
             };
-            files::write(root, rel, &text)?;
+            files::write_bytes(root, rel, &content)?;
         }
         Operation::Delete => {
             if current.is_some() && current != file.base {
@@ -433,10 +442,11 @@ fn merge(
     current: &str,
     base: &str,
     proposed: &str,
-) -> Result<String, String> {
-    let output = git::run(
+) -> Result<Vec<u8>, String> {
+    let output = git::run_bytes(
         root,
         &["merge-file", "-p", "--object-id", current, base, proposed],
+        None,
     )?;
     if !output.ok {
         return Err(format!(
@@ -468,7 +478,10 @@ fn load_attribution(root: &Path) -> BTreeMap<String, Vec<Attribution>> {
 
 fn save_attribution(root: &Path, map: &BTreeMap<String, Vec<Attribution>>) -> Result<(), String> {
     let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
-    return fs::write(attribution_path(root), json).map_err(|e| e.to_string());
+    let path = attribution_path(root);
+    let step = path.with_extension("json.tmp");
+    fs::write(&step, json).map_err(|e| e.to_string())?;
+    return fs::rename(&step, &path).map_err(|e| e.to_string());
 }
 
 fn attribute(root: &Path, paths: &[String], set: &ChangeSet) -> Result<(), String> {
@@ -618,12 +631,59 @@ mod tests {
         let root = dir.path();
         let set = edit(root, "one\nagent\nthree\n");
         files::write(root, "Note.md", "one\nmine\nthree\n").unwrap();
+        trust::trust_current(root, &["Note.md".to_string()]).unwrap();
 
         let error = keep(root, &set.id, "Note.md").unwrap_err();
 
         assert!(error.contains("overlaps"), "{error}");
         assert_eq!(read(root), "one\nmine\nthree\n");
         assert_eq!(open_sets(root).unwrap()[0].pending().count(), 1);
+    }
+
+    #[test]
+    fn keep_refuses_while_the_page_has_an_outside_change() {
+        let dir = workspace();
+        let root = dir.path();
+        let set = edit(root, "one\nTWO\nthree\n");
+        fs::write(root.join("Note.md"), "one\ntwo\nthree\nfrom another app\n").unwrap();
+
+        let error = keep(root, &set.id, "Note.md").unwrap_err();
+
+        assert!(error.contains("changed outside Kioku"), "{error}");
+        assert_eq!(read(root), "one\ntwo\nthree\nfrom another app\n");
+        assert_eq!(origin(root), Some(trust::Origin::Outside));
+        assert_eq!(open_sets(root).unwrap()[0].pending().count(), 1);
+    }
+
+    #[test]
+    fn keep_writes_files_that_are_not_text_byte_for_byte() {
+        let dir = workspace();
+        let root = dir.path();
+        let image: Vec<u8> = vec![
+            0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0xfe, 0x80,
+        ];
+        let id = git::run_with_input(root, &["hash-object", "-w", "--stdin"], Some(&image))
+            .unwrap()
+            .stdout
+            .trim()
+            .to_string();
+        let mut set = edit(root, "one\nTWO\nthree\n");
+        // As if the agent suggested a new image
+        set.files.push(FileChange {
+            path: "Images/logo.png".to_string(),
+            operation: Operation::Create,
+            base: None,
+            proposed: Some(id),
+            to: None,
+            reason: "Add the logo".to_string(),
+            status: FileStatus::Pending,
+            partly_kept: false,
+        });
+        save(root, &set).unwrap();
+
+        keep(root, &set.id, "Images/logo.png").unwrap();
+
+        assert_eq!(fs::read(root.join("Images/logo.png")).unwrap(), image);
     }
 
     #[test]

@@ -134,9 +134,17 @@ export class VersionsCx {
 		this.$sync.set(await host.syncStatus(this.root));
 	}
 
-	async keep(paths: string[]): Promise<void> {
-		await host.keepChanges(this.root, paths);
+	/**
+	 * Keeps outside changes as your own, each only while its file is still what was reviewed. Returns the
+	 * paths that changed again since, which stay for review with their new diff.
+	 */
+	async keep(changes: TChange[]): Promise<string[]> {
+		const skipped = await host.keepChanges(
+			this.root,
+			changes.map((c) => ({ path: c.path, id: c.id }))
+		);
 		await this.refresh();
+		return skipped;
 	}
 
 	async undo(path: string): Promise<void> {

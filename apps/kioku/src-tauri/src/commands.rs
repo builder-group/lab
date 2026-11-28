@@ -9,6 +9,7 @@ use crate::schema::{Kind, Schemas};
 use crate::trust::{self, Change};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -64,10 +65,35 @@ pub fn read_text(root_path: String, path: String) -> Result<String, String> {
     return files::read(&root(&root_path)?, &path);
 }
 
+/// Refuses to write a file with an outside change waiting for review, since recording the write as the
+/// person's would also make that change theirs
 pub fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    if trust::has_outside_change(&root, &path)? {
+        return Err(trust::OUTSIDE_CHANGED.to_string());
+    }
     files::write(&root, &path, &content)?;
+    return trust::trust_current(&root, &[path]);
+}
+
+/// Puts a file back to its last version byte for byte, or removes it when it is new
+pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    if trust::has_outside_change(&root, &path)? {
+        return Err(trust::OUTSIDE_CHANGED.to_string());
+    }
+    match git::read_blob_bytes(&root, &format!("HEAD:{path}"))? {
+        Some(content) => files::write_bytes(&root, &path, &content)?,
+        None => {
+            if root.join(&path).exists() {
+                files::remove(&root, &path)?;
+            }
+        }
+    }
     return trust::trust_current(&root, &[path]);
 }
 
@@ -90,6 +116,20 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), St
         return Err(format!("{to} already exists"));
     }
     let before = files::files_below(&root, &from)?;
+    // Moving a file with an outside change would record the moved content as the person's
+    let outside: HashSet<String> = trust::changes(&root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::Outside)
+        .map(|c| c.path)
+        .collect();
+    if before.iter().any(|p| outside.contains(p)) {
+        return Err(if source.is_dir() {
+            format!("A page in {from} changed outside Kioku. Review the change first.")
+        } else {
+            trust::OUTSIDE_CHANGED.to_string()
+        });
+    }
+    let old_schemas = Schemas::load(&root)?;
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -101,48 +141,149 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), St
         std::fs::rename(&source, &target).map_err(|e| e.to_string())?;
     }
     let mut touched = before;
-    touched.extend(files::files_below(&root, &to)?);
-    if !target.is_dir() {
-        touched.extend(rewrite_links(&root, &from, &to)?);
-    }
+    let after = files::files_below(&root, &to)?;
+    let rewritten = if target.is_dir() {
+        let moves: Vec<(String, String)> = after
+            .iter()
+            .filter(|p| p.ends_with(".md"))
+            .map(|p| (format!("{from}{}", &p[to.len()..]), p.clone()))
+            .collect();
+        let mut rewritten = rewrite_links(&root, &moves, true)?;
+        rewritten.extend(rewrite_database_names(&root, &from, &to, &old_schemas)?);
+        rewritten
+    } else {
+        rewrite_links(&root, &[(from.clone(), to.clone())], false)?
+    };
+    touched.extend(after);
+    // A rewritten file with an outside change keeps it, now with the new links, for review
+    touched.extend(rewritten.into_iter().filter(|p| !outside.contains(p)));
     return trust::trust_current(&root, &touched);
 }
 
-/// Points links to a renamed page at its new name, in the same operation, and returns the files changed.
-/// A link by title alone is only changed when no other page has that title, or when it is in a database
-/// whose relations point at the page's old folder.
-fn rewrite_links(root: &Path, from: &str, to: &str) -> Result<Vec<String>, String> {
-    let old_page = from.strip_suffix(".md").unwrap_or(from);
-    let new_page = to.strip_suffix(".md").unwrap_or(to);
-    let old_folder = old_page.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
-    let (sources, is_ambiguous) = index::with_index(root, |conn| {
-        return index::linking_pages(conn, root, links::title(old_page), to);
+/// Points links to renamed pages at their new names, in the same operation, and returns the files changed.
+/// `moves` are pairs of old and new page paths. A link by title alone is only changed when no other page
+/// has that title, or when it is in a database whose relations point at the page's old folder. For pages
+/// moved with their folder, links that still name the page, such as by title, stay as written.
+fn rewrite_links(
+    root: &Path,
+    moves: &[(String, String)],
+    is_folder: bool,
+) -> Result<Vec<String>, String> {
+    if moves.is_empty() {
+        return Ok(Vec::new());
+    }
+    let found = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        return moves
+            .iter()
+            .map(|(from, to)| {
+                let old_page = from.strip_suffix(".md").unwrap_or(from);
+                return index::linking_pages(conn, links::title(old_page), to);
+            })
+            .collect::<Result<Vec<_>, String>>();
     })?;
+    // Each linking file is read and written once, for all the pages it links to
+    let mut by_source: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, (sources, _)) in found.iter().enumerate() {
+        for source in sources {
+            by_source.entry(source.clone()).or_default().push(i);
+        }
+    }
     let schemas = Schemas::load(root)?;
     let mut changed = Vec::new();
-    for source in sources {
+    for (source, moved) in by_source {
         let folder = source.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
-        let relates_to_folder = schemas.get(folder).is_some_and(|schema| {
-            return schema.properties.iter().any(
-                |p| matches!(&p.kind, Kind::Relation { database, .. } if database == old_folder),
-            );
-        });
+        let relates_to = |old_folder: &str| {
+            return schemas.get(folder).is_some_and(|schema| {
+                return schema.properties.iter().any(
+                    |p| matches!(&p.kind, Kind::Relation { database, .. } if database == old_folder),
+                );
+            });
+        };
         let Ok(text) = files::read(root, &source) else {
             continue;
         };
         let next = links::rewrite(&text, |link| {
-            if !links::names(link, from) {
+            let i = *moved.iter().find(|&&i| links::names(link, &moves[i].0))?;
+            let (from, to) = &moves[i];
+            if is_folder && links::names(link, to) {
                 return None;
             }
+            let old_page = from.strip_suffix(".md").unwrap_or(from);
+            let new_page = to.strip_suffix(".md").unwrap_or(to);
             if link.contains('/') {
                 return Some(new_page.to_string());
             }
-            return (!is_ambiguous || relates_to_folder)
+            let old_folder = old_page.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
+            let is_ambiguous = found[i].1;
+            return (!is_ambiguous || relates_to(old_folder))
                 .then(|| links::title(new_page).to_string());
         });
         if let Some(next) = next {
             files::write(root, &source, &next)?;
             changed.push(source);
+        }
+    }
+    return Ok(changed);
+}
+
+/// After a folder moved from `from` to `to`, points `database:` in other `database.yaml` files and in
+/// ` ```kioku-view ` blocks at the databases it held, and returns the files changed. `old` is the
+/// workspace's databases before the move.
+fn rewrite_database_names(
+    root: &Path,
+    from: &str,
+    to: &str,
+    old: &Schemas,
+) -> Result<Vec<String>, String> {
+    let moved: HashMap<String, String> = old
+        .databases
+        .keys()
+        .filter(|f| *f == from || f.starts_with(&format!("{from}/")))
+        .map(|f| (f.clone(), format!("{to}{}", &f[from.len()..])))
+        .collect();
+    if moved.is_empty() {
+        return Ok(Vec::new());
+    }
+    let new = Schemas::load(root)?;
+    let rename = |value: &str| -> Option<String> {
+        let target = moved.get(&old.find_folder(value)?)?;
+        if new.find_folder(value).as_ref() == Some(target) {
+            return None;
+        }
+        // A name stays a name when it is still unique, else it becomes the folder's path
+        let name = links::title(target);
+        if !value.contains('/') && new.find_folder(name).as_ref() == Some(target) {
+            return Some(name.to_string());
+        }
+        return Some(target.clone());
+    };
+    let mut changed = Vec::new();
+    let mut folders: Vec<&String> = new.databases.keys().collect();
+    folders.sort();
+    for folder in folders {
+        let rel = format!("{folder}/{}", crate::schema::DATABASE_FILE);
+        let Ok(text) = files::read(root, &rel) else {
+            continue;
+        };
+        if let Some(next) = links::rewrite_database_keys(&text, false, &rename) {
+            files::write(root, &rel, &next)?;
+            changed.push(rel);
+        }
+    }
+    for entry in files::list(root)? {
+        if entry.is_dir || !entry.path.ends_with(".md") {
+            continue;
+        }
+        let Ok(text) = files::read(root, &entry.path) else {
+            continue;
+        };
+        if !text.contains("```kioku-view") {
+            continue;
+        }
+        if let Some(next) = links::rewrite_database_keys(&text, true, &rename) {
+            files::write(root, &entry.path, &next)?;
+            changed.push(entry.path);
         }
     }
     return Ok(changed);
@@ -175,6 +316,9 @@ pub fn link_row(
         }
         _ => return Err(format!("{property} is not a relation")),
     };
+    if trust::has_outside_change(&root, &file)? {
+        return Err(trust::OUTSIDE_CHANGED.to_string());
+    }
     let text = files::read(&root, &file)?;
     let (properties, _) = index::parse_page(&text);
     let mut targets: Vec<String> =
@@ -195,14 +339,36 @@ pub fn link_row(
     return Ok(file);
 }
 
+/// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
+/// changes are checked again under it, since an app write landing meanwhile could look like one.
 pub fn changes(root_path: String) -> Result<Vec<Change>, String> {
+    let root = root(&root_path)?;
+    let list = trust::changes(&root)?;
+    if list.iter().all(|c| c.origin == trust::Origin::You) {
+        return Ok(list);
+    }
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return trust::changes(&root(&root_path)?);
+    return trust::recheck_outside(&root, list);
 }
 
-pub fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
+/// An outside change as the person reviewed it
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct ReviewedChange {
+    pub path: String,
+    /// The blob id the person saw, `None` for a deletion
+    pub id: Option<String>,
+}
+
+/// Keeps outside changes as the person's when each file is still what they reviewed, and returns the
+/// paths that changed again since, which stay for review
+pub fn keep_changes(
+    root_path: String,
+    changes: Vec<ReviewedChange>,
+) -> Result<Vec<String>, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return trust::trust_current(&root(&root_path)?, &paths);
+    let reviewed: Vec<(String, Option<String>)> =
+        changes.into_iter().map(|c| (c.path, c.id)).collect();
+    return trust::trust_reviewed(&root(&root_path)?, &reviewed);
 }
 
 pub fn undo_change(root_path: String, path: String) -> Result<(), String> {
@@ -242,13 +408,25 @@ pub fn set_remote(root_path: String, url: String) -> Result<(), String> {
     return git::set_remote(&root(&root_path)?, url.trim());
 }
 
+/// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
 pub fn sync(root_path: String) -> Result<SyncResult, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
-    let result = git::sync(&root)?;
-    trust::prune_clean(&root)?;
-    changes::prune_attribution(&root)?;
-    return Ok(result);
+    if let Some(failure) = git::fetch(&root)? {
+        return Ok(failure);
+    }
+    let pull = {
+        let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+        let pull = git::pull(&root);
+        trust::prune_clean(&root)?;
+        changes::prune_attribution(&root)?;
+        pull?
+    };
+    return match pull {
+        git::Pull::Done(result) => Ok(result),
+        git::Pull::Push { pulled } => {
+            Ok(git::push(&root)?.unwrap_or(SyncResult::Synced { pulled }))
+        }
+    };
 }
 
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {
@@ -369,13 +547,21 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub async fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
-        return super::keep_changes(root_path, paths);
+    pub async fn keep_changes(
+        root_path: String,
+        changes: Vec<ReviewedChange>,
+    ) -> Result<Vec<String>, String> {
+        return super::keep_changes(root_path, changes);
     }
 
     #[tauri::command]
     pub async fn undo_change(root_path: String, path: String) -> Result<(), String> {
         return super::undo_change(root_path, path);
+    }
+
+    #[tauri::command]
+    pub async fn revert_change(root_path: String, path: String) -> Result<(), String> {
+        return super::revert_change(root_path, path);
     }
 
     #[tauri::command]
@@ -617,5 +803,138 @@ mod tests {
             true,
         );
         assert!(error.is_err());
+    }
+
+    fn origin_of(root: &str, path: &str) -> Option<trust::Origin> {
+        return changes(root.to_string())
+            .unwrap()
+            .into_iter()
+            .find(|c| c.path == path)
+            .map(|c| c.origin);
+    }
+
+    #[test]
+    fn writes_to_a_page_with_an_outside_change_are_refused() {
+        let (dir, root) = workspace();
+        std::fs::write(dir.path().join("Goals/Run.md"), "---\nTerm: Agent\n---\n").unwrap();
+
+        let write = write_text(root.clone(), "Goals/Run.md".into(), "mine\n".into());
+        let link = link_row(
+            root.clone(),
+            "Goals".into(),
+            "Goals/Run.md".into(),
+            "Pillar".into(),
+            "Pillars/Health.md".into(),
+            true,
+        );
+
+        assert_eq!(write.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(link.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(
+            read_text(root.clone(), "Goals/Run.md".into()).unwrap(),
+            "---\nTerm: Agent\n---\n"
+        );
+        assert_eq!(
+            origin_of(&root, "Goals/Run.md"),
+            Some(trust::Origin::Outside)
+        );
+    }
+
+    #[test]
+    fn renaming_leaves_rewritten_outside_changes_for_review() {
+        let (dir, root) = workspace();
+        let agent = "Felt good, see [[Pillars/Health|my health]] and [[Health]]. Agent was here.\n";
+        std::fs::write(dir.path().join("Journal.md"), agent).unwrap();
+        std::fs::write(dir.path().join("Goals/Run.md"), "---\nTerm: Agent\n---\n").unwrap();
+
+        let moved = rename_path(root.clone(), "Goals/Run.md".into(), "Goals/Jog.md".into());
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+
+        assert_eq!(moved.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(
+            read_text(root.clone(), "Journal.md".into()).unwrap(),
+            "Felt good, see [[Pillars/Body|my health]] and [[Body]]. Agent was here.\n"
+        );
+        assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
+        assert_eq!(origin_of(&root, "Goals/Squat.md"), Some(trust::Origin::You));
+    }
+
+    #[test]
+    fn renaming_a_database_folder_rewrites_what_names_it() {
+        let (_dir, root) = workspace();
+        let dashboard =
+            "# Home\n\n```kioku-view\ndatabase: Pillars # all of them\nview: All\n```\n";
+        write_text(root.clone(), "Home.md".into(), dashboard.into()).unwrap();
+
+        rename_path(root.clone(), "Pillars".into(), "Life/Areas".into()).unwrap();
+
+        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+        assert!(read("Goals/database.yaml").contains("    database: Areas\n"));
+        assert_eq!(
+            read("Home.md"),
+            "# Home\n\n```kioku-view\ndatabase: Areas # all of them\nview: All\n```\n"
+        );
+        assert_eq!(
+            read("Journal.md"),
+            "Felt good, see [[Life/Areas/Health|my health]] and [[Health]].\n"
+        );
+        // A link by title still names the moved page, so it stays as written
+        assert!(read("Goals/Squat.md").contains("Pillar: \"[[Health]]\""));
+        let outside: Vec<String> = changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.origin == trust::Origin::Outside)
+            .map(|c| c.path)
+            .collect();
+        assert!(outside.is_empty(), "{outside:?}");
+    }
+
+    #[test]
+    fn revert_restores_files_that_are_not_text_byte_for_byte() {
+        let (dir, root) = workspace();
+        let image: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xff, 0xfe, 0x80];
+        files::write_bytes(dir.path(), "logo.png", image).unwrap();
+        trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
+        git::commit(dir.path(), &["logo.png".to_string()], "Logo").unwrap();
+        files::write_bytes(dir.path(), "logo.png", b"edited").unwrap();
+        trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
+
+        revert_change(root.clone(), "logo.png".into()).unwrap();
+
+        assert_eq!(std::fs::read(dir.path().join("logo.png")).unwrap(), image);
+        assert_eq!(origin_of(&root, "logo.png"), None);
+    }
+
+    #[test]
+    fn revert_brings_back_attachments_of_a_deleted_folder() {
+        let (dir, root) = workspace();
+        let image: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xff, 0xfe, 0x80];
+        let pdf: &[u8] = b"%PDF-1.7\n\x00\xe2\xe3\xcf\xd3\n";
+        files::write_bytes(dir.path(), "Trip/photo.png", image).unwrap();
+        files::write_bytes(dir.path(), "Trip/plan.pdf", pdf).unwrap();
+        let both = ["Trip/photo.png".to_string(), "Trip/plan.pdf".to_string()];
+        trust::trust_current(dir.path(), &both).unwrap();
+        git::commit(dir.path(), &both, "Trip").unwrap();
+        remove_path(root.clone(), "Trip".into()).unwrap();
+
+        // The person's own delete, undone file by file
+        for file in &both {
+            revert_change(root.clone(), file.clone()).unwrap();
+        }
+
+        assert_eq!(
+            std::fs::read(dir.path().join("Trip/photo.png")).unwrap(),
+            image
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("Trip/plan.pdf")).unwrap(),
+            pdf
+        );
+        assert_eq!(origin_of(&root, "Trip/photo.png"), None);
     }
 }

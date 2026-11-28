@@ -59,7 +59,18 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
         return Err(format!("Path {rel:?} is outside the workspace"));
     }
     let path = root.join(rel_path);
-    // A symlink inside the workspace can still lead out of it
+    // A symlink inside the workspace can still lead out of it, also one that points nowhere yet, so no
+    // part of the path below the workspace may be one. The workspace folder itself may be a link.
+    let mut below = root.to_path_buf();
+    for component in rel_path.components() {
+        below.push(component);
+        let is_link = fs::symlink_metadata(&below).is_ok_and(|m| m.file_type().is_symlink());
+        if is_link {
+            return Err(format!(
+                "{rel} goes through a symbolic link, which Kioku doesn't follow"
+            ));
+        }
+    }
     let existing = path.ancestors().find(|p| p.exists()).unwrap_or(root);
     let inside = match (existing.canonicalize(), root.canonicalize()) {
         (Ok(real), Ok(real_root)) => real.starts_with(real_root),
@@ -77,6 +88,11 @@ pub fn read(root: &Path, rel: &str) -> Result<String, String> {
 }
 
 pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
+    return write_bytes(root, rel, content.as_bytes());
+}
+
+/// Writes `content` as is, for restoring files that may not be text
+pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String> {
     let path = resolve(root, rel)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
@@ -107,4 +123,28 @@ pub fn files_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
         .filter(|e| !e.is_dir)
         .map(|e| e.path)
         .collect());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn writes_never_follow_a_symlink_out_of_the_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Notes");
+        let outside = dir.path().join("outside");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        // One link points at a file that doesn't exist yet, one at a folder
+        std::os::unix::fs::symlink(outside.join("new.md"), root.join("Dangling.md")).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("Linked")).unwrap();
+
+        assert!(write(&root, "Dangling.md", "x").is_err());
+        assert!(write(&root, "Linked/Page.md", "x").is_err());
+        assert!(write_bytes(&root, "Linked/Deeper/Page.md", b"x").is_err());
+        assert!(fs::read_dir(&outside).unwrap().next().is_none());
+        write(&root, "Plain/Page.md", "fine").unwrap();
+    }
 }

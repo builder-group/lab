@@ -230,7 +230,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					<Button size="xs" onClick={() => void workspace.undo(path)}>
 						Undo
 					</Button>
-					<Button size="xs" variant="solid" onClick={() => void workspace.versions.keep([path])}>
+					<Button
+						size="xs"
+						variant="solid"
+						onClick={() => void workspace.versions.keep(outside != null ? [outside] : [])}
+					>
 						Keep
 					</Button>
 				</div>

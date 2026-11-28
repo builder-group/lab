@@ -50,8 +50,9 @@ export function createHttpHost(
 		removePath: (rootPath, path) => invoke<undefined>('remove_path', { rootPath, path }),
 		renamePath: (rootPath, from, to) => invoke<undefined>('rename_path', { rootPath, from, to }),
 		changes: (rootPath) => invoke<TChange[]>('changes', { rootPath }),
-		keepChanges: (rootPath, paths) => invoke<undefined>('keep_changes', { rootPath, paths }),
+		keepChanges: (rootPath, changes) => invoke<string[]>('keep_changes', { rootPath, changes }),
 		undoChange: (rootPath, path) => invoke<undefined>('undo_change', { rootPath, path }),
+		revertChange: (rootPath, path) => invoke<undefined>('revert_change', { rootPath, path }),
 		readBlob: (rootPath, spec) => invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath, paths, message) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),
