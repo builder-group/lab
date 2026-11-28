@@ -28,6 +28,8 @@ export default defineConfig({
 		__APP_COMMIT__: JSON.stringify(buildCommit())
 	},
 	plugins: [react(), tailwindcss()],
+	// Module workers split Shiki's grammars into chunks the code block's worker loads per language
+	worker: { format: 'es' },
 	clearScreen: false,
 	server: {
 		port: 1460,

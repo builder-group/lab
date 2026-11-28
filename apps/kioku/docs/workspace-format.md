@@ -22,10 +22,16 @@ Each extra block uses syntax that GitHub and Obsidian already render.
 | Callout             | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution` |
 | Toggle              | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body           |
 | Embedded view       | a ` ```kioku-view ` fence, see below                                                           |
+| Code                | a ` ```lang ` fence; the language is the fence's name                                          |
+| Block equation      | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                           |
+| Inline equation     | `$E = mc^2$` or `$$E = mc^2$$` in text                                                         |
+| Mermaid diagram     | a ` ```mermaid ` fence                                                                         |
 | Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                 |
 | Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                      |
 
 A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Toggles open and close in the app only; `<details open>` is kept as written.
+
+A single `$` reads as math only the way Pandoc reads it: no space after the opening `$`, no space before the closing one and no digit after it. So "$5 and $10" stays text, while `$x$` is math. Kioku writes math back as it was written and never escapes a `$` in text.
 
 ## Databases
 

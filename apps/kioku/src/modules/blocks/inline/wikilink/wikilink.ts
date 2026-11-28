@@ -1,16 +1,18 @@
 import { InputRule } from '@milkdown/kit/prose/inputrules';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
-import { $inputRule, $nodeSchema, $prose } from '@milkdown/kit/utils';
+import type { NodeView } from '@milkdown/kit/prose/view';
+import { $inputRule, $nodeSchema, $prose, $view } from '@milkdown/kit/utils';
 import { FileSymlink } from 'lucide-react';
 import type { Node, Root } from 'mdast';
 import { inlineGroups } from '../../kit/inline-sets';
 import { visitParents } from '../../kit/mdast';
-import type { TBlockSpec } from '../../types';
+import type { TBlockHost, TBlockSpec } from '../../types';
 
 /*
  * Page link: `[[Page]]` in text, an inline atom that keeps the link as written, so `[[Page#Heading|label]]`
- * survives editing. Clicking one opens the page; typing `[[` or picking Link to page in the / menu opens the
+ * survives editing. It reads like Notion's page mention: the page's emoji, or a page glyph, then its title in the
+ * text colour, underlined. Clicking one opens the page; typing `[[` or picking Link to page in the / menu opens the
  * page search, see `editor/link-search.ts`.
  */
 
@@ -21,7 +23,12 @@ export const wikiLink: TBlockSpec = {
 	icon: FileSymlink,
 	matches: (node) => node.type.name === 'wiki_link',
 	remark: [remarkWikiLinks],
-	editor: ({ host }) => [wikiLinkSchema, wikiLinkInputRule, wikiLinkClick(host.openLink)],
+	editor: ({ host }) => [
+		wikiLinkSchema,
+		wikiLinkView(host),
+		wikiLinkInputRule,
+		wikiLinkClick(host.openLink)
+	],
 	menu: { group: 'Kioku', hint: '[[', keywords: ['wikilink', 'mention', 'page'] },
 	run: (view) => {
 		view.dispatch(view.state.tr.insertText('[['));
@@ -126,6 +133,47 @@ export const wikiLinkSchema = $nodeSchema('wiki_link', () => ({
 		}
 	}
 }));
+
+/** The link with its page's emoji, which follows the page's icon as it changes */
+function wikiLinkView(host: TBlockHost) {
+	return $view(wikiLinkSchema.node, () => (initial) => {
+		const value = String(initial.attrs['value']);
+		const dom = document.createElement('a');
+		dom.className = 'kioku-wikilink';
+		dom.href = '#';
+		dom.contentEditable = 'false';
+		// Kept on the link itself, which the page's ⌘-click and middle click read to open it in a tab
+		dom.dataset['type'] = 'wikilink';
+		dom.dataset['value'] = value;
+		const icon = document.createElement('span');
+		icon.className = 'kioku-wikilink-icon';
+		icon.setAttribute('aria-hidden', 'true');
+		const label = document.createElement('span');
+		label.className = 'kioku-wikilink-label';
+		label.textContent = wikiLinkLabel(value);
+		dom.append(icon, label);
+		const unwatch = host.watchLinkIcon(value, (emoji) => {
+			if (emoji == null) {
+				icon.innerHTML = PAGE_GLYPH;
+				icon.dataset['glyph'] = '';
+			} else {
+				icon.textContent = emoji;
+				delete icon.dataset['glyph'];
+			}
+		});
+		return {
+			dom,
+			// The value is the node's identity here, so another value gets a new view
+			update: (next) => next.type === initial.type && next.attrs['value'] === value,
+			ignoreMutation: () => true,
+			destroy: unwatch
+		} satisfies NodeView;
+	});
+}
+
+// Lucide's file-text, the page glyph Notion shows for a page without an emoji
+const PAGE_GLYPH =
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>';
 
 /** Typing `[[Page]]` by hand makes it a link */
 const wikiLinkInputRule = $inputRule(

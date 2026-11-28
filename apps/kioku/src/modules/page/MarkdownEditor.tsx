@@ -1,15 +1,14 @@
 import { Crepe } from '@milkdown/crepe';
 import { editorViewOptionsCtx, remarkStringifyOptionsCtx } from '@milkdown/kit/core';
-import { useEventCallback, useFeatureState } from 'feature-react/state';
+import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
 import {
 	BlockChromeCx,
 	blockEditorPlugins,
 	BlockGutter,
 	BlockMenu,
+	BlockPortalOutlet,
 	BlockPortals,
-	blockSpecById,
 	SlashMenu,
 	SlashMenuCx,
 	type TBlockHost,
@@ -32,11 +31,13 @@ import { preserveBlocks } from './markdown/block-source';
  * editing one paragraph leaves the rest as written.
  */
 export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
-	const { initial, path, readOnly, onChange, onOpenLink, mediaUrl, handleRef } = props;
+	const { initial, path, readOnly, onChange, onOpenLink, watchLinkIcon, mediaUrl, handleRef } =
+		props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const crepeRef = React.useRef<Crepe | null>(null);
 	const handleChange = useEventCallback(onChange);
 	const handleOpenLink = useEventCallback(onOpenLink);
+	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	// Images linked by relative path load from the workspace; the Markdown keeps the link as written
 	const imageUrl = useEventCallback((src: string) => {
 		const file = imagePath(path, src);
@@ -45,6 +46,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 	// What blocks may ask of the app
 	const [host] = React.useState<TBlockHost>(() => ({
 		openLink: (value) => handleOpenLink(value),
+		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
 		DatabaseView: PageDatabaseView
 	}));
 	const [portals] = React.useState(() => new BlockPortals());
@@ -52,7 +54,6 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 	const [slash] = React.useState(() => new SlashMenuCx());
 	const [chrome] = React.useState(() => new BlockChromeCx(slash));
 	const frameRef = React.useRef<HTMLDivElement>(null);
-	const portaled = useFeatureState(portals.$items);
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -87,7 +88,9 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 				[Crepe.Feature.Latex]: false,
 				[Crepe.Feature.TopBar]: false,
 				// Kioku's own block chrome replaces Crepe's handle and / menu
-				[Crepe.Feature.BlockEdit]: false
+				[Crepe.Feature.BlockEdit]: false,
+				// The code block is Kioku's own, see `src/modules/blocks/blocks/code`
+				[Crepe.Feature.CodeMirror]: false
 			},
 			featureConfigs: {
 				[Crepe.Feature.Placeholder]: { text: 'Press / to insert blocks', mode: 'block' },
@@ -168,27 +171,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 			</div>
 			<BlockMenu chrome={chrome} />
 			<SlashMenu slash={slash} />
-			{portaled.map((portal) => {
-				const View = blockSpecById(portal.blockId)?.view;
-				// A block's view may load lazily, such as a renderer it only needs once shown
-				return View != null
-					? createPortal(
-							<React.Suspense fallback={null}>
-								<View
-									host={host}
-									source={portal.source}
-									pagePath={path}
-									readOnly={readOnly}
-									isSelected={portal.isSelected}
-									onSourceChange={portal.setSource}
-									onRemove={portal.remove}
-								/>
-							</React.Suspense>,
-							portal.dom,
-							String(portal.id)
-						)
-					: null;
-			})}
+			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
 			<LinkSearchPopup search={linkSearch} />
 		</>
 	);
@@ -202,6 +185,8 @@ interface TMarkdownEditorProps {
 	onChange: (markdown: string) => void;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
+	/** See `TBlockHost.watchLinkIcon` */
+	watchLinkIcon: TBlockHost['watchLinkIcon'];
 	/** A URL that loads a workspace file, for images */
 	mediaUrl: (path: string) => string;
 	/** Set while the editor is ready, to read typing it hasn't reported through `onChange` yet */
@@ -213,14 +198,14 @@ export interface TMarkdownEditorHandle {
 	currentText: () => string | null;
 }
 
-/** Notion's to-do checkboxes: a 16px rounded square with a hairline, filled with the accent when done */
 /** The database module's view, for database view blocks */
 const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const { pagePath, ...rest } = props;
 	return <EmbeddedView thisPath={pagePath} {...rest} />;
 };
 
+/** Capy's check box: a 16px rounded square with a hairline, filled with the accent when done */
 const CHECKBOXES = {
-	checkBoxUncheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4.75" y="4.75" width="14.5" height="14.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`,
-	checkBoxCheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" style="fill: var(--primary)"/><path d="M8 12.25l2.75 2.75L16 9.5" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+	checkBoxUncheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4.25" y="4.25" width="15.5" height="15.5" rx="2.75" style="fill: var(--input); stroke: var(--border-3)" stroke-width="0.5"/></svg>`,
+	checkBoxCheckedIcon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" style="fill: var(--primary)"/><path transform="translate(6 6) scale(0.5)" d="M20 6 9 17l-5-5" fill="none" style="stroke: var(--primary-text)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };

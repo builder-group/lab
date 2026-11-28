@@ -10,8 +10,8 @@ import type { $NodeSchema } from '@milkdown/kit/utils';
  */
 export const INLINE_SETS: Record<TInlineSet, readonly string[]> = {
 	// Paragraphs, and with them list items, callouts, toggles and table cells, which hold paragraphs
-	richText: ['page-link'],
-	headingText: ['page-link'],
+	richText: ['page-link', 'inline-math'],
+	headingText: ['page-link', 'inline-math'],
 	plainText: []
 };
 

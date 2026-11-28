@@ -57,10 +57,13 @@ describe('block remark plugins', () => {
 		expect(parse('<details><summary>T</summary>\n\nBody\n').children[0]?.type).toBe('html');
 	});
 
-	it('should turn kioku-view fences into settings blocks and keep other code', () => {
-		const tree = parse('```kioku-view\ndatabase: Notes\n```\n\n```yaml\na: 1\n```\n');
+	it('should read fences that are blocks of their own before code, and keep other code', () => {
+		const tree = parse(
+			'```kioku-view\ndatabase: Notes\n```\n\n```mermaid\ngraph TD\n```\n\n```yaml\na: 1\n```\n'
+		);
 		expect(shape(tree.children)).toEqual([
-			{ type: 'kiokuSettingsBlock', name: 'kioku-view', value: 'database: Notes' },
+			{ type: 'kiokuFence', name: 'kioku-view', value: 'database: Notes' },
+			{ type: 'kiokuFence', name: 'mermaid', value: 'graph TD' },
 			expect.objectContaining({ type: 'code', lang: 'yaml' })
 		]);
 	});

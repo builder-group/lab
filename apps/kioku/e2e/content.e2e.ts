@@ -1,0 +1,99 @@
+import type { Page } from '@playwright/test';
+import { editor, expect, sidebar, test, type TWorkspace } from './test';
+
+/** Opens a page written with `text`, as the person's own */
+async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
+	await workspace.write('Content.md', text);
+	workspace.commit();
+	await workspace.open(page);
+	await sidebar(page).getByRole('button', { name: 'Content' }).click();
+	await expect(editor(page)).toBeVisible();
+}
+
+test.describe('content blocks', () => {
+	test('should keep a code block’s text and language, copy it and change its language', async ({
+		page,
+		workspace
+	}) => {
+		// Records what the page copies, since WebKit's clipboard can't be read in tests
+		await page.addInitScript(() => {
+			const copied: string[] = [];
+			Object.assign(window, { copied });
+			Object.defineProperty(navigator, 'clipboard', {
+				value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) }
+			});
+		});
+		const original = 'Before\n\n```ts\nconst a = 1;\nconst b = "two";\n```\n\nAfter\n';
+		await openPage(page, workspace, original);
+		const block = editor(page).locator('.kioku-code');
+		await expect(block.locator('code')).toHaveText('const a = 1;\nconst b = "two";');
+		await expect(block.getByRole('combobox', { name: 'Language' })).toHaveText('ts');
+		// Colours arrive from the worker as CSS variables for both themes
+		await expect(block.locator('code span[style*="--shiki-dark"]').first()).toBeVisible();
+
+		await block.getByRole('button', { name: 'Copy code' }).click();
+		await expect(block.getByRole('button', { name: 'Copied' })).toBeVisible();
+		expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([
+			'const a = 1;\nconst b = "two";'
+		]);
+
+		await block.getByText('const b').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' // typed');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('"two";', '"two"; // typed'));
+
+		await block.getByRole('combobox', { name: 'Language' }).click();
+		await page.keyboard.type('Pyth');
+		await page.getByRole('option', { name: 'Python' }).click();
+		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
+	});
+
+	test('should render inline and block math while prices stay text', async ({
+		page,
+		workspace
+	}) => {
+		const original = 'It costs $5 and $10, where $p = 1 - q$.\n\n$$\nE = mc^2\n$$\n\nAfter\n';
+		await openPage(page, workspace, original);
+		const paragraph = editor(page).locator('p').first();
+		await expect(paragraph).toContainText('It costs $5 and $10, where');
+		await expect(paragraph.locator('.kioku-math-inline .katex')).toBeVisible();
+		await expect(paragraph.locator('.kioku-math-inline')).toHaveCount(1);
+		const block = editor(page).locator('.kioku-source[data-type="math_block"]');
+		await expect(block.locator('.katex-display')).toBeVisible();
+		await expect(block.locator('pre.kioku-source-code')).toBeHidden();
+
+		// Clicking the equation shows its source to edit
+		await block.locator('.katex-display').click();
+		await expect(block.locator('pre.kioku-source-code')).toBeVisible();
+		await page.keyboard.type(' + 1');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('E = mc^2', 'E = mc^2 + 1'));
+	});
+
+	test('should render a Mermaid diagram in its card', async ({ page, workspace }) => {
+		await openPage(page, workspace, 'Flow:\n\n```mermaid\ngraph TD\n  A[Start] --> B[Done]\n```\n');
+		const card = editor(page).locator('.kioku-source[data-type="mermaid"]');
+		await expect(card.getByText('mermaid', { exact: true })).toBeVisible();
+		await expect(card.locator('.kioku-mermaid-diagram svg')).toBeVisible({ timeout: 15_000 });
+		await expect(card.locator('.kioku-mermaid-diagram svg')).toContainText('Start');
+		await expect(card.getByRole('button', { name: 'Expand' })).toBeVisible();
+	});
+
+	test('should open a page with code, math and diagrams without rewriting it', async ({
+		page,
+		workspace
+	}) => {
+		const original =
+			'Costs $5 and $10, or $x$.\n\n```   ts\nlet a\n```\n\n$$\n  x^2\n$$\n\n```mermaid\ngraph TD\n  A-->B\n```\n\n* star\n';
+		await openPage(page, workspace, original);
+		await expect(editor(page).locator('.kioku-math-inline .katex')).toBeVisible();
+		await expect(editor(page).locator('.kioku-mermaid-diagram svg')).toBeVisible({
+			timeout: 15_000
+		});
+		await page.waitForTimeout(800);
+		expect(await workspace.read('Content.md')).toBe(original);
+	});
+});

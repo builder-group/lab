@@ -1,0 +1,100 @@
+import type { Mermaid } from 'mermaid';
+
+/**
+ * Renders Mermaid source to an SVG string. Mermaid loads the first time a diagram comes near the screen, and
+ * takes its colours from the app's tokens at the time of the render, so a diagram matches the theme it was drawn
+ * in: nodes are cards with a hairline on the panel, like Capy's.
+ */
+export async function renderMermaid(source: string): Promise<TMermaidResult> {
+	const mermaid = await loadMermaid();
+	mermaid.initialize({
+		startOnLoad: false,
+		securityLevel: 'strict',
+		theme: 'base',
+		fontFamily: 'Inter Variable, -apple-system, sans-serif',
+		themeVariables: themeVariables()
+	});
+	try {
+		const { svg } = await mermaid.render(`kioku-mermaid-${nextId++}`, source);
+		return { svg };
+	} catch (error) {
+		return { error: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+export type TMermaidResult =
+	{ svg: string; error?: undefined } | { svg?: undefined; error: string };
+
+let mermaidLoad: Promise<Mermaid> | null = null;
+let nextId = 1;
+
+function loadMermaid(): Promise<Mermaid> {
+	mermaidLoad ??= import('mermaid').then((module) => module.default);
+	return mermaidLoad;
+}
+
+/** Mermaid's theme from the app's tokens; it needs hex colours, so alpha tokens are laid over their surface */
+function themeVariables(): Record<string, string> {
+	const panel = tokenColor('--panel');
+	const card = tokenColor('--card', panel);
+	const text = tokenColor('--fg', card);
+	const muted = tokenColor('--muted-foreground-1', panel);
+	const line = tokenColor('--muted-foreground-2', panel);
+	const border = tokenColor('--border-3', card);
+	const fill = tokenColor('--secondary', panel);
+	return {
+		background: panel,
+		fontSize: '14px',
+		primaryColor: card,
+		primaryTextColor: text,
+		primaryBorderColor: border,
+		secondaryColor: fill,
+		tertiaryColor: panel,
+		mainBkg: card,
+		nodeBorder: border,
+		lineColor: line,
+		textColor: text,
+		titleColor: text,
+		clusterBkg: fill,
+		clusterBorder: border,
+		edgeLabelBackground: panel,
+		actorBkg: card,
+		actorBorder: border,
+		actorTextColor: text,
+		actorLineColor: border,
+		signalColor: line,
+		signalTextColor: muted,
+		labelBoxBkgColor: card,
+		labelBoxBorderColor: border,
+		labelTextColor: text,
+		loopTextColor: muted,
+		noteBkgColor: card,
+		noteBorderColor: border,
+		noteTextColor: text,
+		activationBkgColor: fill,
+		activationBorderColor: border
+	};
+}
+
+/** A token's colour as hex, laid over `under` when it has alpha */
+function tokenColor(name: string, under = '#ffffff'): string {
+	// An element resolves the token's `var()` and `color-mix()` into one colour
+	const probe = document.createElement('span');
+	probe.style.color = `var(${name})`;
+	document.body.append(probe);
+	const value = getComputedStyle(probe).color;
+	probe.remove();
+	const canvas = document.createElement('canvas');
+	canvas.width = 1;
+	canvas.height = 1;
+	const context = canvas.getContext('2d', { willReadFrequently: true });
+	if (context == null) {
+		return under;
+	}
+	context.fillStyle = under;
+	context.fillRect(0, 0, 1, 1);
+	context.fillStyle = value;
+	context.fillRect(0, 0, 1, 1);
+	const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+	return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}

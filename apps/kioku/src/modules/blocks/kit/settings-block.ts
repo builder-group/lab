@@ -1,10 +1,9 @@
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { EditorView, NodeView } from '@milkdown/kit/prose/view';
 import { $nodeSchema, $view } from '@milkdown/kit/utils';
-import type { Root } from 'mdast';
-import type { TBlockSpec } from '../types';
-import type { BlockPortals } from './block-portals';
-import { visitParents } from './mdast';
+import type { TBlockSpec, TBlockViewProps } from '../types';
+import type { BlockPortals, TPortalView } from './BlockPortals';
+import { isFence, remarkFence } from './fence';
 
 /**
  * A block configured by settings only, written as a fenced code block named after it with YAML inside:
@@ -24,6 +23,7 @@ export function settingsBlock(definition: TSettingsBlock): TBlockSpec {
 		selectable: true,
 		draggable: true,
 		isolating: true,
+		kiokuFence: name,
 		attrs: { source: { default: '', validate: 'string' } },
 		parseDOM: [
 			{
@@ -36,7 +36,7 @@ export function settingsBlock(definition: TSettingsBlock): TBlockSpec {
 			{ 'data-type': name, 'data-source': String(node.attrs['source']) }
 		],
 		parseMarkdown: {
-			match: (node) => node.type === SETTINGS_BLOCK && node['name'] === name,
+			match: (node) => isFence(node, name),
 			runner: (state, node, type) => {
 				state.addNode(type, { source: (node as { value?: string }).value ?? '' });
 			}
@@ -48,50 +48,30 @@ export function settingsBlock(definition: TSettingsBlock): TBlockSpec {
 			}
 		}
 	}));
-	// One function per block, so the registry keeps each block's transform
-	const remark = () => (tree: Root) => {
-		visitParents(tree, (parent) => {
-			parent.children = parent.children.map((child) => {
-				const code = child as { type: string; lang?: string | null; value?: string };
-				if (code.type !== 'code' || code.lang !== name) {
-					return child;
-				}
-				return {
-					type: SETTINGS_BLOCK,
-					name,
-					value: code.value ?? '',
-					position: child.position
-				} as typeof child;
-			});
-		});
-	};
 	return {
 		...spec,
-		view,
 		matches: (node) => node.type.name === nodeName,
-		remark: [remark],
-		editor: ({ portals }) => [schema, settingsView(schema.node, spec.id, portals)],
+		remark: [remarkFence(name)],
+		editor: ({ portals }) => [schema, settingsView(schema.node, view, portals)],
 		create: ({ schema: editorSchema }) => editorSchema.nodes[nodeName]?.create() ?? null
 	};
 }
 
-export interface TSettingsBlock
-	extends Pick<TBlockSpec, 'id' | 'label' | 'icon' | 'menu'>, Required<Pick<TBlockSpec, 'view'>> {
+export interface TSettingsBlock extends Pick<TBlockSpec, 'id' | 'label' | 'icon' | 'menu'> {
 	/** The fence's info string, such as `kioku-view` */
 	name: string;
 	/** The editor node's name */
 	node: string;
+	/** Shows the block from its settings */
+	view: TPortalView<TBlockViewProps>;
 }
-
-/** The mdast node remark makes of a settings block's fence */
-export const SETTINGS_BLOCK = 'kiokuSettingsBlock';
 
 // Events the view handles itself; hover still reaches the editor so the block handle shows
 const PASSED_EVENTS = new Set(['mousemove', 'mouseover', 'mouseout', 'mouseenter', 'mouseleave']);
 
 function settingsView(
 	node: ReturnType<typeof $nodeSchema>['node'],
-	blockId: string,
+	View: TPortalView<TBlockViewProps>,
 	portals: BlockPortals
 ) {
 	return $view(node, () => (initial, view: EditorView, getPos) => {
@@ -99,19 +79,17 @@ function settingsView(
 		const dom = document.createElement('div');
 		dom.className = 'kioku-embed';
 		dom.contentEditable = 'false';
-		const id = portals.add({
-			blockId,
-			dom,
+		const portal = portals.mount(dom, View, {
 			source: String(current.attrs['source']),
 			isSelected: false,
-			setSource: (source) => {
+			onSourceChange: (source) => {
 				const pos = getPos();
 				if (pos == null || source === current.attrs['source']) {
 					return;
 				}
 				view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, source }));
 			},
-			remove: () => {
+			onRemove: () => {
 				const pos = getPos();
 				if (pos != null) {
 					view.dispatch(view.state.tr.delete(pos, pos + current.nodeSize));
@@ -126,14 +104,14 @@ function settingsView(
 					return false;
 				}
 				current = next;
-				portals.update(id, { source: String(next.attrs['source']) });
+				portal.update({ source: String(next.attrs['source']) });
 				return true;
 			},
-			selectNode: () => portals.update(id, { isSelected: true }),
-			deselectNode: () => portals.update(id, { isSelected: false }),
+			selectNode: () => portal.update({ isSelected: true }),
+			deselectNode: () => portal.update({ isSelected: false }),
 			stopEvent: (event) => !PASSED_EVENTS.has(event.type),
 			ignoreMutation: () => true,
-			destroy: () => portals.remove(id)
+			destroy: () => portal.unmount()
 		} satisfies NodeView;
 	});
 }

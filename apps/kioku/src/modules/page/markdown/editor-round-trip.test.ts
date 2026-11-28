@@ -1,0 +1,99 @@
+// @vitest-environment happy-dom
+import { defaultValueCtx, Editor, rootCtx } from '@milkdown/kit/core';
+import { commonmark } from '@milkdown/kit/preset/commonmark';
+import { gfm } from '@milkdown/kit/preset/gfm';
+import { getMarkdown, insert } from '@milkdown/kit/utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { blockEditorPlugins, BlockPortals, type TBlockHost } from '../../blocks';
+import { preserveBlocks, splitBlocks } from './block-source';
+
+// The page editor's Markdown, without Crepe's views: Milkdown's presets with Kioku's blocks
+async function openEditor(markdown: string): Promise<Editor> {
+	const root = document.createElement('div');
+	document.body.append(root);
+	const host: TBlockHost = {
+		openLink: () => undefined,
+		watchLinkIcon: () => () => undefined,
+		DatabaseView: () => null
+	};
+	const editor = Editor.make()
+		.config((ctx) => {
+			ctx.set(rootCtx, root);
+			ctx.set(defaultValueCtx, markdown);
+		})
+		.use(commonmark)
+		.use(gfm)
+		.use(blockEditorPlugins({ host, portals: new BlockPortals() }));
+	editors.push(editor);
+	return editor.create();
+}
+
+const editors: Editor[] = [];
+
+afterEach(async () => {
+	await Promise.all(editors.splice(0).map((editor) => editor.destroy()));
+});
+
+const PAGE = `Prices stay text: $5 and $10, while $p = 1 - q$ and $$a^2$$ are math.
+
+\`\`\`ts
+const settle = (call: ToolCall) =>
+  dispatch(call)
+\`\`\`
+
+$$
+P(\\text{race}) = 1 - \\left(1 - \\frac{a}{b}\\right)^n
+\\\\
+x = 1
+$$
+
+\`\`\`mermaid
+sequenceDiagram
+  step->>machine: dispatch
+\`\`\`
+
+\`\`\`kioku-view
+database: Notes
+\`\`\`
+
+Last paragraph.
+`;
+
+describe('editor round trip', () => {
+	it('should write code, math, Mermaid and settings blocks back as they were read', async () => {
+		const editor = await openEditor(PAGE);
+		const markdown = editor.action(getMarkdown());
+		expect(markdown).toContain(
+			'Prices stay text: $5 and $10, while $p = 1 - q$ and $$a^2$$ are math.'
+		);
+		expect(markdown).toContain('```ts\nconst settle = (call: ToolCall) =>\n  dispatch(call)\n```');
+		expect(markdown).toContain(
+			'$$\nP(\\text{race}) = 1 - \\left(1 - \\frac{a}{b}\\right)^n\n\\\\\nx = 1\n$$'
+		);
+		expect(markdown).toContain('```mermaid\nsequenceDiagram\n  step->>machine: dispatch\n```');
+		expect(markdown).toContain('```kioku-view\ndatabase: Notes\n```');
+	});
+
+	it('should read the same blocks back from what it wrote', async () => {
+		const editor = await openEditor(PAGE);
+		const types = (text: string): string[] => splitBlocks(text).map((block) => block.type);
+		expect(types(editor.action(getMarkdown()))).toEqual(types(PAGE));
+		expect(types(PAGE)).toEqual([
+			'paragraph',
+			'code',
+			'math',
+			'kiokuFence',
+			'kiokuFence',
+			'paragraph'
+		]);
+	});
+
+	it('should keep every other block byte-identical when one paragraph changes', async () => {
+		const original = PAGE.replace('```ts', '```   ts').replace('$$\nP', '$$\n  P');
+		const editor = await openEditor(original);
+		const baseline = editor.action(getMarkdown());
+		editor.action(insert('A new paragraph.'));
+		const saved = preserveBlocks(original, baseline, editor.action(getMarkdown()));
+		expect(saved).toBe(`A new paragraph.\n\n${original}`);
+	});
+});

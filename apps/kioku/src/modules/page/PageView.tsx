@@ -317,6 +317,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							handleRef={editorRef}
 							onChange={(body) => save({ ...(fileRef.current ?? file), body })}
 							onOpenLink={(value) => void workspace.openLink(value)}
+							watchLinkIcon={(value, onIcon) => workspace.watchLinkIcon(value, onIcon)}
 							mediaUrl={(file) => workspace.mediaUrl(file)}
 						/>
 					</div>

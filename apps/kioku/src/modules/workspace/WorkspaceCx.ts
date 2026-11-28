@@ -237,20 +237,49 @@ export class WorkspaceCx {
 	 * it at the top level, like Obsidian.
 	 */
 	async openLink(value: string, openIn: TOpenTarget = 'current-tab'): Promise<void> {
-		const target = (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
+		const target = linkTarget(value);
 		if (target === '') {
 			return;
 		}
-		const wanted = fold(target);
+		const found = this.linkedPage(value);
+		if (found != null) {
+			this.open(found, openIn);
+			return;
+		}
+		this.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
+	}
+
+	/** The path of the page a `[[link]]` names, by path or by title without case or accents, `null` for none */
+	linkedPage(value: string): string | null {
+		const wanted = fold(linkTarget(value));
+		if (wanted === '') {
+			return null;
+		}
 		const pages = this.$files.get().filter((f) => !f.isDir && f.path.endsWith('.md'));
 		const found =
 			pages.find((f) => fold(f.path.replace(/\.md$/i, '')) === wanted) ??
 			pages.find((f) => fold(baseName(f.path)) === wanted);
-		if (found != null) {
-			this.open(found.path, openIn);
-			return;
-		}
-		this.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
+		return found?.path ?? null;
+	}
+
+	/** Calls `onIcon` with the emoji of the page a `[[link]]` names, now and whenever it changes */
+	watchLinkIcon(value: string, onIcon: (icon: string | null) => void): () => void {
+		let last: string | null | undefined;
+		const emit = (): void => {
+			const path = this.linkedPage(value);
+			const icon = path == null ? null : (this.$icons.get()[path] ?? null);
+			if (icon !== last) {
+				last = icon;
+				onIcon(icon);
+			}
+		};
+		emit();
+		const unlistenIcons = this.$icons.listen(emit);
+		const unlistenFiles = this.$files.listen(emit);
+		return () => {
+			unlistenIcons();
+			unlistenFiles();
+		};
 	}
 
 	/** Where today's page or this week's review lives, following `kioku.yaml` */
@@ -524,4 +553,9 @@ function fold(text: string): string {
 		.normalize('NFD')
 		.replace(/\p{Diacritic}/gu, '')
 		.toLowerCase();
+}
+
+/** The page part of a `[[link]]`, without heading and label */
+function linkTarget(value: string): string {
+	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
 }

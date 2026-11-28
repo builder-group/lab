@@ -7,11 +7,12 @@ import type React from 'react';
 import type { Plugin } from 'unified';
 import type { TRowPage, TRowQuery } from '@/environment';
 import type { TDatabaseSchema } from '../database';
-import type { BlockPortals } from './kit/block-portals';
+import type { BlockPortals, TPortalContext } from './kit/BlockPortals';
 
 /**
- * One kind of block or inline atom, declared in one place: its Markdown, its editor node, its React view if it
- * has one, and how the / menu and Turn into offer it. The editor, the menus and the splitter that keeps unedited
+ * One kind of block or inline atom, declared in one place: its Markdown, its editor node and node view, and how
+ * the / menu and Turn into offer it. Node views render React parts, such as a code block's header, through
+ * `BlockPortals`. The editor, the menus and the splitter that keeps unedited
  * Markdown as written all read `BLOCKS` in `registry.ts`, so adding a block is adding a folder under `blocks/`
  * or `inline/` and listing it there. Bold, italic, code and links are core Markdown marks, not in the registry.
  * Text blocks pick which inline atoms they hold through an inline set, see `kit/inline-sets.ts`.
@@ -19,9 +20,11 @@ import type { BlockPortals } from './kit/block-portals';
  * A definition is a plain object that reaches the rest of the app only through `TBlockHost`, so blocks could
  * later come from a workspace's own folder.
  *
- * Markdown stays the storage. Blocks beyond CommonMark and GFM take one of two forms:
+ * Markdown stays the storage. Blocks beyond CommonMark and GFM take one of these forms:
  * - Settings only: a fenced code block named after the block with YAML inside, like ` ```kioku-view `. It reads
  *   fine on GitHub and in Obsidian and needs no parser; `settingsBlock` builds the whole spec.
+ * - Source with a preview: text that renders as something else, like ` ```mermaid ` or `$$` math. The editor
+ *   shows the preview and the source while the caret is in it; `sourceBlock` builds the whole spec.
  * - Markdown inside: a remark-directive container, `:::name{attrs}` … `:::`. Such a block lists
  *   `remark-directive` and a transform in `remark`, matches the `containerDirective` by name in its schema's
  *   `parseMarkdown` and writes it back in `toMarkdown`. A plugin listed by several blocks runs once.
@@ -43,8 +46,6 @@ export interface TBlockSpec {
 	 * and GFM's blocks leave this out, since Milkdown's presets, which Crepe loads, define their nodes.
 	 */
 	editor?: (env: TEditorEnv) => TEditorPlugin[];
-	/** A React view for the block's content, rendered into its node view through `BlockPortals` */
-	view?: React.FC<TBlockViewProps>;
 	/**
 	 * Editor nodes that hold nested blocks, by the index of their first child that is a block of its own:
 	 * 1 for a callout, whose first paragraph is its own line, 0 for a list, whose items are all blocks
@@ -81,7 +82,7 @@ export type TBlockGroup = 'Basic blocks' | 'Media' | 'Kioku';
 /** What the editor gives blocks' editor plugins */
 export interface TEditorEnv {
 	host: TBlockHost;
-	/** Where node views hand their React `view` to the editor's React tree */
+	/** Where node views hand their React parts to the editor's React tree */
 	portals: BlockPortals;
 }
 
@@ -92,6 +93,11 @@ export interface TEditorEnv {
 export interface TBlockHost {
 	/** Opens a `[[link]]` as written */
 	openLink: (value: string) => void;
+	/**
+	 * Calls `onIcon` with the emoji of the page a `[[link]]` points at, `null` when it has none or doesn't exist,
+	 * and again whenever that changes, until the returned function is called
+	 */
+	watchLinkIcon: (value: string, onIcon: (icon: string | null) => void) => () => void;
 	/**
 	 * The database module's view of a database, from a database view block's settings.
 	 *
@@ -119,14 +125,10 @@ export interface TDataApi {
 	writeRow: (path: string, property: string, value: unknown) => Promise<void>;
 }
 
-/** What a block's React view gets: its settings as written, the page it is on, and the host */
-export interface TBlockViewProps {
-	host: TBlockHost;
+/** What a settings block's view gets: its settings as written, and the editor's context */
+export interface TBlockViewProps extends TPortalContext {
 	/** The block's settings, the YAML of a settings block */
 	source: string;
-	/** The page showing the block */
-	pagePath: string;
-	readOnly: boolean;
 	isSelected: boolean;
 	onSourceChange: (source: string) => void;
 	onRemove: () => void;

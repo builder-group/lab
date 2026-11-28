@@ -8,6 +8,8 @@ import { divider } from './blocks/divider/divider';
 import { heading1, heading2, heading3 } from './blocks/heading/heading';
 import { image } from './blocks/image/image';
 import { bulletList, numberedList, todoList } from './blocks/list/list';
+import { inlineMath, mathBlock } from './blocks/math/math';
+import { mermaidBlock } from './blocks/mermaid/mermaid';
 import { quote } from './blocks/quote/quote';
 import { table } from './blocks/table/table';
 import { text } from './blocks/text/text';
@@ -29,13 +31,16 @@ export const BLOCKS: readonly TBlockSpec[] = [
 	todoList,
 	toggle,
 	code,
+	mathBlock,
 	quote,
 	callout,
 	divider,
 	table,
 	image,
+	mermaidBlock,
 	databaseView,
-	wikiLink
+	wikiLink,
+	inlineMath
 ];
 
 export const BLOCK_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', 'Kioku'];
@@ -45,9 +50,9 @@ export function blockRemarkPlugins(blocks: readonly TBlockSpec[] = BLOCKS): TRem
 	return [...new Set(blocks.flatMap((block) => block.remark ?? []))];
 }
 
-/** The Milkdown plugins for every block: their remark plugins, editor nodes and node views */
+/** The Milkdown plugins for every block: their remark plugins, editor nodes and node views, each once */
 export function blockEditorPlugins(env: TEditorEnv): MilkdownPlugin[] {
-	return [remarkBlocks, ...BLOCKS.flatMap((block) => block.editor?.(env) ?? []).flat()];
+	return [remarkBlocks, ...new Set(BLOCKS.flatMap((block) => block.editor?.(env) ?? []).flat())];
 }
 
 export function blockSpecById(id: string): TBlockSpec | null {

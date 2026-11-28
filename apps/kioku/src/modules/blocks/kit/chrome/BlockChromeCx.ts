@@ -566,9 +566,15 @@ export class BlockChromeCx {
 		};
 	}
 
-	/** The box of a block's first line of text, for the gutter's height and the drop line */
+	/**
+	 * The box of a block's first line of text, for the gutter's height and the drop line. Code and source blocks
+	 * show a 32px header or a preview above their text, so the gutter centres on their first 32px.
+	 */
 	private lineBox(block: TBlock, rect: DOMRect): { top: number; height: number } {
 		const view = this.view;
+		if (block.node.type.spec.code === true) {
+			return { top: rect.top, height: 32 };
+		}
 		const textPos = firstTextPos(block);
 		if (view != null && textPos != null) {
 			try {
