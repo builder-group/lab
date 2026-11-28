@@ -19,4 +19,8 @@ views:
       - property: Date
         order: descending
 
-default_template: Today
+templates:
+  default: Today
+  repeat:
+    - template: Today
+      every: day

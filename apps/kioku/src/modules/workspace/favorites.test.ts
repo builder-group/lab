@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { readFavorites, withFavorite, withFavoritesRenamed, withJournal } from './favorites';
+import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
 
-const SETTINGS = `# Today opens pages in this database
-journal:
-  daily: Daily # by date
+const SETTINGS = `# Synced with the team's settings
+theme: dark # by hand
 `;
 
 describe('favorites', () => {
@@ -46,17 +45,8 @@ describe('favorites', () => {
 		expect(withFavoritesRenamed(text, 'Nope.md', 'Yes.md')).toBe(text);
 	});
 
-	it('should set the daily journal, keeping the other settings', () => {
-		expect(withJournal('', 'daily', 'Journal')).toBe('journal:\n  daily: Journal\n');
-		const text = withFavorite('', 'A.md', true);
-		expect(withJournal(text, 'daily', 'Daily')).toBe(`${text}journal:\n  daily: Daily\n`);
-		expect(withJournal(SETTINGS, 'daily', 'Days')).toBe(
-			'# Today opens pages in this database\njournal:\n  daily: Days # by date\n'
-		);
-	});
-
 	it('should refuse to rewrite a file that does not parse', () => {
-		expect(() => withFavorite('journal: [unclosed', 'A.md', true)).toThrow(/syntax error/);
-		expect(readFavorites('journal: [unclosed')).toEqual([]);
+		expect(() => withFavorite('theme: [unclosed', 'A.md', true)).toThrow(/syntax error/);
+		expect(readFavorites('theme: [unclosed')).toEqual([]);
 	});
 });

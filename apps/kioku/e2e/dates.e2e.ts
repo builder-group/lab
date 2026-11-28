@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { editor, expect, sidebar, test } from './test';
 
-/** Opens today's daily in the LifeOS fixture, on Saturday 28 November 2026 */
+/** Opens today's daily in the LifeOS fixture, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
-	await sidebar(page).getByRole('button', { name: 'Today' }).click();
+	await page.keyboard.press('Meta+j');
 	await expect(page.getByRole('heading', { name: /28 November 2026/ })).toBeVisible();
 }
 
@@ -80,8 +80,9 @@ test.describe('dates', () => {
 		lifeos
 	}) => {
 		await lifeos.open(page);
+		// The repeating Daily template's @{{date:iso}} became the day of the page it made
+		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
 		await openToday(page);
-		// The template's @{{date:iso}} became today
 		const started = editor(page).getByRole('button', { name: 'Date Today' });
 		await expect(started).toBeVisible();
 

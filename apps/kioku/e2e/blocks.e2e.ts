@@ -181,40 +181,12 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();
 	});
 
-	test('should create a weekly review from its template listing that week’s tracking', async ({
-		page,
-		lifeos
-	}) => {
-		await page.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
-		await fs.rm(path.join(lifeos.root, 'Weekly reviews/2026-W44.md'));
-		lifeos.commit();
-		await lifeos.open(page);
-		await page.keyboard.press('Meta+k');
-		await page
-			.getByRole('textbox', { name: 'Search pages or type a command' })
-			.fill('Weekly review');
-		await page
-			.getByRole('dialog', { name: 'Search' })
-			.getByRole('button', { name: 'Weekly review', exact: true })
-			.click();
-
-		await expect(page.getByRole('heading', { name: 'Week 44, 2026' })).toBeVisible();
-		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
-		await expect(tracking.getByLabel('7 pages', { exact: true })).toBeVisible();
-		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
-		const text = await lifeos.read('Weekly reviews/2026-W44.md');
-		expect(text).toMatch(/^---\nDate:\n {2}start: 2026-10-26\n {2}end: 2026-11-01\n---\n## Wins\n/);
-		expect(text).toContain(
-			'```kioku-view\ndatabase: Daily Tracking\nfilter:\n  - property: Week\n    contains: this\n```'
-		);
-	});
-
 	test('should start a new row from a template chosen next to New', async ({ page, lifeos }) => {
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await expect(page.getByRole('menuitem', { name: /Today/ })).toContainText('Default');
-		await page.getByRole('menuitem', { name: /Today/ }).click();
+		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
+		await page.getByRole('menuitem', { name: /^Today/ }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Untitled');
 		await expect
 			.poll(() => lifeos.read('Daily/Untitled.md'))

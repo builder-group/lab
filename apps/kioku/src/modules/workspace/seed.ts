@@ -1,11 +1,4 @@
-import {
-	dailyPath,
-	JOURNAL_FOLDER,
-	renderTemplate,
-	REVIEW_FOLDER,
-	SETTINGS_FILE,
-	TEMPLATE_FOLDER
-} from './templates';
+import { TEMPLATE_FOLDER } from './templates';
 
 const DAILY_TEMPLATE = `## Grateful for
 
@@ -36,8 +29,9 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 ## Layout
 
-- \`Journal/YYYY-MM-DD.md\`: one page per day, created from \`Templates/Daily.md\`
-- \`Reviews/YYYY-Www.md\`: weekly reviews with ISO week numbers, from \`Templates/Weekly review.md\`
+- \`Journal/YYYY-MM-DD.md\`: one page per day, made each day from \`Templates/Journal/Daily.md\`
+- \`Reviews/YYYY-Www.md\`: weekly reviews with ISO week numbers, made each Monday from \`Templates/Reviews/Weekly review.md\`
+- A database's templates are pages in \`Templates/<database name>/\`. \`templates:\` in its \`database.yaml\` names the default one and the ones that repeat.
 - A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox). Views in \`database.yaml\` save filters (\`is\`, \`is_not\`, \`contains\`, \`above\`, \`below\`, \`after\`, \`before\`, \`on_or_after\`, \`on_or_before\`, \`within\`, \`in_group\`, \`is_empty\`; dates also take \`today\`, \`yesterday\` and \`tomorrow\`), sorts (\`order: ascending\` or \`descending\`), \`group_by\` and \`columns\`; \`Name\` is the page title. \`get_guide\` has the full syntax, also for \`\`\`kioku-view blocks.
 - Any other \`.md\` file is a page. Folders group pages.
 
@@ -45,12 +39,12 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 - Keep edits small and focused, so each change is easy to review
 - Preserve existing wording and formatting you were not asked to change
-- Template variables: \`{{date}}\`, \`{{date:iso}}\`, \`{{weekday}}\`, \`{{week}}\`, \`{{title}}\`
+- Template variables: \`{{date}}\`, \`{{date:iso}}\`, \`{{weekday}}\`, \`{{week}}\`, \`{{month}}\`, \`{{quarter}}\`, \`{{year}}\`, \`{{title}}\`
 `;
 
 const WELCOME = `Everything here is a plain file in a folder you own. Kioku saves as you type, keeps versions with git, and syncs when you are online.
 
-- **Today** opens your journal page for the day, made from a template you can change in *Templates*
+- **⌘J** opens your journal page for the day, made each day from a template you can change from New in *Journal*
 - **Changes** shows what changed since your last version. Changes made by agents or other apps wait there until you keep or discard them
 - **History** on any page lets you see and restore earlier versions
 
@@ -82,22 +76,43 @@ views:
         order: descending
 `;
 
-const SETTINGS = `# Today opens a page per day in Journal, from Templates/Daily.md
-journal:
-  daily: ${JOURNAL_FOLDER}
-  weekly: ${REVIEW_FOLDER}
+// A page a day and a review each Monday, made by their repeating templates
+const JOURNAL_SCHEMA = `properties:
+  - name: Date
+    type: date
+
+templates:
+  default: Daily
+  repeat:
+    - template: Daily
+      every: day
 `;
 
-/** Files for a new workspace, so it opens with a journal, templates and an example database */
-export function seedFiles(today: Date): Record<string, string> {
+const REVIEWS_SCHEMA = `properties:
+  - name: Date
+    type: date
+
+templates:
+  default: Weekly review
+  repeat:
+    - template: Weekly review
+      every: week
+      on: [monday]
+`;
+
+/**
+ * Files for a new workspace, so it opens with a journal and weekly reviews from repeating templates and an
+ * example database. Today's journal page is made by its repeat as the workspace opens.
+ */
+export function seedFiles(): Record<string, string> {
 	return {
 		'AGENTS.md': AGENTS,
 		'Welcome to Kioku.md': WELCOME,
 		'.gitignore': '.DS_Store\n',
-		[SETTINGS_FILE]: SETTINGS,
-		[`${TEMPLATE_FOLDER}/Daily.md`]: DAILY_TEMPLATE,
-		[`${TEMPLATE_FOLDER}/Weekly review.md`]: WEEKLY_TEMPLATE,
-		[dailyPath(today)]: renderTemplate(DAILY_TEMPLATE, today, ''),
+		'Journal/database.yaml': JOURNAL_SCHEMA,
+		'Reviews/database.yaml': REVIEWS_SCHEMA,
+		[`${TEMPLATE_FOLDER}/Journal/Daily.md`]: DAILY_TEMPLATE,
+		[`${TEMPLATE_FOLDER}/Reviews/Weekly review.md`]: WEEKLY_TEMPLATE,
 		'Reading list/database.yaml': READING_SCHEMA,
 		'Reading list/The Dispossessed.md':
 			'---\nStatus: Reading\nAuthor: Ursula K. Le Guin\n---\nThe ansible chapter is the one to reread.\n',

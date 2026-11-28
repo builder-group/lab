@@ -1,10 +1,9 @@
-import type { TFileEntry, TQueryFilter } from '@/environment';
+import type { TQueryFilter } from '@/environment';
 import {
 	baseName,
 	instantiateTemplate,
 	parsePageFile,
 	serializePageFile,
-	templateFolder,
 	templatePath,
 	UnreadableFrontmatterError,
 	withProperty,
@@ -52,16 +51,6 @@ export interface TCreateRowOptions {
 	template?: string | null;
 	/** The day `{{date}}` and the other variables mean */
 	date?: Date;
-}
-
-/** Names of the templates in `Templates/<database name>/`, for the menu next to New */
-export function rowTemplates(files: readonly TFileEntry[], folder: string): string[] {
-	const prefix = `${templateFolder(folder)}/`;
-	return files
-		.filter((f) => !f.isDir && f.path.startsWith(prefix) && f.path.endsWith('.md'))
-		.map((f) => f.path.slice(prefix.length, -3))
-		.filter((name) => !name.includes('/'))
-		.sort((a, b) => a.localeCompare(b));
 }
 
 /**

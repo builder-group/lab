@@ -1,7 +1,5 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import {
-	CalendarDays,
-	CalendarRange,
 	ChevronDown,
 	ChevronRight,
 	Ellipsis,
@@ -13,7 +11,6 @@ import {
 	Search,
 	Star,
 	StarOff,
-	Sun,
 	Table2,
 	Trash2
 } from 'lucide-react';
@@ -69,10 +66,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
 	const view = useFeatureState(shell.$sidebarView);
-	const journal = useFeatureState(workspace.$journal);
 	const openPath = useFeatureState(workspace.$openPath);
 
-	// Opening a page, from a tab, a link or Today, scrolls its row under Pages into view once its parents expand
+	// Opening a page, from a tab, a link or ⌘J, scrolls its row under Pages into view once its parents expand
 	React.useEffect(() => {
 		const frame = requestAnimationFrame(() => {
 			treeRef.current
@@ -120,15 +116,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						shortcut="⌘K"
 						onClick={() => shell.$isPaletteOpen.set(true)}
 					/>
-					{/* Like Notion, the fixed rows are Search and what the workspace sets up; Favorites hold the rest */}
-					{journal.daily != null ? (
-						<NavRow
-							icon={Sun}
-							label="Today"
-							shortcut="⌘J"
-							onClick={() => void workspace.openToday()}
-						/>
-					) : null}
 				</div>
 
 				<div
@@ -412,26 +399,10 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
 	const ownIcon = usePageIcon(node.path);
 	const companionIcon = usePageIcon(node.companion);
-	// The folders Today and the weekly review use show calendars
-	const journalKind = useCompute(
-		workspace.$journal,
-		(journal) =>
-			journal.daily === node.path ? 'daily' : journal.weekly === node.path ? 'weekly' : null,
-		[node.path]
-	);
 	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [
 		node.path
 	]);
-	const Icon =
-		node.kind === 'database'
-			? Table2
-			: node.kind === 'page'
-				? FileText
-				: journalKind === 'daily'
-					? CalendarDays
-					: journalKind === 'weekly'
-						? CalendarRange
-						: Folder;
+	const Icon = node.kind === 'database' ? Table2 : node.kind === 'page' ? FileText : Folder;
 
 	// MARK: - Actions
 

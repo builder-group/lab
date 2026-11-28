@@ -1,23 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { parsePageFile } from './page-file';
 import {
-	dailyPath,
 	instantiateTemplate,
 	isoWeek,
-	journalDatabase,
-	parseSettings,
+	periodRange,
 	renderTemplate,
+	templateDatabase,
 	templatePath,
-	weeklyReviewPath,
-	weekRange
+	weekRange,
+	withTemplate
 } from './templates';
 
 describe('templates', () => {
-	it('names journal pages by day and reviews by ISO week', () => {
-		const date = new Date(2026, 10, 27);
-		expect(dailyPath(date)).toBe('Journal/2026-11-27.md');
-		expect(weeklyReviewPath(date)).toBe('Reviews/2026-W48.md');
-	});
-
 	it('puts days around new year into the right ISO week', () => {
 		expect(isoWeek(new Date(2027, 0, 1))).toBe('2026-W53');
 		expect(isoWeek(new Date(2025, 11, 29))).toBe('2026-W01');
@@ -26,6 +20,20 @@ describe('templates', () => {
 	it('fills known variables and leaves unknown ones', () => {
 		const text = renderTemplate('# {{weekday}} {{date:iso}} {{nope}}', new Date(2026, 10, 27), 'x');
 		expect(text).toBe('# Friday 2026-11-27 {{nope}}');
+	});
+
+	it('should turn a template’s @Today mention into the day the page is for', () => {
+		const page = instantiateTemplate(
+			'---\nArchived: false\n---\nStarted @{{date:iso}}, due @{{ date:iso }}.\n',
+			new Date(2026, 10, 30),
+			'2026-11-30'
+		);
+		expect(page.body).toBe('Started @2026-11-30, due @2026-11-30.\n');
+	});
+
+	it('should name months, quarters and years', () => {
+		const text = renderTemplate('{{month}} {{quarter}} {{year}}', new Date(2026, 10, 27), '');
+		expect(text).toBe('2026-11 2026-Q4 2026');
 	});
 
 	it('should fill every variable, also in frontmatter', () => {
@@ -68,30 +76,30 @@ describe('templates', () => {
 		expect(weekRange(new Date(2026, 10, 1))).toEqual({ start: '2026-10-26', end: '2026-11-01' });
 		expect(weekRange(new Date(2026, 9, 26))).toEqual({ start: '2026-10-26', end: '2026-11-01' });
 	});
-});
 
-describe('parseSettings function', () => {
-	it('should read the journal databases and default to none', () => {
-		expect(parseSettings('journal:\n  daily: Daily/\n  weekly: Weekly reviews\n').journal).toEqual({
-			daily: 'Daily',
-			weekly: 'Weekly reviews'
-		});
-		expect(parseSettings('').journal).toEqual({ daily: null, weekly: null });
-		expect(parseSettings('journal: [broken').journal).toEqual({ daily: null, weekly: null });
+	it('should give the first and last day of a month, quarter and year', () => {
+		const date = new Date(2026, 1, 11);
+		expect(periodRange('month', date)).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+		expect(periodRange('quarter', date)).toEqual({ start: '2026-01-01', end: '2026-03-31' });
+		expect(periodRange('year', date)).toEqual({ start: '2026-01-01', end: '2026-12-31' });
 	});
-});
 
-describe('journalDatabase function', () => {
-	it('should find the default template and the first date property', () => {
-		const schema =
-			'properties:\n  - name: Focus\n    type: text\n  - name: Date\n    type: date\ndefault_template: Weekly review\n';
-		expect(journalDatabase(schema)).toEqual({
-			defaultTemplate: 'Weekly review',
-			dateProperty: 'Date'
-		});
-		expect(journalDatabase('properties: []')).toEqual({
-			defaultTemplate: null,
-			dateProperty: null
-		});
+	it('should find the database a template belongs to', () => {
+		const databases = ['Areas/Daily', 'Projects'];
+		expect(templateDatabase('Templates/Daily/Today.md', databases)).toBe('Areas/Daily');
+		expect(templateDatabase('Templates/Daily.md', databases)).toBeNull();
+		expect(templateDatabase('Templates/Other/Today.md', databases)).toBeNull();
+	});
+
+	it('should start a page from a template, keeping the values it has', () => {
+		const page = parsePageFile('---\nStatus: Doing\nTags: ""\n---\n');
+		const next = withTemplate(
+			page,
+			'---\nStatus: Todo\nTags: [Daily]\n---\n## {{date:iso}}\n',
+			new Date(2026, 10, 27),
+			'Plan'
+		);
+		expect(next.properties).toEqual({ Status: 'Doing', Tags: ['Daily'] });
+		expect(next.body).toBe('## 2026-11-27\n');
 	});
 });

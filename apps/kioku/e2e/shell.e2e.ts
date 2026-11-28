@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { editor, expect, sidebar, test } from './test';
 
 // A 1×1 PNG, for uploading an icon through the browser's file input
@@ -115,7 +117,7 @@ test.describe('shell', () => {
 		).toBeVisible();
 	});
 
-	test('should show Today only once a daily journal is set up, offering it on ⌘J', async ({
+	test('should write today’s page on its first edit when ⌘J opens it before its repeat', async ({
 		page,
 		workspace
 	}) => {
@@ -123,36 +125,27 @@ test.describe('shell', () => {
 		const now = new Date();
 		const pad = (n: number): string => String(n).padStart(2, '0');
 		const today = `Journal/${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.md`;
+		// Due only from a minute before midnight, so opening the workspace doesn't make it
+		await fs.mkdir(path.join(workspace.root, 'Journal'));
+		await workspace.write(
+			'Journal/database.yaml',
+			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: Daily\n      every: day\n      at: "23:59"\n'
+		);
+		await fs.mkdir(path.join(workspace.root, 'Templates', 'Journal'));
+		await workspace.write('Templates/Journal/Daily.md', '## What happened\n');
+		workspace.commit();
 		await workspace.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: 'Today' })).toBeHidden();
-		await expect(
-			sidebar(page).getByRole('button', { name: 'Weekly review', exact: true })
-		).toBeHidden();
+		await expect(sidebar(page).getByRole('button', { name: 'Today', exact: true })).toBeHidden();
 
 		await page.keyboard.press('Meta+j');
-		const setup = page.getByRole('dialog', { name: 'Set up a daily journal' });
-		await setup.getByRole('option', { name: 'New folder “Journal”' }).click();
-		await expect
-			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('journal:\n  daily: Journal\n');
 		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
-		await expect(sidebar(page).getByRole('button', { name: 'Today' })).toBeVisible();
-
-		// The day's page is written on its first edit, from the template, with the caret in its text
 		expect(await workspace.exists(today)).toBe(false);
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Slept well');
 		await expect.poll(() => workspace.read(today).catch(() => '')).toContain('Slept well');
 		expect(await workspace.read(today)).toContain('What happened');
-	});
-
-	test('should show a Today row for a workspace with a daily journal', async ({ page, lifeos }) => {
-		await lifeos.open(page);
-		await expect(sidebar(page).getByRole('button', { name: 'Today' })).toBeVisible();
-		await expect(
-			sidebar(page).getByRole('button', { name: 'Weekly review', exact: true })
-		).toBeHidden();
+		expect(await workspace.read(today)).toMatch(/^---\nDate: \d{4}-\d{2}-\d{2}\n---\n/);
 	});
 
 	test('should list the pages of a plain folder', async ({ page, workspace }) => {

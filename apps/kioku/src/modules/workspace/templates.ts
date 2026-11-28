@@ -1,14 +1,13 @@
-import yaml from 'js-yaml';
-import { baseName, joinPath, parsePageFile } from './page-file';
+import { baseName, joinPath, parsePageFile, type TPageFile } from './page-file';
 
 export const TEMPLATE_FOLDER = 'Templates';
-export const JOURNAL_FOLDER = 'Journal';
-export const REVIEW_FOLDER = 'Reviews';
 /** Workspace settings at the root, see docs/workspace-format.md */
 export const SETTINGS_FILE = 'kioku.yaml';
 
+/** The stretches of time a repeating template makes a page for */
+export type TPeriod = 'day' | 'week' | 'month' | 'quarter' | 'year';
+
 export function isoDate(date: Date): string {
-	const pad = (n: number): string => String(n).padStart(2, '0');
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
@@ -20,32 +19,55 @@ export function isoWeek(date: Date): string {
 	day.setUTCDate(day.getUTCDate() + 4 - weekday);
 	const yearStart = new Date(Date.UTC(day.getUTCFullYear(), 0, 1));
 	const week = Math.ceil(((day.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
-	return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+	return `${day.getUTCFullYear()}-W${pad(week)}`;
 }
 
 /** Monday to Sunday of the week `date` is in */
-export function weekRange(date: Date): { start: string; end: string } {
-	const weekday = date.getDay() === 0 ? 7 : date.getDay();
-	const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - weekday + 1);
-	const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-	return { start: isoDate(monday), end: isoDate(sunday) };
+export function weekRange(date: Date): TDateRange {
+	return periodRange('week', date);
 }
 
-export function dailyPath(date: Date): string {
-	return joinPath(JOURNAL_FOLDER, `${isoDate(date)}.md`);
+/** The first and last day of the day, week (Monday to Sunday), month, quarter or year `date` is in */
+export function periodRange(period: TPeriod, date: Date): TDateRange {
+	const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()];
+	const day = (year: number, month: number, n: number): string => isoDate(new Date(year, month, n));
+	switch (period) {
+		case 'day':
+			return { start: isoDate(date), end: isoDate(date) };
+		case 'week': {
+			const monday = d - (date.getDay() === 0 ? 7 : date.getDay()) + 1;
+			return { start: day(y, m, monday), end: day(y, m, monday + 6) };
+		}
+		case 'month':
+			return { start: day(y, m, 1), end: day(y, m + 1, 0) };
+		case 'quarter': {
+			const first = m - (m % 3);
+			return { start: day(y, first, 1), end: day(y, first + 3, 0) };
+		}
+		case 'year':
+			return { start: day(y, 0, 1), end: day(y, 11, 31) };
+	}
 }
 
-export function weeklyReviewPath(date: Date): string {
-	return joinPath(REVIEW_FOLDER, `${isoWeek(date)}.md`);
+export interface TDateRange {
+	start: string;
+	end: string;
 }
 
-/** Fills `{{date}}`, `{{date:iso}}`, `{{weekday}}`, `{{week}}` and `{{title}}` */
+/**
+ * Fills `{{date}}`, `{{date:iso}}`, `{{weekday}}`, `{{week}}`, `{{month}}`, `{{quarter}}`, `{{year}}` and
+ * `{{title}}`. Unknown ones stay as written. A template's @Today is the date mention `@{{date:iso}}`, so it
+ * becomes the day the page is made for, such as a repeat's day.
+ */
 export function renderTemplate(template: string, date: Date, title: string): string {
 	const values: Record<string, string> = {
 		'date': date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
 		'date:iso': isoDate(date),
 		'weekday': date.toLocaleDateString('en-GB', { weekday: 'long' }),
 		'week': isoWeek(date),
+		'month': `${date.getFullYear()}-${pad(date.getMonth() + 1)}`,
+		'quarter': `${date.getFullYear()}-Q${Math.floor(date.getMonth() / 3) + 1}`,
+		'year': String(date.getFullYear()),
 		'title': title
 	};
 	return template.replace(/\{\{\s*([\w:]+)\s*\}\}/g, (match, key: string) => values[key] ?? match);
@@ -58,6 +80,18 @@ export function templateFolder(databaseFolder: string): string {
 
 export function templatePath(databaseFolder: string, name: string): string {
 	return joinPath(templateFolder(databaseFolder), `${name}.md`);
+}
+
+/**
+ * The database a template page belongs to, by its folder `Templates/<database name>/`, or `null` for a page that
+ * isn't a database's template. `databases` are the database folders.
+ */
+export function templateDatabase(path: string, databases: readonly string[]): string | null {
+	const parts = path.split('/');
+	if (parts.length !== 3 || parts[0] !== TEMPLATE_FOLDER || !/\.md$/i.test(path)) {
+		return null;
+	}
+	return databases.find((folder) => baseName(folder) === parts[1]) ?? null;
 }
 
 /**
@@ -93,54 +127,23 @@ export function instantiateTemplate(
 	return { properties, body: renderTemplate(raw.body, date, title) };
 }
 
-export type TJournalKind = 'daily' | 'weekly';
-
-export interface TWorkspaceSettings {
-	/** Folders Today and Weekly review use; `null` for `Journal/` and `Reviews/` */
-	journal: Record<TJournalKind, string | null>;
-}
-
 /**
- * Reads `kioku.yaml`:
- *
- *   journal:
- *     daily: Daily              # Today opens Daily/YYYY-MM-DD.md
- *     weekly: Weekly reviews    # Weekly review opens Weekly reviews/YYYY-Www.md
+ * An existing page started from a template, as Notion does when one is picked on an empty page: the template's
+ * body, and its properties where the page has no value yet
  */
-export function parseSettings(text: string): TWorkspaceSettings {
-	let loaded: unknown = null;
-	try {
-		loaded = yaml.load(text, { schema: yaml.CORE_SCHEMA });
-	} catch {
-		// A settings file halfway through an edit uses the defaults
-	}
-	const journal = isRecord(loaded) && isRecord(loaded['journal']) ? loaded['journal'] : {};
-	const folder = (value: unknown): string | null =>
-		typeof value === 'string' && value.trim() !== '' ? value.trim().replace(/\/+$/, '') : null;
-	return { journal: { daily: folder(journal['daily']), weekly: folder(journal['weekly']) } };
-}
-
-/** What a journal database's `database.yaml` says about new pages: its default template and date property */
-export function journalDatabase(text: string): {
-	defaultTemplate: string | null;
-	dateProperty: string | null;
-} {
-	let loaded: unknown = null;
-	try {
-		loaded = yaml.load(text, { schema: yaml.CORE_SCHEMA });
-	} catch {
-		// Treated like a database without a template
-	}
-	const schema = isRecord(loaded) ? loaded : {};
-	const properties = Array.isArray(schema['properties']) ? (schema['properties'] as unknown[]) : [];
-	const date = properties.find((p) => isRecord(p) && p['type'] === 'date');
-	const template = schema['default_template'];
+export function withTemplate(file: TPageFile, text: string, date: Date, title: string): TPageFile {
+	const page = instantiateTemplate(text, date, title);
+	const own = Object.fromEntries(
+		Object.entries(file.properties).filter(([, value]) => value != null && value !== '')
+	);
 	return {
-		defaultTemplate: typeof template === 'string' && template.trim() !== '' ? template : null,
-		dateProperty: isRecord(date) && typeof date['name'] === 'string' ? date['name'] : null
+		properties: { ...page.properties, ...own },
+		rawFrontmatter: null,
+		isUnreadable: false,
+		body: page.body
 	};
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return value != null && typeof value === 'object' && !Array.isArray(value);
+function pad(n: number): string {
+	return String(n).padStart(2, '0');
 }

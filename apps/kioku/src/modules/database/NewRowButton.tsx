@@ -1,37 +1,76 @@
 import { useCompute } from 'feature-react/state';
-import { ChevronDown, FileText, Plus } from 'lucide-react';
+import {
+	ChevronDown,
+	Copy,
+	Ellipsis,
+	File,
+	FileText,
+	Pencil,
+	Plus,
+	Repeat,
+	Star,
+	Trash2
+} from 'lucide-react';
 import React from 'react';
 import {
+	Badge,
 	Button,
 	Menu,
 	MenuContent,
 	MenuGroup,
 	MenuItem,
 	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
 	MenuSeparator,
-	MenuTrailing,
+	MenuSubContent,
+	MenuSubmenu,
+	MenuSubTrigger,
 	MenuTrigger
 } from '@/components';
-import { baseName, tryOrTell, useWorkspace } from '../workspace';
+import { cn } from '@/lib';
+import {
+	baseName,
+	describeRepeat,
+	templatePath,
+	tryOrTell,
+	useWorkspace,
+	withDefaultTemplate,
+	withRepeat,
+	type TPeriod,
+	type TRepeat
+} from '../workspace';
 import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from './database';
-import { createRow, rowTemplates } from './rows';
+import { RepeatDialog } from './RepeatDialog';
+import { createRow } from './rows';
+import { deleteTemplate, duplicateTemplate, newTemplate, rowTemplates } from './template-actions';
+import { useDatabaseSchema } from './use-database';
 
 /**
- * Notion's New button: a page from the database's default template that opens at once, and a menu of the
- * database's templates beside it
+ * Notion's New button: a page from the database's default template that opens at once, and beside it the menu of
+ * the database's templates. Each has a ⋯ menu to set it as the default, edit, duplicate, delete or repeat it, and
+ * "New template" adds one.
  */
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const { folder, schema, properties, view, thisPath = null, onCreated } = props;
 	const workspace = useWorkspace();
 	const templates = useCompute(workspace.$files, (files) => rowTemplates(files, folder), [folder]);
+	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
+	const { schema: own, editSchema } = useDatabaseSchema(folder);
+	const defaultTemplate = own?.defaultTemplate ?? null;
+	const repeats = own?.repeats ?? [];
+	const [repeating, setRepeating] = React.useState<TRepeat | null>(null);
 
+	// MARK: - Actions
+
+	// The default template when `template` is left out, an empty page for `null`
 	const create = async (template?: string | null): Promise<void> => {
 		const full = { ...schema, properties };
 		const thisTitle = thisPath == null ? null : baseName(thisPath);
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, full, 'Untitled', newRowProperties(full, view, thisTitle), {
-				template,
+				template: template === undefined ? defaultTemplate : template,
 				shouldOpen: true
 			})
 		);
@@ -40,6 +79,23 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		}
 		await workspace.versions.refresh();
 	};
+
+	const setDefault = (name: string | null): void => {
+		void editSchema((text) => withDefaultTemplate(text, name));
+	};
+
+	const setRepeat = async (template: string, repeat: TRepeat | null): Promise<void> => {
+		await editSchema((text) => withRepeat(text, template, repeat));
+		await workspace.repeats.run();
+	};
+
+	// Picking a period opens the settings for it, starting from the template's own when it has that period
+	const pickRepeat = (template: string, every: TPeriod): void => {
+		const current = repeats.find((r) => r.template === template);
+		setRepeating(current?.every === every ? current : { template, every });
+	};
+
+	// MARK: - UI
 
 	return (
 		<div className="flex items-center">
@@ -65,24 +121,101 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				>
 					<ChevronDown />
 				</MenuTrigger>
-				<MenuContent align="end">
+				<MenuContent align="end" className="min-w-64">
 					<MenuGroup>
 						<MenuLabel>Templates for {baseName(folder)}</MenuLabel>
-						{templates.map((name) => (
-							<MenuItem key={name} onClick={() => void create(name)}>
-								<FileText />
-								{name}
-								{name === schema.defaultTemplate ? <MenuTrailing>Default</MenuTrailing> : null}
+						{templates.map((name) => {
+							const repeat = repeats.find((r) => r.template === name) ?? null;
+							return (
+								<TemplateRow
+									key={name}
+									name={name}
+									icon={<FileText />}
+									isDefault={name === defaultTemplate}
+									repeat={repeat}
+									onPick={() => void create(name)}
+								>
+									<MenuItem onClick={() => setDefault(name === defaultTemplate ? null : name)}>
+										<Star />
+										{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
+									</MenuItem>
+									<MenuItem onClick={() => workspace.open(templatePath(folder, name))}>
+										<Pencil />
+										Edit
+									</MenuItem>
+									<MenuItem onClick={() => void duplicateTemplate(workspace, folder, name)}>
+										<Copy />
+										Duplicate
+									</MenuItem>
+									<MenuItem
+										intent="danger"
+										onClick={() => void deleteTemplate(workspace, folder, name)}
+									>
+										<Trash2 />
+										Delete
+									</MenuItem>
+									<MenuSeparator />
+									<MenuSubmenu>
+										<MenuSubTrigger value={repeat == null ? 'Off' : PERIOD_LABELS[repeat.every]}>
+											<Repeat />
+											Repeat
+										</MenuSubTrigger>
+										<MenuSubContent>
+											<MenuRadioGroup
+												value={repeat?.every ?? 'off'}
+												onValueChange={(value: TPeriod | 'off') =>
+													value === 'off' ? void setRepeat(name, null) : pickRepeat(name, value)
+												}
+											>
+												<MenuRadioItem value="off">Off</MenuRadioItem>
+												{PERIODS.map((every) => (
+													<MenuRadioItem key={every} value={every}>
+														{PERIOD_LABELS[every]}
+													</MenuRadioItem>
+												))}
+											</MenuRadioGroup>
+											{repeat != null ? (
+												<>
+													<MenuSeparator />
+													<MenuItem onClick={() => setRepeating(repeat)}>
+														{describeRepeat(repeat)}…
+													</MenuItem>
+												</>
+											) : null}
+										</MenuSubContent>
+									</MenuSubmenu>
+								</TemplateRow>
+							);
+						})}
+						<TemplateRow
+							name="Empty page"
+							icon={<File />}
+							isDefault={defaultTemplate == null}
+							repeat={null}
+							onPick={() => void create(null)}
+						>
+							<MenuItem disabled={defaultTemplate == null} onClick={() => setDefault(null)}>
+								<Star />
+								Set as default
 							</MenuItem>
-						))}
+						</TemplateRow>
 					</MenuGroup>
-					{templates.length > 0 ? <MenuSeparator /> : null}
-					<MenuItem onClick={() => void create(null)}>
+					<MenuSeparator />
+					<MenuItem onClick={() => void newTemplate(workspace, folder)}>
 						<Plus />
-						Empty page
+						New template
 					</MenuItem>
 				</MenuContent>
 			</Menu>
+			<RepeatDialog
+				template={repeating?.template ?? null}
+				initial={repeating}
+				onSave={(repeat) => {
+					setRepeating(null);
+					void setRepeat(repeat.template, repeat);
+				}}
+				onClose={() => setRepeating(null)}
+			/>
 		</div>
 	);
 };
@@ -97,4 +230,64 @@ interface TNewRowButtonProps {
 	/** The page showing the view, which `contains: this` means */
 	thisPath?: string | null;
 	onCreated?: () => void;
+}
+
+const PERIODS: TPeriod[] = ['day', 'week', 'month', 'quarter', 'year'];
+
+const PERIOD_LABELS: Record<TPeriod, string> = {
+	day: 'Daily',
+	week: 'Weekly',
+	month: 'Monthly',
+	quarter: 'Quarterly',
+	year: 'Yearly'
+};
+
+/**
+ * A template in the menu: picking it starts a page from it, and its ⋯ opens what can be done with it. The ⋯ shows
+ * on hover and while its menu is open, like Notion's.
+ */
+const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
+	const { name, icon, isDefault, repeat, onPick, children } = props;
+	return (
+		<div className="group/template relative flex items-center">
+			<MenuItem onClick={onPick} className="min-w-0 flex-1 pr-9">
+				{icon}
+				<span className="truncate">{name}</span>
+				{repeat != null ? (
+					<span role="img" aria-label={describeRepeat(repeat)} title={describeRepeat(repeat)}>
+						<Repeat className="text-muted-foreground-2 size-(--icon-sm)" />
+					</span>
+				) : null}
+				{isDefault ? (
+					<Badge size="xs" variant="tint" className="ml-auto">
+						Default
+					</Badge>
+				) : null}
+			</MenuItem>
+			<MenuSubmenu>
+				<MenuSubTrigger
+					openOnHover={false}
+					aria-label={`More for ${name}`}
+					className={cn(
+						// Without the row's chevron, which a submenu's row has
+						'absolute right-1 size-6 justify-center rounded p-0 opacity-0 [&>span]:hidden',
+						'group-hover/template:opacity-100 data-highlighted:opacity-100 data-popup-open:opacity-100'
+					)}
+				>
+					<Ellipsis className="mx-auto" />
+				</MenuSubTrigger>
+				<MenuSubContent className="min-w-48">{children}</MenuSubContent>
+			</MenuSubmenu>
+		</div>
+	);
+};
+
+interface TTemplateRowProps {
+	name: string;
+	icon: React.ReactNode;
+	isDefault: boolean;
+	repeat: TRepeat | null;
+	onPick: () => void;
+	/** The ⋯ menu's rows */
+	children: React.ReactNode;
 }

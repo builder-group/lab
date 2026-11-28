@@ -3,10 +3,11 @@ import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn } from '@/lib';
 import type { TLinkIcon } from '../blocks';
-import { PropertyList, useDatabaseSchema } from '../database';
+import { PropertyList, TemplateBanner, TemplatePicker, useDatabaseSchema } from '../database';
 import { canShowInPlace, PageChanges, PageReviewBar, usePageReview } from '../review';
 import {
 	baseName,
+	DATABASE_FILE,
 	frontmatterText,
 	iconBase,
 	imagePath,
@@ -19,8 +20,12 @@ import {
 	parsePageFile,
 	serializePageFile,
 	tellError,
+	templateDatabase,
+	templatePath,
+	tryOrTell,
 	useWorkspace,
 	withProperty,
+	withTemplate,
 	type TOpenTarget,
 	type TPageFile,
 	type WorkspaceCx
@@ -50,7 +55,20 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		suggestion == null
 			? null
 			: `${suggestion.set.id}:${suggestion.file.base}:${suggestion.file.proposed}`;
-	const { schema, editSchema } = useDatabaseSchema(parentPath(path));
+	// A database's template shows that database's properties, as the presets of rows made from it
+	const templateOf = useCompute(
+		workspace.$files,
+		(files) =>
+			templateDatabase(
+				path,
+				files.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`)).map((f) => parentPath(f.path))
+			),
+		[path]
+	);
+	const database = templateOf ?? parentPath(path);
+	const { schema, editSchema } = useDatabaseSchema(database);
+	// The template choice of an empty row page, put aside once the person continues with an empty page
+	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
 	const [file, setFile] = React.useState<TPageFile | null>(null);
 	const [loadCount, setLoadCount] = React.useState(0);
 	const fileRef = React.useRef<TPageFile | null>(null);
@@ -273,6 +291,25 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	};
 	const cover = frontmatterText(file.properties, 'cover');
 	const isHeaderReadOnly = isPending || isInPlace || file.isUnreadable;
+	const isPickerShown =
+		schema != null &&
+		templateOf == null &&
+		!isPickerDismissed &&
+		!isPending &&
+		!isInPlace &&
+		!file.isUnreadable &&
+		file.body.trim() === '';
+	// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
+	const startFromTemplate = (name: string): void => {
+		void tryOrTell("Couldn't start from the template", async () => {
+			const text = await workspace.read(templatePath(database, name));
+			const next = withTemplate(fileRef.current ?? file, text, new Date(), baseName(path));
+			setFile(next);
+			save(next);
+			// The editor starts again from the template's text
+			setLoadCount((n) => n + 1);
+		});
+	};
 	return (
 		<>
 			{bar}
@@ -280,6 +317,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
 			) : null}
 			<PageFrame className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}>
+				{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
 				<PageHeader
 					owner={path}
 					icon={frontmatterText(file.properties, 'icon')}
@@ -297,6 +335,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						readOnly={isPending || isInPlace}
 						isUnreadable={file.isUnreadable}
 						editSchema={editSchema}
+						templateOf={templateOf}
 						onChange={(name, value) => {
 							const current = fileRef.current ?? file;
 							if (current.isUnreadable) {
@@ -305,6 +344,16 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							const next = withProperty(current, name, value);
 							setFile(next);
 							save(next);
+						}}
+					/>
+				) : null}
+				{isPickerShown ? (
+					<TemplatePicker
+						folder={database}
+						onPick={startFromTemplate}
+						onEmpty={() => {
+							setIsPickerDismissed(true);
+							editorRef.current?.focus('end');
 						}}
 					/>
 				) : null}

@@ -1,4 +1,5 @@
 import { createComputed, createState } from 'feature-state';
+import { toasts } from '@/components';
 import {
 	host,
 	type TAddedFile,
@@ -13,7 +14,7 @@ import {
 } from '@/environment';
 // Note: imported directly because the versions module's panels use this module's provider
 import { VersionsCx } from '../versions/VersionsCx';
-import { readFavorites, withFavorite, withFavoritesRenamed, withJournal } from './favorites';
+import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
 import { isImageIcon } from './icons';
 import { assetFolder, relativeImagePath } from './media-path';
 import {
@@ -27,31 +28,21 @@ import {
 	serializePageFile,
 	withProperty
 } from './page-file';
+import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
 import { tellError, tryOrTell } from './tell';
-import {
-	instantiateTemplate,
-	isoDate,
-	isoWeek,
-	journalDatabase,
-	parseSettings,
-	renderTemplate,
-	SETTINGS_FILE,
-	TEMPLATE_FOLDER,
-	templatePath,
-	weekRange,
-	type TJournalKind,
-	type TWorkspaceSettings
-} from './templates';
-import { buildTree } from './tree';
+import { withTemplateRenamed } from './template-settings';
+import { SETTINGS_FILE, templateDatabase } from './templates';
+import { buildTree, DATABASE_FILE } from './tree';
 
 /** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
 export class WorkspaceCx {
 	readonly info: TWorkspaceInfo;
 	readonly versions: VersionsCx;
 	readonly tabs: TabsCx;
+	readonly repeats: RepeatsCx;
 	readonly $files = createState<TFileEntry[]>([]);
 	readonly $tree = createComputed(this.$files, buildTree);
 	/** Page and database icons by path, see `host.pageIcons` */
@@ -62,19 +53,15 @@ export class WorkspaceCx {
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
-	/** The folders or databases Today and the weekly review use, from `journal:` in kioku.yaml */
-	readonly $journal = createState<TWorkspaceSettings['journal']>({ daily: null, weekly: null });
-	/** Today was asked for without a daily journal, so the shell offers to set one up */
-	readonly $isJournalSetupOpen = createState(false);
 
 	// Open pages register how to write their unsaved typing, so a rename or delete never races it
 	private readonly flushers = new Map<string, () => Promise<void>>();
 	/*
-	 * Journal pages opened but not written yet, by path: a new day's page from its template stays in memory until
-	 * the first edit, so opening Today makes no file and nothing to save in a version
+	 * Pages opened but not written yet, by path: today's page that ⌘J opens before its repeat made it stays in
+	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
-	// The page whose editor takes the caret once it shows, such as a journal page just opened
+	// The page whose editor takes the caret once it shows, such as today's page just opened
 	private bodyFocus: string | null = null;
 
 	constructor(info: TWorkspaceInfo) {
@@ -84,6 +71,7 @@ export class WorkspaceCx {
 		this.versions = new VersionsCx(info.path, async (paths) => {
 			await Promise.all(paths.map((path) => this.flushBelow(path)));
 		});
+		this.repeats = new RepeatsCx(this);
 	}
 
 	static async open(path: string): Promise<WorkspaceCx> {
@@ -94,7 +82,10 @@ export class WorkspaceCx {
 			await cx.setUp();
 			await cx.refreshFiles();
 		}
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.journalPath('daily', new Date())));
+		await cx.repeats.run();
+		const daily = cx.repeats.daily();
+		const today = daily == null ? null : (await cx.repeats.page(daily, new Date())).path;
+		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
 		return cx;
 	}
 
@@ -107,6 +98,7 @@ export class WorkspaceCx {
 			this.$diskRevision.set((n) => n + 1);
 		});
 		const unmountTabs = this.tabs.mount();
+		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
 		const unlistenFiles = this.$files.listen(() => this.tabs.keepExisting((p) => this.exists(p)));
 		const visit = (path: string | null): void => {
@@ -123,6 +115,7 @@ export class WorkspaceCx {
 			unlisten();
 			unlistenPulls();
 			unmountTabs();
+			unmountRepeats();
 			unlistenFiles();
 		};
 	}
@@ -159,17 +152,6 @@ export class WorkspaceCx {
 		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
 			this.$favorites.set(favorites);
 		}
-		const { journal } = parseSettings(settingsText);
-		if (JSON.stringify(journal) !== JSON.stringify(this.$journal.get())) {
-			this.$journal.set(journal);
-		}
-	}
-
-	/** Points Today, or the weekly review, at a folder or database in kioku.yaml */
-	async setJournal(kind: TJournalKind, folder: string): Promise<void> {
-		const text = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : '';
-		await this.write(SETTINGS_FILE, withJournal(text, kind, folder));
-		await this.refreshFiles();
 	}
 
 	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
@@ -207,8 +189,8 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * The page to show when no saved tab is left: today's journal page, then the first page in the sidebar. Never
-	 * a page that isn't there, which would show as an empty editor.
+	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
+	 * that isn't there, which would show as an empty editor.
 	 */
 	private firstPage(today: string | null): string | null {
 		if (today != null && this.exists(today)) {
@@ -233,7 +215,7 @@ export class WorkspaceCx {
 		return this.$files.get().some((f) => f.isDir && f.path === path);
 	}
 
-	/** Whether a file or folder is there, or a journal page waits unwritten, see `drafts` */
+	/** Whether a file or folder is there, or today's page waits unwritten, see `drafts` */
 	exists(path: string): boolean {
 		return this.drafts.has(path) || this.isOnDisk(path);
 	}
@@ -278,7 +260,20 @@ export class WorkspaceCx {
 		}
 	}
 
-	// Writes a journal page that only waits in memory, before something other than its editor changes it
+	/**
+	 * Writes a new page unless it is on disk already, such as a repeat's page made on another device and synced.
+	 * A page that waits unwritten is written as it is. Resolves to whether it wrote.
+	 */
+	async writeNew(path: string, content: string): Promise<boolean> {
+		if (this.isOnDisk(path)) {
+			return false;
+		}
+		await this.write(path, this.drafts.get(path) ?? content);
+		await this.versions.refresh();
+		return true;
+	}
+
+	// Writes a page that only waits in memory, before something other than its editor changes it
 	private async writeDraft(path: string): Promise<void> {
 		const draft = this.drafts.get(path);
 		if (draft != null) {
@@ -351,17 +346,34 @@ export class WorkspaceCx {
 		this.$diskRevision.set((n) => n + 1);
 	}
 
-	// A template whose frontmatter can't be read is told rather than starting the page without its properties
+	/**
+	 * Opens today's page of the template that repeats daily, with the caret in its text. One its repeat hasn't made
+	 * yet starts from the template and waits in memory until its first edit. A template whose frontmatter can't be
+	 * read is told rather than starting the page without its properties.
+	 */
 	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
-		await tryOrTell("Couldn't open today's page", () =>
-			this.openJournal('daily', new Date(), target)
-		);
-	}
-
-	async openWeeklyReview(): Promise<void> {
-		await tryOrTell("Couldn't open this week's review", () =>
-			this.openJournal('weekly', new Date())
-		);
+		const daily = this.repeats.daily();
+		if (daily == null) {
+			toasts.add({
+				title: 'No template repeats daily',
+				description:
+					'In a database, open the menu next to New, then a template’s ⋯ › Repeat › Daily.'
+			});
+			return;
+		}
+		await tryOrTell("Couldn't open today's page", async () => {
+			const { path, content } = await this.repeats.page(daily, new Date());
+			if (!this.exists(path)) {
+				// A view of `this` page, such as a day's tracking, finds its rows only once the page is a file
+				if (/```kioku-view[^`]*\bthis\b/.test(content)) {
+					await this.writeNew(path, content);
+				} else {
+					this.drafts.set(path, content);
+				}
+			}
+			this.bodyFocus = path;
+			this.open(path, target);
+		});
 	}
 
 	/**
@@ -414,15 +426,6 @@ export class WorkspaceCx {
 			unlistenIcons();
 			unlistenFiles();
 		};
-	}
-
-	/** Where today's page or this week's review lives, from `journal:` in kioku.yaml; `null` when not set up */
-	journalPath(kind: TJournalKind, date: Date): string | null {
-		const folder = this.$journal.get()[kind];
-		if (folder == null) {
-			return null;
-		}
-		return joinPath(folder, `${kind === 'daily' ? isoDate(date) : isoWeek(date)}.md`);
 	}
 
 	/** Whether `path`'s editor should take the caret once it shows, asked once per opening */
@@ -505,6 +508,7 @@ export class WorkspaceCx {
 		if (hasMovedImages) {
 			await this.followImages(next, baseName(path), baseName(next));
 		}
+		await this.followTemplate(path, next);
 		if (this.exists(SETTINGS_FILE)) {
 			const text = await this.read(SETTINGS_FILE);
 			const renamed = moves.reduce((t, [from, to]) => withFavoritesRenamed(t, from, to), text);
@@ -513,6 +517,25 @@ export class WorkspaceCx {
 			}
 		}
 		await this.refreshFiles();
+	}
+
+	/** A renamed template stays its database's default and keeps repeating, see `templates:` in database.yaml */
+	private async followTemplate(path: string, next: string): Promise<void> {
+		const databases = this.$files
+			.get()
+			.filter((f) => !f.isDir && f.path.endsWith(`/${DATABASE_FILE}`))
+			.map((f) => parentPath(f.path));
+		const database = templateDatabase(path, databases);
+		if (database == null || parentPath(path) !== parentPath(next)) {
+			return;
+		}
+		const schemaPath = joinPath(database, DATABASE_FILE);
+		const text = await this.read(schemaPath);
+		const renamed = withTemplateRenamed(text, baseName(path), baseName(next));
+		if (renamed !== text) {
+			await this.write(schemaPath, renamed);
+			await this.repeats.run();
+		}
 	}
 
 	/** A renamed page's icon and cover in its folder of images follow the folder's new name */
@@ -611,76 +634,6 @@ export class WorkspaceCx {
 		this.$diskRevision.set((n) => n + 1);
 	}
 
-	/**
-	 * Opens today's page or this week's review with the caret in its text. A new one starts from a template and
-	 * waits in memory until its first edit: in a journal database, the database's default template with its first
-	 * date property set to the day or the week; in a plain folder, `Templates/Daily.md` or
-	 * `Templates/Weekly review.md`. Without a daily journal in kioku.yaml, Today offers to set one up.
-	 */
-	private async openJournal(
-		kind: TJournalKind,
-		date: Date,
-		target: TOpenTarget = 'current-tab'
-	): Promise<void> {
-		const folder = this.$journal.get()[kind];
-		const path = this.journalPath(kind, date);
-		if (folder == null || path == null) {
-			if (kind === 'daily') {
-				this.$isJournalSetupOpen.set(true);
-				return;
-			}
-			throw new Error(
-				'No weekly journal is set up. Name its folder as `journal: weekly:` in kioku.yaml.'
-			);
-		}
-		if (!this.exists(path)) {
-			const schema = await this.read(joinPath(folder, 'database.yaml')).catch(() => null);
-			const content = await this.journalContent(kind, date, path, folder, schema);
-			// A view of `this` page, such as a weekly review's days, finds its rows only once the page is a file
-			if (/```kioku-view[^`]*\bthis\b/.test(content)) {
-				await this.write(path, content);
-			} else {
-				this.drafts.set(path, content);
-			}
-		}
-		this.bodyFocus = path;
-		this.open(path, target);
-	}
-
-	private async journalContent(
-		kind: TJournalKind,
-		date: Date,
-		path: string,
-		folder: string | null,
-		schema: string | null
-	): Promise<string> {
-		if (folder == null || schema == null) {
-			const name = kind === 'daily' ? 'Daily.md' : 'Weekly review.md';
-			const source = await this.read(joinPath(TEMPLATE_FOLDER, name)).catch(() => '');
-			return renderTemplate(source, date, pageTitle(path));
-		}
-		const { defaultTemplate, dateProperty } = journalDatabase(schema);
-		const text =
-			defaultTemplate == null
-				? null
-				: await this.read(templatePath(folder, defaultTemplate)).catch(() => null);
-		const page =
-			text == null ? { properties: {}, body: '' } : instantiateTemplate(text, date, baseName(path));
-		const properties =
-			dateProperty == null
-				? page.properties
-				: {
-						...page.properties,
-						[dateProperty]: kind === 'daily' ? isoDate(date) : weekRange(date)
-					};
-		return serializePageFile({
-			properties,
-			rawFrontmatter: null,
-			isUnreadable: false,
-			body: page.body
-		});
-	}
-
 	// `''` is the whole workspace
 	private async flushBelow(path: string): Promise<void> {
 		const matching = [...this.flushers].filter(
@@ -712,7 +665,7 @@ export class WorkspaceCx {
 	 * No file that is there is ever written over.
 	 */
 	private async setUp(): Promise<void> {
-		const seed = seedFiles(new Date());
+		const seed = seedFiles();
 		const isEmpty = !this.$files.get().length;
 		const hidden = isEmpty ? [] : hiddenEntries(await host.changes(this.root));
 		const wanted = isEmpty

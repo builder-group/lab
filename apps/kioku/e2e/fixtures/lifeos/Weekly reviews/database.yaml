@@ -56,4 +56,9 @@ views:
       - property: Date
         order: descending
 
-default_template: Weekly review
+templates:
+  default: Weekly review
+  repeat:
+    - template: Weekly review
+      every: week
+      on: [monday]
