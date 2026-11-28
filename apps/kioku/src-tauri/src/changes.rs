@@ -380,6 +380,15 @@ fn apply(
     proposed: Option<String>,
 ) -> Result<(), String> {
     let rel = file.path.as_str();
+    // Keeping writes the result as the person's, which would make the outside change theirs unreviewed
+    let targets = [Some(rel), file.to.as_deref()];
+    for path in targets.into_iter().flatten() {
+        if trust::has_outside_change(root, path)? {
+            return Err(format!(
+                "{path} changed outside Kioku. Review that change first, then keep the suggestion."
+            ));
+        }
+    }
     let current = disk_blob(root, rel)?;
     let mut touched = vec![rel.to_string()];
     match file.operation {
@@ -622,11 +631,27 @@ mod tests {
         let root = dir.path();
         let set = edit(root, "one\nagent\nthree\n");
         files::write(root, "Note.md", "one\nmine\nthree\n").unwrap();
+        trust::trust_current(root, &["Note.md".to_string()]).unwrap();
 
         let error = keep(root, &set.id, "Note.md").unwrap_err();
 
         assert!(error.contains("overlaps"), "{error}");
         assert_eq!(read(root), "one\nmine\nthree\n");
+        assert_eq!(open_sets(root).unwrap()[0].pending().count(), 1);
+    }
+
+    #[test]
+    fn keep_refuses_while_the_page_has_an_outside_change() {
+        let dir = workspace();
+        let root = dir.path();
+        let set = edit(root, "one\nTWO\nthree\n");
+        fs::write(root.join("Note.md"), "one\ntwo\nthree\nfrom another app\n").unwrap();
+
+        let error = keep(root, &set.id, "Note.md").unwrap_err();
+
+        assert!(error.contains("changed outside Kioku"), "{error}");
+        assert_eq!(read(root), "one\ntwo\nthree\nfrom another app\n");
+        assert_eq!(origin(root), Some(trust::Origin::Outside));
         assert_eq!(open_sets(root).unwrap()[0].pending().count(), 1);
     }
 

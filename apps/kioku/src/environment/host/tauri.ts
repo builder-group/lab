@@ -7,6 +7,7 @@ import type {
 	TFileEntry,
 	THost,
 	TImportSummary,
+	TReviewedChange,
 	TRowPage,
 	TRowQuery,
 	TSearchHit,
@@ -30,8 +31,8 @@ export function createTauriHost(): THost {
 		renamePath: (rootPath: string, from: string, to: string) =>
 			invoke<undefined>('rename_path', { rootPath, from, to }),
 		changes: (rootPath: string) => invoke<TChange[]>('changes', { rootPath }),
-		keepChanges: (rootPath: string, paths: string[]) =>
-			invoke<undefined>('keep_changes', { rootPath, paths }),
+		keepChanges: (rootPath: string, changes: TReviewedChange[]) =>
+			invoke<string[]>('keep_changes', { rootPath, changes }),
 		undoChange: (rootPath: string, path: string) =>
 			invoke<undefined>('undo_change', { rootPath, path }),
 		revertChange: (rootPath: string, path: string) =>

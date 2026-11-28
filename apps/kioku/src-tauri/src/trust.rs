@@ -5,6 +5,10 @@
 //! version and from its trusted blob was changed by something else: an agent, another editor, a
 //! script. Those changes wait for review. The record lives in `.git/kioku/trusted.json`, so it is
 //! never committed or synced.
+//!
+//! An app write never records a file with an outside change as the person's, since that would make
+//! the change theirs without review. Such writes are refused with `OUTSIDE_CHANGED`, or, for link
+//! rewrites after a rename, written but left for review.
 
 use crate::git::{self, FileState};
 use serde::Serialize;
@@ -13,6 +17,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const DELETED: &str = "deleted";
+
+/// The error for a write to a file whose outside change waits for review
+pub const OUTSIDE_CHANGED: &str = "This page changed outside Kioku. Review the change first.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,6 +80,51 @@ pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
         map.insert(rel.clone(), value);
     }
     return save(root, &map);
+}
+
+/// Records outside changes the person reviewed as theirs: each path whose content is still the blob id
+/// they reviewed, `None` for a deletion. Returns the paths that changed since, which stay for review.
+pub fn trust_reviewed(
+    root: &Path,
+    reviewed: &[(String, Option<String>)],
+) -> Result<Vec<String>, String> {
+    let mut map = load(root);
+    let mut skipped = Vec::new();
+    for (rel, id) in reviewed {
+        let path = crate::files::resolve(root, rel)?;
+        // Stored, so Undo of a later outside change can bring this content back
+        let current = if path.is_file() {
+            Some(git::store_file(root, rel)?)
+        } else {
+            None
+        };
+        if current != *id {
+            skipped.push(rel.clone());
+            continue;
+        }
+        map.insert(
+            rel.clone(),
+            id.clone().unwrap_or_else(|| DELETED.to_string()),
+        );
+    }
+    save(root, &map)?;
+    return Ok(skipped);
+}
+
+/// Whether `rel` has a change made outside the app waiting for review
+pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
+    let current = if root.join(rel).is_file() {
+        git::hash_files(root, &[rel.to_string()])?
+            .pop()
+            .unwrap_or_default()
+    } else {
+        DELETED.to_string()
+    };
+    if load(root).get(rel) == Some(&current) {
+        return Ok(false);
+    }
+    // Not the person's, so it is an outside change when git sees a change at all: not ignored, not as last saved
+    return Ok(!git::status_of(root, &[rel.to_string()])?.is_empty());
 }
 
 /// Files that differ from the last version, and whether each is the person's. Safe to run without the
@@ -303,6 +355,33 @@ mod tests {
     }
 
     #[test]
+    fn keeping_reviewed_changes_skips_files_that_changed_since() {
+        let dir = workspace();
+        let root = dir.path();
+        fs::write(root.join("Note.md"), "agent\n").unwrap();
+        fs::write(root.join("Other.md"), "agent\n").unwrap();
+        let id_of = |rel: &str| {
+            return changes(root)
+                .unwrap()
+                .into_iter()
+                .find(|c| c.path == rel)
+                .and_then(|c| c.id);
+        };
+        let reviewed = vec![
+            ("Note.md".to_string(), id_of("Note.md")),
+            ("Other.md".to_string(), id_of("Other.md")),
+        ];
+        // The agent writes again after the person read the diff
+        fs::write(root.join("Other.md"), "agent again\n").unwrap();
+
+        let skipped = trust_reviewed(root, &reviewed).unwrap();
+
+        assert_eq!(skipped, vec!["Other.md".to_string()]);
+        assert_eq!(origin_of(root, "Note.md"), Some(Origin::You));
+        assert_eq!(origin_of(root, "Other.md"), Some(Origin::Outside));
+    }
+
+    #[test]
     fn a_recheck_clears_app_writes_that_landed_meanwhile() {
         let dir = workspace();
         let root = dir.path();
@@ -317,6 +396,24 @@ mod tests {
 
         assert_eq!(checked[0].origin, Origin::You);
         assert_eq!(checked[0].base.as_deref(), Some("HEAD:Note.md"));
+    }
+
+    #[test]
+    fn outside_changes_are_found_but_ignored_and_saved_files_are_not() {
+        let dir = workspace();
+        let root = dir.path();
+        crate::files::write(root, ".gitignore", "Private/\n").unwrap();
+        trust_current(root, &[".gitignore".to_string()]).unwrap();
+        fs::create_dir(root.join("Private")).unwrap();
+        fs::write(root.join("Private/Diary.md"), "secret\n").unwrap();
+        assert!(!has_outside_change(root, "Note.md").unwrap());
+        assert!(!has_outside_change(root, "Private/Diary.md").unwrap());
+        assert!(!has_outside_change(root, "New.md").unwrap());
+
+        fs::write(root.join("Note.md"), "agent\n").unwrap();
+        assert!(has_outside_change(root, "Note.md").unwrap());
+        trust_current(root, &["Note.md".to_string()]).unwrap();
+        assert!(!has_outside_change(root, "Note.md").unwrap());
     }
 
     #[test]

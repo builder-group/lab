@@ -149,7 +149,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         remove_path(root_path: String, path: String),
         rename_path(root_path: String, from: String, to: String),
         changes(root_path: String),
-        keep_changes(root_path: String, paths: Vec<String>),
+        keep_changes(root_path: String, changes: Vec<commands::ReviewedChange>),
         undo_change(root_path: String, path: String),
         revert_change(root_path: String, path: String),
         read_blob(root_path: String, spec: String),

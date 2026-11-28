@@ -22,6 +22,12 @@ export interface TChange {
 	id: string | null;
 }
 
+/** An outside change as the person reviewed it: `id` is the blob they saw, `null` for a deletion */
+export interface TReviewedChange {
+	path: string;
+	id: string | null;
+}
+
 export interface TVersion {
 	id: string;
 	message: string;
@@ -181,7 +187,8 @@ export interface THost {
 	removePath: (rootPath: string, path: string) => Promise<void>;
 	renamePath: (rootPath: string, from: string, to: string) => Promise<void>;
 	changes: (rootPath: string) => Promise<TChange[]>;
-	keepChanges: (rootPath: string, paths: string[]) => Promise<void>;
+	/** Keeps each change whose file is still what was reviewed, and returns the paths that changed since */
+	keepChanges: (rootPath: string, changes: TReviewedChange[]) => Promise<string[]>;
 	undoChange: (rootPath: string, path: string) => Promise<void>;
 	/** Puts a file back to its last version byte for byte, or removes it when it is new */
 	revertChange: (rootPath: string, path: string) => Promise<void>;

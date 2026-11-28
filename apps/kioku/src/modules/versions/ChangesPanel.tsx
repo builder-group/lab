@@ -49,7 +49,7 @@ export const ChangesPanel: React.FC = () => {
 							isAttention
 							action={
 								outside.length > 1 ? (
-									<Button size="xs" onClick={() => void versions.keep(outside.map((c) => c.path))}>
+									<Button size="xs" onClick={() => void versions.keep(outside)}>
 										Keep all
 									</Button>
 								) : null
@@ -177,7 +177,7 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 						<Button
 							size="xs"
 							variant="solid"
-							onClick={() => void workspace.versions.keep([change.path])}
+							onClick={() => void workspace.versions.keep([change])}
 						>
 							Keep
 						</Button>

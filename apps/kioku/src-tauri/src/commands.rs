@@ -9,6 +9,7 @@ use crate::schema::{Kind, Schemas};
 use crate::trust::{self, Change};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -64,9 +65,15 @@ pub fn read_text(root_path: String, path: String) -> Result<String, String> {
     return files::read(&root(&root_path)?, &path);
 }
 
+/// Refuses to write a file with an outside change waiting for review, since recording the write as the
+/// person's would also make that change theirs
 pub fn write_text(root_path: String, path: String, content: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
+    files::resolve(&root, &path)?;
+    if trust::has_outside_change(&root, &path)? {
+        return Err(trust::OUTSIDE_CHANGED.to_string());
+    }
     files::write(&root, &path, &content)?;
     return trust::trust_current(&root, &[path]);
 }
@@ -76,6 +83,9 @@ pub fn revert_change(root_path: String, path: String) -> Result<(), String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
     files::resolve(&root, &path)?;
+    if trust::has_outside_change(&root, &path)? {
+        return Err(trust::OUTSIDE_CHANGED.to_string());
+    }
     match git::read_blob_bytes(&root, &format!("HEAD:{path}"))? {
         Some(content) => files::write_bytes(&root, &path, &content)?,
         None => {
@@ -106,6 +116,19 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), St
         return Err(format!("{to} already exists"));
     }
     let before = files::files_below(&root, &from)?;
+    // Moving a file with an outside change would record the moved content as the person's
+    let outside: HashSet<String> = trust::changes(&root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::Outside)
+        .map(|c| c.path)
+        .collect();
+    if before.iter().any(|p| outside.contains(p)) {
+        return Err(if source.is_dir() {
+            format!("A page in {from} changed outside Kioku. Review the change first.")
+        } else {
+            trust::OUTSIDE_CHANGED.to_string()
+        });
+    }
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -119,7 +142,9 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), St
     let mut touched = before;
     touched.extend(files::files_below(&root, &to)?);
     if !target.is_dir() {
-        touched.extend(rewrite_links(&root, &from, &to)?);
+        // A rewritten file with an outside change keeps it, now with the new links, for review
+        let rewritten = rewrite_links(&root, &from, &to)?;
+        touched.extend(rewritten.into_iter().filter(|p| !outside.contains(p)));
     }
     return trust::trust_current(&root, &touched);
 }
@@ -191,6 +216,9 @@ pub fn link_row(
         }
         _ => return Err(format!("{property} is not a relation")),
     };
+    if trust::has_outside_change(&root, &file)? {
+        return Err(trust::OUTSIDE_CHANGED.to_string());
+    }
     let text = files::read(&root, &file)?;
     let (properties, _) = index::parse_page(&text);
     let mut targets: Vec<String> =
@@ -223,9 +251,24 @@ pub fn changes(root_path: String) -> Result<Vec<Change>, String> {
     return trust::recheck_outside(&root, list);
 }
 
-pub fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
+/// An outside change as the person reviewed it
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct ReviewedChange {
+    pub path: String,
+    /// The blob id the person saw, `None` for a deletion
+    pub id: Option<String>,
+}
+
+/// Keeps outside changes as the person's when each file is still what they reviewed, and returns the
+/// paths that changed again since, which stay for review
+pub fn keep_changes(
+    root_path: String,
+    changes: Vec<ReviewedChange>,
+) -> Result<Vec<String>, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return trust::trust_current(&root(&root_path)?, &paths);
+    let reviewed: Vec<(String, Option<String>)> =
+        changes.into_iter().map(|c| (c.path, c.id)).collect();
+    return trust::trust_reviewed(&root(&root_path)?, &reviewed);
 }
 
 pub fn undo_change(root_path: String, path: String) -> Result<(), String> {
@@ -404,8 +447,11 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub async fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
-        return super::keep_changes(root_path, paths);
+    pub async fn keep_changes(
+        root_path: String,
+        changes: Vec<ReviewedChange>,
+    ) -> Result<Vec<String>, String> {
+        return super::keep_changes(root_path, changes);
     }
 
     #[tauri::command]
@@ -665,6 +711,57 @@ mod tests {
             .into_iter()
             .find(|c| c.path == path)
             .map(|c| c.origin);
+    }
+
+    #[test]
+    fn writes_to_a_page_with_an_outside_change_are_refused() {
+        let (dir, root) = workspace();
+        std::fs::write(dir.path().join("Goals/Run.md"), "---\nTerm: Agent\n---\n").unwrap();
+
+        let write = write_text(root.clone(), "Goals/Run.md".into(), "mine\n".into());
+        let link = link_row(
+            root.clone(),
+            "Goals".into(),
+            "Goals/Run.md".into(),
+            "Pillar".into(),
+            "Pillars/Health.md".into(),
+            true,
+        );
+
+        assert_eq!(write.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(link.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(
+            read_text(root.clone(), "Goals/Run.md".into()).unwrap(),
+            "---\nTerm: Agent\n---\n"
+        );
+        assert_eq!(
+            origin_of(&root, "Goals/Run.md"),
+            Some(trust::Origin::Outside)
+        );
+    }
+
+    #[test]
+    fn renaming_leaves_rewritten_outside_changes_for_review() {
+        let (dir, root) = workspace();
+        let agent = "Felt good, see [[Pillars/Health|my health]] and [[Health]]. Agent was here.\n";
+        std::fs::write(dir.path().join("Journal.md"), agent).unwrap();
+        std::fs::write(dir.path().join("Goals/Run.md"), "---\nTerm: Agent\n---\n").unwrap();
+
+        let moved = rename_path(root.clone(), "Goals/Run.md".into(), "Goals/Jog.md".into());
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+
+        assert_eq!(moved.unwrap_err(), trust::OUTSIDE_CHANGED);
+        assert_eq!(
+            read_text(root.clone(), "Journal.md".into()).unwrap(),
+            "Felt good, see [[Pillars/Body|my health]] and [[Body]]. Agent was here.\n"
+        );
+        assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
+        assert_eq!(origin_of(&root, "Goals/Squat.md"), Some(trust::Origin::You));
     }
 
     #[test]
