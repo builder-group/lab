@@ -60,7 +60,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 						trailing={
 							isPage ? (
 								<Button
-									className={cn(panel === 'history' && 'bg-secondary text-fg')}
+									className={cn(panel === 'history' && 'bg-secondary text-foreground')}
 									onClick={() => workspace.togglePanel('history')}
 								>
 									<History />
@@ -84,7 +84,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 						<WindowHeader
 							className="pr-2 pl-4"
 							leading={
-								<h2 className="text-fg text-sm font-medium">
+								<h2 className="text-foreground text-sm font-medium">
 									{panel === 'changes' ? 'Changes' : 'History'}
 								</h2>
 							}
@@ -119,14 +119,14 @@ const Breadcrumb: React.FC<{ path: string | null }> = (props) => {
 	}
 	const parts = path.split('/');
 	return (
-		<nav className="text-muted-1 flex min-w-0 items-center gap-0.5 text-sm">
+		<nav className="text-muted-foreground-1 flex min-w-0 items-center gap-0.5 text-sm">
 			{parts.map((part, i) => {
 				const partPath = parts.slice(0, i + 1).join('/');
 				const isLast = i === parts.length - 1;
 				const isFolder = !isLast;
 				return (
 					<React.Fragment key={partPath}>
-						{i > 0 ? <span className="text-muted-3 px-0.5">/</span> : null}
+						{i > 0 ? <span className="text-muted-foreground-3 px-0.5">/</span> : null}
 						<button
 							type="button"
 							disabled={
@@ -135,8 +135,8 @@ const Breadcrumb: React.FC<{ path: string | null }> = (props) => {
 							}
 							onClick={() => workspace.open(partPath)}
 							className={cn(
-								'enabled:hover:bg-secondary enabled:hover:text-fg flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 transition-colors',
-								isLast && 'text-fg'
+								'enabled:hover:bg-secondary enabled:hover:text-foreground flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 transition-colors',
+								isLast && 'text-foreground'
 							)}
 						>
 							<CrumbIcon path={partPath} />

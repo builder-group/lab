@@ -17,7 +17,7 @@ export const Input: React.FC<TInputProps> = (props) => {
 export type TInputProps = Omit<InputPrimitive.Props, 'size'> & VariantProps<typeof inputVariants>;
 
 export const inputVariants = cva(
-	'text-fg placeholder:text-muted-3 w-full min-w-0 bg-transparent transition-[background-color,border-color,box-shadow] outline-none disabled:opacity-55',
+	'text-foreground placeholder:text-muted-foreground-3 w-full min-w-0 bg-transparent transition-[background-color,border-color,box-shadow] outline-none disabled:opacity-55',
 	{
 		variants: {
 			variant: {

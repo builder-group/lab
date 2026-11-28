@@ -48,14 +48,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 
 	if (error != null) {
 		return (
-			<p role="alert" className="text-muted-1 py-3 text-sm">
+			<p role="alert" className="text-muted-foreground-1 py-3 text-sm">
 				Couldn’t show these pages: {error}
 			</p>
 		);
 	}
 	if (page == null) {
 		// The first query of a big database reads every row into the index
-		return <p className="text-muted-2 mt-6 animate-pulse text-sm">Loading pages…</p>;
+		return <p className="text-muted-foreground-2 mt-6 animate-pulse text-sm">Loading pages…</p>;
 	}
 	const sections = rowSections(page);
 	const columns = shownProperties(view, properties);
@@ -82,7 +82,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<GalleryView {...shared} />
 			)}
 			{!page.rows.length && page.total > 0 ? (
-				<p className="text-muted-2 py-10 text-center text-sm">No pages match the filters</p>
+				<p className="text-muted-foreground-2 py-10 text-center text-sm">No pages match the filters</p>
 			) : null}
 			{page.matching > page.rows.length ? (
 				<div
@@ -94,7 +94,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					<button
 						type="button"
 						onClick={loadMore}
-						className="text-muted-1 hover:bg-secondary hover:text-fg h-6 rounded-md px-2 text-xs font-medium transition-colors"
+						className="text-muted-foreground-1 hover:bg-secondary hover:text-foreground h-6 rounded-md px-2 text-xs font-medium transition-colors"
 					>
 						Load {Math.min(PAGE_SIZE, page.matching - page.rows.length)} more
 					</button>
@@ -132,7 +132,7 @@ const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props)
 	const { onCreate } = props;
 	const [title, setTitle] = React.useState('');
 	return (
-		<div className="text-icon flex h-8 items-center gap-1.5 px-2">
+		<div className="text-icon-muted flex h-8 items-center gap-1.5 px-2">
 			<Plus className="size-3.5" />
 			<input
 				value={title}
@@ -146,7 +146,7 @@ const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props)
 				}}
 				placeholder="New page"
 				aria-label="New page"
-				className="text-fg placeholder:text-muted-3 flex-1 bg-transparent text-sm outline-none"
+				className="text-foreground placeholder:text-muted-foreground-3 flex-1 bg-transparent text-sm outline-none"
 			/>
 		</div>
 	);

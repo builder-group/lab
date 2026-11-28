@@ -35,7 +35,7 @@ export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
 	return (
 		<Explained before={before} after={after}>
-			{label != null ? <p className="text-muted-1 text-xs">{label}</p> : null}
+			{label != null ? <p className="text-muted-foreground-1 text-xs">{label}</p> : null}
 			<BeforeAfter before={old} after={next} />
 		</Explained>
 	);
@@ -73,10 +73,10 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 	const { change } = props;
 	return (
 		<div className="flex flex-col gap-0.5">
-			<p className="text-fg text-sm font-medium">{change.label}</p>
+			<p className="text-foreground text-sm font-medium">{change.label}</p>
 			{change.items?.map((item) => (
-				<p key={item.name} className="text-fg pl-3 text-sm">
-					<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{item.words}</span>
+				<p key={item.name} className="text-foreground pl-3 text-sm">
+					<span className="bg-diff-add-wash text-diff-add rounded-[2px]">{item.words}</span>
 				</p>
 			))}
 			{change.before != null || change.after != null ? (
@@ -95,12 +95,12 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 	const { before, after, children } = props;
 	const [isShowingYaml, setIsShowingYaml] = React.useState(false);
 	return (
-		<div className="border-attention bg-attention-tint/50 flex flex-col gap-1 border-l-2 px-3 py-1.5 text-sm whitespace-normal">
+		<div className="border-attention bg-attention/15/50 flex flex-col gap-1 border-l-2 px-3 py-1.5 text-sm whitespace-normal">
 			{children}
 			<Button
 				size="xs"
 				aria-expanded={isShowingYaml}
-				className="text-muted-1 -ml-2 self-start"
+				className="text-muted-foreground-1 -ml-2 self-start"
 				onClick={() => setIsShowingYaml(!isShowingYaml)}
 			>
 				{isShowingYaml ? 'Hide YAML' : 'Show YAML'}
@@ -125,19 +125,19 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 					className={cn(
 						'rounded-[2px]',
 						after == null
-							? 'bg-diff-del text-diff-del-fg line-through'
-							: 'text-muted-1 line-through'
+							? 'bg-diff-del-wash text-diff-del line-through'
+							: 'text-muted-foreground-1 line-through'
 					)}
 				>
 					{before}
 				</p>
 			) : null}
 			{before != null && after != null ? (
-				<ArrowRight aria-label="becomes" className="text-muted-2 size-3" />
+				<ArrowRight aria-label="becomes" className="text-muted-foreground-2 size-3" />
 			) : null}
 			{after != null ? (
 				<p>
-					<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{after}</span>
+					<span className="bg-diff-add-wash text-diff-add rounded-[2px]">{after}</span>
 				</p>
 			) : null}
 		</div>

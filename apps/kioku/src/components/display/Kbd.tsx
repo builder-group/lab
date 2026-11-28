@@ -16,9 +16,9 @@ const kbdVariants = cva(
 		variants: {
 			variant: {
 				default:
-					'bg-secondary text-muted-1 in-data-[slot=tooltip]:bg-bg/15 in-data-[slot=tooltip]:text-bg/80',
+					'bg-secondary text-muted-foreground-1 in-data-[slot=tooltip]:bg-background/15 in-data-[slot=tooltip]:text-background/80',
 				// On a primary button
-				inverse: 'text-on-primary/80 bg-white/18'
+				inverse: 'text-primary-foreground/80 bg-white/18'
 			}
 		},
 		defaultVariants: { variant: 'default' }

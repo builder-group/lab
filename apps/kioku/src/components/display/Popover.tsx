@@ -66,7 +66,7 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 			className={cn(
 				OVERLAY_ROW,
 				'hover:bg-popover-hover focus-visible:bg-popover-hover',
-				variant === 'danger' && 'text-danger [&_svg]:text-danger',
+				variant === 'danger' && 'text-destructive [&_svg]:text-destructive',
 				className
 			)}
 			{...rest}

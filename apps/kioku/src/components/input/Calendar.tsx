@@ -28,7 +28,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	return (
 		<div className={cn('select-none', className)}>
 			<div className="flex h-8 items-center gap-1 pl-2">
-				<span className="text-fg flex-1 text-sm font-medium">
+				<span className="text-foreground flex-1 text-sm font-medium">
 					{first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
 				</span>
 				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
@@ -41,7 +41,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 			</div>
 			<div className="grid grid-cols-7 gap-y-0.5 px-1 pb-1">
 				{WEEKDAYS.map((day) => (
-					<span key={day} className="text-muted-3 flex h-7 items-center justify-center text-xs">
+					<span key={day} className="text-muted-foreground-3 flex h-7 items-center justify-center text-xs">
 						{day}
 					</span>
 				))}
@@ -62,10 +62,10 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 							className={cn(
 								'flex h-7 items-center justify-center rounded-md text-sm tabular-nums transition-colors duration-100',
 								isEdge
-									? 'bg-primary text-on-primary'
+									? 'bg-primary text-primary-foreground'
 									: isInside
-										? 'bg-primary-soft text-fg'
-										: 'text-fg hover:bg-secondary',
+										? 'bg-primary-soft text-foreground'
+										: 'text-foreground hover:bg-secondary',
 								day === today && !isEdge && 'text-primary-ink font-semibold'
 							)}
 						>
@@ -88,7 +88,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-icon hover:bg-secondary hover:text-fg flex size-6 items-center justify-center rounded-md transition-colors duration-100';
+	'text-icon-muted hover:bg-secondary hover:text-foreground flex size-6 items-center justify-center rounded-md transition-colors duration-100';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 

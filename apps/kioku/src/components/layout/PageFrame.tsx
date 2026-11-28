@@ -27,4 +27,4 @@ const pageFrameVariants = cva('mx-auto w-full px-12 pt-12 pb-24', {
 
 /** Typography of a page or database title, for a heading or the input that renames it: Notion's 40px bold */
 export const PAGE_TITLE =
-	'text-fg placeholder:text-muted-3 w-full bg-transparent text-[40px] leading-[1.2] font-bold tracking-[-0.02em] outline-none';
+	'text-foreground placeholder:text-muted-foreground-3 w-full bg-transparent text-[40px] leading-[1.2] font-bold tracking-[-0.02em] outline-none';

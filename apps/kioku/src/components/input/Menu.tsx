@@ -70,7 +70,7 @@ const menuItemVariants = cva(OVERLAY_ROW, {
 	variants: {
 		variant: {
 			default: '',
-			danger: 'text-danger [&_svg]:text-danger'
+			danger: 'text-destructive [&_svg]:text-destructive'
 		}
 	},
 	defaultVariants: { variant: 'default' }
@@ -83,7 +83,7 @@ export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (pro
 		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, 'pr-7', className)} {...rest}>
 			{children}
 			<MenuPrimitive.CheckboxItemIndicator className="absolute right-2 flex">
-				<Check className="text-fg" />
+				<Check className="text-foreground" />
 			</MenuPrimitive.CheckboxItemIndicator>
 		</MenuPrimitive.CheckboxItem>
 	);
@@ -107,5 +107,5 @@ export const MenuSeparator: React.FC<MenuPrimitive.Separator.Props> = (props) =>
 /** A shortcut at the end of a row */
 export const MenuShortcut: React.FC<React.ComponentProps<'span'>> = (props) => {
 	const { className, ...rest } = props;
-	return <span className={cn('text-muted-3 ml-auto pl-4 text-xs', className)} {...rest} />;
+	return <span className={cn('text-muted-foreground-3 ml-auto pl-4 text-xs', className)} {...rest} />;
 };

@@ -17,9 +17,9 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 			{
 				'data-active': isActive ? '' : undefined,
 				'className': cn(
-					'group/row text-muted-1 hover:bg-secondary hover:text-fg flex h-7 w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors duration-100 select-none',
-					"[&_svg:not([class*='text-'])]:text-icon [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
-					'data-active:bg-secondary data-active:text-fg inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-1',
+					'group/row text-muted-foreground-1 hover:bg-secondary hover:text-foreground flex h-7 w-full min-w-0 shrink-0 items-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors duration-100 select-none',
+					"[&_svg:not([class*='text-'])]:text-icon-muted [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+					'data-active:bg-secondary data-active:text-foreground inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-foreground-1',
 					className
 				)
 			} as React.ComponentProps<'button'>,
@@ -35,7 +35,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 	const { label, action, className } = props;
 	return (
 		<div className={cn('group/section flex h-7 shrink-0 items-center pr-1 pl-2', className)}>
-			<span className="text-muted-2 flex-1 truncate text-xs font-medium">{label}</span>
+			<span className="text-muted-foreground-2 flex-1 truncate text-xs font-medium">{label}</span>
 			{action != null ? (
 				<div className="opacity-0 transition-opacity group-hover/section:opacity-100 has-focus-visible:opacity-100">
 					{action}

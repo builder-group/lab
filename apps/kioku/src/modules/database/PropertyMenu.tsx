@@ -325,7 +325,7 @@ const PropertySettings: React.FC<{
 		void editSchema((text) => withPropertyConfig(text, property.name, config));
 	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
-	const fieldLabel = 'text-muted-2 w-16 shrink-0 text-xs';
+	const fieldLabel = 'text-muted-foreground-2 w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
 		const target = property.database == null ? null : resolveDatabase(property.database, folders);
@@ -439,7 +439,7 @@ const NumberFormat: React.FC<{ property: TProperty; set: (config: TPropertyConfi
 	const row = 'flex items-center gap-2';
 	return (
 		<div className={row}>
-			<span className="text-muted-2 w-16 shrink-0 text-xs">Format</span>
+			<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">Format</span>
 			<Select
 				value={property.format ?? 'number'}
 				options={FORMATS}

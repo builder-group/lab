@@ -28,19 +28,19 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 					className="bg-panel shadow-card flex min-w-0 flex-1 items-center justify-center rounded-xl p-8"
 				>
 					{!isStuck ? (
-						<p role="status" className="text-muted-2 animate-pulse text-sm">
+						<p role="status" className="text-muted-foreground-2 animate-pulse text-sm">
 							{name == null ? 'Opening…' : `Opening ${name}…`}
 						</p>
 					) : (
 						<div role="alert" className="flex max-w-sm flex-col items-start gap-1">
-							<p className="text-fg text-sm font-medium">
+							<p className="text-foreground text-sm font-medium">
 								{error == null
 									? `Opening “${name}” is taking long`
 									: name == null
 										? 'Couldn’t open the workspace'
 										: `Couldn’t open “${name}”`}
 							</p>
-							<p className="text-muted-1 text-sm">
+							<p className="text-muted-foreground-1 text-sm">
 								{error ??
 									'Git may be waiting for permission to read this folder, or another app is using it.'}
 							</p>

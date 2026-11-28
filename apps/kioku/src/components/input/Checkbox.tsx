@@ -15,7 +15,7 @@ export const Checkbox: React.FC<CheckboxPrimitive.Root.Props> = (props) => {
 			)}
 			{...rest}
 		>
-			<CheckboxPrimitive.Indicator className="text-on-primary flex">
+			<CheckboxPrimitive.Indicator className="text-primary-foreground flex">
 				<Check className="size-2.5" strokeWidth={3} />
 			</CheckboxPrimitive.Indicator>
 		</CheckboxPrimitive.Root>

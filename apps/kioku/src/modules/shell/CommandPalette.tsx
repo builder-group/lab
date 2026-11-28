@@ -182,7 +182,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<>
 			<div className="border-border-1 flex h-11 shrink-0 items-center gap-2.5 border-b px-4">
-				<Search className="text-icon size-4 shrink-0" />
+				<Search className="text-icon-muted size-4 shrink-0" />
 				<input
 					autoFocus
 					value={query}
@@ -202,19 +202,19 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					}}
 					placeholder="Search pages or type a command"
 					aria-label="Search pages or type a command"
-					className="text-fg placeholder:text-muted-3 h-full flex-1 bg-transparent text-sm outline-none"
+					className="text-foreground placeholder:text-muted-foreground-3 h-full flex-1 bg-transparent text-sm outline-none"
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
 			<div ref={listRef} className="max-h-[min(440px,55vh)] overflow-y-auto p-1.5">
 				{!items.length ? (
-					<p className="text-muted-2 px-3 py-10 text-center text-sm">
+					<p className="text-muted-foreground-2 px-3 py-10 text-center text-sm">
 						{isSearching ? 'Searching…' : 'No matches'}
 					</p>
 				) : null}
 				{groups.map((group, g) => (
 					<div key={group.label} role="group" aria-label={group.label}>
-						<p className="text-muted-2 flex h-7 items-center px-2.5 text-xs font-medium">
+						<p className="text-muted-foreground-2 flex h-7 items-center px-2.5 text-xs font-medium">
 							{group.label}
 						</p>
 						{group.items.map((item, i) => {
@@ -233,7 +233,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					</div>
 				))}
 			</div>
-			<div className="border-border-1 text-muted-2 flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
+			<div className="border-border-1 text-muted-foreground-2 flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -269,11 +269,11 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			{item.emoji != null ? (
 				<EmojiIcon icon={item.emoji} />
 			) : (
-				<Icon className="text-icon size-4 shrink-0" />
+				<Icon className="text-icon-muted size-4 shrink-0" />
 			)}
-			<span className="text-fg shrink-0 truncate text-sm">{item.label}</span>
+			<span className="text-foreground shrink-0 truncate text-sm">{item.label}</span>
 			{item.detail != null && item.detail !== '' ? (
-				<span className="text-muted-2 min-w-0 truncate text-xs">{item.detail}</span>
+				<span className="text-muted-foreground-2 min-w-0 truncate text-xs">{item.detail}</span>
 			) : null}
 			{item.snippet != null ? <Snippet text={item.snippet} /> : null}
 			<span className="flex-1" />
@@ -381,12 +381,12 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 			return match == null ? [before] : [before, MATCH_START + match];
 		});
 	return (
-		<span className="text-muted-2 min-w-0 truncate text-xs">
+		<span className="text-muted-foreground-2 min-w-0 truncate text-xs">
 			{parts.map((part, i) =>
 				part.startsWith(MATCH_START) ? (
 					// Parts have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-fg bg-attention-tint rounded-[2px] px-px">
+					<mark key={i} className="text-foreground bg-attention/15 rounded-[2px] px-px">
 						{part.slice(1)}
 					</mark>
 				) : (

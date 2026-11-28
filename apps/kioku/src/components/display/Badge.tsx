@@ -15,10 +15,10 @@ const badgeVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: 'bg-secondary text-fg',
+				default: 'bg-secondary text-foreground',
 				primary: 'bg-primary-soft text-primary-ink',
-				attention: 'bg-attention-tint text-attention',
-				danger: 'bg-danger-soft text-danger',
+				attention: 'bg-attention/15 text-attention',
+				danger: 'bg-destructive-soft text-destructive',
 				success: 'bg-success/12 text-success'
 			}
 		},

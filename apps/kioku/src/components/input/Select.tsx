@@ -35,9 +35,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 			>
 				<SelectPrimitive.Value
 					placeholder={placeholder}
-					className="data-placeholder:text-muted-3 min-w-0 flex-1 truncate text-left"
+					className="data-placeholder:text-muted-foreground-3 min-w-0 flex-1 truncate text-left"
 				/>
-				<SelectPrimitive.Icon className="text-icon flex">
+				<SelectPrimitive.Icon className="text-icon-muted flex">
 					<ChevronsUpDown className="size-3" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
@@ -61,7 +61,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 										{option.label}
 									</SelectPrimitive.ItemText>
 									<SelectPrimitive.ItemIndicator className="absolute right-2 flex">
-										<Check className="text-fg" />
+										<Check className="text-foreground" />
 									</SelectPrimitive.ItemIndicator>
 								</SelectPrimitive.Item>
 							))}
@@ -92,12 +92,12 @@ export interface TSelectOption<GValue extends string> {
 }
 
 const selectTriggerVariants = cva(
-	'text-fg inline-flex min-w-0 shrink-0 items-center gap-1.5 text-sm transition-colors select-none data-disabled:opacity-55',
+	'text-foreground inline-flex min-w-0 shrink-0 items-center gap-1.5 text-sm transition-colors select-none data-disabled:opacity-55',
 	{
 		variants: {
 			variant: {
 				field:
-					'bg-card border-border-2 hover:bg-card-hover data-popup-open:bg-card-hover rounded-md border-[0.5px] shadow-[inset_0_1px_0_var(--highlight-top),var(--shadow-plate)]',
+					'bg-card border-border-2 hover:bg-card-hover data-popup-open:bg-card-hover rounded-md border-[0.5px] shadow-[inset_0_1px_0_var(--highlight-top),var(--sh-plate)]',
 				ghost: 'hover:bg-secondary data-popup-open:bg-secondary rounded-md'
 			},
 			size: {

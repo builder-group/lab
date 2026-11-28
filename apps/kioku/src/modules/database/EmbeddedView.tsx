@@ -124,9 +124,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				<button
 					type="button"
 					onClick={() => workspace.open(folder)}
-					className="hover:bg-secondary text-fg flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-[560] transition-colors"
+					className="hover:bg-secondary text-foreground flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-[560] transition-colors"
 				>
-					<Database className="text-icon size-3.5 shrink-0" />
+					<Database className="text-icon-muted size-3.5 shrink-0" />
 					<span className="truncate">{title}</span>
 				</button>
 				<Menu>
@@ -136,7 +136,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 							<button
 								type="button"
 								aria-label={`View: ${viewLabel}`}
-								className="text-muted-1 hover:bg-secondary hover:text-fg flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors [&_svg]:size-3"
+								className="text-muted-foreground-1 hover:bg-secondary hover:text-foreground flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium transition-colors [&_svg]:size-3"
 							/>
 						}
 					>
@@ -168,7 +168,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				<div className="group/tools relative flex h-7 items-center">
 					<span
 						aria-label={`${matching} ${matching === 1 ? 'page' : 'pages'}`}
-						className="text-muted-2 mr-1 text-xs tabular-nums transition-opacity group-focus-within/tools:opacity-0 group-hover/embed:opacity-0 group-has-[[data-popup-open]]/tools:opacity-0"
+						className="text-muted-foreground-2 mr-1 text-xs tabular-nums transition-opacity group-focus-within/tools:opacity-0 group-hover/embed:opacity-0 group-has-[[data-popup-open]]/tools:opacity-0"
 					>
 						{page == null ? '' : matching === total ? total : `${matching} of ${total}`}
 					</span>
@@ -294,8 +294,8 @@ class EmbedErrorBoundary extends React.Component<
 	override render(): React.ReactNode {
 		if (this.state.error != null) {
 			return (
-				<p role="alert" className="text-muted-1 flex h-9 items-center gap-1.5 text-sm">
-					<Database className="text-icon size-3.5 shrink-0" />
+				<p role="alert" className="text-muted-foreground-1 flex h-9 items-center gap-1.5 text-sm">
+					<Database className="text-icon-muted size-3.5 shrink-0" />
 					Couldn’t show this view: {this.state.error}
 				</p>
 			);
@@ -320,8 +320,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
-			<p className="text-muted-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
-				<Database className="text-icon size-3.5 shrink-0" />
+			<p className="text-muted-foreground-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
+				<Database className="text-icon-muted size-3.5 shrink-0" />
 				{missing}
 			</p>
 		);
@@ -335,8 +335,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			)}
 		>
 			<div className="flex h-8 items-center gap-1.5 px-2">
-				<Database className="text-icon size-3.5" />
-				<p className="text-muted-1 flex-1 text-sm">
+				<Database className="text-icon-muted size-3.5" />
+				<p className="text-muted-foreground-1 flex-1 text-sm">
 					{missing == null ? 'Select a database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (

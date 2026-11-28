@@ -144,7 +144,7 @@ const ConnectDialog: React.FC<{ isOpen: boolean; onClose: () => void }> = (props
 						className="font-mono text-xs"
 					/>
 					{failure != null && !isBusy ? (
-						<p className="bg-danger-soft text-danger mt-2 rounded-md px-2.5 py-2 text-xs">
+						<p className="bg-destructive-soft text-destructive mt-2 rounded-md px-2.5 py-2 text-xs">
 							{failure}
 						</p>
 					) : null}

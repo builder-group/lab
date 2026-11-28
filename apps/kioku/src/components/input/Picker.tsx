@@ -52,9 +52,9 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 					>
 						<ComboboxPrimitive.Input
 							placeholder={placeholder}
-							className="text-fg placeholder:text-muted-3 border-border-1 h-8 w-full shrink-0 border-b bg-transparent px-3 text-sm outline-none"
+							className="text-foreground placeholder:text-muted-foreground-3 border-border-1 h-8 w-full shrink-0 border-b bg-transparent px-3 text-sm outline-none"
 						/>
-						<ComboboxPrimitive.Empty className="text-muted-2 px-3 py-2.5 text-sm empty:hidden">
+						<ComboboxPrimitive.Empty className="text-muted-foreground-2 px-3 py-2.5 text-sm empty:hidden">
 							No options
 						</ComboboxPrimitive.Empty>
 						<ComboboxPrimitive.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden">
@@ -66,7 +66,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								>
 									<span className="truncate">{option}</span>
 									<ComboboxPrimitive.ItemIndicator className="absolute right-2 flex">
-										<Check className="text-fg" />
+										<Check className="text-foreground" />
 									</ComboboxPrimitive.ItemIndicator>
 								</ComboboxPrimitive.Item>
 							)}
@@ -77,7 +77,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								<button
 									type="button"
 									onClick={clear}
-									className={cn(OVERLAY_ROW, 'text-muted-1 hover:bg-popover-hover')}
+									className={cn(OVERLAY_ROW, 'text-muted-foreground-1 hover:bg-popover-hover')}
 								>
 									<X />
 									Clear

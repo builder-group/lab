@@ -67,7 +67,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		<div className="border-border-2 flex h-10 items-center gap-1 border-b-[0.5px]">
 			<ViewTabs views={views} />
 			<span className="flex-1" />
-			<span aria-label={countLabel} className="text-muted-2 mr-1 text-xs tabular-nums">
+			<span aria-label={countLabel} className="text-muted-foreground-2 mr-1 text-xs tabular-nums">
 				{count}
 			</span>
 			<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
@@ -171,7 +171,7 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 									setRenaming(null);
 								}
 							}}
-							className={cn(TAB, 'text-fg bg-secondary w-32')}
+							className={cn(TAB, 'text-foreground bg-secondary w-32')}
 						/>
 					);
 				}
@@ -181,9 +181,9 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 							key={view.name}
 							type="button"
 							onClick={() => views.select(view.name)}
-							className={cn(TAB, 'text-muted-2 hover:bg-secondary hover:text-fg')}
+							className={cn(TAB, 'text-muted-foreground-2 hover:bg-secondary hover:text-foreground')}
 						>
-							<Icon className="text-icon" />
+							<Icon className="text-icon-muted" />
 							{view.name}
 						</button>
 					);
@@ -191,10 +191,10 @@ const ViewTabs: React.FC<{ views: TViews }> = (props) => {
 				// The shown view opens its menu, like Notion
 				return (
 					<Menu key={view.name}>
-						<MenuTrigger className={cn(TAB, 'bg-secondary text-fg')}>
-							<Icon className="text-icon" />
+						<MenuTrigger className={cn(TAB, 'bg-secondary text-foreground')}>
+							<Icon className="text-icon-muted" />
 							{view.name}
-							<ChevronDown className="text-icon size-3!" />
+							<ChevronDown className="text-icon-muted size-3!" />
 						</MenuTrigger>
 						<MenuContent>
 							<MenuGroup>
@@ -332,7 +332,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 	return (
 		<div className="flex flex-col gap-1 p-1">
 			<div className="flex items-center gap-2">
-				<span className="text-muted-2 w-20 shrink-0 px-1 text-xs">Group by</span>
+				<span className="text-muted-foreground-2 w-20 shrink-0 px-1 text-xs">Group by</span>
 				<Select
 					value={groupBy?.property ?? NO_GROUP}
 					label="Group by"
@@ -357,7 +357,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 			</div>
 			<label
 				className={cn(
-					'text-fg flex h-7 items-center gap-2 px-1 text-sm',
+					'text-foreground flex h-7 items-center gap-2 px-1 text-sm',
 					groupBy == null && 'opacity-55'
 				)}
 			>
@@ -402,13 +402,13 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 		}
 	}
 
-	const row = 'text-fg flex h-7 items-center gap-2 rounded-md px-1 text-sm';
+	const row = 'text-foreground flex h-7 items-center gap-2 rounded-md px-1 text-sm';
 	return (
 		<div className="flex flex-col p-1">
 			{unknown.length > 0 ? (
 				<p
 					role="note"
-					className="text-muted-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
+					className="text-muted-foreground-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
 				>
 					<TriangleAlert className="text-attention mt-px size-3 shrink-0" />
 					<span>
@@ -432,7 +432,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 				>
 					<span
 						aria-label={`Move ${property.name}`}
-						className="text-icon flex cursor-grab touch-none items-center active:cursor-grabbing"
+						className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
 						onPointerDown={(e) => {
 							e.currentTarget.setPointerCapture(e.pointerId);
 							setDrag({ from: i, to: i, startY: e.clientY });
@@ -479,7 +479,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 						<div key={property.name} className={row}>
 							<span className="w-3.5" />
 							<PropertyIcon property={property} />
-							<span className="text-muted-1 flex-1 truncate">{property.name}</span>
+							<span className="text-muted-foreground-1 flex-1 truncate">{property.name}</span>
 							<IconButton
 								label={`Show ${property.name}`}
 								size="2xs"

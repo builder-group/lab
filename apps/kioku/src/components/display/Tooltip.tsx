@@ -14,7 +14,7 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-fg text-bg shadow-overlay ease-out-quint flex origin-(--transform-origin) items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-[opacity,scale] duration-150 data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:duration-0 data-starting-style:scale-97 data-starting-style:opacity-0',
+							'bg-foreground text-background shadow-overlay ease-out-quint flex origin-(--transform-origin) items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-[opacity,scale] duration-150 data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:duration-0 data-starting-style:scale-97 data-starting-style:opacity-0',
 							className
 						)}
 					>

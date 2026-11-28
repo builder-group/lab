@@ -166,8 +166,8 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const workspace = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger render={<SidebarRow className="text-fg mb-1" />}>
-				<span className="bg-primary text-2xs text-on-primary flex size-[18px] shrink-0 items-center justify-center rounded-[5px] font-semibold">
+			<MenuTrigger render={<SidebarRow className="text-foreground mb-1" />}>
+				<span className="bg-primary text-2xs text-primary-foreground flex size-[18px] shrink-0 items-center justify-center rounded-[5px] font-semibold">
 					{workspace.info.name.charAt(0).toUpperCase()}
 				</span>
 				<span className="flex-1 truncate">{workspace.info.name}</span>
@@ -183,7 +183,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
-				<MenuItem className="text-muted-2 text-xs tabular-nums" onClick={copyBuild}>
+				<MenuItem className="text-muted-foreground-2 text-xs tabular-nums" onClick={copyBuild}>
 					Kioku {BUILD}
 				</MenuItem>
 			</MenuContent>
@@ -344,7 +344,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						>
 							<ChevronRight
 								className={cn(
-									'text-icon size-3.5 transition-transform duration-150',
+									'text-icon-muted size-3.5 transition-transform duration-150',
 									isExpanded && 'rotate-90'
 								)}
 							/>
@@ -365,7 +365,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<span
 						className={cn(
 							'min-w-0 flex-1 truncate',
-							node.path === TEMPLATE_FOLDER && 'text-muted-2'
+							node.path === TEMPLATE_FOLDER && 'text-muted-foreground-2'
 						)}
 					>
 						{node.title}
@@ -375,7 +375,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<span
 						className={cn(
 							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
-							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-3'
+							marker === 'outside' || isSuggested ? 'bg-attention' : 'bg-muted-foreground-3'
 						)}
 					/>
 				) : null}
@@ -462,7 +462,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-fg bg-card shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-foreground bg-card shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };
@@ -517,7 +517,7 @@ const ChangesButton: React.FC = () => {
 		<SidebarRow
 			isActive={panel === 'changes'}
 			onClick={() => workspace.togglePanel('changes')}
-			className={cn(outside > 0 && 'text-fg')}
+			className={cn(outside > 0 && 'text-foreground')}
 		>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				<span
@@ -528,7 +528,7 @@ const ChangesButton: React.FC = () => {
 				/>
 			</span>
 			<span className="flex-1 truncate">{label}</span>
-			{outside > 0 && yours > 0 ? <span className="text-muted-2 text-xs">+{yours}</span> : null}
+			{outside > 0 && yours > 0 ? <span className="text-muted-foreground-2 text-xs">+{yours}</span> : null}
 		</SidebarRow>
 	);
 };

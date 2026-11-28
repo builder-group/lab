@@ -158,13 +158,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return null;
 	}
 	const suggestionBar = isSuggested ? (
-		<div className="bg-attention-tint mt-6 mb-4 flex min-h-10 items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-3">
+		<div className="bg-attention/15 mt-6 mb-4 flex min-h-10 items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-3">
 			<Bot className="text-attention size-4 shrink-0" />
-			<p className="text-fg min-w-0 flex-1 text-sm">
+			<p className="text-foreground min-w-0 flex-1 text-sm">
 				<span className="font-medium">
 					{SUGGESTION_VERBS[suggestion.file.operation](suggestion.set.agent)}
 				</span>
-				<span className="text-muted-1"> · {suggestion.file.reason}</span>
+				<span className="text-muted-foreground-1"> · {suggestion.file.reason}</span>
 			</p>
 			{file != null && suggestion.file.operation !== 'rename' ? (
 				<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : suggestionKey)}>
@@ -250,9 +250,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				) : null}
 
 				{isPending ? (
-					<div className="bg-attention-tint mt-6 mb-4 flex h-10 items-center gap-2 rounded-lg pr-1.5 pl-3">
+					<div className="bg-attention/15 mt-6 mb-4 flex h-10 items-center gap-2 rounded-lg pr-1.5 pl-3">
 						<Bot className="text-attention size-4 shrink-0" />
-						<p className="text-fg min-w-0 flex-1 truncate text-sm font-medium">
+						<p className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
 							Changed outside Kioku
 						</p>
 						<Button size="xs" onClick={() => setPageShownFor(isShowingPage ? null : outsideId)}>

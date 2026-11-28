@@ -40,15 +40,15 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	if (file.operation === 'delete') {
 		return (
 			<div className={cn('opacity-60', className)}>
-				<ProseLines text={before ?? ''} className="text-muted-1 px-3 line-through" />
+				<ProseLines text={before ?? ''} className="text-muted-foreground-1 px-3 line-through" />
 			</div>
 		);
 	}
 	if (file.operation === 'rename') {
 		return (
-			<div className={cn('text-fg flex items-center gap-2 px-3', className)}>
+			<div className={cn('text-foreground flex items-center gap-2 px-3', className)}>
 				{pageTitle(file.path)}
-				<ArrowRight className="text-muted-2 size-4" />
+				<ArrowRight className="text-muted-foreground-2 size-4" />
 				{pageTitle(file.to ?? '')}
 			</div>
 		);
@@ -71,7 +71,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	}
 	const noteList =
 		fileNotes.length > 0 ? (
-			<ul className="text-muted-1 mb-1 flex flex-col px-3 text-xs leading-snug whitespace-normal">
+			<ul className="text-muted-foreground-1 mb-1 flex flex-col px-3 text-xs leading-snug whitespace-normal">
 				{fileNotes.map((reason) => (
 					<li key={reason}>{reason}</li>
 				))}
@@ -164,10 +164,10 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 				text={part.text}
 				isFirst={context.isFirst}
 				isLast={context.isLast}
-				className="text-muted-1 px-3"
+				className="text-muted-foreground-1 px-3"
 			/>
 		) : (
-			<ProseLines text={trimEnd(part.text)} className="text-fg px-3" />
+			<ProseLines text={trimEnd(part.text)} className="text-foreground px-3" />
 		);
 	}
 	return (
@@ -178,7 +178,7 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 		>
 			<div className="min-w-0 flex-1">
 				{reasons.map((reason) => (
-					<p key={reason} className="text-muted-1 px-3 text-xs leading-snug whitespace-normal">
+					<p key={reason} className="text-muted-foreground-1 px-3 text-xs leading-snug whitespace-normal">
 						{reason}
 					</p>
 				))}
@@ -220,27 +220,27 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 	const { before, after } = props;
 	const changes = propertyChanges(before, after);
 	return (
-		<div className="border-attention bg-attention-tint/50 flex flex-col gap-0.5 border-l-2 px-3 py-1 text-sm">
+		<div className="border-attention bg-attention/15/50 flex flex-col gap-0.5 border-l-2 px-3 py-1 text-sm">
 			{changes.map((change) => (
 				<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
-					<span className="text-muted-1">{change.name}:</span>
+					<span className="text-muted-foreground-1">{change.name}:</span>
 					{change.before != null ? (
 						<span
 							className={cn(
 								'rounded-[2px]',
 								change.after == null
-									? 'bg-diff-del text-diff-del-fg line-through'
-									: 'text-muted-1 line-through'
+									? 'bg-diff-del-wash text-diff-del line-through'
+									: 'text-muted-foreground-1 line-through'
 							)}
 						>
 							{change.before}
 						</span>
 					) : null}
 					{change.before != null && change.after != null ? (
-						<ArrowRight className="text-muted-2 size-3 self-center" />
+						<ArrowRight className="text-muted-foreground-2 size-3 self-center" />
 					) : null}
 					{change.after != null ? (
-						<span className="bg-diff-add text-diff-add-fg rounded-[2px]">{change.after}</span>
+						<span className="bg-diff-add-wash text-diff-add rounded-[2px]">{change.after}</span>
 					) : null}
 				</div>
 			))}

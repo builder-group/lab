@@ -24,15 +24,15 @@ export const buttonVariants = cva(
 			variant: {
 				// Raised: a hairline, a top highlight in dark mode and a soft plate shadow
 				solid:
-					'bg-card text-fg border-border-2 hover:bg-card-hover data-popup-open:bg-card-hover border-[0.5px] shadow-[inset_0_1px_0_var(--highlight-top),var(--shadow-plate)]',
+					'bg-card text-foreground border-border-2 hover:bg-card-hover data-popup-open:bg-card-hover border-[0.5px] shadow-[inset_0_1px_0_var(--highlight-top),var(--sh-plate)]',
 				primary:
-					'bg-primary text-on-primary hover:bg-primary/92 shadow-[inset_0_1px_0_oklch(100%_0_0/0.12),var(--shadow-plate)]',
-				soft: 'bg-secondary text-fg hover:bg-secondary-hover data-popup-open:bg-secondary-hover',
+					'bg-primary text-primary-foreground hover:bg-primary/92 shadow-[inset_0_1px_0_oklch(100%_0_0/0.12),var(--sh-plate)]',
+				soft: 'bg-secondary text-foreground hover:bg-secondary-hover data-popup-open:bg-secondary-hover',
 				ghost:
-					'text-muted-1 hover:bg-secondary hover:text-fg data-popup-open:bg-secondary data-popup-open:text-fg',
+					'text-muted-foreground-1 hover:bg-secondary hover:text-foreground data-popup-open:bg-secondary data-popup-open:text-foreground',
 				outline:
-					'border-border-2 text-fg hover:bg-secondary data-popup-open:bg-secondary border-[0.5px]',
-				danger: 'text-danger hover:bg-danger-soft'
+					'border-border-2 text-foreground hover:bg-secondary data-popup-open:bg-secondary border-[0.5px]',
+				danger: 'text-destructive hover:bg-destructive-soft'
 			},
 			size: {
 				xs: "h-6 gap-1 rounded-md px-2 text-xs [&_svg:not([class*='size-'])]:size-3.5",

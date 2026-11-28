@@ -38,7 +38,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		<div className="mt-4 flex flex-col gap-0.5">
 			{isUnreadable ? (
 				<p
-					className="text-muted-2 flex h-8 items-center gap-1.5 text-sm"
+					className="text-muted-foreground-2 flex h-8 items-center gap-1.5 text-sm"
 					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
 				>
 					<TriangleAlert className="text-attention size-3.5 shrink-0" />
@@ -54,7 +54,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 						: values[property.name];
 				return (
 					<div key={property.name} className="flex min-h-8 items-start">
-						<div className="text-muted-2 flex h-8 w-40 shrink-0 items-center gap-1.5 pr-2 text-sm">
+						<div className="text-muted-foreground-2 flex h-8 w-40 shrink-0 items-center gap-1.5 pr-2 text-sm">
 							<PropertyIcon property={property} />
 							<span className="truncate">{property.name}</span>
 						</div>

@@ -9,7 +9,7 @@ export const DiffView: React.FC<TDiffViewProps> = (props) => {
 	const blocks = React.useMemo(() => toBlocks(before ?? '', after ?? ''), [before, after]);
 
 	if (before === after) {
-		return <p className="text-muted-2 px-3 py-2 text-xs">No differences</p>;
+		return <p className="text-muted-foreground-2 px-3 py-2 text-xs">No differences</p>;
 	}
 	return (
 		<div className={cn('text-[13px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
@@ -32,21 +32,21 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 	const { block } = props;
 	switch (block.kind) {
 		case 'same':
-			return <ProseLines text={block.text} className="text-muted-1 px-3" />;
+			return <ProseLines text={block.text} className="text-muted-foreground-1 px-3" />;
 		case 'skip':
 			return <SkippedLines count={block.lines} />;
 		case 'added':
 			return (
 				<ProseLines
 					text={block.text}
-					className="border-diff-add-fg bg-diff-add text-fg border-l-2 px-3"
+					className="border-diff-add bg-diff-add-wash text-foreground border-l-2 px-3"
 				/>
 			);
 		case 'removed':
 			return (
 				<ProseLines
 					text={block.text}
-					className="border-diff-del-fg bg-diff-del text-muted-1 decoration-diff-del-fg/50 border-l-2 px-3 line-through"
+					className="border-diff-del bg-diff-del-wash text-muted-foreground-1 decoration-diff-del/50 border-l-2 px-3 line-through"
 				/>
 			);
 		case 'edited':
@@ -57,7 +57,7 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 const SkippedLines: React.FC<{ count: number }> = (props) => {
 	const { count } = props;
 	return (
-		<div className="text-2xs text-muted-2 px-3 py-0.5 select-none">{count} unchanged lines</div>
+		<div className="text-2xs text-muted-foreground-2 px-3 py-0.5 select-none">{count} unchanged lines</div>
 	);
 };
 
@@ -71,7 +71,7 @@ const EditedLine: React.FC<{ parts: Change[] }> = (props) => {
 			? [{ ...first, value: first.value.slice(style.prefix) }, ...parts.slice(1)]
 			: parts;
 	return (
-		<div className="border-attention bg-attention-tint/50 text-fg border-l-2 px-3">
+		<div className="border-attention bg-attention/15/50 text-foreground border-l-2 px-3">
 			<ProseLine style={{ ...style, suffix: 0, isBlank: false, isHidden: false }}>
 				{shown.map((part, i) => (
 					<span
@@ -79,8 +79,8 @@ const EditedLine: React.FC<{ parts: Change[] }> = (props) => {
 						// eslint-disable-next-line @eslint-react/no-array-index-key
 						key={i}
 						className={cn(
-							part.added && 'bg-diff-add text-diff-add-fg rounded-[2px]',
-							part.removed && 'bg-diff-del text-diff-del-fg rounded-[2px] line-through'
+							part.added && 'bg-diff-add-wash text-diff-add rounded-[2px]',
+							part.removed && 'bg-diff-del-wash text-diff-del rounded-[2px] line-through'
 						)}
 					>
 						{part.value}
@@ -155,7 +155,7 @@ const ProseLine: React.FC<{ style: TLineStyle; children: React.ReactNode }> = (p
 			style={style.indent > 0 ? { paddingLeft: style.indent * 8 } : undefined}
 		>
 			{style.marker != null ? (
-				<span className="text-muted-2 mr-1.5 inline-block w-[1.25em] text-center">
+				<span className="text-muted-foreground-2 mr-1.5 inline-block w-[1.25em] text-center">
 					{style.marker}
 				</span>
 			) : null}

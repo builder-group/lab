@@ -64,7 +64,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 						)}
 					>
 						{!hasIcon ? (
-							<Button size="sm" className="text-muted-2 text-sm" onClick={addIcon}>
+							<Button size="sm" className="text-muted-foreground-2 text-sm" onClick={addIcon}>
 								<Smile />
 								Add icon
 							</Button>
@@ -72,7 +72,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 						{!hasCover ? (
 							<Button
 								size="sm"
-								className={cn('text-muted-2 text-sm', hasIcon && '-ml-2')}
+								className={cn('text-muted-foreground-2 text-sm', hasIcon && '-ml-2')}
 								onClick={() =>
 									onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
 								}

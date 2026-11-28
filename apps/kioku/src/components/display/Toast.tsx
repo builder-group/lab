@@ -32,7 +32,7 @@ const ToastList: React.FC = () => {
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-popover text-fg border-border-2 shadow-overlay absolute inset-x-0 bottom-0 rounded-lg border-[0.5px] outline-none select-none',
+				'bg-popover text-foreground border-border-2 shadow-overlay absolute inset-x-0 bottom-0 rounded-lg border-[0.5px] outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
 				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_150ms]',
@@ -50,12 +50,12 @@ const ToastList: React.FC = () => {
 			<ToastPrimitive.Content className="flex h-full items-center gap-2 overflow-hidden py-2 pr-2 pl-3 transition-opacity duration-200 data-behind:opacity-0 data-expanded:opacity-100">
 				<div className="min-w-0 flex-1">
 					<ToastPrimitive.Title className="truncate text-sm font-medium" />
-					<ToastPrimitive.Description className="text-muted-1 text-xs" />
+					<ToastPrimitive.Description className="text-muted-foreground-1 text-xs" />
 				</div>
 				<ToastPrimitive.Action className="text-primary-ink hover:bg-secondary h-6 shrink-0 rounded-md px-2 text-xs font-medium transition-colors" />
 				<ToastPrimitive.Close
 					aria-label="Dismiss"
-					className="text-icon hover:bg-secondary hover:text-fg flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
+					className="text-icon-muted hover:bg-secondary hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
 				>
 					<X className="size-3.5" />
 				</ToastPrimitive.Close>

@@ -74,7 +74,7 @@ export const SearchList = <GValue extends string>(
 					onKeyDown={onKeyDown}
 					placeholder={placeholder}
 					aria-label={placeholder}
-					className="text-fg placeholder:text-muted-3 h-6 min-w-16 flex-1 bg-transparent text-sm outline-none"
+					className="text-foreground placeholder:text-muted-foreground-3 h-6 min-w-16 flex-1 bg-transparent text-sm outline-none"
 				/>
 			</div>
 			<div
@@ -100,7 +100,7 @@ export const SearchList = <GValue extends string>(
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
-								{item.isSelected === true ? <Check className="text-fg absolute right-2" /> : null}
+								{item.isSelected === true ? <Check className="text-foreground absolute right-2" /> : null}
 							</div>
 						</React.Fragment>
 					);
@@ -116,11 +116,11 @@ export const SearchList = <GValue extends string>(
 						className={OVERLAY_ROW}
 					>
 						<Plus />
-						<span className="text-muted-1 shrink-0">{createLabel}</span>
+						<span className="text-muted-foreground-1 shrink-0">{createLabel}</span>
 						<span className="truncate">{query.trim()}</span>
 					</div>
 				) : null}
-				{count === 0 ? <div className="text-muted-2 px-2 py-1.5 text-sm">{emptyText}</div> : null}
+				{count === 0 ? <div className="text-muted-foreground-2 px-2 py-1.5 text-sm">{emptyText}</div> : null}
 			</div>
 		</div>
 	);

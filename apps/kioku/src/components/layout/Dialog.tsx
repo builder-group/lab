@@ -25,7 +25,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 export type TDialogContentProps = DialogPrimitive.Popup.Props & VariantProps<typeof dialogVariants>;
 
 const dialogVariants = cva(
-	'bg-popover text-fg border-border-2 shadow-sheet ease-out-quint fixed left-1/2 z-[500] flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border-[0.5px] transition-[opacity,scale] duration-200 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	'bg-popover text-foreground border-border-2 shadow-sheet ease-out-quint fixed left-1/2 z-[500] flex w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border-[0.5px] transition-[opacity,scale] duration-200 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
 	{
 		variants: {
 			size: {
@@ -46,7 +46,7 @@ export const DialogHeader: React.FC<React.ComponentProps<'div'>> = (props) => {
 export const DialogTitle: React.FC<DialogPrimitive.Title.Props> = (props) => {
 	const { className, ...rest } = props;
 	return (
-		<DialogPrimitive.Title className={cn('text-fg text-base font-medium', className)} {...rest} />
+		<DialogPrimitive.Title className={cn('text-foreground text-base font-medium', className)} {...rest} />
 	);
 };
 

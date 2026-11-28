@@ -16,7 +16,7 @@ export const PageIcon: React.FC<TPageIconProps> = (props) => {
 		return <EmojiIcon icon={icon} className={className} />;
 	}
 	const Fallback = FALLBACKS[kind];
-	return <Fallback className={cn('text-icon size-4 shrink-0', className)} />;
+	return <Fallback className={cn('text-icon-muted size-4 shrink-0', className)} />;
 };
 
 /** An emoji sized like a 16px icon */

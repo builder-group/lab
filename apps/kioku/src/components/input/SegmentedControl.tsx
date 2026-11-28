@@ -29,7 +29,7 @@ export const SegmentedControl = <GValue extends string>(
 				<TogglePrimitive
 					key={option.value}
 					value={option.value}
-					className="text-muted-1 hover:text-fg data-pressed:bg-card data-pressed:text-fg inline-flex h-6 items-center rounded-[5px] px-2.5 text-xs font-medium transition-colors duration-100 data-pressed:shadow-[inset_0_1px_0_var(--highlight-top),var(--shadow-plate)]"
+					className="text-muted-foreground-1 hover:text-foreground data-pressed:bg-card data-pressed:text-foreground inline-flex h-6 items-center rounded-[5px] px-2.5 text-xs font-medium transition-colors duration-100 data-pressed:shadow-[inset_0_1px_0_var(--highlight-top),var(--sh-plate)]"
 				>
 					{option.label}
 				</TogglePrimitive>

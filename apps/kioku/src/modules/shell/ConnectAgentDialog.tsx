@@ -76,12 +76,12 @@ const ConnectBody: React.FC = () => {
 				<DialogTitle>Connect an agent</DialogTitle>
 			</DialogHeader>
 			<DialogBody className="flex flex-col gap-2 text-sm">
-				<p className="text-muted-1">
+				<p className="text-muted-foreground-1">
 					Agents read your pages and suggest changes. Each one waits under Changes until you keep or
 					undo it.
 				</p>
 				{state.kind === 'connected' ? (
-					<p className="text-fg flex items-center gap-1.5">
+					<p className="text-foreground flex items-center gap-1.5">
 						<Check className="text-success size-4" />
 						Connected. Start a new Claude Code session to use Kioku.
 					</p>

@@ -45,7 +45,7 @@ export const GalleryView: React.FC<TRowViewProps> = (props) => {
 										}}
 										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-lg p-3 text-left transition-colors duration-100"
 									>
-										<span className="text-fg line-clamp-2 text-sm font-medium">{row.title}</span>
+										<span className="text-foreground line-clamp-2 text-sm font-medium">{row.title}</span>
 										<RowProperties
 											row={row}
 											// The group already says it

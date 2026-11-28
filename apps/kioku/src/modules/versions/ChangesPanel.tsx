@@ -35,7 +35,7 @@ export const ChangesPanel: React.FC = () => {
 		<div className="flex h-full flex-col">
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
 				{isEmpty ? (
-					<p className="text-muted-2 px-2 py-10 text-center text-sm">Everything is saved</p>
+					<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">Everything is saved</p>
 				) : null}
 
 				{sets.map((set) => (
@@ -79,7 +79,7 @@ export const ChangesPanel: React.FC = () => {
 					aria-label="Version message"
 					rows={2}
 					disabled={!yours.length}
-					className="bg-card text-fg border-border-2 placeholder:text-muted-3 focus:border-ring w-full resize-none rounded-md border-[0.5px] px-2.5 py-2 text-sm leading-snug transition-[border-color,box-shadow] outline-none focus:shadow-[inset_0_0_0_0.5px_var(--ring)] disabled:opacity-55"
+					className="bg-card text-foreground border-border-2 placeholder:text-muted-foreground-3 focus:border-ring w-full resize-none rounded-md border-[0.5px] px-2.5 py-2 text-sm leading-snug transition-[border-color,box-shadow] outline-none focus:shadow-[inset_0_0_0_0.5px_var(--ring)] disabled:opacity-55"
 				/>
 				<Button
 					variant="primary"
@@ -91,7 +91,7 @@ export const ChangesPanel: React.FC = () => {
 					Save version
 					<Kbd variant="inverse">⌘S</Kbd>
 				</Button>
-				<label className="text-muted-1 mt-1 flex items-center justify-between gap-2 text-xs">
+				<label className="text-muted-foreground-1 mt-1 flex items-center justify-between gap-2 text-xs">
 					Save a version after 2 minutes without edits
 					<Switch checked={autoSave} onCheckedChange={(checked) => versions.setAutoSave(checked)} />
 				</label>
@@ -107,7 +107,7 @@ const SectionHeader: React.FC<TSectionHeaderProps> = (props) => {
 			<h3
 				className={cn(
 					'flex flex-1 items-center gap-1.5 text-xs font-medium',
-					isAttention ? 'text-attention' : 'text-muted-2'
+					isAttention ? 'text-attention' : 'text-muted-foreground-2'
 				)}
 			>
 				{isAttention ? <span className="bg-attention size-1.5 rounded-full" /> : null}
@@ -142,11 +142,11 @@ export const ChangeRow: React.FC<TChangeRowProps> = (props) => {
 				>
 					<ChevronRight
 						className={cn(
-							'text-muted-3 size-3 shrink-0 transition-transform duration-150',
+							'text-muted-foreground-3 size-3 shrink-0 transition-transform duration-150',
 							isOpen && 'rotate-90'
 						)}
 					/>
-					<Icon className="text-icon size-3.5 shrink-0" />
+					<Icon className="text-icon-muted size-3.5 shrink-0" />
 					<FileLabel path={change.path} />
 				</button>
 				{canOpen ? (
@@ -208,7 +208,7 @@ const ChangeSetSection: React.FC<{ set: TChangeSet }> = (props) => {
 				<Bot className="text-attention mt-px size-3.5 shrink-0" />
 				<div className="min-w-0 flex-1">
 					<h3 className="text-attention text-xs font-medium">{set.agent}</h3>
-					<p className="text-muted-1 line-clamp-2 text-xs">{set.title}</p>
+					<p className="text-muted-foreground-1 line-clamp-2 text-xs">{set.title}</p>
 				</div>
 				{pending.length > 1 ? (
 					<div className="flex shrink-0 gap-1">
@@ -253,11 +253,11 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 				>
 					<ChevronRight
 						className={cn(
-							'text-muted-3 size-3 shrink-0 transition-transform duration-150',
+							'text-muted-foreground-3 size-3 shrink-0 transition-transform duration-150',
 							isOpen && 'rotate-90'
 						)}
 					/>
-					<Icon className="text-icon size-3.5 shrink-0" />
+					<Icon className="text-icon-muted size-3.5 shrink-0" />
 					<FileLabel path={file.path} />
 				</button>
 				{canOpen ? (
@@ -290,7 +290,7 @@ const SuggestionRow: React.FC<{ set: TChangeSet; file: TFileSuggestion }> = (pro
 			</div>
 			{/* The set's title is usually its first reason, so it isn't said twice */}
 			{file.reason !== set.title ? (
-				<p className="text-muted-1 mb-1 pl-[42px] text-xs leading-snug">{file.reason}</p>
+				<p className="text-muted-foreground-1 mb-1 pl-[42px] text-xs leading-snug">{file.reason}</p>
 			) : null}
 			{isOpen ? (
 				<div className="bg-card shadow-card mx-1 mt-0.5 mb-2 overflow-hidden rounded-lg py-1.5">
@@ -325,11 +325,11 @@ const FileLabel: React.FC<{ path: string }> = (props) => {
 	const detail = isSchema ? 'columns and views' : (parentPath(path).split('/').pop() ?? '');
 	return (
 		<>
-			<span className="text-fg max-w-[75%] shrink-0 truncate text-sm" title={path}>
+			<span className="text-foreground max-w-[75%] shrink-0 truncate text-sm" title={path}>
 				{title}
 			</span>
 			{detail !== '' ? (
-				<span className="text-muted-2 min-w-0 truncate text-xs">{detail}</span>
+				<span className="text-muted-foreground-2 min-w-0 truncate text-xs">{detail}</span>
 			) : null}
 		</>
 	);

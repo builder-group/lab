@@ -199,7 +199,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		>
 			<table className="w-full border-collapse text-sm">
 				<thead>
-					<tr className={cn(DIVIDER, 'text-muted-2 text-left text-xs')}>
+					<tr className={cn(DIVIDER, 'text-muted-foreground-2 text-left text-xs')}>
 						<ColumnHeader
 							folder={folder}
 							property={null}
@@ -350,7 +350,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						type="button"
 						tabIndex={-1}
 						onClick={() => onOpen(row.path)}
-						className="text-fg flex max-w-full items-center gap-1.5 text-left font-medium"
+						className="text-foreground flex max-w-full items-center gap-1.5 text-left font-medium"
 					>
 						<span className="truncate">{row.title}</span>
 						{isLocked ? (
@@ -358,7 +358,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								<title>Changed outside Kioku. Review the change to edit this row again.</title>
 							</Bot>
 						) : null}
-						<ArrowUpRight className="text-icon size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
+						<ArrowUpRight className="text-icon-muted size-3.5 shrink-0 opacity-0 group-hover:opacity-100" />
 					</button>
 				)}
 			</td>
@@ -453,7 +453,7 @@ const TitleEditor: React.FC<{
 					commit(true);
 				}
 			}}
-			className="text-fg h-8 w-full bg-transparent text-sm font-medium outline-none"
+			className="text-foreground h-8 w-full bg-transparent text-sm font-medium outline-none"
 		/>
 	);
 };

@@ -49,10 +49,10 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				) : null}
 			</div>
 			<Picker.Viewport className="relative min-h-0 flex-1 outline-none">
-				<Picker.Loading className="text-muted-2 absolute inset-0 flex items-center justify-center text-sm">
+				<Picker.Loading className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
 					Loading…
 				</Picker.Loading>
-				<Picker.Empty className="text-muted-2 absolute inset-0 flex items-center justify-center text-sm">
+				<Picker.Empty className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
 					No emoji found
 				</Picker.Empty>
 				<Picker.List className="pb-1.5 select-none" components={LIST_COMPONENTS} />
@@ -73,7 +73,7 @@ const COLUMNS = 10;
 const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
-			className="bg-popover text-muted-2 flex h-7 items-center px-2.5 text-xs font-medium"
+			className="bg-popover text-muted-foreground-2 flex h-7 items-center px-2.5 text-xs font-medium"
 			{...rest}
 		>
 			{category.label}
