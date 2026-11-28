@@ -1,0 +1,1071 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  85,
+                  114
+                ],
+                "text": "🚧 Cleaned up every quarter",
+                "type": "text"
+              }
+            ],
+            "span": [
+              85,
+              114
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "note",
+        "span": [
+          73,
+          114
+        ],
+        "type": "callout"
+      },
+      {
+        "span": [
+          116,
+          119
+        ],
+        "type": "rule"
+      },
+      {
+        "info": "kioku-view",
+        "name": "view",
+        "source": [
+          135,
+          161
+        ],
+        "span": [
+          121,
+          164
+        ],
+        "text": "database: Folders/Reviews\n",
+        "type": "fence"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  168,
+                  186
+                ],
+                "text": "👥 Weekly review",
+                "type": "text"
+              }
+            ],
+            "span": [
+              168,
+              186
+            ],
+            "type": "paragraph"
+          },
+          {
+            "info": "kioku-view",
+            "name": "view",
+            "source": [
+              215,
+              295
+            ],
+            "span": [
+              201,
+              302
+            ],
+            "text": "database: Folders/Reviews\n# The export doesn't say how Notion sorted it\n",
+            "type": "fence"
+          }
+        ],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            166,
+            431
+          ],
+          "tight": false
+        },
+        "marker": [
+          166,
+          167
+        ],
+        "span": [
+          166,
+          302
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "children": [
+                  {
+                    "span": [
+                      313,
+                      323
+                    ],
+                    "text": "Life Rules",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  311,
+                  325
+                ],
+                "type": "strong"
+              }
+            ],
+            "span": [
+              311,
+              325
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      332,
+                      340
+                    ],
+                    "text": "Rule one",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  332,
+                  340
+                ],
+                "type": "paragraph"
+              },
+              {
+                "children": [
+                  {
+                    "content": [
+                      {
+                        "span": [
+                          351,
+                          363
+                        ],
+                        "text": "Why: because",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      351,
+                      363
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "list": {
+                  "delimiter": "-",
+                  "kind": "bullet",
+                  "span": [
+                    349,
+                    363
+                  ],
+                  "tight": true
+                },
+                "marker": [
+                  349,
+                  350
+                ],
+                "span": [
+                  349,
+                  363
+                ],
+                "type": "item"
+              }
+            ],
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                330,
+                431
+              ],
+              "tight": false
+            },
+            "marker": [
+              330,
+              331
+            ],
+            "span": [
+              330,
+              363
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      370,
+                      378
+                    ],
+                    "text": "Rule two",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  370,
+                  378
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                330,
+                431
+              ],
+              "tight": false
+            },
+            "marker": [
+              368,
+              369
+            ],
+            "span": [
+              368,
+              378
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      390,
+                      431
+                    ],
+                    "text": "Rule three after a blank line with spaces",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  390,
+                  431
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                330,
+                431
+              ],
+              "tight": false
+            },
+            "marker": [
+              388,
+              389
+            ],
+            "span": [
+              388,
+              431
+            ],
+            "type": "item"
+          }
+        ],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            166,
+            431
+          ],
+          "tight": false
+        },
+        "marker": [
+          309,
+          310
+        ],
+        "span": [
+          309,
+          431
+        ],
+        "type": "item"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              437,
+              442
+            ],
+            "text": "🙂 ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  444,
+                  459
+                ],
+                "text": "What went right",
+                "type": "text"
+              }
+            ],
+            "span": [
+              442,
+              461
+            ],
+            "type": "strong"
+          }
+        ],
+        "level": 3,
+        "span": [
+          433,
+          461
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "span": [
+                      487,
+                      506
+                    ],
+                    "text": "Courses & Trainings",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  485,
+                  508
+                ],
+                "type": "strong"
+              }
+            ],
+            "span": [
+              463,
+              510
+            ],
+            "target": "Courses & Trainings",
+            "type": "wiki_link"
+          }
+        ],
+        "span": [
+          463,
+          510
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              516,
+              534
+            ],
+            "text": "✅ Derived to-dos",
+            "type": "text"
+          }
+        ],
+        "level": 3,
+        "span": [
+          512,
+          534
+        ],
+        "type": "heading"
+      },
+      {
+        "children": [],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            536,
+            551
+          ],
+          "tight": true
+        },
+        "marker": [
+          536,
+          537
+        ],
+        "span": [
+          536,
+          543
+        ],
+        "task": {
+          "checked": false,
+          "span": [
+            539,
+            540
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            536,
+            551
+          ],
+          "tight": true
+        },
+        "marker": [
+          544,
+          545
+        ],
+        "span": [
+          544,
+          551
+        ],
+        "task": {
+          "checked": false,
+          "span": [
+            547,
+            548
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "span": [
+          553,
+          595
+        ],
+        "text": "<details>\n<summary>An old toggle</summary>",
+        "type": "html"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              597,
+              619
+            ],
+            "text": "Body of an HTML toggle",
+            "type": "text"
+          }
+        ],
+        "span": [
+          597,
+          619
+        ],
+        "type": "paragraph"
+      },
+      {
+        "span": [
+          621,
+          631
+        ],
+        "text": "</details>",
+        "type": "html"
+      },
+      {
+        "align": [
+          "none",
+          "none"
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      635,
+                      638
+                    ],
+                    "text": "Day",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  635,
+                  638
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      641,
+                      646
+                    ],
+                    "text": "Notes",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  641,
+                  646
+                ]
+              }
+            ],
+            "header": true,
+            "span": [
+              633,
+              648
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      665,
+                      668
+                    ],
+                    "text": "Mon",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  665,
+                  668
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      671,
+                      679
+                    ],
+                    "text": "Line one",
+                    "type": "text"
+                  },
+                  {
+                    "span": [
+                      679,
+                      683
+                    ],
+                    "text": "<br>",
+                    "type": "html"
+                  },
+                  {
+                    "span": [
+                      683,
+                      691
+                    ],
+                    "text": "line two",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  671,
+                  691
+                ]
+              }
+            ],
+            "span": [
+              663,
+              693
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      696,
+                      699
+                    ],
+                    "text": "Tue",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  696,
+                  699
+                ]
+              },
+              {
+                "content": [],
+                "span": [
+                  703,
+                  703
+                ]
+              }
+            ],
+            "span": [
+              694,
+              704
+            ]
+          }
+        ],
+        "span": [
+          633,
+          704
+        ],
+        "type": "table"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  709,
+                  713
+                ],
+                "text": "Step",
+                "type": "text"
+              }
+            ],
+            "span": [
+              709,
+              713
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      721,
+                      746
+                    ],
+                    "text": "Sub-step with four spaces",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  721,
+                  746
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "list": {
+              "delimiter": ".",
+              "kind": "ordered",
+              "span": [
+                718,
+                746
+              ],
+              "start": 1,
+              "tight": true
+            },
+            "marker": [
+              718,
+              720
+            ],
+            "number": 1,
+            "span": [
+              718,
+              746
+            ],
+            "type": "item"
+          }
+        ],
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            706,
+            754
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          706,
+          708
+        ],
+        "number": 1,
+        "span": [
+          706,
+          746
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  750,
+                  754
+                ],
+                "text": "Next",
+                "type": "text"
+              }
+            ],
+            "span": [
+              750,
+              754
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            706,
+            754
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          747,
+          749
+        ],
+        "number": 2,
+        "span": [
+          747,
+          754
+        ],
+        "type": "item"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              756,
+              772
+            ],
+            "text": "Text with a URL ",
+            "type": "text"
+          },
+          {
+            "autolink": true,
+            "children": [
+              {
+                "span": [
+                  772,
+                  797
+                ],
+                "text": "https://example.com/a_b_c",
+                "type": "text"
+              }
+            ],
+            "span": [
+              772,
+              797
+            ],
+            "type": "link",
+            "url": "https://example.com/a_b_c"
+          },
+          {
+            "span": [
+              797,
+              823
+            ],
+            "text": " and a path C:\\Users\\name.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          756,
+          823
+        ],
+        "type": "paragraph"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  829,
+                  870
+                ],
+                "text": "Bullet with three spaces after the marker",
+                "type": "text"
+              }
+            ],
+            "span": [
+              829,
+              870
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "list": {
+          "delimiter": "*",
+          "kind": "bullet",
+          "span": [
+            825,
+            882
+          ],
+          "tight": true
+        },
+        "marker": [
+          825,
+          826
+        ],
+        "span": [
+          825,
+          870
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  875,
+                  882
+                ],
+                "text": "Another",
+                "type": "text"
+              }
+            ],
+            "span": [
+              875,
+              882
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "list": {
+          "delimiter": "*",
+          "kind": "bullet",
+          "span": [
+            825,
+            882
+          ],
+          "tight": true
+        },
+        "marker": [
+          871,
+          872
+        ],
+        "span": [
+          871,
+          882
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  886,
+                  904
+                ],
+                "text": "Quote with a list:",
+                "type": "text"
+              }
+            ],
+            "span": [
+              886,
+              904
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      909,
+                      912
+                    ],
+                    "text": "one",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  909,
+                  912
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                907,
+                920
+              ],
+              "tight": true
+            },
+            "marker": [
+              907,
+              908
+            ],
+            "span": [
+              907,
+              912
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      917,
+                      920
+                    ],
+                    "text": "two",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  917,
+                  920
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                907,
+                920
+              ],
+              "tight": true
+            },
+            "marker": [
+              915,
+              916
+            ],
+            "span": [
+              915,
+              920
+            ],
+            "type": "item"
+          },
+          {
+            "content": [
+              {
+                "span": [
+                  925,
+                  941
+                ],
+                "text": "And a paragraph.",
+                "type": "text"
+              }
+            ],
+            "span": [
+              925,
+              941
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "span": [
+          884,
+          941
+        ],
+        "type": "quote"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              943,
+              974
+            ],
+            "text": "Final line with trailing spaces",
+            "type": "text"
+          }
+        ],
+        "span": [
+          943,
+          977
+        ],
+        "type": "paragraph"
+      }
+    ],
+    "frontmatter": {
+      "span": [
+        0,
+        72
+      ],
+      "yaml": [
+        4,
+        69
+      ]
+    }
+  },
+  "extract": {
+    "dates": [],
+    "directives": [],
+    "fences": [
+      {
+        "name": "view",
+        "span": [
+          121,
+          164
+        ]
+      },
+      {
+        "name": "view",
+        "span": [
+          201,
+          302
+        ]
+      }
+    ],
+    "headings": [
+      {
+        "level": 3,
+        "span": [
+          433,
+          461
+        ],
+        "text": "🙂 What went right"
+      },
+      {
+        "level": 3,
+        "span": [
+          512,
+          534
+        ],
+        "text": "✅ Derived to-dos"
+      }
+    ],
+    "links": [
+      {
+        "label": "Courses & Trainings",
+        "span": [
+          463,
+          510
+        ],
+        "target": "Courses & Trainings"
+      }
+    ]
+  }
+}

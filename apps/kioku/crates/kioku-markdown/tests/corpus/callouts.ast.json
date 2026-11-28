@@ -1,0 +1,660 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  12,
+                  34
+                ],
+                "text": "A note without a title",
+                "type": "text"
+              }
+            ],
+            "span": [
+              12,
+              34
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "note",
+        "span": [
+          0,
+          34
+        ],
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  75,
+                  88
+                ],
+                "text": "Body line one",
+                "type": "text"
+              },
+              {
+                "span": [
+                  88,
+                  89
+                ],
+                "type": "soft_break"
+              },
+              {
+                "span": [
+                  91,
+                  104
+                ],
+                "text": "body line two",
+                "type": "text"
+              }
+            ],
+            "span": [
+              75,
+              104
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "tip",
+        "span": [
+          36,
+          104
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                45,
+                58
+              ],
+              "text": "A tip with a ",
+              "type": "text"
+            },
+            {
+              "children": [
+                {
+                  "span": [
+                    60,
+                    64
+                  ],
+                  "text": "bold",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                58,
+                66
+              ],
+              "type": "strong"
+            },
+            {
+              "span": [
+                66,
+                72
+              ],
+              "text": " title",
+              "type": "text"
+            }
+          ],
+          "span": [
+            45,
+            72
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "background",
+              "value": "red"
+            },
+            {
+              "key": "icon",
+              "value": "🌱"
+            }
+          ],
+          "span": [
+            128,
+            154
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  157,
+                  182
+                ],
+                "text": "With a colour and an icon",
+                "type": "text"
+              }
+            ],
+            "span": [
+              157,
+              182
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "warning",
+        "span": [
+          106,
+          182
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                119,
+                127
+              ],
+              "text": "Coloured",
+              "type": "text"
+            }
+          ],
+          "span": [
+            119,
+            127
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "background",
+              "value": "red"
+            }
+          ],
+          "span": [
+            194,
+            210
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  213,
+                  239
+                ],
+                "text": "Attributes without a title",
+                "type": "text"
+              }
+            ],
+            "span": [
+              213,
+              239
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "note",
+        "span": [
+          184,
+          239
+        ],
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  253,
+                  270
+                ],
+                "text": "GitHub's capitals",
+                "type": "text"
+              }
+            ],
+            "span": [
+              253,
+              270
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "note",
+        "span": [
+          241,
+          270
+        ],
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  306,
+                  318
+                ],
+                "text": "after a pipe",
+                "type": "text"
+              }
+            ],
+            "span": [
+              306,
+              318
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "note",
+        "metadata": "red",
+        "span": [
+          272,
+          318
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                286,
+                303
+              ],
+              "text": "Obsidian's colour",
+              "type": "text"
+            }
+          ],
+          "span": [
+            286,
+            303
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  350,
+                  361
+                ],
+                "text": "Hidden body",
+                "type": "text"
+              }
+            ],
+            "span": [
+              350,
+              361
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "fold": "-",
+        "kind": "caution",
+        "span": [
+          320,
+          361
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                334,
+                347
+              ],
+              "text": "Folded closed",
+              "type": "text"
+            }
+          ],
+          "span": [
+            334,
+            347
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  393,
+                  403
+                ],
+                "text": "Shown body",
+                "type": "text"
+              }
+            ],
+            "span": [
+              393,
+              403
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "fold": "+",
+        "kind": "important",
+        "span": [
+          363,
+          403
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                379,
+                390
+              ],
+              "text": "Folded open",
+              "type": "text"
+            }
+          ],
+          "span": [
+            379,
+            390
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  407,
+                  422
+                ],
+                "text": "In a list item:",
+                "type": "text"
+              }
+            ],
+            "span": [
+              407,
+              422
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "content": [
+                      {
+                        "span": [
+                          456,
+                          467
+                        ],
+                        "text": "with a list",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      456,
+                      467
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "list": {
+                  "delimiter": "-",
+                  "kind": "bullet",
+                  "span": [
+                    454,
+                    480
+                  ],
+                  "tight": true
+                },
+                "marker": [
+                  454,
+                  455
+                ],
+                "span": [
+                  454,
+                  467
+                ],
+                "type": "item"
+              },
+              {
+                "children": [
+                  {
+                    "content": [
+                      {
+                        "span": [
+                          474,
+                          480
+                        ],
+                        "text": "inside",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      474,
+                      480
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "list": {
+                  "delimiter": "-",
+                  "kind": "bullet",
+                  "span": [
+                    454,
+                    480
+                  ],
+                  "tight": true
+                },
+                "marker": [
+                  472,
+                  473
+                ],
+                "span": [
+                  472,
+                  480
+                ],
+                "type": "item"
+              }
+            ],
+            "kind": "tip",
+            "span": [
+              426,
+              480
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    435,
+                    449
+                  ],
+                  "text": "Nested callout",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                435,
+                449
+              ]
+            },
+            "type": "callout"
+          }
+        ],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            405,
+            480
+          ],
+          "tight": false
+        },
+        "marker": [
+          405,
+          406
+        ],
+        "span": [
+          405,
+          480
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "gray"
+                }
+              ],
+              "span": [
+                498,
+                510
+              ]
+            },
+            "content": [
+              {
+                "span": [
+                  484,
+                  497
+                ],
+                "text": "A plain quote",
+                "type": "text"
+              }
+            ],
+            "span": [
+              484,
+              510
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      515,
+                      527
+                    ],
+                    "text": "nested quote",
+                    "type": "text"
+                  },
+                  {
+                    "span": [
+                      527,
+                      528
+                    ],
+                    "type": "soft_break"
+                  },
+                  {
+                    "span": [
+                      530,
+                      547
+                    ],
+                    "text": "lazy continuation",
+                    "type": "text"
+                  },
+                  {
+                    "span": [
+                      547,
+                      548
+                    ],
+                    "type": "soft_break"
+                  },
+                  {
+                    "span": [
+                      548,
+                      569
+                    ],
+                    "text": "line without a marker",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  515,
+                  569
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "span": [
+              513,
+              569
+            ],
+            "type": "quote"
+          }
+        ],
+        "span": [
+          482,
+          569
+        ],
+        "type": "quote"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  603,
+                  622
+                ],
+                "text": "and kept as written",
+                "type": "text"
+              }
+            ],
+            "span": [
+              603,
+              622
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "unknown",
+        "span": [
+          571,
+          622
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                584,
+                600
+              ],
+              "text": "Any kind is read",
+              "type": "text"
+            }
+          ],
+          "span": [
+            584,
+            600
+          ]
+        },
+        "type": "callout"
+      }
+    ]
+  },
+  "extract": {
+    "dates": [],
+    "directives": [],
+    "fences": [],
+    "headings": [],
+    "links": []
+  }
+}
