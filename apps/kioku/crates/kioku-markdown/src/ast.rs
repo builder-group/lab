@@ -1,0 +1,347 @@
+//! The page tree `parse` returns. Every node carries a `span`: byte offsets `[start, end)` into the text that was
+//! parsed, so `&text[span.0..span.1]` is the node's own Markdown. Spans exclude the line ending after a node's last
+//! line. Values such as `text` hold what the Markdown means (escapes and entities resolved); spans hold where it is.
+
+use serde::{Deserialize, Serialize};
+
+/// Byte offsets `[start, end)` into the parsed text, written as a two-number array
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
+pub struct Span(pub usize, pub usize);
+
+impl Span {
+    pub fn start(self) -> usize {
+        self.0
+    }
+
+    pub fn end(self) -> usize {
+        self.1
+    }
+
+    pub fn len(self) -> usize {
+        self.1 - self.0
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.0 == self.1
+    }
+
+    /// The bytes of `text` this span covers
+    pub fn of(self, text: &str) -> &str {
+        &text[self.0..self.1]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Document {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frontmatter: Option<Frontmatter>,
+    pub blocks: Vec<Block>,
+}
+
+/// YAML frontmatter between `---` lines at the start of the page
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Frontmatter {
+    /// From the opening `---` to the end of the closing one
+    pub span: Span,
+    /// The YAML between the fences, ending with its last line's line ending
+    pub yaml: Span,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Block {
+    pub span: Span,
+    #[serde(flatten)]
+    pub kind: BlockKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum BlockKind {
+    Paragraph {
+        content: Vec<Inline>,
+        /// `{…}` ending the first line
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+    },
+    Heading {
+        level: u8,
+        /// Underlined with `===` or `---` instead of starting with `#`
+        #[serde(default, skip_serializing_if = "is_false")]
+        setext: bool,
+        content: Vec<Inline>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+    },
+    /// A list item. Lists exist only through their items: consecutive items with the same `list.span` form one list.
+    /// The item's first line, if it has one, is its first child block.
+    Item {
+        list: List,
+        /// The marker, `-` or `10.`, without the space after it
+        marker: Span,
+        /// The item's number, for ordered lists
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        number: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        task: Option<Task>,
+        children: Vec<Block>,
+    },
+    Quote {
+        children: Vec<Block>,
+    },
+    /// `> [!kind|metadata]± Title {attrs}`, GitHub's alerts and Obsidian's callouts
+    Callout {
+        /// Lowercased, as `note` for `[!NOTE]`
+        kind: String,
+        /// What follows a `|` in the brackets, such as Obsidian's colour in `[!note|red]`
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        metadata: Option<String>,
+        /// `+` or `-` after the brackets
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fold: Option<char>,
+        /// The text after the brackets on the first line
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<Line>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+        children: Vec<Block>,
+    },
+    /// `:::name Title {attrs}` … `:::`, a block holding Markdown
+    Directive {
+        name: String,
+        /// The number of colons in the opening fence. A closing fence needs at least as many.
+        fence: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<Line>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+        /// Whether a closing fence ends it; an unclosed directive runs to the end of its container
+        closed: bool,
+        children: Vec<Block>,
+    },
+    /// Fenced or indented code. A ```` ```mermaid ```` fence is code with `lang` `mermaid`.
+    Code {
+        /// The whole info string after the opening fence
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        info: String,
+        /// The info string's first word
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lang: Option<String>,
+        fenced: bool,
+        #[serde(default = "yes", skip_serializing_if = "is_true")]
+        closed: bool,
+        /// The lines between the fences, with any container prefixes
+        source: Span,
+        /// The code without fences and container prefixes
+        text: String,
+    },
+    /// ```` ```kioku-name ```` with YAML inside, a block configured by settings only
+    Fence {
+        /// The name after `kioku-`
+        name: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        info: String,
+        #[serde(default = "yes", skip_serializing_if = "is_true")]
+        closed: bool,
+        source: Span,
+        text: String,
+    },
+    /// `$$` on a line, LaTeX, `$$` on a line
+    Math {
+        #[serde(default = "yes", skip_serializing_if = "is_true")]
+        closed: bool,
+        source: Span,
+        text: String,
+    },
+    Table {
+        align: Vec<Align>,
+        rows: Vec<Row>,
+    },
+    Rule,
+    /// Raw HTML, kept as written
+    Html {
+        text: String,
+    },
+}
+
+/// The list an item belongs to
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct List {
+    pub span: Span,
+    pub kind: ListKind,
+    /// `-`, `*` or `+` for bullets, `.` or `)` for ordered lists
+    pub delimiter: char,
+    /// The first item's number, for ordered lists
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<u64>,
+    /// No blank lines between the list's items or their blocks
+    pub tight: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ListKind {
+    Bullet,
+    Ordered,
+}
+
+/// A to-do's checkbox, `[ ]` or `[x]`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Task {
+    /// The character between the brackets
+    pub span: Span,
+    pub checked: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Align {
+    None,
+    Left,
+    Center,
+    Right,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Row {
+    pub span: Span,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub header: bool,
+    pub cells: Vec<Cell>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Cell {
+    /// The cell's content without the pipes and the spaces around it
+    pub span: Span,
+    pub content: Vec<Inline>,
+}
+
+/// A line of inline Markdown that is part of its block's syntax, such as a directive's or callout's title
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Line {
+    pub span: Span,
+    pub content: Vec<Inline>,
+}
+
+/// Pandoc's attributes, `{key=value .class #id}`, in the order written
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attrs {
+    /// From `{` to `}`
+    pub span: Span,
+    pub entries: Vec<Attr>,
+}
+
+impl Attrs {
+    /// The value of the last `key=value` with this key
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.entries.iter().rev().find_map(|entry| match entry {
+            Attr::Pair { key: k, value } if k == key => Some(value.as_str()),
+            _ => None,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Attr {
+    Pair { key: String, value: String },
+    Class { class: String },
+    Id { id: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Inline {
+    pub span: Span,
+    #[serde(flatten)]
+    pub kind: InlineKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum InlineKind {
+    Text {
+        text: String,
+    },
+    SoftBreak,
+    /// Two spaces or a backslash at the end of a line
+    LineBreak,
+    Code {
+        text: String,
+    },
+    Emph {
+        children: Vec<Inline>,
+    },
+    Strong {
+        children: Vec<Inline>,
+    },
+    Strike {
+        children: Vec<Inline>,
+    },
+    /// `==text==`
+    Highlight {
+        children: Vec<Inline>,
+    },
+    Link {
+        url: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        /// `<https://…>` or a bare `www.…` link
+        #[serde(default, skip_serializing_if = "is_false")]
+        autolink: bool,
+        children: Vec<Inline>,
+    },
+    Image {
+        url: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        children: Vec<Inline>,
+    },
+    /// `[[target#heading|label]]`, or `![[target]]` to embed
+    WikiLink {
+        target: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        heading: Option<String>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        embed: bool,
+        /// The label after `|`, empty without one
+        children: Vec<Inline>,
+    },
+    /// `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29`, or a template's `@{{date:iso}}`
+    Date {
+        /// What follows the `@`
+        value: String,
+        /// The first day, with its time; absent for a template's mention
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        end: Option<String>,
+    },
+    /// `[text]{attrs}`
+    Span {
+        attrs: Attrs,
+        children: Vec<Inline>,
+    },
+    /// `$x$`, or `$$x$$` for display math
+    Math {
+        text: String,
+        #[serde(default, skip_serializing_if = "is_false")]
+        display: bool,
+    },
+    Html {
+        text: String,
+    },
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
+}
+
+fn yes() -> bool {
+    true
+}

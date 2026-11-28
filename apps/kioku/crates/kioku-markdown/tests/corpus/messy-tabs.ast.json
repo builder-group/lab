@@ -1,0 +1,165 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "fenced": false,
+        "source": [
+          1,
+          50
+        ],
+        "span": [
+          1,
+          50
+        ],
+        "text": "Indented by a tab is code\n\n- tab before a marker\n",
+        "type": "code"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  54,
+                  55
+                ],
+                "text": "a",
+                "type": "text"
+              }
+            ],
+            "span": [
+              54,
+              55
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      59,
+                      77
+                    ],
+                    "text": "tab-indented child",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  59,
+                  77
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                57,
+                77
+              ],
+              "tight": true
+            },
+            "marker": [
+              57,
+              58
+            ],
+            "span": [
+              57,
+              77
+            ],
+            "type": "item"
+          }
+        ],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            52,
+            77
+          ],
+          "tight": true
+        },
+        "marker": [
+          52,
+          53
+        ],
+        "span": [
+          52,
+          77
+        ],
+        "type": "item"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "red"
+            }
+          ],
+          "span": [
+            89,
+            100
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              84,
+              88
+            ],
+            "text": "Text",
+            "type": "text"
+          },
+          {
+            "span": [
+              101,
+              102
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              102,
+              128
+            ],
+            "text": "Last line without newline ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "span": [
+              128,
+              135
+            ],
+            "target": "End",
+            "type": "wiki_link"
+          }
+        ],
+        "span": [
+          84,
+          135
+        ],
+        "type": "paragraph"
+      }
+    ]
+  },
+  "extract": {
+    "dates": [],
+    "directives": [],
+    "fences": [],
+    "headings": [],
+    "links": [
+      {
+        "span": [
+          128,
+          135
+        ],
+        "target": "End"
+      }
+    ]
+  }
+}

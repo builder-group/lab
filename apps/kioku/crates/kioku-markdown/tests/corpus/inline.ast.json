@@ -1,0 +1,1136 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "content": [
+          {
+            "span": [
+              0,
+              7
+            ],
+            "text": "Colour ",
+            "type": "text"
+          },
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "red"
+                }
+              ],
+              "span": [
+                18,
+                29
+              ]
+            },
+            "children": [
+              {
+                "span": [
+                  8,
+                  17
+                ],
+                "text": "some text",
+                "type": "text"
+              }
+            ],
+            "span": [
+              7,
+              29
+            ],
+            "type": "span"
+          },
+          {
+            "span": [
+              29,
+              34
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "background",
+                  "value": "yellow"
+                }
+              ],
+              "span": [
+                55,
+                74
+              ]
+            },
+            "children": [
+              {
+                "children": [
+                  {
+                    "span": [
+                      37,
+                      41
+                    ],
+                    "text": "bold",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  35,
+                  43
+                ],
+                "type": "strong"
+              },
+              {
+                "span": [
+                  43,
+                  48
+                ],
+                "text": " and ",
+                "type": "text"
+              },
+              {
+                "span": [
+                  48,
+                  54
+                ],
+                "text": "code",
+                "type": "code"
+              }
+            ],
+            "span": [
+              34,
+              74
+            ],
+            "type": "span"
+          },
+          {
+            "span": [
+              74,
+              78
+            ],
+            "text": " and",
+            "type": "text"
+          },
+          {
+            "span": [
+              78,
+              79
+            ],
+            "type": "soft_break"
+          },
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "red"
+                }
+              ],
+              "span": [
+                111,
+                122
+              ]
+            },
+            "children": [
+              {
+                "span": [
+                  80,
+                  86
+                ],
+                "text": "outer ",
+                "type": "text"
+              },
+              {
+                "attrs": {
+                  "entries": [
+                    {
+                      "key": "color",
+                      "value": "blue"
+                    }
+                  ],
+                  "span": [
+                    93,
+                    105
+                  ]
+                },
+                "children": [
+                  {
+                    "span": [
+                      87,
+                      92
+                    ],
+                    "text": "inner",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  86,
+                  105
+                ],
+                "type": "span"
+              },
+              {
+                "span": [
+                  105,
+                  110
+                ],
+                "text": " text",
+                "type": "text"
+              }
+            ],
+            "span": [
+              79,
+              122
+            ],
+            "type": "span"
+          },
+          {
+            "span": [
+              122,
+              123
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          0,
+          123
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              125,
+              208
+            ],
+            "text": "Not attributes: [text] alone, [text] {color=red} with a space, Costs {5}, [x]{a b},",
+            "type": "text"
+          },
+          {
+            "span": [
+              208,
+              209
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              210,
+              237
+            ],
+            "text": "[escaped]{color=red}, and ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  238,
+                  244
+                ],
+                "text": "a link",
+                "type": "text"
+              }
+            ],
+            "span": [
+              237,
+              266
+            ],
+            "type": "link",
+            "url": "https://example.com"
+          },
+          {
+            "span": [
+              266,
+              274
+            ],
+            "text": "{.wide}.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          125,
+          274
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              276,
+              286
+            ],
+            "text": "Highlight ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  288,
+                  299
+                ],
+                "text": "marked text",
+                "type": "text"
+              }
+            ],
+            "span": [
+              286,
+              301
+            ],
+            "type": "highlight"
+          },
+          {
+            "span": [
+              301,
+              306
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "span": [
+                      310,
+                      314
+                    ],
+                    "text": "bold",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  308,
+                  316
+                ],
+                "type": "strong"
+              },
+              {
+                "span": [
+                  316,
+                  321
+                ],
+                "text": " mark",
+                "type": "text"
+              }
+            ],
+            "span": [
+              306,
+              323
+            ],
+            "type": "highlight"
+          },
+          {
+            "span": [
+              323,
+              324
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          276,
+          324
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              326,
+              333
+            ],
+            "text": "Links: ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "span": [
+              333,
+              341
+            ],
+            "target": "Page",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              341,
+              343
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "span": [
+              343,
+              358
+            ],
+            "target": "Folder/Page",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              358,
+              360
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "heading": "Heading",
+            "span": [
+              360,
+              376
+            ],
+            "target": "Page",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              376,
+              378
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  385,
+                  390
+                ],
+                "text": "label",
+                "type": "text"
+              }
+            ],
+            "span": [
+              378,
+              392
+            ],
+            "target": "Page",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              392,
+              393
+            ],
+            "text": ",",
+            "type": "text"
+          },
+          {
+            "span": [
+              393,
+              394
+            ],
+            "type": "soft_break"
+          },
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "span": [
+                      418,
+                      422
+                    ],
+                    "text": "rich",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  416,
+                  424
+                ],
+                "type": "strong"
+              },
+              {
+                "span": [
+                  424,
+                  430
+                ],
+                "text": " label",
+                "type": "text"
+              }
+            ],
+            "heading": "Heading",
+            "span": [
+              394,
+              432
+            ],
+            "target": "Folder/Page",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              432,
+              434
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "embed": true,
+            "span": [
+              434,
+              448
+            ],
+            "target": "photo.png",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              448,
+              453
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "heading": "Same page heading",
+            "span": [
+              453,
+              475
+            ],
+            "target": "",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              475,
+              476
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          326,
+          476
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              478,
+              495
+            ],
+            "text": "Code hides them: ",
+            "type": "text"
+          },
+          {
+            "span": [
+              495,
+              511
+            ],
+            "text": "[[Not a link]]",
+            "type": "code"
+          },
+          {
+            "span": [
+              511,
+              516
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "span": [
+              516,
+              529
+            ],
+            "text": "@2026-12-02",
+            "type": "code"
+          },
+          {
+            "span": [
+              529,
+              530
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          478,
+          530
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              532,
+              539
+            ],
+            "text": "Dates: ",
+            "type": "text"
+          },
+          {
+            "span": [
+              539,
+              550
+            ],
+            "start": "2026-12-02",
+            "type": "date",
+            "value": "2026-12-02"
+          },
+          {
+            "span": [
+              550,
+              552
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "span": [
+              552,
+              569
+            ],
+            "start": "2026-12-02T09:30",
+            "type": "date",
+            "value": "2026-12-02T09:30"
+          },
+          {
+            "span": [
+              569,
+              571
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "end": "2026-11-29",
+            "span": [
+              571,
+              593
+            ],
+            "start": "2026-11-23",
+            "type": "date",
+            "value": "2026-11-23/2026-11-29"
+          },
+          {
+            "span": [
+              593,
+              594
+            ],
+            "text": ",",
+            "type": "text"
+          },
+          {
+            "span": [
+              594,
+              595
+            ],
+            "type": "soft_break"
+          },
+          {
+            "end": "2026-11-29T18:00",
+            "span": [
+              595,
+              629
+            ],
+            "start": "2026-11-23T08:00",
+            "type": "date",
+            "value": "2026-11-23T08:00/2026-11-29T18:00"
+          },
+          {
+            "span": [
+              629,
+              632
+            ],
+            "text": ", (",
+            "type": "text"
+          },
+          {
+            "span": [
+              632,
+              643
+            ],
+            "start": "2026-12-02",
+            "type": "date",
+            "value": "2026-12-02"
+          },
+          {
+            "span": [
+              643,
+              646
+            ],
+            "text": "), ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  648,
+                  659
+                ],
+                "start": "2026-12-03",
+                "type": "date",
+                "value": "2026-12-03"
+              }
+            ],
+            "span": [
+              646,
+              661
+            ],
+            "type": "strong"
+          },
+          {
+            "span": [
+              661,
+              666
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "span": [
+              666,
+              679
+            ],
+            "type": "date",
+            "value": "{{date:iso}}"
+          },
+          {
+            "span": [
+              679,
+              680
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          532,
+          680
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              682,
+              693
+            ],
+            "text": "Not dates: ",
+            "type": "text"
+          },
+          {
+            "autolink": true,
+            "children": [
+              {
+                "span": [
+                  693,
+                  710
+                ],
+                "text": "me@2026-12-02.com",
+                "type": "text"
+              }
+            ],
+            "span": [
+              693,
+              710
+            ],
+            "type": "link",
+            "url": "mailto:me@2026-12-02.com"
+          },
+          {
+            "span": [
+              710,
+              759
+            ],
+            "text": ", @2026-02-30, @2026, @2026-12-02x, @2026-12-02,",
+            "type": "text"
+          },
+          {
+            "span": [
+              759,
+              760
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              760,
+              813
+            ],
+            "text": "@2026-12-02/2026, x@2026-12-02 and @2026-12-02T25:00.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          682,
+          813
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              815,
+              832
+            ],
+            "text": "A date in a span ",
+            "type": "text"
+          },
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "red"
+                }
+              ],
+              "span": [
+                845,
+                856
+              ]
+            },
+            "children": [
+              {
+                "span": [
+                  833,
+                  844
+                ],
+                "start": "2026-12-02",
+                "type": "date",
+                "value": "2026-12-02"
+              }
+            ],
+            "span": [
+              832,
+              856
+            ],
+            "type": "span"
+          },
+          {
+            "span": [
+              856,
+              871
+            ],
+            "text": " and in a link ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  872,
+                  883
+                ],
+                "start": "2026-12-04",
+                "type": "date",
+                "value": "2026-12-04"
+              }
+            ],
+            "span": [
+              871,
+              905
+            ],
+            "type": "link",
+            "url": "https://example.com"
+          },
+          {
+            "span": [
+              905,
+              906
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          815,
+          906
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              908,
+              914
+            ],
+            "text": "Math: ",
+            "type": "text"
+          },
+          {
+            "span": [
+              914,
+              919
+            ],
+            "text": "x^2",
+            "type": "math"
+          },
+          {
+            "span": [
+              919,
+              921
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "display": true,
+            "span": [
+              921,
+              933
+            ],
+            "text": "E = mc^2",
+            "type": "math"
+          },
+          {
+            "span": [
+              933,
+              980
+            ],
+            "text": ", but $5 and $10 stays text, and so does $ x $.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          908,
+          980
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              982,
+              1012
+            ],
+            "text": "Entities next to syntax: &",
+            "type": "text"
+          },
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "red"
+                }
+              ],
+              "span": [
+                1018,
+                1029
+              ]
+            },
+            "children": [
+              {
+                "span": [
+                  1013,
+                  1017
+                ],
+                "text": "text",
+                "type": "text"
+              }
+            ],
+            "span": [
+              1012,
+              1029
+            ],
+            "type": "span"
+          },
+          {
+            "span": [
+              1029,
+              1046
+            ],
+            "text": " and café ",
+            "type": "text"
+          },
+          {
+            "span": [
+              1046,
+              1057
+            ],
+            "start": "2026-12-05",
+            "type": "date",
+            "value": "2026-12-05"
+          },
+          {
+            "span": [
+              1057,
+              1058
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          982,
+          1058
+        ],
+        "type": "paragraph"
+      }
+    ]
+  },
+  "extract": {
+    "dates": [
+      {
+        "span": [
+          539,
+          550
+        ],
+        "start": "2026-12-02",
+        "value": "2026-12-02"
+      },
+      {
+        "span": [
+          552,
+          569
+        ],
+        "start": "2026-12-02T09:30",
+        "value": "2026-12-02T09:30"
+      },
+      {
+        "end": "2026-11-29",
+        "span": [
+          571,
+          593
+        ],
+        "start": "2026-11-23",
+        "value": "2026-11-23/2026-11-29"
+      },
+      {
+        "end": "2026-11-29T18:00",
+        "span": [
+          595,
+          629
+        ],
+        "start": "2026-11-23T08:00",
+        "value": "2026-11-23T08:00/2026-11-29T18:00"
+      },
+      {
+        "span": [
+          632,
+          643
+        ],
+        "start": "2026-12-02",
+        "value": "2026-12-02"
+      },
+      {
+        "span": [
+          648,
+          659
+        ],
+        "start": "2026-12-03",
+        "value": "2026-12-03"
+      },
+      {
+        "span": [
+          666,
+          679
+        ],
+        "value": "{{date:iso}}"
+      },
+      {
+        "span": [
+          833,
+          844
+        ],
+        "start": "2026-12-02",
+        "value": "2026-12-02"
+      },
+      {
+        "span": [
+          872,
+          883
+        ],
+        "start": "2026-12-04",
+        "value": "2026-12-04"
+      },
+      {
+        "span": [
+          1046,
+          1057
+        ],
+        "start": "2026-12-05",
+        "value": "2026-12-05"
+      }
+    ],
+    "directives": [],
+    "fences": [],
+    "headings": [],
+    "links": [
+      {
+        "span": [
+          333,
+          341
+        ],
+        "target": "Page"
+      },
+      {
+        "span": [
+          343,
+          358
+        ],
+        "target": "Folder/Page"
+      },
+      {
+        "heading": "Heading",
+        "span": [
+          360,
+          376
+        ],
+        "target": "Page"
+      },
+      {
+        "label": "label",
+        "span": [
+          378,
+          392
+        ],
+        "target": "Page"
+      },
+      {
+        "heading": "Heading",
+        "label": "rich label",
+        "span": [
+          394,
+          432
+        ],
+        "target": "Folder/Page"
+      },
+      {
+        "embed": true,
+        "span": [
+          434,
+          448
+        ],
+        "target": "photo.png"
+      },
+      {
+        "heading": "Same page heading",
+        "span": [
+          453,
+          475
+        ],
+        "target": ""
+      }
+    ]
+  }
+}

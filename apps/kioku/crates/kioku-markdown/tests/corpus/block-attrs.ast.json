@@ -1,0 +1,537 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "blue"
+            }
+          ],
+          "span": [
+            7,
+            19
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              0,
+              6
+            ],
+            "text": "A line",
+            "type": "text"
+          }
+        ],
+        "span": [
+          0,
+          19
+        ],
+        "type": "paragraph"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "background",
+              "value": "gray"
+            }
+          ],
+          "span": [
+            34,
+            51
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              21,
+              33
+            ],
+            "text": "A first line",
+            "type": "text"
+          },
+          {
+            "span": [
+              51,
+              52
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              52,
+              69
+            ],
+            "text": "and a second line",
+            "type": "text"
+          }
+        ],
+        "span": [
+          21,
+          69
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              71,
+              83
+            ],
+            "text": "A first line",
+            "type": "text"
+          },
+          {
+            "span": [
+              83,
+              84
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              84,
+              124
+            ],
+            "text": "and attributes on the second {color=red}",
+            "type": "text"
+          }
+        ],
+        "span": [
+          71,
+          124
+        ],
+        "type": "paragraph"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "background",
+              "value": "gray"
+            }
+          ],
+          "span": [
+            135,
+            152
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              129,
+              134
+            ],
+            "text": "Plans",
+            "type": "text"
+          }
+        ],
+        "level": 2,
+        "span": [
+          126,
+          152
+        ],
+        "type": "heading"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "green"
+            }
+          ],
+          "span": [
+            177,
+            190
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              154,
+              176
+            ],
+            "text": "Setext with attributes",
+            "type": "text"
+          }
+        ],
+        "level": 2,
+        "setext": true,
+        "span": [
+          154,
+          227
+        ],
+        "type": "heading"
+      },
+      {
+        "children": [
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "green"
+                }
+              ],
+              "span": [
+                236,
+                249
+              ]
+            },
+            "content": [
+              {
+                "span": [
+                  231,
+                  235
+                ],
+                "text": "Item",
+                "type": "text"
+              }
+            ],
+            "span": [
+              231,
+              249
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            229,
+            281
+          ],
+          "tight": true
+        },
+        "marker": [
+          229,
+          230
+        ],
+        "span": [
+          229,
+          249
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "background",
+                  "value": "yellow"
+                }
+              ],
+              "span": [
+                262,
+                281
+              ]
+            },
+            "content": [
+              {
+                "span": [
+                  256,
+                  261
+                ],
+                "text": "To-do",
+                "type": "text"
+              }
+            ],
+            "span": [
+              256,
+              281
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            229,
+            281
+          ],
+          "tight": true
+        },
+        "marker": [
+          250,
+          251
+        ],
+        "span": [
+          250,
+          281
+        ],
+        "task": {
+          "checked": false,
+          "span": [
+            253,
+            254
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "color",
+                  "value": "gray"
+                }
+              ],
+              "span": [
+                292,
+                304
+              ]
+            },
+            "content": [
+              {
+                "span": [
+                  285,
+                  291
+                ],
+                "text": "Quoted",
+                "type": "text"
+              }
+            ],
+            "span": [
+              285,
+              304
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "span": [
+          283,
+          304
+        ],
+        "type": "quote"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "class": "red"
+            },
+            {
+              "id": "plans"
+            },
+            {
+              "key": "key",
+              "value": "a value"
+            },
+            {
+              "key": "other",
+              "value": "single"
+            }
+          ],
+          "span": [
+            322,
+            364
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              306,
+              321
+            ],
+            "text": "Classes and ids",
+            "type": "text"
+          }
+        ],
+        "span": [
+          306,
+          364
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              366,
+              390
+            ],
+            "text": "Text then {5} stays text",
+            "type": "text"
+          }
+        ],
+        "span": [
+          366,
+          390
+        ],
+        "type": "paragraph"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "red"
+            }
+          ],
+          "span": [
+            414,
+            425
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              392,
+              413
+            ],
+            "text": "Trailing spaces after",
+            "type": "text"
+          }
+        ],
+        "span": [
+          392,
+          428
+        ],
+        "type": "paragraph"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "purple"
+            }
+          ],
+          "span": [
+            444,
+            458
+          ]
+        },
+        "content": [
+          {
+            "children": [
+              {
+                "span": [
+                  432,
+                  436
+                ],
+                "text": "Bold",
+                "type": "text"
+              }
+            ],
+            "span": [
+              430,
+              438
+            ],
+            "type": "strong"
+          },
+          {
+            "span": [
+              438,
+              443
+            ],
+            "text": " last",
+            "type": "text"
+          }
+        ],
+        "span": [
+          430,
+          458
+        ],
+        "type": "paragraph"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "orange"
+            }
+          ],
+          "span": [
+            467,
+            481
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              460,
+              466
+            ],
+            "text": "code",
+            "type": "code"
+          }
+        ],
+        "span": [
+          460,
+          481
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              483,
+              498
+            ],
+            "text": "Ends in a mark ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  499,
+                  510
+                ],
+                "text": "{color=red}",
+                "type": "text"
+              }
+            ],
+            "span": [
+              498,
+              511
+            ],
+            "type": "emph"
+          }
+        ],
+        "span": [
+          483,
+          511
+        ],
+        "type": "paragraph"
+      }
+    ]
+  },
+  "extract": {
+    "dates": [],
+    "directives": [],
+    "fences": [],
+    "headings": [
+      {
+        "level": 2,
+        "span": [
+          126,
+          152
+        ],
+        "text": "Plans"
+      },
+      {
+        "level": 2,
+        "span": [
+          154,
+          227
+        ],
+        "text": "Setext with attributes"
+      }
+    ],
+    "links": []
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "content": [
+          {
+            "span": [
+              80,
+              84
+            ],
+            "text": "Body",
+            "type": "text"
+          }
+        ],
+        "level": 1,
+        "span": [
+          78,
+          84
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              86,
+              121
+            ],
+            "text": "Text after the frontmatter, with a ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "span": [
+              121,
+              129
+            ],
+            "target": "Link",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              129,
+              130
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          86,
+          130
+        ],
+        "type": "paragraph"
+      },
+      {
+        "span": [
+          132,
+          135
+        ],
+        "type": "rule"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              137,
+              167
+            ],
+            "text": "A rule above, not frontmatter.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          137,
+          167
+        ],
+        "type": "paragraph"
+      }
+    ],
+    "frontmatter": {
+      "span": [
+        0,
+        76
+      ],
+      "yaml": [
+        4,
+        73
+      ]
+    }
+  },
+  "extract": {
+    "dates": [],
+    "directives": [],
+    "fences": [],
+    "headings": [
+      {
+        "level": 1,
+        "span": [
+          78,
+          84
+        ],
+        "text": "Body"
+      }
+    ],
+    "links": [
+      {
+        "span": [
+          121,
+          129
+        ],
+        "target": "Link"
+      }
+    ]
+  }
+}
