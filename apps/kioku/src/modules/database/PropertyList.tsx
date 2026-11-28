@@ -14,25 +14,41 @@ import { useDatabaseRows, useDatabaseSchemas } from './use-database';
  * from the index.
  */
 export const PropertyList: React.FC<TPropertyListProps> = (props) => {
-	const { path, schema, values, readOnly, isUnreadable = false, onChange, editSchema } = props;
-	const folder = parentPath(path);
+	const {
+		path,
+		schema,
+		values,
+		readOnly,
+		isUnreadable = false,
+		onChange,
+		editSchema,
+		templateOf = null
+	} = props;
+	const folder = templateOf ?? parentPath(path);
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
+	// A template presets only what rows store; relations and computed values belong to each row
 	const properties = React.useMemo(
-		() => [...schema.properties, ...reverseProperties(folder, schemas)],
-		[schema, folder, schemas]
+		() =>
+			templateOf != null
+				? schema.properties.filter((p) => !COMPUTED_TYPES.has(p.type))
+				: [...schema.properties, ...reverseProperties(folder, schemas)],
+		[schema, folder, schemas, templateOf]
 	);
 	const query = React.useMemo(
-		() => ({
-			folder,
-			filters: [{ property: null, op: 'is' as const, value: baseName(path) }],
-			sorts: [],
-			groupBy: null,
-			limit: 1,
-			this: null,
-			today: localDate(new Date())
-		}),
-		[folder, path]
+		() =>
+			templateOf != null
+				? null
+				: {
+						folder,
+						filters: [{ property: null, op: 'is' as const, value: baseName(path) }],
+						sorts: [],
+						groupBy: null,
+						limit: 1,
+						this: null,
+						today: localDate(new Date())
+					},
+		[folder, path, templateOf]
 	);
 	const { page } = useDatabaseRows(query);
 	const indexed = page?.rows[0]?.properties ?? {};
@@ -109,6 +125,8 @@ interface TPropertyListProps {
 	/** The frontmatter doesn't parse: properties show read-only, so a write never drops its keys */
 	isUnreadable?: boolean;
 	onChange: (name: string, value: unknown) => void;
+	/** For a template: the database whose rows it presets, so only stored values show, as presets */
+	templateOf?: string | null;
 	/** Writes the database's `database.yaml`, for Add a property; leave out to offer none */
 	editSchema?: TDatabaseControls['editSchema'];
 }

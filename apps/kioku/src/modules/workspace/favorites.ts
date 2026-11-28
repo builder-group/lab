@@ -31,11 +31,6 @@ export function withFavoritesRenamed(text: string, from: string, to: string): st
 	return edit(text, (doc) => setFavorites(doc, next));
 }
 
-/** Sets `journal.daily` or `journal.weekly`, the folder or database Today or the weekly review opens pages in */
-export function withJournal(text: string, kind: 'daily' | 'weekly', folder: string): string {
-	return edit(text, (doc) => doc.setIn(['journal', kind], folder));
-}
-
 function setFavorites(doc: Document, list: string[]): void {
 	if (!list.length) {
 		const map = isMap(doc.contents) ? doc.contents : null;

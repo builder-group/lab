@@ -84,7 +84,8 @@ views:
       - property: Status
         in_group: doing
 
-default_template: New goal
+templates:
+  default: New goal
 ```
 
 ### Property types
@@ -221,9 +222,32 @@ Filters on rollups, formulas, reverse sides, date matches and created or edited 
 
 ### Templates
 
-- **Where they live.** Templates for a database are pages in `Templates/<database name>/`, the folder's last name. A template's frontmatter presets the new row's properties, and its body becomes the row's body.
-- **Default.** `default_template` in `database.yaml` names the one New uses. The menu next to New lists every template in the folder, and "Empty page". The values the shown view filters for win over the template's.
-- **Variables.** `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48) and `{{title}}` fill in when a row is created, in frontmatter and body. Unknown ones stay as written.
+Database templates work like Notion's. The menu next to New lists them, "Empty page" and "New template"; each has a ⋯ menu with Set as default, Edit, Duplicate, Delete and Repeat.
+
+- **Where they live.** Templates for a database are pages in `Templates/<database name>/`, the folder's last name. A template's frontmatter presets the new row's properties, and its body becomes the row's body. Its page says "You're editing a template in <database>" and shows the database's stored properties as the presets; relations and computed values belong to each row and don't show there.
+- **Settings.** `templates:` in `database.yaml` names the default template and the ones that repeat. Renaming a template in the app follows it there; deleting one drops it.
+
+  ```yaml
+  templates:
+    default: Daily # New starts from Templates/<database name>/Daily.md
+    repeat:
+      - template: Daily
+        every: day
+      - template: Weekly review
+        every: week
+        on: [monday] # or several days
+        at: '08:00' # optional, from the start of the day otherwise
+      - template: Monthly review
+        every: month
+        on: 1 # the day of the month, the last day in a shorter month
+        title: 'Review {{month}}' # optional
+  ```
+
+- **Default.** New starts from `default`, or an empty page without one. `default_template: <name>`, which older databases have at the top level, still reads as the default and moves into `templates:` the first time the default is set in the app. The values the shown view filters for win over the template's.
+- **Starting from a template.** A row page with no text, such as a new empty row, lists the database's templates under its properties: "Press Enter to continue with an empty page, or pick a template". Picking one gives the page the template's text and the presets it has no value for.
+- **Repeating.** `every` is `day`, `week`, `month`, `quarter` or `year`. While the workspace is open, Kioku makes each repeat's page for today or the current period when it is due and the page isn't there yet: when the workspace opens and once a minute. A week's page is due from the latest `on` day of the week so far, a month's from its `on` day, a quarter's and a year's from their first day, each from `at` that day. Missed days and periods aren't made up for. The page is named by `title`, by default `{{date:iso}}`, `{{week}}`, `{{month}}`, `{{quarter}}` or `{{year}}`, and the database's first `date` property is set to the day, or to the period as a range: Monday to Sunday for a week, the first to the last day of a month, quarter or year. A page that is there by that name, such as one synced from another device, is left as it is. Each device remembers the occurrences it made, in local storage, so a page deleted after it was made doesn't come back.
+- **Today's page.** ⌘J, and "Open today's page" in ⌘K, open today's page of the first template that repeats every day. Before its repeat makes it, such as before its `at`, the page opens from the template and is written on its first edit.
+- **Variables.** `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` (2026) and `{{title}}` fill in when a row is created, in frontmatter and body, from the day it is made for. Unknown ones stay as written.
 - **This page.** A ` ```kioku-view ` block in a template that filters on `this` keeps the word `this`, so it means the new page.
 
 ### Wrapper pages _(planned)_
@@ -232,15 +256,7 @@ A Notion database often sits on a page that introduces it with text and linked v
 
 ## Settings
 
-`kioku.yaml` at the workspace root is optional. `journal:` names the folders or databases that hold one page per day and per week. The sidebar shows Today only when `daily` is set; without it, ⌘J offers to pick a database or folder, or to make a `Journal` folder, and writes the choice here. `weekly` has no sidebar row: Weekly review in ⌘K opens this week's page, and pinning a weekly review database to Favorites puts it in the sidebar. A new workspace starts with `Journal` and `Reviews`.
-
-```yaml
-journal:
-  daily: Daily # Today opens Daily/YYYY-MM-DD.md
-  weekly: Weekly reviews # Weekly review in ⌘K opens Weekly reviews/YYYY-Www.md
-```
-
-A day's or week's page that doesn't exist yet opens from its template and is written on its first edit, so opening Today leaves no file and nothing to save in a version.
+`kioku.yaml` at the workspace root is optional. Daily and weekly pages come from repeating templates, see Templates. A new workspace starts with a `Journal` database whose Daily template repeats every day and a `Reviews` database whose Weekly review repeats every Monday.
 
 `favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
 
@@ -249,8 +265,6 @@ favorites:
   - LifeOS.md
   - Projects
 ```
-
-When the folder is a database, a new page starts from its `default_template`, and its first `date` property is set to the day, or to the week as a range from Monday to Sunday. A folder that isn't a database uses `Templates/Daily.md` or `Templates/Weekly review.md`.
 
 ## Embedded views
 

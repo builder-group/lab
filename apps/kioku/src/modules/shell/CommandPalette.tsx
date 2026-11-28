@@ -1,7 +1,6 @@
-import { useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import {
 	Bot,
-	CalendarRange,
 	FileInput,
 	FilePlus,
 	FileText,
@@ -55,7 +54,9 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const icons = useFeatureState(workspace.$icons);
 	const tree = useFeatureState(workspace.$tree);
 	const recent = useFeatureState(workspace.$recent);
-	const journal = useFeatureState(workspace.$journal);
+	const hasDaily = useCompute(workspace.repeats.$repeats, (list) =>
+		list.some((r) => r.repeat.every === 'day')
+	);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -63,14 +64,14 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 
 	const groups = React.useMemo((): TGroup[] => {
 		const commands: TItem[] = [
-			{ id: 'today', icon: Sun, label: 'Today', hint: '⌘J', run: () => void workspace.openToday() },
-			...(journal.weekly != null
+			...(hasDaily
 				? [
 						{
-							id: 'review',
-							icon: CalendarRange,
-							label: 'Weekly review',
-							run: () => void workspace.openWeeklyReview()
+							id: 'today',
+							icon: Sun,
+							label: 'Open today’s page',
+							hint: '⌘J',
+							run: () => void workspace.openToday()
 						}
 					]
 				: []),
@@ -188,7 +189,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [files, icons, tree, recent, journal, query, hits, workspace, shell, setTheme]);
+	}, [files, icons, tree, recent, hasDaily, query, hits, workspace, shell, setTheme]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 

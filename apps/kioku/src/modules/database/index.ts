@@ -6,4 +6,5 @@ export * from './EmbeddedView';
 export * from './format';
 export * from './PropertyList';
 export * from './rows';
+export * from './TemplateParts';
 export * from './use-database';

@@ -9,7 +9,6 @@ import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { FolderView } from './FolderView';
-import { JournalSetupDialog } from './JournalSetupDialog';
 import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
 import { ShellCx } from './ShellCx';
@@ -98,7 +97,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			<ConnectAgentDialog shell={shell} />
 			<BackupDialog shell={shell} />
 			<MoveDialog shell={shell} />
-			<JournalSetupDialog />
 		</div>
 	);
 };

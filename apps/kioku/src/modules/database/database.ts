@@ -1,6 +1,7 @@
 import yaml from 'js-yaml';
 import { isMap, parseDocument, stringify } from 'yaml';
 import type { TFilterOp, TQueryFilter, TRowQuery } from '@/environment';
+import { readTemplateSettings, type TRepeat } from '../workspace';
 import { isOptionColor, type TOptionColor } from './option-colors';
 import { toText } from './schema-edit';
 
@@ -109,6 +110,8 @@ export interface TDatabaseSchema {
 	views: TView[];
 	/** The template a new row starts from, by its name in `Templates/<database name>/` */
 	defaultTemplate?: string;
+	/** The templates that make a page every day, week, month, quarter or year */
+	repeats?: TRepeat[];
 	/** An emoji, as `icon:` on a page */
 	icon?: string;
 	/** A built-in cover's name or an image path relative to the database folder, as `cover:` on a page */
@@ -139,7 +142,6 @@ export function parseSchema(text: string): TDatabaseSchema {
 	const loaded = loadYaml(text) as {
 		properties?: unknown;
 		views?: unknown;
-		default_template?: unknown;
 		icon?: unknown;
 		cover?: unknown;
 	};
@@ -159,8 +161,12 @@ export function parseSchema(text: string): TDatabaseSchema {
 		}
 	});
 	const schema: TDatabaseSchema = { properties, views: views.length ? views : [DEFAULT_VIEW] };
-	if (typeof loaded.default_template === 'string' && loaded.default_template.trim() !== '') {
-		schema.defaultTemplate = loaded.default_template;
+	const templates = readTemplateSettings(text);
+	if (templates.default != null) {
+		schema.defaultTemplate = templates.default;
+	}
+	if (templates.repeats.length > 0) {
+		schema.repeats = templates.repeats;
 	}
 	for (const key of ['icon', 'cover'] as const) {
 		const value = loaded[key];
