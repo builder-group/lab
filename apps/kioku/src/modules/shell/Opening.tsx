@@ -1,4 +1,4 @@
-import { FolderOpen } from 'lucide-react';
+import { FolderOpen, LoaderCircle } from 'lucide-react';
 import React from 'react';
 import { Button, cardVariants } from '@/components';
 import { cn } from '@/lib';
@@ -32,7 +32,15 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 					)}
 				>
 					{!isStuck ? (
-						<p role="status" className="text-muted-foreground-2 animate-pulse text-sm">
+						// Shown after a moment, so a quick open doesn't flash
+						<p
+							role="status"
+							className="text-muted-foreground-2 animate-delayed-in flex items-center gap-2 text-sm"
+						>
+							<LoaderCircle
+								aria-hidden
+								className="text-icon-muted size-3.5 shrink-0 animate-spin"
+							/>
 							{name == null ? 'Opening…' : `Opening ${name}…`}
 						</p>
 					) : (

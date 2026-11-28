@@ -383,6 +383,8 @@
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 	--default-transition-duration: 150ms;
 	--animate-tooltip-in: fade-in 0.14s var(--ease-out);
+	/* Appears after a moment, so something that finishes fast never flashes */
+	--animate-delayed-in: fade-in 0.2s var(--ease-out) 0.15s both;
 	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
 	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
 
@@ -627,6 +629,7 @@
  * inside it, such as code headers and their buttons, stays at the app's 12-14px.
  */
 .milkdown {
+	--block-gap: 0.5em;
 	--crepe-color-background: var(--panel);
 	--crepe-color-on-background: var(--fg);
 	--crepe-color-surface: var(--card);
@@ -676,10 +679,13 @@
 	color: var(--selection-text);
 }
 
-/* Rhythm: blocks are spaced by margins in em, the first block sits at the top and a container's last child ends it */
+/*
+ * Rhythm: Notion's compact page, about 8px between blocks at 16px text, so a column of lines or page links reads as
+ * one list. The first block sits at the top and a container's last child ends it.
+ */
 .milkdown .ProseMirror p {
 	padding: 0;
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 	line-height: 1.5;
 }
 
@@ -754,7 +760,7 @@
 
 .milkdown .ProseMirror blockquote {
 	padding: 0 0 0 0.75em;
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 	border-left: 2px solid var(--border-2);
 	color: var(--muted-foreground-1);
 	box-sizing: border-box;
@@ -788,12 +794,12 @@
 }
 
 .milkdown .milkdown-image-block {
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 }
 
 /* Lists: Capy's 1.5em indent and .25em between items, markers in the text colour */
 .milkdown .ProseMirror :is(ul, ol) {
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 }
 
 .milkdown .ProseMirror li :is(ul, ol) {
@@ -902,7 +908,7 @@
  * sideways when wide. They have no column rules, which a database keeps for editing its cells.
  */
 .milkdown .milkdown-table-block {
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 }
 
 .milkdown .milkdown-table-block .table-wrapper {
@@ -952,7 +958,7 @@
 /* Code: Capy's card, a 32px header over the code, with Shiki's colours for the theme in use */
 .milkdown .ProseMirror .kioku-code,
 .milkdown .ProseMirror .kioku-source[data-type='mermaid'] {
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 	border: 0.5px solid var(--border-1);
 	border-radius: var(--radius-card);
 	background: var(--inset);
@@ -1039,7 +1045,7 @@
  */
 .milkdown .ProseMirror .kioku-source {
 	position: relative;
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 }
 
 .milkdown .ProseMirror .kioku-source:not([data-editing]) > .kioku-source-code {
@@ -1205,7 +1211,7 @@
 	--callout: var(--muted-foreground-2);
 	display: flex;
 	gap: 8px;
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 	padding: 10px 14px 10px 10px;
 	border-radius: 8px;
 	background: color-mix(in oklch, var(--callout) var(--callout-fill), transparent);
@@ -1254,7 +1260,7 @@
 .milkdown .ProseMirror .kioku-toggle {
 	display: flex;
 	gap: 2px;
-	margin: 0 0 0.75em;
+	margin: 0 0 var(--block-gap);
 }
 
 .milkdown .ProseMirror .kioku-toggle:not([data-open]) > .kioku-toggle-content > :first-child {

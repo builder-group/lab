@@ -91,7 +91,9 @@ export const App: React.FC = () => {
 		void start().catch((e: unknown) => setOpening({ path: null, error: String(e) }));
 	}, [openPath]);
 
-	if (workspace != null) {
+	// Switching workspaces shows the new one opening instead of leaving the old one on screen without a sign
+	const isSwitching = workspace != null && opening != null && opening.path != null;
+	if (workspace != null && !isSwitching) {
 		return (
 			<WorkspaceProvider key={workspace.root} workspace={workspace}>
 				<Workbench
@@ -115,7 +117,7 @@ export const App: React.FC = () => {
 				error={opening.error}
 				onChoose={() => void choose()}
 				onBack={() => {
-					// A slow open that finishes later is dropped
+					// A slow open that finishes later is dropped, and the workspace that was open shows again
 					attemptRef.current++;
 					setOpening(null);
 				}}
