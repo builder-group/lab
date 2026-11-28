@@ -30,6 +30,11 @@ export const App: React.FC = () => {
 			if (attempt !== attemptRef.current) {
 				return null;
 			}
+			// Leaving a workspace is a natural break, so its edits become a version
+			const previous = workspaceRef.current;
+			if (previous != null && previous.root !== cx.root) {
+				await previous.versions.close();
+			}
 			localStorage.setItem(LAST_KEY, path);
 			const recent = [path, ...readRecent().filter((p) => p !== path)].slice(0, 5);
 			localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
@@ -92,9 +97,12 @@ export const App: React.FC = () => {
 				<Workbench
 					onSwitch={() => void choose()}
 					onClose={() => {
-						localStorage.removeItem(LAST_KEY);
-						setOpening(null);
-						setWorkspace(null);
+						// Closing is a natural break, so its edits become a version first
+						void workspace.versions.close().then(() => {
+							localStorage.removeItem(LAST_KEY);
+							setOpening(null);
+							setWorkspace(null);
+						});
 					}}
 				/>
 			</WorkspaceProvider>

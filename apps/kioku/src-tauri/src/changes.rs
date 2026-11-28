@@ -858,6 +858,28 @@ pub fn trailers(root: &Path, paths: &[String]) -> String {
         .join("\n");
 }
 
+/// Files with kept suggestions not in a version yet
+pub fn attributed_paths(root: &Path) -> std::collections::HashSet<String> {
+    return load_attribution(root).into_keys().collect();
+}
+
+/// The title of the change set whose kept suggestions are `paths`, when they all come from one session that has
+/// one, for the message of their version
+pub fn kept_title(root: &Path, paths: &[String]) -> Option<String> {
+    let map = load_attribution(root);
+    let mut sessions = paths.iter().filter_map(|p| map.get(p)).flatten();
+    let first = sessions.next()?;
+    if sessions.any(|by| by.session != first.session) {
+        return None;
+    }
+    let set = list(root)
+        .ok()?
+        .into_iter()
+        .find(|set| set.session == first.session)?;
+    let title = set.title.trim();
+    return (!title.is_empty()).then(|| title.to_string());
+}
+
 /// The agents whose kept suggestions are among `paths` and not in a version yet
 pub fn attributed_agents(root: &Path, paths: &[String]) -> Vec<String> {
     let map = load_attribution(root);

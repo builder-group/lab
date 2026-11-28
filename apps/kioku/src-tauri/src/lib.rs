@@ -18,6 +18,7 @@ mod menu;
 mod query;
 mod schema;
 mod trust;
+mod versions;
 mod window;
 
 #[cfg(debug_assertions)]
@@ -44,6 +45,11 @@ pub fn run() {
             commands::ipc::revert_change,
             commands::ipc::read_blob,
             commands::ipc::save_version,
+            commands::ipc::make_version,
+            commands::ipc::version_message,
+            commands::ipc::version_on_close,
+            commands::ipc::branches,
+            commands::ipc::switch_branch,
             commands::ipc::versions,
             commands::ipc::sync_status,
             commands::ipc::set_remote,
@@ -76,8 +82,19 @@ pub fn run() {
             window::show_main(app.handle())?;
             return Ok(());
         })
-        .run(tauri::generate_context!())
-        .expect("Error while running tauri application");
+        // Closing the window or quitting is a natural break, so the person's edits become a version
+        .on_window_event(|_window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                commands::close_version();
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("Error while building tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
+                commands::close_version();
+            }
+        });
 }
 
 /// A `kioku-file:` response: the image at the percent-encoded absolute path, as `convertFileSrc` writes it

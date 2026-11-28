@@ -12,8 +12,8 @@ export type TSidebarView = 'pages' | 'changes' | 'history';
 
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
-// Edits become a version after 2 minutes without typing, so edits older than this mean auto-save is off or the
-// person kept typing; the footer and top bar then say so
+// With versions only when the person saves, edits older than this are mentioned in the footer and top bar.
+// Automatic versions need no warning while things are fine.
 const VERSION_OVERDUE_MS = 10 * 60_000;
 
 /**
@@ -89,6 +89,9 @@ export class ShellCx {
 
 	/** Whether some of your edits have waited for a version long enough to mention, at `now` */
 	isVersionOverdue(now: number): boolean {
+		if (this.workspace.versions.$settings.get().isAutomatic) {
+			return false;
+		}
 		const since = this.$unversionedSince.get();
 		return since != null && now - since >= VERSION_OVERDUE_MS;
 	}

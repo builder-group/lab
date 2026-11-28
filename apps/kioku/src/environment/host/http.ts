@@ -59,6 +59,12 @@ export function createHttpHost(
 		readBlob: (rootPath, spec) => invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath, paths, message) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),
+		makeVersion: (rootPath, name) => invoke<number>('make_version', { rootPath, name }),
+		versionMessage: (rootPath) => invoke<string | null>('version_message', { rootPath }),
+		// There's no window to close here; closing a workspace in the app saves its version itself
+		versionOnClose: async () => {},
+		branches: (rootPath) => invoke<string[]>('branches', { rootPath }),
+		switchBranch: (rootPath, branch) => invoke<undefined>('switch_branch', { rootPath, branch }),
 		versions: (rootPath, path) => invoke<TVersion[]>('versions', { rootPath, path }),
 		syncStatus: (rootPath) => invoke<TSyncStatus>('sync_status', { rootPath }),
 		setRemote: (rootPath, url) => invoke<undefined>('set_remote', { rootPath, url }),

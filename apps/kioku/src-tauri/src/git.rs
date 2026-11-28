@@ -576,6 +576,9 @@ pub struct SyncStatus {
     pub behind: u32,
     /// The branch versions are saved on, shown at the tip of the version graph; `None` on a detached HEAD
     pub branch: Option<String>,
+    /// Whether `branch` is the workspace's main one: the remote's HEAD, else `main` or `master`. Also true
+    /// when there's no telling, so the footer names a branch only when it is clearly another one.
+    pub is_default_branch: bool,
 }
 
 pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
@@ -584,12 +587,17 @@ pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
         .filter(|o| o.ok)
         .map(|o| o.stdout.trim().to_string());
     let branch = current_branch(root).ok().filter(|b| !b.is_empty());
+    let is_default_branch = match (&branch, default_branch(root)) {
+        (Some(branch), Some(default)) => *branch == default,
+        _ => true,
+    };
     if !has_commits(root) {
         return Ok(SyncStatus {
             remote,
             ahead: 0,
             behind: 0,
             branch,
+            is_default_branch,
         });
     }
     let counts = match remote {
@@ -616,7 +624,50 @@ pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
         ahead,
         behind,
         branch,
+        is_default_branch,
     });
+}
+
+/// The remote's HEAD when a clone or `remote set-head` recorded it, else `main` or `master` when one exists
+fn default_branch(root: &Path) -> Option<String> {
+    let remote_head = run(
+        root,
+        &["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
+    )
+    .ok()
+    .filter(|o| o.ok)
+    .and_then(|o| o.stdout.trim().strip_prefix("origin/").map(String::from));
+    if remote_head.is_some() {
+        return remote_head;
+    }
+    return ["main", "master"]
+        .into_iter()
+        .find(|name| {
+            let reference = format!("refs/heads/{name}");
+            return run(root, &["rev-parse", "-q", "--verify", &reference])
+                .map(|o| o.ok)
+                .unwrap_or(false);
+        })
+        .map(String::from);
+}
+
+/// The local branches by name
+pub fn branches(root: &Path) -> Result<Vec<String>, String> {
+    let out = run_ok(
+        root,
+        &["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+    )?;
+    return Ok(out.lines().map(String::from).collect());
+}
+
+/// Checks out a local branch, which git refuses when a change here would be overwritten
+pub fn switch_branch(root: &Path, branch: &str) -> Result<(), String> {
+    // Only a listed name, so it can never be read as an option or a path
+    if !branches(root)?.iter().any(|b| b == branch) {
+        return Err(format!("There's no branch {branch}"));
+    }
+    run_ok(root, &["checkout", "-q", branch, "--"])?;
+    return Ok(());
 }
 
 pub fn set_remote(root: &Path, url: &str) -> Result<(), String> {

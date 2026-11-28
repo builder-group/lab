@@ -58,6 +58,8 @@ export interface TSyncStatus {
 	behind: number;
 	/** The branch versions are saved on, `null` on a detached HEAD */
 	branch: string | null;
+	/** `branch` is the main one: the remote's HEAD, else main or master. Also true when there's no telling. */
+	isDefaultBranch: boolean;
 }
 
 export type TSyncResult =
@@ -241,6 +243,18 @@ export interface THost {
 	revertChange: (rootPath: string, path: string) => Promise<void>;
 	readBlob: (rootPath: string, spec: string) => Promise<string | null>;
 	saveVersion: (rootPath: string, paths: string[], message: string) => Promise<void>;
+	/**
+	 * Saves everything of the person's not in a version yet: their own edits, then kept agent suggestions as a
+	 * version of their own. Outside changes stay out. Resolves to how many versions it saved.
+	 */
+	makeVersion: (rootPath: string, name: string | null) => Promise<number>;
+	/** The message the person's own edits not in a version yet would get, `null` without any */
+	versionMessage: (rootPath: string) => Promise<string | null>;
+	/** The workspace whose edits become a version when the window closes or the app quits, `null` for none */
+	versionOnClose: (rootPath: string | null) => Promise<void>;
+	branches: (rootPath: string) => Promise<string[]>;
+	/** Refused while edits of the person's aren't in a version */
+	switchBranch: (rootPath: string, branch: string) => Promise<void>;
 	versions: (rootPath: string, path: string | null) => Promise<TVersion[]>;
 	syncStatus: (rootPath: string) => Promise<TSyncStatus>;
 	setRemote: (rootPath: string, url: string) => Promise<void>;

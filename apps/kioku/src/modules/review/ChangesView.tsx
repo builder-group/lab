@@ -1,8 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, Kbd, Textarea } from '@/components';
+import { Button, Input, Kbd } from '@/components';
 import { relativeTime } from '@/lib';
-import { describeChanges } from '../versions/describe-changes';
 import { isSameReview, useWorkspace } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import type { TAuthor } from './authors';
@@ -16,7 +15,7 @@ import { VersionGraph } from './VersionGraph';
 
 /**
  * The sidebar's changes and history, like VS Code's source control: what isn't in a version yet on top, each agent's
- * change set, files changed outside Kioku and your own edits, with a version message and Save version while you have
+ * change set, files changed outside Kioku and your own edits, with an optional name and Save version while you have
  * edits to save; the version graph below. With `path` it is that page's: its waiting changes and the versions that
  * touched it, like VS Code's Timeline. The list only navigates; a file opens its review in the main area.
  */
@@ -36,6 +35,7 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 	const hasYours = path == null && groups.some((g) => g.kind === 'yours');
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
+			{path == null && groups.length > 0 ? <PendingHeader hasYours={hasYours} /> : null}
 			{hasYours ? <SaveBox /> : null}
 			<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-3">
 				{path == null && !groups.length ? (
@@ -50,38 +50,56 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 	);
 };
 
-/** VS Code's commit box: a message and Save version for your edits */
+/** What isn't in a version yet, and when your edits become one. Nothing counts down. */
+const PendingHeader: React.FC<{ hasYours: boolean }> = (props) => {
+	const { hasYours } = props;
+	const { versions } = useWorkspace();
+	const settings = useFeatureState(versions.$settings);
+	return (
+		<div className="flex shrink-0 flex-col px-4 pt-1 pb-1.5">
+			<h2 className="text-foreground text-xs font-medium">Not in a version yet</h2>
+			{hasYours ? (
+				<p className="text-muted-foreground-2 text-2xs leading-4">
+					{settings.isAutomatic
+						? `Becomes a version after ${settings.idleMinutes} min idle or when you close Kioku`
+						: 'Becomes a version when you save one'}
+				</p>
+			) : null}
+		</div>
+	);
+};
+
+/** VS Code's commit box: an optional name and Save version, which ⌘S also does with the name typed here */
 const SaveBox: React.FC = () => {
 	const { versions } = useWorkspace();
 	const yours = useFeatureState(versions.$yours);
-	const [message, setMessage] = React.useState('');
+	const name = useFeatureState(versions.$draftName);
+	const message = useFeatureState(versions.$message);
 	const [isSaving, setIsSaving] = React.useState(false);
 
 	const save = async (): Promise<void> => {
 		setIsSaving(true);
 		try {
-			await versions.save(message);
-			setMessage('');
+			await versions.save();
 		} finally {
 			setIsSaving(false);
 		}
 	};
 
 	return (
-		<div className="flex shrink-0 flex-col gap-1.5 px-2 pt-1 pb-2">
-			<Textarea
-				value={message}
-				onChange={(e) => setMessage(e.target.value)}
+		<div className="flex shrink-0 flex-col gap-1.5 px-2 pb-2">
+			<Input
+				size="sm"
+				value={name}
+				onChange={(e) => versions.$draftName.set(e.target.value)}
 				onKeyDown={(e) => {
-					// ⌘↩ saves from the message, like VS Code's commit
-					if (e.key === 'Enter' && e.metaKey && yours.length > 0) {
+					if (e.key === 'Enter' && !e.nativeEvent.isComposing && yours.length > 0) {
 						e.preventDefault();
 						void save();
 					}
 				}}
-				placeholder={describeChanges(yours)}
-				aria-label="Version message"
-				className="min-h-[44px] text-sm leading-snug"
+				placeholder={message ?? 'Name this version'}
+				aria-label="Version name"
 			/>
 			<Button
 				variant="solid"
@@ -198,7 +216,7 @@ function groupHeader(
 			return {
 				label: 'Your edits',
 				name: 'Your edits',
-				detail: 'not in a version',
+				detail: null,
 				author: { kind: 'you', name: user }
 			};
 	}

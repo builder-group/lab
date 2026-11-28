@@ -7,6 +7,7 @@ use crate::index::{self, RowPage, RowQuery, SearchHit};
 use crate::links;
 use crate::schema::{Kind, Schemas};
 use crate::trust::{self, Change};
+use crate::versions;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -427,6 +428,109 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
     return changes::prune_attribution(&root);
 }
 
+/// Saves everything of the person's not in a version yet: their own edits as one version, then kept agent
+/// suggestions as another, credited to their agents, so the two never mix. Outside changes waiting for review
+/// stay out. `name` names the person's version, or the agent's when there are no edits of the person's. Returns
+/// how many versions it saved.
+pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let (own, kept) = pending_versions(&root)?;
+    if own.is_empty() && kept.is_empty() {
+        return Ok(0);
+    }
+    let name = name
+        .as_deref()
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(String::from);
+    let mut saved = 0;
+    if !own.is_empty() {
+        let message = name.clone().unwrap_or_else(|| message_of(&own));
+        git::commit(&root, &paths_of(&own), &message)?;
+        saved += 1;
+    }
+    if !kept.is_empty() {
+        let paths = paths_of(&kept);
+        let message = name
+            .filter(|_| own.is_empty())
+            .or_else(|| changes::kept_title(&root, &paths))
+            .unwrap_or_else(|| message_of(&kept));
+        let trailers = changes::trailers(&root, &paths);
+        git::commit(&root, &paths, &format!("{message}\n\n{trailers}"))?;
+        saved += 1;
+    }
+    trust::prune_clean(&root)?;
+    changes::prune_attribution(&root)?;
+    return Ok(saved);
+}
+
+/// The message the person's own edits not in a version yet would get, `None` when there are none
+pub fn version_message(root_path: String) -> Result<Option<String>, String> {
+    let (own, _) = pending_versions(&root(&root_path)?)?;
+    return Ok((!own.is_empty()).then(|| message_of(&own)));
+}
+
+/// The person's changes not in a version yet: their own edits, and files with kept agent suggestions
+fn pending_versions(root: &Path) -> Result<(Vec<Change>, Vec<Change>), String> {
+    let attributed = changes::attributed_paths(root);
+    let (kept, own) = trust::changes(root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::You)
+        .partition(|c| attributed.contains(&c.path));
+    return Ok((own, kept));
+}
+
+fn paths_of(changes: &[Change]) -> Vec<String> {
+    return changes.iter().map(|c| c.path.clone()).collect();
+}
+
+fn message_of(changes: &[Change]) -> String {
+    let files: Vec<(&str, git::FileState)> =
+        changes.iter().map(|c| (c.path.as_str(), c.state)).collect();
+    return versions::message(&files);
+}
+
+// The workspace whose edits become a version when the window closes or the app quits, set by the app while
+// versions are automatic
+static CLOSE_VERSION: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn version_on_close(root_path: Option<String>) {
+    if let Ok(mut watched) = CLOSE_VERSION.lock() {
+        *watched = root_path;
+    }
+}
+
+/// Saves the watched workspace's edits as a version, run as the window closes and as the app quits. Here, not
+/// in the window, so it happens even when the page can't run anything any more.
+pub fn close_version() {
+    let watched = CLOSE_VERSION.lock().ok().and_then(|w| w.clone());
+    if let Some(root_path) = watched {
+        if let Err(error) = make_version(root_path, None) {
+            eprintln!("Couldn't save a version on close: {error}");
+        }
+    }
+}
+
+/// The local branches, for switching in the workspace menu
+pub fn branches(root_path: String) -> Result<Vec<String>, String> {
+    return git::branches(&root(&root_path)?);
+}
+
+/// Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
+/// theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
+pub fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
+    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+    let root = root(&root_path)?;
+    let (own, kept) = pending_versions(&root)?;
+    if !own.is_empty() || !kept.is_empty() {
+        return Err("Save a version first, then switch.".to_string());
+    }
+    git::switch_branch(&root, &branch)?;
+    trust::prune_clean(&root)?;
+    return changes::prune_attribution(&root);
+}
+
 pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, String> {
     return git::log(&root(&root_path)?, path.as_deref(), 200);
 }
@@ -783,6 +887,32 @@ pub mod ipc {
         message: String,
     ) -> Result<(), String> {
         return super::save_version(root_path, paths, message);
+    }
+
+    #[tauri::command]
+    pub async fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
+        return super::make_version(root_path, name);
+    }
+
+    #[tauri::command]
+    pub async fn version_message(root_path: String) -> Result<Option<String>, String> {
+        return super::version_message(root_path);
+    }
+
+    // Not async, so calls run in the order the window sends them
+    #[tauri::command]
+    pub fn version_on_close(root_path: Option<String>) {
+        super::version_on_close(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn branches(root_path: String) -> Result<Vec<String>, String> {
+        return super::branches(root_path);
+    }
+
+    #[tauri::command]
+    pub async fn switch_branch(root_path: String, branch: String) -> Result<(), String> {
+        return super::switch_branch(root_path, branch);
     }
 
     #[tauri::command]
@@ -1325,5 +1455,108 @@ mod tests {
             pdf
         );
         assert_eq!(origin_of(&root, "Trip/photo.png"), None);
+    }
+
+    fn log_messages(dir: &Path) -> Vec<String> {
+        let out = git::run_ok(
+            dir,
+            &[
+                "log",
+                "--format=%s%x1f%(trailers:key=Kioku-Agent,valueonly)%x1e",
+            ],
+        )
+        .unwrap();
+        return out
+            .split('\x1e')
+            .map(|r| r.trim().replace('\x1f', " | ").trim().to_string())
+            .filter(|r| !r.is_empty())
+            .collect();
+    }
+
+    #[test]
+    fn a_version_keeps_your_edits_and_kept_suggestions_apart_and_outside_changes_out() {
+        let (dir, root) = workspace();
+        let all: Vec<String> = [
+            "Pillars/database.yaml",
+            "Goals/database.yaml",
+            "Pillars/Health.md",
+            "Goals/Squat.md",
+            "Goals/Run.md",
+            "Journal.md",
+        ]
+        .map(String::from)
+        .to_vec();
+        git::commit(dir.path(), &all, "Start").unwrap();
+
+        write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
+        write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();
+        // A kept suggestion, as `changes::keep` leaves it
+        write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
+        let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
+        // Changed outside Kioku
+        std::fs::write(dir.path().join("Goals/Squat.md"), "Rewritten\n").unwrap();
+
+        assert_eq!(
+            version_message(root.clone()).unwrap().as_deref(),
+            Some("Edited Journal and Health")
+        );
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+
+        assert_eq!(
+            log_messages(dir.path()),
+            vec![
+                "Edited Run | Claude Code".to_string(),
+                "Edited Journal and Health |".to_string(),
+                "Start |".to_string()
+            ]
+        );
+        let left = changes(root.clone()).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(
+            (left[0].path.as_str(), left[0].origin),
+            ("Goals/Squat.md", trust::Origin::Outside)
+        );
+        assert!(changes::attributed_paths(dir.path()).is_empty());
+        assert_eq!(make_version(root, None).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_named_version_takes_the_name() {
+        let (dir, root) = workspace();
+        assert_eq!(
+            make_version(root.clone(), Some("Before restructuring".into())).unwrap(),
+            1
+        );
+        assert_eq!(
+            log_messages(dir.path()),
+            vec!["Before restructuring |".to_string()]
+        );
+        assert_eq!(version_message(root).unwrap(), None);
+    }
+
+    #[test]
+    fn switching_branches_waits_for_a_version() {
+        let (dir, root) = workspace();
+        make_version(root.clone(), None).unwrap();
+        git::run_ok(dir.path(), &["branch", "-M", "main"]).unwrap();
+        git::run_ok(dir.path(), &["branch", "trip"]).unwrap();
+        assert!(sync_status(root.clone()).unwrap().is_default_branch);
+        write_text(root.clone(), "Journal.md".into(), "On the road\n".into()).unwrap();
+
+        assert!(switch_branch(root.clone(), "trip".into()).is_err());
+        make_version(root.clone(), None).unwrap();
+        switch_branch(root.clone(), "trip".into()).unwrap();
+
+        let status = sync_status(root.clone()).unwrap();
+        assert_eq!(
+            (status.branch.as_deref(), status.is_default_branch),
+            (Some("trip"), false)
+        );
+        assert_eq!(
+            branches(root.clone()).unwrap(),
+            vec!["main".to_string(), "trip".to_string()]
+        );
+        assert!(switch_branch(root, "--orphan".into()).is_err());
     }
 }

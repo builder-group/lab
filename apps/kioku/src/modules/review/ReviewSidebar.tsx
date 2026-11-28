@@ -6,9 +6,15 @@ import {
 	Menu,
 	MenuCheckboxItem,
 	MenuContent,
+	MenuGroup,
+	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuSeparator,
 	MenuTrigger,
 	SidebarRow
 } from '@/components';
+import { IDLE_MINUTES, type TIdleMinutes } from '../versions/VersionsCx';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { ChangesView } from './ChangesView';
 
@@ -55,21 +61,53 @@ interface TReviewSidebarProps {
 	onBack: () => void;
 }
 
-/** Settings of Changes, which are rarely changed and so stay out of the list */
+/** Settings of Changes, which are rarely changed and so stay out of the list. Kept per workspace on this device. */
 const ChangesMenu: React.FC = () => {
 	const { versions } = useWorkspace();
-	const autoSave = useFeatureState(versions.$autoSave);
+	const settings = useFeatureState(versions.$settings);
 	return (
 		<Menu>
 			<MenuTrigger render={<IconButton label="More actions" />}>
 				<Ellipsis />
 			</MenuTrigger>
-			<MenuContent align="end">
+			<MenuContent align="end" className="w-56">
+				<MenuGroup>
+					<MenuLabel>Versions</MenuLabel>
+					<MenuRadioGroup
+						value={settings.isAutomatic ? 'automatic' : 'manual'}
+						onValueChange={(value) => versions.setSettings({ isAutomatic: value === 'automatic' })}
+					>
+						<MenuRadioItem value="automatic" closeOnClick>
+							Automatic
+						</MenuRadioItem>
+						<MenuRadioItem value="manual" closeOnClick>
+							Only when I save
+						</MenuRadioItem>
+					</MenuRadioGroup>
+				</MenuGroup>
+				{settings.isAutomatic ? (
+					<MenuGroup>
+						<MenuLabel>After idle for</MenuLabel>
+						<MenuRadioGroup
+							value={settings.idleMinutes}
+							onValueChange={(value) =>
+								versions.setSettings({ idleMinutes: value as TIdleMinutes })
+							}
+						>
+							{IDLE_MINUTES.map((minutes) => (
+								<MenuRadioItem key={minutes} value={minutes} closeOnClick>
+									{minutes} min
+								</MenuRadioItem>
+							))}
+						</MenuRadioGroup>
+					</MenuGroup>
+				) : null}
+				<MenuSeparator />
 				<MenuCheckboxItem
-					checked={autoSave}
-					onCheckedChange={(checked) => versions.setAutoSave(checked)}
+					checked={settings.isBackupAfterVersion}
+					onCheckedChange={(checked) => versions.setSettings({ isBackupAfterVersion: checked })}
 				>
-					Save a version after 2 min idle
+					Back up after each version
 				</MenuCheckboxItem>
 			</MenuContent>
 		</Menu>

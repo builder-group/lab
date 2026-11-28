@@ -626,8 +626,11 @@ export class WorkspaceCx {
 		});
 	}
 
+	// `''` is the whole workspace
 	private async flushBelow(path: string): Promise<void> {
-		const matching = [...this.flushers].filter(([p]) => p === path || p.startsWith(`${path}/`));
+		const matching = [...this.flushers].filter(
+			([p]) => path === '' || p === path || p.startsWith(`${path}/`)
+		);
 		await Promise.all(matching.map(([, flush]) => flush()));
 	}
 
