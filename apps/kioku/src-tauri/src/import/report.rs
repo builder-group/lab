@@ -175,6 +175,27 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
         out.push('\n');
     }
 
+    // Kioku and Finder hide names starting with a dot, so those pages got a name without it
+    let renamed: Vec<String> = import
+        .pages
+        .iter()
+        .filter(|p| p.title.starts_with('.'))
+        .filter_map(|p| {
+            let out = p.out.as_deref()?;
+            return Some(format!("{} is [[{out}]]", cell(&p.title)));
+        })
+        .collect();
+    if !renamed.is_empty() {
+        out.push_str("## Renamed pages\n\nNames starting with a dot are hidden, so these pages have one without it.\n\n");
+        for line in renamed.iter().take(MAX_LISTED) {
+            out.push_str(&format!("- {line}\n"));
+        }
+        if renamed.len() > MAX_LISTED {
+            out.push_str(&format!("- and {} more\n", renamed.len() - MAX_LISTED));
+        }
+        out.push('\n');
+    }
+
     if !import.skipped.is_empty() {
         out.push_str("## Files left out\n\n");
         let mut by_reason: Vec<(&str, usize)> = Vec::new();

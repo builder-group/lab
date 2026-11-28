@@ -1,5 +1,5 @@
 import React from 'react';
-import { useWorkspace } from '../workspace';
+import { tellError, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, uniqueName, type TDatabaseSchema, type TView } from './database';
 
 // Typing a filter value would otherwise write database.yaml on every key
@@ -40,8 +40,9 @@ export function useViews(
 			try {
 				await saveViews(next);
 			} catch (error) {
-				// The file couldn't take the change, for example while it has a syntax error, so show what it holds
-				console.error(error);
+				// The file couldn't take the change, for example while it has a syntax error or changed outside
+				// Kioku, so show what it holds
+				tellError("Couldn't save the view", error);
 				setPending((current) => (current === next ? null : current));
 				return;
 			}

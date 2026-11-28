@@ -1,6 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import {
 	host,
+	type TChange,
 	type TFileEntry,
 	type TImportSummary,
 	type TRowPage,
@@ -19,6 +20,7 @@ import {
 	serializePageFile
 } from './page-file';
 import { seedFiles } from './seed';
+import { tellError, tryOrTell } from './tell';
 import {
 	dailyPath,
 	instantiateTemplate,
@@ -55,16 +57,19 @@ export class WorkspaceCx {
 
 	constructor(info: TWorkspaceInfo) {
 		this.info = info;
-		this.versions = new VersionsCx(info.path);
+		this.versions = new VersionsCx(info.path, async (paths) => {
+			await Promise.all(paths.map((path) => this.flushBelow(path)));
+		});
 	}
 
 	static async open(path: string): Promise<WorkspaceCx> {
 		const info = await host.openWorkspace(path);
 		const cx = new WorkspaceCx(info);
-		if (info.isNew) {
-			await cx.seed();
-		}
 		await cx.refreshFiles();
+		if (info.isNew) {
+			await cx.setUp();
+			await cx.refreshFiles();
+		}
 		const today = await cx.journalPath('daily', new Date());
 		cx.$openPath.set(cx.firstPage(localStorage.getItem(`kioku:open:${info.path}`), today));
 		return cx;
@@ -190,12 +195,15 @@ export class WorkspaceCx {
 		this.$diskRevision.set((n) => n + 1);
 	}
 
+	// A template whose frontmatter can't be read is told rather than starting the page without its properties
 	async openToday(): Promise<void> {
-		await this.openJournal('daily', new Date());
+		await tryOrTell("Couldn't open today's page", () => this.openJournal('daily', new Date()));
 	}
 
 	async openWeeklyReview(): Promise<void> {
-		await this.openJournal('weekly', new Date());
+		await tryOrTell("Couldn't open this week's review", () =>
+			this.openJournal('weekly', new Date())
+		);
 	}
 
 	/**
@@ -268,9 +276,13 @@ export class WorkspaceCx {
 		const below = this.$files
 			.get()
 			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)));
-		const contents = await Promise.all(
-			below.map(async (f) => [f.path, await this.read(f.path)] as const)
+		// Pages come back from their text. Attachments, such as images, aren't text, so they come back from git,
+		// where the delete is undone like any change of yours.
+		const read = await Promise.all(
+			below.map(async (f) => [f.path, await this.read(f.path).catch(() => null)] as const)
 		);
+		const contents = read.flatMap(([file, text]) => (text == null ? [] : [[file, text] as const]));
+		const binaries = read.flatMap(([file, text]) => (text == null ? [file] : []));
 		await host.removePath(this.root, path);
 		await this.refreshFiles();
 		await this.versions.refresh();
@@ -284,7 +296,18 @@ export class WorkspaceCx {
 			for (const [file, content] of contents) {
 				await host.writeText(this.root, file, content);
 			}
+			for (const file of binaries) {
+				await host.undoChange(this.root, file).catch((error: unknown) => console.error(error));
+			}
 			await this.refreshFiles();
+			const missing = binaries.filter((file) => !this.exists(file));
+			if (missing.length > 0) {
+				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
+				tellError(
+					"Couldn't put back every attachment",
+					`${names} didn't come back. The last version still has ${missing.length === 1 ? 'it' : 'them'}.`
+				);
+			}
 			await this.versions.refresh();
 			this.$diskRevision.set((n) => n + 1);
 			if (wasOpen && open != null && this.$openPath.get() == null) {
@@ -301,6 +324,8 @@ export class WorkspaceCx {
 
 	/** Puts one of your edited files back to its last version */
 	async revert(path: string): Promise<void> {
+		// Typing still waiting to save would otherwise land after the revert
+		await this.flushBelow(path);
 		const content = await host.readBlob(this.root, `HEAD:${path}`);
 		if (content == null) {
 			await host.removePath(this.root, path);
@@ -313,6 +338,7 @@ export class WorkspaceCx {
 	}
 
 	async restore(path: string, content: string): Promise<void> {
+		await this.flushBelow(path);
 		await this.write(path, content);
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
@@ -371,7 +397,12 @@ export class WorkspaceCx {
 						...page.properties,
 						[dateProperty]: kind === 'daily' ? isoDate(date) : weekRange(date)
 					};
-		return serializePageFile({ properties, rawFrontmatter: null, body: page.body });
+		return serializePageFile({
+			properties,
+			rawFrontmatter: null,
+			isUnreadable: false,
+			body: page.body
+		});
 	}
 
 	private async flushBelow(path: string): Promise<void> {
@@ -394,13 +425,69 @@ export class WorkspaceCx {
 		}
 	}
 
-	private async seed(): Promise<void> {
-		const files = seedFiles(new Date());
-		for (const [path, content] of Object.entries(files)) {
-			await host.writeText(this.root, path, content);
+	/**
+	 * Sets up a folder without versions. An empty one, ignoring `.git` and other hidden files, gets the example
+	 * workspace. A folder that already has files, such as an Obsidian vault or an unzipped export, only gets
+	 * `AGENTS.md` and `.gitignore` if it lacks them, and its visible files are saved as a first version. A new
+	 * `.gitignore` lists the hidden files found, such as `.obsidian/` or `.env`, so they stay out of versions.
+	 * No file that is there is ever written over.
+	 */
+	private async setUp(): Promise<void> {
+		const seed = seedFiles(new Date());
+		const isEmpty = !this.$files.get().length;
+		const hidden = isEmpty ? [] : hiddenEntries(await host.changes(this.root));
+		const wanted = isEmpty
+			? seed
+			: {
+					'AGENTS.md': seed['AGENTS.md'] ?? '',
+					'.gitignore': [...new Set(['.DS_Store', ...hidden])].join('\n') + '\n'
+				};
+		const written: string[] = [];
+		for (const [path, content] of Object.entries(wanted)) {
+			const isThere = await host.readText(this.root, path).then(
+				() => true,
+				() => this.exists(path)
+			);
+			if (!isThere) {
+				await host.writeText(this.root, path, content);
+				written.push(path);
+			}
 		}
-		await host.saveVersion(this.root, Object.keys(files), 'Create workspace');
+		if (isEmpty) {
+			if (written.length > 0) {
+				await host.saveVersion(this.root, written, 'Create workspace');
+			}
+			return;
+		}
+		// The files were there before Kioku, so they are the person's own, not changes to review. Hidden files
+		// a `.gitignore` already there doesn't ignore stay for the person to keep or leave.
+		const paths = (await host.changes(this.root))
+			.filter((change) => change.state !== 'deleted')
+			.map((change) => change.path)
+			.filter((path) => path === '.gitignore' || !isHidden(path));
+		if (paths.length > 0) {
+			await host.keepChanges(this.root, paths);
+			await host.saveVersion(this.root, paths, 'Start versions');
+		}
 	}
+}
+
+function isHidden(path: string): boolean {
+	return path.split('/').some((part) => part.startsWith('.'));
+}
+
+/** `.gitignore` lines for hidden files: a hidden folder as `name/`, a hidden file by its path */
+function hiddenEntries(changes: readonly TChange[]): string[] {
+	const entries = changes
+		.map((change) => change.path)
+		.filter(isHidden)
+		.map((path) => {
+			const parts = path.split('/');
+			const index = parts.findIndex((part) => part.startsWith('.'));
+			const isFolder = index < parts.length - 1;
+			return `${parts.slice(0, index + 1).join('/')}${isFolder ? '/' : ''}`;
+		});
+	return [...new Set(entries)].sort();
 }
 
 /** Lowercase without accents, so links match titles the way the index does */

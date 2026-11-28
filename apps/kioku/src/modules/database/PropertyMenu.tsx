@@ -24,7 +24,8 @@ import {
 	Select
 } from '@/components';
 import { cn } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { joinPath, tryOrTell, useWorkspace } from '../workspace';
+import { DATABASE_FILE } from '../workspace/tree';
 import {
 	COMPUTED_TYPES,
 	freeName,
@@ -40,7 +41,7 @@ import {
 } from './database';
 import { newFilter } from './filters';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon, STATUS_GROUPS } from './PropertyValue';
-import { renameKeyInRows, renameOptionInRows } from './rows';
+import { refuseOutsideChanges, renameKeyInRows, renameOptionInRows } from './rows';
 import {
 	withOptions,
 	withPropertyAdded,
@@ -156,11 +157,17 @@ const PropertyMenu: React.FC<
 		) {
 			return;
 		}
-		// Rows first, while database.yaml still knows the property, so the index finds them
-		if (!COMPUTED_TYPES.has(property.type) || property.type === 'relation') {
-			await renameKeyInRows(workspace, folder, name, next);
+		// Rows first, while database.yaml still knows the property, so the index finds them. A row or the schema
+		// with an outside change refuses before anything is written, so the rename never ends half done.
+		const isRenamed = await tryOrTell(`Couldn't rename ${name}`, async () => {
+			refuseOutsideChanges(workspace, [joinPath(folder, DATABASE_FILE)]);
+			if (!COMPUTED_TYPES.has(property.type) || property.type === 'relation') {
+				await renameKeyInRows(workspace, folder, name, next);
+			}
+		});
+		if (isRenamed) {
+			await editSchema((text) => withPropertyRenamed(text, name, next));
 		}
-		await editSchema((text) => withPropertyRenamed(text, name, next));
 	};
 	const changeType = (type: TPropertyType): void => {
 		const config: TPropertyConfig = {};
@@ -479,13 +486,20 @@ const OptionsEditor: React.FC<{
 		if (name === '' || name === from || options.some((o) => o.name === name)) {
 			return;
 		}
-		await renameOptionInRows(workspace, folder, property.name, from, name);
-		await save(options.map((o) => (o.name === from ? { ...o, name } : o)));
+		if (await renameInRows(from, name)) {
+			await save(options.map((o) => (o.name === from ? { ...o, name } : o)));
+		}
 	};
 	const remove = async (name: string): Promise<void> => {
-		await renameOptionInRows(workspace, folder, property.name, name, null);
-		await save(options.filter((o) => o.name !== name));
+		if (await renameInRows(name, null)) {
+			await save(options.filter((o) => o.name !== name));
+		}
 	};
+	const renameInRows = (from: string, to: string | null): Promise<boolean> =>
+		tryOrTell(`Couldn't change ${property.name}`, async () => {
+			refuseOutsideChanges(workspace, [joinPath(folder, DATABASE_FILE)]);
+			await renameOptionInRows(workspace, folder, property.name, from, to);
+		});
 	const add = (group?: TStatusGroup): void => {
 		const name = draft.trim();
 		if (name === '' || options.some((o) => o.name === name)) {

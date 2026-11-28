@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import React from 'react';
 import type { TRow } from '@/environment';
 import { cn } from '@/lib';
-import { baseName, useWorkspace } from '../workspace';
+import { baseName, tryOrTell, useWorkspace } from '../workspace';
 import { newRowProperties, shownProperties, type TDatabaseSchema, type TView } from './database';
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
@@ -22,14 +22,20 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
 	const { page, properties, isStale, reload, loadMore } = rows;
 
+	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
+	// show what is on disk rather than the edit
 	const onSetValue = useEventCallback((row: TRow, name: string, value: unknown) => {
-		void setRowValue(workspace, row.path, name, value).then(async () => {
+		void tryOrTell(`Couldn't change ${name}`, () =>
+			setRowValue(workspace, row.path, name, value)
+		).then(async () => {
 			reload();
 			await workspace.versions.refresh();
 		});
 	});
 	const onRename = useEventCallback((row: TRow, title: string) => {
-		void workspace.rename(row.path, title).then(reload);
+		void tryOrTell("Couldn't rename the page", () => workspace.rename(row.path, title)).then(
+			reload
+		);
 	});
 	const onToggleGroup = (key: string): void =>
 		setCollapsed((current) => {
@@ -91,7 +97,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onCreate={async (title) => {
 					const full = { ...schema, properties };
 					const thisTitle = thisPath == null ? null : baseName(thisPath);
-					await createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle));
+					await tryOrTell("Couldn't add the page", () =>
+						createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle))
+					);
 					reload();
 					await workspace.versions.refresh();
 				}}

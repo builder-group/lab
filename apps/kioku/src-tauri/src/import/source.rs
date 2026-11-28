@@ -183,11 +183,20 @@ fn clean_path(name: &str) -> Option<String> {
         .filter(|p| !p.is_empty() && *p != ".")
         .collect();
     let is_unsafe = parts.contains(&"..");
-    let is_junk = parts.iter().any(|p| *p == "__MACOSX" || *p == ".DS_Store");
-    if parts.is_empty() || is_unsafe || is_junk {
+    let has_junk = parts.iter().any(|p| is_junk(p));
+    if parts.is_empty() || is_unsafe || has_junk {
         return None;
     }
     return Some(parts.join("/"));
+}
+
+/// Files the system or an unzip tool adds. A page's own name can start with a dot, as `.plan` does, so
+/// other names starting with one belong to the export.
+fn is_junk(name: &str) -> bool {
+    return matches!(
+        name,
+        "__MACOSX" | ".DS_Store" | ".git" | ".Trashes" | ".Spotlight-V100" | ".fseventsd"
+    ) || name.starts_with("._");
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), String> {
@@ -197,7 +206,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), String> {
         let Ok(file_type) = entry.file_type() else {
             continue;
         };
-        if name.starts_with('.') || file_type.is_symlink() {
+        if is_junk(&name) || file_type.is_symlink() {
             continue;
         }
         let path = entry.path();

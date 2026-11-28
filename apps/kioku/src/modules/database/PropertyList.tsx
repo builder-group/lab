@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react';
 import React from 'react';
 import { baseName, parentPath } from '../workspace';
 import { COMPUTED_TYPES, localDate, reverseProperties, type TDatabaseSchema } from './database';
@@ -10,7 +11,7 @@ import { useDatabaseRows, useDatabaseSchemas } from './use-database';
  * shows at once; relations, reverse sides and computed values come from the index.
  */
 export const PropertyList: React.FC<TPropertyListProps> = (props) => {
-	const { path, schema, values, readOnly, onChange } = props;
+	const { path, schema, values, readOnly, isUnreadable = false, onChange } = props;
 	const folder = parentPath(path);
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
@@ -35,11 +36,22 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 
 	return (
 		<div className="mt-4 flex flex-col gap-0.5">
+			{isUnreadable ? (
+				<p
+					className="text-muted-2 flex h-8 items-center gap-1.5 text-sm"
+					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
+				>
+					<TriangleAlert className="text-attention size-3.5 shrink-0" />
+					Frontmatter can't be read
+				</p>
+			) : null}
 			{properties.map((property) => {
 				const isComputed = COMPUTED_TYPES.has(property.type);
-				const value = isComputed
-					? (indexed[property.name] ?? values[property.name])
-					: values[property.name];
+				// The index may still read what the editor can't, so those values show while editing is off
+				const value =
+					isComputed || isUnreadable
+						? (indexed[property.name] ?? values[property.name])
+						: values[property.name];
 				return (
 					<div key={property.name} className="flex min-h-8 items-start">
 						<div className="text-muted-2 flex h-8 w-40 shrink-0 items-center gap-1.5 pr-2 text-sm">
@@ -52,7 +64,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							row={{ folder, path }}
 							schemas={schemas}
 							variant="property"
-							readOnly={readOnly}
+							readOnly={readOnly || isUnreadable}
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
@@ -72,5 +84,7 @@ interface TPropertyListProps {
 	/** The page's frontmatter */
 	values: Record<string, unknown>;
 	readOnly: boolean;
+	/** The frontmatter doesn't parse: properties show read-only, so a write never drops its keys */
+	isUnreadable?: boolean;
 	onChange: (name: string, value: unknown) => void;
 }

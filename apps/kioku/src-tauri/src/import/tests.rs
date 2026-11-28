@@ -189,6 +189,119 @@ fn imports_an_extracted_folder() {
     assert!(dir.path().join("LifeOS/Pillars/Health.md").is_file());
 }
 
+/// A made-up export folder with a database of codes, pages whose titles start with dots and a page with
+/// an attachment
+fn crafted_export() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let id = |n: u32| format!("2b{n:030}");
+    let files = [
+        (
+            format!("Codes (DB) {}.md", id(1)),
+            format!(
+                "# Codes (DB)\n\n[Codes (DB)](Codes%20(DB)%20{}_all.csv)\n",
+                id(1)
+            ),
+        ),
+        (
+            format!("Codes (DB) {}_all.csv", id(1)),
+            "Name,Zip,Ref,Price,Code\nA,01067,12345678901234567890,1.10,0x1F\nB,10115,1,2,0o17\n"
+                .to_string(),
+        ),
+        (
+            format!("Codes (DB)/A {}.md", id(2)),
+            "# A\n\nZip: 01067\nRef: 12345678901234567890\nPrice: 1.10\nCode: 0x1F\n".to_string(),
+        ),
+        (
+            format!("Codes (DB)/B {}.md", id(3)),
+            "# B\n\nZip: 10115\nRef: 1\nPrice: 2\nCode: 0o17\n".to_string(),
+        ),
+        (
+            format!(".plan {}.md", id(4)),
+            "# .plan\n\nPlans\n".to_string(),
+        ),
+        (format!("... {}.md", id(5)), "# ...\n\nDots\n".to_string()),
+        (
+            format!("Trip {}.md", id(6)),
+            "# Trip\n\n![](Trip/photo.png)\n".to_string(),
+        ),
+        ("Trip/photo.png".to_string(), "not really a png".to_string()),
+    ];
+    for (path, content) in files {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    }
+    return dir;
+}
+
+#[test]
+fn keeps_values_that_yaml_or_numbers_would_change() {
+    let export = crafted_export();
+    let (dir, _) = import_into(export.path());
+    let root = dir.path();
+    let schema = read(root, "Codes/database.yaml");
+    assert!(!schema.contains("type: number"), "{schema}");
+    assert_eq!(
+        read(root, "Codes/A.md"),
+        "---\nZip: \"01067\"\nRef: \"12345678901234567890\"\nPrice: \"1.10\"\nCode: \"0x1F\"\n---\n"
+    );
+    let rows = rows(root, "Codes");
+    let b = rows.iter().find(|r| r["title"] == "B").unwrap();
+    assert_eq!(b["properties"]["Zip"], json!("10115"));
+    assert_eq!(b["properties"]["Code"], json!("0o17"));
+}
+
+#[test]
+fn imports_pages_whose_titles_start_with_a_dot() {
+    let export = crafted_export();
+    let (dir, summary) = import_into(export.path());
+    let root = dir.path();
+    assert_eq!(read(root, "plan.md"), "Plans\n");
+    assert_eq!(read(root, "Untitled.md"), "Dots\n");
+    let report = read(root, &summary.report);
+    assert!(report.contains("- .plan is [[plan]]"), "{report}");
+    assert!(report.contains("- ... is [[Untitled]]"), "{report}");
+}
+
+#[cfg(unix)]
+#[test]
+fn leaves_the_workspace_as_it_was_when_an_import_fails() {
+    use std::os::unix::fs::PermissionsExt;
+    let export = crafted_export();
+    let photo = export.path().join("Trip/photo.png");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    crate::commands::open_workspace(root.to_string_lossy().to_string()).unwrap();
+    fs::write(root.join("Home.md"), "Mine\n").unwrap();
+
+    // Prepare: the attachment can't be read, so the import fails after writing the pages
+    fs::set_permissions(&photo, fs::Permissions::from_mode(0o000)).unwrap();
+    let failed = import_notion(root, export.path(), &|_| {});
+    fs::set_permissions(&photo, fs::Permissions::from_mode(0o644)).unwrap();
+
+    assert!(failed.is_err());
+    let names: Vec<String> = files::list(root)
+        .unwrap()
+        .into_iter()
+        .map(|e| e.path)
+        .collect();
+    assert_eq!(names, vec!["Home.md"]);
+    let kioku = fs::read_dir(root.join(".git/kioku"))
+        .map(|r| r.count())
+        .unwrap_or(0);
+    assert_eq!(kioku, 0, "the staging folder is removed");
+    assert!(!git::has_commits(root));
+
+    // Trying again imports under the same names
+    let summary = import_notion(root, export.path(), &|_| {}).unwrap();
+    assert_eq!(summary.report, "Imported from Notion.md");
+    assert!(root.join("Codes/A.md").is_file());
+    assert!(root.join("Trip/photo.png").is_file());
+    assert!(!root.join("Codes 2").exists());
+    let status = git::run_ok(root, &["status", "--porcelain"]).unwrap();
+    assert_eq!(status.trim(), "?? Home.md");
+}
+
 #[test]
 fn refuses_what_isnt_an_export() {
     let dir = tempfile::tempdir().unwrap();

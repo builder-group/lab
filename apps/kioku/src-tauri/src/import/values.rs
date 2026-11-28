@@ -133,7 +133,9 @@ fn parse_one_date(text: &str) -> Option<DateValue> {
 
 // MARK: - Numbers and other scalars
 
-/// A number such as `42`, `-3.5`, `1,234.50`, `12%` or `$9.99`, with the format it suggests
+/// A number such as `42`, `-3.5`, `1,234.50`, `12%` or `$9.99`, with the format it suggests. Only text
+/// that the stored number writes back exactly counts: `01067`, `1.10` and a 20-digit id stay text, since
+/// a number would drop their zeros or digits. Currencies may end in zeros, which their format shows again.
 pub fn parse_number(text: &str) -> Option<(f64, NumberFormat)> {
     let text = text.trim();
     let (text, currency) = match text.chars().next()? {
@@ -163,12 +165,72 @@ pub fn parse_number(text: &str) -> Option<(f64, NumberFormat)> {
     if !is_numeric {
         return None;
     }
-    let value: f64 = plain.parse().ok()?;
+    let digits = if currency.is_some() && plain.contains('.') {
+        plain
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_string()
+    } else {
+        plain
+    };
+    if is_percent && canonical_decimal(&digits) != digits {
+        return None;
+    }
+    // A percent is stored as a fraction, shifted in the text so `12.5%` is exactly 0.125
+    let stored = if is_percent {
+        shift_two_places(&digits)
+    } else {
+        digits
+    };
+    let value: f64 = stored.parse().ok()?;
+    if yaml_number(value) != stored {
+        return None;
+    }
     return Some(match (is_percent, currency) {
-        (true, _) => (value / 100.0, NumberFormat::Percent),
+        (true, _) => (value, NumberFormat::Percent),
         (false, Some(code)) => (value, NumberFormat::Currency(code)),
         _ => (value, NumberFormat::Plain),
     });
+}
+
+/// `12.5` as `0.125`: a decimal divided by 100, written without extra zeros
+fn shift_two_places(text: &str) -> String {
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", text),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let whole = format!("{whole:0>3}");
+    let split = whole.len() - 2;
+    let shifted = format!("{}.{}{fraction}", &whole[..split], &whole[split..]);
+    let canonical = canonical_decimal(&shifted);
+    return if canonical == "0" {
+        canonical
+    } else {
+        format!("{sign}{canonical}")
+    };
+}
+
+/// A decimal without leading zeros in the whole part and trailing zeros in the fraction
+fn canonical_decimal(text: &str) -> String {
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", text),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let whole = whole.trim_start_matches('0');
+    let whole = if whole.is_empty() { "0" } else { whole };
+    let fraction = fraction.trim_end_matches('0');
+    let body = if fraction.is_empty() {
+        whole.to_string()
+    } else {
+        format!("{whole}.{fraction}")
+    };
+    return if body == "0" {
+        body
+    } else {
+        format!("{sign}{body}")
+    };
 }
 
 /// `1,234` or `12,345,678.9`
@@ -401,15 +463,14 @@ pub fn looks_like_status(name: &str, options: &[String]) -> bool {
 pub fn yaml_string(text: &str) -> String {
     let reserved = ["true", "false", "null", "~", "yes", "no", "on", "off"];
     let first = text.chars().next();
-    let is_plain = first
-        .is_some_and(|c| c.is_alphabetic() || (c.is_ascii_digit() && parse_number(text).is_none()))
+    let is_plain = first.is_some_and(|c| c.is_alphabetic() || c.is_ascii_digit())
         && !text.ends_with(char::is_whitespace)
         && !text.contains(": ")
         && !text.ends_with(':')
         && !text.contains(" #")
         && !text.contains(|c: char| c.is_control() || "\"'[]{},&*!|>%@`".contains(c))
         && !reserved.contains(&text.to_lowercase().as_str())
-        && parse_number(text).is_none();
+        && !reads_as_number(text);
     if is_plain {
         return text.to_string();
     }
@@ -428,6 +489,17 @@ pub fn yaml_string(text: &str) -> String {
     }
     out.push('"');
     return out;
+}
+
+/// Whether some YAML reader could take the text as a number, such as `1067`, `01067`, `0x1F`, `0o17`,
+/// `1_000` or `1e5`: digits with only the letters and marks of numbers. Dates match too and are quoted,
+/// which reads back as the same text.
+fn reads_as_number(text: &str) -> bool {
+    let unsigned = text.trim_start_matches(['-', '+']);
+    return unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.')
+        && unsigned
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() || "xXoO_.+-".contains(c));
 }
 
 pub fn yaml_number(value: f64) -> String {
@@ -497,6 +569,29 @@ mod tests {
         assert_eq!(parse_number("1.2.3"), None);
         assert_eq!(parse_number("12 apples"), None);
         assert_eq!(parse_number("1,23"), None);
+    }
+
+    #[test]
+    fn reads_numbers_only_when_they_write_back_the_same() {
+        assert_eq!(parse_number("01067"), None);
+        assert_eq!(parse_number("1.10"), None);
+        assert_eq!(parse_number("-0"), None);
+        assert_eq!(parse_number("12345678901234567890"), None);
+        assert_eq!(parse_number("12.50%"), None);
+        assert_eq!(
+            parse_number("9007199254740991"),
+            Some((9007199254740991.0, NumberFormat::Plain))
+        );
+        assert_eq!(parse_number("12.5%"), Some((0.125, NumberFormat::Percent)));
+        assert_eq!(parse_number("5%"), Some((0.05, NumberFormat::Percent)));
+        assert_eq!(parse_number("150%"), Some((1.5, NumberFormat::Percent)));
+        // A currency's format shows its cents again
+        assert_eq!(
+            parse_number("$1,234.50"),
+            Some((1234.5, NumberFormat::Currency("USD")))
+        );
+        // One zip code with a leading zero keeps the whole column text
+        assert_eq!(infer(&["01067", "10115"]), Inferred::Text);
     }
 
     #[test]
@@ -573,6 +668,14 @@ mod tests {
             yaml_string("Cycles & Reviews/Daily"),
             "\"Cycles & Reviews/Daily\""
         );
+        // YAML reads these as numbers when plain
+        for number in [
+            "01067", "0x1F", "0o17", "1_000", "1e5", ".inf", "-.inf", "+12", "2026",
+        ] {
+            assert_eq!(yaml_string(number), format!("\"{number}\""));
+        }
+        assert_eq!(yaml_string("12 apples"), "12 apples");
+        assert_eq!(yaml_string("3D printer"), "3D printer");
         assert_eq!(yaml_number(3.0), "3");
         assert_eq!(yaml_number(0.25), "0.25");
     }

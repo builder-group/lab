@@ -34,7 +34,8 @@ use names::Names;
 use serde::Serialize;
 use source::Export;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 use values::Inferred;
 
@@ -80,10 +81,12 @@ pub fn import_notion(
         total: 0,
     });
     let mut export = Export::open(source)?;
+    git::init_if_needed(root)?;
     let mut import = Import::new(root, &export);
     if import.pages.is_empty() {
         return Err("This doesn't look like a Notion export: it has no pages".to_string());
     }
+    let _staging = Staging::create(&import.staging)?;
     import.read_pages(&mut export, progress)?;
     import.layout();
     import.read_databases(&mut export)?;
@@ -261,6 +264,8 @@ struct Import<'a> {
     title_counts: HashMap<String, usize>,
     written: Vec<String>,
     stats: BodyStats,
+    /// Where files are written until the import is complete, see `Staging`
+    staging: PathBuf,
 }
 
 fn parent(path: &str) -> &str {
@@ -342,6 +347,7 @@ impl<'a> Import<'a> {
             title_counts: HashMap::new(),
             written: Vec::new(),
             stats: BodyStats::default(),
+            staging: Staging::path_for(root),
         };
         let mut view_csvs = Vec::new();
         for (entry, item) in export.entries.iter().enumerate() {
@@ -995,9 +1001,27 @@ impl<'a> Import<'a> {
     // MARK: - Writing
 
     fn write_file(&mut self, path: &str, content: &str) -> Result<(), String> {
-        files::write(self.root, path, content)?;
+        let dest = self.staged(path)?;
+        fs::write(&dest, content).map_err(|e| format!("Can't write {path}: {e}"))?;
         self.written.push(path.to_string());
         return Ok(());
+    }
+
+    /// The file's place in the staging folder, with its folders made
+    fn staged(&self, path: &str) -> Result<PathBuf, String> {
+        let is_relative = !path.is_empty()
+            && Path::new(path)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if !is_relative {
+            return Err(format!("Path {path:?} is outside the workspace"));
+        }
+        let dest = self.staging.join(path);
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("Can't create folder for {path}: {e}"))?;
+        }
+        return Ok(dest);
     }
 
     fn write(&mut self, export: &mut Export, progress: &dyn Fn(Progress)) -> Result<(), String> {
@@ -1075,7 +1099,7 @@ impl<'a> Import<'a> {
             let Some(out) = self.asset_out.get(path).cloned() else {
                 continue;
             };
-            let dest = files::resolve(self.root, &out)?;
+            let dest = self.staged(&out)?;
             export.copy_to(*entry, &dest)?;
             self.written.push(out);
         }
@@ -1517,7 +1541,9 @@ impl<'a> Import<'a> {
         return Ok(summary);
     }
 
-    /// Saves the import as one version, adding the top-level files and folders it created
+    /// Moves the top-level files and folders the import made from the staging folder into the workspace
+    /// and saves them as one version. When either fails, they go back, so the workspace is as before and
+    /// trying again doesn't make ` 2` copies.
     fn commit(&self) -> Result<(), String> {
         let mut tops: Vec<String> = self
             .written
@@ -1527,9 +1553,69 @@ impl<'a> Import<'a> {
             .into_iter()
             .collect();
         tops.sort();
-        git::init_if_needed(self.root)?;
-        git::commit(self.root, &tops, "Import from Notion")?;
+        let mut moved: Vec<&str> = Vec::new();
+        let mut result = Ok(());
+        for top in &tops {
+            let target = self.root.join(top);
+            // Names are claimed against what was on disk when the import started
+            if fs::symlink_metadata(&target).is_ok() {
+                result = Err(format!("{top} appeared in the workspace during the import"));
+                break;
+            }
+            if let Err(e) = fs::rename(self.staging.join(top), &target) {
+                result = Err(format!("Can't move {top} into the workspace: {e}"));
+                break;
+            }
+            moved.push(top);
+        }
+        if result.is_ok() {
+            result = git::commit(self.root, &tops, "Import from Notion");
+        }
+        if let Err(error) = result {
+            for top in moved {
+                let _ = fs::rename(self.root.join(top), self.staging.join(top));
+            }
+            // Unstages what the failed commit added
+            let _ = git::run(self.root, &["reset", "-q"]);
+            return Err(error);
+        }
         return crate::trust::prune_clean(self.root);
+    }
+}
+
+/// The folder an import writes to before anything reaches the workspace: inside `.git/kioku`, on the
+/// workspace's disk so moving it in is a rename, and never committed. Removed when dropped, so a failed
+/// import leaves nothing behind.
+struct Staging(PathBuf);
+
+impl Staging {
+    fn path_for(root: &Path) -> PathBuf {
+        let name = format!(
+            "import-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or_default()
+        );
+        let git_dir = root.join(".git");
+        return if git_dir.is_dir() {
+            git_dir.join("kioku").join(name)
+        } else {
+            // A worktree's `.git` is a file; a hidden folder stays out of the sidebar
+            root.join(format!(".kioku-{name}"))
+        };
+    }
+
+    fn create(path: &Path) -> Result<Staging, String> {
+        fs::create_dir_all(path).map_err(|e| format!("Can't prepare the import: {e}"))?;
+        return Ok(Staging(path.to_path_buf()));
+    }
+}
+
+impl Drop for Staging {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
     }
 }
 

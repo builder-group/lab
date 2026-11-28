@@ -1,10 +1,12 @@
 import type { TFileEntry, TQueryFilter } from '@/environment';
 import {
+	baseName,
 	instantiateTemplate,
 	parsePageFile,
 	serializePageFile,
 	templateFolder,
 	templatePath,
+	UnreadableFrontmatterError,
 	withProperty,
 	type WorkspaceCx
 } from '../workspace';
@@ -38,6 +40,7 @@ export async function createRow(
 	const content = serializePageFile({
 		properties: { ...preset, ...properties },
 		rawFrontmatter: null,
+		isUnreadable: false,
 		body
 	});
 	return workspace.createPage(folder, title, content, shouldOpen);
@@ -61,15 +64,31 @@ export function rowTemplates(files: readonly TFileEntry[], folder: string): stri
 		.sort((a, b) => a.localeCompare(b));
 }
 
-/** Sets one property in a row's frontmatter; `null` removes it */
+/**
+ * Sets one property in a row's frontmatter; `null` removes it. Refuses a row whose frontmatter can't be read
+ * or that changed outside Kioku, since the write would drop or overwrite what is there.
+ */
 export async function setRowValue(
 	workspace: WorkspaceCx,
 	path: string,
 	name: string,
 	value: unknown
 ): Promise<void> {
+	refuseOutsideChanges(workspace, [path]);
 	const file = parsePageFile(await workspace.read(path));
+	if (file.isUnreadable) {
+		throw new UnreadableFrontmatterError(baseName(path));
+	}
 	await workspace.write(path, serializePageFile(withProperty(file, name, value)));
+}
+
+/** Throws when one of `paths` has an outside change waiting for review, with the message Rust gives */
+export function refuseOutsideChanges(workspace: WorkspaceCx, paths: readonly string[]): void {
+	const wanted = new Set(paths);
+	const pending = workspace.versions.$outside.get().find((change) => wanted.has(change.path));
+	if (pending != null) {
+		throw new Error(`${baseName(pending.path)} changed outside Kioku. Review the change first.`);
+	}
 }
 
 /** Rows of `folder` matching `filter`, all of them, for edits across a database */
@@ -102,8 +121,11 @@ export async function renameKeyInRows(
 		op: 'is_not_empty',
 		value: null
 	});
-	for (const path of paths) {
-		const text = await workspace.read(path);
+	// Every row is checked before any is written, so a refused row doesn't leave the rename half done
+	refuseOutsideChanges(workspace, paths);
+	const texts = await Promise.all(paths.map((path) => workspace.read(path)));
+	for (const [i, path] of paths.entries()) {
+		const text = texts[i] ?? '';
 		const next = withKeyRenamed(text, from, to);
 		if (next !== text) {
 			await workspace.write(path, next);
@@ -120,8 +142,15 @@ export async function renameOptionInRows(
 	to: string | null
 ): Promise<void> {
 	const paths = await matchingRows(workspace, folder, { property, op: 'is', value: from });
-	for (const path of paths) {
-		const file = parsePageFile(await workspace.read(path));
+	refuseOutsideChanges(workspace, paths);
+	const files = await Promise.all(
+		paths.map(async (path) => [path, parsePageFile(await workspace.read(path))] as const)
+	);
+	const unreadable = files.find(([, file]) => file.isUnreadable);
+	if (unreadable != null) {
+		throw new UnreadableFrontmatterError(baseName(unreadable[0]));
+	}
+	for (const [path, file] of files) {
 		const value = file.properties[property];
 		const next = Array.isArray(value)
 			? value.flatMap((item: unknown) => (item === from ? (to == null ? [] : [to]) : [item]))
