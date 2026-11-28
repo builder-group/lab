@@ -4,6 +4,7 @@ import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { EmbeddedView } from '../database';
+import { imagePath } from '../workspace';
 import {
 	calloutSchema,
 	calloutView,
@@ -14,7 +15,6 @@ import {
 	toggleSchema,
 	toggleView
 } from './editor/blocks';
-import { imagePath } from './editor/images';
 import { SLASH_MENU } from './editor/slash-menu';
 import { LinkSearch, wikiLinkClick, wikiLinkInputRule, wikiLinkSchema } from './editor/wikilinks';
 import { LinkSearchPopup } from './LinkSearchPopup';

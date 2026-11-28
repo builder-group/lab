@@ -14,7 +14,11 @@ const WINDOW_COMMANDS: [(&str, &str, Option<&str>); 5] = [
     ("open_today", "Today", Some("CmdOrCtrl+J")),
     ("search", "Search…", Some("CmdOrCtrl+K")),
     ("save_version", "Save Version", Some("CmdOrCtrl+S")),
-    ("toggle_sidebar", "Toggle Sidebar", Some("CmdOrCtrl+Backslash")),
+    (
+        "toggle_sidebar",
+        "Toggle Sidebar",
+        Some("CmdOrCtrl+Backslash"),
+    ),
 ];
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
@@ -78,7 +82,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
-    if let Some((command, _, _)) = WINDOW_COMMANDS.iter().find(|(command, _, _)| *command == id) {
+    if let Some((command, _, _)) = WINDOW_COMMANDS
+        .iter()
+        .find(|(command, _, _)| *command == id)
+    {
         let _ = app.emit("app-menu", *command);
     }
 }

@@ -1,5 +1,5 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ChevronRight, History, PanelLeft, X } from 'lucide-react';
+import { History, PanelLeft, X } from 'lucide-react';
 import React from 'react';
 import { Button, IconButton, TrafficLightInset, WindowHeader } from '@/components';
 import { hasTrafficLights } from '@/environment';
@@ -7,7 +7,7 @@ import { cn } from '@/lib';
 import { DatabaseView } from '../database';
 import { PageView } from '../page';
 import { ChangesPanel, HistoryPanel } from '../versions';
-import { findNode, pageTitle, useWorkspace } from '../workspace';
+import { EmojiIcon, findNode, pageTitle, usePageIcon, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { ShellCx } from './ShellCx';
@@ -126,7 +126,7 @@ const Breadcrumb: React.FC<{ path: string | null }> = (props) => {
 				const isFolder = !isLast;
 				return (
 					<React.Fragment key={partPath}>
-						{i > 0 ? <ChevronRight className="text-muted-3 size-3 shrink-0" /> : null}
+						{i > 0 ? <span className="text-muted-3 px-0.5">/</span> : null}
 						<button
 							type="button"
 							disabled={
@@ -135,17 +135,27 @@ const Breadcrumb: React.FC<{ path: string | null }> = (props) => {
 							}
 							onClick={() => workspace.open(partPath)}
 							className={cn(
-								'enabled:hover:bg-secondary enabled:hover:text-fg h-6 truncate rounded-md px-1.5 transition-colors',
+								'enabled:hover:bg-secondary enabled:hover:text-fg flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 transition-colors',
 								isLast && 'text-fg'
 							)}
 						>
-							{pageTitle(part)}
+							<CrumbIcon path={partPath} />
+							<span className="truncate">{pageTitle(part)}</span>
 						</button>
 					</React.Fragment>
 				);
 			})}
 		</nav>
 	);
+};
+
+/** A crumb's emoji: the page's, the database's, or for a folder of subpages its page's */
+const CrumbIcon: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const own = usePageIcon(path);
+	const page = usePageIcon(`${path}.md`);
+	const icon = own ?? page;
+	return icon != null ? <EmojiIcon icon={icon} className="text-[14px]" /> : null;
 };
 
 const EmptyState: React.FC = () => {

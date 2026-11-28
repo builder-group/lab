@@ -30,10 +30,12 @@ import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from
 import { BUILD, cn } from '@/lib';
 import {
 	baseName,
+	EmojiIcon,
 	JOURNAL_FOLDER,
 	pageTitle,
 	REVIEW_FOLDER,
 	TEMPLATE_FOLDER,
+	usePageIcon,
 	useWorkspace,
 	type TTreeNode,
 	type WorkspaceCx
@@ -251,6 +253,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
+	const ownEmoji = usePageIcon(node.path);
+	const companionEmoji = usePageIcon(node.companion);
+	const emoji = ownEmoji ?? companionEmoji;
 	const Icon =
 		node.kind === 'database'
 			? Table2
@@ -316,33 +321,36 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				style={{ paddingLeft: 8 + depth * 12 }}
 				className="pr-1"
 			>
-				{isFolder ? (
-					<ChevronRight
+				{/* Notion's leading slot: the row's icon, which turns into the chevron on hover when it holds pages */}
+				<span className="relative -ml-0.5 flex size-5 shrink-0 items-center justify-center">
+					<span
 						className={cn(
-							'text-muted-3 -mx-0.5 size-3 transition-transform duration-150',
-							isExpanded && 'rotate-90'
+							'flex items-center justify-center',
+							canExpand && 'group-hover/row:opacity-0'
 						)}
-					/>
-				) : canExpand ? (
-					// A page with subpages opens on click; its chevron alone shows or hides them
-					<button
-						type="button"
-						aria-label={isExpanded ? 'Hide subpages' : 'Show subpages'}
-						onClick={(e) => {
-							e.stopPropagation();
-							setIsExpanded(!isExpanded);
-						}}
-						className="hover:bg-secondary-hover -mx-0.5 flex size-3 shrink-0 items-center justify-center rounded-[3px]"
 					>
-						<ChevronRight
-							className={cn(
-								'text-muted-3 size-3 transition-transform duration-150',
-								isExpanded && 'rotate-90'
-							)}
-						/>
-					</button>
-				) : null}
-				<Icon />
+						{emoji != null ? <EmojiIcon icon={emoji} /> : <Icon className="size-4" />}
+					</span>
+					{canExpand ? (
+						<button
+							type="button"
+							tabIndex={-1}
+							aria-label={isExpanded ? 'Hide pages inside' : 'Show pages inside'}
+							onClick={(e) => {
+								e.stopPropagation();
+								setIsExpanded(!isExpanded);
+							}}
+							className="hover:bg-secondary-hover absolute inset-0 hidden items-center justify-center rounded-[4px] group-hover/row:flex"
+						>
+							<ChevronRight
+								className={cn(
+									'text-icon size-3.5 transition-transform duration-150',
+									isExpanded && 'rotate-90'
+								)}
+							/>
+						</button>
+					) : null}
+				</span>
 				{isRenaming ? (
 					<RenameInput
 						initial={node.title}

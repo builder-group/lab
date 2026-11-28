@@ -462,6 +462,12 @@ pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchH
     return index::with_index(&root, |conn| index::search(conn, &root, &text, limit));
 }
 
+/// Icons of pages and databases by path, see `index::icons`
+pub fn page_icons(root_path: String) -> Result<HashMap<String, String>, String> {
+    let root = root(&root_path)?;
+    return index::with_index(&root, |conn| index::icons(conn, &root));
+}
+
 // MARK: - Agent suggestions, see changes.rs
 
 /// Change sets with suggestions waiting for review, newest first
@@ -657,6 +663,11 @@ pub mod ipc {
     ) -> Result<Vec<SearchHit>, String> {
         return super::search(root_path, text, limit);
     }
+    #[tauri::command]
+    pub async fn page_icons(root_path: String) -> Result<HashMap<String, String>, String> {
+        return super::page_icons(root_path);
+    }
+
     #[tauri::command]
     pub async fn suggestions(root_path: String) -> Result<Vec<ChangeSet>, String> {
         return super::suggestions(root_path);

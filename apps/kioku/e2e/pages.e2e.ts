@@ -62,4 +62,29 @@ test.describe('pages', () => {
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
 		await expect(item).toBeVisible();
 	});
+
+	test('should give a page an icon and a cover in its frontmatter', async ({ page, workspace }) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('textbox', { name: 'Page title' }).hover();
+		await page.getByRole('button', { name: 'Add icon' }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toMatch(/^---\nicon: .+\n---\n/);
+
+		await page.getByRole('button', { name: 'Change icon' }).click();
+		await page.getByRole('searchbox', { name: 'Filter emoji' }).fill('seedling');
+		await page.getByRole('gridcell', { name: 'Seedling' }).click();
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe('---\nicon: 🌱\n---\nTomatoes along the fence.\n');
+		// The sidebar and the breadcrumb show it too
+		await expect(sidebar(page).getByRole('button', { name: 'Garden plan' })).toContainText('🌱');
+
+		await page.getByRole('textbox', { name: 'Page title' }).hover();
+		await page.getByRole('button', { name: 'Add cover' }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toMatch(/\ncover: \w+\n/);
+		await page.getByRole('button', { name: 'Remove' }).click({ force: true });
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe('---\nicon: 🌱\n---\nTomatoes along the fence.\n');
+	});
 });

@@ -64,6 +64,7 @@ export function createHttpHost(
 		sync: (rootPath) => invoke<TSyncResult>('sync', { rootPath }),
 		queryRows: (rootPath, query: TRowQuery) => invoke<TRowPage>('query_rows', { rootPath, query }),
 		search: (rootPath, text, limit) => invoke<TSearchHit[]>('search', { rootPath, text, limit }),
+		pageIcons: (rootPath) => invoke<Record<string, string>>('page_icons', { rootPath }),
 		suggestions: (rootPath) => invoke<TChangeSet[]>('suggestions', { rootPath }),
 		keepSuggestion: (rootPath, set, path) =>
 			invoke<undefined>('keep_suggestion', { rootPath, set, path }),

@@ -282,6 +282,41 @@ function optionsNode(doc: Document, type: TPropertyType, options: TOption[]): YA
 	return seq;
 }
 
+/** Sets or removes a database's `icon:` or `cover:`, put first so the file still opens with what it is */
+export function withDatabaseKey(text: string, key: 'icon' | 'cover', value: string | null): string {
+	return edit(text, (doc) => {
+		if (value == null) {
+			const map = isMap(doc.contents) ? doc.contents : null;
+			const index = map?.items.findIndex((p) => isScalar(p.key) && p.key.value === key) ?? -1;
+			const removed = map?.items[index]?.key;
+			const next = map?.items[index + 1]?.key;
+			// Keep the comment of a removed first key on the key that now comes first
+			if (isScalar(removed) && removed.commentBefore != null && isScalar(next)) {
+				next.commentBefore = removed.commentBefore;
+			}
+			doc.delete(key);
+			return;
+		}
+		if (doc.has(key)) {
+			doc.set(key, value);
+			return;
+		}
+		const map = doc.contents as YAMLMap | null;
+		if (map == null) {
+			doc.set(key, value);
+			return;
+		}
+		const pair = doc.createPair(key, value) as (typeof map.items)[number];
+		// A comment at the top of the file belongs above the new first key, not under it
+		const first = map.items[0]?.key;
+		if (isScalar(first) && first.commentBefore != null && isScalar(pair.key)) {
+			pair.key.commentBefore = first.commentBefore;
+			first.commentBefore = undefined;
+		}
+		map.items.unshift(pair);
+	});
+}
+
 function propertyNode(doc: Document, name: string): YAMLMap {
 	const properties = doc.get('properties');
 	const item = isSeq(properties)

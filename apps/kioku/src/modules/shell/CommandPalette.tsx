@@ -20,7 +20,7 @@ import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { TSearchHit } from '@/environment';
 import { cn } from '@/lib';
-import { DATABASE_FILE, pageTitle, parentPath, useWorkspace } from '../workspace';
+import { DATABASE_FILE, EmojiIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { importFromNotion } from './import-notion';
 import type { ShellCx } from './ShellCx';
 
@@ -43,6 +43,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const workspace = useWorkspace();
 	const { setTheme } = useTheme();
 	const files = useFeatureState(workspace.$files);
+	const icons = useFeatureState(workspace.$icons);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -106,6 +107,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			...databases.map((path) => ({
 				id: path,
 				icon: Table2,
+				emoji: icons[path],
 				label: pageTitle(path),
 				detail: parentPath(path),
 				run: () => workspace.open(path)
@@ -115,6 +117,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				.map((f) => ({
 					id: f.path,
 					icon: FileText,
+					emoji: icons[f.path],
 					label: pageTitle(f.path),
 					detail: parentPath(f.path),
 					run: () => workspace.open(f.path)
@@ -140,6 +143,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			.map((hit): TItem => ({
 				id: `text:${hit.path}`,
 				icon: TextSearch,
+				emoji: icons[hit.path],
 				label: pageTitle(hit.path),
 				snippet: hit.snippet,
 				run: () => workspace.open(hit.path)
@@ -150,7 +154,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [files, query, hits, workspace, shell, setTheme]);
+	}, [files, icons, query, hits, workspace, shell, setTheme]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -262,7 +266,11 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 				isActive && 'bg-popover-hover'
 			)}
 		>
-			<Icon className="text-icon size-4 shrink-0" />
+			{item.emoji != null ? (
+				<EmojiIcon icon={item.emoji} />
+			) : (
+				<Icon className="text-icon size-4 shrink-0" />
+			)}
 			<span className="text-fg shrink-0 truncate text-sm">{item.label}</span>
 			{item.detail != null && item.detail !== '' ? (
 				<span className="text-muted-2 min-w-0 truncate text-xs">{item.detail}</span>
@@ -290,6 +298,8 @@ interface TGroup {
 interface TItem {
 	id: string;
 	icon: LucideIcon;
+	/** The page's emoji, shown instead of `icon` */
+	emoji?: string;
 	label: string;
 	detail?: string;
 	/** Text around a match inside the page */
