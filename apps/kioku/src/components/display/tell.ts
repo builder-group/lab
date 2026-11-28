@@ -1,4 +1,4 @@
-import { toasts } from '@/components';
+import { toasts } from './Toast';
 
 /**
  * Shows why a write didn't happen, such as a page that changed outside Kioku and waits for review, so nothing

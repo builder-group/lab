@@ -1,5 +1,6 @@
 import React from 'react';
-import { tellError, useWorkspace } from '../workspace';
+import { tellError } from '@/components';
+import { useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, uniqueName, type TDatabaseSchema, type TView } from './database';
 
 // Typing a filter value would otherwise write database.yaml on every key

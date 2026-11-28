@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { PAGE_TITLE, PageFrame, toasts } from '@/components';
+import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
 import { cn } from '@/lib';
 import type { TLinkIcon } from '../blocks';
 import { PropertyList, TemplateBanner, TemplatePicker, useDatabaseSchema } from '../database';
@@ -20,10 +20,8 @@ import {
 	parentPath,
 	parsePageFile,
 	serializePageFile,
-	tellError,
 	templateDatabase,
 	templatePath,
-	tryOrTell,
 	useWorkspace,
 	withProperty,
 	withTemplate,

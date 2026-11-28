@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import { parse } from 'yaml';
 import {
 	conditionsFor,
 	DEFAULT_VIEW,
@@ -226,7 +226,7 @@ export function describeSchemaChange(before: string, after: string): TSchemaChan
 
 function isYaml(text: string): boolean {
 	try {
-		yaml.load(text, { schema: yaml.CORE_SCHEMA });
+		parse(text, { schema: 'core' });
 		return true;
 	} catch {
 		return false;

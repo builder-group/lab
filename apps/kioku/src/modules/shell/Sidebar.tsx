@@ -33,7 +33,8 @@ import {
 	ResizeRail,
 	SidebarRow,
 	SidebarSection,
-	toasts
+	toasts,
+	tryOrTell
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
@@ -43,7 +44,6 @@ import {
 	IconGlyph,
 	openTargetOf,
 	pageTitle,
-	tryOrTell,
 	usePageIcon,
 	useWorkspace,
 	type TOpenTarget,
@@ -236,7 +236,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={() => shell.showView('changes')}>
-					Changes and history
+					Source control
 					<MenuShortcut>⇧⌘G</MenuShortcut>
 				</MenuItem>
 				{syncView == null ? (

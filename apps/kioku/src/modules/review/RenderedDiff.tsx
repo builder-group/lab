@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
-import { isViewBlock, propertyChanges, type TSuggestionPart } from '../versions/hunks';
+import { isViewBlock, propertyChanges, type TSuggestionPart } from '../versions';
 import { blocksText, diffSegments, sideText, type TChangePart, type TDiffBlock } from './diff-rows';
 import { DiffBlocks } from './DiffView';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';

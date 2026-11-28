@@ -7,7 +7,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**  Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE` */
 	launchWorkspace: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("launch_workspace")),
-	/**  Opens a folder as a workspace, made a git repository if it isn't one, and remembers it for `kioku mcp` */
+	/**  Opens a folder as a workspace, made a git repository if it is in none, and remembers it for `kioku mcp` */
 	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */

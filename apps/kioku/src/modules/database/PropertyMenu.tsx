@@ -21,11 +21,11 @@ import {
 	PopoverLabel,
 	PopoverSeparator,
 	PopoverTrigger,
-	Select
+	Select,
+	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import { joinPath, tryOrTell, useWorkspace } from '../workspace';
-import { DATABASE_FILE } from '../workspace/tree';
+import { DATABASE_FILE, joinPath, useWorkspace } from '../workspace';
 import {
 	COMPUTED_TYPES,
 	freeName,

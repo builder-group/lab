@@ -3,10 +3,15 @@ import React from 'react';
 import { Button } from '@/components';
 import { cn } from '@/lib';
 // Note: imported directly, since the database module's barrel reaches back to this one
-import { resolveDatabase, reverseProperties } from '../database/database';
-import { describeEmbed, describeSchemaChange, type TSchemaChange } from '../database/describe-view';
-import { parseEmbed } from '../database/embed';
-import { useDatabaseSchemas } from '../database/use-database';
+import {
+	describeEmbed,
+	describeSchemaChange,
+	parseEmbed,
+	resolveDatabase,
+	reverseProperties,
+	useDatabaseSchemas,
+	type TSchemaChange
+} from '../database';
 import { DiffView } from './DiffView';
 
 /**

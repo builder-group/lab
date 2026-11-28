@@ -1,5 +1,4 @@
-import yaml from 'js-yaml';
-import { isMap, parseDocument, stringify } from 'yaml';
+import { isMap, parse, parseDocument, stringify } from 'yaml';
 import type { FilterNode, FilterOp, RowQuery } from '@/environment';
 import { readTemplateSettings, type TRepeat } from '../workspace';
 import { isOptionColor, type TOptionColor } from './option-colors';
@@ -752,7 +751,7 @@ function asObject<T extends object>(value: unknown): T | null {
 
 function loadYaml(text: string): object {
 	try {
-		return asObject<object>(yaml.load(text, { schema: yaml.CORE_SCHEMA })) ?? {};
+		return asObject<object>(parse(text, { schema: 'core' })) ?? {};
 	} catch {
 		// A database.yaml someone is halfway through editing shows as an empty table
 		return {};

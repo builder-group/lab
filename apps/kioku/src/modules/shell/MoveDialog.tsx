@@ -1,15 +1,15 @@
 import { useFeatureState } from 'feature-react/state';
 import { House } from 'lucide-react';
 import React from 'react';
-import { Dialog, DialogContent, SearchList, toasts, type TSearchListItem } from '@/components';
 import {
-	PageIcon,
-	pageTitle,
-	parentPath,
+	Dialog,
+	DialogContent,
+	SearchList,
+	toasts,
 	tryOrTell,
-	useWorkspace,
-	type TTreeNode
-} from '../workspace';
+	type TSearchListItem
+} from '@/components';
+import { PageIcon, pageTitle, parentPath, useWorkspace, type TTreeNode } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /** "Move to…": picks a page to put a page or database inside, or the top level, like Notion's */

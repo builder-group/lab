@@ -1,6 +1,7 @@
 export * from './database';
 export * from './DatabaseContent';
 export * from './DatabaseView';
+export * from './describe-view';
 export * from './embed';
 export * from './EmbeddedView';
 export * from './format';

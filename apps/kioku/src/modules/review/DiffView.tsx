@@ -2,7 +2,7 @@ import type { Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
 import { CALLOUT_ICONS, readCalloutLine } from '../blocks';
-import { splitParts } from '../versions/hunks';
+import { splitParts } from '../versions';
 import {
 	blocksOf,
 	rowsOf,

@@ -2,7 +2,7 @@
 //!
 //! An agent connected through `kioku mcp` writes the workspace's files directly, like Claude Code edits files in
 //! VS Code, through `pages::apply` like the app. Each write is recorded as trusted (see `trust.rs`), so it is no
-//! outside change, and credited to the agent's session in `.git/kioku/attribution.json` until the file is in a
+//! outside change, and credited to the agent's session in `attribution.json` in the workspace's local folder until the file is in a
 //! version. The person sees it in Changes under the agent's avatar and discards it like any change not in a version
 //! yet. A version of credited files is the agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see
 //! `history::commands::make_version`.
@@ -11,6 +11,7 @@
 //! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
 //! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
 
+use crate::environment::workspace;
 use crate::modules::files;
 use crate::modules::history::git;
 use serde::{Deserialize, Serialize};
@@ -53,10 +54,6 @@ pub struct Attribution {
 
 /// `Attribution::before` of a file the session created
 pub const NO_FILE: &str = "";
-
-fn kioku_dir(root: &Path) -> PathBuf {
-    return root.join(".git").join("kioku");
-}
 
 fn now() -> i64 {
     return SystemTime::now()
@@ -185,7 +182,7 @@ pub fn merge_keeping_proposed(
 // MARK: - Attribution
 
 fn attribution_path(root: &Path) -> PathBuf {
-    return kioku_dir(root).join("attribution.json");
+    return workspace::local_dir(root).join("attribution.json");
 }
 
 /// Who wrote each file not in a version yet. A record in an older shape reads as empty.
@@ -197,7 +194,7 @@ pub fn attribution(root: &Path) -> BTreeMap<String, Vec<Attribution>> {
 }
 
 fn save_attribution(root: &Path, map: &BTreeMap<String, Vec<Attribution>>) -> Result<(), String> {
-    fs::create_dir_all(kioku_dir(root)).map_err(|e| e.to_string())?;
+    fs::create_dir_all(workspace::local_dir(root)).map_err(|e| e.to_string())?;
     let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
     let path = attribution_path(root);
     let step = path.with_extension("json.tmp");

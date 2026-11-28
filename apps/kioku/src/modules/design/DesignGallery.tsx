@@ -1,6 +1,5 @@
 import {
 	ArrowUpRight,
-	Bot,
 	Copy,
 	FileText,
 	Pencil,
@@ -13,10 +12,6 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import {
-	Alert,
-	AlertAction,
-	AlertDescription,
-	AlertTitle,
 	Avatar,
 	Badge,
 	Button,
@@ -547,19 +542,6 @@ const Feedback: React.FC = () => (
 			>
 				With an action
 			</Button>
-		</Row>
-		<Row label="Alert">
-			<Alert color="attention">
-				<Bot />
-				<AlertTitle>Claude Code suggests an edit</AlertTitle>
-				<AlertDescription>Adds this week&apos;s goals to the page.</AlertDescription>
-				<AlertAction>
-					<Button variant="ghost" size="xs">
-						Undo
-					</Button>
-					<Button size="xs">Keep</Button>
-				</AlertAction>
-			</Alert>
 		</Row>
 		<Row label="Empty states">
 			<EmptyState variant="list" title="No pages yet" />

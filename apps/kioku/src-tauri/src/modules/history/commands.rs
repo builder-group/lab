@@ -380,7 +380,11 @@ mod tests {
         // An agent's write is credited until the next version, which then carries the trailer
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
-        std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
+        std::fs::write(
+            workspace::local_dir(dir.path()).join("attribution.json"),
+            attribution,
+        )
+        .unwrap();
         let edit = last_edit(root.clone(), "Journal.md".into())
             .unwrap()
             .unwrap();
@@ -479,7 +483,11 @@ mod tests {
         // Written by an agent, as `pages::apply` leaves it
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
         let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
-        std::fs::write(dir.path().join(".git/kioku/attribution.json"), attribution).unwrap();
+        std::fs::write(
+            workspace::local_dir(dir.path()).join("attribution.json"),
+            attribution,
+        )
+        .unwrap();
         // Changed outside Kioku
         std::fs::write(dir.path().join("Goals/Squat.md"), "Rewritten\n").unwrap();
 

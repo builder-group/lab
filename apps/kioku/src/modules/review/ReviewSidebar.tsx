@@ -24,7 +24,7 @@ export const ReviewSidebar: React.FC<TReviewSidebarProps> = (props) => {
 				<SidebarRow onClick={onBack} aria-label="Back to pages" className="min-w-0 flex-1">
 					<ArrowLeft />
 					<span className="text-foreground flex-1 truncate">
-						{isHistory ? 'History' : 'Changes'}
+						{isHistory ? 'History' : 'Source control'}
 					</span>
 				</SidebarRow>
 				<ChangesMenu />

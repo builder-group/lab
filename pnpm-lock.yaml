@@ -362,9 +362,6 @@ importers:
       frimousse:
         specifier: 0.4.0
         version: 0.4.0(react@19.3.1)(typescript@6.0.3)
-      js-yaml:
-        specifier: ^4.3.2
-        version: 4.3.2
       katex:
         specifier: 0.19.1
         version: 0.19.1
@@ -417,9 +414,6 @@ importers:
       '@tauri-apps/cli':
         specifier: ^2.12.6
         version: 2.12.6
-      '@types/js-yaml':
-        specifier: ^4.0.9
-        version: 4.0.9
       '@types/mdast':
         specifier: ^4.0.4
         version: 4.0.4

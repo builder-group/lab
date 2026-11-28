@@ -1,13 +1,7 @@
 import React from 'react';
-import { toasts } from '@/components';
+import { tellError, toasts } from '@/components';
 import { commands, type Discarded } from '@/environment';
-import {
-	openTargetOf,
-	pageTitle,
-	tellError,
-	type TReviewTarget,
-	type WorkspaceCx
-} from '../workspace';
+import { openTargetOf, pageTitle, type TReviewTarget, type WorkspaceCx } from '../workspace';
 import type { TReviewItem } from './review-items';
 
 /**

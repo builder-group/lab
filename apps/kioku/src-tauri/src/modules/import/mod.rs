@@ -89,7 +89,7 @@ pub fn import_notion(
         total: 0,
     });
     let mut export = Export::open(source)?;
-    git::init_if_needed(root)?;
+    crate::environment::workspace::init(root)?;
     let mut import = Import::new(root, &export);
     if import.pages.is_empty() {
         return Err("This doesn't look like a Notion export: it has no pages".to_string());
@@ -1625,9 +1625,9 @@ impl<'a> Import<'a> {
     }
 }
 
-/// The folder an import writes to before anything reaches the workspace: inside `.git/kioku`, on the
-/// workspace's disk so moving it in is a rename, and never committed. Removed when dropped, so a failed
-/// import leaves nothing behind.
+/// The folder an import writes to before anything reaches the workspace: inside the workspace's local folder, in
+/// its git dir and so on the workspace's disk, where moving it in is a rename, and never committed. Removed when
+/// dropped, so a failed import leaves nothing behind.
 struct Staging(PathBuf);
 
 impl Staging {
@@ -1640,13 +1640,7 @@ impl Staging {
                 .map(|d| d.as_nanos())
                 .unwrap_or_default()
         );
-        let git_dir = root.join(".git");
-        return if git_dir.is_dir() {
-            git_dir.join("kioku").join(name)
-        } else {
-            // A worktree's `.git` is a file; a hidden folder stays out of the sidebar
-            root.join(format!(".kioku-{name}"))
-        };
+        return crate::environment::workspace::local_dir(root).join(name);
     }
 
     fn create(path: &Path) -> Result<Staging, String> {

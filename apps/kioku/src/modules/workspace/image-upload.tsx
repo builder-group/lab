@@ -1,7 +1,7 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
+import { tellError } from '@/components';
 import { isNative } from '@/environment';
-import { tellError } from './tell';
 import { useWorkspace } from './WorkspaceProvider';
 
 const EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'];

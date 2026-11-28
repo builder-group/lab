@@ -1,10 +1,10 @@
 import { useEventCallback } from 'feature-react/state';
 import { Plus } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState } from '@/components';
+import { Button, EmptyState, tryOrTell } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
-import { baseName, tryOrTell, useWorkspace } from '../workspace';
+import { baseName, useWorkspace } from '../workspace';
 import { newRowProperties, shownProperties, type TDatabaseSchema, type TView } from './database';
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';

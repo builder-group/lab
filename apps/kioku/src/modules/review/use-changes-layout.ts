@@ -1,11 +1,11 @@
 import React from 'react';
 
-/** Which of Changes' sections are open and how tall Changes is while Versions is open too, kept per device */
+/** Which of source control's sections are open and how tall Changes may get, kept per device */
 export interface TChangesLayout {
 	isChangesOpen: boolean;
 	isVersionsOpen: boolean;
-	/** Pixels, header included */
-	changesHeight: number;
+	/** The most Changes takes while Versions shows below it, set with the rail, `null` to fit its files */
+	changesHeight: number | null;
 }
 
 export function useChangesLayout(): [TChangesLayout, (change: Partial<TChangesLayout>) => void] {
@@ -24,11 +24,34 @@ export function useChangesLayout(): [TChangesLayout, (change: Partial<TChangesLa
 	return [layout, update];
 }
 
-const KEY = 'kioku:changes-layout';
+/** A section's header and its smallest body, pixels */
+export const SECTION_HEADER = 28;
+export const SECTION_MIN = SECTION_HEADER + 48;
+
+/** The share of the space Changes fits its files into while Versions needs the rest */
+const CHANGES_SHARE = 0.6;
+
+/**
+ * Changes' height above Versions, like VS Code's views: its files' height, at most what the rail set or, without
+ * that, `CHANGES_SHARE` of the space, and more while Versions needs less than the rest. `changes` and `versions` are
+ * each section's height with all its rows, `available` the two sections' space, all in pixels.
+ */
+export function changesHeight(
+	space: { available: number; changes: number; versions: number },
+	chosen: number | null
+): number {
+	const { available, changes, versions } = space;
+	const most = chosen ?? Math.max(available * CHANGES_SHARE, available - versions);
+	const min = Math.min(changes, SECTION_MIN);
+	const max = Math.max(min, available - SECTION_MIN);
+	return Math.round(Math.min(max, Math.max(min, Math.min(changes, most))));
+}
+
+const KEY = 'kioku:source-control-layout';
 const DEFAULT_LAYOUT: TChangesLayout = {
 	isChangesOpen: true,
 	isVersionsOpen: true,
-	changesHeight: 280
+	changesHeight: null
 };
 
 function readLayout(): TChangesLayout {

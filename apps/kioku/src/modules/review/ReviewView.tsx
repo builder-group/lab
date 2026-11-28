@@ -1,17 +1,11 @@
 import { useFeatureState } from 'feature-react/state';
 import { GitCompareArrows, RotateCcw, Undo2 } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, IconButton, toasts } from '@/components';
+import { Button, EmptyState, IconButton, tellError, toasts } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
-import { changeCount, partsAt, splitPage } from '../versions/hunks';
-import {
-	DATABASE_FILE,
-	pageTitle,
-	tellError,
-	useWorkspace,
-	type TReviewTarget
-} from '../workspace';
+import { changeCount, partsAt, splitPage } from '../versions';
+import { DATABASE_FILE, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
 import { versionAuthors, versionByline, type TAuthor } from './authors';
 import { KeepDiscard } from './ChangeActions';
 import { RenderedDiff } from './RenderedDiff';

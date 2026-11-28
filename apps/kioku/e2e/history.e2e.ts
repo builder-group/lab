@@ -126,14 +126,22 @@ test.describe('changes sidebar', () => {
 	});
 
 	test('should keep the sections folded and sized as left', async ({ page, workspace }) => {
+		for (const name of ['One', 'Two', 'Three', 'Four', 'Five', 'Six']) {
+			await workspace.write(`${name}.md`, `${name}\n`);
+		}
 		await workspace.open(page);
 		await showChanges(page);
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(6);
 		const rail = sidebar(page).getByRole('separator', { name: 'Resize Changes' });
-		const before = Number(await rail.getAttribute('aria-valuenow'));
+		// Changes fits its six files, with nothing cut off
+		const fitted = Number(await rail.getAttribute('aria-valuenow'));
+		const body = changesList(page).locator('.overflow-y-auto');
+		expect(await body.evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
 		await rail.focus();
-		await page.keyboard.press('ArrowDown');
-		await page.keyboard.press('ArrowDown');
-		await expect(rail).toHaveAttribute('aria-valuenow', String(before + 32));
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('ArrowUp');
+		const before = fitted - 32;
+		await expect(rail).toHaveAttribute('aria-valuenow', String(before));
 		await sectionToggle(page, 'Versions').click();
 		await expect(sectionToggle(page, 'Versions')).toHaveAttribute('aria-expanded', 'false');
 		await expect(graph(page)).toBeHidden();
@@ -145,7 +153,7 @@ test.describe('changes sidebar', () => {
 		await expect(graph(page)).toBeHidden();
 		await sectionToggle(page, 'Versions').click();
 		await expect(graph(page)).toBeVisible();
-		await expect(rail).toHaveAttribute('aria-valuenow', String(before + 32));
+		await expect(rail).toHaveAttribute('aria-valuenow', String(before));
 		await sectionToggle(page, 'Changes').click();
 		await expect(sectionToggle(page, 'Changes')).toHaveAttribute('aria-expanded', 'false');
 		await workspace.open(page);
