@@ -292,10 +292,14 @@ fn leaves_the_workspace_as_it_was_when_an_import_fails() {
         .map(|e| e.path)
         .collect();
     assert_eq!(names, vec!["Home.md"]);
-    let kioku = fs::read_dir(root.join(".git/kioku"))
-        .map(|r| r.count())
+    let staging = fs::read_dir(crate::environment::workspace::local_dir(root))
+        .map(|r| {
+            r.flatten()
+                .filter(|e| e.file_name().to_string_lossy().starts_with("import-"))
+                .count()
+        })
         .unwrap_or(0);
-    assert_eq!(kioku, 0, "the staging folder is removed");
+    assert_eq!(staging, 0, "the staging folder is removed");
     assert!(!git::has_commits(root));
 
     // Trying again imports under the same names

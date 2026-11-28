@@ -140,7 +140,7 @@ pub fn workspace() -> Result<PathBuf, String> {
             "No Kioku workspace yet. Open one in Kioku, or set KIOKU_WORKSPACE.".to_string(),
         );
     };
-    if !path.join(".git").exists() {
+    if !crate::modules::history::git::is_repository(&path) {
         return Err(format!(
             "{} is not a Kioku workspace. Open it in Kioku first.",
             path.display()

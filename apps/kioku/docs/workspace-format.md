@@ -1,6 +1,6 @@
 # Workspace format
 
-A Kioku workspace is a folder of plain files in a git repository. This document is the contract between the app, the index, agents and importers. Files are the truth. Everything computed (reverse relations, rollups, formulas, search) lives in the index at `.git/kioku/index.sqlite` and is never written back to files.
+A Kioku workspace is a folder of plain files in a git repository. This document is the contract between the app, the index, agents and importers. Files are the truth. Everything computed (reverse relations, rollups, formulas, search) lives in the index, one of Kioku's local files, and is never written back to files.
 
 Parts marked _planned_ are designed but not built yet.
 
@@ -328,7 +328,7 @@ Importers write the format above. The Notion importer (`src-tauri/src/modules/im
 - **Files agents create.** `create_page` makes a page, adding `.md` to a path without an extension, or one of the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with the body as its text. Other extensions are refused. `rename_page` moves a file without rewriting links to it.
 - **Queries.** `query_database` takes filters written like a view's, `{"property": "Date", "on_or_after": "today"}`, or the index's form, `{"property": "Date", "op": "on_or_after", "value": "today"}`, with `any` and `all` groups, and sorts as `{"property": "Date", "order": "descending"}`. A property the database doesn't have, an unknown operator, a status group or relative date that doesn't exist, or a date that doesn't read as a day is an error that names it and lists what would work.
 - **Checked views.** Views a write adds or changes, in a `database.yaml` or a ` ```kioku-view ` block, are checked the same way: the layout, the filter, and the properties in `sort`, `group_by` and `columns`, which can be declared, reverse or computed properties, or `Name`. A block's database and saved view must exist. Views already in the file aren't checked, since they aren't the agent's.
-- **Attribution.** `.git/kioku/attribution.json` lists, per file not in a version yet, each agent session that wrote it: the agent's name and session (Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time), the reasons it gave, its `summary`, the blob it last wrote and when, and `before`: the file as it would be without any agent's writes, `""` for a file an agent created. The session that wrote last comes last. `before` is the file when an agent first wrote it; when the person edits the file between agents' writes, the next write takes the agents' change so far out of the file to keep those edits in `before`. Where that overlaps, `before` is left out, and the file's change can only be discarded as a whole until it is in a version. Changes shows the agents' avatars on the file, and yours too once the file differs from what every agent last wrote. Lines of the page found in an agent's last write are credited to it in a block's "last edited". Discarding a file's change, saving a version or a pull drops its entries.
+- **Attribution.** `attribution.json` in Kioku's local files lists, per file not in a version yet, each agent session that wrote it: the agent's name and session (Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time), the reasons it gave, its `summary`, the blob it last wrote and when, and `before`: the file as it would be without any agent's writes, `""` for a file an agent created. The session that wrote last comes last. `before` is the file when an agent first wrote it; when the person edits the file between agents' writes, the next write takes the agents' change so far out of the file to keep those edits in `before`. Where that overlaps, `before` is left out, and the file's change can only be discarded as a whole until it is in a version. Changes shows the agents' avatars on the file, and yours too once the file differs from what every agent last wrote. Lines of the page found in an agent's last write are credited to it in a block's "last edited". Discarding a file's change, saving a version or a pull drops its entries.
 
   ```json
   {
@@ -368,9 +368,9 @@ Its message is generated from the files' titles, up to three and then a count: `
 - **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
 - **Branches.** Versions go on the current branch. The sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
 
-## Files Kioku keeps in `.git/kioku/`
+## Kioku's local files
 
-Nothing here is committed or synced.
+Kioku keeps these in `<git dir>/kioku/root/` for a workspace at the top of its checkout, where `<git dir>` is `.git`, or `.git/worktrees/<name>` in a linked worktree. A workspace in a folder inside a checkout keeps them in `<git dir>/kioku/<folder name>-<hash>/`. Nothing here is committed or synced.
 
 - `trusted.json` maps each path to the blob the app last wrote. It is how Kioku tells your edits from outside ones.
 - `index.sqlite` holds properties, wikilinks from frontmatter and page text, and full-text search. It is rebuilt when deleted. Reverse relations, date matches, rollups, formulas and created and edited times are worked out per query and never stored.

@@ -604,6 +604,7 @@ impl GitTimes {
             "log",
             "--format=@%ct",
             "--name-only",
+            "--relative",
             "--",
             folder,
         ];

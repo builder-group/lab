@@ -70,6 +70,19 @@ To add a command:
 
 `environment::workspace` keeps a registry of the workspaces this run used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. It knows whether the window opened the workspace, which `kioku-file:` serves images from, and whether its edits become a version on close. A module keeps its own state for a workspace there with `Workspace::state::<T>()`, typed by a struct private to the module: the index's connection, the parsed schemas and the last folder walk. So there is no static per module, and a module's state stays its own. There are no session ids: commands take the root path, and the same path always finds the same entry.
 
+### Local records
+
+Kioku keeps what it knows about a workspace's files, and never commits, in one folder per workspace, `Workspace::local_dir`: the index, the trust record, agents' attribution, `records.lock` and an import's staging folder. It is
+
+```txt
+<git dir>/kioku/<workspace>/
+```
+
+- `<git dir>` is the checkout's own git folder, as `git rev-parse --absolute-git-dir` names it: `.git` at the top of the main checkout, or `.git/worktrees/<name>` for a linked worktree. So each worktree keeps its own records, git removes them with the worktree, and the blobs they name are in the repository's shared object store.
+- `<workspace>` is `root` for a workspace at the checkout's top. A workspace in a folder inside the checkout gets the folder's name and a hash of its path from the top, such as `Notes-1a2b3c4d`, so one repository holds several.
+
+Opening a folder in no repository runs `git init` there. A folder inside a repository's checkout is part of that repository and gets none of its own (`git::init_if_needed`), unless the repository ignores it, as a project ignores its `.local`. Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `history/git.rs`.
+
 ### Modules
 
 - A module never uses `app`. `environment` and `common` are shared by all of them.
@@ -91,11 +104,11 @@ The ops of one call run in order and stop at the first refusal. Those before it 
 
 ### Guarantees
 
-Each op holds `.git/kioku/records.lock` from its first check to its last record. It is a file lock, so the app, the dev bridge, tests' threads and every `kioku mcp` process wait for each other alike. Under it:
+Each op holds `records.lock` in the workspace's local records (see "Local records") from its first check to its last record. It is a file lock, so the app, the dev bridge, tests' threads and every `kioku mcp` process wait for each other alike. Under it:
 
 - **No write overwrites one it didn't see.** A write whose base is no longer the file merges three ways with it (`git merge-file`). Where both change the same or neighbouring lines, `Merge::Refuse` refuses with `changedSinceRead`, `Merge::KeepNew` lets the new text take those lines and answers `replaced`, and `Merge::Never` refuses whenever the file moved on. Typing saves with `KeepNew` (`save_page`), cell values and agents' edits with `Refuse`, and discarding parts of a change with `Never`, since those parts were worked out against the text the person saw.
 - **An outside change waits for the person.** A write to a file with a change made outside Kioku is refused with `outsideChanged`, since recording it would make that change the author's. So is renaming or moving it, and an agent's delete. The person can delete it, and bring it back from Changes. A file whose links a rename rewrites keeps its outside change, with the new links, for review.
-- **Every change is recorded.** Each file an op changed goes into the trust record (`files/trust.rs`) as the author's, so it is no outside change. An agent's change is also credited to its session in `.git/kioku/attribution.json` with its reason and the file as it was before (`history/agent_edits.rs`), which is how Discard takes only the agent's change out and how versions split by author.
+- **Every change is recorded.** Each file an op changed goes into the trust record (`files/trust.rs`) as the author's, so it is no outside change. An agent's change is also credited to its session in `attribution.json` with its reason and the file as it was before (`history/agent_edits.rs`), which is how Discard takes only the agent's change out and how versions split by author.
 - **Nothing changes that doesn't need to.** A write that leaves a file as it is answers `unchanged`, writes nothing and credits nobody.
 
 After the lock is released, `apply` emits `FilesChanged { root, paths, agent }` for the files it changed. The event reaches the window only from the app's own process; `kioku mcp` runs without a window, so the app sees agents' writes through its changes poll and the index's stamps.

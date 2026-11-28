@@ -2,11 +2,16 @@
 //!
 //! Note: the CLI is used instead of libgit2 so pushes and pulls reuse the person's own git
 //! credentials (Keychain helper, SSH agent) without any setup in the app.
+//!
+//! Git runs in the workspace's folder, which may be a folder inside a repository's checkout. Paths in and out are
+//! relative to the workspace: arguments are relative to the folder git runs in already, `<rev>:<path>` specs get
+//! `./`, and output that git writes from the checkout's top has `--relative` or loses the workspace's prefix.
 
+use crate::environment::workspace;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
@@ -155,15 +160,111 @@ pub fn run_ok(root: &Path, args: &[&str]) -> Result<String, String> {
     return Ok(output.stdout);
 }
 
+/// Where a folder sits in git
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    /// The checkout's own git folder: `.git` at its top, or `.git/worktrees/<name>` in the repository's common
+    /// folder for a linked worktree
+    pub git_dir: PathBuf,
+    /// The path from the checkout's top to the folder, ending in `/`, empty at the top
+    pub prefix: String,
+}
+
+/// Where `root` sits in git, `None` when it is in no repository
+pub fn place(root: &Path) -> Result<Option<Place>, String> {
+    let output = run_within(
+        root,
+        &["rev-parse", "--absolute-git-dir", "--show-prefix"],
+        STARTUP_TIMEOUT,
+    )?;
+    if !output.ok {
+        return Ok(None);
+    }
+    let mut lines = output.stdout.lines();
+    let Some(git_dir) = lines.next().filter(|l| !l.is_empty()) else {
+        return Ok(None);
+    };
+    return Ok(Some(Place {
+        git_dir: PathBuf::from(git_dir),
+        prefix: lines.next().unwrap_or_default().to_string(),
+    }));
+}
+
+/// Makes `root` a repository unless it is in one. A folder inside another repository's checkout is part of that
+/// repository and gets none of its own, unless the repository ignores it, as a project does with its `.local`.
 pub fn init_if_needed(root: &Path) -> Result<bool, String> {
-    if root.join(".git").exists() {
-        return Ok(false);
+    if let Some(place) = place(root)? {
+        // So a test whose temporary folder lands inside Kioku's own checkout never saves versions there
+        #[cfg(test)]
+        assert!(
+            place.prefix.is_empty() || !is_own_checkout(root),
+            "A test workspace is inside Kioku's own repository; set TMPDIR outside it"
+        );
+        if place.prefix.is_empty() {
+            return Ok(false);
+        }
+        if !is_ignored(root, &place.prefix)? {
+            return Ok(false);
+        }
     }
     let output = run_within(root, &["init", "-q", "-b", "main"], STARTUP_TIMEOUT)?;
     if !output.ok {
         return Err(output.stderr);
     }
     return Ok(true);
+}
+
+/// Whether the repository around `root` ignores it, `prefix` being its path in the checkout
+fn is_ignored(root: &Path, prefix: &str) -> Result<bool, String> {
+    let top = run_ok(root, &["rev-parse", "--show-toplevel"])?;
+    // Without `run`'s `--literal-pathspecs`, which `check-ignore` refuses. From the checkout's top, with the
+    // folder's trailing `/`, so patterns for folders match it.
+    let child = Command::new("git")
+        .arg("-C")
+        .arg(top.trim())
+        .args(["check-ignore", "-q", "--", prefix])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    let output = wait_within(child, STARTUP_TIMEOUT).map_err(|e| match e {
+        WaitError::TimedOut => "Git didn't answer whether the folder is ignored".to_string(),
+        WaitError::Io(message) => message,
+    })?;
+    // 0 when ignored, 1 when not, anything else an error
+    return match output.status.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
+    };
+}
+
+#[cfg(test)]
+fn is_own_checkout(root: &Path) -> bool {
+    let top = |dir: &Path| {
+        run(dir, &["rev-parse", "--show-toplevel"])
+            .ok()
+            .map(|o| o.stdout.trim().to_string())
+    };
+    return top(root) == top(Path::new(env!("CARGO_MANIFEST_DIR")));
+}
+
+/// Whether `root` is inside a repository's checkout
+pub fn is_repository(root: &Path) -> bool {
+    return run(root, &["rev-parse", "--is-inside-work-tree"])
+        .is_ok_and(|o| o.ok && o.stdout.trim() == "true");
+}
+
+/// `spec` with a `<rev>:<path>` path made relative to the workspace, as git reads `<rev>:./<path>`. Blob ids pass
+/// through.
+fn in_workspace(spec: &str) -> String {
+    return match spec.split_once(':') {
+        Some((rev, path)) if !rev.is_empty() && !path.starts_with("./") => {
+            format!("{rev}:./{path}")
+        }
+        _ => spec.to_string(),
+    };
 }
 
 pub fn has_commits(root: &Path) -> bool {
@@ -211,7 +312,7 @@ pub fn read_blob(root: &Path, spec: &str) -> Result<Option<String>, String> {
 
 /// Content of `spec` exactly as stored, or `None` when it doesn't exist
 pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, String> {
-    let output = run_bytes(root, &["cat-file", "blob", spec], None)?;
+    let output = run_bytes(root, &["cat-file", "blob", &in_workspace(spec)], None)?;
     if !output.ok {
         return Ok(None);
     }
@@ -220,7 +321,7 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
 
 /// Blob id of `rel` in the last version, `None` when it has no such file
 pub fn head_blob_id(root: &Path, rel: &str) -> Option<String> {
-    let spec = format!("HEAD:{rel}");
+    let spec = in_workspace(&format!("HEAD:{rel}"));
     return run(root, &["rev-parse", "-q", "--verify", &spec])
         .ok()
         .filter(|o| o.ok)
@@ -232,7 +333,8 @@ pub fn head_blob_ids(root: &Path) -> Result<HashMap<String, String>, String> {
     if !has_commits(root) {
         return Ok(HashMap::new());
     }
-    let out = run_ok(root, &["ls-tree", "-r", "-z", "--full-tree", "HEAD"])?;
+    // Only the workspace's folder, with paths from it
+    let out = run_ok(root, &["ls-tree", "-r", "-z", "HEAD"])?;
     let mut ids = HashMap::new();
     // Each record is `<mode> <type> <id>\t<path>`
     for record in out.split('\0') {
@@ -276,8 +378,10 @@ pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, Stri
         "--untracked-files=all",
         "--no-renames",
     ];
-    if !paths.is_empty() {
-        args.push("--");
+    args.push("--");
+    if paths.is_empty() {
+        args.push(".");
+    } else {
         args.extend(paths.iter().map(|p| p.as_str()));
     }
     // The changes poll runs this from the start; a big first status takes longer than opening's other calls
@@ -286,10 +390,15 @@ pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, Stri
         return Err(output.stderr);
     }
     let out = output.stdout;
+    // Porcelain paths start at the checkout's top
+    let prefix = workspace::get(root).prefix();
     let mut entries = Vec::new();
     for record in out.split('\0').filter(|r| r.len() > 3) {
         let (code, path) = record.split_at(3);
         let code = code.trim();
+        let Some(path) = path.strip_prefix(prefix.as_str()) else {
+            continue;
+        };
         // Nested repositories (reported as `dir/`) and symlinks aren't pages and can't be hashed as files
         let is_link = std::fs::symlink_metadata(root.join(path))
             .map(|m| m.file_type().is_symlink())
@@ -334,10 +443,12 @@ pub fn commit_with(
         add.extend(paths.iter().map(|s| s.as_str()));
         run_ok(root, &add)?;
     }
+    // Unlike other paths, `--cacheinfo`'s starts at the checkout's top
+    let prefix = workspace::get(root).prefix();
     for (path, blob) in blobs {
         match blob {
             Some(id) => {
-                let info = format!("100644,{id},{path}");
+                let info = format!("100644,{id},{prefix}{path}");
                 run_ok(root, &["update-index", "--add", "--cacheinfo", &info])?;
             }
             None => {
@@ -409,11 +520,16 @@ pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>,
         "log",
         "-z",
         "--name-status",
+        "--relative",
         "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f",
         limit_arg.as_str(),
     ];
-    if let Some(rel) = rel {
-        args.extend(["--follow", "--", rel]);
+    let in_folder = !workspace::get(root).prefix().is_empty();
+    match rel {
+        Some(rel) => args.extend(["--follow", "--", rel]),
+        // Only versions that changed the workspace's folder, when it is one inside a checkout
+        None if in_folder => args.extend(["--", "."]),
+        None => {}
     }
     let out = run_ok(root, &args)?;
     let versions = out.split('\x1e').filter_map(parse_version).collect();
@@ -428,6 +544,7 @@ pub fn version(root: &Path, id: &str) -> Result<Option<Version>, String> {
             "log",
             "-z",
             "--name-status",
+            "--relative",
             "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f",
             "-n1",
             id,
@@ -774,7 +891,17 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
     if remote_has_branch {
         // Unsaved files the remote also changed would come back with conflict markers after the autostash,
         // which git still reports as success, so those wait for a version first
-        let incoming = run_ok(root, &["diff", "--name-only", "-z", "HEAD", &remote_ref])?;
+        let incoming = run_ok(
+            root,
+            &[
+                "diff",
+                "--name-only",
+                "--relative",
+                "-z",
+                "HEAD",
+                &remote_ref,
+            ],
+        )?;
         let dirty: Vec<String> = status(root)?.into_iter().map(|e| e.path).collect();
         let overlap: Vec<&str> = incoming
             .split('\0')
@@ -825,7 +952,10 @@ fn rebase(root: &Path, remote_ref: &str) -> Result<Option<SyncResult>, String> {
             message: rebase.stderr,
         }));
     }
-    let unmerged = run_ok(root, &["diff", "--name-only", "-z", "--diff-filter=U"])?;
+    let unmerged = run_ok(
+        root,
+        &["diff", "--name-only", "--relative", "-z", "--diff-filter=U"],
+    )?;
     let unmerged: Vec<&str> = unmerged.split('\0').filter(|p| !p.is_empty()).collect();
     let is_stash_left = stash_count(root) > stashes_before;
     if unmerged.is_empty() && !is_stash_left {
