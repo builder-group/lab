@@ -78,7 +78,9 @@ test.describe('outside changes', () => {
 		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeVisible();
 		await changes.getByRole('button', { name: /^Save version/ }).click();
 
-		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
+		await expect
+			.poll(() => workspace.versions())
+			.toEqual(['Edited Garden plan', 'Create workspace']);
 		await expect(changes.getByRole('heading', { name: 'Changed outside Kioku' })).toBeVisible();
 		await expect(changes.getByRole('heading', { name: 'Your edits' })).toBeHidden();
 	});

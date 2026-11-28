@@ -76,7 +76,7 @@ test.describe('page history', () => {
 		await expect(sidebar(page).getByRole('heading', { name: 'Your edits' })).toBeVisible();
 		await sidebar(page).getByRole('button', { name: 'Back to pages' }).click();
 		await page.keyboard.press('Meta+s');
-		await expect.poll(() => workspace.versions()[0]).toBe('Edit Garden plan');
+		await expect.poll(() => workspace.versions()[0]).toBe('Edited Garden plan');
 	});
 });
 

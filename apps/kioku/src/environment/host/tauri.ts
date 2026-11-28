@@ -46,8 +46,8 @@ export function createTauriHost(): THost {
 			invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath: string, paths: string[], message: string) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),
-		makeVersion: (rootPath: string, name: string | null) =>
-			invoke<number>('make_version', { rootPath, name }),
+		makeVersion: (rootPath: string, name: string | null, isOwnOnly: boolean) =>
+			invoke<number>('make_version', { rootPath, name, isOwnOnly }),
 		versionMessage: (rootPath: string) => invoke<string | null>('version_message', { rootPath }),
 		versionOnClose: (rootPath: string | null) =>
 			invoke<undefined>('version_on_close', { rootPath }),

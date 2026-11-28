@@ -245,9 +245,9 @@ export interface THost {
 	saveVersion: (rootPath: string, paths: string[], message: string) => Promise<void>;
 	/**
 	 * Saves everything of the person's not in a version yet: their own edits, then kept agent suggestions as a
-	 * version of their own. Outside changes stay out. Resolves to how many versions it saved.
+	 * version of their own, unless `isOwnOnly`. Outside changes stay out. Resolves to how many versions it saved.
 	 */
-	makeVersion: (rootPath: string, name: string | null) => Promise<number>;
+	makeVersion: (rootPath: string, name: string | null, isOwnOnly: boolean) => Promise<number>;
 	/** The message the person's own edits not in a version yet would get, `null` without any */
 	versionMessage: (rootPath: string) => Promise<string | null>;
 	/** The workspace whose edits become a version when the window closes or the app quits, `null` for none */

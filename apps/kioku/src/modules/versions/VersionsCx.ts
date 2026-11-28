@@ -93,6 +93,7 @@ export class VersionsCx {
 	private lastEditAt = 0;
 	private isPolling = false;
 	private isVersioning = false;
+	private isSyncQueued = false;
 
 	/**
 	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so keeping a suggestion merges with it
@@ -186,27 +187,34 @@ export class VersionsCx {
 	}
 
 	/** Resolves to whether it saved anything. Failures are told, and tried again at the next break. */
-	private async makeVersion(name: string | null, options = { isBackup: true }): Promise<boolean> {
+	private async makeVersion(
+		name: string | null,
+		options: { isBackup?: boolean; isOwnOnly?: boolean } = {}
+	): Promise<boolean> {
 		if (this.isVersioning) {
 			return false;
 		}
 		this.isVersioning = true;
 		let saved = 0;
 		try {
-			saved = await host.makeVersion(this.root, name);
+			saved = await host.makeVersion(this.root, name, options.isOwnOnly ?? false);
 		} catch (error) {
 			this.lastEditAt = Date.now();
 			tellError("Couldn't save a version", error);
 		} finally {
 			this.isVersioning = false;
 		}
+		if (saved === 0) {
+			return false;
+		}
 		await this.refresh();
 		await this.refreshSync();
-		const shouldBackUp = this.$settings.get().isBackupAfterVersion && this.$sync.get().remote != null;
-		if (saved > 0 && options.isBackup && shouldBackUp) {
+		const shouldBackUp =
+			this.$settings.get().isBackupAfterVersion && this.$sync.get().remote != null;
+		if ((options.isBackup ?? true) && shouldBackUp) {
 			void this.sync();
 		}
-		return saved > 0;
+		return true;
 	}
 
 	private isBreak(now: number): boolean {
@@ -260,7 +268,7 @@ export class VersionsCx {
 
 	async undoSuggestion(set: string, paths: string[]): Promise<void> {
 		await this.eachThenRefresh(paths, (path) => host.undoSuggestion(this.root, set, path));
-		await this.versionKeptSet(set);
+		this.versionKeptSet(set);
 	}
 
 	/** Keeps one part of an edit: `text` is the base with only that part applied */
@@ -271,7 +279,7 @@ export class VersionsCx {
 	/** Undoes one part of an edit: `text` is the suggestion without that part */
 	async undoSuggestionPart(set: string, path: string, text: string): Promise<void> {
 		await this.eachThenRefresh([path], () => host.undoSuggestionPart(this.root, set, path, text));
-		await this.versionKeptSet(set);
+		this.versionKeptSet(set);
 	}
 
 	/**
@@ -285,19 +293,20 @@ export class VersionsCx {
 	): Promise<void> {
 		await this.flush(this.$settings.get().isAutomatic ? [''] : paths);
 		if (this.$settings.get().isAutomatic) {
-			await this.makeVersion(null);
+			await this.makeVersion(null, { isOwnOnly: true });
 		}
 		try {
 			await this.eachThenRefresh(paths, keep);
 		} finally {
-			await this.versionKeptSet(set);
+			this.versionKeptSet(set);
 		}
 	}
 
-	private async versionKeptSet(set: string): Promise<void> {
+	// In the background, so the review moves on at once
+	private versionKeptSet(set: string): void {
 		const isSetDone = !this.$suggestions.get().some((s) => s.id === set);
 		if (this.$settings.get().isAutomatic && isSetDone) {
-			await this.makeVersion(null);
+			void this.makeVersion(null);
 		}
 	}
 
@@ -350,7 +359,12 @@ export class VersionsCx {
 
 	/** Makes a version of your edits first while versions are automatic, so a pull merges onto a clean state */
 	async sync(): Promise<void> {
-		if (this.$syncState.get().kind === 'syncing' || this.$sync.get().remote == null) {
+		if (this.$sync.get().remote == null) {
+			return;
+		}
+		// A version made while syncing is pushed by another sync right after
+		if (this.$syncState.get().kind === 'syncing') {
+			this.isSyncQueued = true;
 			return;
 		}
 		if (this.$settings.get().isAutomatic && this.$yours.get().length > 0) {
@@ -369,6 +383,10 @@ export class VersionsCx {
 		}
 		await this.refreshSync();
 		await this.refresh();
+		if (this.isSyncQueued) {
+			this.isSyncQueued = false;
+			await this.sync();
+		}
 	}
 
 	async connect(url: string): Promise<void> {

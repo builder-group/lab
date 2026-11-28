@@ -677,6 +677,8 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
+		// Versions only by hand, so the kept suggestion waits as an edit not in a version yet
+		await workspace.saveVersionsByHand(page);
 		await openPage(page, workspace, 'One\n\nTwo\n');
 		await workspace.suggest({
 			agent: 'Claude Code',

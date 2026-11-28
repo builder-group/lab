@@ -29,10 +29,12 @@ test.describe('pages', () => {
 		const panel = await showChanges(page);
 		await expect(panel.getByRole('heading', { name: 'Your edits' })).toBeVisible();
 		await expect(panel.getByRole('button', { name: 'Garden plan' })).toBeVisible();
-		await expect(panel.getByPlaceholder('Edit Garden plan')).toBeVisible();
+		await expect(panel.getByPlaceholder('Edited Garden plan')).toBeVisible();
 		await panel.getByRole('button', { name: /^Save version/ }).click();
 
-		await expect.poll(() => workspace.versions()).toEqual(['Edit Garden plan', 'Create workspace']);
+		await expect
+			.poll(() => workspace.versions())
+			.toEqual(['Edited Garden plan', 'Create workspace']);
 		// Changes take the whole sidebar; back at the pages, the page's row no longer has a dot
 		await panel.getByRole('button', { name: 'Back to pages' }).click();
 		await expect(

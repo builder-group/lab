@@ -81,10 +81,14 @@ export interface TWorkspace {
 	exists: (file: string) => Promise<boolean>;
 	/** Saves every file as it is now in a version, so pages written by the test open as the person's own */
 	commit: (message?: string) => void;
+	/** Makes versions only when saved by hand in this workspace, for the next page load */
+	saveVersionsByHand: (page: Page) => Promise<void>;
 	/** Version messages, newest first */
 	versions: () => string[];
 	/** The whole message of the last version, trailers included */
 	lastVersion: () => string;
+	/** The whole message of the version `skip` versions before the last */
+	log: (skip: number) => string;
 	/**
 	 * Suggests changes like an agent through `kioku mcp`: writes a change set to `.git/kioku/changes`.
 	 * Each file's `text` is the suggested content, `null` for a delete; the base is the file as it is now.
@@ -134,8 +138,14 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 			git('add', '-A');
 			git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
 		},
+		saveVersionsByHand: async (page) => {
+			await page.addInitScript((key) => {
+				localStorage.setItem(key, JSON.stringify({ isAutomatic: false }));
+			}, `kioku:versions:${root}`);
+		},
 		versions: () => git('log', '--format=%s').trim().split('\n'),
 		lastVersion: () => git('log', '-1', '--format=%B').trim(),
+		log: (skip) => git('log', '-1', `--skip=${skip}`, '--format=%B').trim(),
 		suggest: async (set) => {
 			const blob = (text: string): string =>
 				execFileSync('git', ['-C', root, 'hash-object', '-w', '--stdin'], {

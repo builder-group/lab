@@ -66,8 +66,11 @@ test.describe('agent suggestions', () => {
 		await expect
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('Tomatoes along the fence.\n\nPeppers by the shed.\n');
+		// A kept file waits with your edits until nothing of its set does, and the list moves down for it
+		await expect(sidebar(page).getByRole('heading', { name: 'Your edits' })).toBeVisible();
 		await row('Ideas').click();
 		await main.getByRole('button', { name: 'Discard', exact: true }).click();
+		await expect(row('Ideas')).toBeHidden();
 		await row('Piranesi').click();
 		await main.getByRole('button', { name: 'Keep', exact: true }).click();
 		// The list follows the 1.5 s change poll, which a busy machine can stretch
@@ -75,11 +78,11 @@ test.describe('agent suggestions', () => {
 
 		expect(await workspace.exists('Ideas.md')).toBe(false);
 		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toContain('Rating: 4');
-		// Kept suggestions are the person's edits and name the agent in the version
-		await sidebar(page)
-			.getByRole('button', { name: /^Save version/ })
-			.click();
-		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
+		// Once nothing of the set waits, what was kept is a version of its own, named by the set and crediting the agent
+		await expect
+			.poll(() => workspace.versions())
+			.toEqual(['Tidy the garden and reading notes', 'Create workspace']);
+		expect(workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 	});
 
 	test('should open a change from the list with its agent and reason', async ({
@@ -358,18 +361,15 @@ test.describe('agent suggestions', () => {
 		const main = page.getByRole('main');
 		await main.getByRole('button', { name: 'Keep', exact: true }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes by the wall.\n');
-		await sidebar(page)
-			.getByRole('button', { name: /^Save version/ })
-			.click();
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 
 		// The version graph names the agent, and a version opens in place into its files
 		const graph = sidebar(page).getByRole('list', { name: 'Version graph' });
-		const version = graph.getByRole('button', { name: /Edit Garden plan/ });
+		const version = graph.getByRole('button', { name: /Move the tomatoes/ });
 		await expect(version).toContainText('Claude Code');
 		await version.click();
 		await sidebar(page)
-			.getByRole('group', { name: 'Files in Edit Garden plan' })
+			.getByRole('group', { name: 'Files in Move the tomatoes' })
 			.getByRole('button', { name: 'Garden plan' })
 			.click();
 

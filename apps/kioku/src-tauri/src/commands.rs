@@ -430,12 +430,20 @@ pub fn save_version(root_path: String, paths: Vec<String>, message: String) -> R
 
 /// Saves everything of the person's not in a version yet: their own edits as one version, then kept agent
 /// suggestions as another, credited to their agents, so the two never mix. Outside changes waiting for review
-/// stay out. `name` names the person's version, or the agent's when there are no edits of the person's. Returns
-/// how many versions it saved.
-pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
+/// stay out. `name` names the person's version, or the agent's when there are no edits of the person's.
+/// `is_own_only` leaves kept suggestions out, as before keeping another one of their change set. Returns how many
+/// versions it saved.
+pub fn make_version(
+    root_path: String,
+    name: Option<String>,
+    is_own_only: bool,
+) -> Result<usize, String> {
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
-    let (own, kept) = pending_versions(&root)?;
+    let (own, mut kept) = pending_versions(&root)?;
+    if is_own_only {
+        kept.clear();
+    }
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
     }
@@ -506,7 +514,7 @@ pub fn version_on_close(root_path: Option<String>) {
 pub fn close_version() {
     let watched = CLOSE_VERSION.lock().ok().and_then(|w| w.clone());
     if let Some(root_path) = watched {
-        if let Err(error) = make_version(root_path, None) {
+        if let Err(error) = make_version(root_path, None, false) {
             eprintln!("Couldn't save a version on close: {error}");
         }
     }
@@ -890,8 +898,12 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub async fn make_version(root_path: String, name: Option<String>) -> Result<usize, String> {
-        return super::make_version(root_path, name);
+    pub async fn make_version(
+        root_path: String,
+        name: Option<String>,
+        is_own_only: bool,
+    ) -> Result<usize, String> {
+        return super::make_version(root_path, name, is_own_only);
     }
 
     #[tauri::command]
@@ -1501,7 +1513,9 @@ mod tests {
             version_message(root.clone()).unwrap().as_deref(),
             Some("Edited Journal and Health")
         );
-        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+        // Before keeping another suggestion only the person's edits become a version
+        assert_eq!(make_version(root.clone(), None, true).unwrap(), 1);
+        assert_eq!(make_version(root.clone(), None, false).unwrap(), 1);
 
         assert_eq!(
             log_messages(dir.path()),
@@ -1518,14 +1532,14 @@ mod tests {
             ("Goals/Squat.md", trust::Origin::Outside)
         );
         assert!(changes::attributed_paths(dir.path()).is_empty());
-        assert_eq!(make_version(root, None).unwrap(), 0);
+        assert_eq!(make_version(root, None, false).unwrap(), 0);
     }
 
     #[test]
     fn a_named_version_takes_the_name() {
         let (dir, root) = workspace();
         assert_eq!(
-            make_version(root.clone(), Some("Before restructuring".into())).unwrap(),
+            make_version(root.clone(), Some("Before restructuring".into()), false).unwrap(),
             1
         );
         assert_eq!(
@@ -1536,16 +1550,29 @@ mod tests {
     }
 
     #[test]
+    fn closing_makes_a_version_of_the_watched_workspace_only() {
+        let (dir, root) = workspace();
+        close_version();
+        assert!(!git::has_commits(dir.path()));
+
+        version_on_close(Some(root.clone()));
+        close_version();
+        version_on_close(None);
+        assert_eq!(log_messages(dir.path()).len(), 1);
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
     fn switching_branches_waits_for_a_version() {
         let (dir, root) = workspace();
-        make_version(root.clone(), None).unwrap();
+        make_version(root.clone(), None, false).unwrap();
         git::run_ok(dir.path(), &["branch", "-M", "main"]).unwrap();
         git::run_ok(dir.path(), &["branch", "trip"]).unwrap();
         assert!(sync_status(root.clone()).unwrap().is_default_branch);
         write_text(root.clone(), "Journal.md".into(), "On the road\n".into()).unwrap();
 
         assert!(switch_branch(root.clone(), "trip".into()).is_err());
-        make_version(root.clone(), None).unwrap();
+        make_version(root.clone(), None, false).unwrap();
         switch_branch(root.clone(), "trip".into()).unwrap();
 
         let status = sync_status(root.clone()).unwrap();

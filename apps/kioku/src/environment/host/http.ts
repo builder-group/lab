@@ -59,7 +59,8 @@ export function createHttpHost(
 		readBlob: (rootPath, spec) => invoke<string | null>('read_blob', { rootPath, spec }),
 		saveVersion: (rootPath, paths, message) =>
 			invoke<undefined>('save_version', { rootPath, paths, message }),
-		makeVersion: (rootPath, name) => invoke<number>('make_version', { rootPath, name }),
+		makeVersion: (rootPath, name, isOwnOnly) =>
+			invoke<number>('make_version', { rootPath, name, isOwnOnly }),
 		versionMessage: (rootPath) => invoke<string | null>('version_message', { rootPath }),
 		// There's no window to close here; closing a workspace in the app saves its version itself
 		versionOnClose: async () => {},

@@ -171,7 +171,7 @@ fn invoke(command: &str, body: &str, config: &Config) -> Result<Value, (u16, Str
         revert_change(root_path: String, path: String),
         read_blob(root_path: String, spec: String),
         save_version(root_path: String, paths: Vec<String>, message: String),
-        make_version(root_path: String, name: Option<String>),
+        make_version(root_path: String, name: Option<String>, is_own_only: bool),
         version_message(root_path: String),
         branches(root_path: String),
         switch_branch(root_path: String, branch: String),

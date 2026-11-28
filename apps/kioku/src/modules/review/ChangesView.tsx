@@ -56,10 +56,13 @@ const PendingHeader: React.FC<{ hasYours: boolean }> = (props) => {
 	const { versions } = useWorkspace();
 	const settings = useFeatureState(versions.$settings);
 	return (
-		<div className="flex shrink-0 flex-col px-4 pt-1 pb-1.5">
-			<h2 className="text-foreground text-xs font-medium">Not in a version yet</h2>
+		<div className="flex shrink-0 flex-col px-4 pb-1.5">
+			{/* Like the version graph's heading below */}
+			<h2 className="text-muted-foreground-2 flex h-6 items-center text-xs font-medium">
+				Not in a version yet
+			</h2>
 			{hasYours ? (
-				<p className="text-muted-foreground-2 text-2xs leading-4">
+				<p className="text-muted-foreground-2 text-2xs -mt-0.5 leading-4">
 					{settings.isAutomatic
 						? `Becomes a version after ${settings.idleMinutes} min idle or when you close Kioku`
 						: 'Becomes a version when you save one'}

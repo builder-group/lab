@@ -311,10 +311,28 @@ Importers write the format above. The Notion importer (`src-tauri/src/import/`) 
   A second suggestion for the same file replaces the first. When the agent built on its own pending suggestion, the base stays the person's text, so the person still sees one change, and the file keeps the first reason and the notes of edits still in the text. A suggestion that leaves the file as it was, also one that only quotes or reorders the same properties, is dropped, and withdraws the pending one it built on; the agent is told nothing waits for review.
 
 - **Review.** The person keeps or discards each change on the page or in the file's review, each file, or the whole set. A changed ` ```kioku-view ` block is a change of its own and reads in words, before and after: "Media › Upcoming · Gallery · Date is within next 7 days · sorted by Date, newest first". A `database.yaml` change lists what it does to properties, views and the default template: "Adds views: Inbox, Active", "Changes property Status", each in the same words. The YAML is behind Show YAML. Keeping writes the content as the person's edit. When the page changed since the agent read it, the two are merged three ways, and a change that overlaps the person's edit is refused. Git's merge also refuses changes on neighbouring lines, such as one suggestion changing a database.yaml's last property and another adding `views:` after it. When keeping fails because another change set's suggestion for the file was kept, the message names it and offers **Keep on top**: the suggestion is merged again against the file as it is now, by lines, where only changes to the same lines conflict. Without such a conflict it is kept. With one, nothing is written, and the suggestion moves onto the current file, its base the file and its text the merge with the suggestion's lines winning, so review shows exactly what it would replace. A suggestion that builds on another still waiting asks for that one to be kept first. Discard only marks the suggestion `undone`, since it was never written. Keeping part of an edit moves its base to the kept text, and discarding part moves its proposal.
-- **Attribution.** `.git/kioku/attribution.json` lists the agents and sessions whose suggestions were kept in each file. The next version's commit carries a `Kioku-Agent:` and a `Kioku-Session:` trailer for each, and History credits the version to Claude Code, kept by you.
+- **Attribution.** `.git/kioku/attribution.json` lists the agents and sessions whose suggestions were kept in each file until they are in a version. Kept suggestions become a version of their own, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each, and History credits the version to Claude Code, kept by you. See Versions below.
 - **Direct edits.** An agent that edits files directly is still detected, because a file differs from what Kioku last wrote. It is reviewed the same way, without attribution.
 
 `AGENTS.md` at the workspace root tells agents these rules.
+
+## Versions
+
+A version is an ordinary git commit on the workspace's current branch. Every edit is written to disk at once, as an uncommitted change, and the app commits everything of the person's at the first natural break:
+
+- some minutes without edits, 15 by default, or 5 or 30
+- closing the workspace, the window or the app
+- midnight, so a version never spans two days
+- before a sync, so a pull merges onto a clean state
+- about an hour of continuous editing
+
+Its message is generated from the files' titles, up to three and then a count: `Edited Daily 28 Nov, Garden plan and Projects`, `Edited A, B, C and 4 more`, `Added Dune`. A dated page is its folder and short date, a `database.yaml` its database. ⌘S makes a version at once, named with what was typed in Changes, such as `Before restructuring PPV`.
+
+- **Agents' changes.** Kept suggestions are never mixed with the person's edits. Keeping one first commits the person's edits so far, then once nothing of the change set waits, its kept files become a version named by the set's title, with `Kioku-Agent:` and `Kioku-Session:` trailers. Kept files that still wait at a break become such a version after the person's.
+- **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
+- **Backup.** With a remote, the app pulls and pushes after each version in the background. A failure shows in the sidebar's foot.
+- **Settings.** Automatic versions or only when the person saves, the idle time, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`.
+- **Branches.** Versions go on the current branch. The sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
 
 ## Files Kioku keeps in `.git/kioku/`
 

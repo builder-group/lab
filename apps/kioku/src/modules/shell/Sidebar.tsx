@@ -25,8 +25,13 @@ import {
 	Menu,
 	MenuContent,
 	MenuItem,
+	MenuRadioGroup,
+	MenuRadioItem,
 	MenuSeparator,
 	MenuShortcut,
+	MenuSubContent,
+	MenuSubmenu,
+	MenuSubTrigger,
 	MenuTrigger,
 	ResizeRail,
 	SidebarRow,
@@ -213,8 +218,15 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const syncView = useSyncView();
+	const [branches, setBranches] = React.useState<string[]>([]);
 	return (
-		<Menu>
+		<Menu
+			onOpenChange={(isOpen) => {
+				if (isOpen) {
+					void workspace.versions.branches().then(setBranches, () => setBranches([]));
+				}
+			}}
+		>
 			<MenuTrigger render={<SidebarRow className="text-foreground mb-1" />}>
 				<Avatar name={workspace.info.name} size="xs" className="-ml-px" />
 				<span className="flex-1 truncate">{workspace.info.name}</span>
@@ -248,6 +260,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 						</span>
 					</MenuItem>
 				)}
+				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
@@ -256,6 +269,50 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				</MenuItem>
 			</MenuContent>
 		</Menu>
+	);
+};
+
+/**
+ * Switching branch, shown only once the workspace has more than one. Only versions move between branches, so edits
+ * not in a version yet are saved as one first, when the person says so.
+ */
+const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
+	const { branches } = props;
+	const { versions } = useWorkspace();
+	const current = useFeatureState(versions.$sync).branch;
+
+	const switchTo = (branch: string): void => {
+		if (branch === current) {
+			return;
+		}
+		if (!versions.$yours.get().length) {
+			void tryOrTell(`Couldn't switch to ${branch}`, () => versions.switchBranch(branch));
+			return;
+		}
+		toasts.add({
+			title: `Switch to ${branch}?`,
+			description: "Your edits aren't in a version yet.",
+			actionProps: {
+				children: 'Save a version and switch',
+				onClick: () =>
+					void tryOrTell(`Couldn't switch to ${branch}`, () => versions.switchBranch(branch, true))
+			}
+		});
+	};
+
+	return (
+		<MenuSubmenu>
+			<MenuSubTrigger>Branch</MenuSubTrigger>
+			<MenuSubContent>
+				<MenuRadioGroup value={current} onValueChange={(branch: string) => switchTo(branch)}>
+					{branches.map((branch) => (
+						<MenuRadioItem key={branch} value={branch} closeOnClick>
+							<span className="truncate">{branch}</span>
+						</MenuRadioItem>
+					))}
+				</MenuRadioGroup>
+			</MenuSubContent>
+		</MenuSubmenu>
 	);
 };
 
