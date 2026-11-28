@@ -22,7 +22,7 @@ export default defineConfig({
 	webServer: [
 		{
 			// The real Rust commands; the first build takes a few minutes
-			command: `cargo build --manifest-path src-tauri/Cargo.toml && src-tauri/target/debug/kioku serve --port ${bridgePort} --origin http://localhost:${port}`,
+			command: `cargo build --manifest-path src-tauri/Cargo.toml && target/debug/kioku serve --port ${bridgePort} --origin http://localhost:${port}`,
 			url: `http://127.0.0.1:${bridgePort}/`,
 			timeout: 10 * 60_000,
 			stdout: 'pipe'

@@ -160,7 +160,7 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 }
 
 // Built by playwright.config.ts before the tests run
-const KIOKU = path.join(import.meta.dirname, '..', 'src-tauri', 'target', 'debug', 'kioku');
+const KIOKU = path.join(import.meta.dirname, '..', 'target', 'debug', 'kioku');
 
 /**
  * Calls one MCP tool through `kioku mcp` on `root`, as the agent Claude Code's client names, in `session`. Resolves to

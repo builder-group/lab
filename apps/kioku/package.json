@@ -16,13 +16,13 @@
 	"type": "module",
 	"scripts": {
 		"build": "tauri build",
-		"clean": "shx rm -rf src-tauri/target && shx rm -rf dist && shx rm -rf .turbo && shx rm -rf node_modules",
-		"dev:web": "cargo build --manifest-path src-tauri/Cargo.toml && { src-tauri/target/debug/kioku serve & trap 'kill $!' EXIT; vite dev; }",
+		"clean": "shx rm -rf target && shx rm -rf dist && shx rm -rf .turbo && shx rm -rf node_modules",
+		"dev:web": "cargo build --manifest-path src-tauri/Cargo.toml && { target/debug/kioku serve & trap 'kill $!' EXIT; vite dev; }",
 		"e2e": "playwright test",
 		"lint": "eslint .",
 		"start:dev": "tauri dev",
 		"test": "vitest run",
-		"test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+		"test:rust": "cargo test --workspace",
 		"typecheck": "tsc --noEmit",
 		"ui:build": "pnpm typecheck && vite build",
 		"ui:start:dev": "vite dev"

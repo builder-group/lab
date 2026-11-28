@@ -27,7 +27,7 @@ pnpm --filter @repo/kioku e2e                                # KIOKU_E2E_PORT=14
 ### Connect Claude Code by hand
 
 1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev`) so `kioku mcp` remembers it.
-2. Use "Connect an agent" → Connect Claude Code, or run `claude mcp add --scope user kioku -- "$PWD/src-tauri/target/debug/kioku" mcp`. `claude mcp list` shows it.
+2. Use "Connect an agent" → Connect Claude Code, or run `claude mcp add --scope user kioku -- "$PWD/target/debug/kioku" mcp`. `claude mcp list` shows it.
 3. In a new Claude Code session, ask: "Read the Welcome page in Kioku and write a clearer first paragraph, then mark Piranesi as Reading."
 4. The open page shows the edit at once. ⇧⌘G shows Changes in the sidebar with both files under Claude Code's avatar. A file opens its change as the page with the new text marked, and Discard takes it back. ⌘S saves the person's edits and the agent's as two versions; `git log -1` shows the agent's with the `Kioku-Agent:` trailer.
 5. Type on a page while the agent edits it: the typing and the agent's lines merge, and an agent edit made from an older text that overlaps the typing is refused with a message.
