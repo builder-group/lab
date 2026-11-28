@@ -134,7 +134,7 @@ export const wikiLinkSchema = $nodeSchema('wiki_link', () => ({
 	}
 }));
 
-/** The link with its page's emoji, which follows the page's icon as it changes */
+/** The link with its page's emoji or image icon, which follows the page's icon as it changes */
 function wikiLinkView(host: TBlockHost) {
 	return $view(wikiLinkSchema.node, () => (initial) => {
 		const value = String(initial.attrs['value']);
@@ -152,12 +152,19 @@ function wikiLinkView(host: TBlockHost) {
 		label.className = 'kioku-wikilink-label';
 		label.textContent = wikiLinkLabel(value);
 		dom.append(icon, label);
-		const unwatch = host.watchLinkIcon(value, (emoji) => {
-			if (emoji == null) {
+		const unwatch = host.watchLinkIcon(value, (next) => {
+			if (next == null) {
 				icon.innerHTML = PAGE_GLYPH;
 				icon.dataset['glyph'] = '';
+			} else if ('image' in next) {
+				const image = document.createElement('img');
+				image.src = next.image;
+				image.alt = '';
+				image.draggable = false;
+				icon.replaceChildren(image);
+				delete icon.dataset['glyph'];
 			} else {
-				icon.textContent = emoji;
+				icon.textContent = next.emoji;
 				delete icon.dataset['glyph'];
 			}
 		});

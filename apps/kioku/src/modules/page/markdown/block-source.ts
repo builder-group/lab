@@ -2,7 +2,7 @@ import type { Root } from 'mdast';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import { blockRemarkPlugins } from '../../blocks';
+import { blockRemarkPlugins, type TBlockSource } from '../../blocks';
 
 export interface TBlock {
 	/** The mdast type, or `details` for a toggle */
@@ -22,6 +22,45 @@ export function splitBlocks(text: string): TBlock[] {
 		const end = node.position?.end.offset;
 		return start == null || end == null ? [] : [{ type: node.type, start, end }];
 	});
+}
+
+/**
+ * The lines, counted from 1, that blocks take in `text`, the page's Markdown as `source` gives the blocks' own.
+ * Top-level blocks are found by their index when the text has as many top-level blocks as the editor; blocks
+ * inside one, such as list items, by the line holding their first line's text within it, as long as their
+ * Markdown is. Otherwise the blocks' Markdown is looked up in the text. `null` when they can't be found.
+ */
+export function blockLines(
+	text: string,
+	blocks: TBlockSource,
+	source: string
+): { from: number; to: number } | null {
+	const lineAt = (offset: number): number => text.slice(0, offset).split('\n').length;
+	const split = splitBlocks(text);
+	const top = split.length === blocks.total ? split[blocks.top] : undefined;
+	if (top != null && blocks.count > 0) {
+		const last = split[blocks.top + blocks.count - 1] ?? top;
+		return { from: lineAt(top.start), to: lineAt(Math.max(top.start, last.end - 1)) };
+	}
+	if (top != null) {
+		const from = lineAt(top.start);
+		const to = lineAt(Math.max(top.start, top.end - 1));
+		const lines = text.split('\n');
+		const needle = blocks.firstLine.trim();
+		let start = from;
+		for (let line = from; needle !== '' && line <= to; line++) {
+			if (lines[line - 1]?.includes(needle) === true) {
+				start = line;
+				break;
+			}
+		}
+		return { from: start, to: Math.min(to, start + source.split('\n').length - 1) };
+	}
+	const at = text.indexOf(source.trim());
+	if (at < 0 || source.trim() === '') {
+		return null;
+	}
+	return { from: lineAt(at), to: lineAt(at + source.trim().length - 1) };
 }
 
 /**

@@ -3,7 +3,7 @@ import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
-import { preserveBlocks, splitBlocks } from './block-source';
+import { blockLines, preserveBlocks, splitBlocks } from './block-source';
 
 // Stands in for the editor: Milkdown serializes through remark-stringify, normalizing the same way
 const normalizer = unified()
@@ -134,5 +134,31 @@ describe('splitBlocks function', () => {
 	it('should count a toggle with its body as one block', () => {
 		const blocks = splitBlocks('<details><summary>T</summary>\n\nBody\n\n</details>\n\nAfter\n');
 		expect(blocks.map((b) => b.type)).toEqual(['details', 'paragraph']);
+	});
+});
+
+describe('blockLines function', () => {
+	const text = 'Intro\n\n* Milk\n* Eggs\n  more\n\nLast one\n';
+	const blocks = (top: number, count: number, firstLine = '') => ({
+		markdown: '',
+		top,
+		count,
+		total: 3,
+		firstLine
+	});
+
+	it('should find top-level blocks by their index', () => {
+		expect(blockLines(text, blocks(1, 2), '')).toEqual({ from: 3, to: 7 });
+		expect(blockLines(text, blocks(2, 1), '')).toEqual({ from: 7, to: 7 });
+	});
+
+	it('should find a list item by its first line within its list', () => {
+		expect(blockLines(text, blocks(1, 0, 'Eggs'), '- Eggs\n  more')).toEqual({ from: 4, to: 5 });
+	});
+
+	it('should look blocks up by their text when the blocks differ from the editor’s', () => {
+		const other = { ...blocks(0, 1), total: 5 };
+		expect(blockLines(text, other, 'Last one')).toEqual({ from: 7, to: 7 });
+		expect(blockLines(text, other, 'Nowhere')).toBeNull();
 	});
 });

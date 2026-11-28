@@ -6,6 +6,8 @@ import {
 	Check,
 	ChevronRight,
 	Copy,
+	CornerUpRight,
+	FileCode,
 	Repeat2,
 	Trash,
 	type LucideIcon
@@ -20,13 +22,17 @@ import {
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
-import { cn } from '@/lib';
+import { cn, relativeTime } from '@/lib';
 import type { TBlockSpec } from '../../types';
+import type { TBlockRange } from './block-ops';
 import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
+import type { TBlockEdit } from './chrome-host';
 
 /**
- * The block menu, from a click or right-click on the handle or ⌘/: a search over its actions, Turn into,
- * Duplicate, Move up and down, and Delete. Typing filters actions and Turn into's blocks together.
+ * The block menu, from a click or right-click on the handle or ⌘/: a search over its actions, Turn into, Copy as
+ * Markdown, Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word count
+ * at its foot, as Notion's. Typing filters actions and Turn into's blocks together. Like Notion's it opens left of
+ * the handle, and right of it when the page's panel has no room there, so it never covers the sidebar.
  *
  * Note: no Color, since Kioku's Markdown has no text or background colours, and no Copy link to block, since
  * blocks have no ids in the file.
@@ -54,11 +60,12 @@ interface TBlockMenuProps {
 
 const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (props) => {
 	const { chrome, menu } = props;
-	const { range, anchor } = menu;
-	const [query, setQuery] = React.useState('');
+	const { range, anchor, query } = menu;
 	const [highlight, setHighlight] = React.useState(0);
 	// The highlighted row of Turn into's submenu while it shows
 	const [submenu, setSubmenu] = React.useState<number | null>(null);
+	// Move to swaps the actions for a page search
+	const [isMoving, setIsMoving] = React.useState(false);
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
@@ -92,11 +99,23 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				]
 			: []),
 		{
+			id: 'copy',
+			label: 'Copy as Markdown',
+			icon: FileCode,
+			run: () => run(() => chrome.copyAsMarkdown(range))
+		},
+		{
 			id: 'duplicate',
 			label: 'Duplicate',
 			icon: Copy,
 			shortcut: '⌘D',
 			run: () => run(() => chrome.duplicate(range))
+		},
+		{
+			id: 'move',
+			label: 'Move to…',
+			icon: CornerUpRight,
+			run: () => setIsMoving(true)
 		},
 		{
 			id: 'up',
@@ -144,6 +163,10 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const key = event.key;
+		// The page search takes its own keys
+		if (isMoving) {
+			return;
+		}
 		if (isSubmenuOpen) {
 			if (key === 'ArrowDown' || key === 'ArrowUp') {
 				const step = key === 'ArrowDown' ? 1 : -1;
@@ -188,6 +211,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				side="left"
 				align="start"
 				sideOffset={6}
+				collisionBoundary={menu.boundary ?? 'clipping-ancestors'}
 				collisionAvoidance={{ side: 'flip', align: 'shift' }}
 				className="z-(--z-overlay-content) outline-none"
 			>
@@ -198,76 +222,129 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					onKeyDown={onKeyDown}
 					className={cn(OVERLAY_SURFACE, OVERLAY_MOTION, 'relative w-[260px] p-1')}
 				>
-					<Input
-						autoFocus
-						value={query}
-						onChange={(e) => {
-							setQuery(e.target.value);
-							setHighlight(0);
-							setSubmenu(null);
-						}}
-						placeholder="Search actions…"
-						aria-label="Search actions"
-						size="sm"
-						className="mb-1"
-					/>
-					<div role="listbox" aria-label="Block actions">
-						{needle === '' ? <div className={OVERLAY_LABEL}>{info.label}</div> : null}
-						{rows.map((row, index) => (
-							<React.Fragment key={row.id}>
-								{needle === '' && row.id === 'duplicate' && index > 0 ? (
-									<div className={OVERLAY_SEPARATOR} />
-								) : null}
-								<div
-									role="option"
-									aria-selected={index === active}
-									aria-label={row.label}
-									aria-haspopup={row.isSubmenu === true ? 'listbox' : undefined}
-									data-highlighted={index === active ? '' : undefined}
-									onPointerMove={() => {
-										setHighlight(index);
-										if (row.isSubmenu !== true) {
-											setSubmenu(null);
-										} else if (submenu == null) {
-											setSubmenu(currentIndex(info));
-										}
-									}}
-									onClick={row.run}
-									data-intent={row.isDanger === true ? 'danger' : undefined}
-									className={OVERLAY_ROW}
-								>
-									<row.icon />
-									<span className="min-w-0 flex-1 truncate">
-										{row.label}
-										{row.detail != null ? (
-											<span className="text-muted-foreground-3"> · {row.detail}</span>
+					{isMoving ? (
+						<div className="-m-1 flex h-[min(320px,var(--available-height))] flex-col">
+							<chrome.host.PagePicker
+								onPick={(path) => run(() => void chrome.moveTo(range, path))}
+							/>
+						</div>
+					) : (
+						<>
+							<Input
+								autoFocus
+								value={query}
+								onChange={(e) => {
+									chrome.setMenuQuery(e.target.value);
+									setHighlight(0);
+									setSubmenu(null);
+								}}
+								placeholder="Search actions…"
+								aria-label="Search actions"
+								size="sm"
+								className="mb-1"
+							/>
+							<div role="listbox" aria-label="Block actions">
+								{needle === '' ? <div className={OVERLAY_LABEL}>{info.label}</div> : null}
+								{rows.map((row, index) => (
+									<React.Fragment key={row.id}>
+										{needle === '' && row.id === 'copy' && index > 0 ? (
+											<div className={OVERLAY_SEPARATOR} />
 										) : null}
-									</span>
-									{row.isSubmenu === true || row.shortcut != null ? (
-										<span className={OVERLAY_TRAILING}>
-											{row.shortcut}
-											{row.isSubmenu === true ? <ChevronRight /> : null}
-										</span>
-									) : null}
-								</div>
-								{row.isSubmenu === true && isSubmenuOpen ? (
-									<TurnIntoMenu
-										targets={info.targets}
-										current={info.current}
-										highlight={subActive}
-										onHighlight={setSubmenu}
-										onPick={turnInto}
-									/>
+										<div
+											role="option"
+											aria-selected={index === active}
+											aria-label={row.label}
+											aria-haspopup={row.isSubmenu === true ? 'listbox' : undefined}
+											data-highlighted={index === active ? '' : undefined}
+											onPointerMove={() => {
+												setHighlight(index);
+												if (row.isSubmenu !== true) {
+													setSubmenu(null);
+												} else if (submenu == null) {
+													setSubmenu(currentIndex(info));
+												}
+											}}
+											onClick={row.run}
+											data-intent={row.isDanger === true ? 'danger' : undefined}
+											className={OVERLAY_ROW}
+										>
+											<row.icon />
+											<span className="min-w-0 flex-1 truncate">
+												{row.label}
+												{row.detail != null ? (
+													<span className="text-muted-foreground-3"> · {row.detail}</span>
+												) : null}
+											</span>
+											{row.isSubmenu === true || row.shortcut != null ? (
+												<span className={OVERLAY_TRAILING}>
+													{row.shortcut}
+													{row.isSubmenu === true ? <ChevronRight /> : null}
+												</span>
+											) : null}
+										</div>
+										{row.isSubmenu === true && isSubmenuOpen ? (
+											<TurnIntoMenu
+												targets={info.targets}
+												current={info.current}
+												highlight={subActive}
+												onHighlight={setSubmenu}
+												onPick={turnInto}
+											/>
+										) : null}
+									</React.Fragment>
+								))}
+								{!rows.length ? (
+									<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No actions</p>
 								) : null}
-							</React.Fragment>
-						))}
-						{!rows.length ? (
-							<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No actions</p>
-						) : null}
-					</div>
+							</div>
+							{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
+						</>
+					)}
 				</PopoverPrimitive.Popup>
 			</PopoverPrimitive.Positioner>
 		</PopoverPrimitive.Portal>
+	);
+};
+
+/** Who last edited the blocks and when, from git, and how many words they have, small and muted like Notion's */
+const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (props) => {
+	const { chrome, range } = props;
+	const [edit, setEdit] = React.useState<TBlockEdit | null>(null);
+	const [count] = React.useState(() => chrome.count(range));
+
+	React.useEffect(() => {
+		let isCurrent = true;
+		chrome.lastEdit(range).then(
+			(next) => {
+				if (isCurrent) {
+					setEdit(next);
+				}
+			},
+			(error: unknown) => console.error(error)
+		);
+		return () => {
+			isCurrent = false;
+		};
+	}, [chrome, range]);
+
+	return (
+		<div
+			role="note"
+			aria-label="Last edited"
+			className="border-border-1 text-muted-foreground-2 -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
+		>
+			<div>Last edited</div>
+			{/* Kept one line high while git answers, so the menu doesn't grow */}
+			<div className="text-muted-foreground-1 min-h-[1.6em] truncate">
+				{edit != null
+					? `${edit.who} · ${edit.isUnsaved ? 'unsaved' : relativeTime(edit.time * 1000)}`
+					: null}
+			</div>
+			<div>
+				{count.words === 1 ? '1 word' : `${count.words} words`},{' '}
+				{count.characters === 1 ? '1 character' : `${count.characters} characters`}
+			</div>
+		</div>
 	);
 };
 

@@ -348,10 +348,8 @@ test.describe('block chrome', () => {
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
 		await expect(menu.getByRole('group', { name: 'Filtered results' })).toBeVisible();
 		await expect(menu.getByRole('option').first()).toHaveAccessibleName('Bulleted list');
+		// Typed at once, before the new item's view has rendered, the text stays in order
 		await page.keyboard.press('Enter');
-		// Note: typing into a list item before Crepe's list item view has rendered can move the caret, with the
-		// `- ` shortcut too
-		await expect(editor(page).locator('li')).toBeVisible();
 		await page.keyboard.type('Milk');
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('Intro\n\n- Milk\n');
 
@@ -409,11 +407,178 @@ test.describe('block chrome', () => {
 			.click();
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\nTwo\n');
 
-		// Searching the menu finds Turn into's blocks too
+		// Searching the menu finds Turn into's blocks too. Typing right after the click reaches the search even
+		// before it has focus.
 		await editor(page).getByText('Two').hover();
 		await handle(page).click();
 		await page.keyboard.type('quote');
+		await expect(page.getByRole('textbox', { name: 'Search actions' })).toHaveValue('quote');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\n> Two\n');
+	});
+
+	test('should keep the caret in a list item typed into at once', async ({ page, workspace }) => {
+		await openPage(page, workspace, 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('- Milk and eggs');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('[ ] Bread');
+		await expect
+			.poll(() => workspace.read('Blocks.md'))
+			.toBe('Intro\n\n- Milk and eggs\n- [ ] Bread\n');
+	});
+
+	test('should move a block to another page, with Undo', async ({ page, workspace }) => {
+		const garden = await workspace.read('Garden plan.md');
+		await openPage(page, workspace, 'One\n\n> [!note]\n> Two\n\nThree\n');
+		await editor(page).getByText('Two').hover();
+		await handle(page).click();
+		await page.getByRole('option', { name: 'Move to…' }).click();
+		await page.keyboard.type('gard');
+		await page.getByRole('option', { name: 'Garden plan' }).click();
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nThree\n');
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe(`${garden.trimEnd()}\n\n> [!note]\n> Two\n`);
+
+		const toast = page.getByRole('dialog').filter({ hasText: 'Moved to Garden plan' });
+		await toast.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(garden);
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\n> [!note]\n> Two\n\nThree\n');
+	});
+
+	test('should copy and cut selected blocks as Markdown and paste them as blocks', async ({
+		page,
+		workspace
+	}) => {
+		// Records what the page copies, since WebKit's clipboard can't be read in tests
+		await page.addInitScript(() => {
+			const copied: string[] = [];
+			Object.assign(window, { copied });
+			Object.defineProperty(navigator, 'clipboard', {
+				value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) }
+			});
+		});
+		const copied = (): Promise<string[]> =>
+			page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+		// The list keeps its `*` as written, since copying takes blocks as the file has them
+		await openPage(page, workspace, 'Title\n\n* Milk\n* Eggs\n\n> [!tip]\n> Fresh\n\nEnd\n');
+		await editor(page).getByText('Milk').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Shift+ArrowDown');
+		await expect(editor(page).locator('.kioku-block-selected')).toHaveCount(2);
+		await page.keyboard.press('Meta+c');
+		await expect.poll(copied).toEqual(['* Milk\n* Eggs']);
+
+		await editor(page).getByText('Fresh').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Meta+x');
+		await expect.poll(copied).toEqual(['* Milk\n* Eggs', '> [!tip]\n> Fresh']);
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('Title\n\n* Milk\n* Eggs\n\nEnd\n');
+
+		// Pasting the Markdown on a new line makes the blocks again
+		await editor(page).getByText('End').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await editor(page).evaluate((element, text) => {
+			const data = new DataTransfer();
+			data.setData('text/plain', text);
+			element.dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+			);
+		}, '> [!tip]\n> Fresh');
+		await expect
+			.poll(() => workspace.read('Blocks.md'))
+			.toBe('Title\n\n* Milk\n* Eggs\n\nEnd\n\n> [!tip]\n> Fresh\n');
+	});
+
+	test('should suggest the blocks used last and offer Turn into on a line with text', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Intro\n');
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/quote');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Said');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('Intro\n\n> Said\n');
+
+		// The / menu suggests it first next time
+		await editor(page).getByText('Intro').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' /');
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		const names = (scope: Locator) => () =>
+			scope.getByRole('option').evaluateAll((rows) => rows.map((row) => row.ariaLabel));
+		await expect.poll(names(menu.getByRole('group', { name: 'Suggested' }))).toEqual(['Quote']);
+
+		// On a line with text, a block goes below it, and its Turn into row turns the line into it
+		await page.keyboard.type('quo');
+		await expect.poll(names(menu)).toEqual(['Quote', 'Quote · Turn into']);
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('> Intro \n\n> Said\n');
+	});
+
+	test('should nest a block dropped right of a callout’s line in the callout', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, '> [!note]\n> Water at dawn\n\nTwo\n');
+		await editor(page).getByText('Two').hover();
+		const from = await handle(page).boundingBox();
+		const to = await editor(page).getByText('Water at dawn').boundingBox();
+		if (from == null || to == null) {
+			throw new Error('No handle or target');
+		}
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(to.x + 80, to.y + to.height * 0.8, { steps: 10 });
+		await page.mouse.up();
+		await expect
+			.poll(() => workspace.read('Blocks.md'))
+			.toBe('> [!note]\n> Water at dawn\n>\n> Two\n');
+	});
+
+	test('should say who last edited a block, naming the agent whose suggestion was kept', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'One\n\nTwo\n');
+		await workspace.suggest({
+			agent: 'Claude Code',
+			title: 'Sharpen two',
+			files: [{ path: 'Blocks.md', text: 'One\n\nTwo, sharper\n', reason: 'Clearer' }]
+		});
+		await page.keyboard.press('Meta+Shift+KeyG');
+		const row = sidebar(page).getByRole('group', { name: 'Blocks', exact: true });
+		await row.hover();
+		await row.getByRole('button', { name: 'Keep', exact: true }).click();
+		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nTwo, sharper\n');
+
+		const footer = page.getByRole('note', { name: 'Last edited' });
+		await editor(page).getByText('Two, sharper').hover();
+		await handle(page).click();
+		await expect(footer).toContainText('Claude Code · unsaved');
+		await expect(footer).toContainText('2 words, 12 characters');
+		await page.keyboard.press('Escape');
+
+		await sidebar(page)
+			.getByRole('button', { name: /^Save version/ })
+			.click();
+		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
+		await editor(page).getByText('Two, sharper').hover();
+		await handle(page).click();
+		await expect(footer).toContainText('Claude Code · just now');
+		await page.keyboard.press('Escape');
+
+		// The block above is still the person's own version
+		await editor(page).getByText('One').hover();
+		await handle(page).click();
+		await expect(footer).toContainText(/You · /);
 	});
 });

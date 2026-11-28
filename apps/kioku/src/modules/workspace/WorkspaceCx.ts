@@ -17,6 +17,7 @@ import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
 import { isImageIcon } from './icons';
 import { assetFolder, relativeImagePath } from './media-path';
 import {
+	appendBlocks,
 	baseName,
 	fileNameFromTitle,
 	joinPath,
@@ -163,6 +164,11 @@ export class WorkspaceCx {
 		return host.lastEdit(this.root, path);
 	}
 
+	/** When lines of a page as the editor holds it last changed and by whom, see `host.blockEdit` */
+	blockEdit(path: string, text: string, from: number, to: number): Promise<TLastEdit | null> {
+		return host.blockEdit(this.root, path, text, from, to);
+	}
+
 	/**
 	 * Adds an image for the page or database whose file is `base`, such as an uploaded icon or cover, in the
 	 * folder beside the page, and returns how its frontmatter names it
@@ -243,6 +249,27 @@ export class WorkspaceCx {
 		if (!this.exists(path)) {
 			await this.refreshFiles();
 		}
+	}
+
+	/**
+	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing, so a page with
+	 * an outside change waiting is refused. Resolves to a function that takes them out again, which refuses when
+	 * the page changed since.
+	 */
+	async appendBlocks(path: string, markdown: string): Promise<() => Promise<void>> {
+		await this.flushBelow(path);
+		const before = await this.read(path);
+		const after = appendBlocks(before, markdown);
+		await this.write(path, after);
+		this.$diskRevision.set((n) => n + 1);
+		return async () => {
+			await this.flushBelow(path);
+			if ((await this.read(path)) !== after) {
+				throw new Error(`${pageTitle(path)} changed since, so the blocks stay there too.`);
+			}
+			await this.write(path, before);
+			this.$diskRevision.set((n) => n + 1);
+		};
 	}
 
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/import/mod.rs */

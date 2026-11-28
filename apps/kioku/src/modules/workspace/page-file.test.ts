@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	appendBlocks,
 	fileNameFromTitle,
 	pageTitle,
 	parsePageFile,
@@ -9,6 +10,16 @@ import {
 } from './page-file';
 
 describe('page files', () => {
+	it('should add moved blocks after a blank line, keeping the frontmatter as written', () => {
+		expect(appendBlocks('---\nStatus:  Draft\n---\nBody\n\n', '- Milk\n')).toBe(
+			'---\nStatus:  Draft\n---\nBody\n\n- Milk\n'
+		);
+		expect(appendBlocks('---\nStatus: Draft\n---\n', '# Moved')).toBe(
+			'---\nStatus: Draft\n---\n# Moved\n'
+		);
+		expect(appendBlocks('', 'Moved')).toBe('Moved\n');
+	});
+
 	it('keeps untouched frontmatter byte-identical', () => {
 		const text = '---\nStatus:   Reading # note\nAuthor: Le Guin\n---\n# Body\n';
 		const file = parsePageFile(text);

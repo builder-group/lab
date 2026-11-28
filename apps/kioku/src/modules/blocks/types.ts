@@ -94,10 +94,10 @@ export interface TBlockHost {
 	/** Opens a `[[link]]` as written */
 	openLink: (value: string) => void;
 	/**
-	 * Calls `onIcon` with the emoji of the page a `[[link]]` points at, `null` when it has none or doesn't exist,
+	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist,
 	 * and again whenever that changes, until the returned function is called
 	 */
-	watchLinkIcon: (value: string, onIcon: (icon: string | null) => void) => () => void;
+	watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) => () => void;
 	/**
 	 * The database module's view of a database, from a database view block's settings.
 	 *
@@ -105,6 +105,9 @@ export interface TBlockHost {
 	 */
 	DatabaseView: React.FC<TDatabaseViewProps>;
 }
+
+/** A page's icon: an emoji, or an image by a URL that loads it */
+export type TLinkIcon = { emoji: string } | { image: string };
 
 export type TDatabaseViewProps = Omit<TBlockViewProps, 'host'>;
 

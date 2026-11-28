@@ -1,4 +1,6 @@
-import type { MilkdownPlugin } from '@milkdown/kit/ctx';
+import { serializerCtx } from '@milkdown/kit/core';
+import type { Ctx, MilkdownPlugin } from '@milkdown/kit/ctx';
+import type { Node } from '@milkdown/kit/prose/model';
 import {
 	NodeSelection,
 	Plugin,
@@ -9,6 +11,7 @@ import {
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
+import { toasts } from '@/components';
 import { BLOCKS, blockSpecOf, nestingStart, turnIntoBlocks } from '../../registry';
 import type { TBlockSpec } from '../../types';
 import {
@@ -16,9 +19,11 @@ import {
 	blockAtCoords,
 	blockParts,
 	blockRange,
+	blocksDoc,
 	containsRange,
 	deleteBlocks,
 	duplicateBlocks,
+	insertBlocks,
 	moveBlocks,
 	rangeBlocks,
 	replaceBlock,
@@ -27,26 +32,32 @@ import {
 	type TBlock,
 	type TBlockRange
 } from './block-ops';
+import type { TBlockChromeHost, TBlockEdit, TBlockSource, TMoved } from './chrome-host';
 import type { SlashMenuCx } from './SlashMenuCx';
 
 /**
  * Notion's block chrome for one editor: the gutter with `+` and the drag handle next to the hovered block,
  * dragging blocks with a drop line, the blue block selection with its keys, and the block menu. React draws
  * the gutter, drag preview and menu from `$gutter`, `$drag` and `$menu`; the selection is a ProseMirror
- * decoration, so it moves with the document.
+ * decoration, so it moves with the document. ⌘C and ⌘X on selected blocks copy their Markdown as the file has it,
+ * and Move to and Copy as Markdown reach the page through `host`.
  */
 export class BlockChromeCx {
 	readonly $gutter = createState<TGutter | null>(null);
 	readonly $drag = createState<TDrag | null>(null);
 	readonly $menu = createState<TBlockMenu | null>(null);
 	private view: EditorView | null = null;
+	private ctx: Ctx | null = null;
 	private frame: HTMLElement | null = null;
 	private pointer: { x: number; y: number } | null = null;
 	private hoverFrame = 0;
 	// Typing hides the gutter until the mouse moves, like Notion
 	private isTyping = false;
 
-	constructor(private readonly slash: SlashMenuCx) {}
+	constructor(
+		private readonly slash: SlashMenuCx,
+		readonly host: TBlockChromeHost
+	) {}
 
 	/** Follows the mouse over `frame`, the element the gutter and drop line are placed in */
 	mount(frame: HTMLElement): () => void {
@@ -212,12 +223,161 @@ export class BlockChromeCx {
 		view.focus();
 	}
 
+	// MARK: - Markdown and other pages
+
+	/** The blocks of a range as the page's editor finds them in its file */
+	blockSource(range: TBlockRange): TBlockSource | null {
+		const view = this.view;
+		const serializer = this.ctx?.get(serializerCtx);
+		if (view == null || serializer == null) {
+			return null;
+		}
+		const { doc, schema } = view.state;
+		const blocks = rangeBlocks(doc, range);
+		const first = blocks[0];
+		if (first == null) {
+			return null;
+		}
+		const $from = doc.resolve(range.from);
+		const textPos = firstTextPos(first);
+		return {
+			markdown: serializer(
+				blocksDoc(
+					schema,
+					blocks.map((block) => block.node)
+				)
+			).trim(),
+			top: $from.index(0),
+			count: $from.depth === 0 ? blocks.length : 0,
+			total: doc.childCount,
+			firstLine: textPos != null ? doc.resolve(textPos).parent.textContent : ''
+		};
+	}
+
+	/** The blocks' Markdown as the page's file has it */
+	source(range: TBlockRange): string {
+		const blocks = this.blockSource(range);
+		return blocks != null ? this.host.source(blocks) : '';
+	}
+
+	copyAsMarkdown(range: TBlockRange): void {
+		void navigator.clipboard.writeText(this.source(range)).catch((error: unknown) => {
+			toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' });
+		});
+	}
+
+	lastEdit(range: TBlockRange): Promise<TBlockEdit | null> {
+		const blocks = this.blockSource(range);
+		return blocks != null ? this.host.lastEdit(blocks) : Promise.resolve(null);
+	}
+
+	/** Words and characters of the blocks' text, as Notion counts them */
+	count(range: TBlockRange): { words: number; characters: number } {
+		const doc = this.view?.state.doc;
+		const text = doc != null ? rangeBlocks(doc, range).map((block) => block.node.textContent) : [];
+		return {
+			words: text.reduce((sum, t) => sum + (t.match(/\S+/g)?.length ?? 0), 0),
+			characters: text.reduce((sum, t) => sum + t.length, 0)
+		};
+	}
+
+	/**
+	 * Moves blocks to the end of another page: that page is written first, then the blocks leave this one, and a
+	 * toast offers to undo both
+	 */
+	async moveTo(range: TBlockRange, path: string): Promise<void> {
+		const view = this.view;
+		const markdown = this.source(range);
+		if (view == null || markdown === '') {
+			return;
+		}
+		// Edits while the other page is written move the blocks' positions
+		view.dispatch(view.state.tr.setMeta(TRACK_KEY, range));
+		let moved: TMoved;
+		try {
+			moved = await this.host.moveTo(path, markdown);
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't move the blocks",
+				description: errorText(error),
+				type: 'error'
+			});
+			return;
+		}
+		const tracked = this.view === view ? TRACK_KEY.getState(view.state) : null;
+		if (tracked == null) {
+			await moved.undo();
+			return;
+		}
+		const nodes = rangeBlocks(view.state.doc, tracked).map((block) => block.node);
+		const tr = view.state.tr;
+		const at = deleteBlocks(tr, tracked);
+		tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
+		tr.setMeta(BLOCKS_KEY, null).setMeta(TRACK_KEY, { from: at, to: at });
+		view.dispatch(tr.scrollIntoView());
+		view.focus();
+		toasts.add({
+			title: `Moved to ${moved.title}`,
+			type: 'success',
+			actionProps: { children: 'Undo', onClick: () => void this.undoMove(nodes, moved) }
+		});
+	}
+
+	/** Takes moved blocks out of the other page and puts them back where they were */
+	private async undoMove(nodes: Node[], moved: TMoved): Promise<void> {
+		const view = this.view;
+		if (view == null || TRACK_KEY.getState(view.state) == null) {
+			toasts.add({ title: "Couldn't undo the move", description: 'The page was closed.' });
+			return;
+		}
+		try {
+			await moved.undo();
+		} catch (error) {
+			toasts.add({ title: "Couldn't undo the move", description: errorText(error), type: 'error' });
+			return;
+		}
+		const at = this.view === view ? TRACK_KEY.getState(view.state) : null;
+		if (at == null) {
+			return;
+		}
+		const tr = view.state.tr.setMeta(TRACK_KEY, null);
+		this.dispatchSelecting(tr, insertBlocks(tr, at.from, nodes));
+	}
+
+	/** ⌘C and ⌘X on selected blocks, and Copy and Cut from the app menu: their Markdown as the file has it */
+	private copyBlocks(isCut: boolean, clipboard: DataTransfer | null): boolean {
+		const selected = this.selected();
+		if (selected == null) {
+			return false;
+		}
+		const markdown = this.source(selected);
+		if (clipboard != null) {
+			clipboard.setData('text/plain', markdown);
+		} else {
+			void navigator.clipboard.writeText(markdown).catch((error: unknown) => {
+				toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' });
+			});
+		}
+		if (isCut) {
+			this.remove(selected);
+		}
+		return true;
+	}
+
 	// MARK: - Block menu
 
 	/** Selects the blocks and opens their menu next to `anchor`, in viewport coordinates */
 	openMenu(range: TBlockRange, anchor: TRect): void {
 		this.select(range);
-		this.$menu.set({ range, anchor });
+		this.$menu.set({ range, anchor, boundary: panelOf(this.frame), query: '' });
+	}
+
+	/** What the block menu's search holds */
+	setMenuQuery(query: string): void {
+		const menu = this.$menu.get();
+		if (menu != null && menu.query !== query) {
+			this.$menu.set({ ...menu, query });
+		}
 	}
 
 	closeMenu(): void {
@@ -383,7 +543,13 @@ export class BlockChromeCx {
 			return null;
 		}
 		const rect = dom.getBoundingClientRect();
-		const nested = this.firstNested(block);
+		// Blocks nested in a closed toggle are hidden, so the toggle reads as one line
+		const firstNested = this.firstNested(block);
+		const firstNestedDom = firstNested != null ? view.nodeDOM(firstNested.pos) : null;
+		const nested =
+			firstNestedDom instanceof HTMLElement && firstNestedDom.getClientRects().length > 0
+				? firstNested
+				: null;
 		const lineBox = nested != null ? this.lineBox(block, rect) : rect;
 		const isBefore = y < lineBox.top + lineBox.height / 2;
 		let target: number;
@@ -403,9 +569,10 @@ export class BlockChromeCx {
 		} else {
 			target = block.pos + block.node.nodeSize;
 			top = rect.bottom;
-			// Dragged to the right of a list item: nested under it
+			// Dragged to the right of a block that holds blocks, such as a list item, toggle or callout: nested in it,
+			// after the blocks it already holds
 			const textLeft = this.textLeft(block, rect);
-			if (block.node.type.name === 'list_item' && x > textLeft + 40) {
+			if ((nestingStart(block.node.type.name) ?? 0) > 0 && x > textLeft + 40) {
 				target = block.pos + block.node.nodeSize - 1;
 				left = textLeft + 24;
 			}
@@ -649,11 +816,30 @@ export class BlockChromeCx {
 		view.focus();
 	}
 
+	private onClipboard(event: ClipboardEvent, isCut: boolean): boolean {
+		const isHandled = this.copyBlocks(isCut, event.clipboardData);
+		if (isHandled) {
+			event.preventDefault();
+		}
+		return isHandled;
+	}
+
 	// MARK: - Keys
 
 	private onKeyDown(view: EditorView, event: KeyboardEvent): boolean {
 		if (!view.editable) {
 			return false;
+		}
+		// The block menu opens from the handle or ⌘/ while the editor has focus, and its search takes focus once it
+		// has rendered. Characters typed before that are its search's, and other keys wait for it.
+		const menu = this.$menu.get();
+		if (menu != null) {
+			if (event.key === 'Escape') {
+				this.closeMenu();
+			} else if (event.key.length === 1 && !event.metaKey && !event.ctrlKey) {
+				this.setMenuQuery(menu.query + event.key);
+			}
+			return true;
 		}
 		const isModifier = ['Shift', 'Meta', 'Control', 'Alt'].includes(event.key);
 		if (!isModifier) {
@@ -701,6 +887,10 @@ export class BlockChromeCx {
 			if (range != null) {
 				this.duplicate(range);
 			}
+			return true;
+		}
+		const isCopy = mod && !event.shiftKey && !event.altKey && /^[cx]$/i.test(event.key);
+		if (isCopy && this.copyBlocks(event.key.toLowerCase() === 'x', null)) {
 			return true;
 		}
 		if (selected == null) {
@@ -822,9 +1012,13 @@ export class BlockChromeCx {
 		return new DOMRect(rect.left - 22, rect.top, 18, GUTTER_HEIGHT);
 	}
 
-	plugin(): MilkdownPlugin {
+	plugin(): MilkdownPlugin[] {
+		return [this.selectionPlugin(), trackPlugin];
+	}
+
+	private selectionPlugin(): MilkdownPlugin {
 		return $prose(
-			() =>
+			(ctx) =>
 				new Plugin<TBlockRange | null>({
 					key: BLOCKS_KEY,
 					state: {
@@ -839,6 +1033,7 @@ export class BlockChromeCx {
 					},
 					view: (view) => {
 						this.view = view;
+						this.ctx = ctx;
 						return {
 							update: (next, previous) => {
 								// The gutter follows the document, such as a block that grew above it
@@ -878,7 +1073,9 @@ export class BlockChromeCx {
 									event.preventDefault();
 								}
 								return isHandled;
-							}
+							},
+							copy: (_view, event) => this.onClipboard(event, false),
+							cut: (_view, event) => this.onClipboard(event, true)
 						}
 					}
 				})
@@ -917,6 +1114,10 @@ export interface TLine {
 export interface TBlockMenu {
 	range: TBlockRange;
 	anchor: TRect;
+	/** The page's panel, which the menu stays inside when it can, so it never covers the sidebar */
+	boundary: Element | null;
+	/** What its search holds, typed there or in the editor before the search had focus */
+	query: string;
 }
 
 export type TRect = Pick<
@@ -928,6 +1129,32 @@ export const GUTTER_WIDTH = 44;
 export const GUTTER_HEIGHT = 24;
 
 const BLOCKS_KEY = new PluginKey<TBlockRange | null>('kioku-block-selection');
+
+// Blocks being moved to another page, and then where they were, mapped through later edits for Undo
+const TRACK_KEY = new PluginKey<TBlockRange | null>('kioku-block-track');
+
+const trackPlugin = $prose(
+	() =>
+		new Plugin<TBlockRange | null>({
+			key: TRACK_KEY,
+			state: {
+				init: () => null,
+				apply: (tr, range) => {
+					const meta = tr.getMeta(TRACK_KEY) as TBlockRange | null | undefined;
+					if (meta !== undefined) {
+						return meta;
+					}
+					if (range == null || !tr.docChanged) {
+						return range;
+					}
+					const from = tr.mapping.mapResult(range.from, 1);
+					const to = tr.mapping.mapResult(range.to, -1);
+					// Gone when the blocks themselves were deleted meanwhile
+					return from.deletedAfter || to.deletedBefore ? null : { from: from.pos, to: to.pos };
+				}
+			}
+		})
+);
 
 // The blocks ⌘⌥0 to ⌘⌥3 turn into, as in Notion
 const TURN_KEYS = ['text', 'h1', 'h2', 'h3'];
@@ -968,6 +1195,23 @@ function scrollParent(element: HTMLElement | null): HTMLElement | null {
 	while (node != null) {
 		const { overflowY } = getComputedStyle(node);
 		if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+			return node;
+		}
+		node = node.parentElement;
+	}
+	return null;
+}
+
+function errorText(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+/** The scrolling panel around the editor, whether or not it scrolls now */
+function panelOf(element: HTMLElement | null): HTMLElement | null {
+	let node = element?.parentElement ?? null;
+	while (node != null) {
+		const { overflowY } = getComputedStyle(node);
+		if (overflowY === 'auto' || overflowY === 'scroll') {
 			return node;
 		}
 		node = node.parentElement;

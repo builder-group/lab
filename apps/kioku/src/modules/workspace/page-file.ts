@@ -61,6 +61,16 @@ export function serializePageFile(file: TPageFile): string {
 	return `---\n${yaml.dump(file.properties, { lineWidth: -1, schema: yaml.CORE_SCHEMA })}---\n${file.body}`;
 }
 
+/** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */
+export function appendBlocks(text: string, markdown: string): string {
+	const file = parsePageFile(text);
+	const body = file.body.trimEnd();
+	return serializePageFile({
+		...file,
+		body: `${body === '' ? '' : `${body}\n\n`}${markdown.trim()}\n`
+	});
+}
+
 /**
  * Returns the file with one property changed, rewriting the frontmatter. Throws `UnreadableFrontmatterError`
  * when the frontmatter can't be read, since rewriting it would keep only the changed property.

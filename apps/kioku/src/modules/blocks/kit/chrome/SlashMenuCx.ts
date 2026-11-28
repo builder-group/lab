@@ -1,4 +1,5 @@
 import type { Ctx, MilkdownPlugin } from '@milkdown/kit/ctx';
+import { Fragment } from '@milkdown/kit/prose/model';
 import {
 	Plugin,
 	PluginKey,
@@ -9,14 +10,51 @@ import {
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
-import { filterBlocks } from '../../registry';
+import { blockSpecById, filterBlocks } from '../../registry';
 import type { TBlockSpec } from '../../types';
 import { blockAround, blockParts, insertBlocks, replaceBlock } from './block-ops';
 
+/** The blocks last picked in the / menu on this device, newest first, which it suggests */
+export const $recentBlocks = createState<string[]>(readRecentBlocks());
+
+const RECENT_KEY = 'kioku:recent-blocks';
+const RECENT_COUNT = 4;
+
+/** The suggested blocks, newest first */
+export function recentBlocks(ids: readonly string[]): TBlockSpec[] {
+	return ids.flatMap((id) => {
+		const block = blockSpecById(id);
+		return block?.menu != null ? [block] : [];
+	});
+}
+
+function rememberBlock(id: string): void {
+	const next = [id, ...$recentBlocks.get().filter((other) => other !== id)].slice(0, RECENT_COUNT);
+	$recentBlocks.set(next);
+	try {
+		localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+	} catch {
+		// Not kept when storage is unavailable
+	}
+}
+
+function readRecentBlocks(): string[] {
+	try {
+		const stored: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+		return Array.isArray(stored)
+			? stored.filter((id): id is string => typeof id === 'string').slice(0, RECENT_COUNT)
+			: [];
+	} catch {
+		return [];
+	}
+}
+
 /**
  * The / menu: typing `/` at the start of a line or after a space, or `+` in the gutter, opens it at the caret.
- * The text typed after it filters the blocks; Enter turns the line into the block or inserts it below.
- * The editor keeps focus throughout, so the popup gets arrow keys and Enter through `handleKeys`.
+ * The text typed after it filters the blocks. Like Notion's, a block takes the place of an empty line and goes
+ * below a line with text, which its "Turn into" row turns into the block instead. The blocks used last on this
+ * device are suggested first. The editor keeps focus throughout, so the popup gets arrow keys and Enter through
+ * `handleKeys`.
  */
 export class SlashMenuCx {
 	readonly $menu = createState<TSlashMenu | null>(null);
@@ -50,14 +88,18 @@ export class SlashMenuCx {
 		}
 	}
 
-	/** Runs a block from the menu on the line it was opened on */
-	run(block: TBlockSpec): void {
+	/**
+	 * Runs a block from the menu on the line it was opened on: in place of an empty line, below a line with text,
+	 * or with `isTurnInto` turning that line into the block
+	 */
+	run(block: TBlockSpec, isTurnInto = false): void {
 		const view = this.view;
 		const ctx = this.ctx;
 		const menu = this.$menu.get();
 		if (view == null || ctx == null || menu == null) {
 			return;
 		}
+		rememberBlock(block.id);
 		const tr = view.state.tr.delete(menu.from, menu.to).setMeta(SLASH_KEY, null);
 		const schema = tr.doc.type.schema;
 		const line = blockAround(tr.doc, menu.from);
@@ -70,8 +112,25 @@ export class SlashMenuCx {
 			view.focus();
 			return;
 		}
+		const isEmptyLine = line.node.isTextblock && line.node.content.size === 0;
 		const parts = blockParts(line.node, schema);
-		const built = block.turnInto != null && parts != null ? block.turnInto(parts, schema) : null;
+		const emptyLine = schema.nodes['paragraph']?.create();
+		// A block with text goes below a line with text, built from an empty line
+		const built =
+			block.turnInto == null || parts == null
+				? null
+				: isEmptyLine || isTurnInto
+					? block.turnInto(parts, schema)
+					: emptyLine != null
+						? block.turnInto({ node: emptyLine, line: Fragment.empty, body: [], text: '' }, schema)
+						: null;
+		if (built != null && !isEmptyLine && !isTurnInto) {
+			const range = insertBlocks(tr, line.pos + line.node.nodeSize, built);
+			tr.setSelection(Selection.near(tr.doc.resolve(endOfFirstLine(tr.doc, range.from))));
+			view.dispatch(tr.scrollIntoView());
+			view.focus();
+			return;
+		}
 		if (built != null) {
 			const range = replaceBlock(tr, line.pos, built);
 			if (range != null) {
@@ -87,7 +146,6 @@ export class SlashMenuCx {
 			return;
 		}
 		// A new block takes the place of an empty line, or goes below a line with text
-		const isEmptyLine = line.node.isTextblock && line.node.content.size === 0;
 		const at = line.pos + (isEmptyLine ? 0 : line.node.nodeSize);
 		if (isEmptyLine) {
 			tr.delete(line.pos, line.pos + line.node.nodeSize);
@@ -172,6 +230,16 @@ export class SlashMenuCx {
 		);
 	}
 
+	/** Places the popup at the caret's line again, such as after the page scrolled */
+	reposition(): void {
+		const view = this.view;
+		const anchor = view != null ? SLASH_KEY.getState(view.state) : null;
+		const menu = view != null && anchor != null ? readMenu(view, anchor) : null;
+		if (menu != null) {
+			this.$menu.set(menu);
+		}
+	}
+
 	/** Reads what was typed after the anchor, and closes the menu when the caret left it or nothing matches */
 	private sync(view: EditorView): void {
 		const anchor = SLASH_KEY.getState(view.state);
@@ -206,6 +274,8 @@ export interface TSlashMenu {
 	/** The text the menu replaces: the slash and the query */
 	from: number;
 	to: number;
+	/** The line holds text besides the slash and query, so blocks go below it and Turn into rows show */
+	hasText: boolean;
 	/** The caret's line on screen, in viewport coordinates, to place the popup */
 	left: number;
 	top: number;
@@ -256,9 +326,14 @@ function readMenu(view: EditorView, anchor: TSlashAnchor): TSlashMenu | null {
 		return null;
 	}
 	const coords = view.coordsAtPos(anchor.from);
+	const $from = doc.resolve(anchor.from);
+	const lineText = $from.parent.textContent;
+	const before = lineText.slice(0, anchor.from - $from.start());
+	const after = lineText.slice($head.pos - $from.start());
 	return {
 		query,
 		trigger: anchor.trigger,
+		hasText: `${before}${after}`.trim() !== '',
 		from: anchor.from,
 		to: $head.pos,
 		left: coords.left,

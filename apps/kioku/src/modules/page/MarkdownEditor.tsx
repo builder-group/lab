@@ -11,14 +11,18 @@ import {
 	BlockPortals,
 	SlashMenu,
 	SlashMenuCx,
+	type TBlockEdit,
 	type TBlockHost,
-	type TDatabaseViewProps
+	type TBlockSource,
+	type TDatabaseViewProps,
+	type TMoved
 } from '../blocks';
 import { EmbeddedView } from '../database';
 import { imagePath } from '../workspace';
 import { LinkSearch } from './editor/link-search';
 import { LinkSearchPopup } from './LinkSearchPopup';
-import { preserveBlocks } from './markdown/block-source';
+import { blockLines, preserveBlocks } from './markdown/block-source';
+import { PagePicker } from './PagePicker';
 
 /**
  * Notion-style block editor over Markdown, with the blocks and block chrome of `src/modules/blocks` and
@@ -31,13 +35,27 @@ import { preserveBlocks } from './markdown/block-source';
  * editing one paragraph leaves the rest as written.
  */
 export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
-	const { initial, path, readOnly, onChange, onOpenLink, watchLinkIcon, mediaUrl, handleRef } =
-		props;
+	const {
+		initial,
+		path,
+		readOnly,
+		onChange,
+		onOpenLink,
+		watchLinkIcon,
+		mediaUrl,
+		lastEdit,
+		moveTo,
+		handleRef
+	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const crepeRef = React.useRef<Crepe | null>(null);
 	const handleChange = useEventCallback(onChange);
 	const handleOpenLink = useEventCallback(onOpenLink);
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
+	const handleLastEdit = useEventCallback(lastEdit);
+	const handleMoveTo = useEventCallback(moveTo);
+	// The page's text as the editor holds it, and blocks' Markdown as the file has them, once the editor is ready
+	const readerRef = React.useRef<TReader | null>(null);
 	// Images linked by relative path load from the workspace; the Markdown keeps the link as written
 	const imageUrl = useEventCallback((src: string) => {
 		const file = imagePath(path, src);
@@ -52,7 +70,28 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 	const [portals] = React.useState(() => new BlockPortals());
 	const [linkSearch] = React.useState(() => new LinkSearch());
 	const [slash] = React.useState(() => new SlashMenuCx());
-	const [chrome] = React.useState(() => new BlockChromeCx(slash));
+	// What the block chrome may ask of the page
+	const readSource = useEventCallback(
+		(blocks: TBlockSource) => readerRef.current?.source(blocks.markdown) ?? blocks.markdown
+	);
+	const readLastEdit = useEventCallback(async (blocks: TBlockSource) => {
+		const reader = readerRef.current;
+		if (reader == null) {
+			return null;
+		}
+		const body = reader.body();
+		const lines = blockLines(body, blocks, reader.source(blocks.markdown));
+		return lines != null ? handleLastEdit(body, lines.from, lines.to) : null;
+	});
+	const [chrome] = React.useState(
+		() =>
+			new BlockChromeCx(slash, {
+				source: (blocks) => readSource(blocks),
+				lastEdit: (blocks) => readLastEdit(blocks),
+				moveTo: (target, markdown) => handleMoveTo(target, markdown),
+				PagePicker
+			})
+	);
 	const frameRef = React.useRef<HTMLDivElement>(null);
 
 	React.useEffect(() => {
@@ -144,6 +183,12 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 					? null
 					: preserveBlocks(initial, baseline, crepe.getMarkdown())
 		};
+		readerRef.current = {
+			body: () => handle.currentText() ?? initial,
+			// Blocks that equal a block of the page as it was loaded are its text as written
+			source: (markdown) =>
+				baseline == null ? markdown : preserveBlocks(initial, baseline, markdown).trim()
+		};
 		return () => {
 			isDisposed = true;
 			if (handleRef != null && handleRef.current === handle) {
@@ -189,6 +234,10 @@ interface TMarkdownEditorProps {
 	watchLinkIcon: TBlockHost['watchLinkIcon'];
 	/** A URL that loads a workspace file, for images */
 	mediaUrl: (path: string) => string;
+	/** Who last edited lines `from` to `to`, counted from 1, of the page's body as `body` */
+	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
+	/** Adds blocks' Markdown to the end of another page, see `TBlockChromeHost.moveTo` */
+	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	/** Set while the editor is ready, to read typing it hasn't reported through `onChange` yet */
 	handleRef?: React.RefObject<TMarkdownEditorHandle | null>;
 }
@@ -196,6 +245,11 @@ interface TMarkdownEditorProps {
 export interface TMarkdownEditorHandle {
 	/** The text as `onChange` would report it now, `null` before the person typed */
 	currentText: () => string | null;
+}
+
+interface TReader {
+	body: () => string;
+	source: (markdown: string) => string;
 }
 
 /** The database module's view, for database view blocks */

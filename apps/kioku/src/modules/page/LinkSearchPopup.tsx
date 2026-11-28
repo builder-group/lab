@@ -6,9 +6,7 @@ import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overla
 import { cn } from '@/lib';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
 import type { LinkSearch } from './editor/link-search';
-
-// Pages listed at once; typing narrows them down
-const SHOWN = 8;
+import { foldText as fold, matchPages } from './page-search';
 
 /** The page search typing `[[` opens: pages by title, Enter links the highlighted one */
 export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
@@ -25,20 +23,7 @@ export const LinkSearchPopup: React.FC<{ search: LinkSearch }> = (props) => {
 	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
 	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
 	const setHighlight = (index: number): void => setHighlightFor({ needle, index });
-	const matches = React.useMemo(
-		() =>
-			pages
-				.filter(
-					(path) => needle === '' || fold(`${baseName(path)} ${pageTitle(path)}`).includes(needle)
-				)
-				.sort(
-					(a, b) =>
-						Number(!fold(baseName(a)).startsWith(needle)) -
-						Number(!fold(baseName(b)).startsWith(needle))
-				)
-				.slice(0, SHOWN),
-		[pages, needle]
-	);
+	const matches = React.useMemo(() => matchPages(pages, needle), [pages, needle]);
 	const hasExact = matches.some((path) => fold(baseName(path)) === needle);
 	const options = [
 		...matches.map((path) => ({ value: linkValue(path, pages), path })),
@@ -112,11 +97,4 @@ function linkValue(path: string, pages: string[]): string {
 	const title = baseName(path);
 	const isShared = pages.some((other) => other !== path && fold(baseName(other)) === fold(title));
 	return isShared ? path.replace(/\.md$/i, '') : title;
-}
-
-function fold(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.toLowerCase();
 }

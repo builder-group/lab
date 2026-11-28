@@ -2,11 +2,15 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn } from '@/lib';
+import type { TLinkIcon } from '../blocks';
 import { PropertyList, useDatabaseSchema } from '../database';
 import { PageReviewBar } from '../review';
 import {
 	baseName,
 	frontmatterText,
+	iconBase,
+	imagePath,
+	isImageIcon,
 	openTargetOf,
 	PageCover,
 	PageHeader,
@@ -230,8 +234,31 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						handleRef={editorRef}
 						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
 						onOpenLink={(value) => void workspace.openLink(value)}
-						watchLinkIcon={(value, onIcon) => workspace.watchLinkIcon(value, onIcon)}
+						watchLinkIcon={(value, onIcon) =>
+							workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon)))
+						}
 						mediaUrl={(file) => workspace.mediaUrl(file)}
+						lastEdit={async (body, from, to) => {
+							// The file's lines: the frontmatter as it would be written, then the body
+							const text = serializePageFile({ ...(fileRef.current ?? file), body });
+							const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
+							const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
+							if (edit == null) {
+								return null;
+							}
+							// Unsaved lines are the person's, saved ones whoever saved the version, such as through a sync
+							const author = edit.author ?? workspace.info.user;
+							const person = author === workspace.info.user ? 'You' : author;
+							return {
+								who: edit.agents.length > 0 ? edit.agents.join(', ') : person,
+								time: edit.time,
+								isUnsaved: edit.isUnsaved
+							};
+						}}
+						moveTo={async (target, markdown) => ({
+							title: pageTitle(target),
+							undo: await workspace.appendBlocks(target, markdown)
+						})}
 					/>
 				</div>
 			</PageFrame>
@@ -255,6 +282,16 @@ function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpe
 	e.preventDefault();
 	e.stopPropagation();
 	void workspace.openLink(link.dataset['value'] ?? '', target);
+}
+
+/** A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it */
+function linkIcon(workspace: WorkspaceCx, value: string, icon: string | null): TLinkIcon | null {
+	if (icon == null || !isImageIcon(icon)) {
+		return icon == null ? null : { emoji: icon };
+	}
+	const page = workspace.linkedPage(value);
+	const file = page != null ? imagePath(iconBase(page), icon) : null;
+	return file != null ? { image: workspace.mediaUrl(file) } : null;
 }
 
 /** Editable title that renames the file, or a fixed date title for journal pages */

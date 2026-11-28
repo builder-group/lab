@@ -269,6 +269,11 @@ export function insertBlocks(tr: Transaction, pos: number, blocks: Node[]): TBlo
 	return { from: mapping.map(inserted.from, 1), to: mapping.map(inserted.to, -1) };
 }
 
+/** A document of blocks on their own, with list items in their lists, to write them as Markdown */
+export function blocksDoc(schema: Schema, blocks: Node[]): Node {
+	return schema.topNodeType.create(null, wrapListItems(schema, blocks));
+}
+
 // MARK: - Helpers
 
 /** The range to delete for blocks: their list too, when they are all of its items */

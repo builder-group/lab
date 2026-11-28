@@ -1216,6 +1216,15 @@ body.kioku-block-dragging * {
 	text-decoration: none;
 }
 
+.milkdown .ProseMirror .kioku-wikilink-icon img {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	border-radius: 0.12em;
+	object-fit: cover;
+	vertical-align: -0.125em;
+}
+
 .milkdown .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
 	display: inline-block;
 	width: 1em;
