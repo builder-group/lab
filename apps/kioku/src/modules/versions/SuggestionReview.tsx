@@ -4,7 +4,7 @@ import { Button, toasts } from '@/components';
 import type { TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
 import { pageTitle, useWorkspace } from '../workspace';
-import { DiffView, ProseLines } from './DiffView';
+import { ContextLines, DiffView, ProseLines } from './DiffView';
 import { applyParts, changeCount, propertyChanges, splitPage, type TSuggestionPart } from './hunks';
 import { useText } from './use-text';
 
@@ -13,7 +13,7 @@ import { useText } from './use-text';
  * has its own Keep and Undo.
  */
 export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
-	const { set, file, hasPartActions = true, className } = props;
+	const { set, file, hasPartActions = true, isCompact = false, className } = props;
 	const workspace = useWorkspace();
 	const before = useText(workspace.root, file.base, file.base);
 	const after = useText(workspace.root, file.proposed, file.proposed);
@@ -47,10 +47,18 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	};
 	return (
 		<div className={cn('text-[15px] leading-[1.55] break-words whitespace-pre-wrap', className)}>
-			{parts.map((part) => (
+			{parts.map((part, i) => (
 				<SuggestionPart
 					key={`${part.kind}:${part.line}`}
 					part={part}
+					context={
+						isCompact
+							? {
+									isFirst: parts.slice(0, i).every((p) => p.kind === 'same'),
+									isLast: i === parts.length - 1
+								}
+							: null
+					}
 					onKeep={
 						hasParts && part.kind !== 'same'
 							? () =>
@@ -86,14 +94,26 @@ interface TSuggestionReviewProps {
 	file: TFileSuggestion;
 	/** Keep and Undo for each change, on the page; the Changes panel keeps whole files */
 	hasPartActions?: boolean;
+	/** Only the lines around each change, for the Changes panel */
+	isCompact?: boolean;
 	className?: string;
 }
 
 const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
-	const { part, onKeep, onUndo } = props;
+	const { part, context, onKeep, onUndo } = props;
 	if (part.kind === 'same') {
 		// The page's properties show above it, so unchanged frontmatter needn't
-		return part.isFrontmatter === true ? null : (
+		if (part.isFrontmatter === true) {
+			return null;
+		}
+		return context != null ? (
+			<ContextLines
+				text={part.text}
+				isFirst={context.isFirst}
+				isLast={context.isLast}
+				className="text-muted-1 px-3"
+			/>
+		) : (
 			<ProseLines text={trimEnd(part.text)} className="text-fg px-3" />
 		);
 	}
@@ -107,7 +127,8 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 				{part.kind === 'properties' ? (
 					<PropertyChanges before={part.before} after={part.after} />
 				) : (
-					<DiffView before={part.before} after={part.after} />
+					// The page's text size, not the diff's smaller one
+					<DiffView before={part.before} after={part.after} className="text-[1em]" />
 				)}
 			</div>
 			{onKeep != null && onUndo != null ? (
@@ -126,6 +147,8 @@ const SuggestionPart: React.FC<TSuggestionPartProps> = (props) => {
 
 interface TSuggestionPartProps {
 	part: TSuggestionPart;
+	/** Where an unchanged part sits, when only the lines around changes show */
+	context: { isFirst: boolean; isLast: boolean } | null;
 	onKeep: (() => void) | null;
 	onUndo: (() => void) | null;
 }

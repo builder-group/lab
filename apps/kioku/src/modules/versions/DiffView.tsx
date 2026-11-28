@@ -1,6 +1,7 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
+import { CALLOUT_ICONS } from '../page/markdown/remark-kioku';
 
 /** Shows what changed between two texts, word by word inside edited lines */
 export const DiffView: React.FC<TDiffViewProps> = (props) => {
@@ -33,11 +34,7 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 		case 'same':
 			return <ProseLines text={block.text} className="text-muted-1 px-3" />;
 		case 'skip':
-			return (
-				<div className="text-2xs text-muted-2 px-3 py-0.5 select-none">
-					{block.lines} unchanged lines
-				</div>
-			);
+			return <SkippedLines count={block.lines} />;
 		case 'added':
 			return (
 				<ProseLines
@@ -53,70 +50,215 @@ const DiffBlock: React.FC<{ block: TBlock }> = (props) => {
 				/>
 			);
 		case 'edited':
-			return (
-				<div className="border-attention bg-attention-tint/50 text-fg border-l-2 px-3">
-					{block.parts.map((part, i) => (
-						<span
-							// eslint-disable-next-line @eslint-react/no-array-index-key
-							key={i}
-							className={cn(
-								part.added && 'bg-diff-add text-diff-add-fg rounded-[2px]',
-								part.removed && 'bg-diff-del text-diff-del-fg rounded-[2px] line-through'
-							)}
-						>
-							{part.value}
-						</span>
-					))}
-				</div>
-			);
+			return <EditedLine parts={block.parts} />;
 	}
 };
 
-/** Renders Markdown lines roughly as they look on the page: headings, bullets and checkboxes without their markup */
-export const ProseLines: React.FC<{ text: string; className: string }> = (props) => {
-	const { text, className } = props;
+const SkippedLines: React.FC<{ count: number }> = (props) => {
+	const { count } = props;
 	return (
-		<div className={className}>
-			{text.split('\n').map((line, i) => (
-				// Lines have no identity beyond their position in this block
-				// eslint-disable-next-line @eslint-react/no-array-index-key
-				<ProseLine key={i} line={line} />
-			))}
+		<div className="text-2xs text-muted-2 px-3 py-0.5 select-none">{count} unchanged lines</div>
+	);
+};
+
+/** A line changed word by word. Its markup, such as a bullet, shows like the page when the edit leaves it alone. */
+const EditedLine: React.FC<{ parts: Change[] }> = (props) => {
+	const { parts } = props;
+	const first = parts[0];
+	const style = first != null && !first.added && !first.removed ? lineStyle(first.value) : PLAIN;
+	const shown =
+		first != null && style.prefix > 0
+			? [{ ...first, value: first.value.slice(style.prefix) }, ...parts.slice(1)]
+			: parts;
+	return (
+		<div className="border-attention bg-attention-tint/50 text-fg border-l-2 px-3">
+			<ProseLine style={{ ...style, suffix: 0, isBlank: false, isHidden: false }}>
+				{shown.map((part, i) => (
+					<span
+						// Parts have no identity beyond their order
+						// eslint-disable-next-line @eslint-react/no-array-index-key
+						key={i}
+						className={cn(
+							part.added && 'bg-diff-add text-diff-add-fg rounded-[2px]',
+							part.removed && 'bg-diff-del text-diff-del-fg rounded-[2px] line-through'
+						)}
+					>
+						{part.value}
+					</span>
+				))}
+			</ProseLine>
 		</div>
 	);
 };
 
-const ProseLine: React.FC<{ line: string }> = (props) => {
-	const { line } = props;
-	const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-	if (heading != null) {
-		const size =
-			heading[1]?.length === 1 ? 'text-[1.35em]' : heading[1]?.length === 2 ? 'text-[1.15em]' : '';
-		return <div className={cn('pt-1 font-semibold', size)}>{heading[2]}</div>;
+/**
+ * Renders Markdown lines roughly as they look on the page: headings, bullets, checkboxes, callouts, toggles and
+ * page links without their markup
+ */
+export const ProseLines: React.FC<{ text: string; className: string }> = (props) => {
+	const { text, className } = props;
+	const lines = text.split('\n');
+	const styles = lineStyles(lines);
+	return (
+		<div className={className}>
+			{lines.map((line, i) => {
+				const style = styles[i] ?? PLAIN;
+				return (
+					// Lines have no identity beyond their position in this block
+					// eslint-disable-next-line @eslint-react/no-array-index-key
+					<ProseLine key={i} style={style}>
+						{withPageLinks(line.slice(style.prefix, line.length - style.suffix))}
+					</ProseLine>
+				);
+			})}
+		</div>
+	);
+};
+
+/**
+ * Unchanged text around a change: whole when short, otherwise the lines next to the changes with a count of
+ * those left out, like a diff's context
+ */
+export const ContextLines: React.FC<TContextLinesProps> = (props) => {
+	const { text, isFirst, isLast, className } = props;
+	return contextBlocks(text, isFirst, isLast).map((block, i) =>
+		block.kind === 'skip' ? (
+			// eslint-disable-next-line @eslint-react/no-array-index-key
+			<SkippedLines key={i} count={block.lines} />
+		) : block.kind === 'same' ? (
+			// eslint-disable-next-line @eslint-react/no-array-index-key
+			<ProseLines key={i} text={block.text} className={className} />
+		) : null
+	);
+};
+
+interface TContextLinesProps {
+	text: string;
+	/** Nothing comes before it, so it needs no lines at its start */
+	isFirst: boolean;
+	isLast: boolean;
+	className: string;
+}
+
+const ProseLine: React.FC<{ style: TLineStyle; children: React.ReactNode }> = (props) => {
+	const { style, children } = props;
+	if (style.isHidden === true) {
+		return null;
 	}
-	const task = /^(\s*)[-*+]\s+\[([ xX])\]\s?(.*)$/.exec(line);
-	if (task != null) {
-		return (
-			<div style={{ paddingLeft: (task[1]?.length ?? 0) * 8 }}>
-				<span className="text-muted-2 mr-1.5 inline-block w-3.5">
-					{task[2] === ' ' ? '☐' : '☑'}
+	return (
+		<div
+			className={cn(
+				// Blank lines between blocks are about as tall as the page's space between paragraphs
+				style.isBlank === true ? 'h-[0.6em]' : 'min-h-[1.55em]',
+				style.className
+			)}
+			style={style.indent > 0 ? { paddingLeft: style.indent * 8 } : undefined}
+		>
+			{style.marker != null ? (
+				<span className="text-muted-2 mr-1.5 inline-block w-[1.25em] text-center">
+					{style.marker}
 				</span>
-				{task[3]}
-			</div>
-		);
+			) : null}
+			{children}
+		</div>
+	);
+};
+
+interface TLineStyle {
+	/** Markup at the start and end of the line that the page doesn't show */
+	prefix: number;
+	suffix: number;
+	indent: number;
+	marker: string | null;
+	className?: string;
+	isBlank?: boolean;
+	/** Markup only, such as a toggle's closing tag */
+	isHidden?: boolean;
+}
+
+const PLAIN: TLineStyle = { prefix: 0, suffix: 0, indent: 0, marker: null };
+
+/** Lines up text with the text after a marker, such as a callout's body under its title */
+const MARKER_INDENT = 'pl-[calc(1.25em+6px)]';
+
+/** Each line's style, with a toggle's body lined up under its summary as on the page */
+function lineStyles(lines: string[]): TLineStyle[] {
+	let isInToggle = false;
+	return lines.map((line) => {
+		const style = lineStyle(line);
+		if (style.isHidden === true) {
+			isInToggle = /^\s*<details/i.test(line);
+		} else if (style.marker === '›') {
+			isInToggle = true;
+		} else if (isInToggle) {
+			return { ...style, className: cn(style.className, MARKER_INDENT) };
+		}
+		return style;
+	});
+}
+
+/** How the page shows a line of Markdown, see docs/workspace-format.md */
+function lineStyle(line: string): TLineStyle {
+	if (line.trim() === '') {
+		return { ...PLAIN, isBlank: true };
 	}
-	const bullet = /^(\s*)([-*+]|\d+\.)\s+(.*)$/.exec(line);
+	const heading = /^(#{1,6})\s+/.exec(line);
+	if (heading != null) {
+		const level = heading[1]?.length ?? 3;
+		const size = level === 1 ? 'text-[1.35em]' : level === 2 ? 'text-[1.15em]' : '';
+		return { ...PLAIN, prefix: heading[0].length, className: cn('pt-1 font-semibold', size) };
+	}
+	const task = /^(\s*)[-*+]\s+\[([ xX])\]\s?/.exec(line);
+	if (task != null) {
+		const marker = task[2] === ' ' ? '☐' : '☑';
+		return { ...PLAIN, prefix: task[0].length, indent: task[1]?.length ?? 0, marker };
+	}
+	const bullet = /^(\s*)([-*+]|\d+\.)\s+/.exec(line);
 	if (bullet != null) {
 		const marker = bullet[2] != null && /\d/.test(bullet[2]) ? bullet[2] : '•';
-		return (
-			<div style={{ paddingLeft: (bullet[1]?.length ?? 0) * 8 }}>
-				<span className="text-muted-2 mr-1.5 inline-block w-3.5">{marker}</span>
-				{bullet[3]}
-			</div>
-		);
+		return { ...PLAIN, prefix: bullet[0].length, indent: bullet[1]?.length ?? 0, marker };
 	}
-	return <div className="min-h-[1.55em]">{line}</div>;
-};
+	const callout = /^>\s?\[!([A-Za-z][\w-]*)\][+-]?[ \t]*/.exec(line);
+	if (callout != null) {
+		const kind = callout[1]?.toLowerCase() ?? '';
+		const marker = CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note'] ?? null;
+		return { ...PLAIN, prefix: callout[0].length, marker, className: 'font-semibold' };
+	}
+	const quote = /^>\s?/.exec(line);
+	if (quote != null) {
+		// A callout's body lines up under its title
+		return { ...PLAIN, prefix: quote[0].length, className: MARKER_INDENT };
+	}
+	const summary = /^<details(?:\s[^>]*)?>\s*<summary>/i.exec(line);
+	if (summary != null) {
+		const close = /<\/summary>\s*$/i.exec(line);
+		return { ...PLAIN, prefix: summary[0].length, suffix: close?.[0].length ?? 0, marker: '›' };
+	}
+	if (/^\s*<\/?details(?:\s[^>]*)?>\s*$/i.test(line)) {
+		return { ...PLAIN, isHidden: true };
+	}
+	return PLAIN;
+}
+
+/** `[[Page]]` and `[[Folder/Page|label]]` as the link text the page shows */
+function withPageLinks(text: string): React.ReactNode {
+	const parts = text.split(/(\[\[[^[\]\n]+?\]\])/g);
+	if (parts.length === 1) {
+		return text;
+	}
+	return parts.map((part, i) => {
+		const link = /^\[\[([^[\]|#]*)(?:#[^|\]]*)?(?:\|([^\]]+))?\]\]$/.exec(part);
+		return link == null ? (
+			part
+		) : (
+			// Parts have no identity beyond their order
+			// eslint-disable-next-line @eslint-react/no-array-index-key
+			<span key={i} className="decoration-border-3 underline underline-offset-3">
+				{link[2] ?? link[1]?.split('/').at(-1)}
+			</span>
+		);
+	});
+}
 
 type TBlock =
 	| { kind: 'same' | 'added' | 'removed'; text: string }

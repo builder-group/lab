@@ -41,6 +41,17 @@ export interface TWikiLinkNode extends Node {
 
 export const KIOKU_VIEW_LANGUAGE = 'kioku-view';
 
+/** The emoji a callout of each kind shows, like Notion's callout icon */
+export const CALLOUT_ICONS: Record<string, string> = {
+	note: '💡',
+	info: 'ℹ️',
+	tip: '✅',
+	important: '❗️',
+	warning: '⚠️',
+	caution: '🛑',
+	danger: '🛑'
+};
+
 const CALLOUT_MARKER = /^\[!([A-Za-z][\w-]*)\]([+-]?)[ \t]*/;
 const DETAILS_OPEN = /^<details(\s[^>]*)?>\s*(?:<summary>([\s\S]*?)<\/summary>)?\s*$/i;
 const DETAILS_CLOSE = /^<\/details>\s*$/i;
