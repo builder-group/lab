@@ -1,0 +1,237 @@
+import type { Node } from '@milkdown/kit/prose/model';
+import {
+	blockToEdit,
+	type TEditAttrs,
+	type TEditBlock,
+	type TEditDocument,
+	type TEditInline,
+	type TEditNode,
+	type TMdAttr,
+	type TMdAttrs,
+	type TMdBlock,
+	type TSpan
+} from '../markdown/ast';
+import { attrsSig, givenAttrs, nativeOf, type BlockRegistry } from '../spec/registry';
+import type { TBlockDefinition } from '../spec/types';
+import { writeInlines } from './inline';
+import { isChildLine } from './read';
+import { blockAttrs, lineAttrs, spanAt } from './schema';
+
+/**
+ * The edit tree for a save: a block the person didn't touch is `{span}`, so its bytes are copied however deep it
+ * sits; a changed block is written out naming its origin, with its untouched children and inline pieces kept. Which
+ * nodes are untouched is `pristine`, the block and line nodes as last read or saved: ProseMirror keeps an unchanged
+ * node the same object through every edit around it, and moving a block keeps it too.
+ *
+ * Alongside the tree comes its plan, the document positions of what was sent in the tree's shape, so the save's
+ * answer can be applied to the document without parsing the new text, see `place.ts`.
+ */
+export function writeDocument(
+	doc: Node,
+	registry: BlockRegistry,
+	text: TWriteText
+): { edit: TEditDocument; plan: TPlan[] } {
+	const blocks: TEditBlock[] = [];
+	const plan: TPlan[] = [];
+	doc.forEach((child, offset) => {
+		const written = writeBlock(child, offset, registry, text);
+		blocks.push(written.edit);
+		plan.push(written.plan);
+	});
+	const edit: TEditDocument = { blocks };
+	if (text.frontmatter != null) {
+		edit.frontmatter = { span: text.frontmatter };
+	}
+	return { edit, plan };
+}
+
+/** The text a save writes over: its revision, its frontmatter, and which nodes still equal their bytes in it */
+export interface TWriteText {
+	rev: number;
+	frontmatter: TSpan | null;
+	isPristine: (node: Node) => boolean;
+}
+
+/** What a save sent for a block, by its position in the document it was made from */
+export interface TPlan {
+	pos: number;
+	isKeep: boolean;
+	line: TLinePlan | null;
+	children: TPlan[];
+}
+
+export interface TLinePlan {
+	pos: number;
+	/**
+	 * Where its new span is: the block's own (a paragraph or heading), its first child's (a list item's or quote's
+	 * paragraph), on its first line (a title), or nowhere when it wasn't sent, as an empty new line
+	 */
+	place: 'self' | 'child' | 'title' | 'none';
+	/** Whether the line's bytes are as they were: kept whole, or every inline piece kept */
+	isKept: boolean;
+}
+
+export function writeBlock(
+	node: Node,
+	pos: number,
+	registry: BlockRegistry,
+	text: TWriteText
+): { edit: TEditBlock; plan: TPlan } {
+	const attrs = blockAttrs(node);
+	const spec = registry.get(attrs.kind);
+	const line = node.firstChild?.type.name === 'line' ? node.firstChild : null;
+	const group = node.childCount > 1 ? node.child(1) : null;
+	const groupPos = pos + 1 + (node.firstChild?.nodeSize ?? 0);
+	const childPlans: TPlan[] = [];
+	const children: TEditBlock[] = [];
+	group?.forEach((child, offset) => {
+		const written = writeBlock(child, groupPos + 1 + offset, registry, text);
+		children.push(written.edit);
+		childPlans.push(written.plan);
+	});
+
+	const span = spanAt(node, text.rev);
+	if (span != null && text.isPristine(node)) {
+		const native = spec != null ? nativeOf(spec) : null;
+		const place: TLinePlan['place'] = isChildLine(spec, attrs.lineFrom)
+			? line != null && lineAttrs(line).span != null
+				? 'child'
+				: 'none'
+			: native === 'paragraph' || native === 'heading'
+				? 'self'
+				: 'title';
+		return {
+			edit: { span },
+			plan: {
+				pos,
+				isKeep: true,
+				line: line != null ? { pos: pos + 1, place, isKept: true } : null,
+				children: childPlans
+			}
+		};
+	}
+	const origin = span ?? undefined;
+	if (spec == null || line == null) {
+		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec);
+		return { edit: { ...edit, span: origin }, plan: { pos, isKeep: false, line: null, children: [] } };
+	}
+
+	const lineSpan = spanAt(line, text.rev);
+	const isLinePristine = lineSpan != null && text.isPristine(line);
+	const inline = isLinePristine ? null : writeInlines(line, lineSpan);
+	// A kept line that is a block of its own is sent as `{span}`; elsewhere it is its pieces
+	const pieces = (): TEditInline[] =>
+		inline?.content ?? writeInlines(line, lineSpan).content;
+	const linePlan = (place: TLinePlan['place']): TLinePlan => ({ pos: pos + 1, place, isKept: inline?.isKept ?? true });
+	const blockAttrsEdit = writeAttrs(spec, node, span != null);
+
+	const lineBlock = (attrsEdit: TEditAttrs | undefined): TEditBlock | null => {
+		if (isLinePristine && lineSpan != null) {
+			return { span: lineSpan };
+		}
+		if (lineSpan == null && line.content.size === 0) {
+			return null;
+		}
+		return { type: 'paragraph', span: lineSpan ?? undefined, content: pieces(), attrs: attrsEdit };
+	};
+	const withLine = (attrsEdit: TEditAttrs | undefined): { children: TEditBlock[]; line: TLinePlan } => {
+		const first = lineBlock(attrsEdit);
+		return {
+			children: first != null ? [first, ...children] : children,
+			line: linePlan(first != null ? 'child' : 'none')
+		};
+	};
+
+	const data = attrs.data;
+	const native = nativeOf(spec);
+	const form = spec.markdown;
+	let edit: TEditNode;
+	let plannedLine: TLinePlan;
+	if (native === 'paragraph') {
+		edit = { type: 'paragraph', content: pieces(), attrs: blockAttrsEdit };
+		plannedLine = linePlan('self');
+	} else if (native === 'heading') {
+		const level = Number(data['level'] ?? 1);
+		edit = {
+			type: 'heading',
+			level,
+			setext: attrs.form['setext'] === true && level <= 2 ? true : undefined,
+			content: pieces(),
+			attrs: blockAttrsEdit
+		};
+		plannedLine = linePlan('self');
+	} else if ('native' in form && form.native === 'item') {
+		const parts = withLine(blockAttrsEdit);
+		edit = {
+			type: 'item',
+			list: form.list === 'ordered' ? 'ordered' : 'bullet',
+			number: form.list === 'ordered' && typeof data['number'] === 'number' ? data['number'] : undefined,
+			task: form.list === 'todo' ? data['checked'] === true : undefined,
+			children: parts.children
+		};
+		plannedLine = parts.line;
+	} else if (native === 'quote') {
+		const parts = withLine(blockAttrsEdit);
+		edit = { type: 'quote', children: parts.children };
+		plannedLine = parts.line;
+	} else if (native === 'callout') {
+		const isTitle = attrs.lineFrom === 'title';
+		const lineAttrsEdit = attrs.form['lineAttrs'] as TMdAttrs | undefined;
+		const parts = isTitle
+			? { children, line: linePlan('title') }
+			: withLine(lineAttrsEdit != null ? { entries: lineAttrsEdit.entries } : undefined);
+		edit = {
+			type: 'callout',
+			kind: String(data['kind'] ?? 'note'),
+			metadata: attrs.form['metadata'] as string | undefined,
+			fold: attrs.form['fold'] as string | undefined,
+			title: isTitle && line.content.size > 0 ? pieces() : undefined,
+			attrs: blockAttrsEdit,
+			children: parts.children
+		};
+		plannedLine = parts.line;
+	} else {
+		edit = {
+			type: 'directive',
+			name: 'directive' in form ? form.directive : spec.id,
+			title: line.content.size > 0 ? pieces() : undefined,
+			attrs: blockAttrsEdit,
+			closed: attrs.form['closed'] === false ? false : undefined,
+			children
+		};
+		plannedLine = linePlan('title');
+	}
+	return {
+		edit: { ...edit, span: origin },
+		plan: { pos, isKeep: false, line: plannedLine, children: childPlans }
+	};
+}
+
+/** A block without a line: code, a divider */
+function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
+	if ('code' in spec.markdown) {
+		const body = node.firstChild?.textContent ?? '';
+		const info = String(blockAttrs(node).data['info'] ?? '');
+		return { type: 'code', info: info || undefined, text: body !== '' ? `${body}\n` : '' };
+	}
+	return { type: 'rule' };
+}
+
+function sourceEdit(node: Node): TEditNode {
+	const md = blockAttrs(node).md as TMdBlock | null;
+	return md != null ? blockToEdit(md) : { type: 'rule' };
+}
+
+/** The block's `{…}`: kept as written when the attributes they give are unchanged, else in Kioku's order */
+function writeAttrs(spec: TBlockDefinition, node: Node, isCurrent: boolean): TEditAttrs | undefined {
+	const attrs = blockAttrs(node);
+	const origin = isCurrent ? attrs.attrsOrigin : null;
+	if (origin != null && origin.sig === attrsSig(spec, attrs.data, attrs.extra)) {
+		return { span: origin.span, entries: origin.entries as TMdAttr[] };
+	}
+	const entries: TMdAttr[] = [
+		...Object.entries(givenAttrs(spec, attrs.data)).map(([key, value]) => ({ key, value: String(value) })),
+		...(attrs.extra as TMdAttr[])
+	];
+	return entries.length > 0 ? { entries } : undefined;
+}

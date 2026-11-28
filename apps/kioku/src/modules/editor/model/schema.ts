@@ -1,0 +1,160 @@
+import { Schema, type Node } from '@milkdown/kit/prose/model';
+import type { TSpan } from '../markdown/ast';
+import type { TBlockAttrs } from '../spec/types';
+
+/*
+ * The kernel's document: one `block` node for every block, whatever its kind. A block holds its first line (rich
+ * text), its code, or an atom, then optionally a `group` of nested blocks. Which kinds may hold a group comes from the
+ * block specs and is kept by the block operations, never by the schema, so every block moves, nests and selects the
+ * same way.
+ *
+ *   doc   := block+
+ *   block := (line | code_text | atom) group?
+ *   group := block+
+ *   line  := inline*
+ *
+ * Bookkeeping attributes tie each block and line to the bytes it was read from, see `read.ts` and `write.ts`. They
+ * never show, and the block view ignores them, so updating them after a save redraws nothing.
+ */
+
+export interface TBlockNodeAttrs {
+	/** The spec's id, or `source` for a block the editor keeps as written */
+	kind: string;
+	/** The spec's attributes, native fields and `{key=value}` ones alike */
+	data: TBlockAttrs;
+	/** Native details the spec has no attribute for, kept for writing: a setext heading, a callout's metadata */
+	form: Record<string, unknown>;
+	/** `{…}` entries no spec attribute reads: unknown keys, ids and classes */
+	extra: unknown[];
+	/** The block's span in the text the editor last read or wrote, `null` for a new block */
+	span: TSpan | null;
+	/**
+	 * The revision of the page's text `span` refers to. Undo can bring back a node from before a save, whose span
+	 * points into older text; such a span counts as unknown. See `PageSource`.
+	 */
+	rev: number;
+	/** Its `{attrs}` as read: their span and entries, and the attributes they gave */
+	attrsOrigin: { span: TSpan; entries: unknown[]; sig: string } | null;
+	/** Whether the line is a callout's title (`> [!note] Title`) or its first block */
+	lineFrom: 'title' | 'child' | null;
+	/** A source block's own tree, for writing it when it lost its origin */
+	md: unknown;
+}
+
+export interface TLineNodeAttrs {
+	/** The span of the line's paragraph or title */
+	span: TSpan | null;
+	rev: number;
+	/** Which line its origin marks belong to, see `read.ts` */
+	key: number;
+}
+
+/** A block's or line's span, when it refers to revision `rev` of the text */
+export function spanAt(node: Node, rev: number): TSpan | null {
+	return node.attrs['rev'] === rev ? (node.attrs['span'] as TSpan | null) : null;
+}
+
+export const schema = new Schema({
+	nodes: {
+		doc: { content: 'block+' },
+		block: {
+			content: '(line | code_text | atom) group?',
+			defining: true,
+			attrs: {
+				kind: { default: 'text' },
+				data: { default: {} },
+				form: { default: {} },
+				extra: { default: [] },
+				span: { default: null },
+				rev: { default: -1 },
+				attrsOrigin: { default: null },
+				lineFrom: { default: null },
+				md: { default: null }
+			},
+			toDOM: (node) => ['div', { 'class': 'kk-block', 'data-kind': node.attrs['kind'] as string }, 0]
+		},
+		line: {
+			content: 'inline*',
+			attrs: { span: { default: null }, rev: { default: -1 }, key: { default: 0 } },
+			toDOM: () => ['div', { class: 'kk-line' }, 0]
+		},
+		code_text: {
+			content: 'text*',
+			marks: '',
+			code: true,
+			attrs: { span: { default: null } },
+			toDOM: () => ['pre', { class: 'kk-code-text' }, ['code', 0]]
+		},
+		atom: {
+			atom: true,
+			selectable: false,
+			attrs: { text: { default: '' } },
+			toDOM: (node) => [
+				'div',
+				{ 'class': 'kk-atom', 'contenteditable': 'false', 'data-text': node.attrs['text'] as string },
+				node.attrs['text'] as string
+			]
+		},
+		group: { content: 'block+', toDOM: () => ['div', { class: 'kk-group' }, 0] },
+		text: { group: 'inline' },
+		hard_break: {
+			inline: true,
+			group: 'inline',
+			selectable: false,
+			toDOM: () => ['br']
+		},
+		// A line ending inside a paragraph as written; shows as one, and stays one in the file
+		soft_break: {
+			inline: true,
+			group: 'inline',
+			selectable: false,
+			toDOM: () => ['br', { 'data-soft': '' }]
+		},
+		// An inline node the kernel doesn't edit yet, such as a page link or a date, kept as written
+		inline_atom: {
+			inline: true,
+			group: 'inline',
+			atom: true,
+			attrs: { md: { default: null }, label: { default: '' } },
+			toDOM: (node) => [
+				'span',
+				{ 'class': 'kk-inline-atom', 'contenteditable': 'false' },
+				node.attrs['label'] as string
+			]
+		}
+	},
+	marks: {
+		// First, so it wraps the other marks of its piece. See `read.ts`.
+		origin: {
+			inclusive: false,
+			attrs: { key: {}, at: {}, len: {}, sig: {}, md: {} },
+			toDOM: () => ['span', 0]
+		},
+		link: {
+			inclusive: false,
+			attrs: { url: {}, title: { default: '' }, autolink: { default: false } },
+			toDOM: (mark) => ['a', { href: mark.attrs['url'] as string, class: 'kk-link' }, 0]
+		},
+		strong: { toDOM: () => ['strong', 0] },
+		em: { toDOM: () => ['em', 0] },
+		strike: { toDOM: () => ['s', 0] },
+		highlight: { toDOM: () => ['mark', 0] },
+		code: { excludes: '_', code: true, toDOM: () => ['code', 0] }
+	}
+});
+
+export function blockAttrs(node: Node): TBlockNodeAttrs {
+	return node.attrs as TBlockNodeAttrs;
+}
+
+export function lineAttrs(node: Node): TLineNodeAttrs {
+	return node.attrs as TLineNodeAttrs;
+}
+
+let lastKey = 0;
+
+/** A new line key, which no origin mark carries yet */
+export function newLineKey(): number {
+	lastKey += 1;
+	return lastKey;
+}

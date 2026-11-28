@@ -1,0 +1,291 @@
+/*
+ * The JSON shapes of `kioku-markdown`: the tree `parse_page` reads a page into, the edit tree `serialize_page` writes
+ * back, and its answer. They mirror `crates/kioku-markdown/src/ast.rs`, `edit.rs` and `serialize/mod.rs`; the crate's
+ * README describes them. Spans are byte offsets `[start, end)` into the text that was parsed.
+ *
+ * Note: written by hand until the crate's types are generated, see `docs/architecture.md`
+ */
+
+export type TSpan = [number, number];
+
+// MARK: - Parse
+
+export interface TMdDocument {
+	frontmatter?: { span: TSpan; yaml: TSpan };
+	blocks: TMdBlock[];
+}
+
+export type TMdBlock = { span: TSpan } & (
+	| { type: 'paragraph'; content: TMdInline[]; attrs?: TMdAttrs }
+	| { type: 'heading'; level: number; setext?: boolean; content: TMdInline[]; attrs?: TMdAttrs }
+	| {
+			type: 'item';
+			list: { span: TSpan; kind: 'bullet' | 'ordered'; delimiter: string; start?: number; tight: boolean };
+			marker: TSpan;
+			number?: number;
+			task?: { span: TSpan; checked: boolean };
+			indent: number;
+			lead?: number;
+			children: TMdBlock[];
+	  }
+	| { type: 'quote'; children: TMdBlock[] }
+	| {
+			type: 'callout';
+			kind: string;
+			metadata?: string;
+			fold?: string;
+			title?: TMdLine;
+			attrs?: TMdAttrs;
+			children: TMdBlock[];
+	  }
+	| {
+			type: 'directive';
+			name: string;
+			fence: number;
+			title?: TMdLine;
+			attrs?: TMdAttrs;
+			closed: boolean;
+			children: TMdBlock[];
+	  }
+	| {
+			type: 'code';
+			info?: string;
+			lang?: string;
+			fenced: boolean;
+			closed?: boolean;
+			source: TSpan;
+			text: string;
+	  }
+	| { type: 'fence'; name: string; info?: string; closed?: boolean; source: TSpan; text: string }
+	| { type: 'math'; closed?: boolean; source: TSpan; text: string }
+	| { type: 'table'; align: string[]; rows: unknown[] }
+	| { type: 'rule' }
+	| { type: 'html'; text: string }
+);
+
+export interface TMdLine {
+	span: TSpan;
+	content: TMdInline[];
+}
+
+export interface TMdAttrs {
+	span: TSpan;
+	entries: TMdAttr[];
+}
+
+export type TMdAttr = { key: string; value: string } | { class: string } | { id: string };
+
+export type TMdInline = { span: TSpan } & (
+	| { type: 'text'; text: string }
+	| { type: 'soft_break' }
+	| { type: 'line_break' }
+	| { type: 'code'; text: string }
+	| { type: 'emph' | 'strong' | 'strike' | 'highlight'; children: TMdInline[] }
+	| { type: 'link'; url: string; title?: string; autolink?: boolean; children: TMdInline[] }
+	| { type: 'image'; url: string; title?: string; children: TMdInline[] }
+	| { type: 'wiki_link'; target: string; heading?: string; embed?: boolean; children: TMdInline[] }
+	| { type: 'date'; value: string; start?: string; end?: string }
+	| { type: 'span'; attrs: TMdAttrs; children: TMdInline[] }
+	| { type: 'math'; text: string; display?: boolean }
+	| { type: 'html'; text: string }
+);
+
+// MARK: - Serialize
+
+/** A node the person didn't touch, by its span in the page as it was read */
+export interface TKeep {
+	span: TSpan;
+}
+
+export interface TEditDocument {
+	frontmatter?: TKeep | { yaml: string };
+	blocks: TEditBlock[];
+}
+
+export type TEditBlock = TKeep | TEditNode;
+
+/** A changed or new block; `span` names the block it was read as, its origin */
+export type TEditNode = { span?: TSpan } & (
+	| { type: 'paragraph'; content: TEditInline[]; attrs?: TEditAttrs }
+	| { type: 'heading'; level: number; setext?: boolean; content: TEditInline[]; attrs?: TEditAttrs }
+	| {
+			type: 'item';
+			list: 'bullet' | 'ordered';
+			number?: number;
+			task?: boolean;
+			children: TEditBlock[];
+	  }
+	| { type: 'quote'; children: TEditBlock[] }
+	| {
+			type: 'callout';
+			kind: string;
+			metadata?: string;
+			fold?: string;
+			title?: TEditInline[];
+			attrs?: TEditAttrs;
+			children: TEditBlock[];
+	  }
+	| {
+			type: 'directive';
+			name: string;
+			title?: TEditInline[];
+			attrs?: TEditAttrs;
+			closed?: boolean;
+			children: TEditBlock[];
+	  }
+	| { type: 'code'; info?: string; text: string; closed?: boolean }
+	| { type: 'fence'; name: string; info?: string; text: string; closed?: boolean }
+	| { type: 'math'; text: string; closed?: boolean }
+	| { type: 'table'; align: string[]; rows: unknown[] }
+	| { type: 'rule' }
+	| { type: 'html'; text: string }
+);
+
+export interface TEditAttrs {
+	span?: TSpan;
+	entries: TMdAttr[];
+}
+
+export type TEditInline = TKeep | TEditInlineNode;
+
+export type TEditInlineNode = { span?: TSpan } & (
+	| { type: 'text'; text: string }
+	| { type: 'soft_break' }
+	| { type: 'line_break' }
+	| { type: 'code'; text: string }
+	| { type: 'emph' | 'strong' | 'strike' | 'highlight'; children: TEditInline[] }
+	| { type: 'link'; url: string; title?: string; autolink?: boolean; children: TEditInline[] }
+	| { type: 'image'; url: string; title?: string; children: TEditInline[] }
+	| { type: 'wiki_link'; target: string; heading?: string; embed?: boolean; children: TEditInline[] }
+	| { type: 'date'; value: string }
+	| { type: 'span'; attrs: TEditAttrs; children: TEditInline[] }
+	| { type: 'math'; text: string; display?: boolean }
+	| { type: 'html'; text: string }
+);
+
+/** What `serialize_page` answers: the new text, each block's new span in the shape of the edit tree, the changes */
+export interface TMdOutput {
+	text: string;
+	frontmatter?: TSpan;
+	blocks: TPlaced[];
+	changes: { original: TSpan; output: TSpan }[];
+}
+
+export interface TPlaced {
+	span: TSpan;
+	children?: TPlaced[];
+}
+
+export function isKeep(node: TEditBlock | TEditInline): node is TKeep {
+	return !('type' in node);
+}
+
+// MARK: - Helpers
+
+/** An inline node as written content, without spans, for a node that has lost its origin */
+export function inlineToEdit(node: TMdInline): TEditInlineNode {
+	const children = (nodes: TMdInline[]): TEditInline[] => nodes.map(inlineToEdit);
+	switch (node.type) {
+		case 'emph':
+		case 'strong':
+		case 'strike':
+		case 'highlight':
+			return { type: node.type, children: children(node.children) };
+		case 'link':
+			return { type: 'link', url: node.url, title: node.title, autolink: node.autolink, children: children(node.children) };
+		case 'image':
+			return { type: 'image', url: node.url, title: node.title, children: children(node.children) };
+		case 'wiki_link':
+			return {
+				type: 'wiki_link',
+				target: node.target,
+				heading: node.heading,
+				embed: node.embed,
+				children: children(node.children)
+			};
+		case 'date':
+			return { type: 'date', value: node.value };
+		case 'span':
+			return { type: 'span', attrs: { entries: node.attrs.entries }, children: children(node.children) };
+		case 'math':
+			return { type: 'math', text: node.text, display: node.display };
+		case 'text':
+		case 'code':
+		case 'html':
+			return { type: node.type, text: node.text };
+		case 'soft_break':
+		case 'line_break':
+			return { type: node.type };
+	}
+}
+
+/** A block as written content, without spans below its own origin, for a block the editor can't edit */
+export function blockToEdit(block: TMdBlock): TEditNode {
+	const inline = (nodes: TMdInline[]): TEditInline[] => nodes.map(inlineToEdit);
+	const children = (blocks: TMdBlock[]): TEditBlock[] => blocks.map(blockToEdit);
+	const attrs = (a: TMdAttrs | undefined): TEditAttrs | undefined =>
+		a != null ? { entries: a.entries } : undefined;
+	switch (block.type) {
+		case 'paragraph':
+			return { type: 'paragraph', content: inline(block.content), attrs: attrs(block.attrs) };
+		case 'heading':
+			return {
+				type: 'heading',
+				level: block.level,
+				setext: block.setext,
+				content: inline(block.content),
+				attrs: attrs(block.attrs)
+			};
+		case 'item':
+			return {
+				type: 'item',
+				list: block.list.kind,
+				number: block.number,
+				task: block.task?.checked,
+				children: children(block.children)
+			};
+		case 'quote':
+			return { type: 'quote', children: children(block.children) };
+		case 'callout':
+			return {
+				type: 'callout',
+				kind: block.kind,
+				metadata: block.metadata,
+				fold: block.fold,
+				title: block.title != null ? inline(block.title.content) : undefined,
+				attrs: attrs(block.attrs),
+				children: children(block.children)
+			};
+		case 'directive':
+			return {
+				type: 'directive',
+				name: block.name,
+				title: block.title != null ? inline(block.title.content) : undefined,
+				attrs: attrs(block.attrs),
+				closed: block.closed,
+				children: children(block.children)
+			};
+		case 'code':
+			return { type: 'code', info: block.info, text: block.text, closed: block.closed };
+		case 'fence':
+			return { type: 'fence', name: block.name, info: block.info, text: block.text, closed: block.closed };
+		case 'math':
+			return { type: 'math', text: block.text, closed: block.closed };
+		case 'table':
+			return {
+				type: 'table',
+				align: block.align,
+				rows: (block.rows as TMdRow[]).map((row) => ({
+					cells: row.cells.map((cell) => ({ content: inline(cell.content) }))
+				}))
+			};
+		case 'rule':
+			return { type: 'rule' };
+		case 'html':
+			return { type: 'html', text: block.text };
+	}
+}
+
+interface TMdRow {
+	cells: { content: TMdInline[] }[];
+}

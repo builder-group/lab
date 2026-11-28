@@ -1,0 +1,253 @@
+import type { Mark, Node } from '@milkdown/kit/prose/model';
+import { inlineToEdit, type TEditInline, type TEditInlineNode, type TMdInline, type TSpan } from '../markdown/ast';
+import { schema } from './schema';
+
+/*
+ * A line's inline content, between the Markdown tree and the editor.
+ *
+ * Each top-level inline node of a line becomes text with marks, carrying an `origin` mark: where the node was in the
+ * line, relative to the line's start, and its signature, the written form of what it read as. Saving writes a piece
+ * whose content still has its signature as `{span}`, so its bytes are copied; a changed piece is written out, naming
+ * its origin. The mark also holds the line's `key`: text moved to another line, by a split, join or paste, carries
+ * the key of the line it came from and counts as new there.
+ */
+
+// Marks that nest other content, outermost first, as the schema ranks them
+const WRAPS = ['link', 'strong', 'em', 'strike', 'highlight'] as const;
+
+/** A line's content from the tree, with origin marks relative to `lineStart` */
+export function readInlines(nodes: readonly TMdInline[], lineStart: number, key: number): Node[] {
+	const out: Node[] = [];
+	for (const node of nodes) {
+		let pieces = inlineNodes(node, []);
+		if (!pieces.length) {
+			pieces = [atomOf(node, [])];
+		}
+		const origin = schema.marks['origin']!.create({
+			key,
+			at: node.span[0] - lineStart,
+			len: node.span[1] - node.span[0],
+			sig: JSON.stringify(editInlines(pieces)),
+			md: node
+		});
+		out.push(...pieces.map((piece) => piece.mark(origin.addToSet(piece.marks))));
+	}
+	return out;
+}
+
+function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
+	const with_ = (mark: Mark): readonly Mark[] => mark.addToSet(marks);
+	const children = (nodes: readonly TMdInline[], next: readonly Mark[]): Node[] =>
+		nodes.flatMap((child) => inlineNodes(child, next));
+	const m = schema.marks;
+	switch (node.type) {
+		case 'text':
+			return node.text !== '' ? [schema.text(node.text, marks)] : [];
+		case 'code':
+			return node.text !== '' ? [schema.text(node.text, with_(m['code']!.create()))] : [];
+		case 'soft_break':
+			return [schema.nodes['soft_break']!.create(null, null, marks)];
+		case 'line_break':
+			return [schema.nodes['hard_break']!.create(null, null, marks)];
+		case 'emph':
+			return children(node.children, with_(m['em']!.create()));
+		case 'strong':
+		case 'strike':
+		case 'highlight':
+			return children(node.children, with_(m[node.type]!.create()));
+		case 'link':
+			return children(
+				node.children,
+				with_(m['link']!.create({ url: node.url, title: node.title ?? '', autolink: node.autolink ?? false }))
+			);
+		default:
+			return [atomOf(node, marks)];
+	}
+}
+
+function atomOf(node: TMdInline, marks: readonly Mark[]): Node {
+	return schema.nodes['inline_atom']!.create({ md: node, label: labelOf(node) }, null, marks);
+}
+
+/** What an inline node the kernel doesn't edit yet shows */
+function labelOf(node: TMdInline): string {
+	switch (node.type) {
+		case 'wiki_link':
+			return node.children.length > 0 ? node.children.map(labelOf).join('') : node.target;
+		case 'date':
+			return `@${node.value}`;
+		case 'math':
+			return node.text;
+		case 'text':
+		case 'code':
+			return node.text;
+		case 'html':
+			return node.text;
+		case 'soft_break':
+		case 'line_break':
+			return ' ';
+		default:
+			return 'children' in node ? node.children.map(labelOf).join('') : '';
+	}
+}
+
+/** Inline content as the edit tree writes it, nested by its marks, without origins */
+export function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
+	const out: TEditInlineNode[] = [];
+	let i = 0;
+	while (i < nodes.length) {
+		const node = nodes[i]!;
+		const wrap = node.marks.find((mark) => (WRAPS as readonly string[]).includes(mark.type.name));
+		if (wrap == null) {
+			out.push(leafOf(node));
+			i++;
+			continue;
+		}
+		let j = i + 1;
+		while (j < nodes.length && wrap.isInSet(nodes[j]!.marks)) {
+			j++;
+		}
+		const inner = nodes.slice(i, j).map((n) => n.mark(wrap.removeFromSet(n.marks)));
+		out.push(wrapOf(wrap, editInlines(inner)));
+		i = j;
+	}
+	return mergeText(out);
+}
+
+function leafOf(node: Node): TEditInlineNode {
+	if (node.isText) {
+		const text = node.text ?? '';
+		return node.marks.some((mark) => mark.type.name === 'code') ? { type: 'code', text } : { type: 'text', text };
+	}
+	switch (node.type.name) {
+		case 'hard_break':
+			return { type: 'line_break' };
+		case 'soft_break':
+			return { type: 'soft_break' };
+		default:
+			return inlineToEdit(node.attrs['md'] as TMdInline);
+	}
+}
+
+function wrapOf(mark: Mark, children: TEditInline[]): TEditInlineNode {
+	switch (mark.type.name) {
+		case 'link':
+			return {
+				type: 'link',
+				url: mark.attrs['url'] as string,
+				title: (mark.attrs['title'] as string) || undefined,
+				autolink: (mark.attrs['autolink'] as boolean) || undefined,
+				children
+			};
+		case 'em':
+			return { type: 'emph', children };
+		default:
+			return { type: mark.type.name as 'strong' | 'strike' | 'highlight', children };
+	}
+}
+
+function mergeText(nodes: TEditInlineNode[]): TEditInlineNode[] {
+	const out: TEditInlineNode[] = [];
+	for (const node of nodes) {
+		const last = out.at(-1);
+		if (last != null && (last.type === 'text' || last.type === 'code') && last.type === node.type && 'text' in node) {
+			out[out.length - 1] = { ...last, text: last.text + node.text };
+		} else {
+			out.push(node);
+		}
+	}
+	return out;
+}
+
+/**
+ * A line's content for the edit tree: pieces whose content is still what they read as are kept by their span, the
+ * rest written out. `isKept` says every piece was kept, so the line's bytes didn't change.
+ */
+export function writeInlines(line: Node, lineSpan: TSpan | null): { content: TEditInline[]; isKept: boolean } {
+	const key = line.attrs['key'] as number;
+	const content: TEditInline[] = [];
+	let isKept = true;
+	for (const { origin, nodes } of pieces(line, key, lineSpan)) {
+		const written = editInlines(nodes);
+		if (origin != null && lineSpan != null) {
+			const at = origin.attrs['at'] as number;
+			const span: TSpan = [lineSpan[0] + at, lineSpan[0] + at + (origin.attrs['len'] as number)];
+			if (JSON.stringify(written) === origin.attrs['sig']) {
+				content.push({ span });
+			} else {
+				isKept = false;
+				const md = origin.attrs['md'] as TMdInline;
+				content.push(...(written.length === 1 ? [withOrigins(written[0]!, md, span[0] - md.span[0])] : written));
+			}
+		} else {
+			isKept = false;
+			content.push(...written);
+		}
+	}
+	return { content, isKept };
+}
+
+/**
+ * The line's content in runs of one origin. New text that shares a mark with the piece beside it, such as a word
+ * typed at the end of `_lines_`, joins that piece, so it is written as one emphasis rather than two.
+ */
+function pieces(line: Node, key: number, lineSpan: TSpan | null): { origin: Mark | null; nodes: Node[] }[] {
+	const runs: { origin: Mark | null; nodes: Node[] }[] = [];
+	line.forEach((node) => {
+		const origin = originOf(node, key, lineSpan);
+		const last = runs.at(-1);
+		if (last != null && sameMark(last.origin, origin)) {
+			last.nodes.push(node);
+		} else {
+			runs.push({ origin, nodes: [node] });
+		}
+	});
+	const joined: typeof runs = [];
+	for (const run of runs) {
+		const last = joined.at(-1);
+		const isNew = run.origin == null || last?.origin == null;
+		if (last != null && isNew && sharesWrap(last.nodes.at(-1)!, run.nodes[0]!)) {
+			last.nodes.push(...run.nodes);
+			last.origin ??= run.origin;
+		} else {
+			joined.push({ ...run, nodes: [...run.nodes] });
+		}
+	}
+	return joined;
+}
+
+/**
+ * A changed piece naming its origin, and its children theirs where they still stand in the same place as the same
+ * kind, so the serializer keeps their delimiters, such as `_` for emphasis. `shift` moves the origin's spans, read
+ * from an older text, to the text now.
+ */
+function withOrigins(node: TEditInlineNode, origin: TMdInline, shift: number): TEditInlineNode {
+	if (node.type !== origin.type) {
+		return node;
+	}
+	const span: TSpan = [origin.span[0] + shift, origin.span[1] + shift];
+	if (!('children' in node) || !('children' in origin)) {
+		return { ...node, span };
+	}
+	const children = node.children.map((child, index) => {
+		const before = origin.children[index];
+		return before != null && 'type' in child ? withOrigins(child, before, shift) : child;
+	});
+	return { ...node, span, children } as TEditInlineNode;
+}
+
+function sharesWrap(a: Node, b: Node): boolean {
+	return a.marks.some((mark) => (WRAPS as readonly string[]).includes(mark.type.name) && mark.isInSet(b.marks));
+}
+
+function sameMark(a: Mark | null, b: Mark | null): boolean {
+	return a === b || (a != null && b != null && a.eq(b));
+}
+
+function originOf(node: Node, key: number, lineSpan: TSpan | null): Mark | null {
+	if (lineSpan == null) {
+		return null;
+	}
+	const mark = node.marks.find((m) => m.type.name === 'origin');
+	return mark != null && mark.attrs['key'] === key ? mark : null;
+}

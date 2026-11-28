@@ -1,0 +1,171 @@
+import type { Node } from '@milkdown/kit/prose/model';
+import type { TMdAttr, TMdAttrs, TMdBlock, TMdDocument, TMdInline, TMdLine, TSpan } from '../markdown/ast';
+import { attrsSig, entryAttrs, nativeOf, type BlockRegistry, withDefaults } from '../spec/registry';
+import type { TBlockAttrs, TBlockDefinition } from '../spec/types';
+import { readInlines } from './inline';
+import { newLineKey, schema, type TBlockNodeAttrs } from './schema';
+
+/**
+ * The editor's document for a page's Markdown tree. Each block remembers its span and how it was written, each line
+ * its span, and each inline piece its origin, so a save writes untouched parts as their bytes. Blocks no spec claims,
+ * such as tables until they have their own block, become `source` blocks that show and keep their bytes.
+ */
+export function readDocument(document: TMdDocument, text: string, registry: BlockRegistry, rev: number): Node {
+	const blocks = document.blocks.map((block) => readBlock(block, text, registry, rev));
+	return schema.nodes['doc']!.create(null, blocks.length > 0 ? blocks : [emptyBlock()]);
+}
+
+/** A block of the tree of `text`, revision `rev` of the page's text, which its spans and its lines' refer to */
+export function readBlock(block: TMdBlock, text: string, registry: BlockRegistry, rev: number): Node {
+	readRev = rev;
+	const spec = registry.claim(block);
+	if (spec == null) {
+		return sourceBlock(block, text);
+	}
+	const children = (blocks: readonly TMdBlock[]): Node[] => blocks.map((b) => readBlock(b, text, registry, rev));
+	const make = (
+		attrs: Partial<TBlockNodeAttrs>,
+		first: Node,
+		nested: readonly TMdBlock[]
+	): Node => {
+		const content = nested.length > 0 ? [first, schema.nodes['group']!.create(null, children(nested))] : [first];
+		return schema.nodes['block']!.create({ kind: spec.id, span: block.span, rev, ...attrs }, content);
+	};
+	switch (block.type) {
+		case 'paragraph':
+			return make(attrsOf(spec, {}, block.attrs), lineOf(block.span, block.content), []);
+		case 'heading':
+			return make(
+				{ ...attrsOf(spec, { level: block.level }, block.attrs), form: { setext: block.setext === true } },
+				lineOf(block.span, block.content),
+				[]
+			);
+		case 'item': {
+			const native = block.task != null ? { checked: block.task.checked } : block.number != null ? { number: block.number } : {};
+			return firstLineBlock(spec, native, block.children, make);
+		}
+		case 'quote':
+			return firstLineBlock(spec, {}, block.children, make);
+		case 'callout': {
+			const form = { metadata: block.metadata, fold: block.fold };
+			if (block.title != null) {
+				return make(
+					{ ...attrsOf(spec, { kind: block.kind }, block.attrs), form, lineFrom: 'title' },
+					titleLine(block.title),
+					block.children
+				);
+			}
+			const [first, ...rest] = block.children;
+			const isLine = first?.type === 'paragraph';
+			return make(
+				{
+					...attrsOf(spec, { kind: block.kind }, block.attrs),
+					form: { ...form, lineAttrs: isLine ? first.attrs : undefined },
+					lineFrom: 'child'
+				},
+				isLine ? lineOf(first.span, first.content) : emptyLine(),
+				isLine ? rest : block.children
+			);
+		}
+		case 'directive':
+			return make(
+				{ ...attrsOf(spec, {}, block.attrs), form: { closed: block.closed }, lineFrom: 'title' },
+				block.title != null ? titleLine(block.title) : emptyLine(),
+				block.children
+			);
+		case 'code':
+			return make(
+				{ data: withDefaults(spec, { info: block.info ?? '' }) },
+				schema.nodes['code_text']!.create(null, codeText(block.text)),
+				[]
+			);
+		case 'rule':
+			return make({ data: {} }, schema.nodes['atom']!.create(), []);
+		default:
+			return sourceBlock(block, text);
+	}
+}
+
+/** A list item, quote or untitled callout: its first paragraph is its line, the rest its nested blocks */
+function firstLineBlock(
+	spec: TBlockDefinition,
+	native: TBlockAttrs,
+	blocks: readonly TMdBlock[],
+	make: (attrs: Partial<TBlockNodeAttrs>, first: Node, nested: readonly TMdBlock[]) => Node
+): Node {
+	const [first, ...rest] = blocks;
+	if (first?.type === 'paragraph') {
+		return make({ ...attrsOf(spec, native, first.attrs), lineFrom: 'child' }, lineOf(first.span, first.content), rest);
+	}
+	return make({ ...attrsOf(spec, native, undefined), lineFrom: 'child' }, emptyLine(), blocks);
+}
+
+/** The block's attributes: native ones, then `{key=value}` ones the spec reads, the rest kept as written */
+function attrsOf(spec: TBlockDefinition, native: TBlockAttrs, attrs: TMdAttrs | undefined): Partial<TBlockNodeAttrs> {
+	const { data, extra } = splitEntries(spec, attrs?.entries ?? []);
+	return {
+		data: withDefaults(spec, { ...native, ...data }),
+		extra,
+		attrsOrigin: attrs != null ? { span: attrs.span, entries: attrs.entries, sig: attrsSig(spec, data, extra) } : null
+	};
+}
+
+/** `{…}` entries as the spec's attributes, and the entries it doesn't read */
+export function splitEntries(
+	spec: TBlockDefinition,
+	entries: readonly TMdAttr[]
+): { data: TBlockAttrs; extra: TMdAttr[] } {
+	const known = entryAttrs(spec);
+	const data: TBlockAttrs = {};
+	const extra: TMdAttr[] = [];
+	for (const entry of entries) {
+		if ('key' in entry && known.includes(entry.key)) {
+			const type = spec.attrs?.[entry.key]?.type;
+			data[entry.key] = type === 'number' ? Number(entry.value) : type === 'boolean' ? entry.value === 'true' : entry.value;
+		} else {
+			extra.push(entry);
+		}
+	}
+	return { data, extra };
+}
+
+// The revision the block being read belongs to, set by `readBlock` for the lines it makes
+let readRev = 0;
+
+function lineOf(span: TSpan, content: readonly TMdInline[]): Node {
+	const key = newLineKey();
+	return schema.nodes['line']!.create({ span, key, rev: readRev }, readInlines(content, span[0], key));
+}
+
+function titleLine(title: TMdLine): Node {
+	return lineOf(title.span, title.content);
+}
+
+export function emptyLine(): Node {
+	return schema.nodes['line']!.create({ span: null, key: newLineKey() });
+}
+
+export function emptyBlock(kind = 'text', data: TBlockAttrs = {}): Node {
+	return schema.nodes['block']!.create({ kind, data }, emptyLine());
+}
+
+function codeText(text: string): Node | null {
+	const body = text.endsWith('\n') ? text.slice(0, -1) : text;
+	return body !== '' ? schema.text(body) : null;
+}
+
+function sourceBlock(block: TMdBlock, text: string): Node {
+	return schema.nodes['block']!.create(
+		{ kind: 'source', span: block.span, rev: readRev, md: block },
+		schema.nodes['atom']!.create({ text: text.slice(block.span[0], block.span[1]) })
+	);
+}
+
+/** Whether the spec's native form reads its line from a child block, as list items and quotes do */
+export function isChildLine(spec: TBlockDefinition | null, lineFrom: string | null): boolean {
+	if (spec == null) {
+		return false;
+	}
+	const native = nativeOf(spec);
+	return native === 'item' || native === 'quote' || (native === 'callout' && lineFrom !== 'title');
+}
