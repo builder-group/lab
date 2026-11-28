@@ -84,6 +84,7 @@ export const RowProperties: React.FC<{
 	className?: string;
 }> = (props) => {
 	const { row, columns, isStacked = false, className } = props;
+	const workspace = useWorkspace();
 	const shown = columns.filter((p) => {
 		const value = row.properties[p.name];
 		return p.type === 'checkbox' ? value === true : readList(value).length > 0;
@@ -100,14 +101,26 @@ export const RowProperties: React.FC<{
 			)}
 		>
 			{shown.map((property) => (
-				<span key={property.name} className="flex max-w-full min-w-0 items-center gap-1.5">
+				<span
+					key={property.name}
+					// A card's related pages can wrap, with the name staying on their first line
+					className={cn(
+						'flex max-w-full min-w-0 gap-1.5',
+						isStacked ? 'items-start' : 'items-center'
+					)}
+				>
 					{/* A bare number or checkbox says nothing without its name */}
 					{LABELLED.has(property.type) ? (
-						<span className="text-muted-foreground-2 shrink-0 text-xs">{property.name}</span>
+						<span className="text-muted-foreground-2 shrink-0 text-xs leading-5">
+							{property.name}
+						</span>
 					) : null}
 					<PropertyValue
 						property={property}
 						value={row.properties[property.name]}
+						// Cards have room for a second line of related pages
+						isWrapped={isStacked}
+						onOpenRow={(path) => workspace.open(path)}
 						className={cn('min-w-0', !isStacked && 'text-muted-foreground-1 shrink')}
 					/>
 				</span>

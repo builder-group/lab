@@ -72,7 +72,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			value={value}
 			isWrapped={variant === 'property'}
 			isClipped={variant !== 'cell'}
-			onOpenRow={variant === 'property' ? (path) => workspace.open(path) : undefined}
+			isFullLink={variant === 'property'}
+			onOpenRow={(path) => workspace.open(path)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 		/>
 	);

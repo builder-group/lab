@@ -92,20 +92,28 @@
 	--selection-text: var(--primary-ink);
 	/* A callout's tint of its kind's colour, stronger in dark so it stands off the page */
 	--callout-fill: 9%;
-	/* Notion's option colours, see src/modules/database/option-colors.ts. A pill fills with `--option-fill` of its
-	 * colour and writes in `--option-ink` of it mixed with the text colour, so one set works in both themes. */
-	--option-default: oklch(72% 0 0);
-	--option-gray: oklch(64% 0.006 80);
-	--option-brown: oklch(58% 0.06 50);
-	--option-orange: oklch(68% 0.14 55);
-	--option-yellow: oklch(80% 0.14 85);
-	--option-green: oklch(62% 0.11 150);
-	--option-blue: oklch(62% 0.11 240);
-	--option-purple: oklch(60% 0.13 305);
-	--option-pink: oklch(64% 0.14 350);
-	--option-red: oklch(61% 0.16 25);
-	--option-fill: 20%;
-	--option-ink: 58%;
+	/* Notion's option colours, see src/modules/database/option-colors.ts: Notion's tag fills and text, with their
+	 * own values in dark, where mixing one hue with the page collapsed brown, orange and yellow into one */
+	--option-default-bg: oklch(0% 0 0 / 0.06);
+	--option-default-fg: #32302c;
+	--option-gray-bg: #e3e2e0;
+	--option-gray-fg: #32302c;
+	--option-brown-bg: #eee0da;
+	--option-brown-fg: #442a1e;
+	--option-orange-bg: #fadec9;
+	--option-orange-fg: #49290e;
+	--option-yellow-bg: #fdecc8;
+	--option-yellow-fg: #402c1b;
+	--option-green-bg: #dbeddb;
+	--option-green-fg: #1c3829;
+	--option-blue-bg: #d3e5ef;
+	--option-blue-fg: #183347;
+	--option-purple-bg: #e8deee;
+	--option-purple-fg: #412454;
+	--option-pink-bg: #f5e0e9;
+	--option-pink-fg: #4c2337;
+	--option-red-bg: #ffe2dd;
+	--option-red-fg: #5d1715;
 	--sh-card: 0 0 0 0.5px oklch(0% 0 0 / 0.11);
 	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
 	--sh-overlay:
@@ -169,7 +177,7 @@
 	--secondary-hover: oklch(100% 0 0 / 0.11);
 	--section: oklch(100% 0 0 / 0.035);
 	--muted: oklch(32.93% 0.0017 286.3);
-	--overlay: oklch(0% 0 0 / 0.55);
+	--overlay: oklch(0% 0 0 / 0.35);
 	--fg: oklch(94.04% 0.0013 286.4);
 	--muted-foreground-1: color-mix(in oklch, var(--fg) 68%, var(--bg));
 	--muted-foreground-2: color-mix(in oklch, var(--fg) 52%, var(--bg));
@@ -207,8 +215,26 @@
 	--block-selection: color-mix(in oklch, var(--primary) 20%, transparent);
 	--callout-fill: 14%;
 	--selection-text: var(--fg);
-	--option-fill: 32%;
-	--option-ink: 32%;
+	--option-default-bg: #373737;
+	--option-gray-bg: #5a5a5a;
+	--option-brown-bg: #603b2c;
+	--option-orange-bg: #854c1d;
+	--option-yellow-bg: #89632a;
+	--option-green-bg: #2b593f;
+	--option-blue-bg: #28456c;
+	--option-purple-bg: #492f64;
+	--option-pink-bg: #69314c;
+	--option-red-bg: #6e3630;
+	--option-default-fg: oklch(100% 0 0 / 0.81);
+	--option-gray-fg: var(--option-default-fg);
+	--option-brown-fg: var(--option-default-fg);
+	--option-orange-fg: var(--option-default-fg);
+	--option-yellow-fg: var(--option-default-fg);
+	--option-green-fg: var(--option-default-fg);
+	--option-blue-fg: var(--option-default-fg);
+	--option-purple-fg: var(--option-default-fg);
+	--option-pink-fg: var(--option-default-fg);
+	--option-red-fg: var(--option-default-fg);
 	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
 	/* Deeper than Capy's, so menus and popovers lift off a dark page */

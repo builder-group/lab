@@ -6,6 +6,7 @@ import {
 	linkTitle,
 	readDate,
 	readLinks,
+	urlHost,
 	writeDate
 } from './format';
 
@@ -59,5 +60,12 @@ describe('formatting', () => {
 		]);
 		expect(readLinks('[[Health]]')).toEqual([{ path: null, title: 'Health' }]);
 		expect(linkTitle('[[Pillars/Health#Goals|the body]]')).toBe('Health');
+	});
+
+	it('should show a link by its site', () => {
+		expect(urlHost('https://www.github.com/builder-group/lab')).toBe('github.com');
+		expect(urlHost('https://example.com/newsletter')).toBe('example.com');
+		expect(urlHost('not a link')).toBe('not a link');
+		expect(urlHost('mailto:ada@example.com')).toBe('mailto:ada@example.com');
 	});
 });

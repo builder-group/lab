@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { CloudOff } from 'lucide-react';
+import { Cloud, CloudOff } from 'lucide-react';
 import React from 'react';
 import { Kbd, SidebarRow, Tooltip } from '@/components';
 import { cn, useNow } from '@/lib';
@@ -9,9 +9,10 @@ import type { ShellCx } from './ShellCx';
 import { useSyncView } from './SyncDialog';
 
 /**
- * The sidebar's foot: one line, only while something needs the person. In order: changes to review, sync
- * trouble, edits that have waited long for a version, then a workspace that is only on this Mac. Each state has
- * one colour, the same as its dot on the page's row.
+ * The sidebar's foot: one line in the words the top bar and the rows' dots use. In order: changes to review, sync
+ * trouble, edits that have waited long for a version, a workspace only on this Mac, then how syncing stands. A
+ * line about changes opens Changes. Each state that needs the person has one colour, the same as its dot on a
+ * page's row.
  */
 export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -39,13 +40,15 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				state: 'trouble',
 				label: syncView.label,
 				tooltip: syncView.detail,
+				action: 'Retry',
 				run: () => void workspace.versions.sync()
 			};
 		}
 		if (yours > 0 && shell.isVersionOverdue(now)) {
 			return {
 				state: 'yours',
-				label: `${yours} ${yours === 1 ? 'edit' : 'edits'} not in a version`,
+				label: 'Not in a version yet',
+				tooltip: `${yours} ${yours === 1 ? 'page has' : 'pages have'} edits to save as a version`,
 				shortcut: '⇧⌘G',
 				run: showChanges
 			};
@@ -58,6 +61,15 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				run: () => shell.$isBackupOpen.set(true)
 			};
 		}
+		if (syncView != null) {
+			return {
+				state: 'synced',
+				label: syncView.label,
+				tooltip: syncView.detail,
+				action: 'Sync now',
+				run: () => void workspace.versions.sync()
+			};
+		}
 		return null;
 	})();
 
@@ -67,18 +79,26 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const row = (
 		<SidebarRow
 			onClick={line.run}
-			className={cn(line.state !== 'local' && line.state !== 'yours' && 'text-foreground')}
+			className={cn((line.state === 'review' || line.state === 'trouble') && 'text-foreground')}
 		>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				{line.state === 'local' ? (
 					<CloudOff />
+				) : line.state === 'synced' ? (
+					<Cloud />
 				) : (
 					<span className={cn('size-1.5 rounded-full', STATE_DOT[line.state])} />
 				)}
 			</span>
 			<span className="flex-1 truncate">{line.label}</span>
 			{line.action != null ? (
-				<span className="text-muted-foreground-2 group-hover/row:text-foreground text-xs">
+				<span
+					className={cn(
+						'text-muted-foreground-2 group-hover/row:text-foreground text-xs',
+						// Syncing needs nothing from the person, so its action shows on hover only
+						line.state === 'synced' && 'opacity-0 group-hover/row:opacity-100'
+					)}
+				>
 					{line.action}
 				</span>
 			) : null}
@@ -105,7 +125,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
-type TFooterState = 'review' | 'trouble' | 'yours' | 'local';
+type TFooterState = 'review' | 'trouble' | 'yours' | 'local' | 'synced';
 
 interface TFooterLine {
 	state: TFooterState;
@@ -118,7 +138,7 @@ interface TFooterLine {
 }
 
 /** The colour of each state, shared with the dots on the sidebar's page rows */
-export const STATE_DOT: Record<Exclude<TFooterState, 'local'>, string> = {
+export const STATE_DOT: Record<Exclude<TFooterState, 'local' | 'synced'>, string> = {
 	review: 'bg-primary',
 	trouble: 'bg-destructive',
 	yours: 'bg-muted-foreground-3'

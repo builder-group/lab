@@ -21,18 +21,13 @@ describe('matchText function', () => {
 			'Pilates class'
 		];
 
-		expect(rank(titles, 'pil')).toEqual([
-			'Pillars',
-			'Pilates class',
-			'Rapid pilot',
-			'Spill notes',
-			'Progressive overload'
-		]);
+		expect(rank(titles, 'pil')).toEqual(['Pillars', 'Pilates class', 'Rapid pilot', 'Spill notes']);
+		expect(rank([...titles, 'Prologue'], 'prol')).toEqual(['Prologue', 'Progressive overload']);
 	});
 
-	it('should match scattered letters only for queries of 3 or more characters', () => {
-		expect(matchText('Progressive overload', 'po')).toBeNull();
-		expect(matchText('Progressive overload', 'pol')?.positions).toEqual([0, 2, 16]);
+	it('should match scattered letters only for queries of 4 or more characters', () => {
+		expect(matchText('Progressive overload', 'pil')).toBeNull();
+		expect(matchText('Progressive overload', 'prol')?.positions).toEqual([0, 1, 2, 16]);
 	});
 
 	it('should mark the matched run', () => {

@@ -40,6 +40,23 @@ test.describe('lifeos', () => {
 		await expect(week).toContainText(String(Math.round(steps * 100) / 100));
 	});
 
+	test('should show related pages as chips that open the page', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'LifeOS', exact: true }).click();
+		// The pillar cards roll up their habits by name, as pages
+		const health = page.getByRole('link', { name: 'Health' });
+		await expect(health.getByRole('button', { name: 'Meditate' })).toBeVisible();
+		await health.getByRole('button', { name: 'Workout' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Workout');
+
+		// In a table, a relation's chip opens its page rather than the picker
+		await sidebar(page).getByRole('button', { name: 'Goal Outcomes' }).click();
+		await page.getByRole('button', { name: 'Planning' }).click();
+		const squat = page.getByRole('row').filter({ hasText: 'Squat 100 kg' });
+		await squat.getByRole('button', { name: 'Health' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
+	});
+
 	test('should compute both sides of relations, rollups and formulas', async ({ lifeos }) => {
 		const pillars = await query(lifeos, { folder: 'Pillars' });
 		expect(row(pillars, 'Health')['Goal Outcomes']).toEqual([
@@ -47,6 +64,10 @@ test.describe('lifeos', () => {
 			{ path: 'Goal Outcomes/Sub-four marathon.md', title: 'Sub-four marathon' }
 		]);
 		expect(row(pillars, 'Health')['Outcomes']).toBe(2);
+		expect(row(pillars, 'Health')['Routines']).toEqual([
+			{ path: 'Habits/Meditate.md', title: 'Meditate' },
+			{ path: 'Habits/Workout.md', title: 'Workout' }
+		]);
 
 		const tracking = await query(lifeos, {
 			folder: 'Daily Tracking',

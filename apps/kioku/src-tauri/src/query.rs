@@ -723,7 +723,14 @@ mod tests {
             ])
         );
         assert_eq!(health["Outcomes"], json!(2));
-        assert_eq!(health["Active habits"], json!(["Active", "Active"]));
+        // A rollup showing the related rows' titles lists the pages
+        assert_eq!(
+            health["Routines"],
+            json!([
+                { "path": "Habits/Meditate.md", "title": "Meditate" },
+                { "path": "Habits/Workout.md", "title": "Workout" }
+            ])
+        );
         let mut reverse = pillars.reverse.clone();
         reverse.sort();
         assert_eq!(reverse, ["Goal Outcomes", "Habits", "Knowledge Lab"]);

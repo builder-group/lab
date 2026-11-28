@@ -34,7 +34,7 @@ import {
 	toasts
 } from '@/components';
 import { isNative, revealInFinder, showContextMenu, type TContextMenuItem } from '@/environment';
-import { BUILD, cn, useScrollEdges } from '@/lib';
+import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { ReviewSidebar } from '../review';
 import {
 	baseName,
@@ -68,6 +68,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const view = useFeatureState(shell.$sidebarView);
 	// The pages stay mounted while Changes shows, so folders keep their expanded state
 	const pagesClass = view !== 'pages' && 'hidden';
+	useFeatureState(shell.$unversionedSince);
+	const isVersionOverdue = shell.isVersionOverdue(useNow(30_000));
 
 	return (
 		<nav
@@ -124,26 +126,28 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						pagesClass
 					)}
 				>
-					<Favorites />
-					<SidebarSection
-						label="Pages"
-						className="mt-3"
-						action={
-							<IconButton
-								label="New page"
-								shortcut="⌘N"
-								size="2xs"
-								onClick={() => void workspace.createPage('')}
-							>
-								<Plus />
-							</IconButton>
-						}
-					/>
-					<div role="group" aria-label="Pages" className="flex flex-col gap-px">
-						{tree.map((node) => (
-							<TreeItem key={node.path} node={node} depth={0} />
-						))}
-					</div>
+					<OverdueContext value={isVersionOverdue}>
+						<Favorites />
+						<SidebarSection
+							label="Pages"
+							className="mt-3"
+							action={
+								<IconButton
+									label="New page"
+									shortcut="⌘N"
+									size="2xs"
+									onClick={() => void workspace.createPage('')}
+								>
+									<Plus />
+								</IconButton>
+							}
+						/>
+						<div role="group" aria-label="Pages" className="flex flex-col gap-px">
+							{tree.map((node) => (
+								<TreeItem key={node.path} node={node} depth={0} />
+							))}
+						</div>
+					</OverdueContext>
 				</div>
 				{view !== 'pages' ? (
 					<ReviewSidebar showVersions={view === 'history'} onBack={() => shell.showView('pages')} />
@@ -281,6 +285,9 @@ const Favorites: React.FC = () => {
 	);
 };
 
+/** Whether your edits have waited long enough for the footer to say "Not in a version yet" */
+const OverdueContext = React.createContext(false);
+
 const FOLDER_ICONS: Record<string, React.FC<{ className?: string }>> = {
 	[JOURNAL_FOLDER]: CalendarDays,
 	[REVIEW_FOLDER]: CalendarRange
@@ -310,7 +317,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			list.some((s) => s.file.path === node.path || s.file.path.startsWith(`${node.path}/`)),
 		[node.path]
 	);
-	const dot = marker === 'outside' || isSuggested ? 'review' : marker === 'yours' ? 'yours' : null;
+	// The footer's words for each dot: "to review", and "Not in a version yet" once your edits have waited
+	const isVersionOverdue = React.use(OverdueContext);
+	const dot =
+		marker === 'outside' || isSuggested
+			? 'review'
+			: marker === 'yours' && isVersionOverdue
+				? 'yours'
+				: null;
 	// The folder holding this row's children: its own path, or a page's folder of subpages
 	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
 	const holdsOpenPage = useCompute(
