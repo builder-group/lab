@@ -4,6 +4,7 @@
 //! credentials (Keychain helper, SSH agent) without any setup in the app.
 
 use serde::Serialize;
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -43,6 +44,8 @@ pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Git
     command
         // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
         .arg("--literal-pathspecs")
+        // Paths in output as written, so `Bücher.md` isn't printed quoted as `"B\303\274cher.md"`
+        .args(["-c", "core.quotePath=false"])
         .arg("-C")
         .arg(root)
         .args(args)
@@ -100,13 +103,15 @@ pub fn store_file(root: &Path, rel: &str) -> Result<String, String> {
 
 /// Blob ids of several files on disk, without storing them
 pub fn hash_files(root: &Path, rels: &[String]) -> Result<Vec<String>, String> {
-    if rels.is_empty() {
-        return Ok(Vec::new());
+    let mut ids = Vec::with_capacity(rels.len());
+    // In chunks, so thousands of paths stay below the argument length limit
+    for chunk in rels.chunks(500) {
+        let mut args = vec!["hash-object", "--"];
+        args.extend(chunk.iter().map(|s| s.as_str()));
+        let out = run_ok(root, &args)?;
+        ids.extend(out.lines().map(|l| l.trim().to_string()));
     }
-    let mut args = vec!["hash-object", "--"];
-    args.extend(rels.iter().map(|s| s.as_str()));
-    let out = run_ok(root, &args)?;
-    return Ok(out.lines().map(|l| l.trim().to_string()).collect());
+    return Ok(ids);
 }
 
 /// Content of `spec`, either a blob id or `<rev>:<path>`, as text to show, or `None` when it doesn't
@@ -124,12 +129,33 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
     return Ok(Some(output.stdout));
 }
 
+#[cfg(test)]
 pub fn head_blob_id(root: &Path, rel: &str) -> Option<String> {
     let spec = format!("HEAD:{rel}");
     return run(root, &["rev-parse", "-q", "--verify", &spec])
         .ok()
         .filter(|o| o.ok)
         .map(|o| o.stdout.trim().to_string());
+}
+
+/// Blob id of every file in the last version by path, from one `git ls-tree`
+pub fn head_blob_ids(root: &Path) -> Result<HashMap<String, String>, String> {
+    if !has_commits(root) {
+        return Ok(HashMap::new());
+    }
+    let out = run_ok(root, &["ls-tree", "-r", "-z", "--full-tree", "HEAD"])?;
+    let mut ids = HashMap::new();
+    // Each record is `<mode> <type> <id>\t<path>`
+    for record in out.split('\0') {
+        let Some((meta, path)) = record.split_once('\t') else {
+            continue;
+        };
+        let mut fields = meta.split(' ');
+        if let (Some(_), Some("blob"), Some(id)) = (fields.next(), fields.next(), fields.next()) {
+            ids.insert(path.to_string(), id.to_string());
+        }
+    }
+    return Ok(ids);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -147,16 +173,25 @@ pub struct StatusEntry {
 
 /// Files that differ from the last version, untracked files included
 pub fn status(root: &Path) -> Result<Vec<StatusEntry>, String> {
-    let out = run_ok(
-        root,
-        &[
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--untracked-files=all",
-            "--no-renames",
-        ],
-    )?;
+    return status_of(root, &[]);
+}
+
+/// Like `status`, for only `paths` when there are any
+pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> {
+    let mut args = vec![
+        // Without refreshing the index, so the changes poll never holds git's index lock
+        "--no-optional-locks",
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--untracked-files=all",
+        "--no-renames",
+    ];
+    if !paths.is_empty() {
+        args.push("--");
+        args.extend(paths.iter().map(|p| p.as_str()));
+    }
+    let out = run_ok(root, &args)?;
     let mut entries = Vec::new();
     for record in out.split('\0').filter(|r| r.len() > 3) {
         let (code, path) = record.split_at(3);
@@ -333,65 +368,128 @@ pub enum SyncResult {
     },
 }
 
-/// Pulls the remote's versions on top of local ones, then pushes
+/// Pulls the remote's versions on top of local ones, then pushes. The app runs the three steps itself in
+/// `commands::sync`, so only `pull` holds its lock and saves don't wait for the network.
+#[cfg(test)]
 pub fn sync(root: &Path) -> Result<SyncResult, String> {
-    let fetch = run(root, &["fetch", "-q", "origin"])?;
-    if !fetch.ok {
-        return Ok(classify_failure(fetch.stderr));
+    if let Some(failure) = fetch(root)? {
+        return Ok(failure);
     }
-    let branch = run_ok(root, &["symbolic-ref", "--short", "HEAD"])?
-        .trim()
-        .to_string();
+    return match pull(root)? {
+        Pull::Done(result) => Ok(result),
+        Pull::Push { pulled } => Ok(push(root)?.unwrap_or(SyncResult::Synced { pulled })),
+    };
+}
+
+/// What `pull` leaves to do
+pub enum Pull {
+    Done(SyncResult),
+    Push { pulled: bool },
+}
+
+/// Fetches the remote's versions, returning the result to report when that fails
+pub fn fetch(root: &Path) -> Result<Option<SyncResult>, String> {
+    let fetch = run(root, &["fetch", "-q", "origin"])?;
+    return Ok((!fetch.ok).then(|| classify_failure(fetch.stderr)));
+}
+
+/// Puts local versions on top of the fetched ones. Only local steps, no network.
+pub fn pull(root: &Path) -> Result<Pull, String> {
+    let branch = current_branch(root)?;
     let remote_ref = format!("origin/{branch}");
     let remote_has_branch = run(root, &["rev-parse", "-q", "--verify", &remote_ref])
         .map(|o| o.ok)
         .unwrap_or(false);
     if !has_commits(root) {
         if !remote_has_branch {
-            return Ok(SyncResult::Synced { pulled: false });
+            return Ok(Pull::Done(SyncResult::Synced { pulled: false }));
         }
         // A folder without versions joins the backup. Git refuses if a local file would be overwritten.
         let checkout = run(root, &["checkout", "-q", "-B", &branch, &remote_ref])?;
         if !checkout.ok {
-            return Ok(SyncResult::Conflict {
+            return Ok(Pull::Done(SyncResult::Conflict {
                 message: checkout.stderr,
-            });
+            }));
         }
         run(root, &["branch", "-q", "-u", &remote_ref]).ok();
-        return Ok(SyncResult::Synced { pulled: true });
+        return Ok(Pull::Done(SyncResult::Synced { pulled: true }));
     }
     let before = run_ok(root, &["rev-parse", "HEAD"])?;
     if remote_has_branch {
         // Unsaved files the remote also changed would come back with conflict markers after the autostash,
         // which git still reports as success, so those wait for a version first
-        let incoming = run_ok(root, &["diff", "--name-only", "HEAD", &remote_ref])?;
+        let incoming = run_ok(root, &["diff", "--name-only", "-z", "HEAD", &remote_ref])?;
         let dirty: Vec<String> = status(root)?.into_iter().map(|e| e.path).collect();
         let overlap: Vec<&str> = incoming
-            .lines()
+            .split('\0')
             .filter(|path| dirty.iter().any(|d| d == path))
             .collect();
         if !overlap.is_empty() {
-            return Ok(SyncResult::Conflict {
-                message: format!(
-                    "Changed here and on another device: {}. Save or review those changes, then sync again.",
-                    overlap.join(", ")
-                ),
-            });
+            return Ok(Pull::Done(overlap_conflict(&overlap)));
         }
-        let rebase = run(root, &["rebase", "-q", "--autostash", &remote_ref])?;
-        if !rebase.ok {
-            run(root, &["rebase", "--abort"]).ok();
-            return Ok(SyncResult::Conflict {
-                message: rebase.stderr,
-            });
+        if let Some(conflict) = rebase(root, &remote_ref)? {
+            return Ok(Pull::Done(conflict));
         }
     }
     let pulled = run_ok(root, &["rev-parse", "HEAD"])? != before;
+    return Ok(Pull::Push { pulled });
+}
+
+/// Pushes local versions, returning the result to report when that fails
+pub fn push(root: &Path) -> Result<Option<SyncResult>, String> {
+    let branch = current_branch(root)?;
     let push = run(root, &["push", "-q", "-u", "origin", &branch])?;
-    if !push.ok {
-        return Ok(classify_failure(push.stderr));
+    return Ok((!push.ok).then(|| classify_failure(push.stderr)));
+}
+
+fn current_branch(root: &Path) -> Result<String, String> {
+    return Ok(run_ok(root, &["symbolic-ref", "--short", "HEAD"])?
+        .trim()
+        .to_string());
+}
+
+fn overlap_conflict(paths: &[&str]) -> SyncResult {
+    return SyncResult::Conflict {
+        message: format!(
+            "Changed here and on another device: {}. Save or review those changes, then sync again.",
+            paths.join(", ")
+        ),
+    };
+}
+
+/// Rebases onto `remote_ref` with unsaved changes stashed, returning a conflict to report when it fails.
+/// When the unsaved changes can't go back cleanly, git still succeeds but leaves conflict markers and the
+/// stash behind, so that is checked too and reported instead of success.
+fn rebase(root: &Path, remote_ref: &str) -> Result<Option<SyncResult>, String> {
+    let stashes_before = stash_count(root);
+    let rebase = run(root, &["rebase", "-q", "--autostash", remote_ref])?;
+    if !rebase.ok {
+        run(root, &["rebase", "--abort"]).ok();
+        return Ok(Some(SyncResult::Conflict {
+            message: rebase.stderr,
+        }));
     }
-    return Ok(SyncResult::Synced { pulled });
+    let unmerged = run_ok(root, &["diff", "--name-only", "-z", "--diff-filter=U"])?;
+    let unmerged: Vec<&str> = unmerged.split('\0').filter(|p| !p.is_empty()).collect();
+    let is_stash_left = stash_count(root) > stashes_before;
+    if unmerged.is_empty() && !is_stash_left {
+        return Ok(None);
+    }
+    // Clears the unmerged state so saving works again. The marked files then differ from what the person
+    // last wrote, so they wait for review, and Undo brings back the person's text.
+    run(root, &["reset", "-q"]).ok();
+    if unmerged.is_empty() {
+        return Ok(Some(SyncResult::Conflict {
+            message: "Unsaved changes here met changes from another device. They are kept in git's stash; review your pages, then sync again.".to_string(),
+        }));
+    }
+    return Ok(Some(overlap_conflict(&unmerged)));
+}
+
+fn stash_count(root: &Path) -> usize {
+    return run(root, &["stash", "list"])
+        .map(|o| o.stdout.lines().count())
+        .unwrap_or(0);
 }
 
 fn classify_failure(stderr: String) -> SyncResult {
@@ -480,6 +578,67 @@ mod tests {
             fs::read_to_string(b.join("Note.md")).unwrap(),
             "unsaved on b\n"
         );
+    }
+
+    #[test]
+    fn sync_stops_before_unsaved_edits_meet_remote_ones_in_non_ascii_names() {
+        let (_dir, a, b) = two_devices();
+        let name = "Bücher 📚.md";
+        fs::write(a.join(name), "one\n").unwrap();
+        commit(&a, &[name.to_string()], "Add").unwrap();
+        sync(&a).unwrap();
+        sync(&b).unwrap();
+        fs::write(a.join(name), "from a\n").unwrap();
+        commit(&a, &[name.to_string()], "Edit").unwrap();
+        sync(&a).unwrap();
+
+        fs::write(b.join(name), "unsaved on b\n").unwrap();
+        let result = sync(&b).unwrap();
+
+        assert!(
+            matches!(&result, SyncResult::Conflict { message } if message.contains(name)),
+            "{result:?}"
+        );
+        assert_eq!(fs::read_to_string(b.join(name)).unwrap(), "unsaved on b\n");
+    }
+
+    #[test]
+    fn a_rebase_leaving_conflict_markers_reports_a_conflict() {
+        let (_dir, a, b) = two_devices();
+        fs::write(a.join("Note.md"), "from a\n").unwrap();
+        commit(&a, &["Note.md".to_string()], "Edit").unwrap();
+        sync(&a).unwrap();
+        fetch(&b).unwrap();
+        fs::write(b.join("Note.md"), "unsaved on b\n").unwrap();
+
+        // Past the overlap check, as when it misses a path
+        let result = rebase(&b, "origin/main").unwrap();
+
+        assert!(
+            matches!(&result, Some(SyncResult::Conflict { message }) if message.contains("Note.md")),
+            "{result:?}"
+        );
+        let unmerged = run_ok(&b, &["diff", "--name-only", "--diff-filter=U"]).unwrap();
+        assert!(unmerged.is_empty(), "{unmerged}");
+        assert_eq!(stash_count(&b), 1);
+    }
+
+    #[test]
+    fn head_blob_ids_list_every_file_of_the_last_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::create_dir(root.join("Bücher")).unwrap();
+        fs::write(root.join("Bücher/Dune.md"), "a\n").unwrap();
+        commit(root, &["Bücher/Dune.md".to_string()], "Add").unwrap();
+
+        let ids = head_blob_ids(root).unwrap();
+
+        assert_eq!(
+            ids.get("Bücher/Dune.md"),
+            head_blob_id(root, "Bücher/Dune.md").as_ref()
+        );
+        assert_eq!(ids.len(), 1);
     }
 
     #[test]

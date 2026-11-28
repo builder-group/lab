@@ -211,9 +211,16 @@ pub fn link_row(
     return Ok(file);
 }
 
+/// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
+/// changes are checked again under it, since an app write landing meanwhile could look like one.
 pub fn changes(root_path: String) -> Result<Vec<Change>, String> {
+    let root = root(&root_path)?;
+    let list = trust::changes(&root)?;
+    if list.iter().all(|c| c.origin == trust::Origin::You) {
+        return Ok(list);
+    }
     let _guard = LOCK.lock().map_err(|e| e.to_string())?;
-    return trust::changes(&root(&root_path)?);
+    return trust::recheck_outside(&root, list);
 }
 
 pub fn keep_changes(root_path: String, paths: Vec<String>) -> Result<(), String> {
@@ -258,13 +265,25 @@ pub fn set_remote(root_path: String, url: String) -> Result<(), String> {
     return git::set_remote(&root(&root_path)?, url.trim());
 }
 
+/// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
 pub fn sync(root_path: String) -> Result<SyncResult, String> {
-    let _guard = LOCK.lock().map_err(|e| e.to_string())?;
     let root = root(&root_path)?;
-    let result = git::sync(&root)?;
-    trust::prune_clean(&root)?;
-    changes::prune_attribution(&root)?;
-    return Ok(result);
+    if let Some(failure) = git::fetch(&root)? {
+        return Ok(failure);
+    }
+    let pull = {
+        let _guard = LOCK.lock().map_err(|e| e.to_string())?;
+        let pull = git::pull(&root);
+        trust::prune_clean(&root)?;
+        changes::prune_attribution(&root)?;
+        pull?
+    };
+    return match pull {
+        git::Pull::Done(result) => Ok(result),
+        git::Pull::Push { pulled } => {
+            Ok(git::push(&root)?.unwrap_or(SyncResult::Synced { pulled }))
+        }
+    };
 }
 
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, String> {

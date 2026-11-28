@@ -8,7 +8,7 @@
 
 use crate::git::{self, FileState};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -33,6 +33,9 @@ pub struct Change {
     pub base: Option<String>,
     /// Blob id of the content on disk now, `None` when the file was deleted
     pub id: Option<String>,
+    /// Blob id in the last version, for `recheck_outside`
+    #[serde(skip)]
+    head: Option<String>,
 }
 
 fn store_path(root: &Path) -> PathBuf {
@@ -72,45 +75,103 @@ pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
     return save(root, &map);
 }
 
+/// Files that differ from the last version, and whether each is the person's. Safe to run without the
+/// app's lock, followed by `recheck_outside` under it.
 pub fn changes(root: &Path) -> Result<Vec<Change>, String> {
     let map = load(root);
     let entries = git::status(root)?;
+    if entries.is_empty() {
+        return Ok(Vec::new());
+    }
     let present: Vec<String> = entries
         .iter()
         .filter(|e| e.state != FileState::Deleted)
         .map(|e| e.path.clone())
         .collect();
     let hashes = git::hash_files(root, &present)?;
-    let mut hash_of = present.into_iter().zip(hashes);
+    let mut hash_of: HashMap<String, String> = present.into_iter().zip(hashes).collect();
+    // One `ls-tree` for every file, instead of one `rev-parse` each
+    let mut head = git::head_blob_ids(root)?;
 
-    let mut changes = Vec::new();
-    for entry in entries {
-        let current = if entry.state == FileState::Deleted {
-            DELETED.to_string()
-        } else {
-            hash_of.next().map(|(_, h)| h).unwrap_or_default()
-        };
-        let trusted = map.get(&entry.path);
-        let origin = if trusted == Some(&current) {
-            Origin::You
-        } else {
-            Origin::Outside
-        };
-        let head = git::head_blob_id(root, &entry.path).map(|_| format!("HEAD:{}", entry.path));
-        let base = match (origin, trusted) {
-            (Origin::Outside, Some(t)) if t != DELETED => Some(t.clone()),
-            (Origin::Outside, Some(_)) => None,
-            _ => head,
-        };
-        changes.push(Change {
-            id: (current != DELETED).then(|| current.clone()),
-            path: entry.path,
-            state: entry.state,
-            origin,
-            base,
-        });
-    }
+    let changes = entries
+        .into_iter()
+        .map(|entry| {
+            let current = if entry.state == FileState::Deleted {
+                DELETED.to_string()
+            } else {
+                hash_of.remove(&entry.path).unwrap_or_default()
+            };
+            let trusted = map.get(&entry.path);
+            let head = head.remove(&entry.path);
+            return classify(entry.path, entry.state, current, trusted, head);
+        })
+        .collect();
     return Ok(changes);
+}
+
+fn classify(
+    path: String,
+    state: FileState,
+    current: String,
+    trusted: Option<&String>,
+    head: Option<String>,
+) -> Change {
+    let origin = if trusted == Some(&current) {
+        Origin::You
+    } else {
+        Origin::Outside
+    };
+    let base = match (origin, trusted) {
+        (Origin::Outside, Some(t)) if t != DELETED => Some(t.clone()),
+        (Origin::Outside, Some(_)) => None,
+        _ => head.as_ref().map(|_| format!("HEAD:{path}")),
+    };
+    return Change {
+        id: (current != DELETED).then(|| current.clone()),
+        path,
+        state,
+        origin,
+        base,
+        head,
+    };
+}
+
+/// Checks the outside changes in `list` again against the files and trust record as they are now. `changes`
+/// runs without the app's lock, so an app write landing during it can look like an outside change; this
+/// runs under the lock and only rehashes those files.
+pub fn recheck_outside(root: &Path, list: Vec<Change>) -> Result<Vec<Change>, String> {
+    let map = load(root);
+    let present: Vec<String> = list
+        .iter()
+        .filter(|c| c.origin == Origin::Outside && root.join(&c.path).is_file())
+        .map(|c| c.path.clone())
+        .collect();
+    let hashes = git::hash_files(root, &present)?;
+    let mut hash_of: HashMap<String, String> = present.into_iter().zip(hashes).collect();
+    let checked = list
+        .into_iter()
+        .filter_map(|change| {
+            if change.origin != Origin::Outside {
+                return Some(change);
+            }
+            let current = hash_of
+                .remove(&change.path)
+                .unwrap_or_else(|| DELETED.to_string());
+            if Some(&current) == change.head.as_ref()
+                || (current == DELETED && change.head.is_none())
+            {
+                return None;
+            }
+            let state = match (current == DELETED, change.head.is_some()) {
+                (true, _) => FileState::Deleted,
+                (false, true) => FileState::Modified,
+                (false, false) => FileState::Added,
+            };
+            let trusted = map.get(&change.path);
+            return Some(classify(change.path, state, current, trusted, change.head));
+        })
+        .collect();
+    return Ok(checked);
 }
 
 /// Drops records of files that match their last version, which is then the baseline. Run after every commit
@@ -242,6 +303,23 @@ mod tests {
     }
 
     #[test]
+    fn a_recheck_clears_app_writes_that_landed_meanwhile() {
+        let dir = workspace();
+        let root = dir.path();
+        fs::write(root.join("Note.md"), "two\n").unwrap();
+        let list = changes(root).unwrap();
+        assert_eq!(list[0].origin, Origin::Outside);
+        // The app writes and records the file between the poll's read and its recheck
+        crate::files::write(root, "Note.md", "three\n").unwrap();
+        trust_current(root, &["Note.md".to_string()]).unwrap();
+
+        let checked = recheck_outside(root, list).unwrap();
+
+        assert_eq!(checked[0].origin, Origin::You);
+        assert_eq!(checked[0].base.as_deref(), Some("HEAD:Note.md"));
+    }
+
+    #[test]
     fn a_pull_resets_the_baseline_to_the_new_version() {
         let dir = workspace();
         let root = dir.path();
@@ -283,6 +361,39 @@ mod tests {
 
         let paths: Vec<String> = changes(root).unwrap().into_iter().map(|c| c.path).collect();
         assert_eq!(paths, vec!["Note.md".to_string()]);
+    }
+
+    /// `cargo test --release -- --ignored --nocapture changes_of_many_files`
+    #[test]
+    #[ignore]
+    fn changes_of_many_files_stay_fast() {
+        let dir = workspace();
+        let root = dir.path();
+        let paths: Vec<String> = (0..2000).map(|i| format!("Notes/Page {i}.md")).collect();
+        for path in &paths {
+            crate::files::write(root, path, "first\n").unwrap();
+        }
+        trust_current(root, &paths).unwrap();
+        git::commit(root, &paths, "Many").unwrap();
+        for path in &paths {
+            fs::write(root.join(path), "changed outside\n").unwrap();
+        }
+
+        let start = std::time::Instant::now();
+        let list = changes(root).unwrap();
+        let elapsed = start.elapsed();
+
+        // The part the app's poll runs under its lock
+        let start = std::time::Instant::now();
+        let checked = recheck_outside(root, list).unwrap();
+        let locked = start.elapsed();
+
+        println!(
+            "changes of {} files: {elapsed:?}, recheck under the lock: {locked:?}",
+            checked.len()
+        );
+        assert_eq!(checked.len(), 2000);
+        assert!(elapsed.as_secs_f64() < 2.0, "{elapsed:?}");
     }
 
     #[test]
