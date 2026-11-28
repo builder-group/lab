@@ -2,10 +2,10 @@ import type { Locator, Page } from '@playwright/test';
 import { editor, expect, sidebar, test, type TWorkspace } from './test';
 
 /*
- * Notion's editor behaviour as acceptance tests, one per item of the behaviour checklist
- * (`.local/kioku/research/notion-editor-behaviour.md`, ids in brackets). They drive the page with the keyboard and
- * mouse and check the file and what shows, so they hold for any editor engine. The few places that need the
- * engine's DOM are the helpers at the end. `target` marks behaviour Kioku doesn't have yet: skipped as fixme,
+ * Notion's editor behaviour as acceptance tests, one per item of the editor behaviour checklist, whose ids are in
+ * brackets. They drive the page with the keyboard and mouse and check the file and what shows, so they hold for any
+ * editor engine. The few places that need the engine's DOM, or the file's form of a block, are the helpers at the
+ * end. `target` marks behaviour Kioku doesn't have yet: skipped as fixme,
  * and run with `KIOKU_E2E_TARGETS=1` to see where an engine stands.
  */
 
@@ -63,7 +63,7 @@ test.describe('editor feel', () => {
 		target(
 			'should turn a toggle into text on Backspace at its start, keeping its blocks [K5]',
 			async ({ page, workspace }) => {
-				await openPage(page, workspace, '<details><summary>Tog</summary>\n\nChild\n\n</details>\n');
+				await openPage(page, workspace, `${toggle('Tog', 'Child')}\n`);
 				await caretAtStart(page, 'Tog');
 				await page.keyboard.press('Backspace');
 				await expect.poll(() => read(workspace)).toBe('Tog\n\nChild\n');
@@ -103,16 +103,10 @@ test.describe('editor feel', () => {
 		);
 
 		target('should nest a block in the toggle above with Tab [K8]', async ({ page, workspace }) => {
-			await openPage(
-				page,
-				workspace,
-				'<details open><summary>Tog</summary>\n\nChild\n\n</details>\n\nAfter\n'
-			);
+			await openPage(page, workspace, `${toggle('Tog', 'Child')}\n\nAfter\n`);
 			await caretAtEnd(page, 'After');
 			await page.keyboard.press('Tab');
-			await expect
-				.poll(() => read(workspace))
-				.toBe('<details open><summary>Tog</summary>\n\nChild\n\nAfter\n\n</details>\n');
+			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'Child', 'After')}\n`);
 		});
 
 		target(
@@ -134,7 +128,7 @@ test.describe('editor feel', () => {
 			['a numbered list from "1. "', '1. ', '1. X', true],
 			['a heading from "# "', '# ', '# X', true],
 			['a to-do from "[] "', '[] ', '- [ ] X', false],
-			['a toggle from "> "', '> ', '<details><summary>X</summary>\n\n</details>', false],
+			['a toggle from "> "', '> ', toggle('X'), false],
 			["a quote from '\" '", '" ', '> X', false]
 		];
 		for (const [name, keys, expected, isBuilt] of shortcuts) {
@@ -176,7 +170,7 @@ test.describe('editor feel', () => {
 			['to-do', '4', '- [ ] Line'],
 			['bulleted list', '5', '- Line'],
 			['numbered list', '6', '1. Line'],
-			['toggle', '7', '<details><summary>Line</summary>\n\n</details>'],
+			['toggle', '7', toggle('Line')],
 			['code', '8', '```\nLine\n```']
 		];
 		for (const [name, key, expected] of keys) {
@@ -195,7 +189,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, '<details><summary>Tog</summary>\n\nChild\n\n</details>\n');
+			await openPage(page, workspace, `${toggle('Tog', 'Child')}\n`);
 			await editor(page).getByText('Tog').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+/');
@@ -210,11 +204,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(
-				page,
-				workspace,
-				'<details><summary>Full</summary>\n\nInside\n\n</details>\n\n<details><summary>Empty</summary>\n\n</details>\n'
-			);
+			await openPage(page, workspace, `${toggle('Full', 'Inside')}\n\n${toggle('Empty')}\n`);
 			await expect(toggleButton(page, 'Full')).toHaveAttribute('aria-expanded', 'false');
 			await expect(toggleButton(page, 'Empty')).toHaveAttribute('aria-expanded', 'false');
 			await expect(editor(page).getByText('Inside')).toBeHidden();
@@ -223,7 +213,7 @@ test.describe('editor feel', () => {
 		target(
 			'should keep a toggle open while the page changes and across pages, without writing it [T2]',
 			async ({ page, workspace }) => {
-				const text = '<details><summary>Tog</summary>\n\nInside\n\n</details>\n\nOne\n\nTwo\n';
+				const text = `${toggle('Tog', 'Inside')}\n\nOne\n\nTwo\n`;
 				await openPage(page, workspace, text);
 				await toggleButton(page, 'Tog').click();
 				await expect(editor(page).getByText('Inside')).toBeVisible();
@@ -251,43 +241,33 @@ test.describe('editor feel', () => {
 			await page.keyboard.type('Details');
 			await page.keyboard.press('Enter');
 			await page.keyboard.type('Hidden');
-			await expect
-				.poll(() => read(workspace))
-				.toBe('Intro\n\n<details><summary>Details</summary>\n\nHidden\n\n</details>\n');
+			await expect.poll(() => read(workspace)).toBe(`Intro\n\n${toggle('Details', 'Hidden')}\n`);
 			await expect(editor(page).getByText('Hidden')).toBeVisible();
 		});
 
 		target(
 			'should say an open empty toggle is empty and add its first block on a click [T4]',
 			async ({ page, workspace }) => {
-				await openPage(page, workspace, '<details><summary>Empty</summary>\n\n</details>\n');
+				await openPage(page, workspace, `${toggle('Empty')}\n`);
 				await toggleButton(page, 'Empty').click();
 				const hint = editor(page).getByText('Empty toggle. Click or drop blocks inside.');
 				await expect(hint).toBeVisible();
 				await hint.click();
 				await page.keyboard.type('First');
-				await expect
-					.poll(() => read(workspace))
-					.toBe('<details><summary>Empty</summary>\n\nFirst\n\n</details>\n');
+				await expect.poll(() => read(workspace)).toBe(`${toggle('Empty', 'First')}\n`);
 			}
 		);
 
 		target(
 			'should start a new toggle below a closed one on Enter at its end [T5]',
 			async ({ page, workspace }) => {
-				await openPage(
-					page,
-					workspace,
-					'<details><summary>One</summary>\n\nInside\n\n</details>\n'
-				);
+				await openPage(page, workspace, `${toggle('One', 'Inside')}\n`);
 				await caretAtEnd(page, 'One');
 				await page.keyboard.press('Enter');
 				await page.keyboard.type('Two');
 				await expect
 					.poll(() => read(workspace))
-					.toBe(
-						'<details><summary>One</summary>\n\nInside\n\n</details>\n\n<details><summary>Two</summary>\n\n</details>\n'
-					);
+					.toBe(`${toggle('One', 'Inside')}\n\n${toggle('Two')}\n`);
 			}
 		);
 
@@ -295,22 +275,16 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, '<details><summary>Tog</summary>\n\nChild\n\n</details>\n');
+			await openPage(page, workspace, `${toggle('Tog', 'Child')}\n`);
 			await toggleButton(page, 'Tog').click();
 			await caretAtEnd(page, 'Tog');
 			await page.keyboard.press('Enter');
 			await page.keyboard.type('First');
-			await expect
-				.poll(() => read(workspace))
-				.toBe('<details><summary>Tog</summary>\n\nFirst\n\nChild\n\n</details>\n');
+			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'First', 'Child')}\n`);
 		});
 
 		target('should show an empty toggle’s triangle muted [T6]', async ({ page, workspace }) => {
-			await openPage(
-				page,
-				workspace,
-				'<details><summary>Full</summary>\n\nInside\n\n</details>\n\n<details><summary>Empty</summary>\n\n</details>\n'
-			);
+			await openPage(page, workspace, `${toggle('Full', 'Inside')}\n\n${toggle('Empty')}\n`);
 			const colorOf = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).color);
 			expect(await colorOf(toggleButton(page, 'Empty'))).not.toBe(
 				await colorOf(toggleButton(page, 'Full'))
@@ -320,11 +294,7 @@ test.describe('editor feel', () => {
 		target(
 			'should open and close the toggle at the caret with ⌘Enter [T7]',
 			async ({ page, workspace }) => {
-				await openPage(
-					page,
-					workspace,
-					'<details><summary>Tog</summary>\n\nInside\n\n</details>\n'
-				);
+				await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n`);
 				await caretAtEnd(page, 'Tog');
 				await page.keyboard.press('Meta+Enter');
 				await expect(editor(page).getByText('Inside')).toBeVisible();
@@ -343,68 +313,46 @@ test.describe('editor feel', () => {
 
 	test.describe('drag and drop', () => {
 		target('should drop a block into an open empty toggle [D3]', async ({ page, workspace }) => {
-			await openPage(
-				page,
-				workspace,
-				'<details><summary>Empty</summary>\n\n</details>\n\nMove me\n'
-			);
+			await openPage(page, workspace, `${toggle('Empty')}\n\nMove me\n`);
 			await toggleButton(page, 'Empty').click();
 			const hint = await box(editor(page).getByText('Empty toggle. Click or drop blocks inside.'));
 			await dragBlock(page, 'Move me', { x: hint.x + 20, y: hint.y + hint.height / 2 });
-			await expect
-				.poll(() => read(workspace))
-				.toBe('<details><summary>Empty</summary>\n\nMove me\n\n</details>\n');
+			await expect.poll(() => read(workspace)).toBe(`${toggle('Empty', 'Move me')}\n`);
 		});
 
-		target(
-			'should drop a block right of a closed toggle’s line into the toggle, as its last block [D4]',
-			async ({ page, workspace }) => {
-				await openPage(
-					page,
-					workspace,
-					'<details><summary>Tog</summary>\n\nInside\n\n</details>\n\nMove me\n'
-				);
-				const line = await box(editor(page).getByText('Tog'));
-				await dragBlock(page, 'Move me', { x: line.x + 80, y: line.y + line.height * 0.8 });
-				await expect
-					.poll(() => read(workspace))
-					.toBe('<details><summary>Tog</summary>\n\nInside\n\nMove me\n\n</details>\n');
-			}
-		);
+		test('should drop a block right of a closed toggle’s line into the toggle, as its last block [D4]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n\nMove me\n`);
+			const line = await box(editor(page).getByText('Tog'));
+			await dragBlock(page, 'Move me', { x: line.x + 80, y: line.y + line.height * 0.8 });
+			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'Inside', 'Move me')}\n`);
+		});
 
 		test('should drop a block right of an open toggle’s line as its first block [D2]', async ({
 			page,
 			workspace
 		}) => {
-			await openPage(
-				page,
-				workspace,
-				'<details><summary>Tog</summary>\n\nInside\n\n</details>\n\nMove me\n'
-			);
+			await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n\nMove me\n`);
 			await toggleButton(page, 'Tog').click();
 			const line = await box(editor(page).getByText('Tog'));
 			await dragBlock(page, 'Move me', { x: line.x + 80, y: line.y + line.height * 0.8 });
-			await expect
-				.poll(() => read(workspace))
-				.toBe('<details><summary>Tog</summary>\n\nMove me\n\nInside\n\n</details>\n');
+			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'Move me', 'Inside')}\n`);
 		});
 
 		target(
 			'should drop a block after a toggle, not into it, when the pointer is left of the toggle’s blocks [D6]',
 			async ({ page, workspace }) => {
-				await openPage(
-					page,
-					workspace,
-					'Move me\n\n<details><summary>Tog</summary>\n\nInside\n\n</details>\n\nEnd\n'
-				);
+				await openPage(page, workspace, `Move me\n\n${toggle('Tog', 'Inside')}\n\nEnd\n`);
 				await toggleButton(page, 'Tog').click();
-				const toggle = await box(editor(page).getByText('Tog'));
+				const title = await box(editor(page).getByText('Tog'));
 				const inside = await box(editor(page).getByText('Inside'));
 				// Left of the toggle's text, at the bottom of its last block
-				await dragBlock(page, 'Move me', { x: toggle.x - 20, y: inside.y + inside.height * 0.9 });
+				await dragBlock(page, 'Move me', { x: title.x - 20, y: inside.y + inside.height * 0.9 });
 				await expect
 					.poll(() => read(workspace))
-					.toBe('<details><summary>Tog</summary>\n\nInside\n\n</details>\n\nMove me\n\nEnd\n');
+					.toBe(`${toggle('Tog', 'Inside')}\n\nMove me\n\nEnd\n`);
 			}
 		);
 
@@ -469,17 +417,11 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(
-				page,
-				workspace,
-				'<details><summary>Tog</summary>\n\nInside\n\n</details>\n\nAfter\n'
-			);
+			await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n\nAfter\n`);
 			await editor(page).getByText('Tog').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+Shift+ArrowDown');
-			await expect
-				.poll(() => read(workspace))
-				.toBe('After\n\n<details><summary>Tog</summary>\n\nInside\n\n</details>\n');
+			await expect.poll(() => read(workspace)).toBe(`After\n\n${toggle('Tog', 'Inside')}\n`);
 		});
 
 		test('should duplicate the selected block with ⌘D [B5]', async ({ page, workspace }) => {
@@ -563,6 +505,16 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 
 function read(workspace: TWorkspace): Promise<string> {
 	return workspace.read('Blocks.md');
+}
+
+/**
+ * A toggle's Markdown with its blocks, each one line. The one place that knows how toggles are written.
+ *
+ * TODO: Write `:::toggle Title` … `:::` once Kioku reads toggles in that form.
+ */
+function toggle(title: string, ...blocks: string[]): string {
+	const body = blocks.map((block) => `${block}\n\n`).join('');
+	return `<details><summary>${title}</summary>\n\n${body}</details>`;
 }
 
 /** Puts the caret at the end of the block reading `text` */
