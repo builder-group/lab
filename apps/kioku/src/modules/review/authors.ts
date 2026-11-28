@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { TVersion } from '@/environment';
 
 /**
@@ -27,13 +28,36 @@ export function versionAuthors(version: TVersion, user: string): TAuthor[] {
 	return [...agents, saver];
 }
 
-/** "Claude Code, kept by you" or "Benno" for the line under a version */
+/** "Claude Code · kept by you", "You" or "Benno": who made a version, in the person's words */
 export function versionByline(version: TVersion, user: string): string {
 	const saver = version.author === user ? 'you' : version.author;
 	if (!version.agents.length) {
-		return version.author;
+		return version.author === user ? 'You' : version.author;
 	}
-	return `${version.agents.join(', ')}, kept by ${saver}`;
+	return `${version.agents.join(', ')} · kept by ${saver}`;
+}
+
+/**
+ * The colour of a change's marks, its margin bar and accents, by who made it: an agent's own hue, the one its avatar
+ * has, neutral for a person and the attention colour for a change made outside Kioku. See `agent-tint` in styles.css.
+ */
+export function authorTint(author: TAuthor | undefined): {
+	className: string;
+	style?: React.CSSProperties;
+} {
+	switch (author?.kind) {
+		case 'agent':
+			return {
+				className: 'agent-tint',
+				style: { '--agent-hue': agentHue(author.name) } as React.CSSProperties
+			};
+		case 'outside':
+			return { className: 'outside-tint' };
+		case undefined:
+			return { className: '' };
+		default:
+			return { className: 'person-tint' };
+	}
 }
 
 /**

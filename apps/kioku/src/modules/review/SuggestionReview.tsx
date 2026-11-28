@@ -17,7 +17,7 @@ import type { TChangePart } from './diff-rows';
 import { RenderedDiff } from './RenderedDiff';
 import { changeReasons, suggestionActions, unique, useReviewKeys } from './review-actions';
 import type { TReviewItem } from './review-items';
-import { ReviewComment, ReviewFrame } from './ReviewFrame';
+import { BylineText, PageMarkdownContext, PageSnapshot, ReviewFrame } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
 import { lineCounts, useTexts } from './use-review-data';
 import type { TReviewSettings } from './use-review-settings';
@@ -30,6 +30,7 @@ import { SchemaChanges } from './ViewChanges';
 export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	const { set, file, item, settings } = props;
 	const workspace = useWorkspace();
+	const renderMarkdown = React.use(PageMarkdownContext);
 	const [before, after] = useTexts(item.before, item.after, item.revision);
 	const parts = React.useMemo(
 		() => (before === undefined || after === undefined ? [] : splitPage(before ?? '', after ?? '')),
@@ -77,19 +78,34 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 	// MARK: - UI
 
 	const verb = `${VERBS[file.operation](count)} · ${relativeTime(set.updated * 1000)}`;
+	const isPage = file.path.endsWith('.md') && file.operation !== 'rename';
+	const diff = (
+		<RenderedDiff
+			parts={parts}
+			changeLabel="Suggested change"
+			isWhole={isPage}
+			isScrolledToFirst={isPage}
+			renderSame={
+				isPage && renderMarkdown != null
+					? (markdown) => renderMarkdown(file.path, markdown)
+					: undefined
+			}
+			reasonsFor={partReasons}
+			renderActions={partActions}
+		/>
+	);
 	return (
 		<ReviewFrame
-			path={file.path}
+			authors={[author]}
 			settings={settings}
-			status={item.status}
 			counts={
 				before === undefined || after === undefined ? null : lineCounts(before ?? '', after ?? '')
 			}
 			actions={
 				<KeepDiscard onKeep={() => void actions.keep()} onDiscard={() => void actions.discard()} />
 			}
-			comment={
-				<ReviewComment authors={[author]} verb={verb}>
+			byline={
+				<BylineText author={author} verb={verb}>
 					{/* The set's title is usually its first reason, so it isn't said twice */}
 					{set.title !== file.reason ? <p className="font-medium">{set.title}</p> : null}
 					<p>{file.reason}</p>
@@ -103,7 +119,7 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 							{reason}
 						</p>
 					))}
-				</ReviewComment>
+				</BylineText>
 			}
 		>
 			{file.operation === 'rename' ? (
@@ -133,13 +149,12 @@ export const SuggestionReview: React.FC<TSuggestionReviewProps> = (props) => {
 				/>
 			) : isSchema ? (
 				<SchemaChanges before={before ?? ''} after={after ?? ''} />
-			) : count === 0 && file.operation === 'rename' ? null : (
-				<RenderedDiff
-					parts={parts}
-					changeLabel="Suggested change"
-					reasonsFor={partReasons}
-					renderActions={partActions}
-				/>
+			) : count === 0 && file.operation === 'rename' ? null : isPage ? (
+				<PageSnapshot path={file.path} text={after ?? before}>
+					{diff}
+				</PageSnapshot>
+			) : (
+				diff
 			)}
 		</ReviewFrame>
 	);

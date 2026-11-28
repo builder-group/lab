@@ -574,6 +574,8 @@ pub struct SyncStatus {
     pub ahead: u32,
     /// Versions on the remote, as of the last sync, that this computer doesn't have yet
     pub behind: u32,
+    /// The branch versions are saved on, shown at the tip of the version graph; `None` on a detached HEAD
+    pub branch: Option<String>,
 }
 
 pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
@@ -581,11 +583,13 @@ pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
         .ok()
         .filter(|o| o.ok)
         .map(|o| o.stdout.trim().to_string());
+    let branch = current_branch(root).ok().filter(|b| !b.is_empty());
     if !has_commits(root) {
         return Ok(SyncStatus {
             remote,
             ahead: 0,
             behind: 0,
+            branch,
         });
     }
     let counts = match remote {
@@ -611,6 +615,7 @@ pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
         remote,
         ahead,
         behind,
+        branch,
     });
 }
 

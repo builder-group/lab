@@ -360,8 +360,8 @@ interface TPageViewProps {
 	path: string;
 }
 
-/** Unchanged blocks between a suggestion's changes, through the page's own renderer, read-only */
-const PagePart: React.FC<{ path: string; markdown: string }> = (props) => {
+/** A page's Markdown through its own renderer, read-only, for unchanged blocks between changes */
+export const PagePart: React.FC<{ path: string; markdown: string }> = (props) => {
 	const { path, markdown } = props;
 	const workspace = useWorkspace();
 	return (

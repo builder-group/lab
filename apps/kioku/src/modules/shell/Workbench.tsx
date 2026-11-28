@@ -1,12 +1,11 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { GitCompareArrows } from 'lucide-react';
 import React from 'react';
 import { Card, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabaseView } from '../database';
-import { PageView } from '../page';
-import { ReviewView } from '../review';
-import { findNode, reviewPlace, reviewTitle, useWorkspace } from '../workspace';
+import { PagePart, PageView } from '../page';
+import { PageMarkdownContext, ReviewCrumb, ReviewView } from '../review';
+import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { MoveDialog } from './MoveDialog';
@@ -58,10 +57,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 								trailing={shownPath != null ? <PageActions path={shownPath} shell={shell} /> : null}
 							>
 								{review != null && !isDesignOpen ? (
-									<span className="text-foreground flex min-w-0 items-center gap-1.5 px-2 text-sm font-medium">
-										<GitCompareArrows className="text-icon-muted size-(--icon-sm) shrink-0" />
-										<span className="truncate">{reviewTitle(review)}</span>
-									</span>
+									<ReviewCrumb target={review} />
 								) : shownPath != null ? (
 									<Breadcrumb path={shownPath} />
 								) : null}
@@ -73,7 +69,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 										<DesignGallery />
 									</React.Suspense>
 								) : review != null ? (
-									<ReviewView key={reviewPlace(review)} target={review} />
+									<PageMarkdownContext value={renderPageMarkdown}>
+										<ReviewView key={reviewPlace(review)} target={review} />
+									</PageMarkdownContext>
 								) : isDatabase && openPath != null ? (
 									<DatabaseView key={openPath} folder={openPath} />
 								) : isPage && openPath != null ? (
@@ -97,6 +95,11 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 interface TWorkbenchProps {
 	onSwitch: () => void;
 	onClose: () => void;
+}
+
+/** A review shows a page's unchanged blocks as the page does, through the page's own renderer */
+function renderPageMarkdown(path: string, markdown: string): React.ReactNode {
+	return <PagePart key={markdown} path={path} markdown={markdown} />;
 }
 
 // Loaded on demand and left out of release builds

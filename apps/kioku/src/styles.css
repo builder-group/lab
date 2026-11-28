@@ -85,6 +85,8 @@
 	/* Lightness and chroma of an agent avatar's muted fill and its ink, see `agent-avatar` */
 	--agent-fill-lc: 93% 0.035;
 	--agent-ink-lc: 44% 0.09;
+	/* An agent's marks in its avatar's hue: the margin bar of its changes and its accents, see `agent-tint` */
+	--agent-mark-lc: 62% 0.13;
 	--diff-add: oklch(56% 0.15 142.85);
 	--diff-del: oklch(55% 0.15 27);
 	--diff-add-wash: color-mix(in lab, var(--card) 94%, var(--diff-add));
@@ -213,6 +215,7 @@
 	--suggestion: oklch(68% 0.17 292);
 	--agent-fill-lc: 34% 0.04;
 	--agent-ink-lc: 86% 0.07;
+	--agent-mark-lc: 70% 0.12;
 	--diff-add: oklch(68% 0.14 142.85);
 	--diff-del: oklch(66% 0.14 25);
 	--diff-add-wash: color-mix(in lab, var(--card) 90%, var(--diff-add));
@@ -452,6 +455,22 @@
 	color: oklch(var(--agent-ink-lc) var(--agent-hue, 250));
 }
 
+/*
+ * Marks of a change in the colour of who made it: `--suggestion` becomes an agent's hue, set as `--agent-hue` on
+ * the element like its avatar's, neutral for you or another person, and the attention colour outside Kioku
+ */
+@utility agent-tint {
+	--suggestion: oklch(var(--agent-mark-lc) var(--agent-hue, 292));
+}
+
+@utility person-tint {
+	--suggestion: var(--muted-foreground-3);
+}
+
+@utility outside-tint {
+	--suggestion: var(--attention);
+}
+
 @utility scroll-fade-y {
 	--fade-start: 0px;
 	--fade-end: 0px;
@@ -583,6 +602,11 @@
 	line-height: 1.5;
 	letter-spacing: -0.01em;
 	color: var(--fg);
+}
+
+/* Unchanged blocks between changes are as tall as their text, so the changes sit where the page has them */
+.kioku-part .milkdown .ProseMirror {
+	padding: 0;
 }
 
 .milkdown .ProseMirror ::selection {

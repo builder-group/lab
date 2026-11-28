@@ -1,11 +1,12 @@
 import { useCompute } from 'feature-react/state';
-import { FilePen, PencilLine } from 'lucide-react';
 import React from 'react';
 import { Button } from '@/components';
 import type { TChangeSet, TFileSuggestion } from '@/environment';
 import { cn } from '@/lib';
 import { changeCount, splitPage, type TSuggestionPart } from '../versions/hunks';
 import { pageTitle, useWorkspace } from '../workspace';
+import { AuthorAvatar } from './AuthorAvatar';
+import { authorTint, type TAuthor } from './authors';
 import { ChangeActions, KeepDiscard } from './ChangeActions';
 import { RenderedDiff } from './RenderedDiff';
 import {
@@ -115,35 +116,47 @@ export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 		review.kind === 'outside'
 			? { kind: 'outside' as const, path: review.path }
 			: { kind: 'suggestion' as const, set: review.set.id, path: review.path };
+	// The avatar says who: the agent, or you while you write on the page and its suggestion waits
+	const author: TAuthor =
+		review.kind === 'outside'
+			? { kind: 'outside' }
+			: isEditing
+				? { kind: 'you', name: workspace.info.user }
+				: { kind: 'agent', name: review.set.agent, session: review.set.session };
+	const tint = authorTint(author);
 	return (
 		<div
 			role="status"
 			aria-label={
 				review.kind === 'outside' ? 'Changed outside Kioku' : `Suggested by ${review.set.agent}`
 			}
+			style={tint.style}
 			className={cn(
 				'bg-card shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) pr-1.5 pl-3 text-sm',
+				tint.className,
 				className
 			)}
 		>
 			<span className="flex min-w-0 flex-1 items-center gap-1.5">
+				<AuthorAvatar author={author} />
 				{review.kind === 'outside' ? (
 					<>
-						<FilePen aria-hidden className="text-attention size-(--icon-sm) shrink-0" />
 						<span className="text-foreground shrink-0 font-medium">Changed outside Kioku</span>
 						<span className="text-muted-foreground-1 truncate">
 							· read-only until you review it
 						</span>
 					</>
+				) : isEditing ? (
+					<>
+						<span className="text-foreground shrink-0 font-medium">You're editing</span>
+						<span className="text-muted-foreground-2 truncate">
+							· {review.set.agent}'s suggestion still waits
+						</span>
+					</>
 				) : (
 					<>
-						<PencilLine aria-hidden className="text-suggestion size-(--icon-sm) shrink-0" />
 						<span className="text-foreground shrink-0 font-medium">{review.set.agent}</span>
-						{isEditing ? (
-							<span className="text-muted-foreground-2 truncate">
-								Editing the page; the suggestion still waits
-							</span>
-						) : (
+						{
 							<>
 								<span className="text-muted-foreground-1 shrink-0">
 									{suggestionWords(review, count)}
@@ -152,7 +165,7 @@ export const PageReviewBar: React.FC<TPageReviewBarProps> = (props) => {
 									· {review.set.title}
 								</span>
 							</>
-						)}
+						}
 					</>
 				)}
 			</span>
@@ -226,33 +239,38 @@ export const PageChanges: React.FC<TPageChangesProps> = (props) => {
 	const { review, renderSame } = props;
 	if (review.kind === 'outside') {
 		return (
-			<RenderedDiff
-				parts={review.parts}
-				changeLabel="Outside change"
-				isWhole
-				renderSame={renderSame}
-			/>
+			<div className={authorTint({ kind: 'outside' }).className}>
+				<RenderedDiff
+					parts={review.parts}
+					changeLabel="Outside change"
+					isWhole
+					renderSame={renderSame}
+				/>
+			</div>
 		);
 	}
 	const { set, file, actions } = review;
 	// The bar says the set's title, so a reason that only repeats it isn't said again
 	const fallback = file.reason !== set.title ? file.reason : null;
+	const tint = authorTint({ kind: 'agent', name: set.agent });
 	return (
-		<RenderedDiff
-			parts={review.parts}
-			changeLabel="Suggested change"
-			isWhole
-			renderSame={renderSame}
-			reasonsFor={(changes) => changeReasons(file, review.before ?? '', changes, fallback)}
-			renderActions={(changes) =>
-				actions.hasPartActions ? (
-					<ChangeActions
-						onKeep={() => void actions.keepParts(changes)}
-						onDiscard={() => void actions.discardParts(changes)}
-					/>
-				) : null
-			}
-		/>
+		<div className={tint.className} style={tint.style}>
+			<RenderedDiff
+				parts={review.parts}
+				changeLabel="Suggested change"
+				isWhole
+				renderSame={renderSame}
+				reasonsFor={(changes) => changeReasons(file, review.before ?? '', changes, fallback)}
+				renderActions={(changes) =>
+					actions.hasPartActions ? (
+						<ChangeActions
+							onKeep={() => void actions.keepParts(changes)}
+							onDiscard={() => void actions.discardParts(changes)}
+						/>
+					) : null
+				}
+			/>
+		</div>
 	);
 };
 

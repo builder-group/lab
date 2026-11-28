@@ -232,7 +232,7 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 	return (
 		<>
 			<div ref={frameRef} className="relative">
-				<div ref={rootRef} className={isPart ? undefined : 'min-h-[50vh]'} />
+				<div ref={rootRef} className={isPart ? 'kioku-part' : 'min-h-[50vh]'} />
 				<BlockGutter chrome={chrome} />
 			</div>
 			<BlockMenu chrome={chrome} />

@@ -15,12 +15,22 @@ import { ViewBlockChange } from './ViewChanges';
  * `renderActions` its Keep and Discard, shown on hover or focus at its top right.
  */
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
-	const { parts, changeLabel, isWhole = false, renderSame, reasonsFor, renderActions } = props;
+	const {
+		parts,
+		changeLabel,
+		isWhole = false,
+		isScrolledToFirst = false,
+		renderSame,
+		reasonsFor,
+		renderActions
+	} = props;
 	const segments = React.useMemo(() => diffSegments(parts, isWhole), [parts, isWhole]);
+	const rootRef = React.useRef<HTMLDivElement>(null);
+	useScrollToFirstChange(rootRef, isScrolledToFirst);
 	const changeParts = (indexes: number[]): TChangePart[] =>
 		parts.filter((p): p is TChangePart => p.kind !== 'same' && indexes.includes(p.index));
 	return (
-		<div className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap">
+		<div ref={rootRef} className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap">
 			{segments.map((segment, i) => {
 				if (segment.kind === 'same') {
 					const text = blocksText(segment.blocks);
@@ -59,14 +69,39 @@ interface TRenderedDiffProps {
 	changeLabel: string;
 	/** Every unchanged line, for the page itself, rather than only those next to a change */
 	isWhole?: boolean;
+	/** Scrolls the first change into view when it starts below the fold, for a long page */
+	isScrolledToFirst?: boolean;
 	renderSame?: (markdown: string) => React.ReactNode;
 	reasonsFor?: (changes: TChangePart[]) => string[];
 	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
 /**
- * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks: green when it only adds, red
- * when it only removes, the suggestion purple otherwise. The agent's reasons go above the blocks, and Keep and
+ * Scrolls the first change into view once the page has drawn, when it starts below the fold. Unchanged blocks render
+ * through the editor a moment later, so it waits a little for the page's height to settle.
+ */
+function useScrollToFirstChange(
+	rootRef: React.RefObject<HTMLDivElement | null>,
+	isOn: boolean
+): void {
+	React.useEffect(() => {
+		if (!isOn) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			const first = rootRef.current?.querySelector('[data-change]');
+			if (first != null && first.getBoundingClientRect().top > window.innerHeight * 0.75) {
+				first.scrollIntoView({ block: 'center' });
+			}
+		}, 250);
+		return () => window.clearTimeout(timer);
+	}, [rootRef, isOn]);
+}
+
+/**
+ * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
+ * change: `--suggestion`, which an agent's change takes in its avatar's hue (see `authorTint`). Its words say what
+ * changed: new text highlighted green, removed text struck through in red. The agent's reasons go above the blocks, and Keep and
  * Discard float at the top right on hover, so a change without reasons has no empty row. With actions it takes
  * focus, so ⌘↵ and ⌘⌫ act on it.
  */
@@ -83,16 +118,7 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 			className="group/change focus-visible:outline-ring relative my-1 flow-root rounded-sm outline-none"
 		>
 			<ChangeReasons reasons={reasons} className={cn('mb-1', hasActions && 'pr-40')} />
-			<div
-				className={cn(
-					'relative before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full',
-					mark === 'add'
-						? 'before:bg-diff-add'
-						: mark === 'del'
-							? 'before:bg-diff-del'
-							: 'before:bg-suggestion'
-				)}
-			>
+			<div className="before:bg-suggestion relative before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full">
 				{children}
 			</div>
 			{hasActions ? (

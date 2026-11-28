@@ -56,6 +56,8 @@ export interface TSyncStatus {
 	/** Versions the remote doesn't have yet; without a remote, every version */
 	ahead: number;
 	behind: number;
+	/** The branch versions are saved on, `null` on a detached HEAD */
+	branch: string | null;
 }
 
 export type TSyncResult =
