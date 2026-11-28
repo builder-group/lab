@@ -11,8 +11,10 @@ import {
 	isColor,
 	parseAttributes,
 	setColorDataset,
+	splitTrailingAttributes,
 	toColorAttrs,
-	type TAttributes
+	type TAttributes,
+	type TColor
 } from '../../kit/attributes';
 import {
 	attributesOf,
@@ -89,6 +91,44 @@ export function calloutIcon(attrs: Record<string, unknown>): string {
 	}
 	const kind = String(attrs['kind']).toLowerCase();
 	return CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note'] ?? '';
+}
+
+/**
+ * How a callout's first line as written, `> [!kind|meta] Title {…}`, looks on the page: its emoji and colours,
+ * and how many characters of markup start and end it. `null` when the line doesn't start a callout.
+ */
+export function readCalloutLine(line: string): TCalloutLine | null {
+	const quote = /^>[ \t]?/.exec(line)?.[0] ?? null;
+	const marker = quote == null ? null : CALLOUT_MARKER.exec(line.slice(quote.length));
+	if (quote == null || marker == null) {
+		return null;
+	}
+	const prefix = quote.length + marker[0].length;
+	const rest = line.slice(prefix);
+	// The marker took the space before a `{…}` without a title, which the attributes need
+	const trailing = splitTrailingAttributes(` ${rest}`);
+	const titleLength = Math.max((trailing?.text.length ?? rest.length + 1) - 1, 0);
+	const { icon, color, background } =
+		withMetaColor(trailing?.attributes ?? null, marker[2] ?? '')?.values ?? {};
+	const isShown = (value: string | undefined): value is TColor =>
+		value != null && isColor(value) && value !== 'default';
+	return {
+		icon: calloutIcon({ kind: marker[1], icon }),
+		color: isShown(color) ? color : null,
+		background: isShown(background) ? background : null,
+		prefix,
+		suffix: rest.length - titleLength
+	};
+}
+
+export interface TCalloutLine {
+	icon: string;
+	color: TColor | null;
+	background: TColor | null;
+	/** Characters of markup before the title, `> [!note] ` */
+	prefix: number;
+	/** Characters of markup after it, ` {background=red}` */
+	suffix: number;
 }
 
 // MARK: - Markdown

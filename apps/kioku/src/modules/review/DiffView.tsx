@@ -1,6 +1,7 @@
+import type { Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
-import { CALLOUT_ICONS } from '../blocks';
+import { CALLOUT_ICONS, readCalloutLine } from '../blocks';
 import { splitParts } from '../versions/hunks';
 import {
 	blocksOf,
@@ -84,37 +85,30 @@ const DiffBlockView: React.FC<{ block: TDiffBlock } & Pick<TDiffBlocksProps, 're
 	}
 };
 
-/** A callout as the page draws it: its kind's icon in a tinted box, the first line as its title */
+/** A callout as the page draws it: its emoji, on Notion's gray or its own background, the first line as its title */
 const CalloutBlock: React.FC<{ rows: TDiffRow[] }> = (props) => {
 	const { rows } = props;
 	const first = rowText(rows[0] ?? { kind: 'same', text: '', change: null });
-	const kind = /^>\s?\[!([\w-]+)\]/.exec(first)?.[1]?.toLowerCase() ?? 'note';
+	const look = readCalloutLine(first);
 	return (
 		<div
-			style={
-				{ '--callout': CALLOUT_COLORS[kind] ?? 'var(--muted-foreground-2)' } as React.CSSProperties
-			}
-			className="my-1 flex gap-2 rounded-lg bg-[color-mix(in_oklch,var(--callout)_9%,transparent)] py-2.5 pr-3.5 pl-2.5"
+			style={{
+				background: `var(--notion-${look?.background ?? 'gray'}-bg)`,
+				color: look?.color != null ? `var(--notion-${look.color})` : undefined
+			}}
+			className="my-1 flex gap-2 rounded-lg py-4 pr-4 pl-3"
 		>
 			<span
 				aria-hidden
-				className="flex h-[1.5em] w-6 shrink-0 items-center justify-center text-[1em]"
+				className="flex h-[1.5em] w-6 shrink-0 items-center justify-center text-[1.25em] leading-none"
 			>
-				{CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note']}
+				{look?.icon ?? CALLOUT_ICONS['note']}
 			</span>
 			<div className="min-w-0 flex-1">
 				<Rows rows={rows} styleOf={(text, i) => insideQuote(text, i === 0)} />
 			</div>
 		</div>
 	);
-};
-
-// The editor's callout tints, see `.kioku-callout` in styles.css
-const CALLOUT_COLORS: Record<string, string> = {
-	tip: 'var(--success)',
-	important: 'var(--primary)',
-	warning: 'var(--attention)',
-	caution: 'var(--attention)'
 };
 
 /** A code block or equation as a card of its lines, a database view block in words */
@@ -173,18 +167,31 @@ interface TRowsProps {
 
 const RowLine: React.FC<{ row: TDiffRow; style: TLineStyle }> = (props) => {
 	const { row, style } = props;
-	// An edit that touches a line's markup, such as its bullet, shows the line as written
-	const first = row.kind === 'edited' ? row.words[0] : null;
-	const canHideMarkup =
-		row.kind !== 'edited' ||
-		(first != null && !first.added && !first.removed && first.value.length >= style.prefix);
-	const shown = canHideMarkup ? style : { ...PLAIN, isBlank: style.isBlank === true };
+	// An edit that touches a line's markup, such as its bullet or a callout's colour, shows the line as written
+	const shown =
+		row.kind !== 'edited' || keepsMarkup(row.words, style)
+			? style
+			: { ...PLAIN, isBlank: style.isBlank === true };
 	return (
 		<ProseLine style={shown}>
 			<RowContent row={row} prefix={shown.prefix} suffix={shown.suffix} />
 		</ProseLine>
 	);
 };
+
+/** Whether an edited line's first and last words are unchanged and hold its markup */
+function keepsMarkup(words: Change[], style: TLineStyle): boolean {
+	const first = words[0];
+	const last = words.at(-1);
+	const isSame = (word: Change | undefined): word is Change =>
+		word != null && !word.added && !word.removed;
+	if (!isSame(first) || !isSame(last)) {
+		return false;
+	}
+	return words.length === 1
+		? first.value.length >= style.prefix + style.suffix
+		: first.value.length >= style.prefix && last.value.length >= style.suffix;
+}
 
 /** A line's text without `prefix` and `suffix` characters of markup, marked as added, removed or edited */
 const RowContent: React.FC<{ row: TDiffRow; prefix: number; suffix?: number }> = (props) => {
@@ -199,7 +206,9 @@ const RowContent: React.FC<{ row: TDiffRow; prefix: number; suffix?: number }> =
 			return <del className={REMOVED}>{withPageLinks(cut(row.text))}</del>;
 		case 'edited':
 			return row.words.map((word, i) => {
-				const value = i === 0 ? word.value.slice(prefix) : word.value;
+				const start = i === 0 ? prefix : 0;
+				const end = i === row.words.length - 1 ? word.value.length - suffix : word.value.length;
+				const value = word.value.slice(start, end);
 				return word.added ? (
 					// Words have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
@@ -289,11 +298,16 @@ const PLAIN: TLineStyle = { prefix: 0, suffix: 0, indent: 0, marker: null };
 /** Lines up text with the text after a marker, such as a toggle's body under its summary */
 const MARKER_INDENT = 'pl-[calc(1.5em+10px)]';
 
-/** A line inside a callout or quote: its `>` markup hidden, the callout's `[!kind]` title in bold */
+/**
+ * A line inside a callout or quote: its `>` markup hidden, and a callout's `[!kind]` and `{…}` around its title,
+ * which is bold. A callout without a title starts with its body, as on the page.
+ */
 function insideQuote(text: string, isTitle: boolean): TLineStyle {
-	const title = isTitle ? /^>\s?\[![\w-]+\][+-]?[ \t]*/.exec(text) : null;
-	if (title != null) {
-		return { ...PLAIN, prefix: title[0].length, className: 'font-semibold' };
+	const callout = isTitle ? readCalloutLine(text) : null;
+	if (callout != null) {
+		const { prefix, suffix } = callout;
+		const isUntitled = text.slice(prefix, text.length - suffix).trim() === '';
+		return { ...PLAIN, prefix, suffix, isHidden: isUntitled, className: 'font-[560]' };
 	}
 	const quote = /^>\s?/.exec(text)?.[0].length ?? 0;
 	const inner = lineStyle(text.slice(quote));
@@ -343,11 +357,10 @@ function lineStyle(line: string): TLineStyle {
 		const marker = bullet[2] != null && /\d/.test(bullet[2]) ? bullet[2] : '•';
 		return { ...PLAIN, prefix: bullet[0].length, indent: bullet[1]?.length ?? 0, marker };
 	}
-	const callout = /^>\s?\[!([A-Za-z][\w-]*)\][+-]?[ \t]*/.exec(line);
+	const callout = readCalloutLine(line);
 	if (callout != null) {
-		const kind = callout[1]?.toLowerCase() ?? '';
-		const marker = CALLOUT_ICONS[kind] ?? CALLOUT_ICONS['note'] ?? null;
-		return { ...PLAIN, prefix: callout[0].length, marker, className: 'font-semibold' };
+		const { prefix, suffix, icon } = callout;
+		return { ...PLAIN, prefix, suffix, marker: icon, className: 'font-[560]' };
 	}
 	const quote = /^>\s?/.exec(line);
 	if (quote != null) {
