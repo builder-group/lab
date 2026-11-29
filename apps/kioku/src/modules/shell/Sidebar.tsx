@@ -51,7 +51,6 @@ import {
 	type TOpenTarget,
 	type TTreeNode
 } from '../workspace';
-import { importFromNotion } from './import-notion';
 import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { STATE_DOT, StatusFooter } from './StatusFooter';
@@ -239,7 +238,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					</MenuItem>
 				) : null}
 				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
-				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
+				<MenuItem onClick={() => shell.$isImportOpen.set(true)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				{/* TODO: Remove with the switch to the new editor, see src/modules/editor/flag.ts */}
 				<MenuCheckboxItem checked={isKernel} onCheckedChange={setKernelEditor}>

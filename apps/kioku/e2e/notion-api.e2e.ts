@@ -1,0 +1,165 @@
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { expect, sidebar, test } from './test';
+
+/**
+ * A stand-in for Notion's API, answering from `fixtures/notion-api` the way `kioku notion-record` records answers.
+ * The bridge talks to it through `KIOKU_NOTION_API_URL`, set in playwright.config.ts, which a debug build only
+ * takes for a local address, and keeps the secret in memory instead of the Keychain then.
+ */
+class FakeNotion {
+	/** Each request by its key, or a file's path, with the secret it came with */
+	readonly requests: { key: string; authorization: string | undefined }[] = [];
+	/** Each answer waits this long, for stopping an import halfway */
+	delay = 0;
+	private server: http.Server | null = null;
+	private answers = new Map<string, TExchange>();
+
+	async start(port: number): Promise<void> {
+		const text = await fs.readFile(
+			path.join(import.meta.dirname, 'fixtures', 'notion-api', 'exchanges.json'),
+			'utf8'
+		);
+		for (const exchange of JSON.parse(text) as TExchange[]) {
+			const query = new URLSearchParams(exchange.query ?? {});
+			this.answers.set(key(exchange.method, exchange.path, query, exchange.body), exchange);
+		}
+		const base = `http://127.0.0.1:${port}`;
+		this.server = http.createServer((request, response) => {
+			let body = '';
+			request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+			request.on('end', () => {
+				const url = new URL(request.url ?? '/', base);
+				const isApi = url.pathname.startsWith('/v1/');
+				const parsed: unknown = body === '' ? undefined : JSON.parse(body);
+				const asked = isApi
+					? key(request.method ?? 'GET', url.pathname, url.searchParams, parsed)
+					: url.pathname;
+				this.requests.push({ key: asked, authorization: request.headers.authorization });
+				setTimeout(() => {
+					if (!isApi) {
+						response.end(Buffer.from('89504e47', 'hex'));
+						return;
+					}
+					const exchange = this.answers.get(asked);
+					const status = exchange?.error?.status ?? (exchange == null ? 404 : 200);
+					const answer = exchange?.response ??
+						exchange?.error ?? { code: 'object_not_found', message: 'Not found' };
+					const text = JSON.stringify(answer)
+						.replaceAll('https://prod-files-secure.s3.us-west-2.amazonaws.com/', `${base}/s3/`)
+						.replaceAll('https://www.notion.so/images/', `${base}/images/`);
+					response.writeHead(status, { 'Content-Type': 'application/json' });
+					response.end(text);
+				}, this.delay);
+			});
+		});
+		await new Promise<void>((resolve) => this.server?.listen(port, '127.0.0.1', resolve));
+	}
+
+	async stop(): Promise<void> {
+		await new Promise<void>((resolve) => this.server?.close(() => resolve()));
+	}
+}
+
+interface TExchange {
+	method: string;
+	path: string;
+	query?: Record<string, string>;
+	body?: unknown;
+	response?: unknown;
+	error?: { status: number; code: string; message: string };
+}
+
+/** The request's key as Rust's `Request::key` makes it: without `page_size`, with keys in order */
+function key(method: string, pathname: string, query: URLSearchParams, body: unknown): string {
+	const pairs = [...query.entries()]
+		.filter(([name]) => name !== 'page_size')
+		.map(([name, value]) => `${name}=${value}`)
+		.sort();
+	let out = `${method} ${pathname}${pairs.length > 0 ? `?${pairs.join('&')}` : ''}`;
+	if (method === 'POST') {
+		const { page_size: _, ...rest } = (body ?? {}) as Record<string, unknown>;
+		out += ` ${canonical(rest)}`;
+	}
+	return out;
+}
+
+function canonical(value: unknown): string {
+	if (Array.isArray(value)) {
+		return `[${value.map(canonical).join(',')}]`;
+	}
+	if (value != null && typeof value === 'object') {
+		const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+			a < b ? -1 : 1
+		);
+		return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`;
+	}
+	return JSON.stringify(value);
+}
+
+// Matches playwright.config.ts
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const PORT = Number(process.env['KIOKU_E2E_PORT'] ?? '1462') + 2;
+const SECRET = 'secret_e2e_never_written';
+
+test.describe.serial('import from Notion through the API', () => {
+	const notion = new FakeNotion();
+	test.beforeAll(async () => notion.start(PORT));
+	test.afterAll(async () => notion.stop());
+
+	test('should import with a secret given once, and resume a stopped import', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		await page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Import from Notion');
+		await page.getByRole('button', { name: /^Import from Notion/ }).click();
+
+		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
+		await expect(dialog.getByRole('button', { name: 'From Notion (API)' })).toBeVisible();
+		// Slow answers, so the import is still reading when stopped
+		notion.delay = 150;
+		await dialog.getByRole('textbox', { name: 'Integration secret' }).fill(SECRET);
+		await dialog.getByRole('button', { name: 'Import' }).click();
+		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
+		await expect.poll(() => notion.requests.length).toBeGreaterThan(5);
+		await dialog.getByRole('button', { name: 'Stop' }).click();
+		await expect(dialog.getByRole('button', { name: 'Resume' })).toBeVisible({ timeout: 15_000 });
+		await expect(dialog.getByText(/^Stopped after \d+ pages/)).toBeVisible();
+		expect(await workspace.exists('LifeOS.md')).toBe(false);
+
+		// The secret is kept: resuming asks only for what the first run didn't get
+		const asked = new Set(notion.requests.map((r) => r.key));
+		const before = notion.requests.length;
+		notion.delay = 0;
+		await expect(dialog.getByRole('textbox', { name: 'Integration secret' })).toHaveCount(0);
+		await dialog.getByRole('button', { name: 'Resume' }).click();
+		await expect(dialog.getByText('Imported 3 pages, 2 databases and 5 rows.')).toBeVisible({
+			timeout: 30_000
+		});
+		const again = notion.requests.slice(before).filter((r) => asked.has(r.key));
+		// Only requests on their way when the stop came are asked again
+		expect(again.length).toBeLessThanOrEqual(3);
+		await dialog.getByRole('button', { name: 'Done' }).click();
+
+		for (const request of notion.requests) {
+			const isApi = request.key.includes(' /v1/');
+			expect(request.authorization, request.key).toBe(isApi ? `Bearer ${SECRET}` : undefined);
+		}
+		expect(workspace.versions()[0]).toBe('Import from Notion');
+		const nav = sidebar(page);
+		await expect(nav.getByText('LifeOS', { exact: true }).first()).toBeVisible();
+		const lifeos = await workspace.read('LifeOS.md');
+		expect(lifeos).toContain(':::toggle Plans {level=2}');
+		expect(lifeos).toContain('> [!note] {background=green icon=🌱}');
+		expect(lifeos).toContain('[[Weekly review|the review]]');
+		expect(lifeos).not.toContain(SECRET);
+		const tasks = await workspace.read('LifeOS/Tasks/database.yaml');
+		expect(tasks).toContain('in_group: doing');
+	});
+});

@@ -4,7 +4,6 @@ import { tellError } from '@/components';
 import { commands, errorMessage, onAppClosing } from '@/environment';
 import { VersionsCx } from '../source-control';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
-import { importFromNotion } from './import-notion';
 import { Opening } from './Opening';
 import { TabsCx } from './TabsCx';
 import { Welcome } from './Welcome';
@@ -20,6 +19,8 @@ export const App: React.FC = () => {
 	const hasStartedRef = React.useRef(false);
 	// Only the latest open counts, so a slow one that ends after choosing another folder is dropped
 	const attemptRef = React.useRef(0);
+	// A workspace made to import into opens with the import dialog
+	const [isImportPending, setIsImportPending] = React.useState(false);
 	const workspaceRef = React.useRef(workspace);
 	React.useEffect(() => {
 		workspaceRef.current = workspace;
@@ -75,7 +76,7 @@ export const App: React.FC = () => {
 		}
 		const cx = await openPath(path);
 		if (cx != null) {
-			await importFromNotion(cx);
+			setIsImportPending(true);
 		}
 	}, [openPath]);
 
@@ -102,6 +103,8 @@ export const App: React.FC = () => {
 		return (
 			<WorkspaceProvider key={workspace.root} workspace={workspace}>
 				<Workbench
+					isImportPending={isImportPending}
+					onImportShown={() => setIsImportPending(false)}
 					onSwitch={() => void choose()}
 					onClose={() => {
 						// Closing is a natural break, so its edits become a version first

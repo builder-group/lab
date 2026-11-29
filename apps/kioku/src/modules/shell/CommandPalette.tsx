@@ -28,7 +28,6 @@ import {
 	useWorkspace,
 	type TAncestor
 } from '../workspace';
-import { importFromNotion } from './import-notion';
 import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
 import { matchText, snippetText } from './search-rank';
 import type { ShellCx } from './ShellCx';
@@ -124,7 +123,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				id: 'import-notion',
 				icon: FileInput,
 				label: 'Import from Notion…',
-				run: () => void importFromNotion(workspace)
+				run: () => shell.$isImportOpen.set(true)
 			},
 			{
 				id: 'sidebar',
