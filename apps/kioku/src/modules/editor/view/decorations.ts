@@ -86,9 +86,11 @@ function documentDecorations(
 		const isRunStart = previous == null || !isNumbered(registry.get(blockAttrs(previous).kind));
 		if (isNumbered(spec) && isRunStart) {
 			const start = typeof attrs.data['number'] === 'number' ? attrs.data['number'] : 1;
+			// A reset applies before the block's own increment, so the first item shows `start`; `counter-set`
+			// applies after it and would show one less
 			items.push(
 				Decoration.node(pos, pos + node.nodeSize, {
-					style: `counter-set: kk-number ${String(start - 1)}`
+					style: `counter-reset: kk-number ${String(start - 1)}`
 				})
 			);
 		}

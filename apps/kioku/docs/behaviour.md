@@ -128,6 +128,7 @@ At the start of a line, then a space.
 
 - **C1** A callout's emoji sits in a 24px box left of its first line, a click on it opens the emoji picker, and Enter stays inside: [page-content › should change a callout's emoji from the emoji picker](../e2e/page-content.e2e.ts)
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**
+- A numbered list counts from the number its first item is written with, so `1.` and `2.` show as 1. and 2., and a list starting at `3.` as 3. and 4.: [blocks › should number a list from the number it is written with](../e2e/blocks.e2e.ts)
 - **Q1** A quote has a bar left of its text: **untested**
 - **V1** A divider is a hairline; a click selects it and Backspace deletes it: **untested**
 - **CD2** Wrap lines in a code block's toolbar wraps every code block's long lines on this device, and scrolls them again when off: [content › should wrap a code block's long lines with Wrap lines, and scroll them without](../e2e/content.e2e.ts)

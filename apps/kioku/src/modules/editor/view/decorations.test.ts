@@ -25,8 +25,8 @@ describe('decorationsPlugin function', () => {
 
 		// Assert
 		expect(styles).toEqual([
-			['Third', 'counter-set: kk-number 2'],
-			['First', 'counter-set: kk-number 0']
+			['Third', 'counter-reset: kk-number 2'],
+			['First', 'counter-reset: kk-number 0']
 		]);
 	});
 

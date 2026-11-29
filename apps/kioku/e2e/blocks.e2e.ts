@@ -230,6 +230,20 @@ test.describe('blocks', () => {
 			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
+	test('should number a list from the number it is written with', async ({ page, workspace }) => {
+		await workspace.write('Lists.md', '1. One\n2. Two\n\nBetween\n\n3. Three\n4. Four\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Lists' }).click();
+
+		await expect(editor(page).locator('.kk-block[data-kind="numbered"]')).toHaveCount(4);
+		for (const [index, number] of [1, 2, 3, 4].entries()) {
+			expect(await showsNumber(page, index, number), `item ${index + 1} shows ${number}.`).toBe(
+				true
+			);
+		}
+	});
+
 	test('should insert callouts and toggles and read them back', async ({ page, workspace }) => {
 		await workspace.write('Notes.md', 'Intro\n');
 		workspace.commit();
@@ -825,4 +839,34 @@ async function contentArea(page: Page): Promise<TBox> {
 		const rect = (parent ?? document.documentElement).getBoundingClientRect();
 		return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
 	});
+}
+
+/**
+ * Whether the numbered item at `index` among the page's top-level ones shows `number` and a dot. CSS counters
+ * can't be read from the DOM, so its lead is compared with itself drawn with the number written in, as two runs
+ * of text like the counter and its dot.
+ */
+async function showsNumber(page: Page, index: number, number: number): Promise<boolean> {
+	const item = `.kioku-kernel .ProseMirror > .kk-block:nth-child(${index + 1} of [data-kind='numbered'])`;
+	const lead = page.locator(`${item} > .kk-lead`);
+	const drawn = await settledShot(lead);
+	const written = await page.addStyleTag({
+		content: `${item} > .kk-lead::before { content: '${number}' '.' !important; }`
+	});
+	const expected = await settledShot(lead);
+	await written.evaluate((style) => style.parentNode?.removeChild(style));
+	return drawn.equals(expected);
+}
+
+/** A screenshot of `locator` once two in a row are the same, after any transition has ended */
+async function settledShot(locator: Locator): Promise<Buffer> {
+	let last = await locator.screenshot({ animations: 'disabled' });
+	for (let tries = 0; tries < 20; tries++) {
+		const next = await locator.screenshot({ animations: 'disabled' });
+		if (next.equals(last)) {
+			return next;
+		}
+		last = next;
+	}
+	throw new Error('The screenshot never settled');
 }
