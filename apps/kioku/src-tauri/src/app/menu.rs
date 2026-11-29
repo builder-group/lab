@@ -26,6 +26,7 @@ pub enum AppMenu {
     ToggleSidebar,
     ShowChanges,
     TogglePagePanel,
+    ToggleMarkdownMode,
     NextTab,
     PreviousTab,
 }
@@ -40,7 +41,7 @@ pub struct MenuShortcut {
 }
 
 /// Commands the window runs, with their menu id, label and shortcut
-const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 12] = [
+const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
     (AppMenu::NewPage, "new_page", "New Page", "KeyN", false),
     (AppMenu::NewTab, "new_tab", "New Tab", "KeyT", false),
     (
@@ -85,6 +86,14 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 12] = [
         "toggle_page_panel",
         "Page Info",
         "KeyI",
+        true,
+    ),
+    // ⇧⌘\, since ⌘\ toggles the sidebar, as in Notion
+    (
+        AppMenu::ToggleMarkdownMode,
+        "toggle_markdown_mode",
+        "Toggle Markdown Mode",
+        "Backslash",
         true,
     ),
     (
@@ -180,6 +189,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("toggle_sidebar")?)
         .item(&item("show_changes")?)
         .item(&item("toggle_page_panel")?)
+        .item(&item("toggle_markdown_mode")?)
         .separator()
         .fullscreen()
         .build()?;

@@ -15,7 +15,7 @@ Notes/
     └── Piranesi.md            a row: properties in YAML frontmatter, notes below
 ```
 
-- **Pages and blocks like Notion's**: toggles, callouts, to-dos, columns, code, math, Mermaid, images, page links and date mentions, with Notion's keys
+- **Pages and blocks like Notion's**: toggles, callouts, to-dos, columns, code, math, Mermaid, images, page links and date mentions, with Notion's keys, and every page's file editable as text in Markdown mode
 - **Databases**: tables, boards, lists and galleries, with relations, rollups, formulas, filters, embedded views and repeating templates
 - **Versions and sync**: versions at natural breaks, history and restore per page, backup to any git remote
 - **Agents**: `kioku mcp` lets Claude Code or another MCP client read and edit the workspace, with every change credited and reversible

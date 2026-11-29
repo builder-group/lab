@@ -224,7 +224,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - A star adds the page to Favorites, kept in `kioku.yaml`: [shell › should star a page into Favorites and kioku.yaml](../e2e/shell.e2e.ts)
 - A page's panel button (⇧⌘I) sits between the star and ⋯: [page panel › should open and close with ⇧⌘I, follow the tab, stay out of reviews and come back after a reload](../e2e/page-panel.e2e.ts)
 - The page's menu holds Version history, as in Notion, opening the page's history like the top bar's "Edited …": [history › should open the page's history from Version history in its menu](../e2e/history.e2e.ts)
-- The page's menu holds Open in new tab, Duplicate, Move to…, Version history and Delete; a page's Copy path and Reveal in Finder are in its panel's Info, and a database, which has no panel, keeps them in its menu: [page panel › should tell when the page was made and changed, its words and path, and copy the path](../e2e/page-panel.e2e.ts), [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames
+- The page's menu holds Open in new tab, Duplicate, Move to…, Version history, Edit as Markdown and Delete; a page's Copy path and Reveal in Finder are in its panel's Info, and a database, which has no panel, keeps them in its menu: [page panel › should tell when the page was made and changed, its words and path, and copy the path](../e2e/page-panel.e2e.ts), [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames
 
 ## Page panel
 
@@ -241,6 +241,18 @@ The right side of a page tab holds one thing at a time: the page panel, the side
 - **Linked from**: each page whose links name this one, once, most recently changed first, "via Pillar" for a link in a property, with its folder on the right; a click opens it, ⌘-click in a tab, ⌥-click in the side peek. A link that names another page with the same title doesn't count, and a row leaves out pages its own reverse relation already shows. The first 8, then "Show all 23"; none says "No pages link here". Links written meanwhile show once their page is saved: [page panel › should list the pages linking here, without links that name another page](../e2e/page-panel.e2e.ts)
 - **History**: the page's versions followed through renames, newest first, on a thin line with a dot per version in the colour of who saved it or the agent's avatar, the message and its age; an edit not in a version yet first, as a hollow dot. A row opens its review in the review tab, against the version before, with Compare with now and Restore, and stays selected while that review is open. The newest 10, then "Show all": [page panel › should open from Edited on the page's history, the newest selected, and open an older version](../e2e/page-panel.e2e.ts)
 - **Contents** lists the page's headings and toggle headings as typed, indented by level from the page's smallest, the heading the reader is in selected as the page scrolls. A click or Enter scrolls the page to the heading, opening the toggles it is in, and keeps the caret and focus where they were; ↑ ↓ move through the list. A page without headings says "No headings yet": [page contents › should list headings by level, follow typing and say when there are none](../e2e/page-panel.e2e.ts), [page contents › should scroll to a heading, open its toggle, keep the caret and follow the scroll](../e2e/page-panel.e2e.ts)
+
+## Markdown mode
+
+Notion has no such mode; Kioku's files are the truth, so a page can show its file as text, as Tolaria's raw editor does.
+
+- ⇧⌘\ or the page's menu › Edit as Markdown shows the whole file below the title, frontmatter included, under a bar with Done; ⇧⌘\, Done or Edit as page goes back. ⌘\ still toggles the sidebar. The mode holds for every page tab, not the side peek, and is kept on this device: [markdown mode › should switch from the page menu and ⇧⌘\, stay on across a reload and leave ⌘\ to the sidebar](../e2e/markdown-mode.e2e.ts)
+- Edits to the frontmatter and the text are on disk 300 ms after typing stops, the panel's properties follow them as typed, and the page shows them on leaving. The title is the file's name, so it isn't in the text and can't be renamed there: [markdown mode › should edit the whole file as text, frontmatter included, and show the edit in the page](../e2e/markdown-mode.e2e.ts)
+- Going in and out without typing leaves the file byte for byte, line endings and spacing included; Markdown the page has no form for, typed as text, stays as typed after edits in the page: [markdown mode › should leave the file byte for byte as it was, and keep Markdown the page has no form for](../e2e/markdown-mode.e2e.ts)
+- An agent's write while the text shows merges with the typing and shows in place, the caret staying: [markdown mode › should merge an agent's write into the text, keeping the caret](../e2e/markdown-mode.e2e.ts)
+- An outside change waiting for review shows read-only, with the page's review bar: [markdown mode › should show the text read-only while an outside change waits for review](../e2e/markdown-mode.e2e.ts)
+- Markdown and YAML highlighting in the code blocks' colours, the frontmatter on a tint, line numbers and soft wrap: **untested**
+- ⌘F searches the text, and ⌘Z undoes typing in it, not after leaving: **untested**
 
 ## Sidebar and search
 

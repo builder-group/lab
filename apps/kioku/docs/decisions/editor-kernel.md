@@ -53,6 +53,6 @@ The editor kernel is `src/modules/editor`, Kioku's own layer straight on ProseMi
 
 - In measurements over real pages, a one-character edit at the deepest line changed only that line on 311 of 313 pages, against 11 of 313 with Milkdown. The [dry run](../testing.md#the-dry-run) keeps checking this over a folder of real pages.
 - Kioku maintains its keys, chrome, tables and block operations itself; the behaviour checklist and its tests are the spec.
-- ProseMirror is the only editor dependency, in its separate packages.
+- ProseMirror is the pages' editor, in its separate packages. A page's file as text is CodeMirror's, see [CodeMirror for Markdown mode](codemirror-for-markdown-mode.md).
 - A block's parts change only their own block. A custom block can't own its children, such as a Kanban board would; that is revisited with the first custom block.
 - Long pages are a budget the kernel keeps, see [performance](../testing.md#performance).

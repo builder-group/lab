@@ -16,7 +16,8 @@ import {
 	KernelEditor,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
-	type TLinkIcon
+	type TLinkIcon,
+	type TMarkdownTextHandle
 } from '../editor';
 import {
 	canShowInPlace,
@@ -49,6 +50,8 @@ import {
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
+import { $isMarkdownMode, setMarkdownMode } from './markdown-mode';
+import { MarkdownMode } from './MarkdownMode';
 import { PageCover, PageHeader } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
@@ -57,12 +60,14 @@ import { usePageReload } from './use-page-reload';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
- * the tab's page also renders its panel there.
+ * the tab's page also renders its panel there. With `canEditAsMarkdown`, the page shows its file as Markdown text
+ * while Markdown mode is on, see `MarkdownMode`.
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
-	const { path, panel = null } = props;
+	const { path, panel = null, canEditAsMarkdown = false } = props;
 	const workspace = useWorkspace();
 	const diskRevision = useFeatureState(workspace.$diskRevision);
+	const isMarkdownMode = useFeatureState($isMarkdownMode) && canEditAsMarkdown;
 	const change = useCompute(
 		workspace.versions.$changes,
 		(list) => list.find((c) => c.path === path) ?? null,
@@ -109,13 +114,23 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const review = usePageReview(path);
 	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
 	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
+	// Markdown mode's text when it was shown, `null` while the page's editor shows; the reload hook sets it
+	const [markdown, setMarkdown] = React.useState<string | null>(null);
+	const markdownRef = React.useRef<TMarkdownTextHandle | null>(null);
+	const isMarkdownRef = React.useRef(isMarkdownMode);
+	// While Markdown mode has the page, its text is the typing, and the page's editor lacks it until the mode is left
+	const isEditorBehindRef = React.useRef(false);
+	// Reads the file again, set once the reload hook is made
+	const reloadRef = React.useRef<(() => void) | null>(null);
+	// Whether the person switched the mode in this view, so Markdown mode takes the caret
+	const [isModeSwitched, setIsModeSwitched] = React.useState(false);
 
 	// MARK: - Loading and saving
 
 	const flush = React.useCallback(async () => {
 		// The editor reports typing a moment after it, so take what it holds now, before anything waits: a flush
 		// as the page closes runs while its editor unmounts
-		const editor = editorRef.current;
+		const editor = isEditorBehindRef.current ? null : editorRef.current;
 		// The editor writes its text through the Markdown engine a moment after typing; wait for it
 		if (editor?.settle != null) {
 			await editor.settle();
@@ -143,12 +158,22 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 		window.clearTimeout(pending.timer);
 		pendingRef.current = null;
+		const isMarkdownTyping = isEditorBehindRef.current;
+		if (isMarkdownTyping) {
+			// The panel's properties follow the frontmatter as typed
+			fileRef.current = parsePageFile(pending.text);
+			setFile(fileRef.current);
+		}
 		const saving = (async (): Promise<void> => {
 			try {
 				const wrote = await workspace.savePage(path, pending.text, diskTextRef.current);
 				diskTextRef.current = pending.text;
 				if (wrote === 'replaced') {
 					tellReplaced(workspace, path);
+				}
+				// Merged with a write since, such as an agent's: Markdown mode shows the file as it is now
+				if (isMarkdownTyping && wrote !== 'written') {
+					reloadRef.current?.();
 				}
 			} catch (error) {
 				// Deleted meanwhile, such as by an agent or a pull: the typing stays in the editor while its tab is open,
@@ -191,6 +216,19 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[flush]
 	);
 
+	// Markdown mode reports each change, and its text goes to disk once typing pauses
+	const saveMarkdown = React.useCallback(
+		(text: string) => {
+			if (text === lastWrittenRef.current) {
+				return;
+			}
+			lastWrittenRef.current = text;
+			window.clearTimeout(pendingRef.current?.timer);
+			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), SAVE_DELAY_MS) };
+		},
+		[flush]
+	);
+
 	// The editor takes new text in place, see `usePageReload`
 	const reload = usePageReload({
 		path,
@@ -200,9 +238,27 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		lastWrittenRef,
 		diskTextRef,
 		pendingRef,
+		markdownRef,
+		isMarkdownRef,
+		isEditorBehindRef,
+		setMarkdown,
 		setFile,
 		setLoadCount
 	});
+	React.useEffect(() => {
+		reloadRef.current = reload;
+	}, [reload]);
+
+	// Entering and leaving Markdown mode go through a read, one at a time with the others: entering writes the
+	// editor's typing and shows the file, leaving writes the text's typing and hands the file to the editor
+	React.useEffect(() => {
+		if (isMarkdownRef.current === isMarkdownMode) {
+			return;
+		}
+		isMarkdownRef.current = isMarkdownMode;
+		setIsModeSwitched(true);
+		reload();
+	}, [isMarkdownMode, reload]);
 
 	// Reads the file again when it may have changed on disk: an undo, a link written from another page, a pull, an
 	// agent's write
@@ -237,7 +293,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A journal page just opened takes the caret in its text as soon as its editor is ready, and a page renamed
 	// while typing in it keeps the caret where it was
 	React.useEffect(() => {
-		const focusAt = loadCount === 0 ? null : workspace.takeBodyFocus(path);
+		const focusAt = loadCount === 0 || isMarkdownRef.current ? null : workspace.takeBodyFocus(path);
 		if (focusAt == null) {
 			return;
 		}
@@ -281,6 +337,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		);
 		fileRef.current = { ...before, properties: shown };
 		setFile(fileRef.current);
+		if (isEditorBehindRef.current) {
+			changePropertiesAsText(changes);
+			return;
+		}
 		void (async () => {
 			try {
 				const text = await workspace.setProperties(path, changes, before.properties);
@@ -300,6 +360,23 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				lastWrittenRef.current = null;
 				setRefusedCount((n) => n + 1);
 			}
+		})();
+	};
+	// In Markdown mode, Rust changes the lines in the file once its typing is written, and the text then reads the
+	// file again. Typing meanwhile is written from the text before the change, so it merges with it.
+	const changePropertiesAsText = (changes: ReturnType<typeof propertyChange>): void => {
+		void (async () => {
+			try {
+				await flush();
+				const before = parsePageFile(lastWrittenRef.current ?? '');
+				if (before.isUnreadable) {
+					return;
+				}
+				await workspace.setProperties(path, changes, before.properties);
+			} catch (error) {
+				tellError("Couldn't change the property", error);
+			}
+			reload();
 		})();
 	};
 	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
@@ -322,8 +399,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		void tryOrTell("Couldn't change the link", () => workspace.pointLink(path, pick.value, target));
 	};
 	const cover = frontmatterText(file.properties, 'cover');
-	const isHeaderReadOnly = isOutside || isInPlace || file.isUnreadable;
+	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
+	const isMarkdownShown = markdown != null;
+	const isHeaderReadOnly = isOutside || isInPlace || file.isUnreadable || isMarkdownShown;
 	const isPickerShown =
+		!isMarkdownShown &&
 		schema != null &&
 		templateOf == null &&
 		!isPickerDismissed &&
@@ -378,13 +458,15 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				>
 					<PageTitle
 						path={path}
+						// The title is the file's name, which isn't in the text; renaming stays in the page
+						readOnly={isMarkdownShown}
 						focusRef={titleFocusRef}
 						// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
 						onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
 						onDown={() => editorRef.current?.focus('top')}
 					/>
 				</PageHeader>
-				{schema != null ? (
+				{schema != null && !isMarkdownShown ? (
 					<PropertyList
 						path={path}
 						schema={schema}
@@ -407,7 +489,18 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					/>
 				) : null}
 
-				{isInPlace && review != null ? (
+				{markdown != null ? (
+					<MarkdownMode
+						initial={markdown}
+						// An outside change waiting for review keeps it read-only, as it does the page
+						readOnly={isOutside || isInPlace || !isMarkdownMode}
+						autoFocus={isModeSwitched}
+						handleRef={markdownRef}
+						onChange={saveMarkdown}
+						onDone={() => setMarkdownMode(false)}
+					/>
+				) : null}
+				{isInPlace && review != null && !isMarkdownShown ? (
 					<div className={cn(schema == null && 'mt-4')}>
 						<PageChanges
 							review={review}
@@ -423,8 +516,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					</div>
 				) : null}
 				<div
-					// The editor stays while the changes show, so it keeps its state once they are kept or discarded
-					hidden={isInPlace}
+					// The editor stays while the changes or Markdown mode show, so it keeps its state once they go
+					hidden={isInPlace || isMarkdownShown}
 					className={cn(schema == null && 'mt-3')}
 					onClickCapture={(e) => {
 						// A link more than one page fits asks which one it means, before the editor opens anything
@@ -534,7 +627,12 @@ interface TPageViewProps {
 	path: string;
 	/** Where the tab's page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
+	/** Whether the page follows Markdown mode, as a tab's page does and the side peek's doesn't */
+	canEditAsMarkdown?: boolean;
 }
+
+// Markdown mode writes 300 ms after typing stops, as the page's editor does
+const SAVE_DELAY_MS = 300;
 
 interface TLinkPick {
 	anchor: HTMLElement;
@@ -711,7 +809,7 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { path, focusRef, onEnter, onDown } = props;
+	const { path, readOnly = false, focusRef, onEnter, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const name = baseName(path);
@@ -756,7 +854,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 	// The text hands the caret up to the title's end
 	React.useEffect(() => {
-		if (isDated) {
+		if (isDated || readOnly) {
 			return;
 		}
 		const focusEnd = (): void => {
@@ -772,7 +870,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 				focusRef.current = null;
 			}
 		};
-	}, [focusRef, isDated]);
+	}, [focusRef, isDated, readOnly]);
 
 	const commit = (): void => {
 		const next = draftRef.current;
@@ -824,8 +922,12 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	};
 
 	const className = PAGE_TITLE;
-	if (isDated) {
-		return <h1 className={className}>{pageTitle(path)}</h1>;
+	if (isDated || readOnly) {
+		return (
+			<h1 className={cn(className, title === '' && !isDated && 'text-muted-foreground-3')}>
+				{isDated ? pageTitle(path) : titleLabel(title) || 'Untitled'}
+			</h1>
+		);
 	}
 	return (
 		<>
@@ -863,6 +965,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 interface TPageTitleProps {
 	path: string;
+	/** Shows the title without renaming, as a journal page's fixed title does */
+	readOnly?: boolean;
 	/** Set to what puts the caret at the title's end while the title can take it */
 	focusRef: React.RefObject<(() => void) | null>;
 	/** Enter in the title, with the title after the caret; the title's blur renames the page */
