@@ -57,7 +57,10 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 	);
 };
 
-/** A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked */
+/**
+ * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. As
+ * Capy groups a list, the header is a light band and a gap ends the day before the next, with no rules between.
+ */
 const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const { day, branch } = props;
 	const [isShowingAll, setIsShowingAll] = React.useState(false);
@@ -67,13 +70,17 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 		.reduce((n, row) => n + (row.kind === 'run' ? row.versions.length : 1), 0);
 	const count = `${day.count} ${day.count === 1 ? 'version' : 'versions'}`;
 	return (
-		<section role="listitem" aria-label={`${day.label} · ${count}`} className="flex flex-col">
-			<div
-				aria-hidden
-				className="bg-chrome text-muted-foreground-2 sticky top-0 z-10 flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none"
-			>
-				{day.label}
-				<span className="text-muted-foreground-3">&nbsp;· {count}</span>
+		<section
+			role="listitem"
+			aria-label={`${day.label} · ${count}`}
+			className="flex flex-col not-first:mt-3"
+		>
+			{/* The sidebar's colour behind the band, so rows scrolling under it don't show through */}
+			<div aria-hidden className="bg-chrome sticky top-0 z-10 pb-0.5 select-none">
+				<div className="bg-section text-muted-foreground-1 flex h-7 items-center rounded px-2 text-xs font-medium">
+					{day.label}
+					<span className="text-muted-foreground-3 font-normal">&nbsp;· {count}</span>
+				</div>
 			</div>
 			<div role="list" aria-label={day.label} className="flex flex-col">
 				{rows.map((row) => (

@@ -79,30 +79,33 @@ export function windowTabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }
 
-/** The Versions tab's switch between Changes and History */
+/** The part the Versions tab shows, Changes or History, while it shows it */
 export function versionsPart(page: Page, name: 'Changes' | 'History'): Locator {
-	return sidebar(page)
-		.getByRole('tablist', { name: 'Changes or history' })
-		.getByRole('tab', { name: new RegExp(`^${name}`) });
+	return sidebar(page).getByRole('region', { name, exact: true });
+}
+
+/** The link at the end of the Versions tab's title to the other part, "History" or "Changes 3" */
+export function versionsSwitch(page: Page, to: 'Changes' | 'History'): Locator {
+	return sidebar(page).getByRole('button', {
+		name: to === 'Changes' ? /^Changes(\s*\d+)?$/ : /^History$/
+	});
 }
 
 /** Changes in the Versions tab: every file not in a version yet */
 export function changesList(page: Page): Locator {
-	return sidebar(page).getByRole('tabpanel', { name: 'Changes', exact: true });
+	return versionsPart(page, 'Changes');
 }
 
 /** Shows History in the Versions tab and returns its list of versions by day */
 export async function showHistory(page: Page): Promise<Locator> {
 	await showChanges(page);
-	await versionsPart(page, 'History').click();
+	await versionsSwitch(page, 'History').click();
 	return historyList(page);
 }
 
 /** History's versions by day, newest first */
 export function historyList(page: Page): Locator {
-	return sidebar(page)
-		.getByRole('tabpanel', { name: 'History', exact: true })
-		.getByRole('list', { name: 'Versions', exact: true });
+	return versionsPart(page, 'History').getByRole('list', { name: 'Versions', exact: true });
 }
 
 /** The open page's editor */

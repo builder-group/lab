@@ -6,7 +6,7 @@ import {
 	FileText,
 	Folder,
 	FolderOpen,
-	GitBranch,
+	History,
 	House,
 	PanelRight,
 	Pencil,
@@ -36,6 +36,7 @@ import {
 	SidebarRow,
 	SidebarSection,
 	toasts,
+	Tooltip,
 	tryOrTell
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
@@ -201,12 +202,21 @@ const SearchField: React.FC<{ onClick: () => void }> = (props) => {
 	);
 };
 
-const TABS: { tab: TSidebarTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+const TABS: {
+	tab: TSidebarTab;
+	label: string;
+	icon: React.FC<{ className?: string }>;
+	shortcut?: string;
+}[] = [
 	{ tab: 'home', label: 'Home', icon: House },
-	{ tab: 'versions', label: 'Versions', icon: GitBranch }
+	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
+	{ tab: 'versions', label: 'Versions', icon: History, shortcut: '⇧⌘G' }
 ];
 
-/** Notion's compact tabs under search: the current one a filled pill */
+/**
+ * Notion's tabs under search: the current one a filled pill with its icon and name, the others their icon alone,
+ * named with their shortcut on hover. The name slides open and closed as the tab changes.
+ */
 const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 	const { id, tab, onSelect } = props;
 	const onKeyDown = (e: React.KeyboardEvent): void => {
@@ -222,31 +232,42 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		<div
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="flex items-center gap-1"
+			className="flex items-center gap-0.5"
 			onKeyDown={onKeyDown}
 		>
 			{TABS.map((item) => {
 				const isSelected = item.tab === tab;
 				return (
-					<button
-						key={item.tab}
-						type="button"
-						role="tab"
-						id={`${id}-${item.tab}-tab`}
-						aria-selected={isSelected}
-						aria-controls={`${id}-${item.tab}`}
-						tabIndex={isSelected ? 0 : -1}
-						onClick={() => onSelect(item.tab)}
-						className={cn(
-							'focus-visible:outline-ring-inset flex h-7 items-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors duration-100 outline-none select-none',
-							isSelected
-								? 'bg-secondary-hover text-foreground'
-								: 'text-muted-foreground-2 hover:bg-section hover:text-foreground'
-						)}
-					>
-						<item.icon className="size-(--icon-row) shrink-0" />
-						{item.label}
-					</button>
+					<Tooltip key={item.tab} content={item.label} shortcut={item.shortcut}>
+						<button
+							type="button"
+							role="tab"
+							id={`${id}-${item.tab}-tab`}
+							aria-selected={isSelected}
+							aria-controls={`${id}-${item.tab}`}
+							tabIndex={isSelected ? 0 : -1}
+							onClick={() => onSelect(item.tab)}
+							className={cn(
+								'focus-visible:outline-ring-inset flex h-7 items-center rounded-md px-1.5 text-sm font-medium transition-colors duration-100 outline-none select-none',
+								isSelected
+									? 'bg-secondary-hover text-foreground'
+									: 'text-muted-foreground-2 hover:bg-section hover:text-foreground'
+							)}
+						>
+							<item.icon className="size-(--icon-row) shrink-0" />
+							{/* Kept in the tab while folded, so it still names the tab for assistive tech */}
+							<span
+								className={cn(
+									'ease-out-quint duration-base grid transition-[grid-template-columns]',
+									isSelected ? 'grid-cols-[1fr]' : 'grid-cols-[0fr]'
+								)}
+							>
+								<span className="overflow-hidden whitespace-nowrap">
+									<span className="pr-0.5 pl-1.5">{item.label}</span>
+								</span>
+							</span>
+						</button>
+					</Tooltip>
 				);
 			})}
 		</div>

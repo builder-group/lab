@@ -1,45 +1,35 @@
 import { useFeatureState } from 'feature-react/state';
 import { ArrowRight, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
 import React from 'react';
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	IconButton,
-	Input,
-	Tooltip
-} from '@/components';
+import { Button, IconButton, Input, Tooltip } from '@/components';
 import { DATABASE_FILE, type Version } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
 import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
 import { changeTree, type TChangeNode } from './change-tree';
-import { discardAll, discardChange, openReviewFrom } from './review-actions';
+import { discardChange, openReviewFrom } from './review-actions';
 import type { TReviewItem } from './review-items';
 import { StatusLetter } from './StatusLetter';
 import { onTreeKeyDown } from './tree-keys';
 
 /**
- * Changes, like VS Code's: the next version's name with Save version, then every file not in a version yet as a
- * tree with who changed it. With nothing to save it says so, with when the last version was made and a way to
- * History.
+ * Changes, like VS Code's: the next version's name with Save version while you have changes, then every file not in
+ * a version yet as a tree with who changed it. With nothing to save it says so, with when the last version was made.
  */
 export const ChangesView: React.FC<TChangesViewProps> = (props) => {
-	const { items, lastVersion, onShowHistory } = props;
+	const { items, lastVersion } = props;
 	const hasYours = items.some((i) => !i.isOutside);
 	if (!items.length) {
-		return <AllSaved lastVersion={lastVersion} onShowHistory={onShowHistory} />;
+		return <AllSaved lastVersion={lastVersion} />;
 	}
 	return (
-		<div className="group/changes flex min-h-0 flex-1 flex-col">
-			<div className="flex shrink-0 items-center gap-1 px-2 pb-1.5">
-				{hasYours ? <VersionName /> : <span className="flex-1" />}
-				{hasYours ? <SaveVersion /> : null}
-				<DiscardAll items={items} />
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col">
+			{hasYours ? (
+				<div className="flex shrink-0 items-center gap-1 px-2 pt-0.5 pb-1.5">
+					<VersionName />
+					<SaveVersion />
+				</div>
+			) : null}
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
 				<ChangeTree items={items} />
 			</div>
@@ -51,26 +41,18 @@ interface TChangesViewProps {
 	items: TReviewItem[];
 	/** The newest version, `undefined` while History loads and `null` without one */
 	lastVersion: Version | null | undefined;
-	onShowHistory: () => void;
 }
 
-/** Changes with nothing to save: that all is saved, when the last version was made, and a way to History */
+/** Changes with nothing to save: that all is saved, and when the last version was made */
 const AllSaved: React.FC<Omit<TChangesViewProps, 'items'>> = (props) => {
-	const { lastVersion, onShowHistory } = props;
+	const { lastVersion } = props;
 	const now = useNow(30_000);
 	return (
-		<div className="flex flex-col gap-0.5 px-4 py-3">
+		<div className="flex flex-col gap-0.5 px-4 py-2">
 			<p className="text-foreground text-sm">All saved</p>
 			{lastVersion != null ? (
 				<p className="text-muted-foreground-2 text-xs">
-					Last version {relativeTime(lastVersion.time * 1000, now)} ·{' '}
-					<button
-						type="button"
-						onClick={onShowHistory}
-						className="text-muted-foreground-1 hover:text-foreground focus-visible:outline-ring rounded-sm underline-offset-2 outline-none hover:underline"
-					>
-						See history
-					</button>
+					Last version {relativeTime(lastVersion.time * 1000, now)}
 				</p>
 			) : null}
 		</div>
@@ -94,51 +76,6 @@ const SaveVersion: React.FC = () => {
 				Save
 			</Button>
 		</Tooltip>
-	);
-};
-
-/** Discard all behind a confirm, shown while the pointer is over Changes */
-const DiscardAll: React.FC<{ items: TReviewItem[] }> = (props) => {
-	const { items } = props;
-	const workspace = useWorkspace();
-	const [isConfirming, setIsConfirming] = React.useState(false);
-	return (
-		<>
-			<IconButton
-				label="Discard all changes"
-				size="2xs"
-				className="shrink-0 opacity-0 transition-opacity duration-100 group-hover/changes:opacity-100 focus-visible:opacity-100"
-				onClick={() => setIsConfirming(true)}
-			>
-				<Undo2 />
-			</IconButton>
-			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
-				<DialogContent className="max-w-sm">
-					<DialogHeader>
-						<DialogTitle>
-							{items.length === 1
-								? `Discard changes to ${pageTitle(items[0]?.path ?? '')}?`
-								: `Discard changes to ${items.length} files?`}
-						</DialogTitle>
-					</DialogHeader>
-					<DialogFooter>
-						<Button variant="ghost" onClick={() => setIsConfirming(false)}>
-							Cancel
-						</Button>
-						<Button
-							variant="solid"
-							intent="danger"
-							onClick={() => {
-								setIsConfirming(false);
-								void discardAll(workspace, items);
-							}}
-						>
-							Discard all
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</>
 	);
 };
 

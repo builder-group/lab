@@ -44,6 +44,9 @@ test.describe('sidebar', () => {
 			home.sidebar.y + home.sidebar.height - 48
 		);
 		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeVisible();
+		// The other tab is its icon alone, named with its shortcut on hover
+		await sidebarTab(page, 'Versions').hover();
+		await expect(page.locator('[data-slot="tooltip"]')).toHaveText(/^Versions\s*⇧⌘G$/);
 
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();

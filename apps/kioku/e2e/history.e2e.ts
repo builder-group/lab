@@ -12,6 +12,7 @@ import {
 	sidebarTab,
 	test,
 	versionsPart,
+	versionsSwitch,
 	windowTabs,
 	type TWorkspace
 } from './test';
@@ -217,8 +218,7 @@ test.describe('history', () => {
 
 		await expect(changesList(page)).toContainText('All saved');
 		await expect(changesList(page)).toContainText('Last version just now');
-		await changesList(page).getByRole('button', { name: 'See history' }).click();
-		await expect(versionsPart(page, 'History')).toHaveAttribute('aria-selected', 'true');
+		await versionsSwitch(page, 'History').click();
 		const today = historyList(page)
 			.getByRole('listitem', { name: /^Today/ })
 			.first();
@@ -299,24 +299,24 @@ test.describe('versions tab', () => {
 		await expect(
 			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
 		).toBeVisible();
-		await versionsPart(page, 'History').click();
+		await versionsSwitch(page, 'History').click();
 		await sidebarTab(page, 'Home').click();
 		await sidebarTab(page, 'Versions').click();
 		// Changes wait, so it opens there
-		await expect(versionsPart(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+		await expect(versionsPart(page, 'Changes')).toBeVisible();
 
 		await page.keyboard.press('Meta+s');
 		await expect(changesList(page)).toContainText('All saved');
 		await sidebarTab(page, 'Home').click();
 		await sidebarTab(page, 'Versions').click();
 		// Nothing waits, so it opens on History, chosen last, also after a reload
-		await expect(versionsPart(page, 'History')).toHaveAttribute('aria-selected', 'true');
+		await expect(versionsPart(page, 'History')).toBeVisible();
 		await workspace.open(page);
 		await sidebarTab(page, 'Versions').click();
-		await expect(versionsPart(page, 'History')).toHaveAttribute('aria-selected', 'true');
+		await expect(versionsPart(page, 'History')).toBeVisible();
 		// ⇧⌘G always lands on Changes
 		await page.keyboard.press('Meta+Shift+g');
-		await expect(versionsPart(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+		await expect(versionsPart(page, 'Changes')).toBeVisible();
 	});
 
 	test('should close the review tab with Close and ⌘W, keeping the Versions tab', async ({
