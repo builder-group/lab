@@ -662,4 +662,45 @@ mod tests {
         assert_eq!(log_messages(dir.path())[0], "Why | Claude Code");
         assert_eq!(log_messages(dir.path()).len(), 2);
     }
+
+    #[test]
+    fn a_first_version_of_twenty_thousand_long_paths_is_saved() {
+        let (dir, root) = workspace();
+        // Names as long as a Notion export's, together far over the argument length limit
+        let folder = "Projects 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d/Meeting notes 9f8e7d6c5b4a39281706f5e4d3c2b1a0";
+        std::fs::create_dir_all(dir.path().join(folder)).unwrap();
+        let paths: Vec<String> = (0..20_000)
+            .map(|i| {
+                format!(
+                    "{folder}/Weekly sync on the garden and the budget {i:05} 0123456789abcdef.md"
+                )
+            })
+            .collect();
+        for path in &paths {
+            std::fs::write(dir.path().join(path), "Notes\n").unwrap();
+        }
+        assert!(paths.iter().map(String::len).sum::<usize>() > 2 * 1024 * 1024);
+
+        // "Start versions": the files there before Kioku become the person's, then a version
+        let reviewed = changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .map(|c| crate::modules::changes::commands::ReviewedChange {
+                path: c.change.path,
+                id: c.change.id,
+            })
+            .collect();
+        crate::modules::changes::commands::keep_changes(root.clone(), reviewed).unwrap();
+        save_version(root.clone(), paths, "Start versions".into()).unwrap();
+
+        let saved = git::run_ok(dir.path(), &["ls-tree", "-r", "--name-only", "HEAD"]).unwrap();
+        assert_eq!(
+            saved.lines().filter(|p| p.starts_with(folder)).count(),
+            20_000
+        );
+        assert!(changes(root)
+            .unwrap()
+            .iter()
+            .all(|c| !c.change.path.starts_with(folder)));
+    }
 }

@@ -323,13 +323,28 @@ pub fn read_blob(root: &Path, spec: &str) -> Result<Option<String>, String> {
     return Ok(read_blob_bytes(root, spec)?.map(|b| String::from_utf8_lossy(&b).to_string()));
 }
 
-/// Content of `spec` exactly as stored, or `None` when it doesn't exist
+/// Content of `spec` exactly as stored, or `None` when it doesn't exist: a `<rev>:<path>` whose version has no such
+/// file, or there is no such version yet, or a blob id git doesn't have. Any other failure, such as a damaged object
+/// or a blob the version names but git can't find, is an error, so a caller never takes it for a file that isn't
+/// there and deletes the file.
 pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, String> {
-    let output = run_bytes(root, &["cat-file", "blob", &in_workspace(spec)], None)?;
-    if !output.ok {
+    let spec = in_workspace(spec);
+    let output = run_bytes(root, &["cat-file", "blob", &spec], None)?;
+    if output.ok {
+        return Ok(Some(output.stdout));
+    }
+    // `rev-parse` finds a version's file without reading it, failing without a word when there is none, and
+    // `cat-file -e` tells a blob git doesn't have from one it has but can't unpack
+    let names_nothing = if spec.contains(':') {
+        let found = run(root, &["rev-parse", "-q", "--verify", &spec])?;
+        !found.ok && found.stderr.is_empty()
+    } else {
+        !run(root, &["cat-file", "-e", &spec])?.ok
+    };
+    if names_nothing {
         return Ok(None);
     }
-    return Ok(Some(output.stdout));
+    return Err(format!("Git can't read {spec}: {}", output.stderr));
 }
 
 /// Blob id of `rel` in the last version, `None` when it has no such file
@@ -382,6 +397,18 @@ pub fn status(root: &Path) -> Result<Vec<StatusEntry>, String> {
 
 /// Like `status`, for only `paths` when there are any
 pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> {
+    if paths.is_empty() {
+        return status_in(root, &[]);
+    }
+    let mut entries = Vec::new();
+    // In chunks, so thousands of paths stay below the argument length limit: `status` reads no pathspec file
+    for chunk in paths.chunks(500) {
+        entries.extend(status_in(root, chunk)?);
+    }
+    return Ok(entries);
+}
+
+fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> {
     let mut args = vec![
         // Without refreshing the index, so the changes poll never holds git's index lock
         "--no-optional-locks",
@@ -452,9 +479,17 @@ pub fn commit_with(
     // Stage exactly the given paths, so changes still waiting for review stay out of the version
     run_ok(root, &["reset", "-q"]).ok();
     if !paths.is_empty() {
-        let mut add = vec!["add", "-A", "--"];
-        add.extend(paths.iter().map(|s| s.as_str()));
-        run_ok(root, &add)?;
+        // On stdin, since thousands of paths, such as a first version of a big import, exceed the argument limit
+        let mut list = Vec::new();
+        for path in paths {
+            list.extend_from_slice(path.as_bytes());
+            list.push(0);
+        }
+        let add = &["add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"];
+        let output = run_with_input(root, add, Some(&list))?;
+        if !output.ok {
+            return Err(output.stderr);
+        }
     }
     // Unlike other paths, `--cacheinfo`'s starts at the checkout's top
     let prefix = workspace::get(root).prefix();

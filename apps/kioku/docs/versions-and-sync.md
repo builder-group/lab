@@ -37,6 +37,8 @@ A workspace is a git repository's folder: its top, or a folder inside a checkout
 
 Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `history/git.rs`. A workspace inside a checkout makes versions and syncs on that repository's branch, so saving a version unstages what was staged outside the folder, and sync rebases the whole branch.
 
+A version may hold any number of files: `git add` reads its paths from stdin, and `status` and `hash-object` take them 500 at a time, so a first version of a big Notion export stays below the argument length limit. "Start versions" of 20,000 files, keeping them and saving the version, takes about half a minute in a debug build. Reading a file from a version, `read_blob_bytes`, answers that there is no such file only when the version has none, or there is no version yet. A blob git can't read, damaged or missing from the object store, is an error, so Revert and Discard never take it for a file the version doesn't have and delete the file.
+
 ## Sync
 
 Back up connects an empty git repository as the remote. After each version, and after making one of pending edits before a sync, the app rebases onto the remote and pushes in the background, using the person's own git credentials. Offline, versions wait and sync later. Fetching and pushing don't hold up saving, and pages reload after a pull.

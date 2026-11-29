@@ -112,15 +112,22 @@ fn trust_reviewed_locked(
     reviewed: &[(String, Option<String>)],
 ) -> Result<Vec<String>, String> {
     let mut map = load(root);
+    let mut present = Vec::new();
+    for (rel, _) in reviewed {
+        if crate::modules::files::resolve(root, rel)?.is_file() {
+            present.push(rel.clone());
+        }
+    }
+    // Stored, so Undo of a later outside change can bring this content back. In one git call per 500, since "Start
+    // versions" keeps every file of a folder.
+    let ids = git::store_files(root, &present)?;
+    if ids.len() != present.len() {
+        return Err("git didn't store every file".to_string());
+    }
+    let stored: HashMap<String, String> = present.into_iter().zip(ids).collect();
     let mut skipped = Vec::new();
     for (rel, id) in reviewed {
-        let path = crate::modules::files::resolve(root, rel)?;
-        // Stored, so Undo of a later outside change can bring this content back
-        let current = if path.is_file() {
-            Some(git::store_file(root, rel)?)
-        } else {
-            None
-        };
+        let current = stored.get(rel).cloned();
         if current != *id {
             skipped.push(rel.clone());
             continue;

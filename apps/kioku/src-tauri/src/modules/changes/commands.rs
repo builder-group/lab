@@ -386,6 +386,24 @@ mod tests {
     }
 
     #[test]
+    fn revert_keeps_a_file_whose_last_version_git_cant_read() {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Plan.md".into(), "Edited\n".into()).unwrap();
+        // The version's blob is gone from the object store, as a damaged disk or a prune leaves it
+        let id = git::run_ok(dir.path(), &["rev-parse", "HEAD:Plan.md"]).unwrap();
+        let id = id.trim();
+        let object = dir
+            .path()
+            .join(".git/objects")
+            .join(&id[..2])
+            .join(&id[2..]);
+        std::fs::remove_file(object).unwrap();
+
+        assert!(revert_change(root, "Plan.md".into()).is_err());
+        assert_eq!(read(&dir, "Plan.md"), "Edited\n");
+    }
+
+    #[test]
     fn revert_brings_back_attachments_of_a_deleted_folder() {
         let (dir, root) = workspace();
         let image: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xff, 0xfe, 0x80];
