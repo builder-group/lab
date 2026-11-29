@@ -7,6 +7,7 @@ import { cn, useNow } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint, versionByline } from './authors';
+import { FileLine, VersionFileList } from './FileLine';
 import {
 	historyDays,
 	runTimes,
@@ -15,15 +16,14 @@ import {
 	type THistoryRow
 } from './history-days';
 import { openReviewFrom } from './review-actions';
-import { FileLine, VersionFileList } from './StatusLetter';
 import { onTreeKeyDown } from './tree-keys';
 import { useIsSlow, type THistory } from './use-history';
 import { useVersion } from './use-review-data';
 
 /**
  * The workspace's versions, newest first, under a header per day like Tolaria's history, without a graph's line. A
- * version shows its message, who made it, when and how many files it added, edited and deleted, and opens in place
- * into its files, each opening its change in that version. Older versions load as the list nears its end.
+ * version shows its message, who made it, when and how many pages or files it holds, and opens in place into its
+ * files, each opening its change in that version. Older versions load as the list nears its end.
  */
 export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 	const { history } = props;
@@ -173,7 +173,8 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 
 /**
  * A version as two lines: its message, the branch on the newest off the main one and a chevron on hover; then
- * who made it with their dot or the agent's avatar, the time and its file counts. It opens in place into its files.
+ * who made it with their dot or the agent's avatar, the time and how many pages it holds. It opens in place into
+ * its files.
  */
 const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const { version, branch, level } = props;
@@ -243,29 +244,28 @@ const WhoMark: React.FC<{ version: Version }> = (props) => {
 	);
 };
 
-/** "+2 ~1 −1": files added, edited and deleted, in the status letters' colours, leaving out none */
+/** How many pages a version holds, "2 pages", or "3 files" when it holds more than pages, such as a database's */
 const FileCounts: React.FC<{ version: Version }> = (props) => {
 	const { version } = props;
-	const { added, modified, deleted } = version;
-	const words = [
-		added > 0 ? `${added} added` : null,
-		modified > 0 ? `${modified} edited` : null,
-		deleted > 0 ? `${deleted} deleted` : null
-	].filter((word) => word != null);
-	if (!words.length) {
+	const count = version.fileCount;
+	if (count === 0) {
 		return null;
 	}
 	return (
-		<span
-			aria-label={words.join(', ')}
-			className="ml-auto flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums"
-		>
-			{added > 0 ? <span className="text-diff-add">+{added}</span> : null}
-			{modified > 0 ? <span className="text-attention">~{modified}</span> : null}
-			{deleted > 0 ? <span className="text-diff-del">−{deleted}</span> : null}
+		<span className="text-muted-foreground-2 ml-auto shrink-0 text-[11px] tabular-nums">
+			{filesInWords(version)}
 		</span>
 	);
 };
+
+/** "1 page", "2 pages" or "3 files", the files counted the way the version lists them */
+function filesInWords(version: Pick<Version, 'files' | 'fileCount'>): string {
+	const count = version.fileCount;
+	const isAllPages =
+		version.files.length === count && version.files.every((file) => /\.md$/i.test(file.path));
+	const noun = isAllPages ? 'page' : 'file';
+	return `${count.toLocaleString('en-GB')} ${noun}${count === 1 ? '' : 's'}`;
+}
 
 const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 	const { isOpen } = props;

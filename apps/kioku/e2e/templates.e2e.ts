@@ -234,6 +234,46 @@ test.describe('templates', () => {
 		expect(await lifeos.read('Weekly reviews/database.yaml')).toContain('- name: Theme');
 	});
 
+	test('should start the day from an imported @Today template, with ⌘J and New', async ({
+		page,
+		workspace
+	}) => {
+		// As the Notion import writes them: a daily database whose @Today template repeats, and a log whose doesn't
+		const today = '---\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
+		for (const folder of ['Journal', 'Log', 'Templates/Journal', 'Templates/Log']) {
+			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
+		}
+		await workspace.write(
+			'Journal/database.yaml',
+			'kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+		);
+		await workspace.write('Templates/Journal/@Today.md', today);
+		await workspace.write(
+			'Log/database.yaml',
+			'kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
+		);
+		await workspace.write('Templates/Log/@Today.md', today);
+		workspace.commit();
+		await page.clock.setFixedTime(NOW);
+		await workspace.open(page);
+
+		// ⌘J opens the day's page, named and dated by the day
+		await page.keyboard.press('Meta+j');
+		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Journal/2026-11-28.md').catch(() => ''))
+			.toBe('---\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
+
+		// New from an @Today template that doesn't repeat names and dates its page by the day too
+		await sidebar(page).getByRole('button', { name: 'Log', exact: true }).click();
+		await page.getByRole('button', { name: 'New page in Log' }).click();
+		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Log/2026-11-28.md').catch(() => ''))
+			.toContain('Logged: 2026-11-28\n');
+		expect(await workspace.exists('Log/Untitled.md')).toBe(false);
+	});
+
 	test('should say how to make a daily template when nothing repeats daily', async ({
 		page,
 		workspace

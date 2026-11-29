@@ -210,7 +210,8 @@ export const commands = {
 	 *  When a page was made and who made it, for its panel's Info: the version that added it, followed through its
 	 *  renames and named by its `Kioku-Agent:` trailers, so a clone or a pull, which resets files' times, keeps it. A page
 	 *  in no version yet counts from its file's creation, unsaved, by the agents whose writes it has or else the person.
-	 *  `None` for a page with neither.
+	 *  `None` for a page with neither. A page whose frontmatter says when it was made, `created:` as an import writes it
+	 *  from Notion's record, counts from then, by whoever added it.
 	 */
 	pageCreated: (rootPath: string, path: string) => typedError<{
 	/**  Unix seconds */
@@ -660,7 +661,8 @@ export type FromTemplate = {
 	at?: string | null,
 	/**
 	 *  The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
-	 *  day `at` names, named and dated like the repeat's; another one makes "Untitled".
+	 *  day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
+	 *  that day; another one makes "Untitled".
 	 */
 	title?: string | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */

@@ -31,3 +31,36 @@ function readMarkdownMode(): boolean {
 		return false;
 	}
 }
+
+/**
+ * Where Markdown mode puts the caret in a page's file, `text`, for the caret the page's editor had: at the same place
+ * in the line that holds its block's text, else after the text before the caret, else at the start of the body,
+ * after the frontmatter. A block's text with marks, such as bold, isn't in the file as it reads, so the text before
+ * the caret finds its line.
+ */
+export function markdownCaret(text: string, caret: TEditorCaret | null): number {
+	const body = bodyStart(text);
+	if (caret == null || typeof caret === 'string') {
+		return body;
+	}
+	const whole = caret.text.trim() === '' ? -1 : text.indexOf(caret.text, body);
+	if (whole >= 0) {
+		return whole + caret.offset;
+	}
+	const before = caret.text.slice(0, caret.offset);
+	const start = before.trim() === '' ? -1 : text.indexOf(before, body);
+	return start >= 0 ? start + before.length : body;
+}
+
+/** The caret the page's editor reports, see `TKernelEditorHandle.caret` */
+export type TEditorCaret = 'start' | { text: string; offset: number };
+
+/** The first line after the frontmatter that holds text, or the file's start without frontmatter */
+function bodyStart(text: string): number {
+	const frontmatter = /^---\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/.exec(text);
+	let at = frontmatter?.[0].length ?? 0;
+	while (text[at] === '\n' || text[at] === '\r') {
+		at += 1;
+	}
+	return Math.min(at, text.length);
+}

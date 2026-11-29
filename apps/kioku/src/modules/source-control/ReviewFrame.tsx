@@ -10,6 +10,7 @@ import {
 } from '@/components';
 import {
 	frontmatterText,
+	ownerPath,
 	pageTitle,
 	parsePageFile,
 	useWorkspace,
@@ -74,7 +75,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 					</div>
 				}
 			>
-				{renderCrumb?.(target.path, label) ?? (
+				{renderCrumb?.(target.path == null ? null : ownerPath(target.path), label) ?? (
 					<span className="text-foreground truncate px-2 text-sm">{label}</span>
 				)}
 			</WindowHeader>

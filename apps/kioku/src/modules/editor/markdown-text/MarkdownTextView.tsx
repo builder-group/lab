@@ -29,7 +29,15 @@ import { textChanges } from './text-changes';
 
 /** The CodeMirror editor behind `MarkdownText`, loaded with it */
 export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
-	const { initial, readOnly = false, autoFocus = false, handleRef, onChange, className } = props;
+	const {
+		initial,
+		readOnly = false,
+		autoFocus = false,
+		caret = 0,
+		handleRef,
+		onChange,
+		className
+	} = props;
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	const onChangeRef = React.useRef(onChange);
@@ -81,6 +89,11 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 			handleRef.current = handle;
 		}
 		if (autoFocus) {
+			const at = Math.max(0, Math.min(caret, view.state.doc.length));
+			view.dispatch({
+				selection: { anchor: at },
+				effects: EditorView.scrollIntoView(at, { y: 'center' })
+			});
 			view.focus();
 		}
 		return () => {

@@ -21,7 +21,7 @@ export interface TReviewItem {
 	revision: string;
 }
 
-/** What happens to the file, VS Code's status letter */
+/** What happens to the file, shown in words: New, Edited, Deleted or Renamed */
 export type TReviewStatus = 'added' | 'modified' | 'deleted' | 'renamed';
 
 /**

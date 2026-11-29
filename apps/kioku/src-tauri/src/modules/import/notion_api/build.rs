@@ -19,7 +19,7 @@ use super::store::{Api, Request};
 use super::views::{self, Scope};
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{self, fold};
-use crate::modules::pages::frontmatter;
+use crate::modules::pages::frontmatter::{self, CREATED_KEY};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -77,6 +77,10 @@ pub struct Build<'a> {
     pub summary: ImportSummary,
     left_out: BTreeMap<String, usize>,
     notes: Vec<String>,
+    /// The @Today templates the import set to repeat, for the report
+    repeats: Vec<String>,
+    /// Each data source's @Today template that repeats, see `today_repeat`
+    repeat_of: HashMap<String, TodayRepeat>,
 }
 
 impl<'a> Build<'a> {
@@ -108,6 +112,8 @@ impl<'a> Build<'a> {
             summary: ImportSummary::default(),
             left_out: BTreeMap::new(),
             notes: Vec::new(),
+            repeats: Vec::new(),
+            repeat_of: HashMap::new(),
         };
     }
 
@@ -428,9 +434,6 @@ impl<'a> Build<'a> {
             let Some(object) = self.model.pages.get(&template) else {
                 continue;
             };
-            if is_titled_today(object) {
-                self.left_out_add("Templates titled @Today: Kioku names a new row by its day when the template repeats, so set `repeat:` in its database.yaml");
-            }
             let name = names::file_name(&Self::title(object));
             let name = self.names.claim_page(&templates_folder, &name);
             self.path.insert(template, join(&templates_folder, &name));
@@ -483,6 +486,12 @@ impl<'a> Build<'a> {
     fn write_databases(&mut self) -> Result<(), String> {
         let mut sources: Vec<String> = self.source_folder.keys().cloned().collect();
         sources.sort_by(|a, b| self.source_folder[a].cmp(&self.source_folder[b]));
+        // Every repeat first, since a template links to the pages of other databases' repeats
+        for source in &sources {
+            if let Some(repeat) = self.today_repeat(source) {
+                self.repeat_of.insert(source.clone(), repeat);
+            }
+        }
         for source in sources {
             let text = self.database_yaml(&source)?;
             let folder = self.source_folder[&source].clone();
@@ -611,13 +620,104 @@ impl<'a> Build<'a> {
             .find(|(_, is_default)| *is_default)
             .and_then(|(t, _)| self.path.get(t))
             .map(|p| p.rsplit('/').next().unwrap_or(p).to_string());
+        let repeat = self.repeat_of.get(source).cloned();
+        if default.is_some() || repeat.is_some() {
+            out.push_str("\ntemplates:\n");
+        }
         if let Some(default) = default {
             out.push_str(&format!(
-                "\ntemplates:\n  default: {}\n",
+                "  default: {}\n",
                 frontmatter::string(&default, false)
             ));
         }
+        if let Some(repeat) = repeat {
+            out.push_str(&format!(
+                "  repeat:\n    - template: {}\n      every: {}\n",
+                frontmatter::string(&repeat.name, false),
+                repeat.every
+            ));
+        }
         return Ok(out);
+    }
+
+    /// The template that makes the database's daily, weekly or other period's page, and its period. Notion's API
+    /// doesn't say when templates repeat, so it is read from the setup most daily pages have: the default template,
+    /// or the only one, titled @Today, in a database with a date property, whose name says the period. Names that
+    /// say none get no repeat; New still names their pages by the day, see `templates::create_from_template`.
+    fn today_repeat(&mut self, source: &str) -> Option<TodayRepeat> {
+        let listed = self.model.templates_of.get(source)?;
+        let today = match listed.as_slice() {
+            [(only, _)] => Some(only),
+            many => many.iter().find(|(_, d)| *d).map(|(t, _)| t),
+        }
+        .filter(|t| self.model.pages.get(*t).is_some_and(is_titled_today))?
+        .clone();
+        let path = self.path.get(&today)?;
+        let name = path.rsplit('/').next().unwrap_or(path).to_string();
+        let folder = self.source_folder.get(source)?.clone();
+        let has_date = self
+            .schemas
+            .get(source)?
+            .props
+            .iter()
+            .any(|p| p.kind == Kind::Value("date"));
+        let database = folder.rsplit('/').next().unwrap_or(&folder);
+        let every = period_named(database).or_else(|| period_named(&name));
+        let Some(every) = every.filter(|_| has_date) else {
+            self.left_out_add("Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day");
+            return None;
+        };
+        self.repeats
+            .push(format!("`{folder}`: {name} every {every}"));
+        return Some(TodayRepeat {
+            template: today,
+            name,
+            every,
+        });
+    }
+
+    /// Presets of a repeating @Today template that link its page to the page of the same day or period in each
+    /// database a relation names whose @Today template repeats by the same period, such as a daily's tracking row,
+    /// both named by their day. Notion links them by an automation, which its API doesn't give. A relation the
+    /// template presets itself is left as it is.
+    fn period_links(&mut self, template: &str, source: &str, presets: &str) -> String {
+        let Some(repeat) = self.repeat_of.get(source).cloned() else {
+            return String::new();
+        };
+        if repeat.template != template {
+            return String::new();
+        }
+        let mut out = String::new();
+        for prop in self.schemas[source].props.clone() {
+            let Kind::Relation { target, .. } = &prop.kind else {
+                continue;
+            };
+            let is_same_period = self
+                .repeat_of
+                .get(target)
+                .is_some_and(|other| other.every == repeat.every && target != source);
+            let key = frontmatter::string(&prop.name, false);
+            let is_preset = presets
+                .lines()
+                .any(|line| line.starts_with(&format!("{key}:")));
+            if !is_same_period || is_preset {
+                continue;
+            }
+            let title = match repeat.every {
+                "week" => "{{week}}",
+                "month" => "{{month}}",
+                "quarter" => "{{quarter}}",
+                "year" => "{{year}}",
+                _ => "{{date:iso}}",
+            };
+            out.push_str(&format!("{key}: \"[[{title}]]\"\n"));
+            let folder = self.source_folder[source].clone();
+            self.repeats.push(format!(
+                "`{folder}`: {} links each page to the {}'s page in `{}` through {}",
+                repeat.name, repeat.every, self.source_folder[target], prop.name
+            ));
+        }
+        return out;
     }
 
     /// A row's title as relations and links name it
@@ -648,8 +748,26 @@ impl<'a> Build<'a> {
                 }
             }
         }
+        // When the page was made in Notion, which the page's Info shows over the import's version. A template
+        // has none, since a page made from it would take it, and neither has a row of a database with a property
+        // of that name.
+        let created = object["created_time"]
+            .as_str()
+            .and_then(|t| local_date(t, self.zone));
+        let is_taken = row_source.as_ref().is_some_and(|source| {
+            self.schemas[source]
+                .props
+                .iter()
+                .any(|p| p.name.eq_ignore_ascii_case(CREATED_KEY))
+        });
+        if let Some(created) = created.filter(|_| !is_template && !is_taken) {
+            frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
+        }
         if let Some(source) = row_source.clone().or(template_source) {
-            frontmatter.push_str(&self.properties(page, &source, &path)?);
+            let presets = self.properties(page, &source, &path)?;
+            let links = self.period_links(page, &source, &presets);
+            frontmatter.push_str(&presets);
+            frontmatter.push_str(&links);
         }
 
         let list = self.children_of(page);
@@ -1054,6 +1172,12 @@ impl<'a> Build<'a> {
                 out.push_str(&format!("- {what}: {count}\n"));
             }
         }
+        if !self.repeats.is_empty() {
+            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. Where such a database relates to another, its template links each page to the other's page of the same day or period, as an automation in Notion would. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.\n\n");
+            for repeat in &self.repeats {
+                out.push_str(&format!("- {repeat}\n"));
+            }
+        }
         if !self.notes.is_empty() {
             out.push_str("\n## Properties\n\n");
             for note in &self.notes {
@@ -1176,6 +1300,30 @@ fn is_titled_today(page: &Value) -> bool {
         [only] => only["mention"]["template_mention"]["template_mention_date"] == "today",
         _ => false,
     };
+}
+
+/// A database's @Today template that the import set to repeat
+#[derive(Debug, Clone)]
+struct TodayRepeat {
+    /// The template's Notion id
+    template: String,
+    /// Its name in `Templates/<database>/`
+    name: String,
+    every: &'static str,
+}
+
+/// The period a name says, by its first word that names one: "Daily Tracking" is `day`, "Weekly Review" `week`
+fn period_named(name: &str) -> Option<&'static str> {
+    return name.split(|c: char| !c.is_alphanumeric()).find_map(|word| {
+        match word.to_lowercase().as_str() {
+            "daily" | "day" | "days" | "journal" | "diary" => Some("day"),
+            "weekly" | "week" | "weeks" => Some("week"),
+            "monthly" | "month" | "months" => Some("month"),
+            "quarter" | "quarterly" | "quarters" => Some("quarter"),
+            "annual" | "yearly" | "year" | "years" => Some("year"),
+            _ => None,
+        }
+    });
 }
 
 /// People's names by user id, as rows' people properties name them
@@ -1333,5 +1481,14 @@ impl Cx for PageCx<'_, '_> {
 
     fn left_out(&mut self, what: &str) {
         self.build.left_out_add(what);
+    }
+
+    fn page_icon(&self, page: &str) -> Option<String> {
+        let icon = &self.build.model.pages.get(page)?["icon"];
+        return icon["emoji"].as_str().map(str::to_string);
+    }
+
+    fn page(&self) -> Option<String> {
+        return Some(self.page.clone());
     }
 }

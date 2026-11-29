@@ -97,7 +97,7 @@ const Section: React.FC<{
 const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props) => {
 	const { path, values, readOnly, isUnreadable, onChange } = props;
 	const workspace = useWorkspace();
-	const hasAny = Object.keys(values).some((name) => name !== 'icon' && name !== 'cover');
+	const hasAny = Object.keys(values).some((name) => !['icon', 'cover', 'created'].includes(name));
 	return (
 		// With none yet, only "Add a property" shows, without a header
 		<Section label={hasAny || isUnreadable ? 'Properties' : null} isFirst>

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Tooltip } from '@/components';
 import { DATABASE_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle, parentPath } from '../workspace';
@@ -7,7 +6,7 @@ import type { TReviewStatus } from './review-items';
 
 /**
  * A changed file as one quiet 24px row, like VS Code's Changes: its icon, title, folder muted beside it, and its
- * status letter on the right
+ * status in words on the right
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
@@ -35,7 +34,7 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 				{title}
 			</span>
 			<span className="text-muted-foreground-2 min-w-0 flex-1 truncate text-xs">{folder}</span>
-			<StatusLetter status={status} />
+			<StatusWord status={status} />
 		</button>
 	);
 };
@@ -91,30 +90,20 @@ interface TVersionFileListProps {
 const FILES_SHOWN = 100;
 const FILES_MORE = 500;
 
-/** VS Code's status letter, M edited, A new, D deleted, R renamed, each in its colour and named in words on hover */
-export const StatusLetter: React.FC<{ status: TReviewStatus }> = (props) => {
+/** What happened to a file in words, as Notion's page history says it: New, Edited, Deleted or Renamed, in its colour */
+export const StatusWord: React.FC<{ status: TReviewStatus }> = (props) => {
 	const { status } = props;
-	const { letter, label, className } = LETTERS[status];
+	const { label, className } = STATUSES[status];
 	return (
-		<Tooltip content={label}>
-			<span
-				aria-label={label}
-				className={cn('w-3 shrink-0 text-center font-mono text-[11px] font-semibold', className)}
-			>
-				{letter}
-			</span>
-		</Tooltip>
+		<span aria-label={label} className={cn('shrink-0 text-[11px] font-medium', className)}>
+			{label}
+		</span>
 	);
 };
 
-/** A status in words, such as Edited */
-export function statusLabel(status: TReviewStatus): string {
-	return LETTERS[status].label;
-}
-
-const LETTERS: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
-	modified: { letter: 'M', label: 'Edited', className: 'text-attention' },
-	added: { letter: 'A', label: 'New', className: 'text-diff-add' },
-	deleted: { letter: 'D', label: 'Deleted', className: 'text-diff-del' },
-	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }
+const STATUSES: Record<TReviewStatus, { label: string; className: string }> = {
+	modified: { label: 'Edited', className: 'text-attention' },
+	added: { label: 'New', className: 'text-diff-add' },
+	deleted: { label: 'Deleted', className: 'text-diff-del' },
+	renamed: { label: 'Renamed', className: 'text-primary' }
 };

@@ -15,6 +15,11 @@
 	text-decoration-color: var(--fg);
 }
 
+/* In coloured text or a coloured block, such as a toggle's title, a page link takes the colour, as in Notion */
+.kioku-kernel .ProseMirror [data-color] a.kioku-wikilink {
+	color: inherit;
+}
+
 /* Pressing a link opens it, so it never shows as selected; the keyboard still selects it */
 .kioku-kernel .ProseMirror a.kioku-wikilink.ProseMirror-selectednode {
 	outline: none;

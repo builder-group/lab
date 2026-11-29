@@ -130,6 +130,31 @@ pub fn log(
     if !has_commits(root) || limit == 0 {
         return Ok(Vec::new());
     }
+    // One file's history, which `own_records` ends at a copy, paged here: the first page from the top, a later one
+    // from the whole history
+    if let Some(rel) = rel {
+        let first = format!("-n{limit}");
+        let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
+        if before.is_none() {
+            args.push(first.as_str());
+        }
+        args.extend(log_paths(root, Some(rel)));
+        let out = run_ok(root, &args)?;
+        let records = own_records(&out);
+        let start = match before {
+            Some(id) => match records.iter().position(|r| record_id(r) == Some(id)) {
+                Some(at) => at + 1,
+                None => return Ok(Vec::new()),
+            },
+            None => 0,
+        };
+        return Ok(records
+            .into_iter()
+            .skip(start)
+            .filter_map(|record| parse_version(record, LISTED_FILES))
+            .take(limit)
+            .collect());
+    }
     let paths = log_paths(root, rel);
     // Counted from the top rather than walking from `before`, so versions merged from another branch that are
     // older than `before` still follow it, as they did in the page before
@@ -165,7 +190,8 @@ pub fn log(
 }
 
 /// The version that added the file at `rel`, followed back through its renames, `None` while it is in none. A file
-/// deleted and added again counts from its first adding.
+/// deleted and added again counts from its first adding, and a copy, such as a page made from a template, from the
+/// copy.
 pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
     if !has_commits(root) {
         return Ok(None);
@@ -175,15 +201,36 @@ pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
         "-z",
         "--name-status",
         "--relative",
-        "--diff-filter=A",
+        "--diff-filter=AC",
         LOG_FORMAT,
     ];
     args.extend(log_paths(root, Some(rel)));
     let out = run_ok(root, &args)?;
-    return Ok(out
-        .split('\x1e')
+    return Ok(own_records(&out)
+        .into_iter()
         .filter_map(|record| parse_version(record, LISTED_FILES))
         .last());
+}
+
+/// The records of one file's log that are its own, newest first. `--follow` follows copies as well as renames, so
+/// a page made from a template would list the template's versions as its own and offer to restore them. Its
+/// history ends at the version that copied it, which made the page.
+fn own_records(out: &str) -> Vec<&str> {
+    let mut records = Vec::new();
+    for record in out.split('\x1e') {
+        records.push(record);
+        let files = record.split_once('\0').map(|(_, f)| f).unwrap_or_default();
+        if files.trim_start_matches('\n').starts_with('C') {
+            break;
+        }
+    }
+    return records;
+}
+
+/// A record's version id, its first field
+fn record_id(record: &str) -> Option<&str> {
+    let (header, _) = record.split_once('\0').unwrap_or((record, ""));
+    return header.split('\x1f').next().filter(|id| !id.is_empty());
 }
 
 /// A log's pathspec: one file followed through its renames, or only the versions that changed the workspace's
@@ -218,9 +265,9 @@ pub fn version(root: &Path, id: &str, rel: Option<&str>) -> Result<Option<Versio
     let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
     args.extend(log_paths(root, Some(rel)));
     let out = run_ok(root, &args)?;
-    return Ok(out
-        .split('\x1e')
-        .filter(|record| record.split('\x1f').next() == Some(id))
+    return Ok(own_records(&out)
+        .into_iter()
+        .filter(|record| record_id(record) == Some(id))
         .find_map(|record| parse_version(record, usize::MAX)));
 }
 
@@ -849,6 +896,38 @@ mod tests {
             first.map(|v| v.files[0].path.clone()).as_deref(),
             Some("Bücher.md")
         );
+    }
+
+    #[test]
+    fn a_copied_file_starts_its_history_at_the_copy() {
+        // Prepare: a template with versions of its own, then a page made from it
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        let template = "## Morning\n\n- [ ] Plan\n\n## Evening\n\n- [ ] Review\n";
+        fs::create_dir_all(root.join("Templates")).unwrap();
+        fs::write(root.join("Templates/Daily.md"), template).unwrap();
+        commit(root, &["Templates/Daily.md".into()], "Add template").unwrap();
+        fs::write(
+            root.join("Templates/Daily.md"),
+            format!("{template}\nNotes\n"),
+        )
+        .unwrap();
+        commit(root, &["Templates/Daily.md".into()], "Edit template").unwrap();
+        fs::write(root.join("2026-11-30.md"), format!("{template}\nNotes\n")).unwrap();
+        commit(root, &["2026-11-30.md".into()], "Add daily").unwrap();
+
+        // Act
+        let history = log(root, Some("2026-11-30.md"), None, 10).unwrap();
+        let made = added(root, "2026-11-30.md").unwrap().unwrap();
+
+        // Assert
+        let messages: Vec<&str> = history.iter().map(|v| v.message.as_str()).collect();
+        assert_eq!(messages, vec!["Add daily"]);
+        assert_eq!(made.message, "Add daily");
+        assert_eq!(history[0].files[0].state, "added");
+        let before = log(root, Some("2026-11-30.md"), Some(&history[0].id), 10).unwrap();
+        assert!(before.is_empty());
     }
 
     #[test]

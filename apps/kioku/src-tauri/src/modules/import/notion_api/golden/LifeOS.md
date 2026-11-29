@@ -1,6 +1,7 @@
 ---
 icon: 🧭
 cover: LifeOS/cover-gradients_8.png
+created: 2026-01-01T10:00
 ---
 
 # Dashboard {color=blue}
@@ -70,6 +71,10 @@ $$
 ---
 
 ![Sunrise](LifeOS/sunrise.png "Sunrise")
+
+[Image not imported](https://www.notion.so/10000000000000000000000000000001#70000000000000000000000000000060) {color=gray}
+
+[[2026-11-30|Week plan]]
 
 [Plan.pdf](LifeOS/Plan.pdf)
 

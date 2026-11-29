@@ -184,7 +184,7 @@ test.describe('versions', () => {
 		expect(await workspace.read('Garden plan.md')).toContain('Beans by the shed.');
 	});
 
-	test('should show status in words on hover, no avatar for your own change, and Save version without hovering', async ({
+	test('should show status in words, no avatar for your own change, and Save version without hovering', async ({
 		page,
 		workspace
 	}) => {
@@ -196,8 +196,7 @@ test.describe('versions', () => {
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Garden plan', exact: true }) });
 		await expect(row.locator('[data-slot="avatar"]')).toHaveCount(0);
-		await row.getByLabel('Edited').hover();
-		await expect(page.locator('[data-slot="tooltip"]')).toHaveText('Edited');
+		await expect(row.getByText('Edited', { exact: true })).toBeVisible();
 
 		// Shown before any hover: no ancestor fades it out
 		await page.mouse.move(800, 600);
@@ -217,8 +216,54 @@ test.describe('versions', () => {
 		await expect(save).toBeHidden();
 		// On the main branch, History names no branch
 		const history = await showHistory(page);
-		await expect(history.getByRole('button', { name: /Edited Garden plan/ })).toBeVisible();
+		// How many pages it holds, in words rather than counts of lines or files
+		await expect(history.getByRole('button', { name: /Edited Garden plan/ })).toContainText(
+			'1 page'
+		);
 		await expect(history.getByText(/^(master|main)$/)).toHaveCount(0);
+	});
+
+	test("should name a database's change by the database, close a saved change's tab and ask before discarding a new page", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const schema = await workspace.read('Reading list/database.yaml');
+		const agent = workspace.agent();
+		await agent.edit(
+			'Reading list/database.yaml',
+			`${schema}  - name: Inbox\n    filter:\n      - property: Status\n        is_empty: true\n`,
+			'Add the Inbox view'
+		);
+		await agent.call('create_page', {
+			path: 'Errands.md',
+			body: 'Buy milk.\n',
+			reason: 'Note the errands'
+		});
+
+		// A database's change is named by the database in its tab and breadcrumb, never by its file
+		await showChanges(page);
+		await changesList(page)
+			.getByRole('button', { name: 'Reading list properties and views', exact: true })
+			.click();
+		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toBeVisible();
+		await expect(page.getByText('database.yaml', { exact: true })).toHaveCount(0);
+
+		// Discarding a new page asks first, since it deletes the page
+		const errands = changesList(page)
+			.getByRole('treeitem')
+			.filter({ has: page.getByRole('button', { name: 'Errands', exact: true }) });
+		await errands.hover();
+		await errands.getByRole('button', { name: 'Discard changes' }).click();
+		const confirm = page.getByRole('dialog', { name: /^Delete Errands/ });
+		await expect(confirm).toBeVisible();
+		await confirm.getByRole('button', { name: 'Cancel' }).click();
+		expect(await workspace.exists('Errands.md')).toBe(true);
+
+		// Saved in a version, the change's tab closes rather than staying empty
+		await changesList(page).getByRole('button', { name: 'Save version' }).click();
+		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toHaveCount(0);
+		await expect(page.getByText('No changes', { exact: true })).toHaveCount(0);
 	});
 
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({

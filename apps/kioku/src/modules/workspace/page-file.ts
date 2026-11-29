@@ -1,4 +1,5 @@
 import { parse } from 'yaml';
+import { DATABASE_FILE } from '@/environment';
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
@@ -71,6 +72,11 @@ export function parentPath(path: string): string {
 	const parts = path.split('/');
 	parts.pop();
 	return parts.join('/');
+}
+
+/** The page or database a file stands for, as titles and breadcrumbs name it: a database's `database.yaml` is its folder */
+export function ownerPath(path: string): string {
+	return path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`) ? parentPath(path) : path;
 }
 
 export function joinPath(...parts: string[]): string {

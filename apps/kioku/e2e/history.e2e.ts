@@ -185,9 +185,9 @@ test.describe('history', () => {
 		await expect(today).toBeVisible();
 		const agentVersion = versionRow(history, 'Finish the marmalade');
 		await expect(agentVersion).toContainText('Claude Code');
-		await expect(agentVersion.getByLabel('1 edited')).toBeVisible();
+		await expect(agentVersion).toContainText('1 page');
 
-		// A version opens in place into its pages with their status letters, each opening its change in it
+		// A version opens in place into its pages with their status, each opening its change in it
 		await agentVersion.press('ArrowRight');
 		await expect(agentVersion).toHaveAttribute('aria-expanded', 'true');
 		const files = history.getByRole('group', { name: 'Files in Finish the marmalade' });
@@ -280,7 +280,7 @@ test.describe('history', () => {
 		const history = await showHistory(page);
 
 		const version = versionRow(history, 'Import');
-		await expect(version.getByLabel('500 added')).toBeVisible();
+		await expect(version).toContainText('500 files');
 		await version.click();
 		const files = history.getByRole('group', { name: 'Files in Import' });
 		await files.getByRole('button', { name: 'Show 400 more' }).click();

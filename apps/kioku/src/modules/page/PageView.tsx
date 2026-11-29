@@ -50,7 +50,12 @@ import {
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
-import { $isMarkdownMode, setMarkdownMode } from './markdown-mode';
+import {
+	$isMarkdownMode,
+	markdownCaret,
+	setMarkdownMode,
+	type TEditorCaret
+} from './markdown-mode';
 import { MarkdownMode } from './MarkdownMode';
 import { PageCover, PageHeader } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
@@ -124,6 +129,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const reloadRef = React.useRef<(() => void) | null>(null);
 	// Whether the person switched the mode in this view, so Markdown mode takes the caret
 	const [isModeSwitched, setIsModeSwitched] = React.useState(false);
+	// Where the page's editor had the caret when Markdown mode came on, so the text puts it in the same line
+	const [caretAtSwitch, setCaretAtSwitch] = React.useState<TEditorCaret | null>(null);
 
 	// MARK: - Loading and saving
 
@@ -256,6 +263,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			return;
 		}
 		isMarkdownRef.current = isMarkdownMode;
+		if (isMarkdownMode) {
+			setCaretAtSwitch(editorRef.current?.caret?.() ?? null);
+		}
 		setIsModeSwitched(true);
 		reload();
 	}, [isMarkdownMode, reload]);
@@ -495,6 +505,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						// An outside change waiting for review keeps it read-only, as it does the page
 						readOnly={isOutside || isInPlace || !isMarkdownMode}
 						autoFocus={isModeSwitched}
+						caret={markdownCaret(markdown, caretAtSwitch)}
 						handleRef={markdownRef}
 						onChange={saveMarkdown}
 						onDone={() => setMarkdownMode(false)}
