@@ -46,12 +46,12 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/environment/`: the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
 - `src/components/`: the UI library on Base UI with Capy's token names, and the shared date picker
 - `src/lib/`: helpers without UI, such as relative times
-- `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, and the page ops it asks Rust for
+- `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, and its versions (`VersionsCx`)
 - `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](docs/blocks.md)
-- `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views and templates
-- `src/modules/source-control/`: `VersionsCx`, Changes, the version graph, the review tab and the bar on a page changed outside Kioku
-- `src/modules/page/`: a page and a database's page: their header and cover, properties, saving and reading outside changes into the editor
-- `src/modules/shell/`: the app frame: `TabsCx`, the tab strip, sidebar, top bar, ⌘K and dialogs
+- `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views, and templates with their repeats
+- `src/modules/source-control/`: Changes, the version graph, the review tab and the bar on a page changed outside Kioku
+- `src/modules/page/`: a page and a database's page: their header, cover and uploaded images, properties, saving and reading outside changes into the editor
+- `src/modules/shell/`: the app frame: the tab strip, sidebar, top bar, peek, ⌘K and dialogs
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
 - `src-tauri/src/common/`: `KiokuError`, the error every command answers with

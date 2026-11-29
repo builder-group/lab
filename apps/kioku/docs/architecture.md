@@ -244,6 +244,7 @@ Without a watcher, as in `kioku mcp`, which runs for hours as its own process, a
 The window subscribes through the owners of what changes, rather than polling:
 
 - `VersionsCx` reads the change list again on every `FilesChanged` of its workspace, once more if one arrives during a read, and on `VersionsChanged` also the sync status and `$history`, which lists of versions load again on. Breaks for versions are timers set from the last edit, not checks on an interval. Only a workspace without a watcher polls the change list, every 1.5 seconds.
+- A write of the window's reads the change list itself before it resolves, see "Commands" under "Window", so whoever awaits it sees Changes with the write. Typing saves are left to their `FilesChanged`.
 - `WorkspaceCx` reads the file tree and icons again on an `external` `FilesChanged`, and hands every one to `onFilesChanged` listeners. Components use `useFilesChanged(listener)` from the workspace module.
 
 ## Source control
@@ -274,7 +275,7 @@ Whole files are acted on by `discard_change` (only the agents' change, taken out
 
 ### In the window
 
-- **`VersionsCx`** keeps the change list, makes versions at natural breaks and syncs, see "In the window" under "Events". `WorkspaceCx` holds it as `workspace.versions`, since pages, databases and the shell read the change list. Source-control's views use the workspace module, so `WorkspaceCx` names `VersionsCx` by type only and the shell hands the class in, see "Module boundaries".
+- **`VersionsCx`** keeps the change list, makes versions at natural breaks and syncs, see "In the window" under "Events". It lives in the workspace module, and `WorkspaceCx` holds it as `workspace.versions`, since pages, databases, the shell and source-control's views read the change list. It also keeps since when some of your edits haven't been in a version, which the footer, the top bar and the sidebar mention once it is overdue while versions are made only by hand (`isOverdue`). Keeping, undoing, discarding and reverting a change are `WorkspaceCx`'s, beside its other writes.
 - **Parts.** `useChangeParts(path, revision)` reads a file's parts again whenever its entry in the change list changes. `parts.ts` only renders: `partsOf` turns Rust's pieces into the parts `RenderedDiff` draws, each led by its first author, `partsText` joins a side for the Markdown and `database.yaml` views, and `partIds` gives Discard the ids of the sections it acts on. Diffs nothing acts on, a version against the one before or against now and a view's YAML, are split by `split_texts(before, after)`, the same split without a workspace or credit (`useSplitTexts`).
 - **Renames.** `reviewItems` shows a rename as one item under its new path with `from`, Changes as old name → new name and the review with the old title struck through. Discard renames it back through `renameTo`, which points the links the rename changed back at it, then reverts its text.
 - **Review.** A review tab's place is a `review:` string beside page paths in the tabs (`workspace/review-place.ts`). The review renders a page as the page does through `PageRenderContext`, which the shell fills from the page module: its header and `PagePart`, the page's own renderer, read-only. The review tab (`ReviewView`) and a page's outside change in place (`usePageReview`, `PageReviewBar`, `PageChanges`) render the parts through `RenderedDiff`. It groups the change's lines into the page's top-level blocks as `parse_page` reads both texts (`usePageBlocks`, `diff-rows.ts`), so a changed line inside a toggle, callout or list item shows its whole block, and the window never reads Markdown itself. A section that is only the properties or a view block reads in words. Text that isn't a page, a view's YAML included, shows as plain lines with words marked (`TextDiff`). Each changed section's bar takes the colour of who made its first part (`authorTint`). Discard per part shows on a file of the person's with more than one part; an outside change is kept or discarded as a whole there and on the page's bar.
@@ -285,20 +286,32 @@ The window's code follows the [React app structure](https://github.com/builder-g
 
 ### Module boundaries
 
-A module under `src/modules/` is used from outside only through its `index.ts`, as `../database` or `@/modules/database`, never by a file inside it. Within a module, imports are direct. What another module needs goes into the index; what only one module uses moves into it. Modules don't import each other in a cycle.
+A module under `src/modules/` is used from outside only through its `index.ts`, as `../database` or `@/modules/database`, never by a file inside it. Within a module, imports are direct. What another module needs goes into the index; what only one module uses moves into it. Modules don't import each other in a cycle, counting type-only imports and tests.
 
-`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. `ALLOWED_DEEP_IMPORTS` there lists, by file, imports allowed past a module's index; it stays empty. Inside the editor, `kioku/block-imports` keeps its block folders on the block core, see [blocks](blocks.md#what-a-block-may-import).
+`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces both in `pnpm lint`, which fails on any warning. For cycles it reads every module's imports into a graph and reports an import whose module already reaches the importing one, naming the cycle. `ALLOWED_DEEP_IMPORTS` there lists, by file, imports allowed past a module's index; it stays empty. Inside the editor, `kioku/block-imports` keeps its block folders on the block core, see [blocks](blocks.md#what-a-block-may-import).
 
 The modules depend on each other in one direction, each only on those before it:
 
 ```txt
-workspace ← editor, database ← source-control ← page ← shell
+workspace ← database ← source-control ← page ← shell
+workspace ← editor ← source-control
 ```
 
-- **`workspace`** is one open folder, `WorkspaceCx`: files, icons, favourites, links, templates, repeats and the page ops it asks Rust for. It holds the workspace's `versions` and `tabs` but names their classes, source-control's `VersionsCx` and the shell's `TabsCx`, by type only; the shell hands both in, `WorkspaceCx.open(path, { Versions, Tabs })`. Other modules navigate through `WorkspaceCx` (`open`, `openReview`, `closeReview`, `$openPath`, `$openReview`).
+The editor depends on no module at runtime, only its dry run's test on `workspace`. `design` stands alone, and only the shell loads it.
+
+- **`workspace`** is one open folder, `WorkspaceCx`: files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, and navigation. It holds the folder's `VersionsCx` as `versions` and its `TabsCx` as `tabs`, both classes of this module. Other modules navigate through `WorkspaceCx`: `open`, `openReview`, `closeReview` and `peek`, with `$openPath`, `$openReview` and `$peek` to follow.
+- **`database`** draws views, rows and property editors, and edits `database.yaml`'s text, its `templates:` section included (`template-settings.ts`). A view opens a row through `useOpenRow`: as a full page, or in the workspace's peek.
 - **`page`** owns what a tab shows for a path: `PageView` for a page and `DatabasePage` for a database, each with the page's cover, icon and title (`PageHeader`). A database's views and rows below its title are database's `DatabaseBody`.
 - **`source-control`** can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, filled by the shell.
-- **`shell`** is the frame: `App`, `Workbench`, `TabsCx`, the tab strip, sidebar, top bar, ⌘K and dialogs. It also draws the peek: a database view opens a row through `useOpenRow`, which asks the `RowPeekContext` the shell provides, and the shell shows the row's `PageView` in a panel of its own beside the page's or over it, since `database` can't use `page`. Any page opens there with ⌥-click through `usePeekPage`, from the page's links, the sidebar and ⌘K.
+- **`shell`** is the frame: `App`, `Workbench`, the tab strip, sidebar, top bar, ⌘K and dialogs. It draws the peek, `workspace.$peek`, as the page's `PageView` in a panel of its own beside the tab's or over it. A database view puts its rows there, and any page opens there with ⌥-click (`isPeekClick`, `peekPage`) from the page's links, the sidebar and ⌘K. A page opening in the tab closes it.
+
+### Commands
+
+The window calls Rust's commands from `@/environment`, by this rule:
+
+- **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in `afterWrite`, the one refresh after a write: the tree when the write made or removed files, and the change list, which a write's promise waits for. Callers don't refresh anything themselves. This covers acting on changes too: `keep`, `undo`, `discard`, `discardParts` and `revert` sit together there.
+- **Versions, sync and branches go through `VersionsCx`,** which writes all typing before a version.
+- **Reads and commands that change no workspace file are called where they are needed**, such as a file's text at a version (`read_blob`), the list of versions, a page parsed into blocks (`parse_page`), `with_*` answers that change a text without writing it, Reveal in Finder and connecting an agent.
 
 `src/components/` is the UI library on Base UI with Capy's token names, class strings and variants from `src/styles.css`, in `display/`, `input/`, `layout/` and `provider/`, with the shared date picker in `date-picker/`. Icons take their size from where they sit, `--icon-inline`, `-row`, `-crumb`, `-link`, `-title` and `-header`, shared by Lucide icons, emoji and image icons through `PageIcon` and the `icon-glyph` box, which scales an emoji or image to look as big as a Lucide icon of that size. In a development build, "Design system" in ⌘K (`src/modules/design`) shows every shared component in its states, for comparing with Capy's /design page.
 
