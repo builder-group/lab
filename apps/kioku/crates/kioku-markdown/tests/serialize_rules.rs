@@ -405,6 +405,21 @@ fn a_block_moved_into_a_list_item_takes_its_indent() {
 }
 
 #[test]
+fn adjacent_items_moved_into_an_item_are_each_indented() {
+    let original = "- A\n- B\n- C\n";
+    let document = parse(original);
+    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    if let EditKind::Item { children, .. } = &mut item.kind {
+        children.push(EditBlock::keep(&document.blocks[1]));
+        children.push(EditBlock::keep(&document.blocks[2]));
+    }
+    let edit = page(vec![EditBlock::Node(Box::new(item))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "- A\n  - B\n  - C\n");
+    support::placed_match(&output).expect("spans match the parse");
+}
+
+#[test]
 fn items_moved_out_of_a_notion_list_are_indented_alike() {
     // Notion writes an item's children four spaces in, two more than its marker needs
     let original = "- Parent\n    - A\n    - B\n        - B1\n- After\n";
