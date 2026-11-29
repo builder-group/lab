@@ -10,7 +10,9 @@ use crate::environment::workspace;
 use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::pages::apply::FilesChanged;
-use crate::modules::{agents, changes, database, files, history, import, index, markdown, pages};
+use crate::modules::{
+    agents, changes, database, files, history, import, index, markdown, pages, templates,
+};
 use tauri_specta::collect_events;
 
 macro_rules! commands {
@@ -71,6 +73,11 @@ commands![
     database::commands::link_row,
     database::commands::rename_property,
     database::commands::rename_option,
+    templates::commands::create_from_template,
+    templates::commands::start_from_template,
+    templates::commands::run_repeats,
+    templates::commands::today_page,
+    templates::commands::repeat_title,
     index::commands::search,
     index::commands::page_icons,
     markdown::commands::parse_page,

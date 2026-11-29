@@ -178,6 +178,23 @@ export const commands = {
 	 *  without a value.
 	 */
 	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to })),
+	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
+	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
+	/**
+	 *  `text`, the page at `path` with no text yet, started from a template of the database at `database`, as Notion
+	 *  does when one is picked on an empty page: the template's body, and its presets where the page has no value. The
+	 *  window writes it through the page's own save.
+	 */
+	startFromTemplate: (rootPath: string, database: string, template: string, path: string, text: string, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, database, template, path, text, at })),
+	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
+	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
+	/**  Today's page of the template that repeats daily, as it starts, see `repeats::today_page` */
+	todayPage: (rootPath: string, now: string) => typedError<{
+	path: string,
+	text: string,
+} | null, KiokuError>(__TAURI_INVOKE("today_page", { rootPath, now })),
+	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
+	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
@@ -451,6 +468,23 @@ export type FilterOp = "is" | "is_not" | "contains" |
 /**  A relative date such as `this_week` */
 "within";
 
+/**  A new row from one of a database's templates */
+export type FromTemplate = {
+	/**  The database's folder, or its folder name when only one database has it */
+	database: string,
+	/**  The template's name in `Templates/<database name>/`; the database's default when left out */
+	template?: string | null,
+	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
+	at?: string | null,
+	/**
+	 *  The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
+	 *  day `at` names, named and dated like the repeat's; another one makes "Untitled".
+	 */
+	title?: string | null,
+	/**  Values that win over the template's presets, such as the ones the shown view filters for */
+	properties?: { [key in string]: unknown },
+};
+
 export type GroupBy = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
@@ -499,6 +533,20 @@ export type LastEdit = {
 	isUnsaved: boolean,
 };
 
+/**  The page `create_from_template` made, or found */
+export type Made = {
+	/**  Workspace-relative */
+	path: string,
+	/**  False when a repeat's page for the day was there already, which is then left as it is */
+	isNew: boolean,
+};
+
+/**  A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it */
+export type NewPage = {
+	path: string,
+	text: string,
+};
+
 export type NumberFormat = "number" | "percent" | "currency";
 
 /**  Notion's option colours, by the name `color:` takes */
@@ -533,6 +581,16 @@ export type Repeat = {
 	at?: string | null,
 	/**  `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out */
 	title?: string | null,
+};
+
+/**  What a run of the repeats did, for the window */
+export type RepeatsRun = {
+	/**  The pages made, workspace-relative */
+	made: string[],
+	/**  The next moment a repeat is due, local `YYYY-MM-DDTHH:MM`, `None` without repeats */
+	nextDue?: string | null,
+	/**  Where today's page of the first template that repeats every day is, made or not, which ⌘J opens */
+	today?: string | null,
 };
 
 /**  An outside change as the person reviewed it */

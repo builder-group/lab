@@ -12,6 +12,7 @@ use crate::modules::files::format::{self, Format};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::frontmatter;
+use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -22,7 +23,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use yaml_rust2::{Yaml, YamlLoader};
 
 const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
@@ -33,7 +34,7 @@ files directly, and give every write a short reason. read_page returns base_id, 
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
-- Change pages with edit_page, create_page, rename_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
+- Change pages with edit_page, create_page, create_from_template, rename_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
 - rename_page also points links and database names that name the page at its new place, as a rename in the app does.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
@@ -67,7 +68,7 @@ templates:
       title: 'Review {{week}}' # optional: the page's name, {{date:iso}} for a day by default
 ```
 
-The app makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Journal\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's daily, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `this` means the new page.
 
 # Colours and attributes
 
@@ -256,6 +257,26 @@ pub struct CreatePageArgs {
     pub properties: Option<Map<String, Value>>,
     /// Markdown below the properties
     pub body: Option<String>,
+    pub reason: String,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct CreateFromTemplateArgs {
+    /// The database folder, such as "Journal", or its folder name when only one database has it
+    pub database: String,
+    /// The template's name in Templates/<database folder name>/, such as "Daily". The database's default when left
+    /// out.
+    pub template: Option<String>,
+    /// The day the template's variables mean: YYYY-MM-DD, today, yesterday or tomorrow. Today when left out.
+    pub at: Option<String>,
+    /// The page's name. Leave it out for a template that repeats, to make its page for that day or period, named
+    /// and dated as the repeat would.
+    pub title: Option<String>,
+    /// Properties to set over the template's presets
+    pub properties: Option<Map<String, Value>>,
     pub reason: String,
     /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
     /// Give it once; it stays.
@@ -692,6 +713,35 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     );
 }
 
+pub fn create_from_template(
+    root: &Path,
+    agent: &Agent,
+    args: CreateFromTemplateArgs,
+) -> Result<String, String> {
+    let reason = require_reason(&args.reason)?;
+    let from = templates::FromTemplate {
+        database: args.database,
+        template: args.template,
+        at: args.at,
+        title: args.title,
+        properties: args.properties,
+    };
+    let today = chrono::Local::now().date_naive();
+    let author = author(agent, reason, args.summary);
+    let made = templates::create_from_template(root, &author, from, today)?;
+    return Ok(if made.is_new {
+        format!(
+            "Made {}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.",
+            made.path
+        )
+    } else {
+        format!(
+            "{} is there already, so nothing was made. read_page reads it.",
+            made.path
+        )
+    });
+}
+
 pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let to = page_path(root, &args.to)?;
@@ -725,6 +775,8 @@ pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<S
 pub struct KiokuServer {
     started: u64,
     agent: Arc<Mutex<Option<Agent>>>,
+    /// When the repeats last ran, so a session's calls run them at most once a minute
+    repeated: Arc<Mutex<Option<Instant>>>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -737,6 +789,7 @@ impl KiokuServer {
         return Self {
             started,
             agent: Arc::new(Mutex::new(None)),
+            repeated: Arc::new(Mutex::new(None)),
             tool_router: Self::tool_router(),
         };
     }
@@ -749,13 +802,30 @@ impl KiokuServer {
             .clone();
     }
 
+    /// Makes the repeats' pages due now, as the app would, so today's page is there while the app is closed. They
+    /// are the person's own, not the agent's. A failure leaves them to the next call.
+    fn run_repeats(&self, root: &Path) {
+        let mut repeated = self.repeated.lock().unwrap_or_else(|e| e.into_inner());
+        if repeated.is_some_and(|at| at.elapsed() < Duration::from_secs(60)) {
+            return;
+        }
+        *repeated = Some(Instant::now());
+        let now = chrono::Local::now().naive_local();
+        if let Err(e) = repeats::run_repeats(root, now) {
+            eprintln!("Couldn't run the repeats: {e}");
+        }
+    }
+
     fn run(
         &self,
         context: &RequestContext<RoleServer>,
         work: impl FnOnce(&Path, &Agent) -> Result<String, String>,
     ) -> CallToolResult {
         let agent = self.agent(context);
-        let result = workspace().and_then(|root| work(&root, &agent));
+        let result = workspace().and_then(|root| {
+            self.run_repeats(&root);
+            return work(&root, &agent);
+        });
         return match result {
             Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
             Err(message) => CallToolResult::error(vec![ContentBlock::text(message)]),
@@ -828,6 +898,19 @@ impl KiokuServer {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         return self.run(&context, |root, agent| create_page(root, agent, args));
+    }
+
+    #[tool(
+        description = "Make a database row from one of its templates, as New in the app does: the default template when none is named, and for a template that repeats, its page for today or the day `at` names. It shows in Kioku as yours until it is in a version."
+    )]
+    async fn create_from_template(
+        &self,
+        Parameters(args): Parameters<CreateFromTemplateArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| {
+            create_from_template(root, agent, args)
+        });
     }
 
     #[tool(
@@ -1515,6 +1598,69 @@ mod tests {
         assert_eq!(
             read(root, path)["diagnostics"][0]["message"],
             json!(shown.message)
+        );
+    }
+
+    #[test]
+    fn create_from_template_makes_todays_daily_from_its_template() {
+        let dir = workspace();
+        let root = dir.path();
+        let all = ["Journal/database.yaml", "Templates/Journal/Daily.md"].map(String::from);
+        files::write(
+            root,
+            &all[0],
+            "properties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: Daily\n  repeat:\n    - template: Daily\n      every: day\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            &all[1],
+            "---\nMood: Calm\n---\nStarted @{{date:iso}}.\n",
+        )
+        .unwrap();
+        trust::trust_current(root, &all).unwrap();
+        let args = || CreateFromTemplateArgs {
+            database: "Journal".to_string(),
+            template: None,
+            at: None,
+            title: None,
+            properties: None,
+            reason: "Today's page to plan the day".to_string(),
+            summary: None,
+        };
+
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let path = format!("Journal/{today}.md");
+        let reply = create_from_template(root, &agent(), args()).unwrap();
+        assert!(reply.starts_with(&format!("Made {path}.")), "{reply}");
+        assert_eq!(
+            fs_read(root, &path),
+            format!("---\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
+        );
+        let by = agent_edits::attribution(root).remove(&path).unwrap();
+        assert_eq!(
+            by[0].reasons,
+            vec!["Today's page to plan the day".to_string()]
+        );
+
+        // Asked again, the page is there and stays as it is
+        let again = create_from_template(root, &agent(), args()).unwrap();
+        assert_eq!(
+            again,
+            format!("{path} is there already, so nothing was made. read_page reads it.")
+        );
+        let refused = create_from_template(
+            root,
+            &agent(),
+            CreateFromTemplateArgs {
+                template: Some("Weekly".to_string()),
+                ..args()
+            },
+        )
+        .unwrap_err();
+        assert_eq!(
+            refused,
+            "Journal has no template Weekly. Its templates: Daily."
         );
     }
 }

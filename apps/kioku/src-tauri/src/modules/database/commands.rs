@@ -246,6 +246,52 @@ mod tests {
     }
 
     #[test]
+    fn renaming_a_property_or_an_option_renames_it_in_the_databases_templates() {
+        let (dir, root) = workspace();
+        let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
+        write_text(
+            root.clone(),
+            "Templates/Goals/Quarter.md".into(),
+            template.into(),
+        )
+        .unwrap();
+        let other = "---\nTerm: Short\n---\n";
+        write_text(
+            root.clone(),
+            "Templates/Pillars/Area.md".into(),
+            other.into(),
+        )
+        .unwrap();
+
+        let renamed = rename_property(
+            root.clone(),
+            "Goals".into(),
+            "Term".into(),
+            "Horizon".into(),
+            None,
+        )
+        .unwrap();
+        assert!(renamed.contains(&"Templates/Goals/Quarter.md".to_string()));
+        let expected = template.replace("Term:", "Horizon:");
+        assert_eq!(read(&dir, "Templates/Goals/Quarter.md"), expected);
+        // Another database's templates keep their own property
+        assert_eq!(read(&dir, "Templates/Pillars/Area.md"), other);
+
+        rename_option(
+            root.clone(),
+            "Goals".into(),
+            "Horizon".into(),
+            "Short".into(),
+            Some("Near".into()),
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Templates/Goals/Quarter.md"),
+            expected.replace("Short", "Near")
+        );
+    }
+
+    #[test]
     fn renames_a_property_and_an_option_in_every_row_of_a_big_database_at_once() {
         let (dir, root) = workspace();
         let folder = dir.path().join("Books");

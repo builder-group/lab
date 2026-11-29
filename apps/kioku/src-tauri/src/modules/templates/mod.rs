@@ -1,0 +1,394 @@
+//! Database templates and repeating templates, the same for the window and `kioku mcp`.
+//!
+//! A database's templates are pages in `Templates/<database name>/`, and `templates:` in its `database.yaml` names
+//! the default and the ones that repeat (`database::definition`). Here a template becomes a page:
+//!
+//! - `render`: variables filled in for a day and a title, the template's frontmatter as presets and its body as the
+//!   page's body
+//! - `periods`: when a repeat is due, its page's name and the date property's value, the day or the period
+//! - `create_from_template`: a new row from a template through `pages::apply`, for New in the window and agents
+//! - `repeats`: making each due repeat's page once per device, never for missed periods
+//!
+//! See "Templates" in `docs/workspace-format.md`.
+
+pub mod commands;
+pub mod periods;
+pub mod render;
+pub mod repeats;
+
+use crate::common::{ErrorKind, KiokuError};
+use crate::modules::database::dates;
+use crate::modules::database::definition::{Definition, PropertyType};
+use crate::modules::database::schema::Schemas;
+use crate::modules::files;
+use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
+use crate::modules::pages::frontmatter;
+use chrono::NaiveDate;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::path::Path;
+
+pub const TEMPLATE_FOLDER: &str = "Templates";
+
+/// A new row from one of a database's templates
+#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FromTemplate {
+    /// The database's folder, or its folder name when only one database has it
+    pub database: String,
+    /// The template's name in `Templates/<database name>/`; the database's default when left out
+    #[serde(default)]
+    #[specta(optional)]
+    pub template: Option<String>,
+    /// The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out
+    #[serde(default)]
+    #[specta(optional)]
+    pub at: Option<String>,
+    /// The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
+    /// day `at` names, named and dated like the repeat's; another one makes "Untitled".
+    #[serde(default)]
+    #[specta(optional)]
+    pub title: Option<String>,
+    /// Values that win over the template's presets, such as the ones the shown view filters for
+    #[serde(default)]
+    #[specta(optional, type = std::collections::HashMap<String, specta_typescript::Unknown>)]
+    pub properties: Option<Map<String, Value>>,
+}
+
+/// The page `create_from_template` made, or found
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Made {
+    /// Workspace-relative
+    pub path: String,
+    /// False when a repeat's page for the day was there already, which is then left as it is
+    pub is_new: bool,
+}
+
+/// A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewPage {
+    pub path: String,
+    pub text: String,
+}
+
+/// Makes a row of a database from one of its templates through `pages::apply`, see `FromTemplate`. `today` is the
+/// day `at` means when it is left out or relative.
+pub fn create_from_template(
+    root: &Path,
+    author: &Author,
+    args: FromTemplate,
+    today: NaiveDate,
+) -> Result<Made, KiokuError> {
+    let schemas = Schemas::load(root)?;
+    let database = args.database.trim_matches('/');
+    let Some(folder) = schemas.find_folder(database) else {
+        return Err(KiokuError::not_found(format!(
+            "{database} is not a database"
+        )));
+    };
+    let definition = schemas
+        .definition(&folder)
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} is not a database")))?;
+    let names = names(root, &folder);
+    let template = match args
+        .template
+        .or_else(|| definition.default_template.clone())
+    {
+        Some(template) => template.trim().to_string(),
+        None => {
+            return Err(KiokuError::invalid(format!(
+                "{folder} has no default template, so name one. {}",
+                listed(&folder, &names)
+            )))
+        }
+    };
+    if !names.contains(&template) {
+        return Err(KiokuError::not_found(format!(
+            "{folder} has no template {template}. {}",
+            listed(&folder, &names)
+        )));
+    }
+    let day = match args.at.as_deref().map(str::trim) {
+        None | Some("") => today,
+        Some(at) => dates::relative_day(at, today)
+            .or_else(|| NaiveDate::parse_from_str(at, "%Y-%m-%d").ok())
+            .ok_or_else(|| {
+                KiokuError::invalid(format!(
+                    "`at` is a day, YYYY-MM-DD, today, yesterday or tomorrow, not {at:?}"
+                ))
+            })?,
+    };
+    let repeat = definition.repeats.iter().find(|r| r.template == template);
+    let (path, date) = match (args.title.as_deref(), repeat) {
+        (None, Some(repeat)) => {
+            let occurrence = periods::occurrence(repeat, day);
+            let path = format!("{folder}/{}.md", file_name(&occurrence.title));
+            if root.join(&path).exists() {
+                return Ok(Made {
+                    path,
+                    is_new: false,
+                });
+            }
+            (path, Some(occurrence.value))
+        }
+        (title, _) => (
+            free_path(root, &folder, &file_name(title.unwrap_or("Untitled"))),
+            None,
+        ),
+    };
+    let mut set = Map::new();
+    if let (Some(property), Some(value)) = (date_property(&definition), date) {
+        set.insert(property, value);
+    }
+    set.extend(args.properties.unwrap_or_default());
+    let text = page_text(root, &folder, &template, day, &path, &set)?;
+    let op = Op::Write {
+        path: path.clone(),
+        text,
+        base: Base::New,
+        merge: Merge::Refuse,
+    };
+    apply::apply_one(root, author, op)?;
+    return Ok(Made { path, is_new: true });
+}
+
+/// The text of the page at `path` made from `template` of the database at `folder` for `day`, with `set` set
+pub fn page_text(
+    root: &Path,
+    folder: &str,
+    template: &str,
+    day: NaiveDate,
+    path: &str,
+    set: &Map<String, Value>,
+) -> Result<String, KiokuError> {
+    let text = files::read(root, &template_path(folder, template))
+        .map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
+    let made = render::instantiate(&text, day, title_of(path)).map_err(KiokuError::invalid)?;
+    return frontmatter::set(&made, set, &[])
+        .map_err(|refusal| KiokuError::invalid(refusal.message(template)));
+}
+
+/// `Templates/<database name>/`, by the last name of the database's folder
+pub fn template_folder(database: &str) -> String {
+    let name = database.trim_matches('/').rsplit('/').next().unwrap_or("");
+    return format!("{TEMPLATE_FOLDER}/{name}");
+}
+
+pub fn template_path(database: &str, name: &str) -> String {
+    return format!("{}/{name}.md", template_folder(database));
+}
+
+/// The database's templates by name, sorted: the pages directly in its template folder
+pub fn names(root: &Path, database: &str) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(root.join(template_folder(database))) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            return name
+                .strip_suffix(".md")
+                .filter(|n| !n.starts_with('.'))
+                .map(str::to_string);
+        })
+        .collect();
+    names.sort();
+    return names;
+}
+
+/// The database's first `date` property, which a repeat's page gets the day or the period in
+pub fn date_property(definition: &Definition) -> Option<String> {
+    return definition
+        .properties
+        .iter()
+        .find(|p| p.kind == PropertyType::Date)
+        .map(|p| p.name.clone());
+}
+
+/// A file name for a page's title, as the window names new pages: no characters that links or file systems take
+/// apart, no leading dots, "Untitled" for nothing left
+pub fn file_name(title: &str) -> String {
+    let cleaned: String = title
+        .chars()
+        .map(|c| match c {
+            '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|' | '#' | '^' | '[' | ']' => ' ',
+            c => c,
+        })
+        .collect();
+    let joined = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name = joined.trim_start_matches('.');
+    return if name.is_empty() {
+        "Untitled".to_string()
+    } else {
+        name.to_string()
+    };
+}
+
+/// `<folder>/<name>.md`, or with ` 2`, ` 3` and on added while that is taken
+fn free_path(root: &Path, folder: &str, name: &str) -> String {
+    return (1..)
+        .map(|n| match n {
+            1 => format!("{folder}/{name}.md"),
+            n => format!("{folder}/{name} {n}.md"),
+        })
+        .find(|path| !root.join(path).exists())
+        .unwrap_or_default();
+}
+
+fn title_of(path: &str) -> &str {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    return name.strip_suffix(".md").unwrap_or(name);
+}
+
+fn listed(folder: &str, names: &[String]) -> String {
+    return if names.is_empty() {
+        format!(
+            "It has no templates; they are pages in {}/.",
+            template_folder(folder)
+        )
+    } else {
+        format!("Its templates: {}.", names.join(", "))
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::ErrorKind;
+    use crate::modules::testing::{read, write_text};
+
+    pub fn journal() -> (tempfile::TempDir, String) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_string_lossy().to_string();
+        crate::environment::workspace::open(root.clone()).unwrap();
+        let write =
+            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
+        write(
+            "Journal/database.yaml",
+            "properties:\n  - name: Mood\n    type: select\n  - name: Date\n    type: date\n\ntemplates:\n  default: Daily\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\n      on: [monday]\n",
+        );
+        write(
+            "Templates/Journal/Daily.md",
+            "---\nMood: Calm\n---\n## {{date}}\n\nStarted @{{date:iso}}.\n",
+        );
+        write("Templates/Journal/Weekly.md", "## Week {{week}}\n");
+        write(
+            "Templates/Journal/Idea.md",
+            "---\nMood: \"{{title}}\"\n---\nAn idea\n",
+        );
+        return (dir, root);
+    }
+
+    fn day(text: &str) -> NaiveDate {
+        return NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
+    }
+
+    fn args(template: Option<&str>) -> FromTemplate {
+        return FromTemplate {
+            database: "Journal".to_string(),
+            template: template.map(str::to_string),
+            ..FromTemplate::default()
+        };
+    }
+
+    #[test]
+    fn the_default_template_makes_its_repeats_page_for_the_day() {
+        let (dir, root) = journal();
+        let root = Path::new(&root);
+        let made = create_from_template(root, &Author::You, args(None), day("2026-11-28")).unwrap();
+        assert_eq!(
+            made,
+            Made {
+                path: "Journal/2026-11-28.md".to_string(),
+                is_new: true
+            }
+        );
+        assert_eq!(
+            read(&dir, "Journal/2026-11-28.md"),
+            "---\nMood: Calm\nDate: 2026-11-28\n---\n## 28 November 2026\n\nStarted @2026-11-28.\n"
+        );
+        // There already, it stays as it is
+        let again =
+            create_from_template(root, &Author::You, args(None), day("2026-11-28")).unwrap();
+        assert!(!again.is_new);
+
+        // A week's page has the week as a range, for the day `at` names
+        let weekly = FromTemplate {
+            at: Some("2027-01-01".to_string()),
+            ..args(Some("Weekly"))
+        };
+        let made = create_from_template(root, &Author::You, weekly, day("2026-11-28")).unwrap();
+        assert_eq!(made.path, "Journal/2026-W53.md");
+        assert_eq!(
+            read(&dir, "Journal/2026-W53.md"),
+            "---\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Week 2026-W53\n"
+        );
+    }
+
+    #[test]
+    fn a_titled_row_gets_a_free_name_and_the_given_values_over_the_presets() {
+        let (dir, root) = journal();
+        let root = Path::new(&root);
+        let titled = |title: &str, properties: Option<Map<String, Value>>| FromTemplate {
+            title: Some(title.to_string()),
+            properties,
+            ..args(Some("Idea"))
+        };
+        let first =
+            create_from_template(root, &Author::You, titled("Plan", None), day("2026-11-28"));
+        assert_eq!(first.unwrap().path, "Journal/Plan.md");
+        assert_eq!(
+            read(&dir, "Journal/Plan.md"),
+            "---\nMood: \"Plan\"\n---\nAn idea\n"
+        );
+        let mood = Map::from_iter([("Mood".to_string(), Value::from("Happy"))]);
+        let second = create_from_template(
+            root,
+            &Author::You,
+            titled("Plan", Some(mood)),
+            day("2026-11-28"),
+        );
+        assert_eq!(second.unwrap().path, "Journal/Plan 2.md");
+        assert_eq!(
+            read(&dir, "Journal/Plan 2.md"),
+            "---\nMood: \"Happy\"\n---\nAn idea\n"
+        );
+    }
+
+    #[test]
+    fn unknown_databases_templates_and_days_are_refused_with_what_exists() {
+        let (_dir, root) = journal();
+        let root = Path::new(&root);
+        let today = day("2026-11-28");
+        let missing = create_from_template(root, &Author::You, args(Some("Nope")), today);
+        let missing = missing.unwrap_err();
+        assert_eq!(missing.kind, ErrorKind::NotFound);
+        assert_eq!(
+            missing.message,
+            "Journal has no template Nope. Its templates: Daily, Idea, Weekly."
+        );
+        let bad_day = FromTemplate {
+            at: Some("someday".to_string()),
+            ..args(None)
+        };
+        let refused = create_from_template(root, &Author::You, bad_day, today).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        let elsewhere = FromTemplate {
+            database: "Nowhere".to_string(),
+            ..args(None)
+        };
+        let refused = create_from_template(root, &Author::You, elsewhere, today).unwrap_err();
+        assert_eq!(refused.message, "Nowhere is not a database");
+    }
+
+    #[test]
+    fn file_names_leave_out_what_links_take_apart() {
+        assert_eq!(file_name("Plan: Q4 / #1"), "Plan Q4 1");
+        assert_eq!(file_name("..hidden"), "hidden");
+        assert_eq!(file_name("  "), "Untitled");
+    }
+}

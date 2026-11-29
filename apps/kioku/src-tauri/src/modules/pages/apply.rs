@@ -29,6 +29,7 @@ use crate::modules::history::git;
 use crate::modules::import;
 use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::rename;
+use crate::modules::templates::{self, render};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -781,9 +782,10 @@ fn set_properties(
     });
 }
 
-/// Changes every row of `database` by `change`, reading each under the lock. Every row is checked before any is
-/// written, so a refused row leaves the database as it was. A row whose frontmatter can't be read is refused only
-/// when its YAML names `property`.
+/// Changes every row of `database` by `change`, and its templates in `Templates/<database name>/`, reading each
+/// under the lock. A template's frontmatter is read with its `{{…}}` variables masked, so they stay as written.
+/// Every page is checked before any is written, so a refused one leaves the database as it was. A page whose
+/// frontmatter can't be read is refused only when its YAML names `property`.
 fn in_rows(
     root: &Path,
     author: &Author,
@@ -802,11 +804,18 @@ fn in_rows(
         .map(|c| c.path)
         .collect();
     let mut changed = Vec::new();
-    for path in rows(root, database)? {
+    let templates = rows(root, &templates::template_folder(database)).unwrap_or_default();
+    let pages = rows(root, database)?.into_iter().map(|p| (p, false));
+    for (path, is_template) in pages.chain(templates.into_iter().map(|p| (p, true))) {
         let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
             continue;
         };
-        let next = match change(&text) {
+        let result = if is_template {
+            render::with_variables_masked(&text, &change)
+        } else {
+            change(&text)
+        };
+        let next = match result {
             Ok(next) => next,
             Err(Refusal::Unreadable)
                 if !frontmatter::split(&text).is_some_and(|s| s.yaml.contains(property)) =>

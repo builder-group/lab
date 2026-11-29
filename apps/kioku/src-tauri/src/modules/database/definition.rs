@@ -8,7 +8,7 @@ use crate::modules::database::filter_input;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
 use crate::modules::files::format::{self, Format};
 use crate::modules::index::{self, FilterOp};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use yaml_rust2::{Yaml, YamlLoader};
@@ -278,7 +278,7 @@ pub struct ViewGroupBy {
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct Repeat {
     /// The template's name in `Templates/<database name>/`
     pub template: String,
@@ -297,7 +297,7 @@ pub struct Repeat {
     pub title: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum Period {
     Day,
@@ -307,7 +307,9 @@ pub enum Period {
     Year,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, specta::Type)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, specta::Type,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Weekday {
     Monday,
