@@ -38,6 +38,7 @@ const RULES: &str = "# Working in Kioku
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
+- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `kioku: database@1` or `kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.

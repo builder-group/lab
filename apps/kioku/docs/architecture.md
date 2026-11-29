@@ -98,7 +98,7 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 - `Delete { path }`: a page or folder.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, or an outside change back to the person's text. Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
-- `RenameProperty { database, from, to }` and `RenameOption { database, property, from, to }`: a property's or an option's name in every row of a database, in one op.
+- `RenameProperty { database, from, to, schema }` and `RenameOption { database, property, from, to }`: a property's or an option's name in every row of a database, in one op; a property's also in `database.yaml`, whose new text the window makes in `schema`.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
 
@@ -124,11 +124,22 @@ Each change is read back before it is written: the properties must be the old on
 The frontmatter is the text between a first line `---` and the next line that is `---`; Rust's `frontmatter::split` and the window's `parsePageFile` split it the same way.
 
 - **`SetProperties`** is made from `base`, the text the caller read. A property that changed since to another value than the op sets is refused with `changedSinceRead`; other changes since, of other properties or the text, stay, since the op is applied to the file as it is.
-- **Bulk renames** read every row of the database, the pages directly in its folder, under one lock, and work out every new text before any is written. A row with an outside change, or one whose unreadable frontmatter names the property, refuses the whole op. `database.yaml` is not part of it: the window renames the property there after the rows, through the comment-preserving `yaml` document in `database/schema-edit.ts`. A value already under the new name gives way to the renamed one. Rows are recorded as trusted in one batch, so a rename across 1,500 rows takes about a second in a debug build.
+- **Bulk renames** read every row of the database, the pages directly in its folder, under one lock, and work out every new text before any is written. A row with an outside change, or one whose unreadable frontmatter names the property, refuses the whole op. A property's rename also writes `schema`, the `database.yaml` the window renamed it in, keeping comments (`withPropertyRenamed` in `database/schema-edit.ts`, which renames what its views, rollups and formulas name too): it is merged with the file and checked like any write of it (see "Database files") before any row is written, and written after them, so the rename is whole or not done. A computed property other than a relation has no values in rows, so only `database.yaml` changes. A value already under the new name gives way to the renamed one. Rows are recorded as trusted in one batch, so a rename across 1,500 rows takes about a second in a debug build.
 
 ### Adding a change
 
 A new kind of change of files is a new `Op`, never a command that writes on its own. Its checks go in `run`'s match, worded for both authors through `refused`, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads the `Done` it gets back.
+
+### Database files
+
+`database.yaml` has one reader, `database::definition` (`src-tauri/src/modules/database/definition.rs`), and everything reads it through it: the index's schemas (`database::schema`, made from its `Definition`), queries, `kioku mcp` and the window.
+
+- **The window** calls `read_database` for one database and `read_databases` for all, and gets a typed `Database`: its own properties, `reverse` (the sides other databases add), views, `defaultTemplate`, `repeats`, `icon`, `cover`, `version`, `isReadOnly` and `diagnostics`. TypeScript names these `TDatabaseSchema`, `TProperty` and `TView` in `src/modules/database/database.ts`. `check_database` reads a text as a database's file would read, for the review's words about a version of it.
+- **Diagnostics** list what the reader kept or left out, by `kind`: `syntax`, `format`, `unknownKey`, `property`, `view` (with the view's name) and `template`. Every kind but `unknownKey` is a problem. A view's problems come from `filter_input::view`, the same check `query_database` applies to an agent's filters. The window shows a view's problems, and the file's `syntax` and `format` ones, as a notice in the view (`ViewProblems` in `DatabaseContent.tsx`).
+- **Caching.** Parsed files are kept per workspace in the registry with the stamp they were read at. While a watcher follows the workspace, a file is read again only once the watcher or `apply` named it or a folder above it; otherwise once its stamp changed. Diagnostics of views are worked out on each read, since they depend on other databases' reverse sides.
+- **Writes.** `apply` checks every write of a `database.yaml` or `kioku.yaml` (`check_config` in `pages/apply.rs`): neither the file as it is nor the new text may be in a newer format (`files::format`), and the new text must read as YAML. For a `database.yaml`, `definition::check` lists the problems the new text adds to the file's, compared by view too; an agent's write that adds one is refused with `definition::refusal`, the notice's message naming the file and view. The person's isn't, see "Reading what doesn't fit" in `docs/workspace-format.md`. The window still edits the file's text itself, keeping comments (`schema-edit.ts`, `withViews`, `template-settings.ts`), so these checks are what keep it and agents from writing a file the reader would take differently.
+- **Blocks.** A ` ```kioku-view ` block's own settings are read in the window by `readBlockView` in `embed.ts`, with the operator words Rust exports as `FILTER_OPERATORS`, since the block's edits are worked out from what it shows as the person types. `definition::check_block` checks a block for `kioku mcp`.
+- **Format tags** are `files::format`: `read` takes a file's `kioku:` tag tolerantly, `check_write` refuses a newer version, and `Format::tag_line` is what a new file starts with. See "Format versions" in `docs/workspace-format.md`.
 
 ## Events
 
@@ -157,7 +168,7 @@ When FSEvents says it dropped events, the next query reads every file's stamp on
 
 ### The index and the watcher
 
-Without a watcher, as in `kioku mcp`, which runs for hours as its own process, and when the watcher couldn't start, every query checks every page's and folder's stamp, so MCP sees the person's edits and those of other apps. While a watcher follows a workspace, `index::fresh` collects the paths it and `apply` named, and a query re-reads only those, checking no other stamps; with nothing named, it does no file work at all. A folder named means everything below it. The first query after the watcher starts checks every stamp, for what changed before. Git commands of the app that change files, switching branch, a pull and an import, ask for the same check of every stamp once (`fresh::rescan`), since the window reads right after them, before the watcher's report.
+Without a watcher, as in `kioku mcp`, which runs for hours as its own process, and when the watcher couldn't start, every query checks every page's and folder's stamp, so MCP sees the person's edits and those of other apps. While a watcher follows a workspace, `index::fresh` collects the paths it and `apply` named, and a query re-reads only those, checking no other stamps; with nothing named, it does no file work at all. The parsed `database.yaml` files are kept the same way, by their own list of named paths (`Reader::Schemas`). A folder named means everything below it. The first query after the watcher starts checks every stamp, for what changed before. Git commands of the app that change files, switching branch, a pull and an import, ask for the same check of every stamp once (`fresh::rescan`), since the window reads right after them, before the watcher's report.
 
 ### In the window
 
@@ -176,7 +187,7 @@ A module under `src/modules/` is used from outside only through its `index.ts`, 
 
 `kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. An import that can't follow the rule yet is listed in `ALLOWED_DEEP_IMPORTS` there by file, and removed once it is fixed.
 
-Errors the person should see are told with `tellError` and `tryOrTell` from `@/components`, beside the toasts they show. YAML is read and written with `yaml` only: `parse` with the core schema where only the values matter, and `parseDocument` where a file is edited keeping its comments and formatting, such as `database.yaml`. A page's frontmatter is only read in the window; Rust writes it, see "Frontmatter".
+Errors the person should see are told with `tellError` and `tryOrTell` from `@/components`, beside the toasts they show. YAML is read and written with `yaml` only: `parse` with the core schema where only the values matter, and `parseDocument` where a file is edited keeping its comments and formatting, such as `database.yaml`. The window never reads `database.yaml` itself: it gets each database from Rust, see "Database files". A page's frontmatter is only read in the window; Rust writes it, see "Frontmatter".
 
 ## Editor
 

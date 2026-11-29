@@ -487,4 +487,26 @@ mod tests {
             .get("Work/Projects")
             .is_none());
     }
+
+    #[test]
+    fn while_watched_a_file_is_read_again_once_it_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let file = root.join("Books/database.yaml");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "properties:\n  - name: Rating\n").unwrap();
+        let first = |root: &Path| {
+            let schemas = Schemas::load(root).unwrap();
+            return schemas.get("Books").unwrap().properties[0].name.clone();
+        };
+        fresh::watch_started(root);
+        assert_eq!(first(root), "Rating");
+
+        // Not named yet, so the file isn't even looked at
+        fs::write(&file, "properties:\n  - name: Score\n").unwrap();
+        assert_eq!(first(root), "Rating");
+        fresh::changed(root, &["Books/database.yaml".to_string()]);
+        assert_eq!(first(root), "Score");
+        fresh::watch_stopped(root);
+    }
 }
