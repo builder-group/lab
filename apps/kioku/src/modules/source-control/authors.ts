@@ -28,7 +28,7 @@ export function versionAuthors(version: Version, user: string): TAuthor[] {
 	return [...agents, saver];
 }
 
-/** "Claude Code · saved by you", "You" or "Benno": who made a version, in the person's words */
+/** "Claude Code · saved by you", "You" or "Ada": who made a version, in the person's words */
 export function versionByline(version: Version, user: string): string {
 	const saver = version.author === user ? 'you' : version.author;
 	if (!version.agents.length) {

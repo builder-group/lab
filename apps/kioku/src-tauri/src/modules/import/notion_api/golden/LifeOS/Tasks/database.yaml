@@ -49,7 +49,7 @@ views:
     type: board
     filter:
       - property: Owner
-        contains: Benno
+        contains: Ada
     group_by:
       property: Status
       hide_empty: true

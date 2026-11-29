@@ -30,7 +30,7 @@ In a terminal, `kioku import-notion-api <workspace folder>` imports with the sec
 - **Pages** keep their tree: a page with subpages, databases or files is `Name.md` with a `Name/` folder beside it. A page whose only child is a full-page database becomes that database's folder, with its own text as `Name.md` beside it; without text of its own, it has no page, and where Notion showed it as a subpage the database's view shows. Pages titled with only a date mention, as dailies often are, are named by the day, `2026-11-30`. Icons and covers are in the frontmatter: emoji as they are, and image icons, Notion's own icons and covers downloaded next to the page.
 - **Blocks** become Kioku's Markdown: toggles and toggle headings as `:::toggle Title {level=2}`, callouts as `> [!note] {background=green icon=🌱}` with the kind their emoji means, block colours as `{color=…}` and `{background=…}`, to-dos, quotes, code with its language, equations, dividers, tables, images and files downloaded next to the page, and bookmarks and embeds as links.
 - **Text** keeps bold, italic, strikethrough, code, inline equations and links. Colours and backgrounds become `[text]{color=red}`. Mentions of pages and links to Notion pages become `[[links]]`, date mentions `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29`, in your time zone, and @Today in a template `@{{date:iso}}`.
-- **Columns** become `:::columns` with a `:::column` for each, as the workspace format plans them. The app doesn't lay them out yet: the editor kernel shows them as their Markdown.
+- **Columns** become `::::columns` with a `:::column` for each, laid out side by side as in Notion, see [columns](workspace-format.md#blocks-beyond-commonmark).
 - **Synced blocks** become their content where each copy was. Notion won't list a copy's content when part of its original isn't shared, so the original's content stands in; a copy whose original isn't shared at all is left out and counted in the report. **Tabs** become a toggle for each tab.
 - **Databases** become folders with `database.yaml` and a row per page. Properties keep their types, their options in Notion's order with their colours, status groups, number formats and currencies. Relations name their database, and a two-way relation is stored on the side with fewer links per row, with the other as `reverse:`. Rollups keep their relation, property and function. Formulas Kioku's formula language reads are kept as formulas. A database with several data sources is a folder holding a database for each.
 - **Views** of a database are its saved views, with their layout, filters, sorts, grouping and shown properties. A linked view in a page is a ` ```kioku-view ` block with the same settings; a filter on a relation to the page holding the view is `contains: this`. Board views are `type: board` with `group_by`. Calendar and timeline views come in as tables, with a comment above the view saying what they were.
@@ -99,11 +99,10 @@ A running import records into `notion-api/` in the workspace's local folder, wit
 
 `kioku notion-record --out <folder> [--root <page URL or id>] [--max-pages N] [--rate N] [--fresh]` runs the walk alone and keeps Notion's answers and files in `<folder>`, as the store does, without writing a workspace. Another run into the same folder asks Notion again for what's shared and for each data source's rows, so pages shared since show up, and reuses the recorded pages, blocks, views and files. `--fresh` asks for everything again. It takes the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain and never writes it. A recording holds the workspace's content: keep it under `.local/`, never in the repository. `kioku import-notion-api <workspace> --replay <folder>` imports a recording without Notion.
 
-From the lab's root, with the secret in `.local/.env`:
+From the app's folder, with the secret in the environment:
 
 ```sh
-set -a; source .local/.env; set +a
-cargo run --manifest-path apps/kioku/src-tauri/Cargo.toml -- notion-record --out .local/kioku/notion-recording --max-pages 200
+NOTION_INTEGRATION_TOKEN=ntn_… cargo run --manifest-path src-tauri/Cargo.toml -- notion-record --out .local/notion-recording --max-pages 200
 ```
 
 ### Tests

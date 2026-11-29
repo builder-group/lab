@@ -7,7 +7,7 @@ Created: 2026-01-05T08:15
 Done: false
 Label: WRITE REPORT
 Link: https://example.com/r
-Owner: [Benno]
+Owner: [Ada]
 Project: "[[Kioku]]"
 Tags: [Work]
 ---

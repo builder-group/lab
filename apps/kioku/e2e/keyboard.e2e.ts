@@ -9,7 +9,7 @@ import { editor, expect, sidebar, test, toggle } from './test';
  */
 
 interface TCase {
-	/** The spec's id, and `I?` when the row is an inference the owner hasn't confirmed */
+	/** The spec's id, and `I?` when the row is Notion's behaviour as inferred, not yet checked in Notion by hand */
 	id: string;
 	does: string;
 	md: string;

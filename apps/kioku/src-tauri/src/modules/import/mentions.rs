@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn leaves_emails_handles_and_other_text_alone() {
-        let text = "me@May 5, 2025 · @benno · @May 2025 · @Todays · @Last Mon · @2026";
+        let text = "me@May 5, 2025 · @ada · @May 2025 · @Todays · @Last Mon · @2026";
         assert_eq!(rewrite_mentions(text, export_day()), text);
     }
 

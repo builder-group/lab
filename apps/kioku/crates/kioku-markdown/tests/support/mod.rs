@@ -1,4 +1,4 @@
-//! Edits the serializer tests and the LifeOS run make, and how they judge the result.
+//! Edits the serializer tests and the run over real pages make, and how they judge the result.
 //!
 //! - `untouched`: every top-level block kept
 //! - `opened`: every container written from its parse with its origin, every leaf block kept, which exercises the

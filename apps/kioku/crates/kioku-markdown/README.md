@@ -1,6 +1,6 @@
 # kioku-markdown
 
-Kioku's one Markdown engine. The index, MCP, link rewriting and the editor read and write pages through it, so they agree on what a page holds. It parses a page into a tree of generic blocks and inline nodes, each with its byte span in the page, and writes the editor's tree back so that a save changes only what the person changed. It does no I/O and keeps no state, so it builds natively and for `wasm32-unknown-unknown`.
+Kioku's one Markdown engine. The index, MCP, link rewriting and the editor read and write pages through it, so they agree on what a page holds. It parses a page into a tree of generic blocks and inline nodes, each with its byte span in the page, and writes the editor's tree back so that a save changes only what the person changed. It does no I/O and keeps no state.
 
 ```rust
 let text = "- [ ] Pack for [[Lisbon]] @2026-12-02\n";
@@ -22,7 +22,7 @@ The grammar is fixed. Blocks extend it by name, never by syntax, and the crate g
 - YAML frontmatter between `---` lines at the start of the page, returned as raw YAML.
 - Callouts, GitHub's and Obsidian's: `> [!note] Title {icon=🌱 background=red}`. Any kind is read, along with `|metadata` and a `+` or `-` fold.
 - Directives: `:::name Title {attrs}`, Markdown, then `:::`. The title is inline Markdown and may hold colons. `:::name{attrs}` works without a title. A toggle is `:::toggle Title`, and a toggle heading `:::toggle Title {level=2}`.
-- Fences: ```` ```kioku-name ```` with YAML inside, for blocks configured by settings only. Any other fence is code, ```` ```mermaid ```` included.
+- Fences: ` ```kioku-name ` with YAML inside, for blocks configured by settings only. Any other fence is code, ` ```mermaid ` included.
 - Math: `$…$` and `$$…$$` inline, by Pandoc's rules, so `$5 and $10` stays text; `$$` lines around a block.
 - Inline forms: `[text]{attrs}`, `==highlight==`, `[[Page]]`, `[[Folder/Page#Heading|label]]`, `![[embed]]`, and date mentions `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29` and a template's `@{{date:iso}}`.
 - `{attrs}` after a space at the end of a paragraph's, heading's, callout's or directive's first line, with list items and quotes taking theirs from their first paragraph. Attributes are Pandoc's `key=value key="quoted" .class #id`; braces holding anything else, such as `{5}`, stay text.
@@ -50,7 +50,7 @@ Directives work inside list items and quotes, with those containers' prefixes on
 - `parse(text) -> Document`: the frontmatter and the blocks.
 - `extract(&Document) -> Extract`: page links, date mentions, headings, and the directives and fences used, each with its span.
 - `outline(&Document) -> Vec<Heading>`: the headings in page order at every depth, Markdown's and directives with a `level` attribute from 1 to 6, as a toggle heading is, by their titles.
-- `search_text(&Document) -> String`: the page as plain text for full-text search, one block per line: text without syntax, code and math as written, HTML without its tags, and no frontmatter or ```` ```kioku-name ```` fences.
+- `search_text(&Document) -> String`: the page as plain text for full-text search, one block per line: text without syntax, code and math as written, HTML without its tags, and no frontmatter or ` ```kioku-name ` fences.
 - `parse_inline(text) -> Vec<Inline>`: one line of inline Markdown, as titles are read.
 - `plain_text(&[Inline]) -> String`: inline nodes as the text a reader sees.
 - `serialize(&EditDocument, original) -> Result<Output, SerializeError>`: the editor's tree written over the page as it was read, see [Writing](#writing).
@@ -114,10 +114,14 @@ An `EditDocument` is the whole page. Nodes the person didn't touch are `{"span":
   "blocks": [
     { "span": [26, 33] },
     {
-      "type": "item", "span": [35, 52], "list": "bullet", "task": true,
+      "type": "item",
+      "span": [35, 52],
+      "list": "bullet",
+      "task": true,
       "children": [
         {
-          "type": "paragraph", "span": [41, 52],
+          "type": "paragraph",
+          "span": [41, 52],
           "content": [{ "span": [41, 45] }, { "type": "text", "span": [45, 52], "text": " stove!" }]
         },
         { "span": [55, 70] }
@@ -145,7 +149,7 @@ What a written node looks like where its origin doesn't decide:
 - Lists: `-` bullets, `1.` numbers, `- [ ] ` and `- [x] ` to-dos, one space after the marker, blocks indented under the marker's text. Items of a tight list are written without blank lines between them; a list after an item's first paragraph starts on the next line.
 - Quotes and callouts: `> ` on every line, `>` on blank ones; a callout's first line is `> [!kind|metadata]fold Title {attrs}`.
 - Directives: `:::name Title {attrs}` or `:::name{attrs}`, the blocks, then the closing fence. Each outer fence is longer than every closing fence inside it, so moving a toggle into another lengthens the outer one's fences; an unclosed directive inside doesn't count. A directive with `closed: false` stays unclosed only as the last block of its container.
-- Code, fences and math: ```` ``` ```` fences, longer when a line inside is a fence; `~~~` when the info string holds a backtick. Indented code stays indented while its text is unchanged.
+- Code, fences and math: ` ``` ` fences, longer when a line inside is a fence; `~~~` when the info string holds a backtick. Indented code stays indented while its text is unchanged.
 - Tables: `| a | b |` rows with a `| --- | :-: |` delimiter row. A new table is padded so its columns line up; an edited one keeps its rows' spacing.
 - Blocks are separated by a blank line, with the container's prefix on it.
 - A divider that becomes the page's first block is `***`, since a `---` line there would open frontmatter once another one follows. A page of only empty paragraphs, as an editor's empty page is, is written empty.
@@ -156,7 +160,7 @@ What a written node looks like where its origin doesn't decide:
 
 Text is escaped with a backslash only where it would read as syntax, so ordinary prose such as `snake_case`, `5 * 3`, `$5 and $10`, `[note] here` or `a ~ b` is written as typed.
 
-- At the start of a paragraph's line: `#` before a space, `>`, `-` `+` `*` before a space, a line of only `-`, `*`, `_` or `=`, `1.` and `1)` before a space, ```` ``` ```` and `~~~`, `:::`, `$$`, a table's delimiter row, and `[ ]` at the start of a list item. Spaces at the start of a line, and at its end before a line break, can't be kept and are dropped; at the end of a paragraph they're kept as typed.
+- At the start of a paragraph's line: `#` before a space, `>`, `-` `+` `*` before a space, a line of only `-`, `*`, `_` or `=`, `1.` and `1)` before a space, ` ``` ` and `~~~`, `:::`, `$$`, a table's delimiter row, and `[ ]` at the start of a list item. Spaces at the start of a line, and at its end before a line break, can't be kept and are dropped; at the end of a paragraph they're kept as typed.
 - Anywhere: `\` before punctuation or at the end, every `` ` ``, `*` unless spaces stand on both sides, `_` unless letters or digits do, `~` when the text holds two, `==` when it holds two, `[` that opens a link, span, page link or definition, `]` before `(`, `[`, `{` or `:`, `!` before `[`, `<` before a letter, `/`, `!` or `?`, `&` that would read as an entity, `$` when the text holds a `$…$` that would read as math, `@` that would start a date mention, and `{attrs}` after a space at the end of a text.
 - In table cells `|`, in code spans too; inside `[…]` every bracket; in an ATX heading a closing sequence of `#`s.
 - Typed URLs and email addresses aren't escaped, so they read back as autolinks.
@@ -170,7 +174,7 @@ Text is escaped with a backslash only where it would read as syntax, so ordinary
 2. Both texts are parsed. Every block of the original, at any depth, that no change touches must read as the same block at the same bytes in the output: the same kind, fields and children, ignoring spans, a list's span, start and tightness, and an item's spaces before its marker. A block a change touches isn't compared, but its child blocks are. A change starting right at a container's end touches it, since it may have added a block to it.
 3. Untouched frontmatter must still read as frontmatter.
 
-It trusts nothing from the serializer but `changes`, and checks those against the bytes, also a change whose range falls inside a character, which is refused like any other. So a serializer bug that joins a kept paragraph to a new line, breaks a link reference definition, turns a kept line into a heading or closes a toggle early is refused with the line and the block it would have changed. It costs two parses: on the LifeOS pages a median of 0.16 ms, under 4 ms at p95, and up to 17 ms for the longest pages on a loaded machine.
+It trusts nothing from the serializer but `changes`, and checks those against the bytes, also a change whose range falls inside a character, which is refused like any other. So a serializer bug that joins a kept paragraph to a new line, breaks a link reference definition, turns a kept line into a heading or closes a toggle early is refused with the line and the block it would have changed. It costs two parses: over a real workspace of 7,000 pages a median of 0.16 ms, under 4 ms at p95, and up to 17 ms for the longest pages on a loaded machine.
 
 ## Tests
 
@@ -178,7 +182,6 @@ It trusts nothing from the serializer but `changes`, and checks those against th
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
-cargo build --target wasm32-unknown-unknown
 ```
 
 - `tests/corpus/*.md` parse to their `*.ast.json`, the tree and the extract. After a deliberate change, `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them; review the diff.
