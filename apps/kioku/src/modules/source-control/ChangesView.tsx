@@ -1,15 +1,26 @@
 import { useFeatureState } from 'feature-react/state';
 import { ArrowRight, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
 import React from 'react';
-import { Button, IconButton, Input, Tooltip } from '@/components';
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	IconButton,
+	Input,
+	Tooltip
+} from '@/components';
 import { DATABASE_FILE, type Version } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
 import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
 import { changeTree, type TChangeNode } from './change-tree';
+import { StatusWord } from './FileLine';
 import { discardChange, openReviewFrom } from './review-actions';
 import type { TReviewItem } from './review-items';
-import { StatusLetter } from './StatusLetter';
 import { onTreeKeyDown } from './tree-keys';
 
 /**
@@ -155,14 +166,24 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 
 /**
  * A changed file: a click opens its change in the review tab, ⌘-click in a tab of its own. Who changed it and its
- * status letter sit on the right; on hover, Open page and Discard take the avatars' place.
+ * status in words sit on the right; on hover, Open page and Discard take the avatars' place. Discarding a new page
+ * deletes it, so it asks first: the next row's Discard moves under the pointer, and a double click would take it too.
  */
 const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const { item, depth } = props;
 	const workspace = useWorkspace();
 	const openReview = useFeatureState(workspace.$openReview);
+	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
 	const canOpenPage = item.path.endsWith('.md') && workspace.exists(item.path);
+	const isNewPage = item.status === 'added' && !item.isOutside && item.path.endsWith('.md');
+	const discard = (): void => {
+		if (isNewPage) {
+			setIsConfirming(true);
+		} else {
+			void discardChange(workspace, item);
+		}
+	};
 	return (
 		<div
 			role="treeitem"
@@ -193,7 +214,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					</span>
 				)}
 			</button>
-			{/* Your own changes need no avatar, so a letter beside the status never reads as one */}
+			{/* Your own changes need no avatar */}
 			{item.authors.some((author) => author.kind !== 'you') ? (
 				<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
 					<AuthorStack authors={item.authors} />
@@ -205,15 +226,36 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						<FileText />
 					</IconButton>
 				) : null}
-				<IconButton
-					label="Discard changes"
-					size="2xs"
-					onClick={() => void discardChange(workspace, item)}
-				>
+				<IconButton label="Discard changes" size="2xs" onClick={discard}>
 					<Undo2 />
 				</IconButton>
 			</span>
-			<StatusLetter status={item.status} />
+			<StatusWord status={item.status} />
+			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
+				<DialogContent className="max-w-sm">
+					<DialogHeader>
+						<DialogTitle>Delete {fileTitle(item.path)}?</DialogTitle>
+						<DialogDescription>
+							The page is new since the last version, so discarding it deletes it.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button variant="ghost" onClick={() => setIsConfirming(false)}>
+							Cancel
+						</Button>
+						<Button
+							variant="solid"
+							intent="danger"
+							onClick={() => {
+								setIsConfirming(false);
+								void discardChange(workspace, item);
+							}}
+						>
+							Delete
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 };
