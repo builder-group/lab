@@ -2,13 +2,17 @@
 //! linking page's database, then by title in the whole workspace, each without case or accents. A link with a folder,
 //! `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the
 //! title. A link that more than one page fits is ambiguous, with all of them, so the window can ask which one.
+//!
+//! The same reading answers the other way round: the pages whose links name a page, its backlinks.
 
+use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
-use crate::modules::files::names::{fold, parent, strip_md};
+use crate::modules::files::names::{fold, parent, strip_md, title_of};
 use crate::modules::index;
 use crate::modules::pages::links;
-use rusqlite::Connection;
+use rusqlite::{params, Connection};
 use serde::Serialize;
+use std::collections::HashSet;
 use std::path::Path;
 
 /// What a link names
@@ -83,6 +87,94 @@ fn resolve_in(
         }
     }
     return Ok(of(pages));
+}
+
+/// A page that links to another, once however many links it has
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Backlink {
+    pub path: String,
+    /// The property its link is in, such as a relation, `None` for a link in the page's text
+    pub property: Option<String>,
+}
+
+/// The pages whose links name the page at `path` as `resolve_links` reads them, most recently changed first. A link
+/// that another page with the title fits too, or whose folder names another page, doesn't count. For a row of a
+/// database, pages its own properties already show in a reverse relation are left out, so a project doesn't list
+/// its actions twice.
+pub fn backlinks(root: &Path, path: &str) -> Result<Vec<Backlink>, String> {
+    let schemas = Schemas::load(root)?;
+    // The linking databases and their relations whose links this page's properties show
+    let shown: HashSet<(String, String)> = schemas
+        .get(parent(path))
+        .map(|schema| {
+            return schema
+                .properties
+                .iter()
+                .filter_map(|p| match &p.kind {
+                    Kind::Reverse { database, relation } => {
+                        Some((database.clone(), relation.clone()))
+                    }
+                    _ => None,
+                })
+                .collect();
+        })
+        .unwrap_or_default();
+    return index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let candidates = linking(conn, path)?;
+        let mut found: Vec<Backlink> = Vec::new();
+        let mut hidden: HashSet<String> = HashSet::new();
+        for (source, property, target) in candidates {
+            if hidden.contains(&source) {
+                continue;
+            }
+            let names_page = matches!(
+                resolve_in(conn, root, &source, &target)?,
+                LinkTarget::Page { path: to } if to == path
+            );
+            if !names_page {
+                continue;
+            }
+            let is_shown = property
+                .as_ref()
+                .is_some_and(|p| shown.contains(&(parent(&source).to_string(), p.clone())));
+            if is_shown {
+                hidden.insert(source);
+            } else if !found.iter().any(|b| b.path == source) {
+                found.push(Backlink {
+                    path: source,
+                    property,
+                });
+            }
+        }
+        // Also when such a page mentions this one in its text
+        found.retain(|b| !hidden.contains(&b.path));
+        return Ok(found);
+    });
+}
+
+/// Every link by this page's title from another page, as `(source, property, target)`: the most recently changed
+/// pages first, and a page's links in properties before those in its text
+fn linking(
+    conn: &mut Connection,
+    path: &str,
+) -> Result<Vec<(String, Option<String>, String)>, String> {
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT pages.path, links.property, links.target FROM links JOIN pages ON pages.id = links.source
+             WHERE links.key = ?1 AND pages.path != ?2
+             ORDER BY pages.modified DESC, pages.path, links.property IS NULL, links.rowid",
+        )
+        .map_err(index::sql)?;
+    let rows = statement
+        .query_map(params![fold(title_of(path)), path], |r| {
+            return Ok((r.get(0)?, r.get(1)?, r.get(2)?));
+        })
+        .map_err(index::sql)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(index::sql)?;
+    return Ok(rows);
 }
 
 fn of(mut paths: Vec<String>) -> LinkTarget {

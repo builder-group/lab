@@ -164,6 +164,28 @@ pub fn log(
     return Ok(versions);
 }
 
+/// The version that added the file at `rel`, followed back through its renames, `None` while it is in none. A file
+/// deleted and added again counts from its first adding.
+pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
+    if !has_commits(root) {
+        return Ok(None);
+    }
+    let mut args = vec![
+        "log",
+        "-z",
+        "--name-status",
+        "--relative",
+        "--diff-filter=A",
+        LOG_FORMAT,
+    ];
+    args.extend(log_paths(root, Some(rel)));
+    let out = run_ok(root, &args)?;
+    return Ok(out
+        .split('\x1e')
+        .filter_map(|record| parse_version(record, LISTED_FILES))
+        .last());
+}
+
 /// A log's pathspec: one file followed through its renames, or only the versions that changed the workspace's
 /// folder when it is one inside a checkout
 fn log_paths<'a>(root: &Path, rel: Option<&'a str>) -> Vec<&'a str> {

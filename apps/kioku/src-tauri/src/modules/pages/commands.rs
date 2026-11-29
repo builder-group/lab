@@ -7,7 +7,7 @@ use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::files::layout::SETTINGS_FILE;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
-use crate::modules::pages::resolve::{self, LinkTarget};
+use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::{favorites, frontmatter};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -177,6 +177,15 @@ pub fn resolve_links(
     links: Vec<String>,
 ) -> Result<Vec<LinkTarget>, KiokuError> {
     return Ok(resolve::resolve_links(&root(&root_path)?, &from, &links)?);
+}
+
+/// The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn backlinks(root_path: String, path: String) -> Result<Vec<Backlink>, KiokuError> {
+    let root = root(&root_path)?;
+    files::resolve(&root, &path).map_err(KiokuError::invalid)?;
+    return Ok(resolve::backlinks(&root, &path)?);
 }
 
 /// `text` with the links whose target is `link`'s pointed at the page at `path` as `[[Folder/Title]]`, for picking
@@ -770,5 +779,74 @@ mod tests {
         trust::trust_current(dir.path(), &["Journal.md".to_string()]).unwrap();
         let edit = super::write_text(root, "Journal.md".into(), "x\n".into(), Some("y\n".into()));
         assert_eq!(edit.unwrap_err().kind, ErrorKind::DeletedSinceRead);
+    }
+
+    fn linked_from(root: &str, path: &str) -> Vec<(String, Option<String>)> {
+        return backlinks(root.to_string(), path.into())
+            .unwrap()
+            .into_iter()
+            .map(|b| (b.path, b.property))
+            .collect();
+    }
+
+    #[test]
+    fn backlinks_list_each_linking_page_once_with_its_property() {
+        let (_dir, root) = workspace();
+        let write = |path: &str, text: &str| {
+            write_text(root.clone(), path.into(), text.into()).unwrap();
+        };
+        write("Plan.md", "Plain page\n");
+        write(
+            "Ideas.md",
+            "---\nRelated: \"[[Plan]]\"\n---\nSee [[Plan]] and [[plan#Goals]].\n",
+        );
+        write("Diary.md", "Thinking about [[Plan]].\n");
+
+        let mut found = linked_from(&root, "Plan.md");
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                ("Diary.md".to_string(), None),
+                ("Ideas.md".to_string(), Some("Related".to_string()))
+            ]
+        );
+    }
+
+    #[test]
+    fn backlinks_of_a_row_leave_out_pages_its_reverse_relation_shows() {
+        let (_dir, root) = workspace();
+        // Squat links Health through Pillar, which Health's Goals shows, and in its text too
+        assert_eq!(
+            linked_from(&root, "Pillars/Health.md"),
+            [("Journal.md".to_string(), None)]
+        );
+    }
+
+    #[test]
+    fn backlinks_count_only_links_that_name_the_page() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Other/Health.md".into(),
+            "Same title\n".into(),
+        )
+        .unwrap();
+        write_text(
+            root.clone(),
+            "Note.md".into(),
+            "See [[Other/Health]].\n".into(),
+        )
+        .unwrap();
+
+        // Journal's `[[Health]]` fits both pages now, and its `[[Pillars/Health]]` names the first
+        assert_eq!(
+            linked_from(&root, "Pillars/Health.md"),
+            [("Journal.md".to_string(), None)]
+        );
+        assert_eq!(
+            linked_from(&root, "Other/Health.md"),
+            [("Note.md".to_string(), None)]
+        );
     }
 }

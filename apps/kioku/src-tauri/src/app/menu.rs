@@ -25,6 +25,7 @@ pub enum AppMenu {
     ReopenClosedTab,
     ToggleSidebar,
     ShowChanges,
+    TogglePagePanel,
     NextTab,
     PreviousTab,
 }
@@ -39,7 +40,7 @@ pub struct MenuShortcut {
 }
 
 /// Commands the window runs, with their menu id, label and shortcut
-const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 11] = [
+const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 12] = [
     (AppMenu::NewPage, "new_page", "New Page", "KeyN", false),
     (AppMenu::NewTab, "new_tab", "New Tab", "KeyT", false),
     (
@@ -77,6 +78,13 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 11] = [
         "show_changes",
         "Source Control",
         "KeyG",
+        true,
+    ),
+    (
+        AppMenu::TogglePagePanel,
+        "toggle_page_panel",
+        "Page Info",
+        "KeyI",
         true,
     ),
     (
@@ -171,6 +179,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let view_menu = SubmenuBuilder::new(app, "View")
         .item(&item("toggle_sidebar")?)
         .item(&item("show_changes")?)
+        .item(&item("toggle_page_panel")?)
         .separator()
         .fullscreen()
         .build()?;

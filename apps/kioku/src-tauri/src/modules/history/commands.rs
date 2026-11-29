@@ -350,6 +350,41 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
     }));
 }
 
+/// When a page was made and who made it, for its panel's Info: the version that added it, followed through its
+/// renames and named by its `Kioku-Agent:` trailers, so a clone or a pull, which resets files' times, keeps it. A page
+/// in no version yet counts from its file's creation, unsaved, by the agents whose writes it has or else the person.
+/// `None` for a page with neither.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
+    let root = root(&root_path)?;
+    let file = files::resolve(&root, &path).map_err(KiokuError::invalid)?;
+    if let Some(version) = history::git::added(&root, &path).map_err(KiokuError::git)? {
+        return Ok(Some(LastEdit {
+            time: version.time,
+            agents: version.agents,
+            author: Some(version.author),
+            is_unsaved: false,
+        }));
+    }
+    let Ok(meta) = std::fs::metadata(&file) else {
+        return Ok(None);
+    };
+    let time = meta
+        .created()
+        .or_else(|_| meta.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    return Ok(Some(LastEdit {
+        time,
+        agents: agent_edits::attributed_agents(&root, std::slice::from_ref(&path))?,
+        author: None,
+        is_unsaved: true,
+    }));
+}
+
 /// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
 /// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
 /// first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
@@ -451,6 +486,41 @@ mod tests {
         let goals = last_edit(root.clone(), "Goals".into()).unwrap().unwrap();
         assert!(goals.is_unsaved);
         assert_eq!(last_edit(root, "Nothing.md".into()).unwrap(), None);
+    }
+
+    #[test]
+    fn page_created_names_the_version_that_added_the_page_through_renames() {
+        let (dir, root) = workspace();
+        let created = |path: &str| page_created(root.clone(), path.into()).unwrap().unwrap();
+        // In no version yet: from the file, by the person
+        write_text(root.clone(), "Plan.md".into(), "One\n".into()).unwrap();
+        let unsaved = created("Plan.md");
+        assert!(unsaved.is_unsaved && unsaved.author.is_none() && unsaved.agents.is_empty());
+
+        // An agent's page, saved, then edited and renamed in later versions by the person
+        let attribution = r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#;
+        std::fs::write(
+            workspace::local_dir(dir.path()).join("attribution.json"),
+            attribution,
+        )
+        .unwrap();
+        save_version(root.clone(), vec!["Plan.md".into()], "Add plan".into()).unwrap();
+        write_text(root.clone(), "Plan.md".into(), "Two\n".into()).unwrap();
+        save_version(root.clone(), vec!["Plan.md".into()], "Edit plan".into()).unwrap();
+        std::fs::rename(dir.path().join("Plan.md"), dir.path().join("Plans.md")).unwrap();
+        history::git::commit(
+            dir.path(),
+            &["Plan.md".to_string(), "Plans.md".to_string()],
+            "Rename plan",
+        )
+        .unwrap();
+
+        let saved = created("Plans.md");
+        assert_eq!(
+            (saved.agents, saved.is_unsaved, saved.author.is_some()),
+            (vec!["Claude Code".to_string()], false, true)
+        );
+        assert!(page_created(root, "Nothing.md".into()).unwrap().is_none());
     }
 
     #[test]

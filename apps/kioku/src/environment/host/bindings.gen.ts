@@ -55,6 +55,8 @@ export const commands = {
 	movePath: (rootPath: string, path: string, folder: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
 	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
+	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
+	backlinks: (rootPath: string, path: string) => typedError<Backlink[], KiokuError>(__TAURI_INVOKE("backlinks", { rootPath, path })),
 	/**
 	 *  `text` with the links whose target is `link`'s pointed at the page at `path` as `[[Folder/Title]]`, for picking
 	 *  the page an ambiguous link means
@@ -205,6 +207,22 @@ export const commands = {
 	isUnsaved: boolean,
 } | null, KiokuError>(__TAURI_INVOKE("last_edit", { rootPath, path })),
 	/**
+	 *  When a page was made and who made it, for its panel's Info: the version that added it, followed through its
+	 *  renames and named by its `Kioku-Agent:` trailers, so a clone or a pull, which resets files' times, keeps it. A page
+	 *  in no version yet counts from its file's creation, unsaved, by the agents whose writes it has or else the person.
+	 *  `None` for a page with neither.
+	 */
+	pageCreated: (rootPath: string, path: string) => typedError<{
+	/**  Unix seconds */
+	time: number,
+	/**  The agents whose writes made the edit, empty when it was the person's */
+	agents: string[],
+	/**  The name the version was saved under, `None` for unsaved changes, which are this person's */
+	author: string | null,
+	/**  The page has changes that aren't in a version yet */
+	isUnsaved: boolean,
+} | null, KiokuError>(__TAURI_INVOKE("page_created", { rootPath, path })),
+	/**
 	 *  When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
 	 *  page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
 	 *  first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
@@ -335,7 +353,7 @@ export const DATABASE_FILE = "database.yaml" as const;
 
 export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true}] as const;
 
 export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
 
@@ -375,7 +393,14 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "next_tab" | "previous_tab";
+export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "next_tab" | "previous_tab";
+
+/**  A page that links to another, once however many links it has */
+export type Backlink = {
+	path: string,
+	/**  The property its link is in, such as a relation, `None` for a link in the page's text */
+	property: string | null,
+};
 
 export type Change = {
 	path: string,
