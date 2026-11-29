@@ -185,8 +185,11 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 					{children}
 				</span>
 			) : (
-				// Loading: a bar where the value comes, so nothing jumps when it does
-				<span aria-hidden className="bg-secondary mt-0.5 ml-auto h-2 w-20 rounded" />
+				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
+				<span
+					aria-hidden
+					className="bg-secondary animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
+				/>
 			)}
 		</div>
 	);
@@ -221,7 +224,10 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 	return (
 		<Section label="Linked from" count={backlinks?.length}>
 			{backlinks == null ? (
-				<span aria-hidden className="bg-secondary mx-2 my-2.5 h-2 w-1/2 rounded" />
+				<span
+					aria-hidden
+					className="bg-secondary animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+				/>
 			) : !backlinks.length ? (
 				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No pages link here</p>
 			) : (
