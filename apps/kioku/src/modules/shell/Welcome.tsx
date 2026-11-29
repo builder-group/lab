@@ -49,7 +49,7 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 interface TWelcomeProps {
 	recent: string[];
 	onChoose: () => void;
-	/** Creates a workspace from a Notion export */
+	/** Creates a workspace to import from Notion into */
 	onImport: () => void;
 	onOpen: (path: string) => void;
 }

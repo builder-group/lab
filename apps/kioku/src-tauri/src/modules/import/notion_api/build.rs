@@ -1,0 +1,1194 @@
+//! What was read from Notion, written as a workspace's files in the staging folder.
+//!
+//! - **Layout.** A page is `Name.md`, its subpages, databases and files in `Name/` beside it. A database is a folder
+//!   with `database.yaml` and a row per page. A page whose only child is a database becomes that database's
+//!   folder, with its own text as `Name.md` beside it. A database with several data sources is a folder holding a
+//!   database for each. Templates go to `Templates/<database>/`.
+//! - **Pages** are written through `kioku-markdown`'s writer and checked by its write guard, from the edit tree
+//!   `blocks.rs` makes.
+//! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
+//!   layout, filters, sorts, grouping and shown properties.
+
+use super::super::names::{self, Names};
+use super::super::values::yaml_string;
+use super::super::{join, parent, relative_url, ImportProgress, ImportSummary, REPORT_TITLE};
+use super::blocks::{self, Cx};
+use super::fetch::{file_key, file_url, id, Model};
+use super::schema::{self, Kind, Schema, Stored};
+use super::store::{Api, Request};
+use super::views::{self, Scope};
+use crate::modules::files::format::Format;
+use crate::modules::index::fold_text;
+use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
+use serde_json::Value;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// How Notion's times become the person's: their time zone, or a fixed one in tests
+#[derive(Debug, Clone, Copy)]
+pub enum Zone {
+    Local,
+    // Note: only tests pick a zone, so their golden files read the same in every time zone
+    #[cfg_attr(not(test), allow(dead_code))]
+    Fixed(chrono::FixedOffset),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+enum Place {
+    Root,
+    Page(String),
+}
+
+#[derive(Debug, Clone)]
+enum Child {
+    Page(String),
+    Database(String),
+    /// A data source whose database the integration can't read
+    Source(String),
+}
+
+pub struct Build<'a> {
+    api: &'a Api,
+    model: &'a Model,
+    names: Names<'a>,
+    root: &'a Path,
+    staging: PathBuf,
+    zone: Zone,
+    pub written: Vec<String>,
+    /// Each page's path without `.md`: pages, rows, wrappers and templates
+    path: HashMap<String, String>,
+    /// Each imported data source's database folder
+    source_folder: HashMap<String, String>,
+    /// Each database's first data source, for the views of it in pages
+    database_source: HashMap<String, String>,
+    /// Pages that became their only database's folder, and the database
+    wrapper: HashMap<String, String>,
+    /// Wrappers with no text of their own, which get no page: a link to one is its database's view
+    bare_wrappers: HashSet<String>,
+    own_sources: HashMap<String, Vec<String>>,
+    schemas: HashMap<String, Schema>,
+    /// Saved views' names in each database, Notion's order
+    view_names: HashMap<String, Vec<String>>,
+    titles: HashMap<String, usize>,
+    pub summary: ImportSummary,
+    left_out: BTreeMap<String, usize>,
+    notes: Vec<String>,
+}
+
+impl<'a> Build<'a> {
+    pub fn new(
+        root: &'a Path,
+        api: &'a Api,
+        model: &'a Model,
+        staging: PathBuf,
+        zone: Zone,
+    ) -> Build<'a> {
+        return Build {
+            api,
+            model,
+            names: Names::new(root),
+            root,
+            staging,
+            zone,
+            written: Vec::new(),
+            path: HashMap::new(),
+            source_folder: HashMap::new(),
+            database_source: HashMap::new(),
+            wrapper: HashMap::new(),
+            bare_wrappers: HashSet::new(),
+            own_sources: HashMap::new(),
+            schemas: HashMap::new(),
+            view_names: HashMap::new(),
+            titles: HashMap::new(),
+            summary: ImportSummary::default(),
+            left_out: BTreeMap::new(),
+            notes: Vec::new(),
+        };
+    }
+
+    pub fn run(&mut self, progress: &dyn Fn(ImportProgress)) -> Result<(), String> {
+        self.classify();
+        self.layout();
+        self.read_schemas();
+        self.write_databases()?;
+        let mut pages: Vec<String> = self.path.keys().cloned().collect();
+        pages.sort_by(|a, b| self.path[a].cmp(&self.path[b]));
+        let total = pages.len();
+        for (n, page) in pages.iter().enumerate() {
+            if n % 100 == 0 {
+                progress(ImportProgress {
+                    phase: "Writing pages",
+                    done: n,
+                    total,
+                });
+            }
+            self.write_page(page)?;
+        }
+        if !self.root.join(Format::Workspace.file()).exists() {
+            self.write_file(Format::Workspace.file(), &Format::Workspace.tag_line())?;
+        }
+        return Ok(());
+    }
+
+    // MARK: - Layout
+
+    fn title(object: &Value) -> String {
+        if let Some(title) = object["title"].as_array() {
+            return blocks::plain(&Value::Array(title.clone()))
+                .trim()
+                .to_string();
+        }
+        for property in object["properties"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(_, p)| p)
+        {
+            if property["type"] == "title" {
+                return blocks::plain(&property["title"]).trim().to_string();
+            }
+        }
+        return String::new();
+    }
+
+    /// A page's file name: its title, or a day for a page titled with only a mention of it
+    fn page_name(&self, page: &Value) -> String {
+        for property in page["properties"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(_, p)| p)
+        {
+            if property["type"] != "title" {
+                continue;
+            }
+            let parts: Vec<&Value> = property["title"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|r| {
+                    !r["plain_text"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .trim()
+                        .is_empty()
+                })
+                .collect();
+            if let [only] = parts.as_slice() {
+                let date = &only["mention"]["date"];
+                if date["end"].is_null() {
+                    if let Some(day) = date["start"].as_str().filter(|d| d.len() == 10) {
+                        return day.to_string();
+                    }
+                }
+            }
+        }
+        return names::file_name(&Self::title(page));
+    }
+
+    fn database_name(title: &str) -> String {
+        let title = title.trim();
+        let title = title
+            .strip_suffix(" (DB)")
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or(title);
+        return names::file_name(title);
+    }
+
+    /// Which data sources each database owns: a linked view's database holds another's
+    fn classify(&mut self) {
+        for (source, object) in &self.model.data_sources {
+            let Some(database) = object["parent"]["database_id"].as_str().map(id) else {
+                continue;
+            };
+            self.own_sources
+                .entry(database)
+                .or_default()
+                .push(source.clone());
+        }
+        for sources in self.own_sources.values_mut() {
+            sources.sort_by_key(|s| {
+                let title = Self::title(&self.model.data_sources[s]);
+                (fold_text(&title), s.clone())
+            });
+        }
+        let pages: Vec<String> = self.model.pages.keys().cloned().collect();
+        let children = self.children();
+        for page in pages {
+            let kids = children.get(&Place::Page(page.clone()));
+            if let Some([Child::Database(database)]) = kids.map(|k| k.as_slice()) {
+                // An inline database sits among the page's text, which stays a page around its view
+                let is_full_page =
+                    self.model.databases[database]["is_inline"].as_bool() != Some(true);
+                let is_row_or_template = self.model.templates.contains_key(&page)
+                    || self.model.pages[&page]["parent"]["type"] == "data_source_id";
+                if is_full_page && !is_row_or_template {
+                    if !self.has_own_text(&page, database) {
+                        self.bare_wrappers.insert(page.clone());
+                    }
+                    self.wrapper.insert(page, database.clone());
+                }
+            }
+        }
+    }
+
+    /// Whether a page holds more than its database and empty lines
+    fn has_own_text(&self, page: &str, database: &str) -> bool {
+        let request = Request::get(format!("/v1/blocks/{page}/children"));
+        let blocks = self
+            .api
+            .list(request, "results", &|_| Vec::new())
+            .unwrap_or_default();
+        return blocks.iter().any(|block| {
+            let is_its_database = block["type"] == "child_database"
+                && block["id"].as_str().map(id).as_deref() == Some(database);
+            let is_empty = block["type"] == "paragraph"
+                && blocks::plain(&block["paragraph"]["rich_text"])
+                    .trim()
+                    .is_empty()
+                && block["has_children"].as_bool() != Some(true);
+            !is_its_database && !is_empty
+        });
+    }
+
+    fn place_of(&self, parent: &Value) -> Place {
+        let target = match parent["type"].as_str() {
+            Some("page_id") => parent["page_id"].as_str().map(id),
+            Some("block_id") => parent["block_id"]
+                .as_str()
+                .map(id)
+                .and_then(|b| self.model.block_page.get(&b).cloned().or(Some(b))),
+            _ => None,
+        };
+        return match target {
+            Some(page)
+                if self.model.pages.contains_key(&page)
+                    && !self.model.templates.contains_key(&page) =>
+            {
+                Place::Page(page)
+            }
+            _ => Place::Root,
+        };
+    }
+
+    fn is_row(&self, page: &Value) -> bool {
+        let source = match page["parent"]["type"].as_str() {
+            Some("data_source_id") => page["parent"]["data_source_id"].as_str().map(id),
+            Some("database_id") => page["parent"]["database_id"]
+                .as_str()
+                .and_then(|d| self.own_sources.get(&id(d)))
+                .and_then(|s| s.first().cloned()),
+            _ => None,
+        };
+        return source.is_some_and(|s| self.model.data_sources.contains_key(&s));
+    }
+
+    fn children(&self) -> HashMap<Place, Vec<Child>> {
+        let mut out: HashMap<Place, Vec<Child>> = HashMap::new();
+        for (page, object) in &self.model.pages {
+            if self.model.templates.contains_key(page) || self.is_row(object) {
+                continue;
+            }
+            out.entry(self.place_of(&object["parent"]))
+                .or_default()
+                .push(Child::Page(page.clone()));
+        }
+        for (database, object) in &self.model.databases {
+            if self.own_sources.get(database).is_none_or(|s| s.is_empty()) {
+                continue;
+            }
+            out.entry(self.place_of(&object["parent"]))
+                .or_default()
+                .push(Child::Database(database.clone()));
+        }
+        for (source, object) in &self.model.data_sources {
+            let has_database = object["parent"]["database_id"]
+                .as_str()
+                .is_some_and(|d| self.model.databases.contains_key(&id(d)));
+            if !has_database {
+                out.entry(Place::Root)
+                    .or_default()
+                    .push(Child::Source(source.clone()));
+            }
+        }
+        for kids in out.values_mut() {
+            kids.sort_by_key(|child| {
+                let (title, key) = match child {
+                    Child::Page(p) => (Self::title(&self.model.pages[p]), p.clone()),
+                    Child::Database(d) => (Self::title(&self.model.databases[d]), d.clone()),
+                    Child::Source(s) => (Self::title(&self.model.data_sources[s]), s.clone()),
+                };
+                (fold_text(&title), key)
+            });
+        }
+        return out;
+    }
+
+    fn layout(&mut self) {
+        let children = self.children();
+        self.place_children(&children, &Place::Root, "");
+        for path in self.path.values() {
+            let stem = path.rsplit('/').next().unwrap_or(path);
+            *self.titles.entry(fold_text(stem)).or_default() += 1;
+        }
+    }
+
+    fn place_children(
+        &mut self,
+        children: &HashMap<Place, Vec<Child>>,
+        place: &Place,
+        folder: &str,
+    ) {
+        for child in children.get(place).cloned().unwrap_or_default() {
+            match child {
+                Child::Page(page) => {
+                    let name = self.page_name(&self.model.pages[&page]);
+                    let name = self.names.claim_page(folder, &name, true);
+                    let path = join(folder, &name);
+                    self.path.insert(page.clone(), path.clone());
+                    match self.wrapper.get(&page).cloned() {
+                        Some(database) => self.place_database(children, &database, &path),
+                        None => self.place_children(children, &Place::Page(page), &path),
+                    }
+                }
+                Child::Database(database) => {
+                    let name = Self::database_name(&Self::title(&self.model.databases[&database]));
+                    let name = self.names.claim_folder(folder, &name);
+                    self.place_database(children, &database, &join(folder, &name));
+                }
+                Child::Source(source) => {
+                    let name = Self::database_name(&Self::title(&self.model.data_sources[&source]));
+                    let name = self.names.claim_folder(folder, &name);
+                    self.place_source(children, &source, &join(folder, &name));
+                }
+            }
+        }
+    }
+
+    fn place_database(
+        &mut self,
+        children: &HashMap<Place, Vec<Child>>,
+        database: &str,
+        folder: &str,
+    ) {
+        let sources = self.own_sources.get(database).cloned().unwrap_or_default();
+        if let [only] = sources.as_slice() {
+            self.place_source(children, only, folder);
+        } else {
+            for source in &sources {
+                let name = Self::database_name(&Self::title(&self.model.data_sources[source]));
+                let name = self.names.claim_folder(folder, &name);
+                self.place_source(children, source, &join(folder, &name));
+            }
+        }
+        if let Some(first) = sources.first() {
+            self.database_source
+                .insert(database.to_string(), first.clone());
+        }
+    }
+
+    fn place_source(&mut self, children: &HashMap<Place, Vec<Child>>, source: &str, folder: &str) {
+        self.source_folder
+            .insert(source.to_string(), folder.to_string());
+        let mut rows: Vec<String> = self
+            .model
+            .rows
+            .get(source)
+            .into_iter()
+            .flatten()
+            .filter(|r| self.model.pages.contains_key(*r))
+            .cloned()
+            .collect();
+        rows.sort_by_key(|r| (fold_text(&Self::title(&self.model.pages[r])), r.clone()));
+        for row in rows {
+            let name = self.page_name(&self.model.pages[&row]);
+            let name = self.names.claim_page(folder, &name, true);
+            let path = join(folder, &name);
+            self.path.insert(row.clone(), path.clone());
+            self.place_children(children, &Place::Page(row), &path);
+        }
+        let database_name = folder.rsplit('/').next().unwrap_or(folder).to_string();
+        let templates_folder = format!(
+            "{}/{database_name}",
+            crate::modules::templates::TEMPLATE_FOLDER
+        );
+        for (template, _) in self
+            .model
+            .templates_of
+            .get(source)
+            .cloned()
+            .unwrap_or_default()
+        {
+            let Some(object) = self.model.pages.get(&template) else {
+                continue;
+            };
+            let name = names::file_name(&Self::title(object));
+            let name = self.names.claim_page(&templates_folder, &name, true);
+            self.path.insert(template, join(&templates_folder, &name));
+        }
+    }
+
+    // MARK: - Databases
+
+    fn read_schemas(&mut self) {
+        let imported: HashSet<String> = self.source_folder.keys().cloned().collect();
+        for source in imported.iter() {
+            let object = &self.model.data_sources[source];
+            let mut schema = schema::read(object, &|t| imported.contains(t));
+            // Properties in the order the database's first view shows them, the rest after by name
+            let database = object["parent"]["database_id"]
+                .as_str()
+                .map(id)
+                .unwrap_or_default();
+            let shown: Vec<String> = self
+                .model
+                .views
+                .get(&database)
+                .and_then(|v| v.first())
+                .and_then(|v| v["configuration"]["properties"].as_array())
+                .into_iter()
+                .flatten()
+                .filter_map(|p| p["property_id"].as_str())
+                .filter_map(|p| schema.find(p).map(|p| p.id.clone()))
+                .collect();
+            schema
+                .props
+                .sort_by_key(|p| shown.iter().position(|s| *s == p.id).unwrap_or(usize::MAX));
+            self.schemas.insert(source.clone(), schema);
+        }
+        let model = self.model;
+        let links = |source: &str, property: &str| -> (usize, usize) {
+            let rows = model.rows.get(source).cloned().unwrap_or_default();
+            let total = rows
+                .iter()
+                .map(|row| relation_ids(model, row, property).len())
+                .sum();
+            return (total, rows.len());
+        };
+        let folders = self.source_folder.clone();
+        let folder_of = |source: &str| folders.get(source).cloned().unwrap_or_default();
+        schema::pair_relations(&mut self.schemas, &links, &folder_of);
+        schema::resolve_rollups(&mut self.schemas);
+    }
+
+    fn write_databases(&mut self) -> Result<(), String> {
+        let mut sources: Vec<String> = self.source_folder.keys().cloned().collect();
+        sources.sort_by(|a, b| self.source_folder[a].cmp(&self.source_folder[b]));
+        for source in sources {
+            let text = self.database_yaml(&source)?;
+            let folder = self.source_folder[&source].clone();
+            self.write_file(&format!("{folder}/{}", Format::Database.file()), &text)?;
+            self.summary.databases += 1;
+        }
+        return Ok(());
+    }
+
+    fn database_yaml(&mut self, source: &str) -> Result<String, String> {
+        let model = self.model;
+        let folder = self.source_folder[source].clone();
+        let object = &model.data_sources[source];
+        let database = object["parent"]["database_id"]
+            .as_str()
+            .map(id)
+            .unwrap_or_default();
+        let database_object = model
+            .databases
+            .get(&database)
+            .cloned()
+            .unwrap_or(Value::Null);
+        let schema = self.schemas[source].clone();
+        let mut out = Format::Database.tag_line();
+        // The database's icon and cover, else its data source's, else those of the page it took the place of
+        let wrapper = self
+            .wrapper
+            .iter()
+            .find(|(_, d)| **d == database)
+            .and_then(|(page, _)| model.pages.get(page));
+        for slot in ["icon", "cover"] {
+            let owner = [Some(&database_object), Some(object), wrapper]
+                .into_iter()
+                .flatten()
+                .find(|o| !o[slot].is_null())
+                .unwrap_or(object);
+            if let Some(value) = self.icon_value(owner, slot, &folder, &folder) {
+                out.push_str(&format!("{slot}: {value}\n"));
+            }
+        }
+        let views = self.model.views.get(&database).cloned().unwrap_or_default();
+        let order: Vec<String> = schema.props.iter().map(|p| p.id.clone()).collect();
+        let rows = self.model.rows.get(source).cloned().unwrap_or_default();
+        let folders = self.source_folder.clone();
+        let mut declared = Vec::new();
+        for prop_id in &order {
+            let Some(prop) = schema.props.iter().find(|p| &p.id == prop_id) else {
+                continue;
+            };
+            let values: Vec<Value> = rows
+                .iter()
+                .filter_map(|r| self.model.pages.get(r))
+                .map(|p| p["properties"][&prop.source].clone())
+                .collect();
+            let stored = schema::stored_type(&values);
+            let lines = schema::declaration(prop, &|t| folders.get(t).cloned(), stored);
+            declared.extend(lines);
+            match &prop.kind {
+                Kind::Stored(_, why) => self.notes.push(format!(
+                    "`{folder}`: {} is kept as its values, since {why}",
+                    prop.name
+                )),
+                Kind::Dropped(why) => self.notes.push(format!(
+                    "`{folder}`: {} is left out, since {why}",
+                    prop.source
+                )),
+                _ => {}
+            }
+        }
+        if declared.is_empty() {
+            out.push_str("properties: []\n");
+        } else {
+            out.push_str("properties:\n");
+            for line in declared {
+                out.push_str(&line);
+                out.push('\n');
+            }
+        }
+        // Views of this database, for this data source
+        let mut names: Vec<String> = Vec::new();
+        let mut lines = Vec::new();
+        for view in &views {
+            let for_source = view["data_source_id"].as_str().map(id);
+            if for_source.is_some_and(|s| s != source) {
+                continue;
+            }
+            let title_of = |page: &str| self.row_title(page);
+            let scope = Scope {
+                schema: &schema,
+                this: None,
+                title_of: &title_of,
+            };
+            match views::convert(view, &scope) {
+                Ok(mut converted) => {
+                    let base = converted.name.clone();
+                    let mut n = 1;
+                    while names
+                        .iter()
+                        .any(|v| v.eq_ignore_ascii_case(&converted.name))
+                    {
+                        n += 1;
+                        converted.name = format!("{base} {n}");
+                    }
+                    names.push(converted.name.clone());
+                    lines.extend(views::saved_view_lines(&converted));
+                }
+                Err(what) => self.left_out_add(&format!("Views Kioku has no layout for: {what}")),
+            }
+        }
+        if !lines.is_empty() {
+            out.push_str("\nviews:\n");
+            for line in lines {
+                out.push_str(&line);
+                out.push('\n');
+            }
+        }
+        self.view_names.insert(source.to_string(), names);
+        let default = self
+            .model
+            .templates_of
+            .get(source)
+            .into_iter()
+            .flatten()
+            .find(|(_, is_default)| *is_default)
+            .and_then(|(t, _)| self.path.get(t))
+            .map(|p| p.rsplit('/').next().unwrap_or(p).to_string());
+        if let Some(default) = default {
+            out.push_str(&format!(
+                "\ntemplates:\n  default: {}\n",
+                yaml_string(&default)
+            ));
+        }
+        return Ok(out);
+    }
+
+    /// A row's title as relations and links name it
+    fn row_title(&self, page: &str) -> Option<String> {
+        let path = self.path.get(page)?;
+        return Some(path.rsplit('/').next().unwrap_or(path).to_string());
+    }
+
+    // MARK: - Pages
+
+    fn write_page(&mut self, page: &str) -> Result<(), String> {
+        let model = self.model;
+        let object = &model.pages[page];
+        let path = self.path[page].clone();
+        let is_template = self.model.templates.contains_key(page);
+        let wrapped = self.wrapper.get(page).cloned();
+        let row_source = self
+            .row_source(object)
+            .filter(|s| self.schemas.contains_key(s));
+        let template_source = self.model.templates.get(page).cloned();
+        let page_folder = parent(&path).to_string();
+
+        let mut frontmatter = String::new();
+        if wrapped.is_none() {
+            for slot in ["icon", "cover"] {
+                if let Some(value) = self.icon_value(object, slot, &path, &page_folder) {
+                    frontmatter.push_str(&format!("{slot}: {value}\n"));
+                }
+            }
+        }
+        if let Some(source) = row_source.clone().or(template_source) {
+            frontmatter.push_str(&self.properties(page, &source, &path)?);
+        }
+
+        let list = self.children_of(page);
+        let mut cx = PageCx {
+            build: self,
+            page: page.to_string(),
+            path: path.clone(),
+            is_template,
+            wrapped: wrapped.clone(),
+        };
+        let body = blocks::blocks(&mut cx, &list);
+        let text = self.serialize(&frontmatter, body, &path)?;
+        if self.bare_wrappers.contains(page) {
+            return Ok(());
+        }
+        self.write_file(&format!("{path}.md"), &text)?;
+        if is_template {
+            return Ok(());
+        }
+        if row_source.is_some() {
+            self.summary.rows += 1;
+        } else {
+            self.summary.pages += 1;
+        }
+        return Ok(());
+    }
+
+    fn row_source(&self, page: &Value) -> Option<String> {
+        return match page["parent"]["type"].as_str() {
+            Some("data_source_id") => page["parent"]["data_source_id"].as_str().map(id),
+            Some("database_id") => page["parent"]["database_id"]
+                .as_str()
+                .and_then(|d| self.own_sources.get(&id(d)))
+                .and_then(|s| s.first().cloned()),
+            _ => None,
+        };
+    }
+
+    fn children_of(&mut self, block: &str) -> Vec<Value> {
+        let request = Request::get(format!("/v1/blocks/{block}/children"));
+        return self
+            .api
+            .list(request, "results", &|_| Vec::new())
+            .unwrap_or_default();
+    }
+
+    /// The page through the writer and the write guard. A block the writer can't write is written as its text.
+    fn serialize(
+        &mut self,
+        frontmatter: &str,
+        body: Vec<EditBlock>,
+        path: &str,
+    ) -> Result<String, String> {
+        let front = (!frontmatter.is_empty()).then(|| EditFrontmatter::Yaml {
+            yaml: frontmatter.to_string(),
+        });
+        let whole = EditDocument {
+            frontmatter: front.clone(),
+            blocks: body.clone(),
+        };
+        if let Ok(text) = write_checked(&whole) {
+            return Ok(text);
+        }
+        let mut blocks = Vec::new();
+        for block in body {
+            let alone = EditDocument {
+                frontmatter: None,
+                blocks: vec![block.clone()],
+            };
+            match write_checked(&alone) {
+                Ok(_) => blocks.push(block),
+                Err(_) => {
+                    self.left_out_add("Blocks the writer couldn't write, kept as plain text");
+                    blocks.push(plain_block(&block));
+                }
+            }
+        }
+        return write_checked(&EditDocument {
+            frontmatter: front,
+            blocks,
+        })
+        .map_err(|e| format!("Can't write {path}.md: {e}"));
+    }
+
+    fn properties(&mut self, page: &str, source: &str, path: &str) -> Result<String, String> {
+        let model = self.model;
+        let object = &model.pages[page];
+        let schema = self.schemas[source].clone();
+        let mut out = String::new();
+        let zone = self.zone;
+        let date = move |text: &str| local_date(text, zone);
+        let is_template = model.templates.contains_key(page);
+        for prop in &schema.props {
+            let value = &object["properties"][&prop.source];
+            // A template presets what a new row starts with, never what Notion computed for the template itself
+            let is_preset =
+                !matches!(prop.kind, Kind::Stored(..)) && value["checkbox"] != Value::Bool(false);
+            if value.is_null() || (is_template && !is_preset) {
+                continue;
+            }
+            let key = yaml_string(&prop.name);
+            match schema::value(prop, value, page, &date) {
+                Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
+                Stored::Links(mut links) => {
+                    if let Some(more) = model.relations.get(&(page.to_string(), prop.id.clone())) {
+                        links = more.clone();
+                    }
+                    let mut targets: Vec<String> = Vec::new();
+                    for link in links {
+                        match self.row_title(&link) {
+                            Some(title) if !targets.contains(&title) => targets.push(title),
+                            Some(_) => {}
+                            None => self.summary.unresolved_relation_links += 1,
+                        }
+                    }
+                    self.summary.relation_links += targets.len();
+                    let quote = |t: &str| {
+                        format!("\"[[{}]]\"", t.replace('\\', "\\\\").replace('"', "\\\""))
+                    };
+                    match targets.as_slice() {
+                        [] => {}
+                        [one] => out.push_str(&format!("{key}: {}\n", quote(one))),
+                        many => {
+                            out.push_str(&format!("{key}:\n"));
+                            for target in many {
+                                out.push_str(&format!("  - {}\n", quote(target)));
+                            }
+                        }
+                    }
+                }
+                Stored::Files(files) => {
+                    let copied: Vec<String> = files
+                        .iter()
+                        .filter_map(|(key, url, name)| {
+                            if self.api.store.has_file(key) {
+                                self.copy_file(key, name, path)
+                            } else {
+                                Some(url.clone())
+                            }
+                        })
+                        .collect();
+                    if !copied.is_empty() {
+                        out.push_str(&format!("{key}: {}\n", yaml_string(&copied.join(", "))));
+                    }
+                }
+                Stored::None => {}
+            }
+        }
+        return Ok(out);
+    }
+
+    /// `icon:` or `cover:` of a page or database: an emoji, or an image copied into `folder`, linked from `from`
+    fn icon_value(
+        &mut self,
+        object: &Value,
+        slot: &str,
+        folder: &str,
+        from: &str,
+    ) -> Option<String> {
+        let value = &object[slot];
+        if value["type"] == "emoji" {
+            return value["emoji"].as_str().map(yaml_string);
+        }
+        let url = file_url(value)?;
+        let key = file_key(object["id"].as_str()?, slot);
+        if !self.api.store.has_file(&key) {
+            self.left_out_add("Icons and covers that couldn't be downloaded");
+            return None;
+        }
+        let name = format!("{slot}-{}", blocks::file_name_of(&url));
+        let target = self.copy_into(&key, &name, folder)?;
+        return Some(yaml_string(&relative_url(from, &target)));
+    }
+
+    /// Copies a downloaded file into the page's folder, returning its link from the page
+    fn copy_file(&mut self, key: &str, name: &str, page_path: &str) -> Option<String> {
+        let target = self.copy_into(key, name, page_path)?;
+        return Some(relative_url(parent(page_path), &target));
+    }
+
+    /// Copies a downloaded file into `folder` under a free name with the extension its bytes call for
+    fn copy_into(&mut self, key: &str, name: &str, folder: &str) -> Option<String> {
+        let source = self.api.store.file_path(key);
+        let bytes = fs::read(&source).ok()?;
+        let name = with_extension(&super::super::asset_name(name), &bytes);
+        let name = self.names.claim_file(folder, &name);
+        let target = join(folder, &name);
+        let dest = self.staged(&target).ok()?;
+        fs::write(&dest, &bytes).ok()?;
+        self.written.push(target.clone());
+        self.summary.attachments += 1;
+        return Some(target);
+    }
+
+    fn database_view(&mut self, database: &str, page: &str) -> Option<EditBlock> {
+        if self.wrapper.get(page).map(String::as_str) == Some(database) {
+            return None;
+        }
+        let views_of = self.model.views.get(database).cloned().unwrap_or_default();
+        let is_own = self
+            .own_sources
+            .get(database)
+            .is_some_and(|s| !s.is_empty());
+        let yaml = if is_own {
+            let source = self.database_source.get(database)?.clone();
+            let folder = self.source_folder.get(&source)?.clone();
+            let saved = self
+                .view_names
+                .get(&source)
+                .and_then(|v| v.first())
+                .cloned();
+            views::block_yaml(&folder, saved.as_deref(), None)
+        } else {
+            // A linked view: its database holds another one's data source
+            let source = self.model.databases.get(database).and_then(|d| {
+                d["data_sources"].as_array()?.first()?["id"]
+                    .as_str()
+                    .map(id)
+            });
+            let Some((source, folder)) =
+                source.and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())))
+            else {
+                self.left_out_add("Linked views of databases the integration can't read");
+                self.summary.missing_views += 1;
+                return None;
+            };
+            let schema = self.schemas.get(&source)?.clone();
+            if views_of.len() > 1 {
+                self.left_out_add("Linked views' tabs after the first");
+            }
+            let title_of = |p: &str| self.row_title(p);
+            let scope = Scope {
+                schema: &schema,
+                this: Some(page),
+                title_of: &title_of,
+            };
+            let view = views_of.first().map(|v| views::convert(v, &scope));
+            match view {
+                Some(Ok(view)) => views::block_yaml(&folder, None, Some(&view)),
+                Some(Err(what)) => {
+                    self.left_out_add(&format!("Linked views Kioku has no layout for: {what}"));
+                    views::block_yaml(&folder, None, None)
+                }
+                None => views::block_yaml(&folder, None, None),
+            }
+        };
+        self.summary.views += 1;
+        return Some(EditBlock::Node(Box::new(EditNode {
+            span: None,
+            kind: EditKind::Fence {
+                name: "view".to_string(),
+                info: String::new(),
+                text: yaml,
+                closed: true,
+            },
+        })));
+    }
+
+    /// A page's link target: its name when no other page has it, else its path
+    fn link_to(&self, page: &str) -> Option<String> {
+        if self.bare_wrappers.contains(page) {
+            return None;
+        }
+        let path = self.path.get(page)?;
+        let stem = path.rsplit('/').next().unwrap_or(path);
+        if self.titles.get(&fold_text(stem)).copied().unwrap_or(0) <= 1 {
+            return Some(stem.to_string());
+        }
+        return Some(path.clone());
+    }
+
+    // MARK: - Files
+
+    pub fn write_file(&mut self, path: &str, content: &str) -> Result<(), String> {
+        let dest = self.staged(path)?;
+        fs::write(&dest, content).map_err(|e| format!("Can't write {path}: {e}"))?;
+        self.written.push(path.to_string());
+        return Ok(());
+    }
+
+    fn staged(&self, path: &str) -> Result<PathBuf, String> {
+        let is_relative = !path.is_empty()
+            && Path::new(path)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if !is_relative {
+            return Err(format!("Path {path:?} is outside the workspace"));
+        }
+        let dest = self.staging.join(path);
+        if let Some(parent) = dest.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("Can't create folder for {path}: {e}"))?;
+        }
+        return Ok(dest);
+    }
+
+    fn left_out_add(&mut self, what: &str) {
+        *self.left_out.entry(what.to_string()).or_default() += 1;
+    }
+
+    // MARK: - Report
+
+    /// `Imported from Notion.md`: counts, what was left out and what the integration couldn't read
+    pub fn report(
+        &mut self,
+        missing: &BTreeMap<String, String>,
+        failed_files: usize,
+    ) -> Result<String, String> {
+        let name = self.names.claim_page("", REPORT_TITLE, false);
+        let mut out = String::new();
+        let date = chrono::Local::now().format("%Y-%m-%d");
+        out.push_str(&format!("Imported from Notion's API on {date}.\n\n"));
+        out.push_str("| | |\n| --- | --- |\n");
+        let s = &self.summary;
+        let rows = [
+            ("Pages", s.pages.to_string()),
+            ("Databases", s.databases.to_string()),
+            ("Rows", s.rows.to_string()),
+            (
+                "Relation links",
+                format!(
+                    "{} resolved, {} to pages not imported",
+                    s.relation_links, s.unresolved_relation_links
+                ),
+            ),
+            (
+                "Links between pages",
+                format!(
+                    "{} resolved, {} to pages not imported",
+                    s.page_links, s.unresolved_page_links
+                ),
+            ),
+            ("Embedded views", s.views.to_string()),
+            ("Files", s.attachments.to_string()),
+            (
+                "Files that couldn't be downloaded",
+                failed_files.to_string(),
+            ),
+            (
+                "Pages and databases the integration couldn't read",
+                missing.len().to_string(),
+            ),
+        ];
+        for (label, value) in rows {
+            out.push_str(&format!("| {label} | {value} |\n"));
+        }
+        if !self.left_out.is_empty() {
+            out.push_str("\n## Left out or changed\n\n");
+            for (what, count) in &self.left_out {
+                out.push_str(&format!("- {what}: {count}\n"));
+            }
+        }
+        if !self.notes.is_empty() {
+            out.push_str("\n## Properties\n\n");
+            for note in &self.notes {
+                out.push_str(&format!("- {note}\n"));
+            }
+        }
+        if !missing.is_empty() {
+            out.push_str("\n## Not shared with the integration\n\nShare these with the integration in Notion, then import again into a new folder.\n\n");
+            for (object, why) in missing.iter().take(50) {
+                out.push_str(&format!("- `{object}`: {why}\n"));
+            }
+            if missing.len() > 50 {
+                out.push_str(&format!("- and {} more\n", missing.len() - 50));
+            }
+        }
+        let path = format!("{name}.md");
+        self.write_file(&path, &out)?;
+        self.summary.report = path.clone();
+        return Ok(path);
+    }
+}
+
+/// The page's text: through `kioku-markdown`'s writer over an empty page, then its write guard
+fn write_checked(edit: &EditDocument) -> Result<String, String> {
+    let output = kioku_markdown::serialize(edit, "").map_err(|e| e.to_string())?;
+    kioku_markdown::check("", &output.text, &output.changes).map_err(|e| e.to_string())?;
+    return Ok(output.text);
+}
+
+/// A block as a paragraph of its text, for one the writer refuses
+fn plain_block(block: &EditBlock) -> EditBlock {
+    let text = serde_json::to_value(block)
+        .map(|v| {
+            let mut texts = Vec::new();
+            collect_text(&v, &mut texts);
+            texts.join(" ")
+        })
+        .unwrap_or_default();
+    return EditBlock::Node(Box::new(EditNode {
+        span: None,
+        kind: EditKind::Paragraph {
+            content: vec![blocks::text_node(&text)],
+            attrs: None,
+        },
+    }));
+}
+
+fn collect_text(value: &Value, out: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            for (key, value) in map {
+                match (key.as_str(), value) {
+                    ("text" | "target" | "value", Value::String(s)) => out.push(s.clone()),
+                    _ => collect_text(value, out),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|i| collect_text(i, out)),
+        _ => {}
+    }
+}
+
+/// The links of a row's relation property, its full list when the page object held only the first ones
+fn relation_ids(model: &Model, page: &str, property: &str) -> Vec<String> {
+    if let Some(full) = model
+        .relations
+        .get(&(page.to_string(), property.to_string()))
+    {
+        return full.clone();
+    }
+    let Some(object) = model.pages.get(page) else {
+        return Vec::new();
+    };
+    for value in object["properties"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(_, v)| v)
+    {
+        if value["id"].as_str() == Some(property) {
+            return value["relation"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|r| r["id"].as_str().map(id))
+                .collect();
+        }
+    }
+    return Vec::new();
+}
+
+/// Notion's date or date and time as Kioku writes it: a day as is, a time in the person's time zone to the minute
+pub fn local_date(text: &str, zone: Zone) -> Option<String> {
+    if text.len() == 10 {
+        return chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d")
+            .ok()
+            .map(|d| d.format("%Y-%m-%d").to_string());
+    }
+    if let Ok(time) = chrono::DateTime::parse_from_rfc3339(text) {
+        let local = match zone {
+            Zone::Local => time.with_timezone(&chrono::Local).naive_local(),
+            Zone::Fixed(offset) => time.with_timezone(&offset).naive_local(),
+        };
+        return Some(local.format("%Y-%m-%dT%H:%M").to_string());
+    }
+    let naive = chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S%.f")
+        .or_else(|_| chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M"))
+        .ok()?;
+    return Some(naive.format("%Y-%m-%dT%H:%M").to_string());
+}
+
+/// `name` with the extension its bytes call for when it has none an image or document would
+fn with_extension(name: &str, bytes: &[u8]) -> String {
+    let sniffed = if bytes.starts_with(b"\x89PNG") {
+        Some("png")
+    } else if bytes.starts_with(&[0xff, 0xd8]) {
+        Some("jpg")
+    } else if bytes.starts_with(b"GIF8") {
+        Some("gif")
+    } else if bytes.len() > 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        Some("webp")
+    } else if bytes.starts_with(b"%PDF") {
+        Some("pdf")
+    } else {
+        let head = String::from_utf8_lossy(&bytes[..bytes.len().min(256)]).to_lowercase();
+        (head.contains("<svg")).then_some("svg")
+    };
+    let has_extension = name.rsplit_once('.').is_some_and(|(stem, ext)| {
+        !stem.is_empty()
+            && (1..=5).contains(&ext.len())
+            && ext.chars().all(|c| c.is_ascii_alphanumeric())
+    });
+    return match sniffed {
+        Some(ext) if !has_extension => format!("{name}.{ext}"),
+        _ => name.to_string(),
+    };
+}
+
+/// The conversion's view of the import while it writes one page
+struct PageCx<'b, 'a> {
+    build: &'b mut Build<'a>,
+    page: String,
+    path: String,
+    is_template: bool,
+    wrapped: Option<String>,
+}
+
+impl Cx for PageCx<'_, '_> {
+    fn children(&mut self, block: &str) -> Vec<Value> {
+        return self.build.children_of(block);
+    }
+
+    fn page_link(&mut self, page: &str) -> Option<String> {
+        let link = self.build.link_to(page);
+        match link {
+            Some(_) => self.build.summary.page_links += 1,
+            None => self.build.summary.unresolved_page_links += 1,
+        }
+        return link;
+    }
+
+    fn database_title(&self, database: &str) -> Option<String> {
+        let object = self.build.model.databases.get(database)?;
+        return Some(Build::title(object));
+    }
+
+    fn file(&mut self, key: &str, _url: &str, name: &str) -> Option<String> {
+        if !self.build.api.store.has_file(key) {
+            return None;
+        }
+        return self.build.copy_file(key, name, &self.path.clone());
+    }
+
+    fn database_block(&mut self, database: &str) -> Option<EditBlock> {
+        if self.wrapped.as_deref() == Some(database) {
+            return None;
+        }
+        return self.build.database_view(database, &self.page.clone());
+    }
+
+    fn subpage_block(&mut self, page: &str) -> Option<EditBlock> {
+        if !self.build.bare_wrappers.contains(page) {
+            return None;
+        }
+        let database = self.build.wrapper.get(page)?.clone();
+        return self.build.database_view(&database, &self.page.clone());
+    }
+
+    fn date(&self, text: &str) -> Option<String> {
+        return local_date(text, self.build.zone);
+    }
+
+    fn is_template(&self) -> bool {
+        return self.is_template;
+    }
+
+    fn left_out(&mut self, what: &str) {
+        self.build.left_out_add(what);
+    }
+}

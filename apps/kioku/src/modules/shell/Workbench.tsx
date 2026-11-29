@@ -13,6 +13,7 @@ import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { FolderView } from './FolderView';
+import { ImportDialog } from './ImportDialog';
 import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
 import { ShellCx } from './ShellCx';
@@ -26,7 +27,7 @@ import { Breadcrumb, PageActions } from './TopBar';
  * tab's page, database or review in an inset panel
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
-	const { onSwitch, onClose } = props;
+	const { isImportPending, onImportShown, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
 	const openPath = useFeatureState(workspace.$openPath);
@@ -40,6 +41,12 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	);
 
 	React.useEffect(() => shell.mount(), [shell]);
+	React.useEffect(() => {
+		if (isImportPending) {
+			shell.$isImportOpen.set(true);
+			onImportShown();
+		}
+	}, [shell, isImportPending, onImportShown]);
 	// Opening a page leaves the gallery
 	React.useEffect(
 		() => workspace.$openPath.listen(() => shell.$isDesignOpen.set(false)),
@@ -103,6 +110,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			</div>
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
+			<ImportDialog shell={shell} />
 			<BackupDialog shell={shell} />
 			<MoveDialog shell={shell} />
 		</div>
@@ -110,6 +118,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 };
 
 interface TWorkbenchProps {
+	/** Opens the import dialog, for a workspace made to import into */
+	isImportPending: boolean;
+	onImportShown: () => void;
 	onSwitch: () => void;
 	onClose: () => void;
 }

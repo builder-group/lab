@@ -1,6 +1,7 @@
 import { createState } from 'feature-state';
 import { isNative, onAppMenu, type AppMenu } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
+import { NotionApiImportCx } from './NotionApiImportCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -29,6 +30,7 @@ export class ShellCx {
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isBackupOpen = createState(false);
+	readonly $isImportOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
@@ -36,10 +38,14 @@ export class ShellCx {
 	/** Since when some of your edits haven't been in a version, `null` while every edit is in one */
 	readonly $unversionedSince = createState<number | null>(null);
 
+	/** An import through Notion's API, which runs on while its dialog is closed */
+	readonly notionApi: NotionApiImportCx;
+
 	private readonly workspace: WorkspaceCx;
 
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
+		this.notionApi = new NotionApiImportCx(workspace);
 	}
 
 	mount(): () => void {

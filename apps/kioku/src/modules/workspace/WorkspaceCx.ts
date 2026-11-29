@@ -14,6 +14,7 @@ import {
 	type ImportSummary,
 	type LastEdit,
 	type LinkTarget,
+	type NotionApiOutcome,
 	type PropertyChanges,
 	type Relocated,
 	type RowPage,
@@ -525,6 +526,20 @@ export class WorkspaceCx {
 		await this.versions.refresh();
 		this.open(summary.report);
 		return summary;
+	}
+
+	/**
+	 * Imports through Notion's API, resuming a stopped import, saved as one version, and opens its report. See
+	 * src-tauri/src/modules/import/notion_api/mod.rs
+	 */
+	async importNotionApi(): Promise<NotionApiOutcome> {
+		const outcome = await commands.notionApiImport(this.root);
+		if (outcome.summary != null) {
+			await this.refreshFiles();
+			await this.versions.refresh();
+			this.open(outcome.summary.report);
+		}
+		return outcome;
 	}
 
 	/**
