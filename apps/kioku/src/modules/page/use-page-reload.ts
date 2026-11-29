@@ -1,5 +1,5 @@
 import React from 'react';
-import type { TKernelEditorHandle } from '../editor';
+import type { TKernelEditorHandle, TMarkdownTextHandle } from '../editor';
 import { parsePageFile, useFilesChanged, useWorkspace, type TPageFile } from '../workspace';
 
 /**
@@ -12,10 +12,15 @@ import { parsePageFile, useFilesChanged, useWorkspace, type TPageFile } from '..
  * the new text: a save of the editor's older text keeps the older base, so it merges with the change rather than
  * writing over it. On `conflict` the base stays too, so the next save, with the person's text in the blocks both
  * changed, merges with the change and its typing takes those lines, answering `replaced`.
+ *
+ * While Markdown mode has the page, the read goes to its text instead, keeping the selection, and the page's editor
+ * falls behind. Once the mode is left, the next read hands the file to the editor, which keeps every block whose
+ * bytes are the same, as for any outside change.
  */
 export function usePageReload(options: TPageReloadOptions): () => void {
 	const { path, flush, editorRef, fileRef, lastWrittenRef, diskTextRef, pendingRef } = options;
-	const { setFile, setLoadCount } = options;
+	const { markdownRef, isMarkdownRef, isEditorBehindRef, setMarkdown, setFile, setLoadCount } =
+		options;
 	const workspace = useWorkspace();
 	const stateRef = React.useRef({ isMounted: true, running: false, isQueued: false });
 
@@ -35,18 +40,44 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 			if (text == null && fileRef.current != null) {
 				return;
 			}
-			// Unchanged since this page wrote it: nothing to take
-			if (text != null && fileRef.current != null && text === lastWrittenRef.current) {
+			const parsed = text == null ? null : parsePageFile(text);
+			if (isMarkdownRef.current && text != null && parsed != null) {
+				// Every text Markdown mode had is written, so its text is what this page last wrote
+				if (fileRef.current == null) {
+					setLoadCount((n) => n + 1);
+				}
+				isEditorBehindRef.current = true;
+				diskTextRef.current = text;
+				lastWrittenRef.current = text;
+				fileRef.current = parsed;
+				setFile(parsed);
+				const shown = markdownRef.current;
+				if (shown != null) {
+					shown.receive(text);
+				} else {
+					setMarkdown(text);
+				}
+				return;
+			}
+			// Unchanged since this page wrote it, and the editor has it: nothing to take
+			const isEditorBehind = isEditorBehindRef.current;
+			if (
+				!isEditorBehind &&
+				text != null &&
+				fileRef.current != null &&
+				text === lastWrittenRef.current
+			) {
 				diskTextRef.current = text;
 				return;
 			}
-			const parsed = text == null ? null : parsePageFile(text);
 			const receive = editorRef.current?.receive;
 			if (receive == null || parsed == null || fileRef.current == null) {
 				diskTextRef.current = text;
 				lastWrittenRef.current = text;
 				fileRef.current = parsed;
+				isEditorBehindRef.current = false;
 				setFile(parsed);
+				setMarkdown(null);
 				setLoadCount((n) => n + 1);
 				return;
 			}
@@ -59,8 +90,10 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 			}
 			lastWrittenRef.current = text;
 			fileRef.current = parsed;
+			isEditorBehindRef.current = false;
 			// The header and properties follow the file; the editor keeps its own state
 			setFile(parsed);
+			setMarkdown(null);
 			return;
 		}
 	}, [
@@ -72,6 +105,10 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 		lastWrittenRef,
 		diskTextRef,
 		pendingRef,
+		markdownRef,
+		isMarkdownRef,
+		isEditorBehindRef,
+		setMarkdown,
 		setFile,
 		setLoadCount
 	]);
@@ -119,6 +156,14 @@ interface TPageReloadOptions {
 	lastWrittenRef: React.RefObject<string | null>;
 	diskTextRef: React.RefObject<string | null>;
 	pendingRef: React.RefObject<{ timer: number; text: string } | null>;
+	/** Markdown mode's text while it shows */
+	markdownRef: React.RefObject<TMarkdownTextHandle | null>;
+	/** Whether the page is to show in Markdown mode */
+	isMarkdownRef: React.RefObject<boolean>;
+	/** Whether the page's editor lacks the file's text, set while Markdown mode has the page */
+	isEditorBehindRef: React.RefObject<boolean>;
+	/** Shows Markdown mode on the file's text, or the page's editor again on `null` */
+	setMarkdown: (text: string | null) => void;
 	setFile: (file: TPageFile | null) => void;
 	setLoadCount: React.Dispatch<React.SetStateAction<number>>;
 }

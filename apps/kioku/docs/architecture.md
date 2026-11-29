@@ -10,10 +10,10 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/components/`: the UI library on Base UI with Capy's token names, and the shared date picker
 - `src/lib/`: helpers without UI, such as relative times, error text (`errorMessage`) and how every search field matches (`rankMatch`)
 - `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, and its versions (`VersionsCx`)
-- `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](blocks.md)
+- `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](blocks.md); and a page's file as text in CodeMirror for Markdown mode
 - `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views, and templates with their repeats
 - `src/modules/source-control/`: the Versions tab with Changes and History, the review tab and the bar on a page changed outside Kioku
-- `src/modules/page/`: a page and a database's page: their header, cover and uploaded images, properties, saving and reading outside changes into the editor, and the page panel's Info and Contents
+- `src/modules/page/`: a page and a database's page: their header, cover and uploaded images, properties, saving and reading outside changes into the editor, Markdown mode, and the page panel's Info and Contents
 - `src/modules/shell/`: the app frame: the tab strip, sidebar, top bar, peek, ⌘K and dialogs
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
@@ -376,6 +376,7 @@ src/modules/editor/
 ├── KernelEditor.tsx     the page's editor with its chrome
 ├── KernelEditorCx.ts    one page's view: saving through the engine, outside changes, paste
 ├── markdown/            the crate's JSON shapes (`ast.ts`) and the two calls (`host.ts`)
+├── markdown-text/       a page's file as text in CodeMirror, for Markdown mode
 ├── spec/                the block core: block specs (`types.ts`), the registry that looks them up, and `index.ts`, all a block imports
 ├── blocks/              the built-in blocks, one folder each with their React parts, see blocks.md
 ├── inline/              what the / menu inserts into text, and the views of page links, dates and equations
@@ -421,6 +422,16 @@ An agent's write through `kioku mcp`, another editor or git reaches the open pag
 Until the text is in, the editor starts no save, and it waits while an IME composes, for up to a minute. If it reported a save between the page view's read and its own turn, it answers `stale` without applying, since the file read may lack that typing; the page view writes it and reads again. The text the page view's saves are merged from moves on only once the editor took the new text, so a save of the older text merges with the change rather than writing over it.
 
 Undo: the history plugin maps the person's own steps through the outside step, so ⌘Z undoes only the person's typing, never an agent's. An agent's change is taken back through review's Discard.
+
+### Markdown mode
+
+A page tab can show its file as text instead of its editor: the whole file, frontmatter included, in CodeMirror 6 (`markdown-text/`, see [CodeMirror for Markdown mode](decisions/codemirror-for-markdown-mode.md)). The mode is one setting for every page tab on the device, `$isMarkdownMode` in `page/markdown-mode.ts`, kept as `kioku:page-mode`; ⇧⌘\ (`toggle_markdown_mode` in `app/menu.rs`) and the page's menu flip it. Only a tab's page follows it (`canEditAsMarkdown`), not the side peek's.
+
+- **Entering and leaving** go through the page view's reads (`page/use-page-reload.ts`), one at a time with the reads for outside changes. Entering writes the editor's typing, reads the file and shows that text as it is. Leaving writes the text's typing, reads the file and hands its body to `KernelEditorCx.receive`, so blocks whose bytes didn't change keep their nodes. The page editor stays mounted, hidden, and is behind the file while the mode shows (`isEditorBehindRef`), so the page view's flush skips it.
+- **Bytes**: CodeMirror ends lines only at `\n`, so a `\r` stays in the text, and nothing is parsed or written on the way in or out. A page whose bytes the editor would write otherwise, such as one with extra blank lines, leaves the mode as it came in.
+- **Saving**: each change goes to the page view's pending write, written 300 ms after typing stops through `save_page` with the text it was typed from, as the editor's are. The page then parses the text it writes, so the panel's properties follow the frontmatter as typed.
+- **Outside changes**: a read while the mode shows hands the file to the text instead (`TMarkdownTextHandle.receive`), as a line diff outside CodeMirror's undo history (`markdown-text/text-changes.ts`), so the selection stays unless its own lines changed. A write answered `merged` or `replaced` reads the file again at once. A property changed in the panel writes the text's typing first, then changes the file's lines through `set_properties` and reads it again. An outside change waiting for review keeps the text read-only.
+- **Look**: Lezer's Markdown and YAML tags take the colours the code blocks' Shiki themes give the same TextMate scopes (`markdown-text/highlight.ts`), as `light-dark()` pairs, and the frontmatter's lines sit on `--section`. CodeMirror loads with the first use, the text showing plain until it does.
 
 ### Tables
 

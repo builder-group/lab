@@ -353,7 +353,7 @@ export const DATABASE_FILE = "database.yaml" as const;
 
 export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true}] as const;
 
 export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
 
@@ -393,7 +393,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "next_tab" | "previous_tab";
+export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab";
 
 /**  A page that links to another, once however many links it has */
 export type Backlink = {

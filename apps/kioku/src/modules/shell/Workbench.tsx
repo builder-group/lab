@@ -120,6 +120,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											<PageView
 												key={openPath}
 												path={openPath}
+												canEditAsMarkdown
 												panel={
 													isPanelShown && panelSlot != null
 														? { element: panelSlot, view: pagePanel.view, historyFocus }

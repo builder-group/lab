@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
-import type { TPagePanelView } from '../page';
+import { toggleMarkdownMode, type TPagePanelView } from '../page';
 import { openLatestEdit, type TVersionsPart } from '../source-control';
 import type { WorkspaceCx } from '../workspace';
 import { NotionApiImportCx } from './NotionApiImportCx';
@@ -91,6 +91,11 @@ export class ShellCx {
 				break;
 			case 'toggle_page_panel':
 				this.togglePagePanel();
+				break;
+			case 'toggle_markdown_mode':
+				if (this.isPageTab()) {
+					toggleMarkdownMode();
+				}
 				break;
 			case 'search':
 				this.$isPaletteOpen.set((isOpen) => !isOpen);

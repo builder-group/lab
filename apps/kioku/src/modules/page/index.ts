@@ -1,4 +1,5 @@
 export * from './DatabasePage';
+export * from './markdown-mode';
 export { PageHeader } from './PageHeader';
 export type { TPagePanelSlot, TPagePanelView } from './PagePanel';
 export * from './PageView';

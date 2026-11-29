@@ -4,6 +4,8 @@ import {
 	Copy,
 	CornerUpRight,
 	Ellipsis,
+	FileCode,
+	FileText,
 	FolderOpen,
 	History,
 	Link2,
@@ -21,13 +23,14 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuSeparator,
+	MenuShortcut,
 	MenuTrigger,
 	Tooltip,
 	tryOrTell
 } from '@/components';
 import { commands, isNative } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
-import { editAuthor, useLastEdit } from '../page';
+import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
 import {
 	findNode,
 	openTargetOf,
@@ -316,6 +319,7 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const { path, shell } = props;
 	const workspace = useWorkspace();
 	const isPage = path.endsWith('.md');
+	const isMarkdownMode = useFeatureState($isMarkdownMode);
 	return (
 		<Menu>
 			<MenuTrigger
@@ -362,6 +366,13 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 					<History />
 					Version history
 				</MenuItem>
+				{isPage ? (
+					<MenuItem onClick={() => toggleMarkdownMode()}>
+						{isMarkdownMode ? <FileText /> : <FileCode />}
+						{isMarkdownMode ? 'Edit as page' : 'Edit as Markdown'}
+						<MenuShortcut>⇧⌘\</MenuShortcut>
+					</MenuItem>
+				) : null}
 				<MenuSeparator />
 				<MenuItem
 					intent="danger"

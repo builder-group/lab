@@ -9,4 +9,9 @@ export { contentBounds, placeAtLine } from './chrome/placement';
 export { TEMPLATE_TODAY } from './inline/mention-value';
 export * from './KernelEditor';
 export { markdownHost } from './markdown/host';
+export {
+	MarkdownText,
+	type TMarkdownTextHandle,
+	type TMarkdownTextProps
+} from './markdown-text/MarkdownText';
 export type { TDatabaseViewProps, TLinkIcon } from './spec/host';
