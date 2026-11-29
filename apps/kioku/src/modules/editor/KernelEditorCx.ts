@@ -15,8 +15,8 @@ import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
 import { planExternal, type TExternalPlan } from './model/external';
-import { PageSource, PLACED } from './model/page-source';
 import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
+import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
 import { blockAttrs, isTextLine, nodeType, SPANNED } from './model/schema';
 import { blockAround, newBlock } from './ops/blocks';
@@ -621,7 +621,10 @@ export class KernelEditorCx {
 		for (let depth = $pos.depth; depth >= 1; depth--) {
 			const node = $pos.node(depth);
 			const at = $pos.before(depth);
-			if (node.type.name === 'block' && isClosed(view.state, { pos: at, node }, this.options.registry)) {
+			if (
+				node.type.name === 'block' &&
+				isClosed(view.state, { pos: at, node }, this.options.registry)
+			) {
 				closed.push(at);
 			}
 		}
