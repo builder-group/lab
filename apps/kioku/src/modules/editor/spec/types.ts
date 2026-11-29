@@ -53,8 +53,8 @@ export type TBlockMarkdown =
 	| { code: string };
 
 /**
- * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, or code, plain
- * text such as a code block's, an equation's or a table's source. Only forms Markdown can nest under may hold
+ * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, code, plain
+ * text such as a code block's or an equation's source, or a table's cells. Only forms Markdown can nest under may hold
  * blocks: list items, to-dos, toggles, callouts and quotes.
  */
 export type TBlockContent =
@@ -62,8 +62,12 @@ export type TBlockContent =
 	| { line: 'richText'; holds?: 'blocks' }
 	| {
 			code: true;
-			/** The source a new block starts with, such as an empty table's rows */
+			/** The source a new block starts with */
 			initial?: string;
+	  }
+	| {
+			/** Cells of rich text, a header row first; a new one has this many columns and rows, the header included */
+			table: { columns: number; rows: number };
 	  };
 
 export interface TAttrSpec {
@@ -169,4 +173,8 @@ export function hasLine(spec: TBlockDefinition | null | undefined): boolean {
 
 export function isCode(spec: TBlockDefinition | null | undefined): boolean {
 	return spec != null && typeof spec.content === 'object' && 'code' in spec.content;
+}
+
+export function isTable(spec: TBlockDefinition | null | undefined): boolean {
+	return spec != null && typeof spec.content === 'object' && 'table' in spec.content;
 }

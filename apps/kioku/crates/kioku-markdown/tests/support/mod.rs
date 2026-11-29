@@ -284,7 +284,30 @@ pub fn placed_match(output: &Output) -> Result<(), String> {
             if p.span != b.span {
                 return Err(format!("placed at {:?}, parsed at {:?}", p.span, b.span));
             }
-            if matches!(b.kind, BlockKind::Table { .. }) {
+            if let BlockKind::Table { rows, .. } = &b.kind {
+                if p.children.len() != rows.len() {
+                    return Err(format!(
+                        "{} placed rows, {} parsed",
+                        p.children.len(),
+                        rows.len()
+                    ));
+                }
+                for (placed_row, row) in p.children.iter().zip(rows) {
+                    if placed_row.span != row.span {
+                        return Err(format!(
+                            "row placed at {:?}, parsed at {:?}",
+                            placed_row.span, row.span
+                        ));
+                    }
+                    // A copied row has no cells placed; a written row's must be the parsed cells
+                    let cells: Vec<_> = row.cells.iter().map(|c| c.span).collect();
+                    let placed_cells: Vec<_> = placed_row.children.iter().map(|c| c.span).collect();
+                    if !placed_cells.is_empty() && placed_cells != cells {
+                        return Err(format!(
+                            "cells placed at {placed_cells:?}, parsed at {cells:?}"
+                        ));
+                    }
+                }
                 continue;
             }
             walk(&p.children, children(b))?;

@@ -16,14 +16,16 @@ import type { TMarkdownHost } from './markdown/host';
 import { planExternal, type TExternalPlan } from './model/external';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
-import { blockAttrs, nodeType } from './model/schema';
+import { blockAttrs, isTextLine, nodeType, SPANNED } from './model/schema';
 import { blockAround } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
+import { tableKeysPlugin } from './ops/table';
 import { marksPlugins } from './ops/marks';
 import type { BlockRegistry } from './spec/registry';
 import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
 import { BlockView } from './view/block-view';
 import { decorationsPlugin } from './view/decorations';
+import { TableView } from './view/table-view';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 
 /**
@@ -87,6 +89,7 @@ export class KernelEditorCx {
 			doc,
 			plugins: [
 				...this.options.plugins,
+				...tableKeysPlugin(),
 				...keysPlugin(registry),
 				...marksPlugins(),
 				history(),
@@ -118,6 +121,7 @@ export class KernelEditorCx {
 			nodeViews: {
 				block: (node, view, getPos, decorations) =>
 					new BlockView(node, view, getPos, env, decorations),
+				table: (node, view, getPos) => new TableView(node, view, getPos, env.portals),
 				...(views != null ? inlineViews({ host: views.host, portals: views.portals }) : {})
 			},
 			handlePaste: (view, event) => this.paste(view, event),
@@ -341,6 +345,12 @@ export class KernelEditorCx {
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
 		const text = event.clipboardData?.getData('text/plain') ?? '';
+		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
+		if (view.state.selection.$from.parent.type.name === 'table_cell') {
+			event.preventDefault();
+			view.dispatch(view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView());
+			return true;
+		}
 		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
 		if (!isBlocks || view.state.selection.$from.parent.type.name === 'code_text') {
 			return false;
@@ -521,14 +531,14 @@ function shiftSpans(
 				rev,
 				attrsOrigin: origin != null ? { ...origin, span: move(origin.span) } : null
 			});
-		} else if (child.type.name === 'line') {
+		} else if (SPANNED.has(child.type.name)) {
 			tr.setNodeMarkup(at, undefined, { ...attrs, span: move(attrs['span']), rev });
 		}
 	};
 	update(pos, node);
 	node.descendants((child, offset) => {
 		update(pos + 1 + offset, child);
-		return child.type.name !== 'line';
+		return !isTextLine(child);
 	});
 }
 

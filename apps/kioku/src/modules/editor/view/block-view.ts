@@ -88,19 +88,27 @@ export class BlockView implements NodeView {
 		const isOpen = decorations.some((d) => (d.spec as { open?: boolean }).open === true);
 		const hasChildren = this.node.childCount > 1;
 		const lead = spec?.view?.lead ?? null;
-		this.renderParts(spec?.view, decorations);
-		const shown = JSON.stringify([attrs.kind, attrs.data, isOpen, hasChildren, attrs.extra.length]);
+		// A table edited by its cells shows them, not its spec's view of the source
+		const isCells = isCellTable(this.node);
+		this.renderParts(isCells ? undefined : spec?.view, decorations);
+		const shown = JSON.stringify([
+			attrs.kind,
+			attrs.data,
+			isOpen,
+			hasChildren,
+			attrs.extra.length,
+			isCells
+		]);
 		if (shown === this.shown) {
 			return;
 		}
 		this.shown = shown;
 		const dom = this.dom;
-		const hasParts = spec?.view?.header != null || spec?.view?.preview != null;
-		dom.className = ['kk-block', spec?.view?.className ?? '', hasParts ? 'kk-stack' : '']
-			.join(' ')
-			.trim();
+		const hasParts = !isCells && (spec?.view?.header != null || spec?.view?.preview != null);
+		const className = isCells ? 'kk-table-block' : (spec?.view?.className ?? '');
+		dom.className = ['kk-block', className, hasParts ? 'kk-stack' : ''].join(' ').trim();
 		dom.dataset['kind'] = attrs.kind;
-		setData(dom, 'type', spec?.view?.dataType ?? null);
+		setData(dom, 'type', isCells ? null : (spec?.view?.dataType ?? null));
 		setData(dom, 'level', attrs.data['level']);
 		setData(dom, 'color', attrs.data['color'] || null);
 		setData(dom, 'background', attrs.data['background'] || null);
@@ -157,8 +165,8 @@ export class BlockView implements NodeView {
 		// Clicking a source's preview, such as rendered math, edits its source
 		preview?.addEventListener('mousedown', (event) => {
 			const target = event.target as HTMLElement;
-			const spec = this.env.registry.get(blockAttrs(this.node).kind);
-			if (!isCode(spec) || event.button !== 0 || target.closest('button, a, input') != null) {
+			const isSource = this.node.firstChild?.type.name === 'code_text';
+			if (!isSource || event.button !== 0 || target.closest('button, a, input') != null) {
 				return;
 			}
 			event.preventDefault();
@@ -348,9 +356,17 @@ function sourceOf(node: Node): string {
 /** Which parts a block's spec draws, so a view is made again when they change */
 function partsOf(registry: BlockRegistry, node: Node): string {
 	const view = registry.get(blockAttrs(node).kind)?.view;
+	if (isCellTable(node)) {
+		return 'cells';
+	}
 	return view?.header != null || view?.preview != null || view?.leadPart != null
 		? blockAttrs(node).kind
 		: '';
+}
+
+/** Whether a block is a table edited by its cells, rather than a table edited as its source */
+function isCellTable(node: Node): boolean {
+	return node.firstChild?.type.name === 'table';
 }
 
 function setData(dom: HTMLElement, key: string, value: unknown): void {

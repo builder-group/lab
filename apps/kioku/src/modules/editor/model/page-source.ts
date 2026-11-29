@@ -5,7 +5,7 @@ import type { TEditDocument, TMdBlock, TMdDocument, TMdOutput, TSpan } from '../
 import type { BlockRegistry } from '../spec/registry';
 import { placeOutput } from './place';
 import { readBlock, readDocument } from './read';
-import { spanAt } from './schema';
+import { isTextLine, spanAt, SPANNED } from './schema';
 import { writeDocument, type TPlan } from './write';
 
 /**
@@ -114,16 +114,16 @@ export class PageSource {
 		}
 	}
 
-	/** Records every block and line in `node`, and itself, as equal to the text */
+	/** Records every block, line, table row and cell in `node`, and itself, as equal to the text */
 	rememberAll(node: Node): void {
-		if (node.type.name === 'block' || node.type.name === 'line') {
+		if (SPANNED.has(node.type.name)) {
 			this.pristine.set(node, this.rev);
 		}
 		node.descendants((child) => {
-			if (child.type.name === 'block' || child.type.name === 'line') {
+			if (SPANNED.has(child.type.name)) {
 				this.pristine.set(child, this.rev);
 			}
-			return child.type.name !== 'line';
+			return !isTextLine(child);
 		});
 	}
 

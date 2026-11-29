@@ -4,7 +4,7 @@ import type { Mapping } from '@milkdown/kit/prose/transform';
 import type { TPlaced, TSpan } from '../markdown/ast';
 import { mapBlock } from '../ops/blocks';
 import { blockAttrs, lineAttrs, newLineKey } from './schema';
-import type { TPlan } from './write';
+import type { TPlan, TRowPlan } from './write';
 
 /**
  * Applies a save's answer to the document without parsing the new text: every block and line sent takes its new
@@ -86,6 +86,14 @@ export function placeOutput(
 				key: isValid ? lineAttrs(lineNode).key : newLineKey()
 			});
 		}
+		if (plan.rows != null && node.firstChild?.type.name === 'table') {
+			const block = { doc, node, pos: mapped.pos, savedPos: plan.pos, old, shift, mapping };
+			placeRows(tr, plan.rows, children, block, rev, {
+				before,
+				after,
+				unchanged
+			});
+		}
 		plan.children.forEach((child, index) => place(child, children[first + index]));
 	};
 	plans.forEach((plan, index) => place(plan, placed[index]));
@@ -117,4 +125,93 @@ function titleSpan(
 	const firstLine = after.slice(block[0], lineEnd < 0 || lineEnd > block[1] ? block[1] : lineEnd);
 	const at = firstLine.indexOf(bytes);
 	return at >= 0 && bytes !== '' ? [block[0] + at, block[0] + at + bytes.length] : null;
+}
+
+/**
+ * A table's rows and cells take their new spans: a written row's cells from the answer, a copied row's moved with
+ * it. A cell keeps its key while its bytes are the same, like a line.
+ */
+function placeRows(
+	tr: Transaction,
+	plans: readonly TRowPlan[],
+	placed: readonly TPlaced[],
+	block: {
+		doc: Node;
+		node: Node;
+		pos: number;
+		savedPos: number;
+		old: Node | null;
+		shift: number;
+		mapping: Mapping;
+	},
+	rev: number,
+	text: { before: string; after: string; unchanged: number[] }
+): void {
+	const isSameBlock = block.node === block.old;
+	plans.forEach((plan, index) => {
+		const oldRow = block.doc.nodeAt(plan.pos);
+		const rowPos = isSameBlock
+			? block.pos + (plan.pos - block.savedPos)
+			: mapNode(block.mapping, tr.doc, plan.pos, oldRow?.nodeSize ?? 0, 'table_row');
+		const row = rowPos != null ? tr.doc.nodeAt(rowPos) : null;
+		const oldSpan = oldRow != null ? lineAttrs(oldRow).span : null;
+		if (rowPos == null || row == null || oldRow == null || row.type.name !== 'table_row') {
+			return;
+		}
+		const at = placed[index]?.span ?? (oldSpan != null ? shifted(oldSpan, block.shift) : null);
+		if (at == null) {
+			return;
+		}
+		if (row === oldRow) {
+			text.unchanged.push(rowPos);
+		}
+		tr.setNodeMarkup(rowPos, undefined, { span: at, rev });
+		const cellSpans = placed[index]?.children;
+		const rowShift = oldSpan != null ? at[0] - oldSpan[0] : 0;
+		// Cells by their place in the row, which typing in a cell before them moves
+		const positions: number[] = [];
+		row.forEach((_cell, offset) => positions.push(rowPos + 1 + offset));
+		plan.cells.forEach((cellPlan, cellIndex) => {
+			const oldCell = block.doc.nodeAt(cellPlan.pos);
+			const cellPos = positions[cellIndex];
+			const cell = cellPos != null ? tr.doc.nodeAt(cellPos) : null;
+			if (oldCell == null || cellPos == null || cell == null) {
+				return;
+			}
+			if (cell === oldCell) {
+				text.unchanged.push(cellPos);
+			}
+			const span = lineAttrs(oldCell).span;
+			const next =
+				cellSpans != null && cellSpans.length > 0
+					? (cellSpans[cellIndex]?.span ?? null)
+					: span != null
+						? shifted(span, rowShift)
+						: null;
+			const isValid =
+				cellPlan.isKept &&
+				span != null &&
+				next != null &&
+				text.after.slice(next[0], next[1]) === text.before.slice(span[0], span[1]);
+			tr.setNodeMarkup(cellPos, undefined, {
+				span: next,
+				rev,
+				key: isValid ? lineAttrs(cell).key : newLineKey()
+			});
+		});
+	});
+}
+
+/** Where a node of `type` is after a change, `null` when it is gone, as `mapBlock` for blocks */
+function mapNode(
+	mapping: Mapping,
+	doc: Node,
+	pos: number,
+	size: number,
+	type: string
+): number | null {
+	const from = mapping.map(pos, 1);
+	const to = mapping.map(pos + size, -1);
+	const node = doc.nodeAt(from);
+	return node != null && node.type.name === type && from + node.nodeSize === to ? from : null;
 }

@@ -5,7 +5,6 @@ import { emptyBlock } from '../model/read';
 import { blockAttrs } from '../model/schema';
 import { insertInto } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
-import { isCode } from '../spec/types';
 import { isOpen } from '../state/view-state';
 
 /**
@@ -42,7 +41,8 @@ export function decorationsPlugin(registry: BlockRegistry): Plugin {
 							})
 						);
 					}
-					if (spec?.view?.preview != null && isCode(spec) && editing === pos) {
+					const isSource = node.firstChild?.type.name === 'code_text';
+					if (spec?.view?.preview != null && isSource && editing === pos) {
 						items.push(Decoration.node(pos, pos + node.nodeSize, { 'data-editing': 'true' }));
 					}
 					if (attrs.kind === 'text' && line != null && isLinkRow(line)) {

@@ -64,7 +64,7 @@ export type TMdBlock = { span: TSpan } & (
 	  }
 	| { type: 'fence'; name: string; info?: string; closed?: boolean; source: TSpan; text: string }
 	| { type: 'math'; closed?: boolean; source: TSpan; text: string }
-	| { type: 'table'; align: string[]; rows: unknown[] }
+	| { type: 'table'; align: string[]; rows: TMdRow[] }
 	| { type: 'rule' }
 	| { type: 'html'; text: string }
 );
@@ -142,7 +142,7 @@ export type TEditNode = { span?: TSpan } & (
 	| { type: 'code'; info?: string; text: string; closed?: boolean }
 	| { type: 'fence'; name: string; info?: string; text: string; closed?: boolean }
 	| { type: 'math'; text: string; closed?: boolean }
-	| { type: 'table'; align: string[]; rows: unknown[] }
+	| { type: 'table'; align: string[]; rows: TEditRow[] }
 	| { type: 'rule' }
 	| { type: 'html'; text: string }
 );
@@ -182,6 +182,9 @@ export interface TMdOutput {
 	blocks: TPlaced[];
 	changes: { original: TSpan; output: TSpan }[];
 }
+
+/** A table row: `{span}` to copy it, or its cells, each naming the cell it was read as */
+export type TEditRow = TKeep | { span?: TSpan; cells: { span?: TSpan; content: TEditInline[] }[] };
 
 export interface TPlaced {
 	span: TSpan;
@@ -303,7 +306,7 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 			return {
 				type: 'table',
 				align: block.align,
-				rows: (block.rows as TMdRow[]).map((row) => ({
+				rows: block.rows.map((row) => ({
 					cells: row.cells.map((cell) => ({ content: inline(cell.content) }))
 				}))
 			};
@@ -314,6 +317,8 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 	}
 }
 
-interface TMdRow {
-	cells: { content: TMdInline[] }[];
+export interface TMdRow {
+	span: TSpan;
+	header?: boolean;
+	cells: { span: TSpan; content: TMdInline[] }[];
 }

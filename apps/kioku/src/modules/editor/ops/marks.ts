@@ -3,7 +3,7 @@ import { InputRule, inputRules } from '@milkdown/kit/prose/inputrules';
 import { keymap } from '@milkdown/kit/prose/keymap';
 import type { MarkType } from '@milkdown/kit/prose/model';
 import type { Plugin } from '@milkdown/kit/prose/state';
-import { markType } from '../model/schema';
+import { isTextLine, markType } from '../model/schema';
 
 /*
  * Inline formatting as Notion has it: ⌘B, ⌘I, ⌘E and ⌘⇧S toggle bold, italic, code and strikethrough, and
@@ -41,7 +41,7 @@ function markRule(pattern: RegExp, mark: MarkType): InputRule {
 		const from = end - (whole.length - 1);
 		const delimiter = (whole.length - inner.length) / 2;
 		const $from = state.doc.resolve(from);
-		if ($from.parent.type.name !== 'line' || $from.marks().some((m) => m.type.name === 'code')) {
+		if (!isTextLine($from.parent) || $from.marks().some((m) => m.type.name === 'code')) {
 			return null;
 		}
 		const tr = state.tr;

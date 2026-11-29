@@ -129,12 +129,11 @@ describe('built-in blocks', () => {
 		expect(output.text).toBe('See [[Welcome]] on @2026-12-09 or $x^2$ and [red]{color=red}\n');
 	});
 
-	it('should write source changes to code, math, tables and a database view’s settings', async () => {
+	it('should write source changes to code, math and a database view’s settings', async () => {
 		// Prepare
 		const { source, doc } = await open(PAGE);
 		const edited = edit(doc, (tr) => {
 			appendCode(tr, 'math', ' + 1');
-			appendCode(tr, 'table', '\n| 3 | 4 |');
 			const view = find(tr.doc, 'view');
 			tr.setNodeMarkup(view.pos + 1, undefined, { text: 'database: Notes\n' });
 			const image = find(tr.doc, 'image');
@@ -150,7 +149,6 @@ describe('built-in blocks', () => {
 		// Assert
 		expect(output.text).toBe(
 			PAGE.replace('E = mc^2', 'E = mc^2 + 1')
-				.replace('| 1 | 2 |', '| 1 | 2 |\n| 3 | 4 |')
 				.replace('Trip%20%26%20Notes/photo%201.png', 'b.png')
 				.replace('database: Notes\nview: Inbox\n', 'database: Notes\n')
 		);
@@ -206,9 +204,10 @@ describe('built-in blocks', () => {
 				'$$',
 				'$$',
 				'',
-				'|  |  |',
-				'| --- | --- |',
-				'|  |  |',
+				'|     |     |     |',
+				'| --- | --- | --- |',
+				'|     |     |     |',
+				'|     |     |     |',
 				'',
 				'```kioku-view',
 				'database: Notes',

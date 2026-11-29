@@ -39,7 +39,7 @@ pub struct Output {
     pub changes: Vec<Change>,
 }
 
-/// A block's span in the output, and its child blocks' (a table's rows')
+/// A block's span in the output, and its child blocks' (a table's rows', and a written row's cells')
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Placed {
     pub span: Span,

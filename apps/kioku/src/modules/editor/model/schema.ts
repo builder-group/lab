@@ -9,9 +9,12 @@ import type { TBlockAttrs } from '../spec/types';
  * same way.
  *
  *   doc   := block+
- *   block := (line | code_text | atom) group?
+ *   block := (line | code_text | atom | table) group?
  *   group := block+
  *   line  := inline*
+ *   table := table_row+, the header first
+ *   table_row  := table_cell+
+ *   table_cell := inline*
  *
  * Bookkeeping attributes tie each block and line to the bytes it was read from, see `read.ts` and `write.ts`. They
  * never show, and the block view ignores them, so updating them after a save redraws nothing.
@@ -46,6 +49,14 @@ export interface TBlockNodeAttrs {
 	md: unknown;
 }
 
+/** Nodes that keep a span of their own and are copied by it while unchanged: blocks, lines, table rows and cells */
+export const SPANNED = new Set(['block', 'line', 'table_row', 'table_cell']);
+
+/** Nodes whose content is a line of text with origin marks: lines and table cells */
+export function isTextLine(node: Node): boolean {
+	return node.type.name === 'line' || node.type.name === 'table_cell';
+}
+
 export interface TLineNodeAttrs {
 	/** The span of the line's paragraph or title */
 	span: TSpan | null;
@@ -63,7 +74,7 @@ export const schema = new Schema({
 	nodes: {
 		doc: { content: 'block+' },
 		block: {
-			content: '(line | code_text | atom) group?',
+			content: '(line | code_text | atom | table) group?',
 			defining: true,
 			attrs: {
 				kind: { default: 'text' },
@@ -110,6 +121,25 @@ export const schema = new Schema({
 			]
 		},
 		group: { content: 'block+', toDOM: () => ['div', { class: 'kk-group' }, 0] },
+		// A GFM table edited cell by cell; `align` per column, as `none`, `left`, `center` or `right`
+		table: {
+			content: 'table_row+',
+			isolating: true,
+			attrs: { align: { default: [] } },
+			toDOM: () => ['div', { class: 'kioku-table' }, ['table', ['tbody', 0]]]
+		},
+		// Rows and cells keep their spans like lines, so a save copies every row the person didn't change
+		table_row: {
+			content: 'table_cell+',
+			attrs: { span: { default: null }, rev: { default: -1 } },
+			toDOM: () => ['tr', 0]
+		},
+		table_cell: {
+			content: 'inline*',
+			isolating: true,
+			attrs: { span: { default: null }, rev: { default: -1 }, key: { default: 0 } },
+			toDOM: () => ['td', 0]
+		},
 		text: { group: 'inline' },
 		hard_break: {
 			inline: true,
