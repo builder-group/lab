@@ -1071,12 +1071,12 @@ fn set_favorite(
     is_favorite: bool,
 ) -> Result<Step, KiokuError> {
     let file = resolve(root, SETTINGS_FILE)?;
-    let current = match file.is_file() {
-        true => Some(
-            std::fs::read_to_string(&file)
-                .map_err(|e| format!("Can't read {SETTINGS_FILE}: {e}"))?,
-        ),
-        false => None,
+    let current = if file.is_file() {
+        let text = std::fs::read_to_string(&file)
+            .map_err(|e| format!("Can't read {SETTINGS_FILE}: {e}"))?;
+        Some(text)
+    } else {
+        None
     };
     // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
     let text = current
