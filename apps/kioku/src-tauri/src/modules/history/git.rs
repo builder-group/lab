@@ -73,10 +73,17 @@ pub struct Version {
     pub time: i64,
     /// Agents whose writes are in this version, from `Kioku-Agent:` trailers
     pub agents: Vec<String>,
-    /// The files it changed, at most `VERSION_FILES`, each by the path it had in this version
+    /// The files it changed, each by the path it had in this version. A list of versions holds the first
+    /// `LISTED_FILES` of each; a version read on its own holds them all.
     pub files: Vec<VersionFile>,
     /// How many files it changed, also those left out of `files`
     pub file_count: usize,
+    /// Of `file_count`, the files it added
+    pub added: usize,
+    /// Of `file_count`, the files it edited, renames included
+    pub modified: usize,
+    /// Of `file_count`, the files it deleted
+    pub deleted: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -90,8 +97,13 @@ pub struct VersionFile {
     pub from: Option<String>,
 }
 
-// An import changes thousands of files in one version; showing it needs only the first ones
-const VERSION_FILES: usize = 100;
+// An import changes thousands of files in one version. A list of versions needs only the first ones; a version
+// opened on its own reads the rest.
+const LISTED_FILES: usize = 100;
+
+// Each record starts with \x1e and ends its fields with \x1f, then lists its files, all ended by NULs
+const LOG_FORMAT: &str =
+    "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f";
 
 /// The name versions are saved under: git's `user.name`, or "Kioku" when there is none
 pub fn user_name(root: &Path) -> String {
@@ -106,47 +118,88 @@ fn configured_user(root: &Path) -> Option<String> {
         .filter(|name| !name.is_empty());
 }
 
-pub fn log(root: &Path, rel: Option<&str>, limit: usize) -> Result<Vec<Version>, String> {
-    if !has_commits(root) {
+/// Up to `limit` versions, newest first, of the workspace or, with `rel`, of one file followed through its renames.
+/// With `before`, a version's id, they are the ones after it in that order, so a long history reads page by page;
+/// none when that version is no longer in the history, such as after a branch switch.
+pub fn log(
+    root: &Path,
+    rel: Option<&str>,
+    before: Option<&str>,
+    limit: usize,
+) -> Result<Vec<Version>, String> {
+    if !has_commits(root) || limit == 0 {
         return Ok(Vec::new());
     }
+    let paths = log_paths(root, rel);
+    // Counted from the top rather than walking from `before`, so versions merged from another branch that are
+    // older than `before` still follow it, as they did in the page before
+    let skip = match before {
+        Some(id) => {
+            let mut args = vec!["log", "--format=%H"];
+            args.extend(paths.iter().copied());
+            match run_ok(root, &args)?.lines().position(|line| line == id) {
+                Some(at) => at + 1,
+                None => return Ok(Vec::new()),
+            }
+        }
+        None => 0,
+    };
+    let skip_arg = format!("--skip={skip}");
     let limit_arg = format!("-n{limit}");
-    // Each record starts with \x1e and ends its fields with \x1f, then lists its files, all ended by NULs
     let mut args = vec![
         "log",
         "-z",
         "--name-status",
         "--relative",
-        "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f",
+        LOG_FORMAT,
+        skip_arg.as_str(),
         limit_arg.as_str(),
     ];
-    let in_folder = !workspace::get(root).prefix().is_empty();
-    match rel {
-        Some(rel) => args.extend(["--follow", "--", rel]),
-        // Only versions that changed the workspace's folder, when it is one inside a checkout
-        None if in_folder => args.extend(["--", "."]),
-        None => {}
-    }
+    args.extend(paths.iter().copied());
     let out = run_ok(root, &args)?;
-    let versions = out.split('\x1e').filter_map(parse_version).collect();
+    let versions = out
+        .split('\x1e')
+        .filter_map(|record| parse_version(record, LISTED_FILES))
+        .collect();
     return Ok(versions);
 }
 
-/// One version by its commit id
-pub fn version(root: &Path, id: &str) -> Result<Option<Version>, String> {
-    let out = run_ok(
-        root,
-        &[
+/// A log's pathspec: one file followed through its renames, or only the versions that changed the workspace's
+/// folder when it is one inside a checkout
+fn log_paths<'a>(root: &Path, rel: Option<&'a str>) -> Vec<&'a str> {
+    return match rel {
+        Some(rel) => vec!["--follow", "--", rel],
+        None if !workspace::get(root).prefix().is_empty() => vec!["--", "."],
+        None => Vec::new(),
+    };
+}
+
+/// One version by its commit id, with all its files. With `rel`, it is the version as that file's history lists
+/// it, holding only the file, by the path it had then.
+pub fn version(root: &Path, id: &str, rel: Option<&str>) -> Result<Option<Version>, String> {
+    let Some(rel) = rel else {
+        let args = [
             "log",
             "-z",
             "--name-status",
             "--relative",
-            "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f",
+            LOG_FORMAT,
             "-n1",
             id,
-        ],
-    )?;
-    return Ok(out.split('\x1e').find_map(parse_version));
+        ];
+        let out = run_ok(root, &args)?;
+        return Ok(out
+            .split('\x1e')
+            .find_map(|record| parse_version(record, usize::MAX)));
+    };
+    // The file's whole history, since its path at `id` may differ from `rel` after a rename
+    let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
+    args.extend(log_paths(root, Some(rel)));
+    let out = run_ok(root, &args)?;
+    return Ok(out
+        .split('\x1e')
+        .filter(|record| record.split('\x1f').next() == Some(id))
+        .find_map(|record| parse_version(record, usize::MAX)));
 }
 
 /// A line of `git blame`: the version that last changed it, `None` when that change isn't in a version
@@ -242,13 +295,16 @@ fn parse_blame(out: &str) -> Vec<BlameLine> {
     return lines;
 }
 
-fn parse_version(record: &str) -> Option<Version> {
+/// A record of `LOG_FORMAT`, holding its first `max_files` files and counting them all
+fn parse_version(record: &str, max_files: usize) -> Option<Version> {
     let (header, files) = record.split_once('\0').unwrap_or((record, ""));
     let fields: Vec<&str> = header.split('\x1f').collect();
     if fields.len() < 5 {
         return None;
     }
     let files = parse_name_status(files.trim_start_matches('\n'));
+    let count = |state: &str| files.iter().filter(|f| f.state == state).count();
+    let (added, deleted) = (count("added"), count("deleted"));
     return Some(Version {
         id: fields[0].to_string(),
         author: fields[1].to_string(),
@@ -256,7 +312,10 @@ fn parse_version(record: &str) -> Option<Version> {
         message: fields[3].to_string(),
         agents: unique_agents(fields[4]),
         file_count: files.len(),
-        files: files.into_iter().take(VERSION_FILES).collect(),
+        added,
+        modified: files.len() - added - deleted,
+        deleted,
+        files: files.into_iter().take(max_files).collect(),
     });
 }
 
@@ -740,8 +799,8 @@ mod tests {
         let paths = ["Bücher.md", "Books.md", "Old.md"].map(String::from);
         commit(root, &paths, "Rename\n\nKioku-Agent: Claude Code").unwrap();
 
-        let versions = log(root, None, 10).unwrap();
-        let followed = log(root, Some("Books.md"), 10).unwrap();
+        let versions = log(root, None, None, 10).unwrap();
+        let followed = log(root, Some("Books.md"), None, 10).unwrap();
 
         assert_eq!(versions[0].agents, vec!["Claude Code".to_string()]);
         assert_eq!(
@@ -763,5 +822,60 @@ mod tests {
         assert_eq!(versions[1].file_count, 2);
         assert_eq!(followed.len(), 2);
         assert_eq!(followed[1].files[0].path, "Bücher.md");
+        let first = version(root, &followed[1].id, Some("Books.md")).unwrap();
+        assert_eq!(
+            first.map(|v| v.files[0].path.clone()).as_deref(),
+            Some("Bücher.md")
+        );
+    }
+
+    #[test]
+    fn versions_read_page_by_page_after_a_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        for n in 1..=5 {
+            fs::write(root.join("Plan.md"), format!("{n}\n")).unwrap();
+            commit(root, &["Plan.md".into()], &format!("V{n}")).unwrap();
+        }
+        let messages = |versions: Vec<Version>| -> Vec<String> {
+            return versions.into_iter().map(|v| v.message).collect();
+        };
+
+        let first = log(root, None, None, 2).unwrap();
+        let next = log(root, None, Some(&first[1].id), 2).unwrap();
+        let last = log(root, None, Some(&next[1].id), 2).unwrap();
+
+        assert_eq!(messages(first), ["V5", "V4"]);
+        assert_eq!(messages(next), ["V3", "V2"]);
+        assert_eq!(messages(last), ["V1"]);
+        assert!(log(root, None, Some("0123abcd"), 2).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_of_many_files_counts_them_all_and_reads_them_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::write(root.join("Old.md"), "a\n").unwrap();
+        fs::write(root.join("Kept.md"), "a\n").unwrap();
+        commit(root, &["Old.md".into(), "Kept.md".into()], "Start").unwrap();
+        let mut paths: Vec<String> = (0..500).map(|n| format!("Import/Page {n}.md")).collect();
+        fs::create_dir(root.join("Import")).unwrap();
+        for path in &paths {
+            fs::write(root.join(path), "imported\n").unwrap();
+        }
+        fs::remove_file(root.join("Old.md")).unwrap();
+        fs::write(root.join("Kept.md"), "b\n").unwrap();
+        paths.extend(["Old.md".into(), "Kept.md".into()]);
+        commit(root, &paths, "Import").unwrap();
+
+        let listed = log(root, None, None, 1).unwrap().remove(0);
+        let whole = version(root, &listed.id, None).unwrap().unwrap();
+
+        assert_eq!((listed.added, listed.modified, listed.deleted), (500, 1, 1));
+        assert_eq!(listed.file_count, 502);
+        assert_eq!(listed.files.len(), LISTED_FILES);
+        assert_eq!(whole.files.len(), 502);
     }
 }

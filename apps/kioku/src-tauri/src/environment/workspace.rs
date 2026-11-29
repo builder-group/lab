@@ -349,7 +349,7 @@ mod tests {
         );
         assert!(changes(text(&notes)).unwrap().is_empty());
 
-        let history: Vec<(String, Vec<String>)> = history::git::log(&notes, None, 10)
+        let history: Vec<(String, Vec<String>)> = history::git::log(&notes, None, None, 10)
             .unwrap()
             .into_iter()
             .map(|v| (v.message, v.files.into_iter().map(|f| f.path).collect()))

@@ -68,6 +68,7 @@ commands![
     history::commands::branches,
     history::commands::switch_branch,
     history::commands::versions,
+    history::commands::version,
     history::commands::sync_status,
     history::commands::set_remote,
     history::commands::sync,

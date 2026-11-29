@@ -222,10 +222,36 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
     });
 }
 
+/// Up to `limit` versions newest first, of the workspace or of the page at `path`, after the version `before` when
+/// given, so History loads a page at a time
 #[tauri::command(async)]
 #[specta::specta]
-pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, KiokuError> {
-    return history::git::log(&root(&root_path)?, path.as_deref(), 200).map_err(KiokuError::git);
+pub fn versions(
+    root_path: String,
+    path: Option<String>,
+    before: Option<String>,
+    limit: u32,
+) -> Result<Vec<Version>, KiokuError> {
+    return history::git::log(
+        &root(&root_path)?,
+        path.as_deref(),
+        before.as_deref(),
+        limit as usize,
+    )
+    .map_err(KiokuError::git);
+}
+
+/// One version with all its files, or with `path` as that page's history lists it, `None` when it isn't in the
+/// history. `versions` lists only the first files of a version that changed many.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn version(
+    root_path: String,
+    id: String,
+    path: Option<String>,
+) -> Result<Option<Version>, KiokuError> {
+    return history::git::version(&root(&root_path)?, &id, path.as_deref())
+        .map_err(KiokuError::git);
 }
 
 #[tauri::command(async)]
@@ -313,7 +339,9 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(&root, Some(&path), 1)?.into_iter().next();
+    let version = history::git::log(&root, Some(&path), None, 1)?
+        .into_iter()
+        .next();
     return Ok(version.map(|v| LastEdit {
         time: v.time,
         agents: v.agents,
@@ -365,7 +393,7 @@ pub fn block_edit(
     let Some((_, id)) = newest else {
         return Ok(None);
     };
-    return Ok(history::git::version(&root, id)?.map(|v| LastEdit {
+    return Ok(history::git::version(&root, id, None)?.map(|v| LastEdit {
         time: v.time,
         agents: v.agents,
         author: Some(v.author),
