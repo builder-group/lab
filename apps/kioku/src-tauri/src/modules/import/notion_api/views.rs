@@ -93,6 +93,8 @@ pub struct Scope<'a> {
     pub this: Option<&'a str>,
     /// A row's title for a relation filter naming a page
     pub title_of: &'a dyn Fn(&str) -> Option<String>,
+    /// A person's name by their user id, for a filter on people, which Kioku keeps as names
+    pub person_of: &'a dyn Fn(&str) -> Option<String>,
 }
 
 /// The view, `None` for a layout Kioku has no counterpart of, such as a form or a chart
@@ -266,6 +268,29 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
     let Some((op, value)) = inner.as_object().and_then(|o| o.iter().next()) else {
         return None;
     };
+    // A view's filter can name several options at once: equal to any of them, or to none
+    if let Some(values) = value.as_array() {
+        let is_nested = matches!(kind.as_str(), "formula" | "rollup");
+        let group = match op.as_str() {
+            "equals" | "contains" if !is_nested => "any",
+            "does_not_equal" | "does_not_contain" if !is_nested => "all",
+            _ => {
+                notes.push(format!("filtered by {}", describe(filter)));
+                return None;
+            }
+        };
+        let mut items = Vec::new();
+        for value in values {
+            let mut one = filter.clone();
+            one[kind.as_str()] = serde_json::json!({ op.as_str(): value });
+            items.push(condition(&one, scope, notes)?);
+        }
+        return match items.len() {
+            0 => None,
+            1 => items.pop(),
+            _ => Some(Y::map(&[(group, Y::List(items))])),
+        };
+    }
     let mut fail = || {
         notes.push(format!("filtered by {name} {op} {value}"));
         None
@@ -330,6 +355,13 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         (_, "equals") if is_date => ("is", Y::Scalar(date(value)?)),
         (_, "equals") => ("is", scalar(value)?),
         (_, "does_not_equal") => ("is_not", scalar(value)?),
+        ("people", "contains") => {
+            let person = value.as_str().map(super::fetch::id);
+            match person.and_then(|p| (scope.person_of)(&p)) {
+                Some(name) => ("contains", Y::text(&name)),
+                None => return fail(),
+            }
+        }
         ("people", _) => return fail(),
         (_, "contains") => ("contains", scalar(value)?),
         (_, "greater_than") => ("above", scalar(value)?),

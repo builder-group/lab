@@ -13,7 +13,8 @@ use super::super::names::{self, Names};
 use super::super::values::yaml_string;
 use super::super::{join, parent, relative_url, ImportProgress, ImportSummary, REPORT_TITLE};
 use super::blocks::{self, Cx};
-use super::fetch::{file_key, file_url, id, Model};
+use super::client::ApiError;
+use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
 use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
@@ -71,6 +72,8 @@ pub struct Build<'a> {
     /// Saved views' names in each database, Notion's order
     view_names: HashMap<String, Vec<String>>,
     titles: HashMap<String, usize>,
+    /// People's names by user id, from the people properties of every page
+    people: HashMap<String, String>,
     pub summary: ImportSummary,
     left_out: BTreeMap<String, usize>,
     notes: Vec<String>,
@@ -101,6 +104,7 @@ impl<'a> Build<'a> {
             schemas: HashMap::new(),
             view_names: HashMap::new(),
             titles: HashMap::new(),
+            people: people(model),
             summary: ImportSummary::default(),
             left_out: BTreeMap::new(),
             notes: Vec::new(),
@@ -423,6 +427,9 @@ impl<'a> Build<'a> {
             let Some(object) = self.model.pages.get(&template) else {
                 continue;
             };
+            if is_titled_today(object) {
+                self.left_out_add("Templates titled @Today: Kioku names a new row by its day when the template repeats, so set `repeat:` in its database.yaml");
+            }
             let name = names::file_name(&Self::title(object));
             let name = self.names.claim_page(&templates_folder, &name, true);
             self.path.insert(template, join(&templates_folder, &name));
@@ -562,10 +569,12 @@ impl<'a> Build<'a> {
                 continue;
             }
             let title_of = |page: &str| self.row_title(page);
+            let person_of = |user: &str| self.people.get(user).cloned();
             let scope = Scope {
                 schema: &schema,
                 this: None,
                 title_of: &title_of,
+                person_of: &person_of,
             };
             match views::convert(view, &scope) {
                 Ok(mut converted) => {
@@ -853,12 +862,17 @@ impl<'a> Build<'a> {
                 .cloned();
             views::block_yaml(&folder, saved.as_deref(), None)
         } else {
-            // A linked view: its database holds another one's data source
-            let source = self.model.databases.get(database).and_then(|d| {
-                d["data_sources"].as_array()?.first()?["id"]
-                    .as_str()
-                    .map(id)
-            });
+            // A linked view: Notion answers its database with no data sources of its own, and each of its views
+            // names the data source it shows
+            let source = views_of
+                .first()
+                .and_then(|v| v["data_source_id"].as_str().map(id))
+                .or_else(|| {
+                    let database = self.model.databases.get(database)?;
+                    database["data_sources"].as_array()?.first()?["id"]
+                        .as_str()
+                        .map(id)
+                });
             let Some((source, folder)) =
                 source.and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())))
             else {
@@ -871,10 +885,12 @@ impl<'a> Build<'a> {
                 self.left_out_add("Linked views' tabs after the first");
             }
             let title_of = |p: &str| self.row_title(p);
+            let person_of = |user: &str| self.people.get(user).cloned();
             let scope = Scope {
                 schema: &schema,
                 this: Some(page),
                 title_of: &title_of,
+                person_of: &person_of,
             };
             let view = views_of.first().map(|v| views::convert(v, &scope));
             match view {
@@ -945,9 +961,13 @@ impl<'a> Build<'a> {
     /// `Imported from Notion.md`: counts, what was left out and what the integration couldn't read
     pub fn report(
         &mut self,
-        missing: &BTreeMap<String, String>,
+        missing: &BTreeMap<String, Missing>,
         failed_files: usize,
     ) -> Result<String, String> {
+        // A replay can lack answers the recording never asked for, such as pages after `--max-pages`
+        let (not_recorded, not_shared): (Vec<_>, Vec<_>) = missing
+            .iter()
+            .partition(|(_, m)| matches!(m.error, ApiError::NotRecorded(_)));
         let name = self.names.claim_page("", REPORT_TITLE, false);
         let mut out = String::new();
         let date = chrono::Local::now().format("%Y-%m-%d");
@@ -980,11 +1000,17 @@ impl<'a> Build<'a> {
             ),
             (
                 "Pages and databases the integration couldn't read",
-                missing.len().to_string(),
+                not_shared.len().to_string(),
             ),
         ];
         for (label, value) in rows {
             out.push_str(&format!("| {label} | {value} |\n"));
+        }
+        if !not_recorded.is_empty() {
+            out.push_str(&format!(
+                "| Answers the recording doesn't have | {} |\n",
+                not_recorded.len()
+            ));
         }
         if !self.left_out.is_empty() {
             out.push_str("\n## Left out or changed\n\n");
@@ -998,13 +1024,37 @@ impl<'a> Build<'a> {
                 out.push_str(&format!("- {note}\n"));
             }
         }
-        if !missing.is_empty() {
-            out.push_str("\n## Not shared with the integration\n\nShare these with the integration in Notion, then import again into a new folder.\n\n");
-            for (object, why) in missing.iter().take(50) {
-                out.push_str(&format!("- `{object}`: {why}\n"));
+        if !not_shared.is_empty() {
+            out.push_str("\n## Not shared with the integration\n\nShare these with the integration in Notion, then import again into a new folder.");
+            if not_shared.iter().any(|(_, m)| m.what == ORIGINAL) {
+                out.push_str(
+                    " A synced block's original is on another page, which is the one to share.",
+                );
             }
-            if missing.len() > 50 {
-                out.push_str(&format!("- and {} more\n", missing.len() - 50));
+            out.push('\n');
+            let mut by_kind: BTreeMap<&str, Vec<(&String, &Missing)>> = BTreeMap::new();
+            for (object, missing) in &not_shared {
+                by_kind
+                    .entry(missing.what)
+                    .or_default()
+                    .push((object, missing));
+            }
+            for (what, list) in by_kind {
+                out.push_str(&format!("\n### {what}: {}\n\n", list.len()));
+                for (object, missing) in list.iter().take(30) {
+                    let on = missing
+                        .on
+                        .as_ref()
+                        .and_then(|page| self.path.get(page))
+                        .map(|path| format!(" in `{path}`"))
+                        .unwrap_or_default();
+                    out.push_str(&format!(
+                        "- [{object}](https://www.notion.so/{object}){on}\n"
+                    ));
+                }
+                if list.len() > 30 {
+                    out.push_str(&format!("- and {} more\n", list.len() - 30));
+                }
             }
         }
         let path = format!("{name}.md");
@@ -1052,6 +1102,50 @@ fn collect_text(value: &Value, out: &mut Vec<String>) {
         Value::Array(items) => items.iter().for_each(|i| collect_text(i, out)),
         _ => {}
     }
+}
+
+/// Whether a template's title is only @Today, which Notion fills in with the day a page is made from it
+fn is_titled_today(page: &Value) -> bool {
+    let title = page["properties"]
+        .as_object()
+        .into_iter()
+        .flat_map(|properties| properties.values())
+        .find(|property| property["type"] == "title");
+    let parts: Vec<&Value> = title
+        .and_then(|t| t["title"].as_array())
+        .into_iter()
+        .flatten()
+        .filter(|part| {
+            !part["plain_text"]
+                .as_str()
+                .unwrap_or_default()
+                .trim()
+                .is_empty()
+        })
+        .collect();
+    return match parts.as_slice() {
+        [only] => only["mention"]["template_mention"]["template_mention_date"] == "today",
+        _ => false,
+    };
+}
+
+/// People's names by user id, as rows' people properties name them
+fn people(model: &Model) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    let properties = model
+        .pages
+        .values()
+        .filter_map(|page| page["properties"].as_object())
+        .flat_map(|properties| properties.values());
+    for property in properties {
+        let users = property["people"].as_array().into_iter().flatten();
+        for user in users {
+            if let (Some(user), Some(name)) = (user["id"].as_str(), user["name"].as_str()) {
+                out.insert(id(user), name.to_string());
+            }
+        }
+    }
+    return out;
 }
 
 /// The links of a row's relation property, its full list when the page object held only the first ones
