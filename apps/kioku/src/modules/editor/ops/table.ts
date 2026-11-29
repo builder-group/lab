@@ -240,9 +240,63 @@ export function tableKeysPlugin(): Plugin[] {
 					view.dispatch(tr.insertText(text, tr.selection.from));
 					return true;
 				}
-			}
+			},
+			// A cut or drop across cells can leave a row short; it gets empty cells back, so every row has the header's
+			appendTransaction: (transactions, _before, state) => fillRows(state, changedRanges(transactions))
 		})
 	];
+}
+
+/**
+ * Gives rows of the tables in `ranges` that are shorter than their table's alignments empty cells at their end,
+ * `null` when none is short
+ */
+function fillRows(state: EditorState, ranges: readonly [number, number][]): Transaction | null {
+	const fills = new Map<number, number>();
+	const size = state.doc.content.size;
+	for (const [from, to] of ranges) {
+		state.doc.nodesBetween(Math.max(0, from), Math.min(size, to), (node, pos) => {
+			if (node.type.name !== 'table') {
+				return node.type.name === 'block' || node.type.name === 'group';
+			}
+			const columns = (node.attrs['align'] as string[]).length;
+			node.forEach((row, offset) => {
+				if (row.childCount < columns) {
+					fills.set(pos + 1 + offset + row.nodeSize - 1, columns - row.childCount);
+				}
+			});
+			return false;
+		});
+	}
+	if (fills.size === 0) {
+		return null;
+	}
+	const tr = state.tr;
+	for (const [pos, count] of [...fills].sort((a, b) => b[0] - a[0])) {
+		tr.insert(pos, Array.from({ length: count }, () => emptyCell()));
+	}
+	return tr;
+}
+
+/** What the transactions changed, as ranges of the last one's document */
+function changedRanges(transactions: readonly Transaction[]): [number, number][] {
+	const ranges: [number, number][] = [];
+	transactions.forEach((tr, index) => {
+		const later = transactions.slice(index + 1);
+		tr.mapping.maps.forEach((map, step) => {
+			const rest = tr.mapping.slice(step + 1);
+			map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
+				let from = rest.map(newStart, -1);
+				let to = rest.map(newEnd, 1);
+				for (const next of later) {
+					from = next.mapping.map(from, -1);
+					to = next.mapping.map(to, 1);
+				}
+				ranges.push([from, to]);
+			});
+		});
+	});
+	return ranges;
 }
 
 function inCell(run: Command): Command {

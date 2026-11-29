@@ -8,7 +8,7 @@ import { markType } from '../model/schema';
 import { BlockRegistry } from '../spec/registry';
 import { fixtureHost } from '../testing/fixture-host';
 import { newBlock } from './blocks';
-import { addColumn, addRow, cellRange, removeRow } from './table';
+import { addColumn, addRow, cellRange, removeRow, tableKeysPlugin } from './table';
 
 const host = fixtureHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
@@ -101,6 +101,21 @@ describe('tables', () => {
 
 		// Assert
 		expect(output.text).toBe(PAGE.replace('| Tent   |   1 | **big** |\n', ''));
+	});
+
+	it('should give a row a cut left short its empty cells back', async () => {
+		// Prepare
+		const page = await open(PAGE);
+		const state = EditorState.create({ doc: page.doc, plugins: tableKeysPlugin() });
+		const range = cellAt(state.doc, 2, 2);
+
+		// Act
+		const { state: after } = state.applyTransaction(state.tr.delete(range.from - 1, range.to + 1));
+
+		// Assert
+		const table = after.doc.nodeAt(tablePos(after.doc));
+		expect(table?.child(2).childCount).toBe(3);
+		expect(table?.child(2).lastChild?.textContent).toBe('');
 	});
 
 	it('should edit a table as its source when a row holds more cells than the header', async () => {
