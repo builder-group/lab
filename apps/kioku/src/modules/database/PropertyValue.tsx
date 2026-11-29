@@ -22,7 +22,7 @@ import React from 'react';
 import { Badge, Checkbox, Tooltip } from '@/components';
 import { openLink } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon } from '../workspace';
+import { PageIcon, pageTitle } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import {
 	formatDate,
@@ -279,7 +279,7 @@ export const RowChip: React.FC<{
 			) : (
 				<PageIcon path={path} size="link" />
 			)}
-			<span className="truncate">{link.title}</span>
+			<span className="truncate">{path == null ? link.title : pageTitle(path)}</span>
 		</>
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill

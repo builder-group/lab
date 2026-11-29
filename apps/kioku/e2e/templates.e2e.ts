@@ -70,8 +70,9 @@ test.describe('templates', () => {
 		await expect(banner).toHaveText(/You’re editing a template in Daily/);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 		// Stored properties are presets; the date-matched Week is each row's own
-		await expect(page.getByText('Archived', { exact: true })).toBeVisible();
-		await expect(page.getByText('Week', { exact: true })).toBeHidden();
+		const presets = page.locator('.kioku-properties');
+		await expect(presets.getByText('Archived', { exact: true })).toBeVisible();
+		await expect(presets.getByText('Week', { exact: true })).toBeHidden();
 
 		await banner.getByRole('button', { name: 'Back' }).click();
 		await expect(page.getByRole('heading', { name: 'Daily' })).toBeVisible();
@@ -181,12 +182,14 @@ test.describe('templates', () => {
 		lifeos.commit();
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
-		await page.getByRole('button', { name: '2026-W44', exact: true }).click();
+		await page.getByRole('button', { name: 'Week 44, 2026', exact: true }).click();
 
 		await expect(page.getByRole('heading', { name: 'Week 44, 2026' })).toBeVisible();
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
 		await expect(tracking.getByLabel('7 pages', { exact: true })).toBeVisible();
-		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
+		await expect(
+			tracking.getByRole('row').filter({ hasText: 'Monday, 26 October 2026' })
+		).toBeVisible();
 		const text = await lifeos.read('Weekly reviews/2026-W44.md');
 		expect(text).toMatch(/^---\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/);
 		expect(text).toContain(

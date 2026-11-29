@@ -56,7 +56,7 @@ test.describe('dates', () => {
 	test("should set a weekly review's week as a range", async ({ page, lifeos }) => {
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews', exact: true }).click();
-		const row = page.getByRole('row').filter({ hasText: '2026-W45' });
+		const row = page.getByRole('row').filter({ hasText: 'Week 45, 2026' });
 		await row.locator('[data-property="Date"]').click();
 		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('2 Nov 2026');
 		await expect(page.getByRole('textbox', { name: 'End date' })).toHaveValue('8 Nov 2026');

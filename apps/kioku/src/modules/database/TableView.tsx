@@ -127,6 +127,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	);
 	const columns = allColumns;
 	const tableWidth = allWidths.reduce((sum, w) => sum + w, titleWidth) + END_CELL;
+	const shownColumns = useShownColumns(scrollRef, titleWidth, allWidths);
 	const cursorLine = cursor == null ? -1 : lineOf(cursor.path);
 	const columnCount = columns.length + 1;
 
@@ -306,7 +307,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			data-overflow-end={edges['data-overflow-end']}
 			data-scrolled={edges['data-overflow-start']}
 			data-hover-quiet={isHoverQuiet ? '' : undefined}
-			className="group/grid outline-none data-hover-quiet:[&_tbody>tr]:pointer-events-none"
+			className={cn('group/grid outline-none', QUIET_HOVER)}
 		>
 			{/*
 			 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
@@ -340,6 +341,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					if (headRef.current != null) {
 						headRef.current.scrollLeft = e.currentTarget.scrollLeft;
 					}
+					shownColumns.update();
 				}}
 				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
 				// covers the start. In a page, where the column is often narrow, the scroll bar stays, like Notion's.
@@ -399,6 +401,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									folder={folder}
 									row={row}
 									columns={columns}
+									firstColumn={shownColumns.first}
+									lastColumn={shownColumns.last}
 									isLocked={locked.has(row.path)}
 									wrapped={wrapped}
 									cursorColumn={cursor?.path === row.path ? cursor.column : null}
@@ -480,6 +484,55 @@ const Spacer: React.FC<{ height: number; columns: number }> = (props) => (
 	</tr>
 );
 
+// Room beyond each side of a table's visible part whose columns render too, so a sideways scroll shows them at once
+const COLUMN_OVERSCAN = 480;
+
+/**
+ * The columns after the title that are near the visible part of a table scrolling sideways in `ref`, by their
+ * widths, so each row renders only those cells and leaves the rest to one empty cell each side. A wide database
+ * such as an imported tracker has 25 columns or more, of which a screen shows a few, and rows scrolling in rendered
+ * all of them. `update` follows a sideways scroll.
+ */
+function useShownColumns(
+	ref: React.RefObject<HTMLElement | null>,
+	titleWidth: number,
+	widths: readonly number[]
+): { first: number; last: number; update: () => void } {
+	const [shown, setShown] = React.useState<{ first: number; last: number } | null>(null);
+	const update = useEventCallback((): void => {
+		const box = ref.current;
+		if (box == null) {
+			return;
+		}
+		const from = box.scrollLeft - COLUMN_OVERSCAN;
+		const to = box.scrollLeft + box.clientWidth + COLUMN_OVERSCAN;
+		let first = widths.length;
+		let last = -1;
+		let left = titleWidth;
+		widths.forEach((width, i) => {
+			if (left + width > from && left < to) {
+				first = Math.min(first, i);
+				last = i;
+			}
+			left += width;
+		});
+		setShown((current) =>
+			current?.first === first && current.last === last ? current : { first, last }
+		);
+	});
+	React.useLayoutEffect(() => {
+		update();
+		const box = ref.current;
+		if (box == null) {
+			return;
+		}
+		const observer = new ResizeObserver(update);
+		observer.observe(box);
+		return () => observer.disconnect();
+	}, [ref, update, titleWidth, widths]);
+	return { first: shown?.first ?? 0, last: shown?.last ?? widths.length - 1, update };
+}
+
 /** The first `width` measured since `key` changed, so the Name column keeps its width while rows change */
 function useSettledWidth(key: string, width: number, isMeasured: boolean): number {
 	const [settled, setSettled] = React.useState<{ key: string; width: number } | null>(null);
@@ -527,6 +580,11 @@ interface TTableViewProps {
 	onRename: (row: Row, title: string) => void;
 }
 
+// While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking
+// clicks
+const QUIET_HOVER =
+	'data-hover-quiet:[&_tbody>tr:not([data-peeked])>td]:bg-panel! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
+
 // The row open in the peek, tinted like Notion's
 const PEEKED = '[&>td]:bg-[color-mix(in_oklch,var(--primary)_7%,var(--panel))]';
 
@@ -540,6 +598,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		folder,
 		row,
 		columns,
+		firstColumn,
+		lastColumn,
 		isLocked,
 		isPeeked,
 		wrapped,
@@ -552,6 +612,10 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		onRename,
 		onOpen
 	} = props;
+	// The columns near the visible part, and always the selected cell's, so a move or an edit finds it
+	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
+	const from = selected >= 0 ? Math.min(firstColumn, selected) : firstColumn;
+	const to = Math.max(lastColumn, selected);
 	const cell = (column: number): string =>
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
@@ -619,6 +683,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							variant="solid"
 							size="xs"
 							tabIndex={-1}
+							data-row-open=""
 							onClick={(e) => onOpen(row.path, e)}
 							className="text-muted-foreground-1 absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-[11px] opacity-0 transition-opacity duration-100 group-hover:opacity-100"
 						>
@@ -628,8 +693,9 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</>
 				)}
 			</td>
-			{columns.map((property, i) => {
-				const column = i + 1;
+			{from > 0 ? <td colSpan={from} className={COLUMN_DIVIDER} /> : null}
+			{columns.slice(from, to + 1).map((property, at) => {
+				const column = from + at + 1;
 				const isEditing = editing?.column === column;
 				const isWrapped = wrapped.has(property.name);
 				const fades = !isEditing && !isWrapped && !NO_FADE.has(property.type);
@@ -664,6 +730,9 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</td>
 				);
 			})}
+			{to < columns.length - 1 ? (
+				<td colSpan={columns.length - 1 - to} className={COLUMN_DIVIDER} />
+			) : null}
 			<td className={COLUMN_DIVIDER} />
 		</tr>
 	);
@@ -676,6 +745,9 @@ interface TTableRowProps {
 	folder: string;
 	row: Row;
 	columns: TProperty[];
+	/** The first and last of `columns` near the visible part, the only ones whose cells render */
+	firstColumn: number;
+	lastColumn: number;
 	/** The row changed outside Kioku and waits for review, so its cells don't edit */
 	isLocked: boolean;
 	/** The row shows in the peek, so it is marked like Notion's */
