@@ -32,6 +32,10 @@ describe('page files', () => {
 		expect(parsePageFile('---\nA: 1\n----\n---\nBody').body).toBe('Body');
 		expect(parsePageFile('---\nA: 1\n---').body).toBe('');
 		expect(parsePageFile('---\nNot frontmatter\n').rawFrontmatter).toBeNull();
+		// A byte order mark, as Windows editors write it, belongs to the opening line
+		const bom = parsePageFile('\uFEFF---\nStatus: Done\n---\nBody\n');
+		expect(bom.properties).toEqual({ Status: 'Done' });
+		expect(pageText(bom)).toBe('\uFEFF---\nStatus: Done\n---\nBody\n');
 	});
 
 	it('reads pages without frontmatter as plain body', () => {

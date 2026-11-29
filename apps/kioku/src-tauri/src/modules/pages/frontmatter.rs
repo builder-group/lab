@@ -39,7 +39,7 @@ impl Refusal {
 
 /// A text split at its frontmatter: an opening line `---`, the YAML, and the first line that is `---` again
 pub struct Split<'a> {
-    /// The opening `---` line with its line ending
+    /// The opening `---` line with its line ending, after the text's byte order mark when it has one
     pub open: &'a str,
     /// The YAML between the two lines, each line with its line ending
     pub yaml: &'a str,
@@ -50,10 +50,11 @@ pub struct Split<'a> {
 
 /// The text's frontmatter and body, `None` when it has no frontmatter
 pub fn split(text: &str) -> Option<Split<'_>> {
-    let open = if text.starts_with("---\n") {
-        4
-    } else if text.starts_with("---\r\n") {
-        5
+    let mark = bom(text).len();
+    let open = if text[mark..].starts_with("---\n") {
+        mark + 4
+    } else if text[mark..].starts_with("---\r\n") {
+        mark + 5
     } else {
         return None;
     };
@@ -72,6 +73,15 @@ pub fn split(text: &str) -> Option<Split<'_>> {
         at = end;
     }
     return None;
+}
+
+/// The byte order mark that starts `text`, as Windows editors write it, or `""`. It stays first, before a frontmatter.
+fn bom(text: &str) -> &'static str {
+    return if text.starts_with('\u{feff}') {
+        "\u{feff}"
+    } else {
+        ""
+    };
 }
 
 /// A page's properties and its body. Frontmatter that doesn't read as YAML properties reads as none.
@@ -165,8 +175,10 @@ pub fn rename_option(
 /// says. A change these lines can't make, such as of a key inside a flow mapping, leaves `after` as `before`, which
 /// then doesn't read as `expected`.
 fn checked(before: &str, after: String, expected: &Map<String, Value>) -> Result<String, Refusal> {
-    let body = |text: &str| split(text).map_or(text.len(), |s| s.body.len());
-    let is_same_body = before[before.len() - body(before)..] == after[after.len() - body(&after)..];
+    // The byte order mark stays first, before a frontmatter or not
+    let body = |text: &str| split(text).map_or(text.len() - bom(text).len(), |s| s.body.len());
+    let is_same_body = bom(before) == bom(&after)
+        && before[before.len() - body(before)..] == after[after.len() - body(&after)..];
     if !is_same_body || read(&after).as_ref() != Ok(expected) {
         return Err(Refusal::Unsafe);
     }
@@ -229,7 +241,9 @@ impl<'a> Doc<'a> {
         let is_empty = self.lines.iter().all(|line| line.trim().is_empty());
         return match self.split {
             // Taken away once its last property is, not when it had none to begin with
-            Some(split) if is_empty && !split.yaml.trim().is_empty() => split.body.to_string(),
+            Some(split) if is_empty && !split.yaml.trim().is_empty() => {
+                format!("{}{}", bom(split.open), split.body)
+            }
             Some(split) => format!(
                 "{}{}{}{}",
                 split.open,
@@ -239,9 +253,10 @@ impl<'a> Doc<'a> {
             ),
             None if self.lines.is_empty() => self.text.to_string(),
             None => format!(
-                "---{nl}{}---{nl}{}",
+                "{bom}---{nl}{}---{nl}{}",
                 self.lines.concat(),
-                self.text,
+                &self.text[bom(self.text).len()..],
+                bom = bom(self.text),
                 nl = self.newline
             ),
         };

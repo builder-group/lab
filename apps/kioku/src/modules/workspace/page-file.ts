@@ -17,8 +17,9 @@ export interface TPageFile {
 	body: string;
 }
 
-// The first line that is `---` again closes it, as in Rust's `frontmatter::split`
-const FRONTMATTER = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/;
+// The first line that is `---` again closes it, as in Rust's `frontmatter::split`. A byte order mark before it is
+// part of the opening line.
+const FRONTMATTER = /^\uFEFF?---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/;
 
 export function parsePageFile(text: string): TPageFile {
 	const match = FRONTMATTER.exec(text);
