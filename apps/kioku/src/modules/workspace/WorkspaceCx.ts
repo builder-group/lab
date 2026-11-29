@@ -458,15 +458,19 @@ export class WorkspaceCx {
 		await this.afterRowsChanged();
 	}
 
-	/** Renames an option of a property in every row that has it, also inside lists; `null` removes it */
+	/**
+	 * Renames an option of a property in every row that has it, also inside lists, and writes `schema` in the same op,
+	 * like `renameProperty`; `null` removes it
+	 */
 	async renameOption(
 		database: string,
 		property: string,
 		from: string,
-		to: string | null
+		to: string | null,
+		schema: SchemaEdit
 	): Promise<void> {
 		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
-		await commands.renameOption(this.root, database, property, from, to);
+		await commands.renameOption(this.root, database, property, from, to, schema);
 		await this.afterRowsChanged();
 	}
 
@@ -954,14 +958,8 @@ export class WorkspaceCx {
 		await this.flushBelow(path);
 		const below = this.$files
 			.get()
-			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)));
-		// Pages come back from their text. Attachments, such as images, aren't text, so they come back byte for byte
-		// from their last version.
-		const read = await Promise.all(
-			below.map(async (f) => [f.path, await this.read(f.path).catch(() => null)] as const)
-		);
-		const contents = read.flatMap(([file, text]) => (text == null ? [] : [[file, text] as const]));
-		const binaries = read.flatMap(([file, text]) => (text == null ? [file] : []));
+			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)))
+			.map((f) => f.path);
 		const open = this.$openPath.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
 		await commands.removePath(this.root, path);
@@ -970,26 +968,19 @@ export class WorkspaceCx {
 		await this.versions.refresh();
 
 		return async () => {
-			// A file made again meanwhile stays as it is, and the others still come back
-			for (const [file, content] of contents) {
-				await commands.writeText(this.root, file, content, null).catch((error: unknown) => {
-					if (!isErrorKind(error, 'createdMeanwhile')) {
-						throw error;
-					}
-				});
-			}
-			for (const file of binaries) {
-				await commands
-					.revertChange(this.root, file)
-					.catch((error: unknown) => console.error(error));
-			}
+			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
+			// made again meanwhile stays as it is, and the others still come back.
+			const back = await commands.bringBack(this.root, below).catch((error: unknown) => {
+				tellError("Couldn't undo the delete", error);
+				return null;
+			});
 			await this.refreshFiles();
-			const missing = binaries.filter((file) => !this.exists(file));
-			if (missing.length > 0) {
+			const missing = below.filter((file) => !this.exists(file));
+			if (back != null && missing.length > 0) {
 				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
 				tellError(
-					"Couldn't put back every attachment",
-					`${names} didn't come back. The last version still has ${missing.length === 1 ? 'it' : 'them'}.`
+					"Couldn't put back every file",
+					`${names} didn't come back, since a version was saved after the delete.`
 				);
 			}
 			await this.versions.refresh();

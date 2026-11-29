@@ -7,11 +7,12 @@
 //!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
 //!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
 //!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
-//!   reads, see `check_config`.
+//!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
 //!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
-//!   in every row of a database at once.
+//!   in every row of a database at once. A rename that fails partway, of a page or across a database, undoes the
+//!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
 //!   an agent credited to its session with its reason (`history::agent_edits`).
 //! - **Event.** `FilesChanged` names the files, for the window. Each file is also known to the workspace's watcher
@@ -93,12 +94,14 @@ pub enum Op {
         schema: Option<(String, String)>,
     },
     /// Renames an option of a property in every row of a database that has it, also as an item of a list; `None`
-    /// removes it
+    /// removes it. Writes `schema` with the rows, like `RenameProperty`.
     RenameOption {
         database: String,
         property: String,
         from: String,
         to: Option<String>,
+        /// The new text and the text it was made from
+        schema: Option<(String, String)>,
     },
 }
 
@@ -135,6 +138,10 @@ pub enum Revert {
     Agents,
     /// An outside change, back to the person's own last text, see `trust::undo`
     Outside,
+    /// Only a deleted file whose entry in the trust record keeps it, brought back as it was deleted, still credited
+    /// to who made it, for the window's Undo of a delete. A file that is there, made again meanwhile, or whose entry
+    /// keeps nothing stays as it is.
+    Deleted,
 }
 
 /// How a write went
@@ -279,6 +286,7 @@ struct Touched {
 }
 
 fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
+    refuse_hidden(author, &op)?;
     return match op {
         Op::Write {
             path,
@@ -332,12 +340,46 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             property,
             from,
             to,
+            schema,
         } => {
+            let database = database.trim_matches('/');
+            let schema = checked_schema(root, author, database, schema)?;
             let in_row =
                 |text: &str| frontmatter::rename_option(text, &property, &from, to.as_deref());
-            in_rows(root, author, &database, &property, in_row)
+            let rows = in_rows(root, author, database, &property, in_row)?;
+            write_whole(root, author, rows, schema)
         }
     };
+}
+
+/// Hidden files and folders are git's and other apps', such as `.git/config`, whose settings can run commands, so
+/// no op changes one. The person's `.gitignore` at the top is the exception, which setting a workspace up
+/// writes.
+fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
+    let paths = match op {
+        Op::Write { path, .. }
+        | Op::Delete { path }
+        | Op::Revert { path, .. }
+        | Op::SetProperties { path, .. } => vec![path],
+        // `add` refuses a hidden name itself
+        Op::Add { folder, .. } => vec![folder],
+        Op::Rename { from, to } => vec![from, to],
+        Op::Move { from, folder } => vec![from, folder],
+        Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
+    };
+    for path in paths {
+        let is_hidden = path.split('/').any(|part| part.starts_with('.'));
+        let is_gitignore = path == ".gitignore" && matches!(author, Author::You);
+        if is_hidden && !is_gitignore {
+            return Err(KiokuError::invalid(match author {
+                Author::You => {
+                    format!("{path} is hidden, and Kioku doesn't change hidden files or folders")
+                }
+                Author::Agent { .. } => format!("{path} is hidden from agents"),
+            }));
+        }
+    }
+    return Ok(());
 }
 
 /// Records the files an op changed as the author's: trusted, and for an agent credited to its session
@@ -484,8 +526,8 @@ fn check_format(path: &str, current: Option<&str>, text: &str) -> Result<(), Kio
     return format::check_write(format, path, current, text).map_err(KiokuError::invalid);
 }
 
-/// A rename of a property: its rows, then `schema`, the database.yaml the window renamed it in. The schema is
-/// checked and merged first, so a refusal of either leaves every file as it was.
+/// A rename of a property: its rows, and `schema`, the database.yaml the window renamed it in, as one change. The
+/// schema is checked and merged first, so its refusal leaves every file as it was.
 fn rename_property(
     root: &Path,
     author: &Author,
@@ -514,63 +556,91 @@ fn rename_property(
                 | PropertyType::Formula
         )
     );
-    let content = match (&schema, &current) {
-        (None, _) => None,
-        (Some(_), None) => return Err(refused(author, ErrorKind::DeletedSinceRead, &schema_path)),
-        (Some((text, base)), Some(current)) => {
-            if trust::has_outside_change(root, &schema_path)? {
-                return Err(refused(author, ErrorKind::OutsideChanged, &schema_path));
-            }
-            let content = if current == base {
-                text.clone().into_bytes()
-            } else {
-                let merge = Merge::Refuse;
-                merged(
-                    root,
-                    author,
-                    &schema_path,
-                    current.as_bytes(),
-                    base.as_bytes(),
-                    text,
-                    merge,
-                )?
-                .0
-            };
-            check_config(
-                root,
-                author,
-                &schema_path,
-                Some(current.as_bytes()),
-                &content,
-            )?;
-            Some(content)
-        }
-    };
-    let mut step = if is_stored {
+    let schema = checked_schema(root, author, database, schema)?;
+    let rows = if is_stored {
         let in_row = |text: &str| frontmatter::rename_key(text, from, to);
         in_rows(root, author, database, from, in_row)?
     } else {
-        Step {
-            done: Done::Rows(Vec::new()),
-            touched: Vec::new(),
-        }
+        Vec::new()
     };
-    if let (Some(content), Some(current)) = (content, current) {
-        if content != current.as_bytes() {
-            let found = match author {
-                Author::Agent { .. } => Some(agent_edits::store_text(root, &current)?),
-                Author::You => None,
-            };
-            files::write_bytes(root, &schema_path, &content)?;
-            step.touched.push(Touched {
-                path: schema_path,
-                found,
-                record: true,
-                kept: None,
-            });
+    return write_whole(root, author, rows, schema);
+}
+
+/// A file's new content, worked out before any file of its op is written
+struct NewText {
+    path: String,
+    before: String,
+    after: Vec<u8>,
+}
+
+/// `schema`, the new text of `database`'s database.yaml and the text it was made from, merged with the file as it is
+/// and checked like any write of it. `None` when there is none or it leaves the file as it is.
+fn checked_schema(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    schema: Option<(String, String)>,
+) -> Result<Option<NewText>, KiokuError> {
+    let Some((text, base)) = schema else {
+        return Ok(None);
+    };
+    let path = format!("{database}/{DATABASE_FILE}");
+    let Ok(current) = std::fs::read_to_string(resolve(root, &path)?) else {
+        return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
+    };
+    if trust::has_outside_change(root, &path)? {
+        return Err(row_outside_changed(author, &path));
+    }
+    let after = if current == base {
+        text.into_bytes()
+    } else {
+        let (current, base) = (current.as_bytes(), base.as_bytes());
+        merged(root, author, &path, current, base, &text, Merge::Refuse)?.0
+    };
+    check_config(root, author, &path, Some(current.as_bytes()), &after)?;
+    if after == current.as_bytes() {
+        return Ok(None);
+    }
+    return Ok(Some(NewText {
+        path,
+        before: current,
+        after,
+    }));
+}
+
+/// Writes the rows a rename across a database changed, then its `schema`. When a write fails, such as on a disk
+/// error, the files written before it get their text back, so the rename is whole or not done.
+fn write_whole(
+    root: &Path,
+    author: &Author,
+    rows: Vec<NewText>,
+    schema: Option<NewText>,
+) -> Result<Step, KiokuError> {
+    let done = Done::Rows(rows.iter().map(|row| row.path.clone()).collect());
+    let texts: Vec<NewText> = rows.into_iter().chain(schema).collect();
+    let mut touched = Vec::with_capacity(texts.len());
+    for file in &texts {
+        let found = match author {
+            Author::Agent { .. } => Some(agent_edits::store_text(root, &file.before)?),
+            Author::You => None,
+        };
+        touched.push(Touched {
+            path: file.path.clone(),
+            found,
+            record: true,
+            kept: None,
+        });
+    }
+    for (i, file) in texts.iter().enumerate() {
+        if let Err(error) = files::write_bytes(root, &file.path, &file.after) {
+            let undone = texts[..i]
+                .iter()
+                .rev()
+                .try_for_each(|done| files::write(root, &done.path, &done.before));
+            return Err(KiokuError::from(rename::after_undo(error, undone)));
         }
     }
-    return Ok(step);
+    return Ok(Step { done, touched });
 }
 
 /// `text`, made from `base`, merged three ways with `current`, the file as it is now
@@ -669,6 +739,13 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
     let own = from.strip_suffix(".md").unwrap_or(&from);
     if to.starts_with(&format!("{own}/")) {
         return Err(into_itself(&from));
+    }
+    // A page without `.md` drops out of every list, and its folder of subpages wouldn't follow it
+    if from.ends_with(".md") && source.is_file() && !to.ends_with(".md") {
+        return Err(KiokuError::invalid(match author {
+            Author::You => format!("{} stays a page, so its name ends in .md", title(&from)),
+            Author::Agent { .. } => format!("{from} is a page, so {to} must end in .md too"),
+        }));
     }
     let plan = rename::plan(root, &from, &to)?;
     // Moving a file with an outside change would record the moved content as the author's
@@ -817,6 +894,16 @@ fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> 
         let text = std::fs::read_to_string(root.join(&path)).ok();
         return Ok(reverted(path, Discarded::Done { text }));
     }
+    if scope == Revert::Deleted {
+        let Some(content) = trust::bring_back_locked(root, &path)? else {
+            return Ok(Step {
+                done: Done::Reverted(Discarded::Done { text: None }),
+                touched: Vec::new(),
+            });
+        };
+        let text = String::from_utf8(content).ok();
+        return Ok(reverted(path, Discarded::Done { text }));
+    }
     if trust::has_outside_change(root, &path)? {
         return Err(refused(&author, ErrorKind::OutsideChanged, &path));
     }
@@ -936,17 +1023,17 @@ fn set_properties(
     });
 }
 
-/// Changes every row of `database` by `change`, and its templates in `Templates/<database name>/`, reading each
-/// under the lock. A template's frontmatter is read with its `{{…}}` variables masked, so they stay as written.
-/// Every page is checked before any is written, so a refused one leaves the database as it was. A page whose
-/// frontmatter can't be read is refused only when its YAML names `property`.
+/// The new texts of every row of `database` changed by `change`, and of its templates in `Templates/<database
+/// name>/`, read under the lock, for `write_whole`. A template's frontmatter is read with its `{{…}}` variables
+/// masked, so they stay as written. Every page is checked before any is written, so a refused one leaves the
+/// database as it was. A page whose frontmatter can't be read is refused only when its YAML names `property`.
 fn in_rows(
     root: &Path,
     author: &Author,
     database: &str,
     property: &str,
     change: impl Fn(&str) -> Result<String, Refusal>,
-) -> Result<Step, KiokuError> {
+) -> Result<Vec<NewText>, KiokuError> {
     let database = database.trim_matches('/');
     let folder = resolve(root, database)?;
     if !folder.join(DATABASE_FILE).is_file() {
@@ -984,26 +1071,13 @@ fn in_rows(
         if outside.contains(&path) {
             return Err(row_outside_changed(author, &path));
         }
-        changed.push((path, text, next));
-    }
-    let mut touched = Vec::with_capacity(changed.len());
-    for (path, text, next) in changed {
-        let found = match author {
-            Author::Agent { .. } => Some(agent_edits::store_text(root, &text)?),
-            Author::You => None,
-        };
-        files::write(root, &path, &next)?;
-        touched.push(Touched {
+        changed.push(NewText {
             path,
-            found,
-            record: true,
-            kept: None,
+            before: text,
+            after: next.into_bytes(),
         });
     }
-    return Ok(Step {
-        done: Done::Rows(touched.iter().map(|t| t.path.clone()).collect()),
-        touched,
-    });
+    return Ok(changed);
 }
 
 /// A database's rows: the pages directly in its folder, sorted
@@ -1077,7 +1151,6 @@ fn frontmatter_refused(author: &Author, refusal: Refusal, path: &str) -> KiokuEr
     return KiokuError::invalid(refusal.message(name));
 }
 
-/// A refusal, worded for the person in the app or for the agent that made the call
 /// A folder's delete refused for what Kioku doesn't list in it, which Changes couldn't bring back
 fn holds_unlisted(author: &Author, path: &str, unlisted: &[String]) -> KiokuError {
     let mut names = unlisted
@@ -1101,6 +1174,7 @@ fn holds_unlisted(author: &Author, path: &str, unlisted: &[String]) -> KiokuErro
     return KiokuError::invalid(message);
 }
 
+/// A refusal, worded for the person in the app or for the agent that made the call
 fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
     let is_agent = matches!(author, Author::Agent { .. });
     let message = match (kind, is_agent) {
@@ -1139,8 +1213,9 @@ mod tests {
     use crate::modules::agents::mcp::{
         self, CreatePageArgs, EditPageArgs, ReadPageArgs, RenamePageArgs,
     };
-    use crate::modules::changes::commands::{changes, discard_change};
-    use crate::modules::files::commands::{read_text, write_text};
+    use crate::modules::changes::commands::{bring_back, changes, discard_change, revert_change};
+    use crate::modules::database::commands::{rename_option, SchemaEdit};
+    use crate::modules::files::commands::{add_file, read_text, write_text};
     use crate::modules::history::commands::{make_version, switch_branch};
     use crate::modules::pages::commands::{remove_path, rename_path};
     use crate::modules::testing::{
@@ -1213,6 +1288,197 @@ mod tests {
         std::fs::remove_dir_all(at("Trip/Code")).unwrap();
         remove_path(root, "Trip".into()).unwrap();
         assert!(!at("Trip").exists());
+    }
+
+    /// Makes a file and its folder unwritable, so writing the file fails whether it is written in place or through
+    /// a file beside it. `writable` undoes it.
+    fn unwritable(dir: &tempfile::TempDir, file: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let set = |path: &Path, mode: u32| {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        let path = dir.path().join(file);
+        set(&path, 0o444);
+        set(path.parent().unwrap(), 0o555);
+    }
+
+    fn writable(dir: &tempfile::TempDir, file: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let set = |path: &Path, mode: u32| {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        let path = dir.path().join(file);
+        set(path.parent().unwrap(), 0o755);
+        set(&path, 0o644);
+    }
+
+    #[test]
+    fn a_rename_that_fails_partway_leaves_every_file_as_it_was() {
+        let (dir, root) = workspace();
+        let later = "Notes/Later.md";
+        write_text(root.clone(), later.into(), "See [[Health]].\n".into(), None).unwrap();
+        let paths = ["Pillars/Health.md", "Goals/Squat.md", "Journal.md", later];
+        let before: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
+
+        // The rename moves the page, then rewrites the links in Goals/Squat.md, Journal.md and last Notes/Later.md
+        unwritable(&dir, later);
+        let refused = rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        );
+        writable(&dir, later);
+
+        let refused = refused.unwrap_err().message;
+        assert!(refused.contains(later), "{refused}");
+        let after: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
+        assert_eq!(after, before);
+        assert!(!dir.path().join("Pillars/Body.md").exists());
+        assert!(outside_paths(&root).is_empty());
+    }
+
+    #[test]
+    fn an_option_rename_changes_the_rows_and_the_schema_together_or_none_of_them() {
+        let (dir, root) = workspace();
+        let template = "Templates/Goals/Quarter.md";
+        write_text(
+            root.clone(),
+            template.into(),
+            "---\nTerm: Short\n---\n".into(),
+            None,
+        )
+        .unwrap();
+        let base = read(&dir, "Goals/database.yaml");
+        let text = format!("{base}  - name: Term\n    type: select\n    options: [Near, Long]\n");
+        let rename = || {
+            let schema = SchemaEdit {
+                text: text.clone(),
+                base: base.clone(),
+            };
+            return rename_option(
+                root.clone(),
+                "Goals".into(),
+                "Term".into(),
+                "Short".into(),
+                Some("Near".into()),
+                Some(schema),
+            );
+        };
+        let paths = [
+            "Goals/Squat.md",
+            "Goals/Run.md",
+            template,
+            "Goals/database.yaml",
+        ];
+        let before: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
+
+        // The rows are written first, then the template, which fails, so the schema is never written
+        unwritable(&dir, template);
+        let refused = rename();
+        writable(&dir, template);
+        let refused = refused.unwrap_err().message;
+        assert!(refused.contains(template), "{refused}");
+        let after: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
+        assert_eq!(after, before);
+
+        let renamed = rename().unwrap();
+        assert_eq!(
+            renamed,
+            vec!["Goals/Squat.md".to_string(), template.to_string()]
+        );
+        assert!(read(&dir, "Goals/Squat.md").contains("Term: Near\n"));
+        assert_eq!(read(&dir, "Goals/database.yaml"), text);
+        assert!(outside_paths(&root).is_empty());
+    }
+
+    #[test]
+    fn hidden_files_are_refused_but_the_workspaces_gitignore() {
+        let (dir, root) = workspace();
+        let config = read(&dir, ".git/config");
+        let changed = format!("{config}[core]\n\tfsmonitor = true\n");
+        let refused = write_text(
+            root.clone(),
+            ".git/config".into(),
+            changed,
+            Some(config.clone()),
+        )
+        .unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        // No version has it, so a revert would have removed it
+        assert!(revert_change(root.clone(), ".git/config".into()).is_err());
+        assert!(rename_path(root.clone(), "Journal.md".into(), ".Journal.md".into()).is_err());
+        assert_eq!(read(&dir, ".git/config"), config);
+
+        write_text(
+            root.clone(),
+            ".gitignore".into(),
+            ".DS_Store\n".into(),
+            None,
+        )
+        .unwrap();
+        let by_agent = Author::Agent {
+            agent: agent("s1"),
+            reason: "Why".to_string(),
+            summary: None,
+        };
+        let write = Op::Write {
+            path: ".gitignore".to_string(),
+            text: "*\n".to_string(),
+            base: Base::Text(".DS_Store\n".to_string()),
+            merge: Merge::Refuse,
+        };
+        let refused = apply_one(dir.path(), &by_agent, write).unwrap_err();
+        assert_eq!(refused.message, ".gitignore is hidden from agents");
+        assert_eq!(read(&dir, ".gitignore"), ".DS_Store\n");
+    }
+
+    #[test]
+    fn undoing_a_delete_brings_back_each_file_as_it_was_and_leaves_one_made_since() {
+        let (dir, root) = workspace();
+        write_text(root.clone(), "Trip/Plan.md".into(), "Tent\n".into(), None).unwrap();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+        let base = Some("Tent\n".to_string());
+        write_text(
+            root.clone(),
+            "Trip/Plan.md".into(),
+            "Tent and stove\n".into(),
+            base,
+        )
+        .unwrap();
+        // An image pasted since the version, with bytes that aren't UTF-8
+        let photo = vec![0x89, 0x50, 0x4e, 0x47, 0xff, 0x00];
+        add_file(
+            root.clone(),
+            "Trip".into(),
+            "photo.png".into(),
+            photo.clone(),
+        )
+        .unwrap();
+        write_text(
+            root.clone(),
+            "Trip/Today.md".into(),
+            "Packed\n".into(),
+            None,
+        )
+        .unwrap();
+        remove_path(root.clone(), "Trip".into()).unwrap();
+
+        // A page made again meanwhile stays as it is
+        write_text(root.clone(), "Trip/Today.md".into(), "Other\n".into(), None).unwrap();
+        let paths = ["Trip/Plan.md", "Trip/photo.png", "Trip/Today.md"].map(String::from);
+        let back = bring_back(root.clone(), paths.to_vec()).unwrap();
+
+        assert_eq!(
+            back,
+            vec!["Trip/Plan.md".to_string(), "Trip/photo.png".to_string()]
+        );
+        assert_eq!(read(&dir, "Trip/Plan.md"), "Tent and stove\n");
+        assert_eq!(
+            std::fs::read(dir.path().join("Trip/photo.png")).unwrap(),
+            photo
+        );
+        assert_eq!(read(&dir, "Trip/Today.md"), "Other\n");
+        assert!(outside_paths(&root).is_empty());
     }
 
     #[test]
@@ -1385,6 +1651,12 @@ mod tests {
             to: "Plan.md".to_string(),
         };
         assert_eq!(you(onto), ErrorKind::CreatedMeanwhile);
+        // A page renamed to a name without `.md`, which would make it a file that is no page
+        let unpaged = Op::Rename {
+            from: "Journal.md".to_string(),
+            to: "Journal".to_string(),
+        };
+        assert_eq!(you(unpaged), ErrorKind::Invalid);
         // A page deleted since it was read, and one never there
         assert_eq!(
             you(write("Gone.md", from_plan(), Merge::Refuse)),

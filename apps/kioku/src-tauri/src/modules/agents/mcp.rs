@@ -297,7 +297,7 @@ pub struct CreateFromTemplateArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct RenamePageArgs {
     pub path: String,
-    /// The new path, such as "Ideas/Garden plan.md"
+    /// The new path, such as "Ideas/Garden plan.md"; a page's `.md` can be left out
     pub to: String,
     pub reason: String,
     /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
@@ -765,7 +765,11 @@ pub fn create_from_template(
 
 pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
-    let to = page_path(root, &args.to)?;
+    let mut to = page_path(root, &args.to)?;
+    // A page stays a page, as create_page makes one from a path without `.md`
+    if path.ends_with(".md") && !to.ends_with(".md") {
+        to = format!("{to}.md");
+    }
     let reason = require_reason(&args.reason)?;
     if to == path {
         return Err(format!("{path} already has that name"));
@@ -1443,6 +1447,31 @@ mod tests {
         for path in ["Garden.md", "Plans/Garden.md", "AGENTS.md"] {
             assert!(credited.contains(path), "{path}");
         }
+    }
+
+    #[test]
+    fn a_page_renamed_without_its_extension_stays_a_page() {
+        let dir = workspace();
+        let root = dir.path();
+        let answer = rename_page(
+            root,
+            &agent(),
+            RenamePageArgs {
+                path: "Garden.md".to_string(),
+                to: "Ideas/Garden plan".to_string(),
+                reason: "File it".to_string(),
+                summary: None,
+            },
+        )
+        .unwrap();
+        assert!(
+            answer.starts_with("Renamed to Ideas/Garden plan.md."),
+            "{answer}"
+        );
+        assert_eq!(
+            fs_read(root, "Ideas/Garden plan.md"),
+            "Tomatoes along the fence.\n"
+        );
     }
 
     #[test]

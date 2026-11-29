@@ -29,6 +29,22 @@ pub fn revert_change(root_path: String, path: String) -> Result<(), KiokuError> 
     return Ok(());
 }
 
+/// Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
+/// a delete: the person's edits, an agent's credited to it and an outside change waiting for review again, also a
+/// file never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, KiokuError> {
+    let ops = paths
+        .into_iter()
+        .map(|path| Op::Revert {
+            path,
+            scope: Revert::Deleted,
+        })
+        .collect();
+    return Ok(apply::apply(&root(&root_path)?, &Author::You, ops)?.paths);
+}
+
 /// Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
 /// out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
 /// see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only

@@ -13,7 +13,7 @@ Every write by the app or by an agent through `kioku mcp` records the file's git
 
 ## Deleted files
 
-A delete by the person or an agent stores each file's blob and records it as `deleted:<blob>`, so the deletion is a change in Changes and Revert brings the file back byte for byte as it was deleted: with the edits made since its last version, and for a file with an outside change, that change, still waiting for review (its entry then also keeps the one before it, `deleted:<blob>:<entry>`). Revert again goes back to the last version.
+A delete by the person or an agent stores each file's blob and records it as `deleted:<blob>`, so the deletion is a change in Changes and Revert brings the file back byte for byte as it was deleted: with the edits made since its last version, and for a file with an outside change, that change, still waiting for review (its entry then also keeps the one before it, `deleted:<blob>:<entry>`). Revert again goes back to the last version. The toast's Undo of a delete brings every file back the same way (`bring_back`, `Revert::Deleted`), each still credited to whoever made it, and leaves a file made again meanwhile as it is.
 
 - **A file never in a version**, such as today's page or an image pasted today, isn't in git, so Changes lists its deletion from the record alone. It comes back until the next version, which drops it like the entries of files that match their last version. A version never holds such a deletion.
 - **An agent's delete** is credited like its other writes, so Discard brings back the file as it was before the agent's writes.

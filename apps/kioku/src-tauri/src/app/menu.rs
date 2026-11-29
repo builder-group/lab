@@ -5,8 +5,9 @@
 //! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window.
 
 use crate::common::KiokuError;
+use crate::environment::workspace;
+use crate::modules::files;
 use serde::Serialize;
-use std::path::Path;
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_specta::Event;
@@ -192,12 +193,18 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     }
 }
 
-/// Shows a file or folder selected in a Finder window
+/// Shows a file or folder of a workspace selected in a Finder window, `""` for the workspace's folder. Nothing
+/// outside the workspace is shown.
 #[tauri::command]
 #[specta::specta]
-pub fn reveal_in_finder(path: String) -> Result<(), KiokuError> {
-    let path = Path::new(&path);
-    if !path.is_absolute() || !path.exists() {
+pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuError> {
+    let root = workspace::root(&root_path)?;
+    let path = if path.is_empty() {
+        root
+    } else {
+        files::resolve(&root, &path).map_err(KiokuError::invalid)?
+    };
+    if !path.exists() {
         return Err(KiokuError::not_found(format!(
             "{} doesn't exist",
             path.display()
@@ -205,7 +212,7 @@ pub fn reveal_in_finder(path: String) -> Result<(), KiokuError> {
     }
     let status = std::process::Command::new("open")
         .arg("-R")
-        .arg(path)
+        .arg(&path)
         .status()
         .map_err(|e| e.to_string())?;
     if !status.success() {

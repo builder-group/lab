@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { editor, expect, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, test } from './test';
 
 test.describe('data safety', () => {
 	test('should keep the files of a folder without versions and save them as a first one', async ({
@@ -208,17 +208,59 @@ test.describe('data safety', () => {
 		await page.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => workspace.exists('Trip/Packing.md')).toBe(true);
 		expect(await workspace.read('Trip/Packing.md')).toBe('Tent\n');
-		// The attachment comes back byte for byte through git, or the toast says it didn't
-		await expect
-			.poll(
-				async () =>
-					(await workspace.exists('Trip/photo.png')) ||
-					(await page.getByText("Couldn't put back every attachment").isVisible())
-			)
-			.toBe(true);
-		if (await workspace.exists('Trip/photo.png')) {
-			expect(await fs.readFile(path.join(workspace.root, 'Trip/photo.png'))).toEqual(photo);
+		// The attachment comes back byte for byte as it was deleted
+		await expect.poll(() => workspace.exists('Trip/photo.png')).toBe(true);
+		expect(await fs.readFile(path.join(workspace.root, 'Trip/photo.png'))).toEqual(photo);
+	});
+
+	test('should bring deleted pages back from Changes as they were deleted, once the toast is gone', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const deleteFromSidebar = async (title: string): Promise<void> => {
+			const item = sidebar(page).getByRole('button', { name: title, exact: true });
+			await item.hover();
+			await item.getByRole('button', { name: 'More' }).click();
+			await page.getByRole('menuitem', { name: 'Delete' }).click();
+		};
+
+		// A page made today, in no version yet
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('');
+		await title.fill('Shopping list');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
+		await editor(page).click();
+		await page.keyboard.type('Eggs and milk');
+		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toContain('milk');
+		const made = await workspace.read('Shopping list.md');
+		// A page in the last version, with edits since
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Beans.');
+		const edited = 'Tomatoes along the fence. Beans.\n';
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(edited);
+
+		await deleteFromSidebar('Shopping list');
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
+		await deleteFromSidebar('Garden plan');
+		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(false);
+		await page.mouse.move(0, 0);
+		await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 15_000 });
+
+		await showChanges(page);
+		for (const name of ['Shopping list', 'Garden plan']) {
+			const row = changesList(page)
+				.getByRole('treeitem')
+				.filter({ has: page.getByRole('button', { name, exact: true }) });
+			await row.hover();
+			await row.getByRole('button', { name: 'Discard changes' }).click();
 		}
+		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toBe(made);
+		await expect.poll(() => workspace.read('Garden plan.md').catch(() => '')).toBe(edited);
 	});
 
 	test('should lock the cells of a row that changed outside Kioku', async ({ page, workspace }) => {

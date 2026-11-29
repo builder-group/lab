@@ -86,6 +86,12 @@ export const commands = {
 	 */
 	revertChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("revert_change", { rootPath, path })),
 	/**
+	 *  Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
+	 *  a delete: the person's edits, an agent's credited to it and an outside change waiting for review again, also a
+	 *  file never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+	 */
+	bringBack: (rootPath: string, paths: string[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("bring_back", { rootPath, paths })),
+	/**
 	 *  Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
 	 *  out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
 	 *  see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
@@ -206,10 +212,13 @@ export const commands = {
 } | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to, schema })),
 	/**
 	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
-	 *  multi-select list, like `rename_property`. `None` removes the option, and the property of a row it leaves
-	 *  without a value.
+	 *  multi-select list, and writes `schema`, `database.yaml` with the option renamed, in one op like
+	 *  `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
 	 */
-	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to })),
+	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null, schema: {
+	text: string,
+	base: string,
+} | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to, schema })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -259,8 +268,11 @@ export const commands = {
 	notionApiStartOver: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_start_over", { rootPath })),
 	/**  The window has written its typing for request `id` */
 	closingFlushed: (id: number) => typedError<null, KiokuError>(__TAURI_INVOKE("closing_flushed", { id })),
-	/**  Shows a file or folder selected in a Finder window */
-	revealInFinder: (path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { path })),
+	/**
+	 *  Shows a file or folder of a workspace selected in a Finder window, `""` for the workspace's folder. Nothing
+	 *  outside the workspace is shown.
+	 */
+	revealInFinder: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { rootPath, path })),
 	/**  Opens a link from a url, email or phone property with the system's default app */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
 };
@@ -795,7 +807,7 @@ export type RowQuery = {
 };
 
 /**
- *  `database.yaml`'s new text in a rename of a property, written in the same op as the rows: the window makes it
+ *  `database.yaml`'s new text in a rename of a property or an option, written in the same op as the rows: the window makes it
  *  from `base`, keeping the file's comments
  */
 export type SchemaEdit = {
