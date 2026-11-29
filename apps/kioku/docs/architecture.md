@@ -7,7 +7,7 @@ How Kioku's code is split between Rust and the window, how they talk, and how fi
 The Rust code is a Cargo workspace at `apps/kioku` with two members:
 
 - `src-tauri`, the app.
-- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor kernel's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
+- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor kernel's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`), and every page the import through Notion's API writes (`modules/import/notion_api/build.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root, and the bundle lands in `target/release/bundle/`.
 
@@ -15,7 +15,7 @@ They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter 
 
 ```txt
 src-tauri/src/
-├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion`, `kioku convert-toggles` and, in debug builds, `kioku serve`
+├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion`, `kioku import-notion-api`, `kioku notion-record`, `kioku convert-toggles` and, in debug builds, `kioku serve`
 ├── lib.rs         declares the four folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
@@ -76,7 +76,7 @@ To add a command:
 
 ### Local records
 
-Kioku keeps what it knows about a workspace's files, and never commits, in the checkout's git folder: the index, the trust record, agents' attribution, the repeats this device made, `records.lock` and an import's staging folder. `Workspace::local_dir` names the folder, see [local records](versions-and-sync.md#local-records).
+Kioku keeps what it knows about a workspace's files, and never commits, in the checkout's git folder: the index, the trust record, agents' attribution, the repeats this device made, `records.lock`, an import's staging folder and the answers a running or stopped import through Notion's API has read. `Workspace::local_dir` names the folder, see [local records](versions-and-sync.md#local-records).
 
 ### Modules
 

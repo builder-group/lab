@@ -1,55 +1,112 @@
 # Moving from Notion
 
-Kioku imports a Notion workspace from Notion's own export. Notion's export leaves some things out, and an agent connected to both apps can bring those over afterwards.
+Kioku imports a Notion workspace in two ways:
 
-## 1. Export from Notion
+- **Through Notion's API**, with an integration's secret. It brings what Notion has: icons and covers, toggles and toggle headings, callouts with their icons and colours, text and block colours, columns, property types with their options and colours, status groups, relations, rollups, formulas, templates, and linked views with their layout, filters, sorts and grouping.
+- **From Notion's export**, a zip of Markdown and CSV files. It needs no integration, but the export leaves a lot out, see [what the export leaves out](#what-the-export-leaves-out).
+
+Both write the [workspace format](workspace-format.md), stage every file among Kioku's [local records](versions-and-sync.md#local-records) and move them into the workspace as one version, "Import from Notion", so a failed import leaves the workspace as it was. Both write a report, `Imported from Notion.md`, with counts and what was left out.
+
+## Through Notion's API
+
+### 1. Make an integration
+
+1. Open [Notion's integrations](https://www.notion.so/profile/integrations) and make a new internal integration for your workspace. Under Capabilities it needs "Read content", and "Read user information without email addresses" for people's names.
+2. Copy its secret, which starts with `ntn_`.
+3. Share your pages with it: on a top page, such as your LifeOS dashboard, open ⋯ → Connections and add the integration. Its subpages and databases are shared with it too. A linked view shows only when the database it views is shared as well.
+
+### 2. Import
+
+In Kioku, choose Import from Notion… from the workspace menu, from ⌘K, or on the Welcome screen for a new folder, then "From Notion (API)". Paste the secret and press Import. Kioku keeps the secret in the login Keychain, as "Kioku Notion import", and never shows it again; "Use another secret" replaces it.
+
+The import runs in the background. "Continue in background" closes the dialog, and opening it again shows how far it is. Stop keeps what was read, and Resume asks Notion only for the rest. Start over forgets a stopped import.
+
+Notion answers about 3 requests a second, and an import needs about three for each page, so 7,000 pages take about two hours. Business and Enterprise plans allow 10 a second: start Kioku with `KIOKU_NOTION_RATE=10`.
+
+In a terminal, `kioku import-notion-api <workspace folder>` imports with the secret from the Keychain or from `NOTION_INTEGRATION_TOKEN`. `--root <page URL or id>` imports one page and everything under it instead of everything shared.
+
+### 3. What comes over
+
+- **Pages** keep their tree: a page with subpages, databases or files is `Name.md` with a `Name/` folder beside it. A page whose only child is a full-page database becomes that database's folder, with its own text as `Name.md` beside it; without text of its own, it has no page, and where Notion showed it as a subpage the database's view shows. Pages titled with only a date mention, as dailies often are, are named by the day, `2026-11-30`. Icons and covers are in the frontmatter: emoji as they are, and image icons, Notion's own icons and covers downloaded next to the page.
+- **Blocks** become Kioku's Markdown: toggles and toggle headings as `:::toggle Title {level=2}`, callouts as `> [!note] {background=green icon=🌱}` with the kind their emoji means, block colours as `{color=…}` and `{background=…}`, to-dos, quotes, code with its language, equations, dividers, tables, images and files downloaded next to the page, and bookmarks and embeds as links.
+- **Text** keeps bold, italic, strikethrough, code, inline equations and links. Colours and backgrounds become `[text]{color=red}`. Mentions of pages and links to Notion pages become `[[links]]`, date mentions `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29`, in your time zone, and @Today in a template `@{{date:iso}}`.
+- **Columns** become `:::columns` with a `:::column` for each, as the workspace format plans them. The app doesn't lay them out yet: the editor kernel shows them as their Markdown.
+- **Synced blocks** become their content where each copy was. **Tabs** become a toggle for each tab.
+- **Databases** become folders with `database.yaml` and a row per page. Properties keep their types, their options in Notion's order with their colours, status groups, number formats and currencies. Relations name their database, and a two-way relation is stored on the side with fewer links per row, with the other as `reverse:`. Rollups keep their relation, property and function. Formulas Kioku's formula language reads are kept as formulas. A database with several data sources is a folder holding a database for each.
+- **Views** of a database are its saved views, with their layout, filters, sorts, grouping and shown properties. A linked view in a page is a ` ```kioku-view ` block with the same settings; a filter on a relation to the page holding the view is `contains: this`. Board and calendar views are `type: board` with `group_by`, and `type: calendar` with `date_property`.
+- **Templates** of a database go to `Templates/<database>/`, with their property presets, and the default one is the database's `templates: default`.
+- **The report** lists what was left out by kind, the properties kept as values and why, and pages the integration couldn't read.
+
+### 4. What the API can't give
+
+Notion's API, version 2026-03-11, has no:
+
+- repeating schedules of templates: set `repeat:` in `database.yaml`, see [templates](workspace-format.md#templates)
+- comments, page history, page locks, full-width and small-text settings, page fonts, and whether a toggle was open
+- the content of buttons, forms, AI blocks and other blocks it calls `unsupported`, and of meeting notes
+- a board's hidden groups and its cards' order, and a table's column widths, which Kioku can't store either
+
+And Kioku has no place for:
+
+- form, chart, map and dashboard views, and a linked view's tabs after the first; the report counts them
+- sub-grouping, grouping a date by week or month, and grouping a status by its groups: views group by each value instead, and say so in a YAML comment above the view
+- filters on people, created or edited times, `starts with`, `does not contain` and Notion's other conditions Kioku's filters don't have, and sorts by created or edited time: a YAML comment above the view names each
+- formulas in Notion's newer syntax, such as `prop("Name").upper()`, rollups with functions Kioku doesn't have, such as `median`, and created and edited times: they keep the values they had as plain properties, and the report names each
+- people, which become a multi-select of names, files and created-by properties, which become text, and buttons and verification, which are left out
+- timelines, which are tables
+- live synced blocks: each copy is its own text
+- callout icons that are images, which show the callout's emoji, a table's row header, and captions of code blocks
+
+## Through Notion's export
 
 In Notion, open Settings → Export. Choose Markdown & CSV, include subpages and files, and download the zip. Big workspaces export as one zip that contains part zips. Kioku reads either kind without unpacking.
 
-## 2. Import
+In Kioku, choose Import from Notion…, then "From an export", and pick the zip. `kioku import-notion <workspace folder> <zip or folder>` does the same in a terminal and also takes an extracted folder. An 865 MB export with about 7,000 pages, 200 databases and 1,600 attachments imports in under a minute with under 60 MB of memory.
 
-In Kioku, choose Import from Notion… from the workspace menu, from ⌘K, or on the Welcome screen for a new folder, then pick the zip. You can also run `kioku import-notion <workspace folder> <zip or folder>` in a terminal, which also takes an extracted folder.
+The import keeps the page tree, turns each database into a folder with inferred property types, relations into `[[links]]` with one stored side and a `reverse:`, `<aside>` callouts into callouts with their emoji, @ mentions of dates into Kioku's, and linked views into ` ```kioku-view ` blocks. The conventions it writes are in [imports](workspace-format.md#imports).
 
-The import runs in the background with its progress in a toast. Files are written to a staging folder among Kioku's [local records](versions-and-sync.md#local-records) and move into the workspace only once all of them are written, so a failed import leaves the workspace as it was and can be tried again without ` 2` copies. An 865 MB export with about 7,000 pages, 200 databases and 1,600 attachments imports in under a minute with under 60 MB of memory. The conventions the importer writes are in [imports](workspace-format.md#imports), and its code is `src-tauri/src/modules/import/`.
+### What the export leaves out
 
-The import:
-
-- **Pages:** keeps the page tree. A page with subpages becomes `Name.md` next to a `Name/` folder, and the sidebar shows them as one row.
-- **Databases:** turns each database into a folder with `database.yaml`, with one `.md` row per page. Property types are inferred from all values, with numbers only where every value writes back as the same text, so zip codes like `01067` stay text. Relations become `[[links]]`, and the two sides Notion exports of a two-way relation become one stored side and a `reverse:`.
-- **Callouts and links:** turns `<aside>` callouts into callouts with their emoji, and links between pages into `[[links]]`. Images and files are copied next to their pages.
-- **Dates:** turns @ mentions of dates into Kioku's, `@2026-12-02`, and names daily pages titled `@December 30, 2023` by their day, `2023-12-30`.
-- **Linked views:** brings Notion's linked database views in as ` ```kioku-view ` blocks.
-- **Report and version:** writes a report, `Imported from Notion.md`, listing the inferred types, pages renamed because their title started with a dot, and what was left out, and saves everything as one version, "Import from Notion".
-
-## 3. What the export leaves out
-
-Notion's export has no:
-
-- view filters
-- option order or colours
-- status groups
-- formula or rollup definitions
-- toggles, which it writes as bulleted list items; the importer restores those holding a list first
-- text and block colours
-
-So after an import:
+Notion's export has no view filters, option order or colours, status groups, formula or rollup definitions, toggles, which it writes as bulleted list items, or text and block colours. So after an import from the export:
 
 - **Embedded views** show all rows until they get filters.
 - **Status properties** arrive as selects. The report lists the likely ones.
 - **Options** are in alphabetical order.
 - **Formulas and rollups** arrive as their last values, as plain text or numbers.
-- **Toggles** whose first block is text, an image or a callout, and toggle headings, are bullets and headings until turned into toggles, and colours are gone. An agent with access to Notion can bring both back, as `:::toggle` toggles and `{color=…}` attributes.
+- **Toggles** whose first block is text, an image or a callout, and toggle headings, are bullets and headings, and colours are gone.
+- **Timeline, board and calendar** layouts import as tables.
 
-## 4. Bring the rest over with an agent
-
-Connect Claude Code, or another MCP-capable agent, to both Notion (with Notion's connector) and Kioku (with Connect an agent… in Kioku). Then ask it something like:
+An agent connected to both Notion, with Notion's connector, and Kioku, with Connect an agent…, can bring these back. Ask it something like:
 
 > Read my Notion LifeOS dashboard and the views of my main databases. In Kioku, set the same filters, sorts, layouts and grouping for the matching kioku-view blocks and database views. Also restore status groups and option order where Notion has them, turn bullets that are toggles in Notion into toggles, and bring back text and block colours. Don't change anything in Notion.
 
-The agent reads Notion and changes your pages through Kioku's MCP tools. Its edits show in Changes under its name with its reasons, until they are a version of their own. Discard what you don't want there, per change, per page or all at once, or revert the version later.
+Its edits show in Changes under its name with its reasons, until they are a version of their own.
 
-## Known gaps
+## For maintainers
 
-- Formulas and rollups need to be declared again in `database.yaml`, see [rollups and formulas](workspace-format.md#rollups-and-formulas). An agent can do this from Notion's definitions.
-- Notion's "title contains `<<`" style markers lose the `<`, because file names can't hold it everywhere. Date filters such as `within: this_week` replace them.
-- Timeline, board and calendar layouts import as tables.
+The API import is `src-tauri/src/modules/import/notion_api/`:
+
+- `client.rs`: HTTPS with `ureq` and Notion's version 2026-03-11, the secret, a rate limit shared by the import's threads, and retries: 429 and 529 wait for `Retry-After` and hold every thread back, 5xx and network errors back off. The secret goes to the API's host only, never to file URLs, which are signed. It sends no `Notion-Beta` flag: Notion refuses every request with one whose revision it retired.
+- `store.rs`: every answer by request, in `requests/`, and downloaded files by a stable key, in `files/`. A response is recorded once its files are, since Notion's file URLs expire after an hour. Requests match by method, path, query and body without `page_size`. `exchanges.json` holds hand-written answers the same way.
+- `fetch.rs`: the walk from Notion's search, or from `--root`, over pages, blocks, databases, data sources, views, rows, templates and relation values longer than a page object holds, on three threads. A data source query answers 10,000 rows at most, so a bigger one is read in several queries by creation time.
+- `build.rs`, `blocks.rs`, `schema.rs` and `views.rs`: the layout, blocks and rich text as `kioku-markdown`'s edit tree, written by its serializer and checked by its write guard, `database.yaml`'s properties and frontmatter values, and views.
+- `secret.rs` and `commands.rs`: the Keychain and the dialog's commands. `src/modules/shell/ImportDialog.tsx` and `NotionApiImportCx.ts` are the window's side.
+
+A running import records into `notion-api/` in the workspace's local folder, with `progress.json`, so a stop, a quit or a crash resumes from what was read. Writing reads only the record, into a staging folder, and the move into the workspace is the export's, `import::move_in`. The record is deleted once the import is a version.
+
+### Recording answers
+
+`kioku notion-record --out <folder> [--root <page URL or id>] [--max-pages N] [--rate N]` runs the walk alone and keeps Notion's answers and files in `<folder>`, as the store does, without writing a workspace. It takes the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain and never writes it. A recording holds the workspace's content: keep it under `.local/`, never in the repository. `kioku import-notion-api <workspace> --replay <folder>` imports a recording without Notion.
+
+From the lab's root, with the secret in `.local/.env`:
+
+```sh
+set -a; source .local/.env; set +a
+cargo run --manifest-path apps/kioku/src-tauri/Cargo.toml -- notion-record --out .local/kioku/notion-recording --max-pages 200
+```
+
+### Tests
+
+- `notion_api/tests.rs` imports `e2e/fixtures/notion-api/exchanges.json`, a made-up workspace with every block, mention and property type the import reads, linked views and two related databases, and compares the files with `notion_api/golden/`. After a deliberate change, `KIOKU_UPDATE_GOLDEN=1 cargo test notion_api` writes them again; review the diff.
+- The same tests stop an import halfway and check the resumed one asks for nothing twice, check `Retry-After` and retries against a local server, and check the secret reaches the API only and no recorded or written file holds it.
+- `e2e/notion-api.e2e.ts` serves the fixture as a stand-in for Notion and imports through the dialog, stopping and resuming. A debug build takes the API's address from `KIOKU_NOTION_API_URL` for a local address only, and keeps the secret in memory instead of the Keychain then; `playwright.config.ts` sets it for the bridge.
