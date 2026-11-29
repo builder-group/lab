@@ -118,7 +118,7 @@ The Rust side is a Cargo workspace at the app's root, with `target/` beside `pac
 - Changes are shown and discarded by text lines: a change inside a table or long paragraph is one change, and a frontmatter change is discarded as a whole.
 - Changes made outside Kioku are kept or discarded as a whole file, not change by change.
 - An edit's reason shows beside the change whose new text holds the edit's replacement, so a very short replacement can show its reason beside another change too. An edit that only removes shows its reason by where its text was in the base.
-- An open page reloads its whole text when an agent's write or an outside change reaches it.
+- With Milkdown, the default editor, an open page reloads its whole text when an agent's write or an outside change reaches it. The editor kernel takes it in block by block, see "Outside changes" in `docs/architecture.md`.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
 - Symlinks in the workspace are ignored, and the app never reads or writes through one.
 - Frontmatter that doesn't parse as YAML shows its properties read-only until it is fixed in the file.

@@ -190,7 +190,7 @@ src/modules/editor/
 ├── spec/                block specs (`types.ts`) and the registry that looks them up
 ├── blocks/              the kernel's built-in blocks, one folder each, see docs/blocks.md
 ├── inline/              what the / menu inserts into text: page links, dates, equations
-├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer
+├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer and outside changes
 ├── ops/                 block operations and the keys
 ├── state/               view state outside the file: open toggles
 ├── view/                the block view and its React parts, inline views, placeholders, link rows and numbering
@@ -218,13 +218,21 @@ The kernel never parses or writes Markdown itself; `kioku-markdown` does both, t
 
 ### Outside changes
 
-A new text on disk reaches the open editor as a new `initial`, and the kernel stays mounted. It parses the text, keeps the top-level blocks before and after the change whose bytes are the same, moving their spans, and replaces the ones between in one step outside the undo history, waiting while an IME composes. The caret, scroll, open toggles and undo of the kept blocks stay.
+An agent's write through `kioku mcp`, another editor or git reaches the open page as a `FilesChanged` from the watcher naming it. The page view (`page/use-kernel-reload.ts`) then writes what the editor reported, so `save_page` merges the person's typing with the change on disk, reads the file and hands its body to `KernelEditorCx.receive`. The page view's other reasons to read again, such as an undo, a pull or a refused write, take the same path, one read at a time. The kernel stays mounted; `initial` is read only when it mounts.
 
-Note: blocks typed into since the last save count as changed there; merging them with the outside text is the save path's (`save_page`), which runs first.
+`receive` parses the text and works out, per top-level block, what changed between three lists (`model/external.ts`): the blocks of the text the editor last read or saved (`PageSource.blocks`), the blocks of the new text, and the editor's blocks, each with the block it was read or saved as and whether the person changed it since.
+
+- A block the new text keeps stays the same node, with its spans moved, also when the person typed in it since the last save.
+- A block the new text changed, removed or added is replaced, in one step outside the undo history, unless the person changed, removed or added blocks in the same place. A run of as many changed blocks as new ones counts block by block, so typing in one leaves its neighbours to change.
+- Where both changed the same blocks, the person's text stays and `receive` answers `conflict`. The page view then writes the next save from the text it had before, so `save_page` merges with the change and the typing takes those lines, answering `replaced`, which the page tells in a warning, as for any typing that replaces an agent's edit.
+
+Until the text is in, the editor starts no save, and it waits while an IME composes, for up to a minute. If it reported a save between the page view's read and its own turn, it answers `stale` without applying, since the file read may lack that typing; the page view writes it and reads again. The text the page view's saves are merged from moves on only once the editor took the new text, so a save of the older text merges with the change rather than writing over it.
+
+Undo: the history plugin maps the person's own steps through the outside step, so ⌘Z undoes only the person's typing, never an agent's. An agent's change is taken back through review's Discard.
 
 ### View state
 
-Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). Every toggle shows closed when a page opens and a new toggle opens; when the editor closes, the open ones are kept for the session by their index paths in the page. Nothing is written to the file.
+Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). Every toggle shows closed when a page opens and a new toggle opens. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. When the editor closes, the open ones are kept for the session by those keys, so blocks added above them meanwhile don't open another. Nothing is written to the file.
 
 ### Chrome
 
