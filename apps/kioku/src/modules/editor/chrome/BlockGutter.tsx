@@ -74,7 +74,12 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				<div
 					aria-hidden
 					className="bg-primary/40 pointer-events-none absolute z-10 h-[3px] rounded-full"
-					style={{ top: drag.line.top, left: drag.line.left, width: drag.line.width }}
+					style={{
+						top: drag.line.top,
+						left: drag.line.left,
+						width: drag.line.width,
+						height: drag.line.height
+					}}
 				/>
 			) : null}
 			{marquee != null

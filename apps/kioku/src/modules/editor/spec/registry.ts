@@ -52,9 +52,7 @@ export class BlockRegistry {
 
 	/** The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source */
 	claim(block: TMdBlock): TBlockDefinition | null {
-		const image = isImageOnly(block)
-			? this.specs.find((spec) => 'native' in spec.markdown && spec.markdown.native === 'image')
-			: undefined;
+		const image = isImageOnly(block) ? this.imageSpec(block) : undefined;
 		if (image != null) {
 			return image;
 		}
@@ -84,6 +82,24 @@ export class BlockRegistry {
 				? this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*')
 				: null) ??
 			null
+		);
+	}
+
+	/** The spec an image's form is by its file's extension, such as a video's, else the image's */
+	private imageSpec(block: TMdBlock): TBlockDefinition | undefined {
+		const forms = this.specs.filter(
+			(spec) => 'native' in spec.markdown && spec.markdown.native === 'image'
+		);
+		const image = block.type === 'paragraph' ? block.content.find((n) => n.type === 'image') : null;
+		const path = image?.type === 'image' ? image.url.split(/[?#]/)[0] : '';
+		const extension = /\.([a-z\d]+)$/i.exec(path ?? '')?.[1]?.toLowerCase();
+		const extensionsOf = (spec: TBlockDefinition): string[] | undefined =>
+			'native' in spec.markdown && spec.markdown.native === 'image'
+				? spec.markdown.extensions
+				: undefined;
+		return (
+			forms.find((spec) => extension != null && extensionsOf(spec)?.includes(extension)) ??
+			forms.find((spec) => extensionsOf(spec) == null)
 		);
 	}
 

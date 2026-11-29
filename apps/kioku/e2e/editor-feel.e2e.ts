@@ -312,10 +312,11 @@ test.describe('editor feel', () => {
 
 		test('should show an empty toggle’s triangle muted [T6]', async ({ page, workspace }) => {
 			await openPage(page, workspace, `${toggle('Full', 'Inside')}\n\n${toggle('Empty')}\n`);
-			const colorOf = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).color);
-			expect(await colorOf(toggleButton(page, 'Empty'))).not.toBe(
-				await colorOf(toggleButton(page, 'Full'))
-			);
+			// Faded as Notion's, at half opacity
+			const opacityOf = (locator: Locator) =>
+				locator.evaluate((el) => getComputedStyle(el).opacity);
+			expect(await opacityOf(toggleButton(page, 'Empty'))).toBe('0.5');
+			expect(await opacityOf(toggleButton(page, 'Full'))).toBe('1');
 		});
 
 		test('should open and close the toggle at the caret with ⌘Enter [T7]', async ({

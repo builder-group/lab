@@ -105,6 +105,8 @@
 	 */
 	--notion-gray: #787774;
 	--notion-gray-bg: #f1f1ef;
+	/* A gray callout's fill, a step lighter than a highlight's, as Notion's */
+	--notion-gray-callout: #f9f8f7;
 	--notion-brown: #9f6b53;
 	--notion-brown-bg: #f4eeee;
 	--notion-orange: #d9730d;
@@ -281,6 +283,7 @@
 	/* Notion's dark colours */
 	--notion-gray: #9b9b9b;
 	--notion-gray-bg: #2f2f2f;
+	--notion-gray-callout: #252525;
 	--notion-brown: #ba856f;
 	--notion-brown-bg: #4a3228;
 	--notion-orange: #c77d48;
@@ -802,10 +805,14 @@
 	border-radius: var(--radius-card);
 }
 
-/* Code: Capy's card, a 32px header over the code, with Shiki's colours for the theme in use */
+/*
+ * Code: Capy's card with Shiki's colours for the theme in use, its tools on hover in the top-right corner as Notion's;
+ * Mermaid keeps a 32px header over its diagram
+ */
 .kioku-kernel .ProseMirror .kioku-code,
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
-	margin: 0 0 var(--block-gap);
+	margin: 2px 0;
+	padding-block: 0;
 	border: 0.5px solid var(--border-1);
 	border-radius: var(--radius-card);
 	background: var(--inset);
@@ -830,15 +837,44 @@
 	line-height: 1;
 }
 
+/* The code toolbar's language, Notion's text button with a chevron */
 .kioku-kernel .ProseMirror button.kioku-code-language {
-	margin-left: -4px;
-	padding: 4px;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 24px;
+	padding: 0 4px 0 6px;
 	border-radius: 4px;
+	font-family: var(--font-sans);
+	font-size: 12px;
+	font-weight: 500;
 }
 
-.kioku-kernel .ProseMirror button.kioku-code-language:not(:disabled):hover {
+.kioku-kernel .ProseMirror button.kioku-code-language svg {
+	width: 12px;
+	height: 12px;
+}
+
+.kioku-kernel .ProseMirror button.kioku-code-language:not(:disabled):hover,
+.kioku-kernel .ProseMirror button.kioku-code-language[data-popup-open] {
 	background: var(--secondary);
 	color: var(--fg);
+}
+
+/* A code block's header holds only its toolbar, over the card's top-right corner */
+.kioku-kernel .ProseMirror .kioku-code > .kioku-code-header {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
+	display: block;
+	height: auto;
+	padding: 0;
+	border: 0;
+}
+
+.kioku-kernel .ProseMirror .kioku-code > .kioku-code-header .kioku-block-toolbar {
+	position: static;
 }
 
 .kioku-kernel .ProseMirror .kioku-code pre,
@@ -848,6 +884,11 @@
 	border-radius: 0;
 	background: none;
 	overflow-x: auto;
+}
+
+/* Room for the toolbar over the first line's end, as Notion's card */
+.kioku-kernel .ProseMirror .kioku-code pre {
+	padding: 32px 22px 28px;
 }
 
 .kioku-kernel .ProseMirror .kioku-code code,
@@ -892,7 +933,6 @@
  */
 .kioku-kernel .ProseMirror .kioku-source {
 	position: relative;
-	margin: 0 0 var(--block-gap);
 }
 
 .kioku-kernel .ProseMirror .kioku-source-preview {
@@ -1039,17 +1079,26 @@
 }
 
 /*
- * Callouts: Notion's box, its emoji at the left of its first line and the text beside it at body size, on Notion's
- * gray background unless it has a colour of its own
+ * Callouts: Notion's box, its emoji at the left of its first line and the text beside it at body size. Without a
+ * colour it is a hairline card with no fill; a coloured one is filled, gray a step lighter than a highlight.
  */
 .kioku-kernel .ProseMirror .kioku-callout {
 	display: flex;
 	gap: 8px;
-	margin: 4px 0 var(--block-gap);
-	padding: 16px 16px 16px 12px;
-	border-radius: 8px;
-	background: var(--notion-gray-bg);
+	margin: 2px 0;
+	padding: 12px;
+	border: 0.5px solid var(--border-2);
+	border-radius: var(--radius-card);
+	background: var(--content-background, transparent);
 	font-size: var(--content-body);
+}
+
+.kioku-kernel .ProseMirror .kioku-callout[data-background] {
+	border-color: transparent;
+}
+
+.kioku-kernel .ProseMirror .kioku-callout[data-background='gray'] {
+	--content-background: var(--notion-gray-callout);
 }
 
 .kioku-kernel .ProseMirror .kioku-callout-emoji {
@@ -1223,10 +1272,18 @@
 	user-select: text;
 }
 
-/* Block chrome, see src/modules/page/chrome. Notion's blue block selection, over the whole row. */
-.kioku-kernel .ProseMirror .kioku-block-selected {
+/*
+ * Block chrome, see src/modules/editor/chrome. Notion's blue block selection: an overlay over the whole block, its
+ * media and cards included, 2px inside the block's top and bottom and 4px past the text on each side.
+ */
+.kioku-kernel .ProseMirror .kioku-block-selected::after {
+	content: '';
+	position: absolute;
+	inset: 2px -4px;
+	z-index: 1;
 	border-radius: 4px;
 	background: var(--block-selection);
+	pointer-events: none;
 }
 
 .kioku-kernel .ProseMirror.kioku-has-block-selection {
@@ -1274,7 +1331,7 @@ body.kioku-block-dragging * {
 	font-weight: 500;
 	text-decoration: underline;
 	text-decoration-color: var(--border-3);
-	text-decoration-thickness: 1px;
+	text-decoration-thickness: 0.8px;
 	text-underline-offset: 3px;
 	cursor: pointer;
 }
@@ -1295,6 +1352,10 @@ body.kioku-block-dragging * {
  * with the title's underline kept quiet
  */
 /* Notion's 30px rows, close together so a column of them reads as one list */
+.kioku-kernel .ProseMirror .kk-block:has(> .kk-content > .kk-line.kioku-link-row) {
+	padding-block: 1px;
+}
+
 .kioku-kernel .ProseMirror .kk-line.kioku-link-row {
 	margin: 0 -4px 2px;
 	padding: 3px 4px;
@@ -1311,8 +1372,12 @@ body.kioku-block-dragging * {
 	text-decoration-color: var(--border-3);
 }
 
-/* Centred on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon */
+/*
+ * Centred on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon. Notion's
+ * ↗ over its bottom-right corner says it links to a page rather than holding it.
+ */
 .kioku-kernel .ProseMirror .kioku-wikilink-icon {
+	position: relative;
 	width: var(--icon-inline);
 	height: var(--icon-inline);
 	margin-top: 0.04em;
@@ -1322,6 +1387,27 @@ body.kioku-block-dragging * {
 
 .kioku-kernel .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
 	color: var(--icon-muted);
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::before,
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::after {
+	content: '';
+	position: absolute;
+	right: -0.15em;
+	bottom: -0.1em;
+	width: 0.55em;
+	height: 0.55em;
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::before {
+	border-radius: 2px;
+	background: var(--bg);
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::after {
+	background: var(--fg);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 7.5l5-5M3.5 2.5h4v4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% no-repeat;
 }
 
 /* A link more than one page fits: a quiet chip after the title, which asks which page is meant */

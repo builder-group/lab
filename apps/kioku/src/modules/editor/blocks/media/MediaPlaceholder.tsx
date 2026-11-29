@@ -1,0 +1,201 @@
+import type { LucideIcon } from 'lucide-react';
+import React from 'react';
+import { Button, Input, Popover, PopoverContent, tellError } from '@/components';
+import { cn, focusOnMount } from '@/lib';
+import type { TBlockHost } from '../../spec/host';
+
+/**
+ * Notion's empty media block: a tinted bar with the block's icon and what to add, the whole bar a button. A click
+ * opens a popover under it with Upload and Link tabs, and a new block opens it at once. Upload saves the file beside
+ * the page, as a pasted image is, and a file dropped on the bar does the same. Notion's Unsplash and GIPHY tabs
+ * need their services' keys and aren't offered.
+ */
+export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
+	const { kind, host, readOnly, isNew, onPick, onOpen, onClose } = props;
+	const barRef = React.useRef<HTMLButtonElement>(null);
+	const inputRef = React.useRef<HTMLInputElement>(null);
+	const canUpload = host.addFile != null && kind.upload != null;
+	const tabs = (['upload', 'link'] as const).filter((tab) => tab === 'link' || canUpload);
+	// A new block asks for its content at once, as Notion's does
+	const [isOpen, setIsOpen] = React.useState(isNew && !readOnly && onOpen == null);
+	const [tab, setTab] = React.useState<TTab>(tabs[0] ?? 'link');
+	const [link, setLink] = React.useState('');
+	const [isBusy, setIsBusy] = React.useState(false);
+
+	const upload = async (file: File): Promise<void> => {
+		if (host.addFile == null) {
+			return;
+		}
+		setIsBusy(true);
+		try {
+			const src = await host.addFile(file);
+			setIsOpen(false);
+			onPick(src);
+		} catch (error) {
+			tellError(`Couldn't add ${file.name}`, error);
+		} finally {
+			setIsBusy(false);
+		}
+	};
+
+	const embed = (): void => {
+		const value = link.trim();
+		if (value !== '') {
+			setIsOpen(false);
+			onPick(value);
+		}
+	};
+
+	return (
+		<div className="kioku-media-empty">
+			<Popover
+				open={isOpen}
+				onOpenChange={(open) => {
+					if (!readOnly) {
+						setIsOpen(open);
+					}
+					if (!open) {
+						onClose?.();
+					}
+				}}
+			>
+				<button
+					ref={barRef}
+					type="button"
+					className="kioku-media-bar"
+					disabled={readOnly}
+					data-popup-open={isOpen ? '' : undefined}
+					onClick={() => (onOpen != null ? onOpen() : setIsOpen(true))}
+					onDragOver={(event) => {
+						if (canUpload && event.dataTransfer.types.includes('Files')) {
+							event.preventDefault();
+						}
+					}}
+					onDrop={(event) => {
+						const file = event.dataTransfer.files[0];
+						if (canUpload && file != null) {
+							event.preventDefault();
+							event.stopPropagation();
+							void upload(file);
+						}
+					}}
+				>
+					<kind.icon aria-hidden className="kioku-media-bar-icon" />
+					<span>{isBusy ? 'Uploading…' : kind.label}</span>
+				</button>
+				<PopoverContent
+					anchor={barRef}
+					align="center"
+					sideOffset={4}
+					data-block-chrome=""
+					aria-label={kind.label}
+					style={{ width: kind.width }}
+					className="p-0"
+					initialFocus={false}
+				>
+					{tabs.length > 1 ? (
+						<div role="tablist" className="kioku-media-tabs">
+							{tabs.map((value) => (
+								<button
+									key={value}
+									type="button"
+									role="tab"
+									aria-selected={tab === value}
+									className="kioku-media-tab"
+									onClick={() => setTab(value)}
+								>
+									{value === 'upload' ? 'Upload' : 'Link'}
+								</button>
+							))}
+						</div>
+					) : null}
+					<div role="tabpanel" className="flex flex-col items-center gap-3 p-4">
+						{tab === 'upload' && kind.upload != null ? (
+							<Button
+								variant="solid"
+								size="base"
+								className="w-full"
+								disabled={isBusy}
+								onClick={() => inputRef.current?.click()}
+							>
+								{kind.upload.button}
+							</Button>
+						) : (
+							<>
+								<Input
+									ref={focusOnMount}
+									size="sm"
+									value={link}
+									placeholder={kind.link.placeholder}
+									aria-label={kind.link.placeholder}
+									onChange={(event) => setLink(event.target.value)}
+									onKeyDown={(event) => {
+										if (event.key === 'Enter') {
+											event.preventDefault();
+											embed();
+										}
+									}}
+								/>
+								<Button
+									variant="solid"
+									intent="accent"
+									size="sm"
+									className={cn(kind.width > 400 ? 'w-[300px]' : 'w-full')}
+									disabled={link.trim() === ''}
+									onClick={embed}
+								>
+									{kind.link.button}
+								</Button>
+								<p className="text-muted-foreground-2 text-xs">{kind.link.hint}</p>
+							</>
+						)}
+					</div>
+				</PopoverContent>
+			</Popover>
+			{/* Outside the popover, so it stays mounted while the file dialog is open */}
+			{canUpload ? (
+				<input
+					ref={inputRef}
+					type="file"
+					hidden
+					aria-label={kind.upload?.button}
+					accept={kind.upload?.accept}
+					onChange={(event) => {
+						const file = event.currentTarget.files?.[0];
+						event.currentTarget.value = '';
+						if (file != null) {
+							void upload(file);
+						}
+					}}
+				/>
+			) : null}
+		</div>
+	);
+};
+
+type TTab = 'upload' | 'link';
+
+interface TMediaPlaceholderProps {
+	kind: TMediaKind;
+	host: TBlockHost;
+	readOnly: boolean;
+	/** The block was just made, so the popover opens at once */
+	isNew: boolean;
+	/** The uploaded file's path or the pasted link */
+	onPick: (src: string) => void;
+	/** Opens the block's own editor instead of the popover, as an equation's */
+	onOpen?: () => void;
+	/** The popover closed without a pick, as Replace's does on Escape */
+	onClose?: () => void;
+}
+
+/** What an empty media block says and offers */
+export interface TMediaKind {
+	icon: LucideIcon;
+	/** The bar's text, such as "Add an image" */
+	label: string;
+	/** The popover's width, Notion's 540px for images and 300px for the rest */
+	width: number;
+	upload?: { button: string; accept: string };
+	link: { placeholder: string; button: string; hint: string };
+}

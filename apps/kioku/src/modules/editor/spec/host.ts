@@ -15,6 +15,13 @@ export interface TBlockHost {
 	watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) => () => void;
 	/** The database module's view of a database, from a database view block's settings */
 	DatabaseView: React.FC<TDatabaseViewProps>;
+	/**
+	 * Saves a file beside the page, as a pasted image is, and answers how the page links it, such as `Trip/photo.png`;
+	 * left out, media blocks take links only
+	 */
+	addFile?: (file: File) => Promise<string>;
+	/** Shows a file the page links, written as `src`, in Finder; left out, a web link opens in the browser */
+	revealFile?: (src: string) => void;
 }
 
 /**

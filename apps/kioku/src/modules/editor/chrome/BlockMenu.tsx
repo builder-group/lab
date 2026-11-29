@@ -32,9 +32,9 @@ import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './Color
 import { BLOCK_MENU, fitsLeftOf } from './placement';
 
 /**
- * The block menu, from a click or right-click on the handle or ⌘/: a search over its actions, Turn into, Color,
- * Copy as Markdown, Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word
- * count at its foot, as Notion's. Typing filters actions, Turn into's blocks and colours together; nothing is
+ * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
+ * the block's own rows such as an image's Caption, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
+ * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters actions, Turn into's blocks and colours together; nothing is
  * highlighted until an arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no
  * room there, it opens below the blocks, or above them when there is more room, starting at the handle, so it never
  * covers the blocks it acts on, the page's title, the sidebar or the top bar.
@@ -80,6 +80,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			label: blocks.length === 1 ? (first?.spec?.label ?? 'Block') : `${blocks.length} blocks`,
 			current: blocks.length === 1 ? (first?.spec?.id ?? null) : null,
 			targets: chrome.turnIntoTargets(range),
+			// The block's own rows, such as an image's Caption
+			own: chrome.actionsOf(range),
 			// `null` when none of the blocks takes a colour, such as code
 			color: chrome.colorOf(range)
 		};
@@ -140,6 +142,13 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		});
 	};
 	const actions: TAction[] = [
+		...info.own.map((action) => ({
+			id: `block-${action.id}`,
+			label: action.label,
+			icon: action.icon,
+			shortcut: action.hint,
+			run: () => run(() => chrome.runAction(range, action.id))
+		})),
 		...(info.targets.length > 0
 			? [
 					{

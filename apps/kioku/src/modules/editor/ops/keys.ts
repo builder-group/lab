@@ -76,7 +76,11 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 		}),
 		keymap({
 			...turnKeys,
-			'Enter': chainCommands(newlineInCode, deleteSelectionFirst(enter(registry))),
+			'Enter': chainCommands(
+				sourceDone(registry),
+				newlineInCode,
+				deleteSelectionFirst(enter(registry))
+			),
 			'Shift-Enter': chainCommands(newlineInCode, hardBreak),
 			'Mod-Enter': modEnter,
 			'Mod-Alt-t': toggleAll,
@@ -101,6 +105,22 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 }
 
 // MARK: - Enter
+
+/** Enter in a source edited in a popover, such as an equation's TeX, is Done: the block is selected, as in Notion */
+function sourceDone(registry: BlockRegistry): Command {
+	return (state, dispatch) => {
+		const { $from } = state.selection;
+		if ($from.parent.type.name !== 'code_text' || $from.depth < 2) {
+			return false;
+		}
+		const block = $from.node(-1);
+		if (registry.get(blockAttrs(block).kind)?.view?.source !== 'popover') {
+			return false;
+		}
+		dispatch?.(state.tr.setSelection(NodeSelection.create(state.doc, $from.before(-1))));
+		return true;
+	};
+}
 
 /** Enter on a line, after the selection is deleted */
 function enter(

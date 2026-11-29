@@ -1,5 +1,5 @@
 import type { Node } from 'prosemirror-model';
-import { TextSelection } from 'prosemirror-state';
+import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
 import { calloutIcon } from '../blocks/callout/callout-line';
 import { blockAttrs } from '../model/schema';
@@ -80,7 +80,12 @@ export class BlockView implements NodeView {
 	ignoreMutation(
 		mutation: MutationRecord | { type: 'selection'; target: globalThis.Node }
 	): boolean {
-		return this.isChrome(mutation.target);
+		// A column's width shown while its bar is dragged, before it is set
+		const isWidth =
+			mutation.type === 'attributes' &&
+			mutation.target === this.dom &&
+			mutation.attributeName === 'style';
+		return isWidth || this.isChrome(mutation.target);
 	}
 
 	private isChrome(target: EventTarget | null): boolean {
@@ -118,12 +123,21 @@ export class BlockView implements NodeView {
 		dom.className = ['kk-block', className, hasParts ? 'kk-stack' : ''].join(' ').trim();
 		dom.dataset['kind'] = attrs.kind;
 		setData(dom, 'type', isCells ? null : (spec?.view?.dataType ?? null));
+		setData(dom, 'source', spec?.view?.source === 'popover' ? 'popover' : null);
+		setData(dom, 'align', attrs.data['align'] || null);
 		setData(dom, 'level', attrs.data['level']);
 		setData(dom, 'color', attrs.data['color'] || null);
 		setData(dom, 'background', attrs.data['background'] || null);
 		setData(dom, 'checked', attrs.data['checked'] === true ? '' : null);
 		setData(dom, 'empty', hasChildren ? null : '');
 		setData(dom, 'open', isOpen ? '' : null);
+		// A column's share of its row
+		const width = attrs.data['width'];
+		if (attrs.kind === 'column' && typeof width === 'number') {
+			dom.style.setProperty('--kk-width', String(width));
+		} else {
+			dom.style.removeProperty('--kk-width');
+		}
 		if (this.lead?.dataset['lead'] !== (lead ?? undefined)) {
 			this.lead?.remove();
 			this.lead = lead != null ? this.makeLead(lead) : null;
@@ -198,6 +212,9 @@ export class BlockView implements NodeView {
 			setSource: (source) => this.setSource(source),
 			remove: () => this.remove(),
 			edit: () => this.edit(),
+			select: () => this.select(),
+			openMenu: (anchor) => this.openMenu(anchor),
+			isNew: blockAttrs(this.node).span == null,
 			imageUrl: (src) => this.env.imageUrl(src)
 		};
 	}
@@ -219,14 +236,45 @@ export class BlockView implements NodeView {
 		this.view.focus();
 	}
 
-	/** A settings block's new settings, such as a database view's YAML */
+	/** A settings block's new settings, such as a database view's YAML, or a block's new code */
 	private setSource(source: string): void {
 		const pos = this.getPos();
-		const atom = this.node.firstChild;
-		if (pos == null || atom?.type.name !== 'atom' || atom.attrs['text'] === source) {
+		const first = this.node.firstChild;
+		if (pos == null || first == null || !this.view.editable) {
 			return;
 		}
-		this.view.dispatch(this.view.state.tr.setNodeMarkup(pos + 1, undefined, { text: source }));
+		if (first.type.name === 'code_text' && first.textContent !== source) {
+			const content = source !== '' ? this.view.state.schema.text(source) : [];
+			this.view.dispatch(this.view.state.tr.replaceWith(pos + 2, pos + first.nodeSize, content));
+			return;
+		}
+		if (first.type.name === 'atom' && first.attrs['text'] !== source) {
+			this.view.dispatch(this.view.state.tr.setNodeMarkup(pos + 1, undefined, { text: source }));
+		}
+	}
+
+	/** Selects the block in blue; the chrome reads a selected block node as its block selection */
+	private select(): void {
+		const pos = this.getPos();
+		if (pos == null) {
+			return;
+		}
+		if (!this.view.hasFocus()) {
+			this.view.focus();
+		}
+		this.view.dispatch(
+			this.view.state.tr.setSelection(NodeSelection.create(this.view.state.doc, pos))
+		);
+	}
+
+	/** Asks the chrome for the block menu, as the gutter's handle does */
+	private openMenu(anchor: HTMLElement): void {
+		const pos = this.getPos();
+		if (pos != null) {
+			this.dom.dispatchEvent(
+				new CustomEvent<TOpenMenu>(OPEN_MENU_EVENT, { bubbles: true, detail: { pos, anchor } })
+			);
+		}
 	}
 
 	private remove(): void {
@@ -240,7 +288,7 @@ export class BlockView implements NodeView {
 		this.view.focus();
 	}
 
-	/** Puts the caret at the end of the block's code */
+	/** Puts the caret at the end of the block's code; a source edited in a popover is selected whole, as Notion's */
 	private edit(): void {
 		const pos = this.getPos();
 		const first = this.node.firstChild;
@@ -248,8 +296,10 @@ export class BlockView implements NodeView {
 			return;
 		}
 		const end = pos + 1 + first.nodeSize - 1;
+		const isPopover = this.env.registry.get(blockAttrs(this.node).kind)?.view?.source === 'popover';
+		const { doc } = this.view.state;
 		this.view.dispatch(
-			this.view.state.tr.setSelection(TextSelection.create(this.view.state.doc, end))
+			this.view.state.tr.setSelection(TextSelection.create(doc, isPopover ? pos + 2 : end, end))
 		);
 		this.view.focus();
 	}
@@ -263,6 +313,14 @@ export class BlockView implements NodeView {
 		element.className = 'kk-lead';
 		element.dataset['lead'] = lead;
 		element.contentEditable = 'false';
+		if (lead === 'resize') {
+			element.setAttribute('role', 'separator');
+			element.setAttribute('aria-orientation', 'vertical');
+			element.setAttribute('aria-label', 'Resize columns');
+			element.addEventListener('pointerdown', (event) =>
+				this.resizeColumns(event as PointerEvent, element)
+			);
+		}
 		if (element instanceof HTMLButtonElement) {
 			element.type = 'button';
 			element.addEventListener('mousedown', (e) => e.preventDefault());
@@ -283,6 +341,71 @@ export class BlockView implements NodeView {
 	}
 
 	private leadHandle: THandle | null = null;
+
+	/**
+	 * Dragging a column's left bar shares the two columns' room anew, as Notion's: both show their new widths while
+	 * dragged and are written as `{width=…}` shares when it ends, the pair's total kept
+	 */
+	private resizeColumns(event: PointerEvent, handle: HTMLElement): void {
+		const pos = this.getPos();
+		const previous = this.dom.previousElementSibling;
+		if (
+			pos == null ||
+			event.button !== 0 ||
+			!this.view.editable ||
+			!(previous instanceof HTMLElement)
+		) {
+			return;
+		}
+		const $pos = this.view.state.doc.resolve(pos);
+		const before = $pos.nodeBefore;
+		if (before?.type.name !== 'block') {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		handle.setPointerCapture(event.pointerId);
+		const share = (node: Node): number => {
+			const value = blockAttrs(node).data['width'];
+			return typeof value === 'number' && value > 0 ? value : 1;
+		};
+		const total = share(before) + share(this.node);
+		const left = previous.getBoundingClientRect().width;
+		const right = this.dom.getBoundingClientRect().width;
+		const startX = event.clientX;
+		const sharesAt = (x: number): [number, number] => {
+			const moved = Math.max(-left + MIN_COLUMN, Math.min(right - MIN_COLUMN, x - startX));
+			const first = Math.round(((left + moved) / (left + right)) * total * 100) / 100;
+			return [first, Math.round((total - first) * 100) / 100];
+		};
+		const show = (x: number): void => {
+			const [first, second] = sharesAt(x);
+			previous.style.setProperty('--kk-width', String(first));
+			this.dom.style.setProperty('--kk-width', String(second));
+		};
+		const onMove = (move: PointerEvent): void => show(move.clientX);
+		const onUp = (up: PointerEvent): void => {
+			handle.removeEventListener('pointermove', onMove);
+			handle.removeEventListener('pointerup', onUp);
+			const [first, second] = sharesAt(up.clientX);
+			const at = this.getPos();
+			if (at == null) {
+				return;
+			}
+			const tr = this.view.state.tr;
+			const set = (node: Node, nodePos: number, value: number): void => {
+				const attrs = blockAttrs(node);
+				// An even share is no width of its own
+				const width = Math.abs(value - 1) < 0.01 ? undefined : value;
+				tr.setNodeMarkup(nodePos, undefined, { ...attrs, data: { ...attrs.data, width } });
+			};
+			set(before, at - before.nodeSize, first);
+			set(this.node, at, second);
+			this.view.dispatch(tr);
+		};
+		handle.addEventListener('pointermove', onMove);
+		handle.addEventListener('pointerup', onUp);
+	}
 
 	private paintLead(isOpen: boolean): void {
 		const lead = this.lead;
@@ -332,6 +455,14 @@ export class BlockView implements NodeView {
 	}
 }
 
+/** Sent from a block's element when one of its parts asks for its block menu, see `BlockChromeCx` */
+export const OPEN_MENU_EVENT = 'kioku-open-block-menu';
+
+export interface TOpenMenu {
+	pos: number;
+	anchor: HTMLElement;
+}
+
 /** What block views need besides the node: the specs, where React parts render, and how images load */
 export interface TBlockViewEnv {
 	registry: BlockRegistry;
@@ -349,6 +480,9 @@ interface TParts {
 	handles: THandle[];
 	last: { attrs: TBlockAttrs; source: string; isSelected: boolean };
 }
+
+// A column is never dragged narrower than this
+const MIN_COLUMN = 60;
 
 // Hover still reaches the editor through the parts, so the block handle shows
 const PASSED_EVENTS = new Set(['mousemove', 'mouseover', 'mouseout', 'mouseenter', 'mouseleave']);

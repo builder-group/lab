@@ -1,4 +1,17 @@
-import { Image, Maximize2 } from 'lucide-react';
+import {
+	Captions,
+	Download,
+	ExternalLink,
+	Image,
+	ImageDown,
+	Link2,
+	Maximize2,
+	Replace,
+	SquarePlay,
+	TextAlignCenter,
+	TextAlignEnd,
+	TextAlignStart
+} from 'lucide-react';
 import React from 'react';
 import {
 	Dialog,
@@ -6,60 +19,110 @@ import {
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	IconButton,
-	Input
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	tellError,
+	toasts
 } from '@/components';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { openLink } from '@/environment';
+import { useBlockAction } from '../../spec/actions';
+import { defineBlock, type TBlockAction, type TBlockPartProps } from '../../spec/types';
+import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
+import { MediaCaption } from '../media/MediaCaption';
+import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
 /**
- * The image, loaded from the workspace when linked by path, with Expand for a closer look and a handle on its right
- * edge that sets its width, kept as `{width=…}` in pixels
+ * An image or a video, as Notion shows them: the media at its width, aligned left, centred or right, with a dark
+ * resize handle on each side and a toolbar in its top-right corner on hover, its caption edited in place under it,
+ * and Notion's empty bar while it has nothing to show. A click selects the block.
  */
-const ImagePreview: React.FC<TBlockPartProps> = (props) => {
-	const { attrs, imageUrl, setAttrs, readOnly } = props;
+const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
+	const { attrs, imageUrl, setAttrs, readOnly, host, isNew, isVideo, select, openMenu } = props;
+	const rootRef = React.useRef<HTMLElement>(null);
+	const boxRef = React.useRef<HTMLDivElement>(null);
 	const [isExpanded, setIsExpanded] = React.useState(false);
-	const [draft, setDraft] = React.useState('');
-	// The width while the handle is dragged, before it is set
+	const [isCaptioning, setIsCaptioning] = React.useState(false);
+	const [isReplacing, setIsReplacing] = React.useState(false);
+	// The width while a handle is dragged, before it is set
 	const [dragWidth, setDragWidth] = React.useState<number | null>(null);
-	const frameRef = React.useRef<HTMLDivElement>(null);
-	const width = dragWidth ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const src = String(attrs['src'] ?? '');
 	const alt = String(attrs['alt'] ?? '');
 	const title = String(attrs['title'] ?? '');
+	const align = attrs['align'] === 'left' || attrs['align'] === 'right' ? attrs['align'] : 'center';
+	const width = dragWidth ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const url = src !== '' ? imageUrl(src) : '';
-	if (url === '') {
+	const isRemote = /^[a-z][a-z\d+.-]*:/i.test(src);
+
+	const reveal = (): boolean => {
+		if (isRemote) {
+			openLink('url', src);
+			return true;
+		}
+		host.revealFile?.(src);
+		return host.revealFile != null;
+	};
+
+	useBlockAction(rootRef, (id) => {
+		switch (id) {
+			case 'caption':
+				setIsCaptioning(true);
+				return url !== '';
+			case 'fullscreen':
+				if (url !== '' && !isVideo) {
+					setIsExpanded(true);
+				}
+				return url !== '' && !isVideo;
+			case 'replace':
+				setIsReplacing(true);
+				return true;
+			case 'copy-image':
+				void copyImage(url);
+				return true;
+			case 'reveal':
+				return reveal();
+			case 'copy-path':
+				void navigator.clipboard.writeText(src);
+				return true;
+			default:
+				return false;
+		}
+	});
+
+	if (url === '' || isReplacing) {
 		return (
-			<div className="kioku-image-empty">
-				<Input
-					size="sm"
-					value={draft}
-					disabled={readOnly}
-					placeholder="Paste an image link or a path in the workspace…"
-					aria-label="Image link"
-					onChange={(event) => setDraft(event.target.value)}
-					onKeyDown={(event) => {
-						if (event.key === 'Enter' && draft.trim() !== '') {
-							event.preventDefault();
-							setAttrs({ src: draft.trim() });
-						}
+			<figure ref={rootRef} className="kioku-media">
+				<MediaPlaceholder
+					kind={isVideo ? VIDEO_KIND : IMAGE_KIND}
+					host={host}
+					readOnly={readOnly}
+					isNew={isNew || isReplacing}
+					onPick={(next) => {
+						setIsReplacing(false);
+						setAttrs({ src: next });
 					}}
+					onClose={isReplacing ? () => setIsReplacing(false) : undefined}
 				/>
-			</div>
+			</figure>
 		);
 	}
-	const resize = (event: React.PointerEvent<HTMLDivElement>): void => {
-		const frame = frameRef.current;
-		const room = frame?.parentElement?.getBoundingClientRect().width ?? 0;
-		if (frame == null || readOnly || event.button !== 0) {
+
+	const resize = (event: React.PointerEvent<HTMLDivElement>, side: -1 | 1): void => {
+		const box = boxRef.current;
+		const room = box?.parentElement?.getBoundingClientRect().width ?? 0;
+		if (box == null || readOnly || event.button !== 0) {
 			return;
 		}
 		event.preventDefault();
+		event.stopPropagation();
 		const handle = event.currentTarget;
 		handle.setPointerCapture(event.pointerId);
 		const startX = event.clientX;
-		const startWidth = frame.getBoundingClientRect().width;
+		const startWidth = box.getBoundingClientRect().width;
+		// A centred image grows on both sides, so it stays centred; an aligned one from its free edge
+		const factor = align === 'center' ? 2 : 1;
 		const widthAt = (x: number): number =>
-			Math.round(Math.min(room, Math.max(MIN_WIDTH, startWidth + x - startX)));
+			Math.round(Math.min(room, Math.max(MIN_WIDTH, startWidth + side * factor * (x - startX))));
 		const onMove = (move: PointerEvent): void => setDragWidth(widthAt(move.clientX));
 		const onUp = (up: PointerEvent): void => {
 			handle.removeEventListener('pointermove', onMove);
@@ -73,52 +136,205 @@ const ImagePreview: React.FC<TBlockPartProps> = (props) => {
 		handle.addEventListener('pointerup', onUp);
 	};
 
+	const alignIcon =
+		align === 'left' ? TextAlignStart : align === 'right' ? TextAlignEnd : TextAlignCenter;
+	const AlignIcon = alignIcon;
+
 	return (
-		<figure className="kioku-image">
+		<figure ref={rootRef} className="kioku-media" data-align={align}>
 			<div
-				ref={frameRef}
-				className="kioku-image-frame"
+				ref={boxRef}
+				className="kioku-media-box"
 				style={width != null ? { width } : undefined}
+				data-resizing={dragWidth != null ? '' : undefined}
 			>
-				<img src={url} alt={alt} draggable={false} />
-				{!readOnly ? (
-					<div
-						role="separator"
-						aria-orientation="vertical"
-						aria-label="Resize image"
-						className="kioku-image-resize"
-						onPointerDown={resize}
-					/>
-				) : null}
-				<IconButton
-					label="Expand"
-					size="xs"
-					className="kioku-image-expand"
-					onClick={() => setIsExpanded(true)}
+				<div
+					className="kioku-media-frame"
+					onMouseDown={(event) => {
+						if (event.button !== 0 || (event.target as Element).closest('button') != null) {
+							return;
+						}
+						// A video's own controls take the press too
+						if (!isVideo) {
+							event.preventDefault();
+						}
+						select();
+					}}
 				>
-					<Maximize2 />
-				</IconButton>
+					{isVideo ? (
+						<video src={url} controls preload="metadata" aria-label={alt || title || 'Video'} />
+					) : (
+						<img src={url} alt={alt} draggable={false} />
+					)}
+					{!readOnly ? (
+						<>
+							<div
+								role="separator"
+								aria-orientation="vertical"
+								aria-label="Resize from the left"
+								className="kioku-media-resize"
+								data-side="left"
+								onPointerDown={(event) => resize(event, -1)}
+							/>
+							<div
+								role="separator"
+								aria-orientation="vertical"
+								aria-label="Resize from the right"
+								className="kioku-media-resize"
+								data-side="right"
+								onPointerDown={(event) => resize(event, 1)}
+							/>
+						</>
+					) : null}
+					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
+						{!readOnly ? (
+							<Popover>
+								<PopoverTrigger
+									render={
+										<ToolbarButton label="Align">
+											<AlignIcon />
+										</ToolbarButton>
+									}
+								/>
+								<PopoverContent
+									align="center"
+									className="flex items-center p-0.5"
+									data-block-chrome=""
+								>
+									{ALIGNS.map(({ value, label, icon: Icon }, index) => (
+										<React.Fragment key={value}>
+											{index > 0 ? <ToolbarSeparator /> : null}
+											<ToolbarButton
+												label={label}
+												aria-pressed={align === value}
+												data-selected={align === value ? '' : undefined}
+												onClick={() => setAttrs({ align: value === 'center' ? undefined : value })}
+											>
+												<Icon />
+											</ToolbarButton>
+										</React.Fragment>
+									))}
+								</PopoverContent>
+							</Popover>
+						) : null}
+						{!readOnly ? (
+							<ToolbarButton label="Caption" shortcut="⌘⌥M" onClick={() => setIsCaptioning(true)}>
+								<Captions />
+							</ToolbarButton>
+						) : null}
+						{!isVideo ? (
+							<ToolbarButton label="Full screen" onClick={() => setIsExpanded(true)}>
+								<Maximize2 />
+							</ToolbarButton>
+						) : null}
+						{isRemote ? (
+							<ToolbarButton label="View original" onClick={reveal}>
+								<ExternalLink />
+							</ToolbarButton>
+						) : host.revealFile != null ? (
+							<ToolbarButton label="Reveal in Finder" onClick={reveal}>
+								<Download />
+							</ToolbarButton>
+						) : null}
+					</BlockToolbar>
+				</div>
+				<MediaCaption
+					value={title}
+					isEditing={isCaptioning}
+					readOnly={readOnly}
+					onDone={(text) => {
+						setIsCaptioning(false);
+						if (text !== title) {
+							setAttrs({ title: text });
+						}
+					}}
+					onEscape={select}
+				/>
 			</div>
-			{title !== '' ? <figcaption>{title}</figcaption> : null}
-			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
-				<DialogContent className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none">
-					<DialogHeader>
-						<DialogTitle>{title !== '' ? title : alt !== '' ? alt : 'Image'}</DialogTitle>
-					</DialogHeader>
-					<DialogBody className="flex min-h-0 flex-1 items-center justify-center pt-0">
-						<img src={url} alt={alt} className="max-h-full max-w-full object-contain" />
-					</DialogBody>
-				</DialogContent>
-			</Dialog>
+			{!isVideo ? (
+				<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
+					<DialogContent className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none">
+						<DialogHeader>
+							<DialogTitle>{title !== '' ? title : alt !== '' ? alt : 'Image'}</DialogTitle>
+						</DialogHeader>
+						<DialogBody className="flex min-h-0 flex-1 items-center justify-center pt-0">
+							<img src={url} alt={alt} className="max-h-full max-w-full object-contain" />
+						</DialogBody>
+					</DialogContent>
+				</Dialog>
+			) : null}
 		</figure>
 	);
 };
 
+const ImagePart: React.FC<TBlockPartProps> = (props) => <MediaPart {...props} isVideo={false} />;
+const VideoPart: React.FC<TBlockPartProps> = (props) => <MediaPart {...props} isVideo />;
+
+/** Copies the image itself, as Notion's Copy image does */
+async function copyImage(url: string): Promise<void> {
+	try {
+		const blob = await fetch(url).then((response) => response.blob());
+		const type = blob.type !== '' ? blob.type : 'image/png';
+		await navigator.clipboard.write([new ClipboardItem({ [type]: blob })]);
+		toasts.add({ title: 'Image copied', type: 'success' });
+	} catch (error) {
+		tellError("Couldn't copy the image", error);
+	}
+}
+
 const MIN_WIDTH = 80;
 
+const ALIGNS = [
+	{ value: 'left', label: 'Align left', icon: TextAlignStart },
+	{ value: 'center', label: 'Align centre', icon: TextAlignCenter },
+	{ value: 'right', label: 'Align right', icon: TextAlignEnd }
+] as const;
+
+const IMAGE_KIND: TMediaKind = {
+	icon: Image,
+	label: 'Add an image',
+	width: 540,
+	upload: { button: 'Upload file', accept: 'image/*' },
+	link: {
+		placeholder: 'Paste the image link…',
+		button: 'Embed image',
+		hint: 'Works with any image from the web, or a path in the workspace'
+	}
+};
+
+const VIDEO_KIND: TMediaKind = {
+	icon: SquarePlay,
+	label: 'Embed or upload a video',
+	width: 300,
+	upload: { button: 'Choose a video', accept: 'video/*' },
+	link: {
+		placeholder: 'Paste in https://…',
+		button: 'Embed video',
+		hint: 'Works with video files on the web, or a path in the workspace'
+	}
+};
+
+/** The rows of an image's or a video's block menu, Notion's with Reveal in Finder for its Download */
+function mediaActions(isVideo: boolean): TBlockAction[] {
+	return [
+		{ id: 'replace', label: 'Replace', icon: Replace },
+		...(!isVideo ? [{ id: 'copy-image', label: 'Copy image', icon: ImageDown }] : []),
+		{ id: 'reveal', label: 'Reveal in Finder', icon: Download },
+		{ id: 'caption', label: 'Caption', icon: Captions, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		...(!isVideo
+			? [{ id: 'fullscreen', label: 'Full screen', icon: Maximize2, hint: 'Space' }]
+			: []),
+		{ id: 'copy-path', label: 'Copy path', icon: Link2 }
+	];
+}
+
+/** Video files a `![…](…)` names, which show as a player rather than an image */
+export const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm', 'ogv'];
+
 /**
- * Image: a paragraph holding only an image, `![alt](path "caption") {width=320}`. A relative path loads from the workspace
- * through `kioku-file:`, as the Notion importer copies attachments next to their page.
+ * Image: a paragraph holding only an image, `![alt](path "caption") {width=320 align=left}`. The title is the
+ * caption. A relative path loads from the workspace through `kioku-file:`, as the Notion importer copies attachments
+ * next to their page.
  */
 export const image = defineBlock({
 	id: 'image',
@@ -130,9 +346,31 @@ export const image = defineBlock({
 		src: { type: 'string', default: '' },
 		alt: { type: 'string', default: '' },
 		title: { type: 'string', default: '' },
-		width: { type: 'number' }
+		width: { type: 'number' },
+		align: { type: 'string' }
 	},
 	group: 'Media',
 	slash: [{ id: 'image', label: 'Image', hint: '![]()', keywords: ['picture', 'photo', 'upload'] }],
-	view: { className: 'kk-image', preview: ImagePreview }
+	actions: mediaActions(false),
+	view: { className: 'kk-image kk-media', preview: ImagePart }
+});
+
+/** Video: an image's form naming a video file, `![alt](clip.mp4 "caption")`, shown as a player */
+export const video = defineBlock({
+	id: 'video',
+	label: 'Video',
+	icon: SquarePlay,
+	markdown: { native: 'image', extensions: VIDEO_EXTENSIONS },
+	content: 'none',
+	attrs: {
+		src: { type: 'string', default: '' },
+		alt: { type: 'string', default: '' },
+		title: { type: 'string', default: '' },
+		width: { type: 'number' },
+		align: { type: 'string' }
+	},
+	group: 'Media',
+	slash: [{ id: 'video', label: 'Video', keywords: ['movie', 'clip', 'mp4', 'upload'] }],
+	actions: mediaActions(true),
+	view: { className: 'kk-video kk-media', preview: VideoPart }
 });

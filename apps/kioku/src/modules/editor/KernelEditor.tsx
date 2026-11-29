@@ -5,7 +5,7 @@ import React from 'react';
 import { toasts } from '@/components';
 import { cn } from '@/lib';
 import { BUILT_IN_BLOCKS } from './blocks';
-import { $codeWrap } from './blocks/code/CodeHeader';
+import { $codeWrap } from './blocks/code/CodeToolbar';
 import { BlockChromeCx } from './chrome/BlockChromeCx';
 import { BlockGutter } from './chrome/BlockGutter';
 import { BlockMenu } from './chrome/BlockMenu';
@@ -47,6 +47,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		onLeaveTop,
 		watchLinkIcon,
 		imageUrl,
+		revealFile,
 		isTemplate = false,
 		viewStateKey,
 		DatabaseView = NoDatabaseView,
@@ -62,6 +63,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleLeaveTop = useEventCallback(() => onLeaveTop?.() ?? false);
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
+	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
 	const handleAddImage = useEventCallback(
 		(file: File): Promise<string> => addImage?.(file) ?? Promise.reject(new Error('No images here'))
 	);
@@ -76,7 +78,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const [host] = React.useState<TBlockHost>(() => ({
 		openLink: (value) => handleOpenLink(value),
 		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
-		DatabaseView
+		DatabaseView,
+		addFile: addImage != null ? (file) => handleAddImage(file) : undefined,
+		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
@@ -239,6 +243,8 @@ export interface TKernelEditorProps {
 	addImage?: (file: File) => Promise<string>;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
 	imageUrl?: (src: string) => string;
+	/** Shows a file the page links as `src` in Finder, as an image's Download does */
+	revealFile?: (src: string) => void;
 	/** The page is a template, where the mention menu's Today is the day a page is made from it */
 	isTemplate?: boolean;
 	/** What the page's open toggles are kept by on this device, such as its workspace and path; `path` when left out */
