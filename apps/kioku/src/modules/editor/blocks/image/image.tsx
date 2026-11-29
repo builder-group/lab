@@ -136,9 +136,8 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 		handle.addEventListener('pointerup', onUp);
 	};
 
-	const alignIcon =
+	const AlignIcon =
 		align === 'left' ? TextAlignStart : align === 'right' ? TextAlignEnd : TextAlignCenter;
-	const AlignIcon = alignIcon;
 
 	return (
 		<figure ref={rootRef} className="kioku-media" data-align={align}>
