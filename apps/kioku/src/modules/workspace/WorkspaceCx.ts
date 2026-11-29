@@ -49,8 +49,9 @@ import { buildTree, DATABASE_FILE } from './tree';
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
 
 /**
- * Where a page's editor takes the caret: its first block's start, creating one when the page has none, its end, or
- * `offset` characters into the text block at `pos` that reads `text`, or else the first that does
+ * Where a page's editor takes the caret: a text line at the top, the first block when that is an empty one or a new
+ * one above it, its end, or `offset` characters into the text block at `pos` that reads `text`, or else the first
+ * that does
  */
 export type TBodyFocus = 'start' | 'end' | { text: string; offset: number; pos?: number };
 
