@@ -224,8 +224,9 @@ Blocks with React parts, such as a code block's header or rendered math, render 
 The kernel never parses or writes Markdown itself; `kioku-markdown` does both, through `parse_page` and `serialize_page` (`src-tauri/src/modules/markdown`). The page view still saves the file through `save_page`, so every write keeps the merge and trust rules of "Writing files".
 
 - **Reading** (`model/read.ts`) builds the document from the crate's tree. Every block and line keeps its span and the revision of the text it refers to; every top-level inline piece of a line carries an `origin` mark: where it stood, relative to the line, and the form it was read as.
-- **Saving** (`model/write.ts`) builds the crate's edit tree a moment after typing. A block that is still the node read or saved last is `{span}`, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it, and a moved block keeps its node. A changed block is written out naming its origin, with its untouched children and inline pieces kept. A changed table sends its untouched rows as `{span}` and a changed row as its cells, each naming the cell it was read as, so an edited cell rewrites only its row and keeps the row's spacing. A block turned into another Markdown form is written without its origin, since the crate would keep bytes the new form can't hold. `serialize_page` runs the crate's write guard before it answers, so a serializer bug can't change a block the person didn't touch.
+- **Saving** (`model/write.ts`) builds the crate's edit tree a moment after typing. A block that is still the node read or saved last is `{span}`, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it, and a moved block keeps its node. A changed block is written out naming its origin, with its untouched children and inline pieces kept. A changed table sends its untouched rows as `{span}` and a changed row as its cells, each naming the cell it was read as, so an edited cell rewrites only its row and keeps the row's spacing. A block turned into another Markdown form keeps nothing of its origin's form, whose bytes the new form can't hold, and names it only so the blank lines around it stay. `serialize_page` runs the crate's write guard before it answers, so a serializer bug can't change a block the person didn't touch.
 - **The answer** (`model/place.ts`) gives every block's new span in the edit tree's shape, and a written table row's cells. The kernel takes them into the document in one step outside the undo history, without parsing the new text, mapped past typing done meanwhile. A line or cell keeps its pieces' origins while its bytes are the same, and moves to a fresh key otherwise, which makes them count as new. The step is an `AttrsStep` (`model/attrs-step.ts`), which sets the attributes of every node it names at once without moving a position; outside changes move spans with one too. Lines, rows and cells have views of their own (`view/line-view.ts`), so a save changing their bookkeeping redraws nothing.
+- **Bytes** (`model/bytes.ts`): the crate's spans count UTF-8 bytes and JavaScript strings UTF-16 units, so every slice of the page's text by a span goes through `sliceBytes` and `spanText`.
 - **Revisions** (`model/page-source.ts`): spans count only for the text they were read from or saved as. A node that undo brings back from before a save carries an older revision, so it is written out rather than copied from where it used to be.
 - **Flush on close**: the page view's flush waits for the kernel's save (`settle`) before it writes.
 
@@ -295,7 +296,15 @@ What keeps them there: a save's answer and an outside change set spans in one `A
 
   ```sh
   cargo build --example json -p kioku-markdown
-  KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor
+  KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor --maxWorkers=1   # one file at a time, or they overwrite each other's answers
   ```
 
+- The dry run saves every page of a folder through `KernelEditorCx` with the crate's real answers: untouched, one character at the deepest line, a block moved, a list moved out of its item, a to-do checked and two Turn intos, each read back. It prints counts, failures by cause and timings:
+
+  ```sh
+  cargo build --release --example json -p kioku-markdown
+  KIOKU_PAGES=/path/to/workspace pnpm vitest run src/modules/editor/testing/dry-run.test.ts
+  ```
+
+- `docs/behaviour.md` lists the editor's Notion behaviours with the e2e test holding each.
 - The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`, and any other suite with `VITE_KIOKU_EDITOR=kernel`, such as `blocks`, `content`, `page-content`, `dates` and `tables`. Tests that write toggles use `toggle()` from `e2e/test.ts`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.
