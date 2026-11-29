@@ -28,8 +28,9 @@ export const commands = {
 	/**  Like `add_file` for a file the person picked in the app's file dialog, by its absolute path */
 	copyFile: (rootPath: string, folder: string, source: string) => typedError<string, KiokuError>(__TAURI_INVOKE("copy_file", { rootPath, folder, source })),
 	/**
-	 *  Adds an image to the workspace, such as a page's uploaded icon or cover, in `folder` under the file's own
-	 *  name, with ` 2` added when that is taken, and returns its path. Only images are accepted.
+	 *  Adds a file to the workspace, such as a page's uploaded icon or cover or a file block's upload, in `folder` under
+	 *  the file's own name, with ` 2` added when that is taken, and returns its path. Pages, YAML and hidden files are
+	 *  refused, since they would be read as pages or settings.
 	 */
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
