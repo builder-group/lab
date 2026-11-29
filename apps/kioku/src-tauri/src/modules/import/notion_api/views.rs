@@ -316,6 +316,7 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
                 }
             }
         }
+        // `group_equals` is the status-group beta's; views without it name a group as `equals`, below
         ("status", "group_equals") => {
             let group = value.as_str().and_then(|g| group_named(&prop.def, g));
             match group {

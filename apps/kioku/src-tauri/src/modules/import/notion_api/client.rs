@@ -16,8 +16,6 @@ use std::time::{Duration, Instant};
 
 /// The newest stable version, with data sources and views
 pub const API_VERSION: &str = "2026-03-11";
-/// Views' saved status-group filters come back as `group_equals`, which tells a group from an option of its name
-pub const BETA: &str = "status-group-filters-2026-10-06";
 pub const API_URL: &str = "https://api.notion.com";
 const MAX_ATTEMPTS: u32 = 8;
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
@@ -199,8 +197,7 @@ impl Http {
                     .agent
                     .get(&url)
                     .header("Authorization", &auth)
-                    .header("Notion-Version", API_VERSION)
-                    .header("Notion-Beta", BETA);
+                    .header("Notion-Version", API_VERSION);
                 for (key, value) in &request.query {
                     call = call.query(key, value);
                 }
@@ -212,7 +209,6 @@ impl Http {
                     .post(&url)
                     .header("Authorization", &auth)
                     .header("Notion-Version", API_VERSION)
-                    .header("Notion-Beta", BETA)
                     .header("Content-Type", "application/json");
                 for (key, value) in &request.query {
                     call = call.query(key, value);

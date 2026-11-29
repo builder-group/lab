@@ -64,6 +64,8 @@ pub struct Build<'a> {
     database_source: HashMap<String, String>,
     /// Pages that became their only database's folder, and the database
     wrapper: HashMap<String, String>,
+    /// Wrappers with no text of their own, which get no page: a link to one is its database's view
+    bare_wrappers: HashSet<String>,
     own_sources: HashMap<String, Vec<String>>,
     schemas: HashMap<String, Schema>,
     /// Saved views' names in each database, Notion's order
@@ -94,6 +96,7 @@ impl<'a> Build<'a> {
             source_folder: HashMap::new(),
             database_source: HashMap::new(),
             wrapper: HashMap::new(),
+            bare_wrappers: HashSet::new(),
             own_sources: HashMap::new(),
             schemas: HashMap::new(),
             view_names: HashMap::new(),
@@ -221,10 +224,32 @@ impl<'a> Build<'a> {
                 let is_row_or_template = self.model.templates.contains_key(&page)
                     || self.model.pages[&page]["parent"]["type"] == "data_source_id";
                 if is_full_page && !is_row_or_template {
+                    if !self.has_own_text(&page, database) {
+                        self.bare_wrappers.insert(page.clone());
+                    }
                     self.wrapper.insert(page, database.clone());
                 }
             }
         }
+    }
+
+    /// Whether a page holds more than its database and empty lines
+    fn has_own_text(&self, page: &str, database: &str) -> bool {
+        let request = Request::get(format!("/v1/blocks/{page}/children"));
+        let blocks = self
+            .api
+            .list(request, "results", &|_| Vec::new())
+            .unwrap_or_default();
+        return blocks.iter().any(|block| {
+            let is_its_database = block["type"] == "child_database"
+                && block["id"].as_str().map(id).as_deref() == Some(database);
+            let is_empty = block["type"] == "paragraph"
+                && blocks::plain(&block["paragraph"]["rich_text"])
+                    .trim()
+                    .is_empty()
+                && block["has_children"].as_bool() != Some(true);
+            !is_its_database && !is_empty
+        });
     }
 
     fn place_of(&self, parent: &Value) -> Place {
@@ -474,13 +499,18 @@ impl<'a> Build<'a> {
             .unwrap_or(Value::Null);
         let schema = self.schemas[source].clone();
         let mut out = Format::Database.tag_line();
-        // The database's icon and cover, else its data source's
+        // The database's icon and cover, else its data source's, else those of the page it took the place of
+        let wrapper = self
+            .wrapper
+            .iter()
+            .find(|(_, d)| **d == database)
+            .and_then(|(page, _)| model.pages.get(page));
         for slot in ["icon", "cover"] {
-            let owner = if database_object[slot].is_null() {
-                object
-            } else {
-                &database_object
-            };
+            let owner = [Some(&database_object), Some(object), wrapper]
+                .into_iter()
+                .flatten()
+                .find(|o| !o[slot].is_null())
+                .unwrap_or(object);
             if let Some(value) = self.icon_value(owner, slot, &folder, &folder) {
                 out.push_str(&format!("{slot}: {value}\n"));
             }
@@ -622,8 +652,7 @@ impl<'a> Build<'a> {
         };
         let body = blocks::blocks(&mut cx, &list);
         let text = self.serialize(&frontmatter, body, &path)?;
-        let is_empty_wrapper = wrapped.is_some() && text.trim().is_empty();
-        if is_empty_wrapper {
+        if self.bare_wrappers.contains(page) {
             return Ok(());
         }
         self.write_file(&format!("{path}.md"), &text)?;
@@ -871,6 +900,9 @@ impl<'a> Build<'a> {
 
     /// A page's link target: its name when no other page has it, else its path
     fn link_to(&self, page: &str) -> Option<String> {
+        if self.bare_wrappers.contains(page) {
+            return None;
+        }
         let path = self.path.get(page)?;
         let stem = path.rsplit('/').next().unwrap_or(path);
         if self.titles.get(&fold_text(stem)).copied().unwrap_or(0) <= 1 {
@@ -1138,6 +1170,14 @@ impl Cx for PageCx<'_, '_> {
             return None;
         }
         return self.build.database_view(database, &self.page.clone());
+    }
+
+    fn subpage_block(&mut self, page: &str) -> Option<EditBlock> {
+        if !self.build.bare_wrappers.contains(page) {
+            return None;
+        }
+        let database = self.build.wrapper.get(page)?.clone();
+        return self.build.database_view(&database, &self.page.clone());
     }
 
     fn date(&self, text: &str) -> Option<String> {

@@ -79,6 +79,10 @@ Synced text
 [[Projects]]
 
 ```kioku-view
+database: LifeOS/Archive
+```
+
+```kioku-view
 database: LifeOS/Tasks
 view: All tasks
 ```

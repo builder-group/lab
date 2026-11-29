@@ -113,7 +113,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
         no_stop(),
     );
     let summary = done(outcome.unwrap());
-    assert_eq!((summary.pages, summary.databases, summary.rows), (3, 2, 5));
+    assert_eq!((summary.pages, summary.databases, summary.rows), (3, 3, 6));
     assert_eq!(summary.unresolved_relation_links, 0);
 
     let written = tree(root);
@@ -472,7 +472,7 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         &progress,
     )
     .unwrap();
-    assert_eq!(summary["pages"], json!(9), "{summary}");
+    assert_eq!(summary["pages"], json!(11), "{summary}");
     assert_eq!(summary["filesNotDownloaded"], json!([]), "{summary}");
 
     let seen = seen.lock().unwrap().clone();
@@ -543,6 +543,9 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
             return None;
         }
         fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+            return None;
+        }
+        fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
             return None;
         }
         fn date(&self, text: &str) -> Option<String> {

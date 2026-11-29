@@ -25,6 +25,8 @@ pub trait Cx {
     fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String>;
     /// The block for a database in the page: a ` ```kioku-view `, or `None` where it has no place
     fn database_block(&mut self, database: &str) -> Option<EditBlock>;
+    /// The block for a subpage that is no page of its own, a database's wrapper: its database's view
+    fn subpage_block(&mut self, page: &str) -> Option<EditBlock>;
     /// A date or date and time in the person's time zone, as Kioku writes it
     fn date(&self, text: &str) -> Option<String>;
     /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date:iso}}`
@@ -191,7 +193,11 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "table" => return table(cx, block),
         "child_page" => {
             let title = content["title"].as_str().unwrap_or_default();
-            let target = block["id"].as_str().and_then(|b| cx.page_link(&id(b)));
+            let page = block["id"].as_str().map(id).unwrap_or_default();
+            if let Some(view) = cx.subpage_block(&page) {
+                return vec![view];
+            }
+            let target = cx.page_link(&page);
             return match target {
                 Some(target) => vec![paragraph(vec![wiki(&target)], None)],
                 None if title.is_empty() => Vec::new(),

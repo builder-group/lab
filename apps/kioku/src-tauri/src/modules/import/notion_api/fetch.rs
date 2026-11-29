@@ -443,11 +443,12 @@ impl<'a> Walk<'a> {
                         data_source: source.to_string(),
                     });
                 }
-                self.model
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .templates_of
-                    .insert(source.to_string(), listed);
+                let mut model = self.model.lock().unwrap_or_else(|e| e.into_inner());
+                // Also when search found the template first, as a page like any other
+                for (template, _) in &listed {
+                    model.templates.insert(template.clone(), source.to_string());
+                }
+                model.templates_of.insert(source.to_string(), listed);
             }
             Err(error) => self.missing("Templates", source, error)?,
         }

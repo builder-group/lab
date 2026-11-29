@@ -3,11 +3,11 @@ Imported from Notion's API on DATE.
 | | |
 | --- | --- |
 | Pages | 3 |
-| Databases | 2 |
-| Rows | 5 |
+| Databases | 3 |
+| Rows | 6 |
 | Relation links | 3 resolved, 0 to pages not imported |
 | Links between pages | 5 resolved, 2 to pages not imported |
-| Embedded views | 3 |
+| Embedded views | 4 |
 | Files | 4 |
 | Files that couldn't be downloaded | 0 |
 | Pages and databases the integration couldn't read | 1 |
