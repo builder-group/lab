@@ -161,10 +161,18 @@ pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String>
     ));
     // A file written over keeps its name as on disk, which may differ from `rel` in case, and its permissions
     let target = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let existing = fs::metadata(&target).ok();
     let written = (|| {
+        // A read-only file is refused, as writing it in place is, though the folder would allow the rename
+        if existing
+            .as_ref()
+            .is_some_and(|meta| meta.permissions().readonly())
+        {
+            return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        }
         let mut file = fs::File::create(&step)?;
         file.write_all(content)?;
-        if let Ok(meta) = fs::metadata(&target) {
+        if let Some(meta) = &existing {
             file.set_permissions(meta.permissions())?;
         }
         file.sync_all()?;
@@ -257,6 +265,19 @@ mod tests {
             .permissions()
             .mode();
         assert_eq!(mode & 0o777, 0o600);
+
+        // A read-only file, or one in a folder that can't be written, stays as it is
+        fs::set_permissions(root.join("Plan.md"), fs::Permissions::from_mode(0o400)).unwrap();
+        assert!(write(root, "Plan.md", "three\n").is_err());
+        write(root, "Locked/Page.md", "one\n").unwrap();
+        fs::set_permissions(root.join("Locked"), fs::Permissions::from_mode(0o500)).unwrap();
+        assert!(write(root, "Locked/Page.md", "two\n").is_err());
+        fs::set_permissions(root.join("Locked"), fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(fs::read_to_string(root.join("Plan.md")).unwrap(), "two\n");
+        assert_eq!(
+            fs::read_to_string(root.join("Locked/Page.md")).unwrap(),
+            "one\n"
+        );
     }
 
     #[test]
