@@ -54,20 +54,34 @@ export const ICON_SIZES: Record<TIconSize, string> = {
 
 /**
  * An `icon:`: an emoji, or an image file relative to `owner`, the page or database folder whose icon it is. Both
- * scale from the box `size` gives, see `icon-glyph` in styles.css.
+ * scale from the box `size` gives, see `icon-glyph` in styles.css. An image that doesn't load, such as a file that is
+ * gone or one the window can't decode, shows the page glyph, never its path.
  */
 export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	const { icon, owner, size = 'row', className } = props;
 	const workspace = useWorkspace();
 	const isImage = isImageIcon(icon);
 	const file = isImage ? imagePath(iconBase(owner), icon) : null;
+	const [brokenFile, setBrokenFile] = React.useState<string | null>(null);
+	if (isImage && (file == null || file === brokenFile)) {
+		return (
+			<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
+				<FileText />
+			</span>
+		);
+	}
 	return (
 		<span aria-hidden className={cn('icon-glyph', ICON_SIZES[size], className)}>
-			{!isImage ? (
+			{file != null ? (
+				<img
+					src={workspace.mediaUrl(file)}
+					alt=""
+					draggable={false}
+					onError={() => setBrokenFile(file)}
+				/>
+			) : (
 				<span>{icon}</span>
-			) : file != null ? (
-				<img src={workspace.mediaUrl(file)} alt="" draggable={false} />
-			) : null}
+			)}
 		</span>
 	);
 };
@@ -80,9 +94,10 @@ interface TIconGlyphProps {
 	className?: string;
 }
 
-/** An `icon:` that names an image file rather than an emoji */
+/** An `icon:` that names a file rather than an emoji: a path, or a name with an extension, such as `favicon.ico` */
 export function isImageIcon(icon: string): boolean {
-	return /\.(png|jpe?g|gif|svg|webp)$/i.test(icon.split(/[?#]/)[0] ?? '');
+	const path = icon.split(/[?#]/)[0] ?? '';
+	return path.includes('/') || /\.[a-z0-9]{2,5}$/i.test(path);
 }
 
 /** The file an icon or cover path is relative to: the page itself, or a database's `database.yaml` */

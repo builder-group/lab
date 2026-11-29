@@ -139,7 +139,7 @@ test.describe.serial('import from Notion through the API', () => {
 		notion.delay = 0;
 		await expect(dialog.getByRole('textbox', { name: 'Integration secret' })).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Resume' }).click();
-		await expect(dialog.getByText('Imported 3 pages, 3 databases and 6 rows.')).toBeVisible({
+		await expect(dialog.getByText('Imported 3 pages, 5 databases and 6 rows.')).toBeVisible({
 			timeout: 30_000
 		});
 		const again = notion.requests.slice(before).filter((r) => asked.has(r.key));

@@ -1,0 +1,13 @@
+kioku: database@1
+properties:
+  - name: Date
+    type: date
+  - name: Tracking
+    type: relation
+    database: LifeOS/Daily tracking
+
+templates:
+  default: "@Today"
+  repeat:
+    - template: "@Today"
+      every: day

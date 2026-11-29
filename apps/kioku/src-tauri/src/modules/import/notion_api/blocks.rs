@@ -33,6 +33,14 @@ pub trait Cx {
     fn is_template(&self) -> bool;
     /// Counts something the format has no place for, by a short description
     fn left_out(&mut self, what: &str);
+    /// A page's emoji icon, so a link whose text starts with it doesn't show it twice beside the page's icon
+    fn page_icon(&self, _page: &str) -> Option<String> {
+        return None;
+    }
+    /// The page being written, by its Notion id, for a link back to one of its blocks in Notion
+    fn page(&self) -> Option<String> {
+        return None;
+    }
 }
 
 /// The blocks of a page or container
@@ -380,7 +388,11 @@ fn image(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let content = &block["image"];
     let caption = plain(&content["caption"]);
     let Some(url) = source_url(cx, block, "image") else {
-        return Vec::new();
+        let has_file = content_url(content).is_some_and(|url| !url.is_empty());
+        if !has_file {
+            return Vec::new();
+        }
+        return not_imported(cx, block);
     };
     let image = EditInline::Node(Box::new(EditInlineNode {
         span: None,
@@ -395,6 +407,18 @@ fn image(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         },
     }));
     return vec![paragraph(vec![image], None)];
+}
+
+/// A muted line in place of an image Notion holds that couldn't be downloaded, linking to its block in Notion, where
+/// it still is
+fn not_imported(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let (Some(page), Some(block_id)) = (cx.page(), block["id"].as_str()) else {
+        return Vec::new();
+    };
+    let url = format!("https://www.notion.so/{page}#{}", id(block_id));
+    let attrs = color_attrs(Some("gray"), &[]);
+    let text = text_node("Image not imported");
+    return vec![paragraph(vec![link(&url, vec![text])], attrs)];
 }
 
 fn attachment(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
@@ -595,12 +619,21 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                     .unwrap_or(&plain_text)
                     .to_string();
                 let url = item["text"]["link"]["url"].as_str();
-                let page = url.and_then(notion_page).and_then(|p| cx.page_link(&p));
+                let notion = url.and_then(notion_page);
+                let page = notion.as_deref().and_then(|p| cx.page_link(p));
                 if let Some(target) = page {
-                    // A link to a page is a page link, with its text when that isn't the page's name
+                    // A link to a page is a page link, with its text when that isn't the page's name. The app
+                    // shows the page's icon before the link, so the text loses a leading copy of that emoji.
                     let stem = target.rsplit('/').next().unwrap_or(&target);
-                    let label = (content.trim() != stem && !content.trim().is_empty())
-                        .then(|| content.trim().to_string());
+                    let icon = notion.as_deref().and_then(|p| cx.page_icon(p));
+                    let text = content.trim();
+                    let text = icon
+                        .as_deref()
+                        .and_then(|icon| text.strip_prefix(icon))
+                        .map(str::trim_start)
+                        .filter(|rest| !rest.is_empty())
+                        .unwrap_or(text);
+                    let label = (text != stem && !text.is_empty()).then(|| text.to_string());
                     runs.push(Run {
                         leaf: Leaf::Wiki(target, label),
                         marks: Marks {

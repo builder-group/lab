@@ -30,7 +30,7 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import { baseName, templatePath, useWorkspace, type TPeriod } from '../workspace';
+import { baseName, isTodayTemplate, templatePath, useWorkspace, type TPeriod } from '../workspace';
 import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from './database';
 import { describeRepeat } from './repeat';
 import { RepeatDialog } from './RepeatDialog';
@@ -59,14 +59,17 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 
 	// MARK: - Actions
 
-	// The default template when `template` is left out, an empty page for `null`
+	// The default template when `template` is left out, an empty page for `null`. Like Notion's, a template titled
+	// @Today names and dates its page by the day; another one starts it untitled, for the title to be typed.
 	const create = async (template?: string | null): Promise<void> => {
 		const full = { ...schema, properties };
 		const thisTitle = thisPath == null ? null : baseName(thisPath);
+		const picked = template === undefined ? defaultTemplate : template;
+		const title = picked != null && isTodayTemplate(picked) ? null : 'Untitled';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
-			createRow(workspace, folder, full, 'Untitled', newRowProperties(full, view, thisTitle), {
-				template: template === undefined ? defaultTemplate : template,
+			createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle), {
+				template: picked,
 				shouldOpen: true
 			})
 		);

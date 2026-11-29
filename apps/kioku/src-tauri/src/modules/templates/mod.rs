@@ -45,7 +45,8 @@ pub struct FromTemplate {
     #[specta(optional)]
     pub at: Option<String>,
     /// The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
-    /// day `at` names, named and dated like the repeat's; another one makes "Untitled".
+    /// day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
+    /// that day; another one makes "Untitled".
     #[serde(default)]
     #[specta(optional)]
     pub title: Option<String>,
@@ -133,6 +134,12 @@ pub fn create_from_template(
             }
             (path, Some(occurrence.value))
         }
+        // Like Notion's, a page from a template titled @Today is named and dated by its day
+        (None, None) if is_titled_today(&template) => {
+            let name = format!("{}.md", periods::iso(day));
+            let path = names::free_path(root, &folder, &name, false);
+            (path, Some(Value::String(periods::iso(day))))
+        }
         (title, _) => {
             let name = format!("{}.md", file_name(title.unwrap_or("Untitled")));
             (names::free_path(root, &folder, &name, false), None)
@@ -196,6 +203,22 @@ pub fn names(root: &Path, database: &str) -> Vec<String> {
         .collect();
     names.sort();
     return names;
+}
+
+/// Whether a template is titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets
+pub fn is_titled_today(name: &str) -> bool {
+    let name = name.trim();
+    let Some(rest) = name
+        .get(..6)
+        .filter(|start| start.eq_ignore_ascii_case("@today"))
+        .map(|_| &name[6..])
+    else {
+        return false;
+    };
+    return rest.is_empty()
+        || rest
+            .strip_prefix(' ')
+            .is_some_and(|n| n.parse::<u32>().is_ok());
 }
 
 /// The database's first `date` property, which a repeat's page gets the day or the period in
@@ -290,6 +313,37 @@ mod tests {
             read(&dir, "Journal/2026-W53.md"),
             "---\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Week 2026-W53\n"
         );
+    }
+
+    #[test]
+    fn a_template_titled_today_names_and_dates_its_page_by_the_day() {
+        // Prepare: an @Today template that doesn't repeat, as Notion's import leaves most
+        let (dir, root) = journal();
+        write_text(
+            root.clone(),
+            "Templates/Journal/@Today.md".into(),
+            "Notes for @{{date:iso}}\n".into(),
+        )
+        .unwrap();
+        let root = Path::new(&root);
+        let today = FromTemplate {
+            template: Some("@Today".to_string()),
+            ..args(None)
+        };
+
+        // Act
+        let first = create_from_template(root, &Author::You, today.clone(), day("2026-11-28"));
+        let second = create_from_template(root, &Author::You, today, day("2026-11-28"));
+
+        // Assert: a second one that day gets a free name, as in Notion every New makes a page
+        assert_eq!(first.unwrap().path, "Journal/2026-11-28.md");
+        assert_eq!(second.unwrap().path, "Journal/2026-11-28 2.md");
+        assert_eq!(
+            read(&dir, "Journal/2026-11-28.md"),
+            "---\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
+        );
+        assert!(is_titled_today("@Today 2"));
+        assert!(!is_titled_today("@Today's plan"));
     }
 
     #[test]

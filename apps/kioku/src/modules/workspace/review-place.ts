@@ -1,4 +1,4 @@
-import { pageTitle } from './page-file';
+import { ownerPath, pageTitle } from './page-file';
 
 /**
  * A change shown in a review tab: a file's change not in a version yet, made in Kioku or by an agent, a file changed
@@ -48,12 +48,15 @@ export function renameReviewPlace(place: string, rename: (path: string) => strin
 	return reviewPlace({ ...target, path: rename(target.path) });
 }
 
-/** A review tab's title: "Changes: Garden plan", "History: Garden plan" for a version of it, or a version's message */
+/**
+ * A review tab's title: "Changes: Garden plan", "History: Garden plan" for a version of it, or a version's message. A
+ * database's change is named by the database.
+ */
 export function reviewTitle(target: TReviewTarget): string {
 	if (target.path == null) {
 		return target.kind === 'version' ? `Version: ${target.message}` : 'Changes';
 	}
-	return `${target.kind === 'version' ? 'History' : 'Changes'}: ${pageTitle(target.path)}`;
+	return `${target.kind === 'version' ? 'History' : 'Changes'}: ${pageTitle(ownerPath(target.path))}`;
 }
 
 export function isSameReview(a: TReviewTarget | null, b: TReviewTarget | null): boolean {

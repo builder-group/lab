@@ -8,24 +8,31 @@ import type { TDatabaseSchema } from './database';
  * `Templates/<database name>/`: `template` by name, or the database's default when it is `undefined`, or none when
  * `null` or when its file is gone. Rust makes it from the template, its variables filled in for `date` and the
  * row's title and its presets set, which the given properties override; see `templates::create_from_template` in
- * src-tauri.
+ * src-tauri. A `null` title lets the template name the row, as a repeat's or an @Today template's day, else
+ * "Untitled".
  */
 export async function createRow(
 	workspace: WorkspaceCx,
 	folder: string,
 	schema: TDatabaseSchema,
-	title: string,
+	title: string | null,
 	properties: Record<string, unknown>,
 	options: TCreateRowOptions = {}
 ): Promise<string> {
 	const { shouldOpen = false, date = new Date() } = options;
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
 	if (template != null && workspace.exists(templatePath(folder, template))) {
-		const args = { database: folder, template, title, properties, at: isoDay(date) };
+		const args = {
+			database: folder,
+			template,
+			title: title ?? undefined,
+			properties,
+			at: isoDay(date)
+		};
 		return workspace.createFromTemplate(args, shouldOpen);
 	}
 	const content = await workspace.withProperties('', { set: properties, remove: [] });
-	return workspace.createPage(folder, title, content, shouldOpen);
+	return workspace.createPage(folder, title ?? 'Untitled', content, shouldOpen);
 }
 
 export interface TCreateRowOptions {

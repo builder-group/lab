@@ -34,10 +34,11 @@ import { BLOCK_MENU, fitsLeftOf } from './placement';
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
  * the block's own rows such as an image's Caption, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
- * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters actions, Turn into's blocks and colours together; nothing is
- * highlighted until an arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no
- * room there, it opens below the blocks, or above them when there is more room, starting at the handle, so it never
- * covers the blocks it acts on, the page's title, the sidebar or the top bar.
+ * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters
+ * actions, Turn into and Color among them, Turn into's blocks and colours together; nothing is highlighted until an
+ * arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no room there, it opens
+ * below the blocks while it fits there whole, else above them when there is more room, starting at the handle, so it
+ * never covers the blocks it acts on, the page's title, the sidebar or the top bar.
  *
  * Note: no Copy link to block, since blocks have no ids in the file.
  */
@@ -98,8 +99,17 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					Math.max(blocks.right - anchor.left, 0),
 					blocks.height
 				);
+		// Below the blocks while the whole menu fits there or there is no more room above, so Delete at its end shows
+		const below = bounds.bottom - blocks.bottom;
+		const above = blocks.top - bounds.top;
+		const side: 'left' | 'bottom' | 'top' = isLeft
+			? 'left'
+			: below >= BLOCK_MENU.height || below >= above
+				? 'bottom'
+				: 'top';
 		return {
 			isLeft,
+			side,
 			anchor: { getBoundingClientRect: () => box as DOMRect },
 			boundary: {
 				x: bounds.left,
@@ -132,7 +142,12 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					isCurrent: isCurrentColor(row, info.color),
 					run: () => run(() => chrome.setColor(range, row.key, row.color))
 				}));
+	// From a search, such as "turn", the query clears so the submenu shows beside its row
 	const openSubmenu = (kind: TSubmenu): void => {
+		if (query !== '') {
+			chrome.setMenuQuery('');
+			setHighlight(actions.findIndex((action) => action.submenu === kind));
+		}
 		setSubmenu({
 			kind,
 			index: Math.max(
@@ -218,7 +233,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		needle === ''
 			? actions
 			: [
-					...actions.filter((a) => a.submenu == null && a.label.toLowerCase().includes(needle)),
+					...actions.filter((a) => a.label.toLowerCase().includes(needle)),
 					...info.targets
 						.filter((spec) => spec.label.toLowerCase().includes(needle))
 						.map((spec) => ({
@@ -297,7 +312,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Positioner
 				anchor={placement.anchor}
-				side={placement.isLeft ? 'left' : 'bottom'}
+				side={placement.side}
 				align="start"
 				sideOffset={BLOCK_MENU.gap}
 				collisionBoundary={placement.boundary}

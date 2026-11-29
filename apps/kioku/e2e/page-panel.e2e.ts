@@ -181,6 +181,35 @@ test.describe('page panel', () => {
 		).toBeVisible();
 	});
 
+	test("should start a page's history where it was made from a template, and date an import by Notion's time", async ({
+		page,
+		workspace
+	}) => {
+		// A template with versions of its own, then a page made from it
+		const template =
+			'## Morning\n\n- [ ] Stretch\n- [ ] Plan the day\n\n## Evening\n\n- [ ] Review\n';
+		await workspace.write('Templates/Routine.md', template);
+		workspace.commit('Add routine template');
+		await workspace.write('Templates/Routine.md', `${template}\nNotes\n`);
+		workspace.commit('Edit routine template');
+		await workspace.write('Routine day.md', `${template}\nNotes\n`);
+		// An imported page, made in Notion long before the import's version
+		await workspace.write('Old notes.md', '---\ncreated: 2024-08-26T10:00\n---\nFrom Notion.\n');
+		workspace.commit('Add routine day');
+		await openPage(page, workspace, 'Routine day');
+		await page.keyboard.press('Meta+Shift+i');
+
+		const history = panel(page).getByRole('list', { name: 'Page history' });
+		await expect(history.getByRole('button', { name: /^Add routine day/ })).toBeVisible();
+		await expect(history.getByRole('button', { name: /routine template/ })).toHaveCount(0);
+
+		await sidebar(page).getByRole('button', { name: 'Old notes', exact: true }).click();
+		const info = panel(page).getByRole('region', { name: 'Info' });
+		await expect(info.getByRole('group', { name: 'Created' })).toContainText('26 Aug 2024');
+		// `created:` is the page's own, not a property
+		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
+	});
+
 	test('should fold away for the side peek and come back when it closes', async ({
 		page,
 		workspace

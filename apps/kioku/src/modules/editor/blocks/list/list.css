@@ -44,3 +44,9 @@
 	text-decoration: line-through;
 	text-decoration-color: color-mix(in oklch, currentColor 50%, transparent);
 }
+
+/* Links and page links set their own underline, so a done item strikes them as well, the whole line alike */
+.kioku-kernel .ProseMirror [data-kind='todo'][data-checked] > .kk-content > .kk-line a {
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in oklch, currentColor 50%, transparent);
+}

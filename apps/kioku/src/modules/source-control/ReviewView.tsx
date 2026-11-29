@@ -4,10 +4,11 @@ import React from 'react';
 import { Button, EmptyState, IconButton, tellError, toasts } from '@/components';
 import { DATABASE_FILE, type Version, type VersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
-import { pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
+import { isSameReview, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
 import { versionAuthors, versionByline, type TAuthor } from './authors';
 import { KeepDiscard } from './ChangeActions';
 import { TextDiff } from './DiffView';
+import { FileLine, VersionFileList } from './FileLine';
 import { changeCount, partIds, partsText, type TPart } from './parts';
 import { RenderedDiff } from './RenderedDiff';
 import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
@@ -20,7 +21,6 @@ import {
 	type TAuthorLine
 } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
-import { FileLine, VersionFileList } from './StatusLetter';
 import {
 	useChangeParts,
 	useReviewItems,
@@ -32,15 +32,30 @@ import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 import { useText } from './use-text';
 import { SchemaChanges } from './ViewChanges';
 
-/** A change or a version in the review tab: the page with what changed marked, in a frame like the page's */
+/**
+ * A change or a version in the review tab: the page with what changed marked, in a frame like the page's. A change
+ * this tab showed that is saved in a version or discarded elsewhere closes the tab, rather than leaving it empty.
+ */
 export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	const { target } = props;
+	const workspace = useWorkspace();
 	const settings = useReviewSettings();
 	const items = useReviewItems();
+	const item = target.kind === 'version' ? null : findItem(items, target);
+	const [wasShown, setWasShown] = React.useState(false);
+	if (item != null && !wasShown) {
+		setWasShown(true);
+	}
+	const isGone = item == null && wasShown;
+	React.useEffect(() => {
+		// Only while this review is the tab shown, so a discard that closed it already closes nothing else
+		if (isGone && isSameReview(workspace.$openReview.get(), target)) {
+			workspace.closeReview();
+		}
+	}, [isGone, target, workspace]);
 	if (target.kind === 'version') {
 		return <VersionReview target={target} settings={settings} />;
 	}
-	const item = findItem(items, target);
 	if (item == null) {
 		return (
 			<ReviewFrame target={target} authors={[]} details={null} settings={settings}>
