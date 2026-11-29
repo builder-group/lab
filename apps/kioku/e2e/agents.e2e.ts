@@ -31,7 +31,7 @@ test.describe('agent edits', () => {
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeVisible();
-		await expect(row.getByLabel('Modified')).toBeVisible();
+		await expect(row.getByLabel('Edited')).toBeVisible();
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 
@@ -78,7 +78,7 @@ test.describe('agent edits', () => {
 		await expect(editor(page)).toContainText('Beans.');
 		// Still your change, no longer the agent's
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeHidden();
-		await expect(row.getByLabel('Modified')).toBeVisible();
+		await expect(row.getByLabel('Edited')).toBeVisible();
 	});
 
 	test('should open an agent edit as the page, with who made it in the header', async ({
@@ -250,7 +250,9 @@ test.describe('agent edits', () => {
 			changeRow(page, 'Welcome').getByRole('img', { name: 'Claude Code' })
 		).toBeVisible();
 		await expect(
-			changeRow(page, 'Garden notes').getByRole('img', { name: 'Claude Code' })
+			changeRow(page, 'Garden plan renamed to Garden notes').getByRole('img', {
+				name: 'Claude Code'
+			})
 		).toBeVisible();
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 	});

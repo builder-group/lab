@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tooltip } from '@/components';
 import { cn } from '@/lib';
 import { DATABASE_FILE, PageIcon, pageTitle, parentPath } from '../workspace';
 import type { TReviewStatus } from './review-items';
@@ -45,24 +46,25 @@ interface TFileLineProps {
 	onClick: (e: React.MouseEvent) => void;
 }
 
-/** VS Code's status letter: M modified, A added, D deleted, R renamed, each in its colour */
+/** VS Code's status letter, M edited, A new, D deleted, R renamed, each in its colour and named in words on hover */
 export const StatusLetter: React.FC<{ status: TReviewStatus }> = (props) => {
 	const { status } = props;
 	const { letter, label, className } = LETTERS[status];
 	return (
-		<span
-			title={label}
-			aria-label={label}
-			className={cn('w-3 shrink-0 text-center font-mono text-[11px] font-semibold', className)}
-		>
-			{letter}
-		</span>
+		<Tooltip content={label}>
+			<span
+				aria-label={label}
+				className={cn('w-3 shrink-0 text-center font-mono text-[11px] font-semibold', className)}
+			>
+				{letter}
+			</span>
+		</Tooltip>
 	);
 };
 
 const LETTERS: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
-	modified: { letter: 'M', label: 'Modified', className: 'text-attention' },
-	added: { letter: 'A', label: 'Added', className: 'text-diff-add' },
+	modified: { letter: 'M', label: 'Edited', className: 'text-attention' },
+	added: { letter: 'A', label: 'New', className: 'text-diff-add' },
 	deleted: { letter: 'D', label: 'Deleted', className: 'text-diff-del' },
 	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }
 };

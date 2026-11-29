@@ -109,6 +109,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			{change !== undefined ? (
 				<FileChange
 					path={item.path}
+					from={item.from}
 					before={before}
 					after={after}
 					parts={parts}
@@ -174,6 +175,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	const {
 		path,
+		from,
 		before,
 		after,
 		parts,
@@ -200,7 +202,7 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 		);
 	}
 	return (
-		<PageSnapshot path={path} text={after ?? before}>
+		<PageSnapshot path={path} from={from} text={after ?? before}>
 			<RenderedDiff
 				parts={parts}
 				changeLabel={changeLabel}
@@ -217,6 +219,8 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 
 interface TFileChangeProps {
 	path: string;
+	/** The path it had before, for a renamed file */
+	from?: string | null;
 	before: string | null;
 	after: string | null;
 	/** The change from `before` to `after` in parts */

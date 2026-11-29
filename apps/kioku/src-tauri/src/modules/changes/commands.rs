@@ -2,6 +2,7 @@
 //! undo, revert and discard, of a whole file or of parts.
 
 use super::parts::{self, Credit, Piece, Session};
+use super::renames;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::workspace::{self, root};
 use crate::modules::files;
@@ -175,7 +176,16 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
     } else {
         trust::Origin::You
     };
-    let before = match trust::base_of(root, path, origin) {
+    // A renamed file's change is against its text under the old name
+    let renamed_from = match (origin, &now) {
+        (trust::Origin::You, Some(_)) => renames::renamed_from(root, path)?,
+        _ => None,
+    };
+    let base = match renamed_from {
+        Some(from) => Some(format!("HEAD:{from}")),
+        None => trust::base_of(root, path, origin),
+    };
+    let before = match base {
         Some(spec) => git::read_blob(root, &spec).map_err(KiokuError::git)?,
         None => None,
     }
@@ -234,6 +244,10 @@ pub struct FileChange {
     pub change: Change,
     /// Empty when only the person changed it, and for an outside change
     pub agents: Vec<AgentEdit>,
+    /// For a file added by renaming or moving one, the path it had in the last version, which `base` is then of
+    pub renamed_from: Option<String>,
+    /// For a file deleted by renaming or moving it, its path now
+    pub renamed_to: Option<String>,
 }
 
 /// One agent session's writes to a file not in a version yet, as the window shows them. Its stored form is
@@ -278,9 +292,10 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
         list = trust::recheck_outside(&root, list)?;
     }
     let mut attribution = agent_edits::attribution(&root);
+    let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
-        .map(|change| {
+        .map(|mut change| {
             let agents = match change.origin {
                 trust::Origin::You => attribution
                     .remove(&change.path)
@@ -290,7 +305,23 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
                     .collect(),
                 trust::Origin::Outside => Vec::new(),
             };
-            return FileChange { change, agents };
+            let renamed_from = renames
+                .iter()
+                .find(|r| r.to == change.path)
+                .map(|r| r.from.clone());
+            let renamed_to = renames
+                .iter()
+                .find(|r| r.from == change.path)
+                .map(|r| r.to.clone());
+            if let Some(from) = &renamed_from {
+                change.base = Some(format!("HEAD:{from}"));
+            }
+            return FileChange {
+                change,
+                agents,
+                renamed_from,
+                renamed_to,
+            };
         })
         .collect());
 }
@@ -676,5 +707,86 @@ mod tests {
             vec![parts[0].id.clone()],
         );
         assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+    }
+
+    fn change_of<'a>(list: &'a [FileChange], path: &str) -> &'a FileChange {
+        return list.iter().find(|c| c.change.path == path).unwrap();
+    }
+
+    #[test]
+    fn a_rename_lists_as_a_rename_against_the_old_text() {
+        let (dir, root) = workspace();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        crate::modules::pages::commands::rename_path(
+            root.clone(),
+            "Goals/Run.md".into(),
+            "Goals/Marathon.md".into(),
+        )
+        .unwrap();
+
+        let list = changes(root.clone()).unwrap();
+        let new = change_of(&list, "Goals/Marathon.md");
+        assert_eq!(new.renamed_from.as_deref(), Some("Goals/Run.md"));
+        assert_eq!(new.change.base.as_deref(), Some("HEAD:Goals/Run.md"));
+        let old = change_of(&list, "Goals/Run.md");
+        assert_eq!(old.renamed_to.as_deref(), Some("Goals/Marathon.md"));
+        // The same text, so nothing but the name changed
+        let parts = change_parts(root.clone(), "Goals/Marathon.md".into()).unwrap();
+        assert!(parts.pieces.iter().all(|piece| piece.part().is_none()));
+
+        // A rename with an edit still pairs, and its parts are the edit alone
+        write_text(
+            root.clone(),
+            "Goals/Marathon.md".into(),
+            "---\nTerm: Long\n---\nSub four hours.\n".into(),
+        )
+        .unwrap();
+        let list = changes(root.clone()).unwrap();
+        assert_eq!(
+            change_of(&list, "Goals/Marathon.md")
+                .renamed_from
+                .as_deref(),
+            Some("Goals/Run.md")
+        );
+        let parts = change_parts(root.clone(), "Goals/Marathon.md".into()).unwrap();
+        assert_eq!(parts.pieces.iter().filter_map(Piece::part).count(), 1);
+
+        // Discarding both sides brings the page back under its old name
+        revert_change(root.clone(), "Goals/Marathon.md".into()).unwrap();
+        revert_change(root.clone(), "Goals/Run.md".into()).unwrap();
+        assert!(changes(root).unwrap().is_empty());
+        assert!(dir.path().join("Goals/Run.md").is_file());
+    }
+
+    #[test]
+    fn a_version_of_a_rename_says_so() {
+        let (dir, root) = workspace();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        crate::modules::pages::commands::rename_path(
+            root.clone(),
+            "Goals/Run.md".into(),
+            "Goals/Marathon.md".into(),
+        )
+        .unwrap();
+        crate::modules::history::commands::make_version(root, None).unwrap();
+        assert!(log_messages(dir.path())[0].starts_with("Renamed Run to Marathon"));
+    }
+
+    #[test]
+    fn a_deleted_page_and_an_unrelated_new_one_stay_apart() {
+        let (_dir, root) = workspace();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        remove_path(root.clone(), "Journal.md".into()).unwrap();
+        write_text(
+            root.clone(),
+            "Recipes.md".into(),
+            "Bread, soup and pie.\n".into(),
+        )
+        .unwrap();
+
+        let list = changes(root).unwrap();
+        assert!(list
+            .iter()
+            .all(|c| c.renamed_from.is_none() && c.renamed_to.is_none()));
     }
 }

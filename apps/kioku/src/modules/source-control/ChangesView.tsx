@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -10,7 +10,8 @@ import {
 	DialogTitle,
 	IconButton,
 	Input,
-	ResizeRail
+	ResizeRail,
+	Tooltip
 } from '@/components';
 import { cn } from '@/lib';
 import {
@@ -63,6 +64,7 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 				isOpen={isChangesOpen}
 				onToggle={() => setLayout({ isChangesOpen: !isChangesOpen })}
 				actions={path == null ? <ChangesActions items={items} /> : null}
+				primary={path == null ? <SaveVersion items={items} /> : null}
 				contentRef={changesRef}
 				className={isChangesOpen && !isSplit ? 'flex-1' : 'shrink-0'}
 				style={isSplit ? { height } : undefined}
@@ -118,8 +120,19 @@ function useHeight(): [React.RefCallback<HTMLDivElement>, number] {
 
 /** A foldable section with VS Code's header: a chevron, its name, a count and actions on the right */
 const Section: React.FC<TSectionProps> = (props) => {
-	const { title, count, isOpen, onToggle, actions, contentRef, edge, className, style, children } =
-		props;
+	const {
+		title,
+		count,
+		isOpen,
+		onToggle,
+		actions,
+		primary,
+		contentRef,
+		edge,
+		className,
+		style,
+		children
+	} = props;
 	const id = React.useId();
 	return (
 		<section
@@ -147,6 +160,7 @@ const Section: React.FC<TSectionProps> = (props) => {
 						{actions}
 					</div>
 				) : null}
+				{primary}
 				{count != null && count > 0 ? (
 					<span
 						aria-label={`${count} changed`}
@@ -173,7 +187,10 @@ interface TSectionProps {
 	count?: number;
 	isOpen: boolean;
 	onToggle: () => void;
+	/** Shown on hover */
 	actions?: React.ReactNode;
+	/** Always shown, such as Save version */
+	primary?: React.ReactNode;
 	/** The body's rows, measured for the sections' heights */
 	contentRef?: React.RefCallback<HTMLDivElement>;
 	/** Shown on the section's edge, such as the rail that resizes it */
@@ -183,23 +200,36 @@ interface TSectionProps {
 	children: React.ReactNode;
 }
 
-/** Save version, which ⌘S also does, and Discard all behind a confirm */
+/** VS Code's Commit in the section's header: saves your changes as a version, as ⌘S does */
+const SaveVersion: React.FC<{ items: TReviewItem[] }> = (props) => {
+	const { items } = props;
+	const workspace = useWorkspace();
+	if (!items.some((i) => !i.isOutside)) {
+		return null;
+	}
+	return (
+		<Tooltip content="Save version" shortcut="⌘S">
+			{/* "Save" fits beside the section's name in a narrow sidebar, like VS Code's Commit */}
+			<Button
+				variant="ghost"
+				size="xs"
+				aria-label="Save version"
+				onClick={() => void workspace.versions.save()}
+			>
+				<Check />
+				Save
+			</Button>
+		</Tooltip>
+	);
+};
+
+/** Discard all behind a confirm */
 const ChangesActions: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	const workspace = useWorkspace();
 	const [isConfirming, setIsConfirming] = React.useState(false);
-	const hasOwn = items.some((i) => !i.isOutside);
 	return (
 		<>
-			<IconButton
-				label="Save version"
-				shortcut="⌘S"
-				size="2xs"
-				disabled={!hasOwn}
-				onClick={() => void workspace.versions.save()}
-			>
-				<Check />
-			</IconButton>
 			<IconButton
 				label="Discard all changes"
 				size="2xs"
@@ -326,24 +356,31 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 		>
 			<button
 				type="button"
-				title={item.path}
+				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
 				onClick={(e) => openReviewFrom(workspace, item.target, e)}
 				style={{ paddingLeft: indent(depth) }}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
 			>
 				<PageIcon path={item.path} className="size-(--icon-sm) text-[12px]" />
-				<span
-					className={cn(
-						'truncate',
-						item.status === 'deleted' ? 'text-muted-foreground-1 line-through' : 'text-foreground'
-					)}
-				>
-					{fileTitle(item.path)}
-				</span>
+				{item.from != null ? (
+					<RenamedTitle from={item.from} to={item.path} />
+				) : (
+					<span
+						className={cn(
+							'truncate',
+							item.status === 'deleted' ? 'text-muted-foreground-1 line-through' : 'text-foreground'
+						)}
+					>
+						{fileTitle(item.path)}
+					</span>
+				)}
 			</button>
-			<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
-				<AuthorStack authors={item.authors} />
-			</span>
+			{/* Your own changes need no avatar, so a letter beside the status never reads as one */}
+			{item.authors.some((author) => author.kind !== 'you') ? (
+				<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
+					<AuthorStack authors={item.authors} />
+				</span>
+			) : null}
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
 					<IconButton label="Open page" size="2xs" onClick={() => workspace.open(item.path)}>
@@ -373,6 +410,26 @@ function indent(depth: number): number {
 function nodeKey(node: TChangeNode): string {
 	return node.kind === 'folder' ? `folder:${node.path}` : node.item.path;
 }
+
+/**
+ * A renamed page as its old name, an arrow and its new name, or for a page moved under the same name, each with
+ * its folder
+ */
+const RenamedTitle: React.FC<{ from: string; to: string }> = (props) => {
+	const { from, to } = props;
+	const isMove = fileTitle(from) === fileTitle(to);
+	const name = (path: string): string =>
+		isMove
+			? [parentPath(path).split('/').pop() ?? '', fileTitle(path)].filter(Boolean).join(' / ')
+			: fileTitle(path);
+	return (
+		<span className="flex min-w-0 items-center gap-1">
+			<span className="text-muted-foreground-1 min-w-0 shrink truncate">{name(from)}</span>
+			<ArrowRight aria-label="renamed to" className="text-icon-muted size-3 shrink-0" />
+			<span className="text-foreground min-w-0 shrink-[0.5] truncate">{name(to)}</span>
+		</span>
+	);
+};
 
 /** A page's title, or for a database's `database.yaml`, what it holds */
 function fileTitle(path: string): string {

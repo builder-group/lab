@@ -6,6 +6,8 @@ import type { TAuthor } from './authors';
 export interface TReviewItem {
 	target: TReviewTarget;
 	path: string;
+	/** For a renamed or moved file, the path it had in the last version */
+	from: string | null;
 	status: TReviewStatus;
 	/** Who changed it, agents first: an agent, you, or something outside Kioku */
 	authors: TAuthor[];
@@ -22,11 +24,19 @@ export interface TReviewItem {
 /** What happens to the file, VS Code's status letter */
 export type TReviewStatus = 'added' | 'modified' | 'deleted' | 'renamed';
 
-/** Every change not in a version yet, by path. `user` is the name your versions are saved under. */
+/**
+ * Every change not in a version yet, by path, a rename as one item under its new path. `user` is the name your
+ * versions are saved under.
+ */
 export function reviewItems(changes: FileChange[], user: string): TReviewItem[] {
-	return changes
-		.map((change) => changeItem(change, user))
-		.sort((a, b) => a.path.localeCompare(b.path));
+	const paths = new Set(changes.map((change) => change.path));
+	return (
+		changes
+			// The old side of a rename shows in the new side's item
+			.filter((change) => change.renamedTo == null || !paths.has(change.renamedTo))
+			.map((change) => changeItem(change, user, paths))
+			.sort((a, b) => a.path.localeCompare(b.path))
+	);
 }
 
 /** The item a review shows, `null` once it was discarded, kept or saved */
@@ -39,12 +49,15 @@ export function outsideCount(items: TReviewItem[]): number {
 	return items.filter((i) => i.isOutside).length;
 }
 
-function changeItem(change: FileChange, user: string): TReviewItem {
+function changeItem(change: FileChange, user: string, paths: Set<string>): TReviewItem {
 	const isOutside = change.origin === 'outside';
+	const from =
+		change.renamedFrom != null && paths.has(change.renamedFrom) ? change.renamedFrom : null;
 	return {
 		target: { kind: isOutside ? 'outside' : 'change', path: change.path },
 		path: change.path,
-		status: change.state,
+		from,
+		status: from != null ? 'renamed' : change.state,
 		authors: changeAuthors(change, user),
 		agents: change.agents ?? [],
 		isOutside,

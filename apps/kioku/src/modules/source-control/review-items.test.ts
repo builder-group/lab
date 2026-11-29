@@ -14,14 +14,25 @@ const AGENT: AgentEdit = {
 };
 
 const CHANGES: FileChange[] = [
-	{ path: 'Mine.md', state: 'modified', origin: 'you', base: 'HEAD:Mine.md', id: 'm1', agents: [] },
+	{
+		path: 'Mine.md',
+		state: 'modified',
+		origin: 'you',
+		base: 'HEAD:Mine.md',
+		id: 'm1',
+		agents: [],
+		renamedFrom: null,
+		renamedTo: null
+	},
 	{
 		path: 'Gone.md',
 		state: 'deleted',
 		origin: 'outside',
 		base: 'HEAD:Gone.md',
 		id: null,
-		agents: []
+		agents: [],
+		renamedFrom: null,
+		renamedTo: null
 	},
 	{
 		path: 'Areas/Health/Run.md',
@@ -29,7 +40,9 @@ const CHANGES: FileChange[] = [
 		origin: 'you',
 		base: null,
 		id: 'a1',
-		agents: [AGENT]
+		agents: [AGENT],
+		renamedFrom: null,
+		renamedTo: null
 	},
 	{
 		path: 'Areas/Health/Sleep.md',
@@ -37,7 +50,9 @@ const CHANGES: FileChange[] = [
 		origin: 'you',
 		base: 'HEAD:Areas/Health/Sleep.md',
 		id: 'edited-after',
-		agents: [{ ...AGENT, written: 'a2' }]
+		agents: [{ ...AGENT, written: 'a2' }],
+		renamedFrom: null,
+		renamedTo: null
 	}
 ];
 
@@ -58,6 +73,43 @@ describe('reviewItems function', () => {
 		expect(gone).toMatchObject({ isOutside: true, after: null, authors: [{ kind: 'outside' }] });
 		expect(mine).toMatchObject({ after: 'disk:Mine.md', before: 'HEAD:Mine.md' });
 		expect(outsideCount(items)).toBe(1);
+	});
+
+	it('should list a rename once, under its new path and against the old text', () => {
+		const items = reviewItems(
+			[
+				{
+					path: 'Run.md',
+					state: 'deleted',
+					origin: 'you',
+					base: 'HEAD:Run.md',
+					id: null,
+					agents: [],
+					renamedFrom: null,
+					renamedTo: 'Marathon.md'
+				},
+				{
+					path: 'Marathon.md',
+					state: 'added',
+					origin: 'you',
+					base: 'HEAD:Run.md',
+					id: 'r1',
+					agents: [],
+					renamedFrom: 'Run.md',
+					renamedTo: null
+				}
+			],
+			'Benno'
+		);
+
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatchObject({
+			path: 'Marathon.md',
+			from: 'Run.md',
+			status: 'renamed',
+			before: 'HEAD:Run.md',
+			after: 'disk:Marathon.md'
+		});
 	});
 
 	it('should find an item by its review', () => {

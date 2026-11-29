@@ -755,6 +755,11 @@ export class WorkspaceCx {
 		return this.relocate(path, () => commands.movePath(this.root, path, folder));
 	}
 
+	/** Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path */
+	async renameTo(path: string, to: string): Promise<string> {
+		return this.relocate(path, () => commands.renamePath(this.root, path, to));
+	}
+
 	/** A copy of a page next to it, named like it with ` 2`, opened in the current tab */
 	async duplicate(path: string): Promise<string> {
 		await this.flushBelow(path);
