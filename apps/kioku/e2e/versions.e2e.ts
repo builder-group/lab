@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { changesList, editor, expect, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
 async function typeOn(page: Page, title: string, first: string, text: string): Promise<void> {
@@ -128,7 +128,7 @@ test.describe('versions', () => {
 		await expect(settings.getByRole('combobox', { name: 'After a break of' })).toBeHidden();
 		await page.keyboard.press('Escape');
 		await expect(settings).toBeHidden();
-		await changes.getByRole('button', { name: 'Back to pages' }).click();
+		await sidebarTab(page, 'Home').click();
 		await setIdle(page, 300);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
