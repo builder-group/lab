@@ -56,8 +56,6 @@ Module code below the commands mostly returns `Result<_, String>`. Such a messag
 
 On the window's side, `typedError` in `src/environment/host/errors.ts` throws each error as a `CommandError` with its `kind`, and `isErrorKind(error, kind)` is how call sites branch, such as Undo of a delete skipping a page made again meanwhile. On the bridge's side, `answer` in `app/bridge.rs` sends the same object as `{"error": …}`. `kioku mcp` answers an agent with the message alone.
 
-Events go from Rust to the window. One is a type deriving `tauri_specta::Event`, listed in `collect_events!`. A module sends one with `environment::events::emit`, which reaches the window in the app and the bridge's stream under `kioku serve`, and goes nowhere in tests and `kioku mcp`.
-
 A command that changes files goes through `pages::apply`, see "Writing files". One that changes only the records or works through git, such as keeping a reviewed change, saving a version, switching branches or pulling, runs under the same lock, `environment::workspace::locked`. So does the Notion import when it moves its finished files in from its staging folder and saves them as a version.
 
 To add a command:
@@ -111,11 +109,47 @@ Each op holds `records.lock` in the workspace's local records (see "Local record
 - **Every change is recorded.** Each file an op changed goes into the trust record (`files/trust.rs`) as the author's, so it is no outside change. An agent's change is also credited to its session in `attribution.json` with its reason and the file as it was before (`history/agent_edits.rs`), which is how Discard takes only the agent's change out and how versions split by author.
 - **Nothing changes that doesn't need to.** A write that leaves a file as it is answers `unchanged`, writes nothing and credits nobody.
 
-After the lock is released, `apply` emits `FilesChanged { root, paths, agent }` for the files it changed. The event reaches the window only from the app's own process; `kioku mcp` runs without a window, so the app sees agents' writes through its changes poll and the index's stamps.
+After the lock is released, `apply` emits `FilesChanged` for the files it changed, with `external: false`. Under the lock it also tells the workspace's watcher what each file is now, so the watcher doesn't report the app's own writes again, see "Events". `kioku mcp` runs without a window, so the app learns of agents' writes from its watcher.
 
 ### Adding a change
 
 A new kind of change of files is a new `Op`, never a command that writes on its own. Its checks go in `run`'s match, worded for both authors through `refused`, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads the `Done` it gets back.
+
+## Events
+
+Events go from Rust to the window. One is a type deriving `tauri_specta::Event`, listed in `collect_events!`. A module sends one with `environment::events::emit`, which reaches the window in the app and the bridge's `/events` stream under `kioku serve`, and goes nowhere in tests and `kioku mcp`. In the browser, `src/environment/host/bridge.ts` re-emits the stream to the same generated listeners, so the browser build and the e2e tests get every event the app does.
+
+| Event             | Sent by                     | Means                                                                   |
+| ----------------- | --------------------------- | ----------------------------------------------------------------------- |
+| `FilesChanged`    | `pages::apply`, the watcher | Files and folders changed on disk; `external` when the watcher saw them |
+| `VersionsChanged` | the watcher                 | `HEAD` or a ref moved: a version, a checkout, a pull or a fetch         |
+| `ImportProgress`  | the Notion import           | How far an import got                                                   |
+| `AppClosing`      | `app/closing.rs`            | The window should write its typing before the close version             |
+| `AppMenu`         | `app/menu.rs`               | The person picked a menu item that acts in the window                   |
+
+### The watcher
+
+`files::watcher` follows each workspace a window opened, started by `workspace::open` when events have an outlet, so `kioku serve` has one and `kioku mcp` and tests don't. `WorkspaceInfo.isWatched` tells the window. It runs FSEvents through `notify` over:
+
+- the workspace's folder, leaving out hidden files and folders, `.git` with Kioku's local records among them;
+- `HEAD` of the checkout's git folder, and `refs/` and `packed-refs` of the repository's common one, which move with every version, checkout, pull and fetch, also outside the app. Git's index, objects and logs are left out, so Kioku's own `git status` never wakes it.
+
+Changes are batched into one burst until 100 ms pass without one, at most 300 ms, so a pull or an agent's rename of many files is one event. A burst waits while an `apply` call is in progress, up to 2 seconds, so its writes are recorded first.
+
+Each file `apply` writes is recorded by its git blob id, hashed in the process without spawning git (`files::blob_id`), with the folders around it. The watcher reports a file only when it is no longer what was last written or reported, so the window hears of its own writes once, from `apply`, and a write that changed nothing, such as an editor saving the same text, not at all. Files over 64 MB aren't hashed and always count as changed.
+
+When FSEvents says it dropped events, the next query reads every file's stamp once, and `FilesChanged` names `""`, the whole workspace. The watcher ends when the workspace's folder is gone.
+
+### The index and the watcher
+
+Without a watcher, as in `kioku mcp`, which runs for hours as its own process, and when the watcher couldn't start, every query checks every page's and folder's stamp, so MCP sees the person's edits and those of other apps. While a watcher follows a workspace, `index::fresh` collects the paths it and `apply` named, and a query re-reads only those, checking no other stamps; with nothing named, it does no file work at all. A folder named means everything below it. The first query after the watcher starts checks every stamp, for what changed before. Git commands of the app that change files, switching branch, a pull and an import, ask for the same check of every stamp once (`fresh::rescan`), since the window reads right after them, before the watcher's report.
+
+### In the window
+
+The window subscribes through the owners of what changes, rather than polling:
+
+- `VersionsCx` reads the change list again on every `FilesChanged` of its workspace, once more if one arrives during a read, and on `VersionsChanged` also the sync status and `$history`, which lists of versions load again on. Breaks for versions are timers set from the last edit, not checks on an interval. Only a workspace without a watcher polls the change list, every 1.5 seconds.
+- `WorkspaceCx` reads the file tree and icons again on an `external` `FilesChanged`, and hands every one to `onFilesChanged` listeners. Components use `useFilesChanged(listener)` from the workspace module.
 
 ## Window
 
