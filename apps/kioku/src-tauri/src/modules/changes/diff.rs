@@ -1,4 +1,11 @@
-//! Myers' line diff, for splitting a change into parts and for crediting its lines.
+//! Line diffs for splitting a change into parts, crediting its lines and pairing renames, on `similar`'s Myers diff.
+//! It works in linear space, and on huge or very different texts, or past `DEADLINE`, it settles for an edit a little
+//! longer than the shortest, so a rewrite of a huge page, or a line-ending change that touches every line, never
+//! takes long or much memory.
+
+use similar::algorithms::{myers, DiffHook};
+use std::hash::Hash;
+use std::time::{Duration, Instant};
 
 /// A run of the diff: items both sides keep, or items only the old or only the new side has
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -8,32 +15,35 @@ pub enum Run {
     Added(usize),
 }
 
-/// The shortest edit from `old` to `new` as runs in order. Where an edit could go more than one way, removals come
+// For one diff. Pages of a few thousand lines diff in milliseconds.
+const DEADLINE: Duration = Duration::from_millis(500);
+
+/// The shortest edit from `old` to `new`, or one close to it, as runs in order. Between two kept runs, removals come
 /// before additions.
-pub fn diff<T: PartialEq>(old: &[T], new: &[T]) -> Vec<Run> {
-    let prefix = old.iter().zip(new).take_while(|(a, b)| a == b).count();
-    let suffix = old[prefix..]
-        .iter()
-        .rev()
-        .zip(new[prefix..].iter().rev())
-        .take_while(|(a, b)| a == b)
-        .count();
+pub fn diff<T: Hash + Eq>(old: &[T], new: &[T]) -> Vec<Run> {
     let mut runs = Runs::default();
-    runs.push(Run::Same(prefix));
-    for step in middle(
-        &old[prefix..old.len() - suffix],
-        &new[prefix..new.len() - suffix],
-    ) {
-        runs.push(step);
-    }
-    runs.push(Run::Same(suffix));
-    return runs.0;
+    let deadline = Some(Instant::now() + DEADLINE);
+    let Ok(()) = myers::diff_deadline(&mut runs, old, 0..old.len(), new, 0..new.len(), deadline);
+    return runs.runs;
 }
 
+/// Collects the diff's runs, holding removals and additions until the next kept run
 #[derive(Default)]
-struct Runs(Vec<Run>);
+struct Runs {
+    runs: Vec<Run>,
+    removed: usize,
+    added: usize,
+}
 
 impl Runs {
+    fn flush(&mut self) {
+        let (removed, added) = (self.removed, self.added);
+        self.removed = 0;
+        self.added = 0;
+        self.push(Run::Removed(removed));
+        self.push(Run::Added(added));
+    }
+
     /// Adds a run, joined with the last one when they are of the same kind
     fn push(&mut self, run: Run) {
         let count = |run: &Run| match run {
@@ -42,86 +52,38 @@ impl Runs {
         if count(&run) == 0 {
             return;
         }
-        match (self.0.last_mut(), run) {
+        match (self.runs.last_mut(), run) {
             (Some(Run::Same(n)), Run::Same(m))
             | (Some(Run::Removed(n)), Run::Removed(m))
             | (Some(Run::Added(n)), Run::Added(m)) => *n += m,
-            _ => self.0.push(run),
+            _ => self.runs.push(run),
         }
     }
 }
 
-/// Myers' O((N+M)D) diff of what lies between the common start and end, one item per step
-fn middle<T: PartialEq>(old: &[T], new: &[T]) -> Vec<Run> {
-    let (n, m) = (old.len() as isize, new.len() as isize);
-    if n == 0 || m == 0 {
-        return vec![Run::Removed(n as usize), Run::Added(m as usize)];
-    }
-    let max = n + m;
-    let offset = max + 1;
-    let mut v = vec![0isize; (2 * max + 3) as usize];
-    // The furthest x on each diagonal k after each step d, only for k in -d..=d
-    let mut trace: Vec<Vec<isize>> = Vec::new();
-    'search: for d in 0..=max {
-        for k in (-d..=d).step_by(2) {
-            let at = |k: isize| v[(k + offset) as usize];
-            let mut x = if k == -d || (k != d && at(k - 1) < at(k + 1)) {
-                at(k + 1)
-            } else {
-                at(k - 1) + 1
-            };
-            let mut y = x - k;
-            while x < n && y < m && old[x as usize] == new[y as usize] {
-                x += 1;
-                y += 1;
-            }
-            v[(k + offset) as usize] = x;
-            if x >= n && y >= m {
-                trace.push(v[(offset - d) as usize..=(offset + d) as usize].to_vec());
-                break 'search;
-            }
-        }
-        trace.push(v[(offset - d) as usize..=(offset + d) as usize].to_vec());
+impl DiffHook for Runs {
+    type Error = std::convert::Infallible;
+
+    fn equal(&mut self, _old: usize, _new: usize, len: usize) -> Result<(), Self::Error> {
+        self.flush();
+        self.push(Run::Same(len));
+        return Ok(());
     }
 
-    // Back from the end, one step at a time
-    let mut steps: Vec<Run> = Vec::new();
-    let (mut x, mut y) = (n, m);
-    for d in (1..trace.len() as isize).rev() {
-        let previous = &trace[(d - 1) as usize];
-        let at = |k: isize| previous[(k + d - 1) as usize];
-        let k = x - y;
-        let from = if k == -d || (k != d && at(k - 1) < at(k + 1)) {
-            k + 1
-        } else {
-            k - 1
-        };
-        let from_x = at(from);
-        let from_y = from_x - from;
-        while x > from_x && y > from_y {
-            steps.push(Run::Same(1));
-            x -= 1;
-            y -= 1;
-        }
-        steps.push(if x == from_x {
-            Run::Added(1)
-        } else {
-            Run::Removed(1)
-        });
-        x = from_x;
-        y = from_y;
+    fn delete(&mut self, _old: usize, len: usize, _new: usize) -> Result<(), Self::Error> {
+        self.removed += len;
+        return Ok(());
     }
-    while x > 0 && y > 0 {
-        steps.push(Run::Same(1));
-        x -= 1;
-        y -= 1;
+
+    fn insert(&mut self, _old: usize, _new: usize, len: usize) -> Result<(), Self::Error> {
+        self.added += len;
+        return Ok(());
     }
-    steps.reverse();
-    let mut runs = Runs::default();
-    for step in steps {
-        runs.push(step);
+
+    fn finish(&mut self) -> Result<(), Self::Error> {
+        self.flush();
+        return Ok(());
     }
-    return runs.0;
 }
 
 #[cfg(test)]
@@ -181,6 +143,23 @@ mod tests {
             })
             .sum();
         assert_eq!(steps, 5);
+    }
+
+    #[test]
+    fn a_rewrite_of_a_huge_page_diffs_in_little_memory() {
+        // Every paragraph rewritten, with the blank lines between them kept: the hardest case for Myers' diff
+        let page = |word: &str| -> Vec<String> {
+            return (0..5_000)
+                .flat_map(|i| [format!("{word} paragraph {i}\n"), "\n".to_string()])
+                .collect();
+        };
+        let (old, new) = (page("Old"), page("New"));
+        let old: Vec<&str> = old.iter().map(String::as_str).collect();
+        let new: Vec<&str> = new.iter().map(String::as_str).collect();
+
+        let (runs, peak) = crate::modules::testing::peak_bytes(|| diff(&old, &new));
+        assert_eq!(replay(&old, &new, &runs), new);
+        assert!(peak < 8 * 1024 * 1024, "{} MB", peak / 1024 / 1024);
     }
 
     #[test]

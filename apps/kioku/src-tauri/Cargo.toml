@@ -38,6 +38,8 @@ tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 specta-typescript = "=0.0.12"
 notify = "8"
 sha1_smol = "1"
+# Line diffs for parts, crediting and renames: linear space and a deadline, see changes/diff.rs
+similar = { version = "=3.2.1", default-features = false, features = ["std"] }
 # Notion's API for the import, see modules/import/notion_api: blocking HTTPS with rustls on the import's threads
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 

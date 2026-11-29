@@ -10,6 +10,7 @@
 use super::diff::{self, Run};
 use crate::modules::files::trust::{Change, Origin};
 use crate::modules::history::git::{self, FileState};
+use std::collections::HashMap;
 use std::path::Path;
 
 /// A rename among the changes: the path in the last version and the path now
@@ -85,6 +86,11 @@ pub fn renames(root: &Path, changes: &[Change]) -> Vec<Rename> {
             if extension(&deleted[i].path) != extension(&added[j].path) {
                 continue;
             }
+            // A pair that can't reach `MIN_SIMILARITY` by the lines both have isn't diffed: unrelated files are
+            // the most work for a diff, and most pairs are unrelated
+            if at_most(old, new) < MIN_SIMILARITY {
+                continue;
+            }
             let score = similarity(old, new);
             if score >= MIN_SIMILARITY {
                 pairs.push((score, i, j));
@@ -143,6 +149,26 @@ fn similarity(old: &[String], new: &[String]) -> f64 {
         })
         .sum();
     return (2 * same) as f64 / total as f64;
+}
+
+/// The most `similarity` can be: the lines both texts have, each paired once, whatever their order
+fn at_most(old: &[String], new: &[String]) -> f64 {
+    let total = old.len() + new.len();
+    if total == 0 {
+        return 1.0;
+    }
+    let mut left: HashMap<&str, usize> = HashMap::new();
+    for line in old {
+        *left.entry(line.as_str()).or_default() += 1;
+    }
+    let mut shared = 0;
+    for line in new {
+        if let Some(count) = left.get_mut(line.as_str()).filter(|count| **count > 0) {
+            *count -= 1;
+            shared += 1;
+        }
+    }
+    return (2 * shared) as f64 / total as f64;
 }
 
 #[cfg(test)]

@@ -7,6 +7,8 @@ use crate::modules::files::{self, trust};
 use crate::modules::history::commands::make_version;
 use crate::modules::history::{agent_edits, git};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
 use std::path::Path;
 
 /// Writes a file the way the app does, from the text it has now
@@ -136,4 +138,68 @@ pub fn saved_plan() -> (tempfile::TempDir, String) {
     files::commands::write_text(root.clone(), "Plan.md".into(), PLAN.into(), None).unwrap();
     make_version(root.clone(), Some("Start".into())).unwrap();
     return (dir, root);
+}
+
+/// What `f` allocates at most at once on this thread, in bytes, with what it answers
+pub fn peak_bytes<R>(f: impl FnOnce() -> R) -> (R, usize) {
+    let start = LIVE.with(Cell::get);
+    PEAK.with(|peak| peak.set(start));
+    let result = f();
+    return (result, PEAK.with(Cell::get).saturating_sub(start));
+}
+
+// The tests' allocator counts each thread's heap bytes for `peak_bytes`
+#[global_allocator]
+static COUNTING: Counting = Counting;
+
+struct Counting;
+
+thread_local! {
+    static LIVE: Cell<usize> = const { Cell::new(0) };
+    static PEAK: Cell<usize> = const { Cell::new(0) };
+}
+
+fn grew(bytes: usize) {
+    // Note: `try_with`, since a thread's last frees come after its locals are gone
+    let _ = LIVE.try_with(|live| {
+        let now = live.get() + bytes;
+        live.set(now);
+        let _ = PEAK.try_with(|peak| peak.set(peak.get().max(now)));
+    });
+}
+
+fn shrank(bytes: usize) {
+    let _ = LIVE.try_with(|live| live.set(live.get().saturating_sub(bytes)));
+}
+
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        let block = unsafe { System.alloc(layout) };
+        if !block.is_null() {
+            grew(layout.size());
+        }
+        return block;
+    }
+
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        let block = unsafe { System.alloc_zeroed(layout) };
+        if !block.is_null() {
+            grew(layout.size());
+        }
+        return block;
+    }
+
+    unsafe fn dealloc(&self, block: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(block, layout) };
+        shrank(layout.size());
+    }
+
+    unsafe fn realloc(&self, block: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        let moved = unsafe { System.realloc(block, layout, size) };
+        if !moved.is_null() {
+            shrank(layout.size());
+            grew(size);
+        }
+        return moved;
+    }
 }
