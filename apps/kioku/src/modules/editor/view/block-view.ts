@@ -56,8 +56,7 @@ export class BlockView implements NodeView {
 			node.attrs['data'] === this.node.attrs['data'] &&
 			node.attrs['extra'] === this.node.attrs['extra'] &&
 			node.childCount === this.node.childCount &&
-			node.firstChild?.type === this.node.firstChild?.type &&
-			node.firstChild?.content === this.node.firstChild?.content &&
+			isSameFirst(node.firstChild, this.node.firstChild) &&
 			sameDecorations(decorations, this.decorations);
 		this.node = node;
 		this.decorations = decorations;
@@ -381,6 +380,17 @@ function partsOf(registry: BlockRegistry, node: Node): string {
 /** Whether a block is a table edited by its cells, rather than a table edited as its source */
 function isCellTable(node: Node): boolean {
 	return node.firstChild?.type.name === 'table';
+}
+
+/**
+ * Whether a block's first child shows the same: the same node, or a line or code whose only change is bookkeeping.
+ * An atom's settings are attributes, so an atom must be the same node.
+ */
+function isSameFirst(a: Node | null, b: Node | null): boolean {
+	if (a === b) {
+		return true;
+	}
+	return a != null && b != null && a.type === b.type && !a.isLeaf && a.content === b.content;
 }
 
 /** Whether two sets of the block's decorations say the same to the view: open and selected */
