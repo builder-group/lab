@@ -189,6 +189,37 @@ The window subscribes through the owners of what changes, rather than polling:
 - `VersionsCx` reads the change list again on every `FilesChanged` of its workspace, once more if one arrives during a read, and on `VersionsChanged` also the sync status and `$history`, which lists of versions load again on. Breaks for versions are timers set from the last edit, not checks on an interval. Only a workspace without a watcher polls the change list, every 1.5 seconds.
 - `WorkspaceCx` reads the file tree and icons again on an `external` `FilesChanged`, and hands every one to `onFilesChanged` listeners. Components use `useFilesChanged(listener)` from the workspace module.
 
+## Source control
+
+What changed since the last version, versions and review are one window module, `src/modules/source-control`, over two Rust modules: `changes` for changes not in a version yet and their parts, and `history` for git, versions and agents' attribution.
+
+### Changes
+
+`changes` lists every file that differs from its last version (`trust::changes`). A file is the person's, which includes agents' writes through `kioku mcp` since `pages::apply` records them as trusted, or has an outside change waiting for review. Each entry names the blob spec its change is against: `HEAD:<path>` for the person's, the person's own last text (the trusted blob) for an outside change. Agents' entries carry their sessions from `attribution.json`.
+
+Whole files are acted on by `discard_change` (only the agents' change, taken out by a three-way merge, or `Tangled` where it overlaps the person's edits), `revert_change` (back to the last version), `undo_change` (an outside change back to the person's text) and `keep_changes` (outside changes become the person's while each file is still what was reviewed). All but `keep_changes` are `Revert` ops of `pages::apply`.
+
+### Parts
+
+`change_parts(path)` splits one file's change into pieces in order, unchanged stretches and parts (`changes/parts.rs`), and returns them with `seen`, the blob id of the file it split:
+
+- **Splitting.** A frontmatter change is one part, `isProperties`, which the review shows as property changes. The body splits by lines on Myers' diff (`changes/diff.rs`), with neighbouring removals and additions one part and each ` ```kioku-view ` block a part of its own, so the review can say what the view becomes. Joining the pieces' texts before gives the old text, their texts now the new one.
+- **Ids.** A part's id is a hash of its two texts, with a count where the same change repeats. So a part has the same id on every read, and keeps it while the parts around it are discarded or kept.
+- **Authors.** Each part has the kind `yours`, `agent` or `outside` and its authors, agents first. They come from following lines along the texts the file went through: the last version, the file without the agents' writes (`Attribution::before`), the file as the newest session wrote it, and the file now. A line belongs to the step that brought it in, and a removed line to the step that took it out; the first and last steps are the person's, the middle one the agents'. An agent's line goes to the first session whose last write has it. Without `before`, each part is every session's, and the person's too when the file moved on since the agents wrote. Every part of an outside change is `outside`.
+
+Parts are acted on by id, as the review showed them for `seen`:
+
+- `discard_parts(path, seen, ids)` puts those parts back to their text before, as a `Write` through `pages::apply` from the text it split with `Merge::Never`, then drops credits that no longer apply. A file with an outside change is refused there with `outsideChanged`.
+- `keep_parts(path, seen, ids)`, for an outside change, records the text with only those parts as the person's (`trust::trust_blob_locked`), so the rest waits for review against it, and Discard of the rest goes back to that text.
+
+Both are refused with `changedSinceRead` when the file is no longer `seen` or a part isn't in it any more. The window then reads the parts again and shows the file as it is.
+
+### In the window
+
+- **`VersionsCx`** keeps the change list, makes versions at natural breaks and syncs, see "In the window" under "Events". `WorkspaceCx` holds it as `workspace.versions`, since pages, databases and the shell read the change list. Source-control's views use the workspace module, so `WorkspaceCx` names `VersionsCx` by type only and the shell hands the class in, `WorkspaceCx.open(path, VersionsCx)`; no module imports another in a cycle.
+- **Parts.** `useChangeParts(path, revision)` reads a file's parts again whenever its entry in the change list changes. `parts.ts` only renders: `partsOf` turns Rust's pieces into the parts `RenderedDiff` draws, each led by its first author, `partsText` joins a side for the Markdown and `database.yaml` views, and `partIds` gives Discard the ids of the sections it acts on. Diffs nothing acts on, a version against the one before or against now and a view's YAML, are split in the window by `splitPage` with the same rules.
+- **Review.** The review tab (`ReviewView`) and a page's outside change in place (`usePageReview`, `PageReviewBar`, `PageChanges`) render the parts through `RenderedDiff`. Each changed section's bar takes the colour of who made its first part (`authorTint`). Discard per part shows on a file of the person's with more than one part; an outside change is kept or discarded as a whole there and on the page's bar.
+
 ## Window
 
 The window's code follows the [React app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-react.md): `src/environment/` for the generated bindings and the host, `src/modules/` for the app's areas, `src/components/` for the UI library and `src/lib/` for helpers without UI.
@@ -264,7 +295,7 @@ A table whose rows hold more than their cells, such as cells beyond the header's
 
 ### Review
 
-The review's Page mode and a page's in-place review render each part through the page's editor, read-only (`PagePart` in `page/PageView.tsx`). On the kernel, a changed part's editor gets the part's text before the change and marks what changed with the review's `pageMarkDecorations`, the same marks as on Milkdown: new words highlighted, removed ones struck through, "Changed" for formatting, removed blocks behind a marker (`view/changes.ts`). Both documents are compared as they show, without their spans and origins. Keep and Discard per part stay the review's own.
+The review's Page mode and a page's in-place review render each part through the page's editor, read-only (`PagePart` in `page/PageView.tsx`). On the kernel, a changed part's editor gets the part's text before the change and marks what changed with the review's `pageMarkDecorations`, the same marks as on Milkdown: new words highlighted, removed ones struck through, "Changed" for formatting, removed blocks behind a marker (`view/changes.ts`). Both documents are compared as they show, without their spans and origins. The parts and Keep and Discard per part are the review's own, see "Source control".
 
 An outside change applied to an open page tints the blocks it brought in the review's colour for a moment (`view/arrivals.ts`), unless it brought more than twelve, such as a page rewritten whole or a pull.
 

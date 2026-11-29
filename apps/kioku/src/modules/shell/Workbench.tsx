@@ -4,7 +4,7 @@ import { Card, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabaseView } from '../database';
 import { PagePart, PageView } from '../page';
-import { PageMarkdownContext, ReviewCrumbContext, ReviewView } from '../review';
+import { PageMarkdownContext, ReviewCrumbContext, ReviewView } from '../source-control';
 import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';

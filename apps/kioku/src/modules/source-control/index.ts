@@ -1,5 +1,3 @@
-export * from './authors';
-export * from './AuthorAvatar';
 export * from './page-marks';
 export * from './PageReviewBar';
 export * from './review-items';
@@ -8,3 +6,4 @@ export * from './ReviewSidebar';
 export * from './ReviewView';
 export * from './use-review-data';
 export * from './VersionGraph';
+export * from './VersionsCx';

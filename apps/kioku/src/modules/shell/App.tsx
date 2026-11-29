@@ -2,6 +2,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { tellError } from '@/components';
 import { commands, errorMessage, onAppClosing } from '@/environment';
+import { VersionsCx } from '../source-control';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { Opening } from './Opening';
@@ -29,7 +30,7 @@ export const App: React.FC = () => {
 		const attempt = ++attemptRef.current;
 		setOpening({ path, error: null });
 		try {
-			const cx = await WorkspaceCx.open(path);
+			const cx = await WorkspaceCx.open(path, VersionsCx);
 			if (attempt !== attemptRef.current) {
 				return null;
 			}

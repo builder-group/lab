@@ -1,8 +1,8 @@
-import { diffLines } from 'diff';
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type Version } from '@/environment';
 import { useWorkspace } from '../workspace';
+import { partsOf, type TPart } from './parts';
 import { reviewItems, type TReviewItem } from './review-items';
 import { useText } from './use-text';
 
@@ -23,22 +23,54 @@ export function useTexts(
 	return [useText(root, before, revision), useText(root, after, revision)];
 }
 
-export interface TLineCounts {
-	added: number;
-	removed: number;
+/** A file's change not in a version yet, as Rust's `change_parts` splits and credits it */
+export interface TChangeParts {
+	/** Blob id of the file the parts were split from, which Discard and Keep name, `null` when it is deleted */
+	seen: string | null;
+	parts: TPart[];
 }
 
-export function lineCounts(before: string, after: string): TLineCounts {
-	const counts = { added: 0, removed: 0 };
-	for (const change of diffLines(before, after)) {
-		if (change.added) {
-			counts.added += change.count;
-		} else if (change.removed) {
-			counts.removed += change.count;
+/**
+ * The parts of `path`'s change, read again whenever `revision` changes, `undefined` while loading. `null`, for a
+ * file that isn't text, has none.
+ */
+export function useChangeParts(path: string | null, revision: unknown): TChangeParts | undefined {
+	const workspace = useWorkspace();
+	const [loaded, setLoaded] = React.useState<{ path: string; value: TChangeParts } | null>(null);
+	React.useEffect(() => {
+		if (path == null) {
+			return;
 		}
+		let isCurrent = true;
+		void commands
+			.changeParts(workspace.root, path)
+			.then(
+				(found): TChangeParts => ({
+					seen: found.seen,
+					parts: partsOf(found.pieces, workspace.info.user)
+				}),
+				(error: unknown): TChangeParts => {
+					console.error(error);
+					return NO_PARTS;
+				}
+			)
+			.then((value) => {
+				if (isCurrent) {
+					setLoaded({ path, value });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, path, revision]);
+	if (path == null) {
+		return NO_PARTS;
 	}
-	return counts;
+	// The parts of an earlier revision still show while the new ones load, so the review doesn't blink
+	return loaded?.path === path ? loaded.value : undefined;
 }
+
+const NO_PARTS: TChangeParts = { seen: null, parts: [] };
 
 /**
  * Versions of a page, or of the whole workspace with `null`, newest first; `null` while loading and while `path` is

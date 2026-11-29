@@ -2,24 +2,24 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { Button } from '@/components';
 import { cn } from '@/lib';
-import { changeCount, splitPage, type TSuggestionPart } from '../versions';
 import { useWorkspace } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint } from './authors';
 import { KeepDiscard } from './ChangeActions';
+import { changeCount, type TPart } from './parts';
 import { RenderedDiff, type TRenderPart } from './RenderedDiff';
 import { keepOutside, useReviewKeys } from './review-actions';
-import { useTexts } from './use-review-data';
+import { useChangeParts } from './use-review-data';
 
 /**
- * A page's change made outside Kioku, which keeps the page read-only until the person keeps or discards it. The
- * texts are `undefined` while they load.
+ * A page's change made outside Kioku, which keeps the page read-only until the person keeps or discards it, in
+ * parts as Rust splits it, `undefined` while they load
  */
 export interface TPageReview {
 	path: string;
-	before: string | null | undefined;
-	after: string | null | undefined;
-	parts: TSuggestionPart[];
+	parts: TPart[] | undefined;
+	/** The outside change deleted the page */
+	isDeleted: boolean;
 }
 
 /** A page's outside change, following the changes poll */
@@ -30,16 +30,10 @@ export function usePageReview(path: string): TPageReview | null {
 		(list) => list.find((c) => c.path === path) ?? null,
 		[path]
 	);
-	const [before, after] = useTexts(
-		outside?.base ?? null,
-		outside != null ? `disk:${path}` : null,
-		`${outside?.base}:${outside?.id}`
-	);
-	const parts = React.useMemo(
-		() => (before === undefined || after === undefined ? [] : splitPage(before ?? '', after ?? '')),
-		[before, after]
-	);
-	return outside == null ? null : { path, before, after, parts };
+	const change = useChangeParts(outside != null ? path : null, `${outside?.base}:${outside?.id}`);
+	return outside == null
+		? null
+		: { path, parts: change?.parts, isDeleted: outside.state === 'deleted' };
 }
 
 /**
@@ -87,7 +81,7 @@ export const PageChanges: React.FC<{ review: TPageReview; renderPart: TRenderPar
 	return (
 		<div className={authorTint({ kind: 'outside' }).className}>
 			<RenderedDiff
-				parts={review.parts}
+				parts={review.parts ?? []}
 				changeLabel="Outside change"
 				isWhole
 				renderPart={renderPart}
@@ -98,10 +92,5 @@ export const PageChanges: React.FC<{ review: TPageReview; renderPart: TRenderPar
 
 /** Whether the page can show its outside change in place */
 export function canShowInPlace(review: TPageReview | null): boolean {
-	return (
-		review != null &&
-		review.before !== undefined &&
-		review.after != null &&
-		changeCount(review.parts) > 0
-	);
+	return review?.parts !== undefined && !review.isDeleted && changeCount(review.parts) > 0;
 }
