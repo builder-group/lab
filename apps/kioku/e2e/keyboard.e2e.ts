@@ -78,9 +78,9 @@ const CASES: TCase[] = [
 	{ id: 'BL10', does: 'Tab nests the bullet', md: '- One\n- Two\n', at: { line: 'Two' }, keys: ['Tab'], expect: '- One\n  - TwoX\n' },
 	{ id: 'BL10', does: 'Shift+Tab on a middle bullet keeps the order', md: '- A\n  - B\n  - C\n  - D\n', at: { line: 'C' }, keys: ['Shift+Tab'], expect: '- A\n  - B\n- CX\n  - D\n' },
 	{ id: 'NL14', does: 'Enter at the end of a numbered item starts the next number', md: '1. One\n', at: { line: 'One' }, keys: ['Enter'], expect: '1. One\n2. X\n' },
-	{ id: 'TD13', does: 'Enter after a checked to-do starts an unchecked one', md: '- [x] Done\n', at: { line: 'Done' }, keys: ['Enter'], expect: '- [x] Done\n- [] X\n' },
-	{ id: 'TD14', does: 'Enter at the start pushes the to-do down, checked', md: '- [x] Done\n', at: { line: 'Done', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: '- [] X\n- [x] Done\n' },
-	{ id: 'TD15', does: '⌘Enter checks the to-do', md: '- [] Task\n', at: { line: 'Task' }, keys: [`${MOD}+Enter`], expect: '- [x] TaskX\n' },
+	{ id: 'TD13', does: 'Enter after a checked to-do starts an unchecked one', md: '- [x] Done\n', at: { line: 'Done' }, keys: ['Enter'], expect: '- [x] Done\n- [ ] X\n' },
+	{ id: 'TD14', does: 'Enter at the start pushes the to-do down, checked', md: '- [x] Done\n', at: { line: 'Done', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: '- [ ] X\n- [x] Done\n' },
+	{ id: 'TD15', does: '⌘Enter checks the to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: [`${MOD}+Enter`], expect: '- [x] TaskX\n' },
 
 	// MARK: Toggles
 	{ id: 'TG1', does: 'Enter at the end of a closed toggle starts a toggle below', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Enter'], expect: `${toggle('Tog', 'Child')}\n\n${toggle('X')}\n` },
@@ -120,6 +120,7 @@ const CASES: TCase[] = [
 	{ id: 'IM2', does: 'Enter on a selected image keeps it selected', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Enter'], selected: 'image' },
 	{ id: 'IM3', does: 'Space on a selected image opens it full screen', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Space'], dialog: 'Pic' },
 	{ id: 'IM4', does: '⌘Enter on a selected image opens it full screen', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', `${MOD}+Enter`], dialog: 'Pic' },
+	{ id: 'IM7', does: 'Delete at the end of the line above an image selects it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['Delete'], selected: 'image' },
 	{ id: 'IM5', does: 'Backspace on a selected image deletes it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Backspace'], expect: 'OneX\n\nTwo\n' },
 	{ id: 'DV1', does: '↑ from below onto a divider and Backspace deletes it', md: 'One\n\n---\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['ArrowUp', 'Backspace'], expect: 'OneX\n\nTwo\n' },
 	{ id: 'DB1', does: '↓ onto a database view selects it', md: 'One\n\n```kioku-view\ndatabase: Reading list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
@@ -142,7 +143,7 @@ const CASES: TCase[] = [
 	{ id: 'SEL2', does: '↓ out of a nested group and Enter edits the block after', md: '- A\n  - B\n- C\n', at: { line: 'B' }, keys: ['Escape', 'ArrowDown', 'Enter'], expect: '- A\n  - B\n- CX\n' },
 	{ id: 'SEL8', does: 'Tab nests the selected blocks', md: '- A\n- B\n- C\n', at: { line: 'B' }, keys: ['Escape', 'Shift+ArrowDown', 'Tab', 'Enter'], expect: '- A\n  - BX\n  - C\n' },
 	{ id: 'SEL8', does: 'Shift+Tab lifts the selected blocks', md: '- A\n  - B\n', at: { line: 'B' }, keys: ['Escape', 'Shift+Tab', 'Enter'], expect: '- A\n- BX\n' },
-	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' }
+	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' }
 ];
 
 test.describe('keyboard', () => {

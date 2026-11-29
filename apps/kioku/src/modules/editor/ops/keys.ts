@@ -430,6 +430,13 @@ const deleteForward: Command = (state, dispatch) => {
 	}
 	const next =
 		groupOf(block) != null ? null : state.doc.resolve(block.pos + block.node.nodeSize).nodeAfter;
+	if (next?.type.name === 'block' && next.firstChild?.type.name === 'atom') {
+		// A divider, an image or a view below is selected, as Backspace selects one above
+		dispatch?.(
+			state.tr.setSelection(NodeSelection.create(state.doc, block.pos + block.node.nodeSize))
+		);
+		return true;
+	}
 	if (
 		next == null ||
 		next.type.name !== 'block' ||
