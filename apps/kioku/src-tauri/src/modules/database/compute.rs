@@ -484,6 +484,25 @@ impl Context for RowContext<'_, '_> {
         };
     }
 
+    fn page_prop(&mut self, path: &str, name: &str) -> Val {
+        // A row's database is the folder it sits in
+        let folder = path.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
+        let row = match self.engine.table(folder) {
+            Ok(table) => table.by_path.get(path).copied(),
+            Err(error) => return Val::Error(error),
+        };
+        let Some(row) = row else {
+            return Val::Empty;
+        };
+        return match self.engine.value(folder, row, name) {
+            Ok(value) => value,
+            Err(error) => {
+                self.failure = Some(error.clone());
+                Val::Error(error)
+            }
+        };
+    }
+
     fn now(&self) -> NaiveDateTime {
         return self.engine.now;
     }

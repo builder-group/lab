@@ -23,7 +23,8 @@ properties:
   - name: Done
     type: checkbox
   - name: Label
-    type: text
+    type: formula
+    formula: prop("Name").upper()
   - name: Link
     type: url
   - name: Owner

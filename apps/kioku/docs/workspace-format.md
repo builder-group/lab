@@ -224,15 +224,33 @@ Every write of a `database.yaml`, by the app or an agent, goes through the same 
 
 A rollup reads `property` of the rows linked through `relation`, which can be a relation, a reverse side or a date match. `count` counts the linked rows, `count_values` their non-empty values (list items one by one), `sum`, `average`, `min` and `max` use the numbers (`min` and `max` also dates), `checked` and `unchecked` count checkboxes, `percent_checked` is a number from 0 to 1, and `show` lists the values. `property: Name` reads the related rows themselves, so `show` of `Name` lists them as pages, like the relation does, and the app shows them as page chips.
 
-Formulas use a small, Notion-like expression language:
+Formulas are written as in Notion, in its formulas 2.0 with the older forms it still reads:
 
-- property values: `prop("Name")`, including rollups, other formulas and the title as `prop("Name")`
-- numbers, text in quotes, `true`, `false`
-- arithmetic `+ - * / %`, where `+` joins text; comparisons `== != < > <= >=`; `and`, `or`, `not` (or `&&`, `||`, `!`)
-- functions: `if(condition, then, else)`, `empty(x)`, `round(x, digits)`, `min(...)`, `max(...)`, `now()`, `today()`, `dateBetween(a, b, unit)` (a minus b in `minutes`, `hours`, `days`, `weeks`, `months` or `years`), `formatDate(date, pattern)`, `contains(text or list, x)`, `length(text or list)`
-- `formatDate` patterns use Notion's tokens: `YYYY`, `YY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`, `dddd`, `ddd`, `HH`, `H`, `mm`, `W` (ISO week); text in `[brackets]` stays as written
+- property values: `prop("Name")`, including rollups, other formulas and the title as `prop("Name")`, and a related row's as `current.prop("Done")`
+- numbers (`1.5`, `1e3`), text in quotes, `true`, `false`, lists `[1, 2, 3]`, and comments `/* … */`
+- arithmetic `+ - * / % ^`, where `+` joins text; comparisons `== != < > <= >=`; `and`, `or`, `not` (or `&&`, `||`, `!`); `condition ? then : else`
+- every function also as a method on its first argument: `prop("Name").upper()` is `upper(prop("Name"))`
+- `let(name, value, body)` and `lets(a, 1, b, 2, body)` name values; in `map`, `filter` and the other functions taking an expression per item, `current` is the item and `index` its position from 0
 
-An empty number counts as 0 in arithmetic, and dividing by zero gives an empty value, so `Progress` stays empty until a goal is set. Rollups can read rollups and formulas of the related rows. A property that depends on itself, directly or through other databases, and a formula that doesn't parse are errors shown in the cell, never failures of the query.
+The functions, with Notion's semantics:
+
+| Kind    | Functions                                                                                                                                                                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Logic   | `if`, `ifs(c1, v1, c2, v2, …, else)`, `and`, `or`, `not`, `empty`, `equal`, `unequal`, and the older `larger`, `largerEq`, `smaller`, `smallerEq`                                                                                                                              |
+| Numbers | `add`, `subtract`, `multiply`, `divide`, `mod`, `pow`, `unaryMinus`, `unaryPlus`, `abs`, `ceil`, `floor`, `round(x, places)`, `sqrt`, `cbrt`, `exp`, `ln`, `log10`, `log2`, `sign`, `min`, `max`, `sum`, `mean`, `median`, `toNumber`, `pi`, `e`                               |
+| Text    | `length`, `substring(text, start, end)`, `slice`, `contains`, `test`, `match`, `replace`, `replaceAll`, `lower`, `upper`, `trim`, `repeat`, `padStart`, `padEnd`, `format`, `concat`, `join(list, separator)`, `split`, and `link`, `style` and `unstyle`, which keep the text |
+| Dates   | `now`, `today`, `minute`, `hour`, `day` (1 for Monday to 7), `date`, `week` (ISO), `month` (1 to 12), `year`, `dateAdd`, `dateSubtract`, `dateBetween`, `dateRange`, `dateStart`, `dateEnd`, `timestamp`, `fromTimestamp`, `formatDate`, `parseDate`                           |
+| Lists   | `at`, `first`, `last`, `slice`, `concat`, `sort`, `reverse`, `unique`, `includes`, `find`, `findIndex`, `filter`, `some`, `every`, `map`, `flat`, `count`                                                                                                                      |
+| People  | `name`, as people are their names; `email` is empty                                                                                                                                                                                                                            |
+
+- `empty` is true for no value, `""`, `[]`, `0` and `false`, as in Notion.
+- `round` rounds halves up, so `round(-4.5)` is -4, and takes negative places: `round(1234, -2)` is 1200.
+- `toNumber` reads the number text starts with, `true` as 1 and a date as its milliseconds since 1970.
+- `format` and `+` with text write a number as it is, a date as "November 29, 2026" or "November 29, 2026 9:30 PM", a range with `→`, and a list with `, `.
+- `dateAdd`, `dateSubtract` and `dateBetween` take `years`, `quarters`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds` and `milliseconds`. Adding months keeps the day, or takes the month's last; `dateBetween(a, b, unit)` is a minus b in whole units, counted toward zero.
+- `test`, `match` and `replace` take regular expressions, and `replace` writes groups as `$1`.
+- `formatDate` takes Moment's tokens, as Notion does: `YYYY`, `YY`, `Q`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `Do` (29th), `D`, `DDDD` (day of the year), `dddd`, `ddd`, `dd`, `d` (0 for Sunday to 6), `E` (1 for Monday to 7), `WW` and `W` (ISO week), `ww` and `w` (weeks from Sunday, week 1 holding 1 January), `HH`, `H`, `hh`, `h`, `A`, `a`, `mm`, `m`, `ss`, `s`, `X` and `x` (seconds and milliseconds since 1970), and `L` (11/29/2026), `LL`, `LLL`, `LLLL` and `LT`. Text in `[brackets]` stays as written.
+  An empty number counts as 0 in arithmetic, and dividing by zero gives an empty value, so `Progress` stays empty until a goal is set. Rollups can read rollups and formulas of the related rows. A property that depends on itself, directly or through other databases, and a formula that doesn't parse are errors shown in the cell, never failures of the query.
 
 ### Views
 

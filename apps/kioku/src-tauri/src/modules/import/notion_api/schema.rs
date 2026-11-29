@@ -161,9 +161,14 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool) -> Schema {
             (p.source.clone(), name)
         })
         .collect();
+    let ids: Vec<(String, String)> = schema
+        .props
+        .iter()
+        .map(|p| (p.id.clone(), p.source.clone()))
+        .collect();
     for n in 0..schema.props.len() {
         if let Kind::Formula(expression) = &schema.props[n].kind {
-            let expression = rename_props(expression, &renames);
+            let expression = rename_props(&property_refs(expression, &ids), &renames);
             schema.props[n].kind = match formula::parse(&expression) {
                 Ok(_) => Kind::Formula(expression),
                 Err(why) => Kind::Stored(
@@ -179,6 +184,31 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool) -> Schema {
         }
     }
     return schema;
+}
+
+/// Notion's API writes some properties in an expression by id, `{{notion:block_property:<id>:<data source>:<…>}}`;
+/// each becomes `prop("Name")` of the database's property with that id. One the database doesn't have stays, so
+/// the formula doesn't parse and keeps its values.
+fn property_refs(expression: &str, ids: &[(String, String)]) -> String {
+    const START: &str = "{{notion:block_property:";
+    let mut out = String::with_capacity(expression.len());
+    let mut rest = expression;
+    while let Some(at) = rest.find(START) {
+        out.push_str(&rest[..at]);
+        let after = &rest[at + START.len()..];
+        let Some(end) = after.find("}}") else {
+            rest = &rest[at..];
+            break;
+        };
+        let id = after[..end].split(':').next().unwrap_or_default();
+        match ids.iter().find(|(p, _)| p == id) {
+            Some((_, name)) => out.push_str(&format!("prop(\"{}\")", name.replace('"', "\\\""))),
+            None => out.push_str(&rest[at..at + START.len() + end + 2]),
+        }
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    return out;
 }
 
 /// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `Name`

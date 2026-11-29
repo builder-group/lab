@@ -2028,6 +2028,7 @@ dependencies = [
  "kioku-markdown",
  "notify",
  "percent-encoding",
+ "regex",
  "rmcp",
  "rusqlite",
  "security-framework",

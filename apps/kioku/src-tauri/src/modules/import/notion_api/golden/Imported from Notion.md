@@ -28,7 +28,6 @@ Imported from Notion's API on DATE.
 - `LifeOS/Projects`: Median is kept as its values, since Kioku's rollups have no `median`
 - `LifeOS/Tasks`: Click is left out, since buttons have no value
 - `LifeOS/Tasks`: Created is kept as its values, since Kioku's created and edited times come from versions, so Notion's are kept as dates
-- `LifeOS/Tasks`: Label is kept as its values, since Kioku's formulas don't read `prop("Name").upper()`: Unexpected .
 
 ## Not shared with the integration
 
