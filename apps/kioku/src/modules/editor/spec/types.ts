@@ -52,7 +52,7 @@ export interface TBlockDefinition {
  * block, `code` a code fence by its language, `*` for any language not claimed by another block.
  */
 export type TBlockMarkdown =
-	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' }
+	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'file' }
 	| {
 			native: 'image';
 			/** The file extensions it claims, such as a video's `mp4`; without, every image no other spec claims */
@@ -133,6 +133,11 @@ export interface TBlockView {
 	 * under the preview, which stays and follows the typing, where Enter is Done, as an equation's
 	 */
 	source?: 'inline' | 'popover';
+	/**
+	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them. Turn
+	 * into skips them, and the `/` menu makes a row of `count` columns, each with an empty line.
+	 */
+	layout?: 'columns' | 'column';
 }
 
 /** A row of a block's own in its block menu */

@@ -59,7 +59,7 @@ pub enum Op {
         base: Base,
         merge: Merge,
     },
-    /// Adds an image under its own name in `folder`, with ` 2` added when that is taken
+    /// Adds a file under its own name in `folder`, with ` 2` added when that is taken; never a page or YAML
     Add {
         folder: String,
         name: String,
@@ -585,9 +585,11 @@ fn merged(
 
 fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step, KiokuError> {
     let name = import::asset_name(&name);
-    if !files::is_image(&name) {
+    // A page or a settings file added this way would be read as one
+    let extension = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+    if matches!(extension.as_deref(), Some("md" | "yaml" | "yml")) || name.starts_with('.') {
         return Err(KiokuError::invalid(format!(
-            "{name} isn't an image. Choose a PNG, JPG, GIF, SVG or WebP file."
+            "{name} can't be added as a file. Import Markdown pages instead."
         )));
     }
     let (stem, extension) = name.rsplit_once('.').unwrap_or((name.as_str(), ""));

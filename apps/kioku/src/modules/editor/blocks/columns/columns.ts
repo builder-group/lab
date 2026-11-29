@@ -12,7 +12,13 @@ export const columns = defineBlock({
 	icon: Columns2,
 	markdown: { directive: 'columns' },
 	content: { line: 'richText', holds: 'blocks' },
-	view: { className: 'kk-columns' }
+	slash: [2, 3, 4].map((count) => ({
+		id: `columns-${count}`,
+		label: `${count} columns`,
+		attrs: { count },
+		keywords: ['columns', 'layout', 'side by side']
+	})),
+	view: { className: 'kk-columns', layout: 'columns' }
 });
 
 export const column = defineBlock({
@@ -22,5 +28,6 @@ export const column = defineBlock({
 	markdown: { directive: 'column' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { width: { type: 'number' } },
-	view: { lead: 'resize', className: 'kk-column' }
+	emptyHint: 'Empty column',
+	view: { lead: 'resize', className: 'kk-column', layout: 'column' }
 });

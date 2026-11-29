@@ -159,7 +159,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					type="file"
 					hidden
 					aria-label={kind.upload?.button}
-					accept={kind.upload?.accept}
+					accept={kind.upload?.accept || undefined}
 					onChange={(event) => {
 						const file = event.currentTarget.files?.[0];
 						event.currentTarget.value = '';

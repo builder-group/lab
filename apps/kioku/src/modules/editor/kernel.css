@@ -59,13 +59,17 @@
 }
 
 /*
- * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{width=…}`). Neither
- * has a title, so their lines never show. The bar on a column's left edge, in the gap, resizes it against the one
- * before it.
+ * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{width=…}`) and 12px
+ * of room above and below it. Neither has a title, so their lines never show. The whole gap left of a column resizes
+ * it against the one before it, with Notion's 4px bar in its middle on hover; the gutter of the column's blocks sits
+ * in the same gap, over it, as in Notion.
  */
-.kioku-kernel .kk-columns,
-.kioku-kernel .kk-column {
+.kioku-kernel .kk-columns {
 	padding-block: 0;
+}
+
+.kioku-kernel .kk-column {
+	padding-block: 12px;
 }
 
 .kioku-kernel :is(.kk-columns, .kk-column) > .kk-content > .kk-line {
@@ -91,12 +95,13 @@
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	/* The gutter of the column's blocks shares the gap; it hides while the pointer is on the bar */
-	left: -26px;
-	width: 6px;
+	left: -46px;
+	width: 46px;
 	height: auto;
 	margin: 0;
 	cursor: col-resize;
+	opacity: 0;
+	transition: opacity 200ms ease-out;
 	touch-action: none;
 }
 
@@ -106,16 +111,13 @@
 
 .kioku-kernel .kk-column > .kk-lead[data-lead='resize']::before {
 	content: '';
-	width: 2px;
+	width: 4px;
 	height: 100%;
-	border-radius: 1px;
-	background: var(--border-3);
-	opacity: 0;
-	transition: opacity 120ms;
+	background: var(--border-2);
 }
 
-.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:hover::before,
-.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:active::before {
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:hover,
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:active {
 	opacity: 1;
 }
 
@@ -673,6 +675,39 @@
 	border-radius: 4px;
 	background: var(--block-selection);
 	pointer-events: none;
+}
+
+/* A file, Notion's row: its icon, red for a PDF, and its name, tinted on hover */
+.kioku-kernel .kk-file {
+	padding-block: 6px;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 28px;
+	padding: 2px 4px;
+	border-radius: 4px;
+	color: var(--fg);
+	text-align: left;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:hover {
+	background: var(--secondary);
+}
+
+.kioku-kernel .kioku-file-icon {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	color: var(--icon-muted);
+}
+
+.kioku-kernel .kioku-file-row[data-type='pdf'] .kioku-file-icon {
+	color: var(--notion-red);
 }
 
 /*

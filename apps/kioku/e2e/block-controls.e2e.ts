@@ -166,6 +166,26 @@ test.describe('empty media', () => {
 			.toBe(40);
 	});
 
+	test('should open the popover at once for an image from the / menu', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Before\n');
+		await editor(page).getByText('Before').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/image');
+		await page.keyboard.press('Enter');
+		const popover = page.getByRole('dialog', { name: 'Add an image' });
+		await expect(popover).toBeVisible();
+		await popover.getByRole('tab', { name: 'Link' }).click();
+		await popover.getByPlaceholder('Paste the image link…').fill('https://example.com/a.png');
+		await popover.getByRole('button', { name: 'Embed image' }).click();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Before\n\n![](https://example.com/a.png)\n');
+	});
+
 	test('should embed an image from a link', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Before\n\n![]()\n\nAfter\n');
 		await block(page, 'image').getByRole('button', { name: 'Add an image' }).click();
@@ -177,6 +197,31 @@ test.describe('empty media', () => {
 			.poll(() => workspace.read('Content.md'))
 			.toBe('Before\n\n![](Content/photo.png)\n\nAfter\n');
 		await expect(popover).toBeHidden();
+	});
+});
+
+test.describe('file', () => {
+	test('should show a linked file as a row and upload one from the empty bar', async ({
+		page,
+		workspace
+	}) => {
+		const original =
+			'[Report 2026.pdf](Content/Report%202026.pdf)\n\n[]()\n\n[Web](https://example.com/a.pdf)\n';
+		await openPage(page, workspace, original);
+		const files = block(page, 'file');
+		// A link to the web stays a link in text
+		await expect(files).toHaveCount(2);
+		await expect(files.first().getByRole('button', { name: 'Report 2026.pdf' })).toBeVisible();
+		await files.nth(1).getByRole('button', { name: 'Upload or embed a file' }).click();
+		const chooser = page.waitForEvent('filechooser');
+		await page.getByRole('dialog').getByRole('button', { name: 'Choose a file' }).click();
+		await (
+			await chooser
+		).setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('notes') });
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('[]()', '[notes.txt](Content/notes.txt)'));
+		await expect(files.nth(1).getByRole('button', { name: 'notes.txt' })).toBeVisible();
 	});
 });
 
@@ -273,15 +318,37 @@ test.describe('columns', () => {
 			.toBe(COLUMNS.replace('Left', 'Left side'));
 	});
 
+	test('should add two columns from the / menu', async ({ page, workspace }) => {
+		await openPage(page, workspace, 'Before\n');
+		await editor(page).getByText('Before').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/2 col');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Left');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Before\n\n::::columns\n:::column\nLeft\n:::\n\n:::column\n\n:::\n::::\n');
+		// Read back, the empty column offers a line to write in
+		await page.reload();
+		await sidebar(page).getByRole('button', { name: 'Content' }).click();
+		await editor(page).getByText('Empty column').click();
+		await page.keyboard.type('Right');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Before\n\n::::columns\n:::column\nLeft\n:::\n\n:::column\nRight\n:::\n::::\n');
+	});
+
 	test('should resize two columns by the bar between them', async ({ page, workspace }) => {
 		await openPage(page, workspace, COLUMNS);
 		const bar = editor(page).getByRole('separator', { name: 'Resize columns' });
-		// Its line shows on hover, and the gutter of the column's blocks, which shares the gap, steps aside
-		await bar.hover();
+		// The whole gap resizes, below the gutter of the right column's first line, as in Notion
 		const from = await box(bar);
-		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		const at = { x: from.x + from.width / 2, y: from.y + from.height - 6 };
+		await page.mouse.move(at.x, at.y);
+		await expect(bar).toHaveCSS('opacity', '1');
 		await page.mouse.down();
-		await page.mouse.move(from.x + from.width / 2 + 100, from.y + from.height / 2, { steps: 5 });
+		await page.mouse.move(at.x + 100, at.y, { steps: 5 });
 		await page.mouse.up();
 
 		await expect

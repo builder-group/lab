@@ -15,6 +15,7 @@ src/modules/editor/blocks/
 ├── math/               a spec and its preview, `MathView`, the equation rendered by KaTeX, which loads when a page first
 │                       shows math
 ├── image/              the image and video specs and their part: side handles, toolbar, caption and full screen
+├── file/               a file beside the page, Notion's row with the file's icon and name
 ├── columns/            `columns` and `column`, Notion's columns as directives
 ├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,
 │                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, and `MediaCaption`
@@ -53,6 +54,7 @@ export const toggle = defineBlock({
 
 - **`markdown`**, which node of the Markdown tree the block is:
   - `{ native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' }` or `{ native: 'item', list: 'bullet' | 'ordered' | 'todo' }` for CommonMark and GFM forms and `$$` math
+  - `{ native: 'file' }` for a paragraph holding only a relative link to a file that isn't a page, `[name](src)`
   - `{ native: 'image' }` for a paragraph holding only an image, `![alt](src "title")`, claimed before text; with `extensions`, only images whose file ends so, as a video claims `mp4`
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
   - `{ fence: name }` for ```` ```kioku-name ```` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
@@ -71,6 +73,7 @@ export const toggle = defineBlock({
   - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` for the content looks blocks share, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
   - `header`, a React part above its code, such as the code block's language picker
   - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table edited as its source; for an atom, all of it, such as a database view or an image
+  - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks; Turn into skips it, and the `/` menu makes a row of `count` columns
   - `source: 'popover'`, for a block with code and a preview: its source opens in a popover under the preview, which stays and follows the typing, as an equation's TeX; Enter there is Done and selects the block, and arrows select the block on their way past rather than going into its source
 
 ### Parts
@@ -105,7 +108,7 @@ The `/` menu, Turn into, the block menu and the selection toolbar are the popups
 
 ## Media and their controls
 
-Images, videos and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centred image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
+Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centred image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
 
 Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `kernel.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 

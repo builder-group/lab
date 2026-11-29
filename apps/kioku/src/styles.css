@@ -1381,7 +1381,7 @@ body.kioku-block-dragging * {
 	width: var(--icon-inline);
 	height: var(--icon-inline);
 	margin-top: 0.04em;
-	margin-right: 0.2em;
+	margin-right: 0.3em;
 	vertical-align: text-top;
 }
 

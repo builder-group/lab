@@ -149,7 +149,12 @@ export class BlockChromeCx {
 
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
 		const blocks = this.blocksOf(range);
-		const isText = blocks.every((b) => b.node.firstChild?.type.name !== 'atom');
+		// Layouts, such as columns, hold blocks without a line of their own to turn
+		const isText = blocks.every(
+			(b) =>
+				b.node.firstChild?.type.name !== 'atom' &&
+				this.registry.get(blockAttrs(b.node).kind)?.view?.layout == null
+		);
 		if (!isText) {
 			return [];
 		}
@@ -736,11 +741,7 @@ export class BlockChromeCx {
 		const { x, y } = mouse;
 		const isNear =
 			y >= content.top && y <= content.bottom && x >= content.left - 96 && x <= content.right + 32;
-		// The bar between two columns shares the gap with the gutter, and the gutter would cover it
-		const isColumnBar = document
-			.elementsFromPoint(x, y)
-			.some((element) => element.matches('.kk-lead[data-lead="resize"]'));
-		const block = isNear && !isColumnBar ? this.blockAtPointer2(x, y) : null;
+		const block = isNear ? this.blockAtPointer2(x, y) : null;
 		const dom = block != null ? view.nodeDOM(block.pos) : null;
 		if (block == null || !(dom instanceof HTMLElement)) {
 			this.$gutter.set(null);

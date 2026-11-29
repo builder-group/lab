@@ -40,6 +40,7 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 | Mermaid diagram | a ` ```mermaid ` fence                                                                                |
 | Image           | `![alt](Page/photo.png "caption")` alone in a paragraph, `{width=320 align=left}` after it, see below |
 | Video           | an image's form naming a video file, `![alt](Page/clip.mp4 "caption")`                                |
+| File            | `[report.pdf](Page/report.pdf)` alone in a paragraph, a relative link to a file that isn't a page     |
 | Table           | GFM's rows, `\| Item \| Qty \|`, a delimiter row, cells of inline Markdown with `\|` escaped          |
 | Page link       | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                        |
 | Date mention    | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                     |
@@ -49,11 +50,13 @@ Images pasted, dropped or uploaded into a page are saved in the page's folder, `
 
 **Images and videos.** The link's title is the caption, edited under the image in the app, and the alt text stays as written; an image without a caption has no title. `{…}` after the image, after a space, holds its look: `width`, in pixels, and `align`, `left` or `right`, centred without it. Kioku writes them in that order, sorted by key, and drops a width as wide as the page. A link to a file ending in `.mp4`, `.m4v`, `.mov`, `.webm` or `.ogv` is a video, which takes the same caption, width and alignment. An empty image or video is `![]()`, which reads back as an empty image.
 
+**Files.** A paragraph holding only a link to a file beside the page, a relative path with an extension other than `.md`, is a file block, as Notion's export writes attachments: `[Report 2026.pdf](Trip/Report%202026.pdf)`. The link text is the name it shows. Links to pages, to folders and to the web stay links in text. An empty file block is `[]()`. Uploading saves any file but a page or YAML beside the page.
+
 ```md
 ![Beach at dawn](Trip/beach.png 'The first morning') {align=left width=420}
 ```
 
-**Columns.** Notion's columns are directives without titles: `columns` holding a `column` for each, the outer fence longer as for any nested directive. A column's `{width=…}` is its share of the row, 1 when left out, so `2` beside a column without one takes two thirds. The Notion importer through the API writes them, and dropping a block on another's left or right edge in the app makes them. A column left without blocks goes, and columns left with one give their blocks back to the page.
+**Columns.** Notion's columns are directives without titles: `columns` holding a `column` for each, the outer fence longer as for any nested directive. A column's `{width=…}` is its share of the row, 1 when left out, so `2` beside a column without one takes two thirds. The Notion importer through the API writes them, and dropping a block on another's left or right edge in the app makes them. 2, 3 or 4 columns from the `/` menu make a row of empty columns. A column left without blocks by a drag goes, and columns left with one give their blocks back to the page; a column written without blocks shows "Empty column" to write in.
 
 ```md
 ::::columns

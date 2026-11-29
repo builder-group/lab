@@ -90,7 +90,7 @@ Kioku keeps what it knows about a workspace's files, and never commits, in the c
 Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply.rs`. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is `You` or `Agent { agent, reason, summary }`; the ops are:
 
 - `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents. A new page in a database under a title one of its rows has, without case or accents, is refused with `invalid` (`rename::title_taken`).
-- `Add { folder, name, bytes }`: an image under a free name.
+- `Add { folder, name, bytes }`: a file under a free name, such as an image, never a page or YAML.
 - `Rename { from, to }` and `Move { from, folder }`: a page or folder with what belongs to it, see "Renames and moves". `Move` keeps the name, adding ` 2` where it is taken (`rename::free_place`).
 - `Delete { path }`: a page or folder.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, or an outside change back to the person's text. Only the person reverts.

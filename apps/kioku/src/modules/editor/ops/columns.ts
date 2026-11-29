@@ -83,6 +83,17 @@ export function dropBeside(
 	return { from: after.map(range.from, 1), to: after.map(range.to, -1) };
 }
 
+/** A row of `count` columns, each holding an empty text line, as the `/` menu's 2 columns makes */
+export function newColumns(count: number): Node {
+	const columns = Array.from({ length: Math.max(2, count) }, () =>
+		columnOf([nodeType('block').create({ kind: 'text', data: {} }, emptyLine())])
+	);
+	return nodeType('block').create({ kind: 'columns', data: {} }, [
+		emptyLine(),
+		nodeType('group').create(null, columns)
+	]);
+}
+
 /** A column holding `blocks` */
 function columnOf(blocks: readonly Node[]): Node {
 	return nodeType('block').create({ kind: 'column', data: {} }, [

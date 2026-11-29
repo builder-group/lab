@@ -97,7 +97,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file, which isn't supported.
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
 - Resizing and freezing database columns aren't built; widths come from the property types. Wrapper pages are designed but not built.
-- Page columns are made by dragging a block beside another, not from the `/` menu, and the caret moves into and out of them as the browser moves it. File, embed and bookmark blocks aren't built, and an image's alt text is edited in its Markdown only.
+- The caret moves into and out of page columns as the browser moves it. Embed and bookmark blocks aren't built, a file block links files in the workspace only, and an image's alt text is edited in its Markdown only. A file shows no size, and a click shows it in Finder rather than opening it.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
 - A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns, conditional colours and a view's search aren't built.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.

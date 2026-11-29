@@ -105,7 +105,9 @@ function documentDecorations(
 				items.push(Decoration.node(pos + 1, pos + 1 + line.nodeSize, { 'data-placeholder': text }));
 			}
 		}
-		if (spec?.emptyHint != null && node.childCount === 1 && line != null && isOpen(state, pos)) {
+		// A block that opens and closes says it only while open; one that is always open, such as a column, always
+		const isShown = spec?.viewState == null || isOpen(state, pos);
+		if (spec?.emptyHint != null && node.childCount === 1 && line != null && isShown) {
 			const hint = spec.emptyHint;
 			items.push(
 				Decoration.widget(

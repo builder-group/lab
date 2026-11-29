@@ -75,8 +75,9 @@ fn write(
     };
 }
 
-/// Adds an image to the workspace, such as a page's uploaded icon or cover, in `folder` under the file's own
-/// name, with ` 2` added when that is taken, and returns its path. Only images are accepted.
+/// Adds a file to the workspace, such as a page's uploaded icon or cover or a file block's upload, in `folder` under
+/// the file's own name, with ` 2` added when that is taken, and returns its path. Pages, YAML and hidden files are
+/// refused, since they would be read as pages or settings.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn add_file(
@@ -204,7 +205,7 @@ mod tests {
     }
 
     #[test]
-    fn adds_images_next_to_a_page_under_a_free_name() {
+    fn adds_files_next_to_a_page_under_a_free_name() {
         let (dir, root) = workspace();
         let first = add_file(
             root.clone(),
@@ -229,7 +230,22 @@ mod tests {
             origin_of(&root, "Trip/pho to.png"),
             Some(trust::Origin::You)
         );
+        // Any file a file block uploads, but never a page or settings, which would be read as one
+        let report = add_file(
+            root.clone(),
+            "Trip".into(),
+            "report.pdf".into(),
+            b"x".to_vec(),
+        );
+        assert_eq!(report.unwrap(), "Trip/report.pdf");
         assert!(add_file(root.clone(), "".into(), "notes.md".into(), b"x".to_vec()).is_err());
+        assert!(add_file(
+            root.clone(),
+            "Trip".into(),
+            "database.yaml".into(),
+            b"x".to_vec()
+        )
+        .is_err());
         assert!(add_file(root, "../out".into(), "a.png".into(), b"x".to_vec()).is_err());
     }
 

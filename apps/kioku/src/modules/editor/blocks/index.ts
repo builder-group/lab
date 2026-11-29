@@ -3,6 +3,7 @@ import { code } from './code/code';
 import { column, columns } from './columns/columns';
 import { databaseView } from './database-view/database-view';
 import { divider } from './divider/divider';
+import { file } from './file/file';
 import { heading } from './heading/heading';
 import { image, video } from './image/image';
 import { bulleted, numbered, todo } from './list/list';
@@ -34,6 +35,7 @@ export const BUILT_IN_BLOCKS = [
 	table,
 	image,
 	video,
+	file,
 	mermaid,
 	databaseView,
 	columns,
