@@ -64,11 +64,11 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	if (query == null || isHidden) {
 		return null;
 	}
-	// Below the line, or above it when the content area is short there, like the / menu
+	// Below the line, as Notion's, and above it only when not even four rows fit below
 	const place = placeAtLine(query, query.bounds, {
 		width: 288,
 		maxHeight: 320,
-		minBelow: 200,
+		minBelow: 150,
 		gap: 4
 	});
 	const label = query.trigger === '@' ? 'Mention' : 'Link to page';
