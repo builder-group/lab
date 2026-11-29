@@ -118,8 +118,10 @@ export function writeBlock(
 	const origin = isSameForm ? (span ?? undefined) : undefined;
 	if (spec == null || line == null) {
 		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec);
+		// A table's source is written as raw lines, a node of another type than its origin
+		const isRaw = edit.type === 'html' && spec != null && nativeOf(spec) === 'table';
 		return {
-			edit: { ...edit, span: origin },
+			edit: { ...edit, span: isRaw ? undefined : origin },
 			plan: { pos, isKeep: false, line: null, children: [] }
 		};
 	}
@@ -221,12 +223,41 @@ export function writeBlock(
 	};
 }
 
-/** A block without a line: code, a divider */
+/** A block without a line: code, math, a table, a fence's settings, an image or a divider */
 function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
-	if ('code' in spec.markdown) {
-		const body = node.firstChild?.textContent ?? '';
-		const info = String(blockAttrs(node).data['info'] ?? '');
-		return { type: 'code', info: info || undefined, text: body !== '' ? `${body}\n` : '' };
+	const attrs = blockAttrs(node);
+	const body = node.firstChild?.textContent ?? '';
+	const lines = body !== '' ? `${body}\n` : '';
+	const form = spec.markdown;
+	if ('code' in form) {
+		const info = String(attrs.data['info'] ?? '');
+		return { type: 'code', info: info || undefined, text: lines };
+	}
+	if ('fence' in form) {
+		const info = attrs.form['info'] as string | undefined;
+		return { type: 'fence', name: form.fence, info, text: String(node.firstChild?.attrs['text'] ?? '') };
+	}
+	if ('native' in form && form.native === 'math') {
+		return { type: 'math', text: lines };
+	}
+	if ('native' in form && form.native === 'table') {
+		// Note: tables are edited as their source until they have cell editing; the source is written as typed
+		return { type: 'html', text: body };
+	}
+	if ('native' in form && form.native === 'image') {
+		const alt = String(attrs.data['alt'] ?? '');
+		const title = String(attrs.data['title'] ?? '');
+		return {
+			type: 'paragraph',
+			content: [
+				{
+					type: 'image',
+					url: String(attrs.data['src'] ?? ''),
+					title: title !== '' ? title : undefined,
+					children: alt !== '' ? [{ type: 'text', text: alt }] : []
+				}
+			]
+		};
 	}
 	return { type: 'rule' };
 }

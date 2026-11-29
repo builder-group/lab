@@ -54,6 +54,21 @@ export function readBlock(
 			content
 		);
 	};
+	if (nativeOf(spec) === 'image' && block.type === 'paragraph') {
+		const image = block.content.find((node) => node.type === 'image');
+		const alt = image?.type === 'image' ? plainText(image.children) : '';
+		return make(
+			{
+				data: withDefaults(spec, {
+					src: image?.type === 'image' ? image.url : '',
+					alt,
+					title: image?.type === 'image' ? (image.title ?? '') : ''
+				})
+			},
+			nodeType('atom').create(),
+			[]
+		);
+	}
 	switch (block.type) {
 		case 'paragraph':
 			return make(attrsOf(spec, {}, block.attrs), lineOf(block.span, block.content), []);
@@ -108,6 +123,24 @@ export function readBlock(
 			return make(
 				{ data: withDefaults(spec, { info: block.info ?? '' }) },
 				nodeType('code_text').create(null, codeText(block.text)),
+				[]
+			);
+		case 'math':
+			return make(
+				{ data: withDefaults(spec) },
+				nodeType('code_text').create(null, codeText(block.text)),
+				[]
+			);
+		case 'table':
+			return make(
+				{ data: withDefaults(spec), md: block },
+				nodeType('code_text').create(null, codeText(unprefixed(text, block.span))),
+				[]
+			);
+		case 'fence':
+			return make(
+				{ data: withDefaults(spec), form: { info: block.info } },
+				nodeType('atom').create({ text: block.text }),
 				[]
 			);
 		case 'rule':
@@ -199,6 +232,34 @@ export function emptyBlock(kind = 'text', data: TBlockAttrs = {}): Node {
 function codeText(text: string): Node | null {
 	const body = text.endsWith('\n') ? text.slice(0, -1) : text;
 	return body !== '' ? schema.text(body) : null;
+}
+
+/** The plain text of inline nodes, as an image's alt text or a page link's label reads */
+export function plainText(nodes: readonly TMdInline[]): string {
+	return nodes
+		.map((node) =>
+			'children' in node
+				? plainText(node.children)
+				: 'text' in node
+					? node.text
+					: node.type === 'date'
+						? `@${node.value}`
+						: ' '
+		)
+		.join('');
+}
+
+/**
+ * A block's bytes without its container's prefix on the lines after the first, such as `> ` in a quote, so its
+ * source reads as it would at the top level
+ */
+function unprefixed(text: string, span: TSpan): string {
+	const lineStart = text.lastIndexOf('\n', span[0] - 1) + 1;
+	const prefix = text.slice(lineStart, span[0]);
+	const lines = text.slice(span[0], span[1]).split('\n');
+	return lines
+		.map((line, index) => (index > 0 && line.startsWith(prefix) ? line.slice(prefix.length) : line))
+		.join('\n');
 }
 
 function sourceBlock(block: TMdBlock, text: string): Node {

@@ -1,19 +1,28 @@
-import { useEventCallback } from 'feature-react/state';
+import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { toasts } from '@/components';
 import { cn } from '@/lib';
 import {
+	$codeWrap,
 	BlockGutter,
 	BlockMenu,
+	BlockPortalOutlet,
+	BlockPortals,
+	SelectionToolbar,
 	SlashMenu,
 	type TBlockEdit,
 	type TBlockHost,
+	type TLinkSearch,
 	type TMoved,
 	type TPagePickerProps
 } from '../blocks';
-import { BASIC_BLOCKS } from './blocks/basic';
+import { BUILT_IN_BLOCKS } from './blocks';
+import { MenuCatalog } from './chrome/catalog';
 import { KernelChromeCx } from './chrome/KernelChromeCx';
+import { KernelLinkSearch } from './chrome/KernelLinkSearch';
 import { KernelSlashCx } from './chrome/KernelSlashCx';
+import { KernelToolbarCx } from './chrome/KernelToolbarCx';
+import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
 import { BlockRegistry } from './spec/registry';
@@ -34,6 +43,12 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		lastEdit,
 		moveTo,
 		handleRef,
+		onOpenLink,
+		watchLinkIcon,
+		imageUrl,
+		isTemplate = false,
+		DatabaseView = NoDatabaseView,
+		LinkSearchPopup = NoLinkSearchPopup,
 		PagePicker = NoPagePicker
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
@@ -41,9 +56,21 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleChange = useEventCallback(onChange);
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
+	const handleOpenLink = useEventCallback(onOpenLink);
+	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
+	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
 	const [isReady, setIsReady] = React.useState(false);
+	const isCodeWrapped = useFeatureState($codeWrap);
 
-	const [slash] = React.useState(() => new KernelSlashCx(REGISTRY));
+	// What blocks may ask of the app, and where their React parts render
+	const [host] = React.useState<TBlockHost>(() => ({
+		openLink: (value) => handleOpenLink(value),
+		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
+		DatabaseView
+	}));
+	const [portals] = React.useState(() => new BlockPortals());
+	const [linkSearch] = React.useState(() => new KernelLinkSearch());
+	const [slash] = React.useState(() => new KernelSlashCx(REGISTRY, MENUS));
 	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
 	const [link] = React.useState(() => new EditorLink(readOnly));
 	const [chrome] = React.useState(
@@ -57,6 +84,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					PagePicker
 				},
 				REGISTRY,
+				MENUS,
 				{
 					bytesOf: (blocks) => link.editor?.bytesOf(blocks.map((b) => b.node)) ?? null,
 					writeBlocks: (blocks) =>
@@ -68,6 +96,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				}
 			)
 	);
+
+	const [toolbar] = React.useState(() => new KernelToolbarCx(chrome, MENUS));
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -85,7 +115,14 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			host: markdownHost,
 			path,
 			label: 'Page text',
-			plugins: [slash.kernelPlugin(), chrome.kernelPlugin()],
+			// Key handlers run in this order: the page search, the / menu, then block selection's keys
+			plugins: [
+				linkSearch.kernelPlugin(),
+				slash.kernelPlugin(),
+				chrome.kernelPlugin(),
+				toolbar.kernelPlugin()
+			],
+			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
 			onChange: (text) => handleChange(text),
 			onError: (error) =>
@@ -139,6 +176,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				<div
 					ref={rootRef}
 					data-ready={isReady ? '' : undefined}
+					data-code-wrap={isCodeWrapped ? '' : undefined}
 					className={cn(
 						'milkdown kioku-kernel min-h-[50vh]',
 						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
@@ -148,6 +186,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			</div>
 			<BlockMenu chrome={chrome} />
 			<SlashMenu slash={slash} />
+			<SelectionToolbar toolbar={toolbar} />
+			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
+			<LinkSearchPopup search={linkSearch} isTemplate={isTemplate} />
 		</>
 	);
 };
@@ -164,6 +205,14 @@ export interface TKernelEditorProps {
 	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	handleRef?: React.RefObject<TKernelEditorHandle | null>;
+	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
+	imageUrl?: (src: string) => string;
+	/** The page is a template, where the mention menu's Today is the day a page is made from it */
+	isTemplate?: boolean;
+	/** The database module's view, for database view blocks */
+	DatabaseView?: TBlockHost['DatabaseView'];
+	/** The page search `[[` and `@` open */
+	LinkSearchPopup?: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 	PagePicker?: React.FC<TPagePickerProps>;
 }
 
@@ -175,7 +224,8 @@ export interface TKernelEditorHandle {
 	settle?: () => Promise<void>;
 }
 
-const REGISTRY = new BlockRegistry(BASIC_BLOCKS);
+const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
+const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);
 
 /** The page's editor once it is made, and whether it is read-only, for callbacks made before it */
 class EditorLink {
@@ -199,3 +249,5 @@ class EditorLink {
 }
 
 const NoPagePicker: React.FC<TPagePickerProps> = () => null;
+const NoDatabaseView: TBlockHost['DatabaseView'] = () => null;
+const NoLinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }> = () => null;

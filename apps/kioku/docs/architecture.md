@@ -173,12 +173,13 @@ src/modules/editor/
 ├── KernelEditorCx.ts    one page's view: saving through the engine, outside changes, paste
 ├── markdown/            the crate's JSON shapes (`ast.ts`) and the two calls (`host.ts`)
 ├── spec/                block specs (`types.ts`) and the registry that looks them up
-├── blocks/              the kernel's built-in blocks, see docs/blocks.md
+├── blocks/              the kernel's built-in blocks, one folder each, see docs/blocks.md
+├── inline/              what the / menu inserts into text: page links, dates, equations
 ├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer
 ├── ops/                 block operations and the keys
 ├── state/               view state outside the file: open toggles
-├── view/                the block view, placeholders and empty-block hints
-├── chrome/              the block chrome and / menu on the kernel
+├── view/                the block view and its React parts, inline views, placeholders, link rows and numbering
+├── chrome/              the block chrome, / menu, selection toolbar and page search on the kernel, and the menus' catalog
 └── testing/             the crate's answers for unit tests
 ```
 
@@ -186,7 +187,9 @@ src/modules/editor/
 
 One `block` node for every kind of block, holding its first line (`line`, rich text), its code (`code_text`) or an atom, then optionally a `group` of nested blocks. The kind is an attribute, so moving, nesting, selecting and dragging are one code path for list items, toggles, callouts and quotes alike. Which kinds may hold blocks comes from their specs, limited to the forms Markdown can nest under; Tab and drops refuse elsewhere. Lists exist only in the file: consecutive items are sibling blocks.
 
-A block the kernel has no spec for, such as a table until it has its own block, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Inline nodes without an editor of their own yet, such as page links and dates, are atoms kept as written.
+A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes of their own, and Notion's colours and highlights are marks, each written as read while its fields are the same. Inline nodes the kernel doesn't edit, such as embeds and inline HTML, are atoms kept as written.
+
+Blocks with React parts, such as a code block's header or rendered math, render them through `BlockPortals`, as the Milkdown editor's node views do; see docs/blocks.md, "Parts".
 
 ### Reading and saving
 
@@ -210,7 +213,7 @@ Which toggles are open is a plugin's set of block positions, mapped through ever
 
 ### Chrome
 
-The gutter, block menu and `/` menu popups of `src/modules/blocks/kit/chrome` are reused as they are. `KernelChromeCx` and `KernelSlashCx` implement `BlockChromeCx`'s and `SlashMenuCx`'s public members on the kernel's document, and name blocks to the menus by their `/` menu ids, such as `h2`.
+The gutter, block menu, `/` menu, selection toolbar and page search popups of `src/modules/blocks/kit/chrome` and `src/modules/page` are reused as they are. `KernelChromeCx`, `KernelSlashCx` and `KernelToolbarCx` implement `BlockChromeCx`'s, `SlashMenuCx`'s and `SelectionToolbarCx`'s public members on the kernel's document, and `KernelLinkSearch` the page search's `TLinkSearch`. The menus list the kernel's specs through `MenuCatalog`, by their `/` menu ids, such as `h2`.
 
 ### Tests
 
@@ -221,4 +224,4 @@ The gutter, block menu and `/` menu popups of `src/modules/blocks/kit/chrome` ar
   KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor
   ```
 
-- The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`. Toggles are written `:::toggle` there, as the kernel reads them.
+- The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`, and any other suite with `VITE_KIOKU_EDITOR=kernel`, such as `blocks`, `content`, `page-content` and `dates`. Tests that write toggles use `toggle()` from `e2e/test.ts`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.

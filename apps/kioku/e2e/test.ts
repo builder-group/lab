@@ -46,6 +46,26 @@ export async function invoke<T>(command: string, args: Record<string, unknown>):
 
 export { expect };
 
+/** Pages open in the editor kernel, see src/modules/editor/flag.ts */
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+export const isKernel = process.env['VITE_KIOKU_EDITOR'] === 'kernel';
+
+/**
+ * A toggle's Markdown with its blocks, each one line. The one place that knows how toggles are written: the
+ * directive the editor kernel reads with `VITE_KIOKU_EDITOR=kernel`, else the html Milkdown reads.
+ *
+ * TODO: Write only `:::toggle Title` … `:::` once the kernel replaces Milkdown.
+ */
+export function toggle(title: string, ...blocks: string[]): string {
+	if (isKernel) {
+		return [`:::toggle ${title}`, ...(blocks.length > 0 ? [blocks.join('\n\n')] : []), ':::'].join(
+			'\n'
+		);
+	}
+	const body = blocks.map((block) => `${block}\n\n`).join('');
+	return `<details><summary>${title}</summary>\n\n${body}</details>`;
+}
+
 export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }

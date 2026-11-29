@@ -10,11 +10,12 @@ import {
 } from '@milkdown/kit/prose/state';
 import { Mapping } from '@milkdown/kit/prose/transform';
 import { EditorView } from '@milkdown/kit/prose/view';
+import { codeHighlight, type BlockPortals, type TBlockHost } from '../blocks';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
-import { nodeType } from './model/schema';
+import { blockAttrs, nodeType } from './model/schema';
 import { blockAround } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
 import { marksPlugins } from './ops/marks';
@@ -22,6 +23,7 @@ import type { BlockRegistry } from './spec/registry';
 import { rememberOpen, viewStatePlugin } from './state/view-state';
 import { BlockView } from './view/block-view';
 import { decorationsPlugin } from './view/decorations';
+import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 
 /**
  * One page's editor on the kernel: the ProseMirror view over the page's blocks, saving and outside changes.
@@ -76,6 +78,7 @@ export class KernelEditorCx {
 	private create(root: HTMLElement, document: TMdDocument, text: string): void {
 		const { registry } = this.options;
 		const doc = this.source.read(document, text);
+		const views = this.options.views;
 		this.state = EditorState.create({
 			doc,
 			plugins: [
@@ -85,9 +88,21 @@ export class KernelEditorCx {
 				history(),
 				dropCursor({ color: false }),
 				viewStatePlugin(this.options.path),
-				decorationsPlugin(registry)
+				decorationsPlugin(registry),
+				inlineInputRules(),
+				...(views != null
+					? [
+							linkClicks((value) => views.host.openLink(value)),
+							codeHighlight({ read: (node) => codeOf(node, registry) })
+						]
+					: [])
 			]
 		});
+		const env = {
+			registry,
+			portals: views?.portals ?? null,
+			imageUrl: views?.imageUrl ?? ((src: string) => src)
+		};
 		this.view = new EditorView(root, {
 			state: this.state,
 			editable: () => !this.options.isReadOnly(),
@@ -98,7 +113,8 @@ export class KernelEditorCx {
 			},
 			nodeViews: {
 				block: (node, view, getPos, decorations) =>
-					new BlockView(node, view, getPos, registry, decorations)
+					new BlockView(node, view, getPos, env, decorations),
+				...(views != null ? inlineViews({ host: views.host, portals: views.portals }) : {})
 			},
 			handlePaste: (view, event) => this.paste(view, event),
 			dispatchTransaction: (tr) => this.apply(tr)
@@ -191,14 +207,18 @@ export class KernelEditorCx {
 
 	/** The page's text on disk, when it may differ from what the editor last read or wrote */
 	receive(text: string): void {
+		// Text the editor already had when it was handed this one is no change, but a read of the file from before a
+		// save still on its way, such as the page view reloading while the engine writes. Taking it would undo the save.
+		const known = this.source.text;
+		const isNew = (): boolean => text !== this.source.text && text !== known;
 		this.receiving = this.receiving.then(async () => {
 			await this.saving;
-			if (this.isDisposed || this.state == null || text === this.source.text) {
+			if (this.isDisposed || this.state == null || !isNew()) {
 				return;
 			}
 			const document = await this.options.host.parse(text);
 			await this.whenNotComposing();
-			if (!this.isDisposed && this.state != null && text !== this.source.text) {
+			if (!this.isDisposed && this.state != null && isNew()) {
 				this.applyExternal(this.state, document, text);
 			}
 		});
@@ -374,6 +394,29 @@ export interface TKernelEditorOptions {
 	isReadOnly: () => boolean;
 	onChange: (text: string) => void;
 	onError: (error: unknown) => void;
+	/** What block and inline views render with; left out, blocks show without their React parts */
+	views?: {
+		host: TBlockHost;
+		portals: BlockPortals;
+		imageUrl: (src: string) => string;
+	};
+}
+
+/** The code a code block's colours are for: plain code only, not Mermaid's or an equation's source */
+function codeOf(
+	node: Node,
+	registry: BlockRegistry
+): { code: string; language: string; offset: number } | null {
+	if (node.type.name !== 'block') {
+		return null;
+	}
+	const attrs = blockAttrs(node);
+	const spec = registry.get(attrs.kind);
+	if (spec == null || !('code' in spec.markdown) || spec.markdown.code !== '*') {
+		return null;
+	}
+	const info = String(attrs.data['info'] ?? '');
+	return { code: node.firstChild?.textContent ?? '', language: info.split(/\s+/)[0] ?? '', offset: 2 };
 }
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line

@@ -2,7 +2,7 @@ import type { Node } from '@milkdown/kit/prose/model';
 import { EditorState, type Transaction } from '@milkdown/kit/prose/state';
 import { Mapping } from '@milkdown/kit/prose/transform';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BASIC_BLOCKS } from '../blocks/basic';
+import { BUILT_IN_BLOCKS } from '../blocks';
 import { PageSource } from '../model/page-source';
 import { BlockRegistry } from '../spec/registry';
 import { fixtureHost } from '../testing/fixture-host';
@@ -18,7 +18,7 @@ import {
 } from './blocks';
 
 const host = fixtureHost();
-const registry = new BlockRegistry(BASIC_BLOCKS);
+const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
 afterAll(() => host.flush());
 

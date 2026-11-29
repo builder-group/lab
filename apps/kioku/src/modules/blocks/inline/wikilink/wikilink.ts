@@ -7,7 +7,7 @@ import { FileSymlink } from 'lucide-react';
 import type { Node, Root } from 'mdast';
 import { inlineGroups } from '../../kit/inline-sets';
 import { visitParents } from '../../kit/mdast';
-import type { TBlockHost, TBlockSpec } from '../../types';
+import type { TBlockHost, TBlockSpec, TLinkIcon } from '../../types';
 
 /*
  * Page link: `[[Page]]` in text, an inline atom that keeps the link as written, so `[[Page#Heading|label]]`
@@ -153,24 +153,7 @@ function wikiLinkView(host: TBlockHost) {
 		label.className = 'kioku-wikilink-label';
 		label.textContent = wikiLinkLabel(value);
 		dom.append(icon, label);
-		const unwatch = host.watchLinkIcon(value, (next) => {
-			if (next == null) {
-				icon.innerHTML = PAGE_GLYPH;
-				icon.dataset['glyph'] = '';
-			} else if ('image' in next) {
-				const image = document.createElement('img');
-				image.src = next.image;
-				image.alt = '';
-				image.draggable = false;
-				icon.replaceChildren(image);
-				delete icon.dataset['glyph'];
-			} else {
-				const emoji = document.createElement('span');
-				emoji.textContent = next.emoji;
-				icon.replaceChildren(emoji);
-				delete icon.dataset['glyph'];
-			}
-		});
+		const unwatch = host.watchLinkIcon(value, (next) => paintLinkIcon(icon, next));
 		return {
 			dom,
 			// The value is the node's identity here, so another value gets a new view
@@ -179,6 +162,26 @@ function wikiLinkView(host: TBlockHost) {
 			destroy: unwatch
 		} satisfies NodeView;
 	});
+}
+
+/** Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none */
+export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
+	if (next == null) {
+		icon.innerHTML = PAGE_GLYPH;
+		icon.dataset['glyph'] = '';
+	} else if ('image' in next) {
+		const image = document.createElement('img');
+		image.src = next.image;
+		image.alt = '';
+		image.draggable = false;
+		icon.replaceChildren(image);
+		delete icon.dataset['glyph'];
+	} else {
+		const emoji = document.createElement('span');
+		emoji.textContent = next.emoji;
+		icon.replaceChildren(emoji);
+		delete icon.dataset['glyph'];
+	}
 }
 
 // Lucide's file-text, the page glyph Notion shows for a page without an emoji

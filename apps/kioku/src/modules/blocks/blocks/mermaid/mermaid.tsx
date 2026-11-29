@@ -29,7 +29,7 @@ export const mermaidBlock: TBlockSpec = sourceBlock({
 	menu: { group: 'Media', keywords: ['diagram', 'chart', 'flowchart', 'sequence'] }
 });
 
-const MermaidHeader: TPortalView<TSourceViewProps> = (props) => {
+export const MermaidHeader: TPortalView<TSourceViewProps> = (props) => {
 	const { source } = props;
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isCopied, setIsCopied] = React.useState(false);
@@ -74,7 +74,7 @@ const MermaidHeader: TPortalView<TSourceViewProps> = (props) => {
 };
 
 /** A rendered diagram; `isDeferred` waits until it is within 300px of the screen */
-const MermaidDiagram: React.FC<{ source: string; isDeferred?: boolean }> = (props) => {
+export const MermaidDiagram: React.FC<{ source: string; isDeferred?: boolean }> = (props) => {
 	const { source, isDeferred = false } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const isNear = useIsNearScreen(ref, isDeferred);

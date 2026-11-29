@@ -1,0 +1,37 @@
+import { callout } from './callout/callout';
+import { code } from './code/code';
+import { databaseView } from './database-view/database-view';
+import { divider } from './divider/divider';
+import { heading } from './heading/heading';
+import { image } from './image/image';
+import { bulleted, numbered, todo } from './list/list';
+import { math } from './math/math';
+import { mermaid } from './mermaid/mermaid';
+import { quote } from './quote/quote';
+import { table } from './table/table';
+import { text } from './text/text';
+import { toggle } from './toggle/toggle';
+
+/*
+ * The kernel's built-in blocks, one folder each: the spec, and the React parts of its view when it has any. See
+ * `docs/blocks.md`.
+ */
+
+/** The blocks the kernel knows, in the order menus list them */
+export const BUILT_IN_BLOCKS = [
+	text,
+	heading,
+	bulleted,
+	numbered,
+	todo,
+	toggle,
+	code,
+	math,
+	quote,
+	callout,
+	divider,
+	table,
+	image,
+	mermaid,
+	databaseView
+];

@@ -5,9 +5,8 @@ import { createPortal } from 'react-dom';
 import { addDays, formatDay, isoDay, parseDateText } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn } from '@/lib';
-import { placeAtLine, TEMPLATE_TODAY } from '../blocks';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
-import type { LinkSearch, TLinkQuery } from './editor/link-search';
+import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../blocks';
 import { foldText as fold, matchPages } from './page-search';
 
 /**
@@ -131,8 +130,8 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	);
 };
 
-interface TLinkSearchPopupProps {
-	search: LinkSearch;
+export interface TLinkSearchPopupProps {
+	search: TLinkSearch;
 	/** The page is a template, where Today is the day a page is made from it */
 	isTemplate: boolean;
 }

@@ -153,7 +153,7 @@ What a written node looks like where its origin doesn't decide:
 
 Text is escaped with a backslash only where it would read as syntax, so ordinary prose such as `snake_case`, `5 * 3`, `$5 and $10`, `[note] here` or `a ~ b` is written as typed.
 
-- At the start of a paragraph's line: `#` before a space, `>`, `-` `+` `*` before a space, a line of only `-`, `*`, `_` or `=`, `1.` and `1)` before a space, ```` ``` ```` and `~~~`, `:::`, `$$`, a table's delimiter row, and `[ ]` at the start of a list item. Spaces at the start and end of a line can't be kept and are dropped.
+- At the start of a paragraph's line: `#` before a space, `>`, `-` `+` `*` before a space, a line of only `-`, `*`, `_` or `=`, `1.` and `1)` before a space, ```` ``` ```` and `~~~`, `:::`, `$$`, a table's delimiter row, and `[ ]` at the start of a list item. Spaces at the start of a line, and at its end before a line break, can't be kept and are dropped; at the end of a paragraph they're kept as typed.
 - Anywhere: `\` before punctuation or at the end, every `` ` ``, `*` unless spaces stand on both sides, `_` unless letters or digits do, `~` when the text holds two, `==` when it holds two, `[` that opens a link, span, page link or definition, `]` before `(`, `[`, `{` or `:`, `!` before `[`, `<` before a letter, `/`, `!` or `?`, `&` that would read as an entity, `$` when the text holds a `$…$` that would read as math, `@` that would start a date mention, and `{attrs}` after a space at the end of a text.
 - In table cells `|`, in code spans too; inside `[…]` every bracket; in an ATX heading a closing sequence of `#`s.
 - Typed URLs and email addresses aren't escaped, so they read back as autolinks.

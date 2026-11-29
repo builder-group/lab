@@ -132,7 +132,8 @@ export function lineEnd(block: TBlock): number | null {
 export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?: Fragment): Node {
 	const data = withDefaults(spec, attrs);
 	if (isCode(spec)) {
-		const text = line?.textBetween(0, line.size, '\n', ' ') ?? '';
+		const initial = typeof spec.content === 'object' && 'code' in spec.content ? spec.content.initial : '';
+		const text = line?.textBetween(0, line.size, '\n', ' ') || (initial ?? '');
 		return nodeType('block').create(
 			{ kind: spec.id, data },
 			nodeType('code_text').create(null, text !== '' ? schema.text(text) : null)

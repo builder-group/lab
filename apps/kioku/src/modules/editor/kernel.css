@@ -82,13 +82,9 @@
 	font-size: 0.9em;
 }
 
-/* Numbers count consecutive numbered blocks */
+/* Numbers count consecutive numbered blocks, from the first one's number, see view/decorations.ts */
 .kioku-kernel [data-kind='numbered'] {
 	counter-increment: kk-number;
-}
-
-.kioku-kernel :not([data-kind='numbered']) + [data-kind='numbered'] {
-	counter-reset: kk-number 1;
 }
 
 .kioku-kernel [data-kind='numbered'] > .kk-lead::before {
@@ -191,13 +187,126 @@
 	background: var(--border-1);
 }
 
-.kioku-kernel .kk-code-text {
-	padding: 12px 16px;
+/*
+ * Blocks with React parts stack them: a header, the code or line, a preview. Code, math, Mermaid and tables take
+ * their card and source looks from src/styles.css (`.kioku-code`, `.kioku-source`); these rules fit them to the
+ * block row, whose content sits one element deeper than in the Milkdown editor.
+ */
+.kioku-kernel .kk-block.kk-stack {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0;
+}
+
+.kioku-kernel .kk-stack > .kk-content {
+	width: 100%;
+}
+
+.kioku-kernel .kioku-code-header:empty {
+	display: none;
+}
+
+.kioku-kernel[data-code-wrap] .kioku-code pre {
+	overflow-x: hidden;
+}
+
+.kioku-kernel[data-code-wrap] .kioku-code code {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* A source block shows its source while the caret is in it, else only its preview */
+.kioku-kernel .kioku-source:not([data-editing]) > .kk-content {
+	display: none;
+}
+
+.kioku-kernel .kioku-source[data-type='math_block'] > .kk-content > .kioku-source-code,
+.kioku-kernel .kioku-source[data-type='table'] > .kk-content > .kioku-source-code {
+	margin-bottom: 8px;
 	border: 0.5px solid var(--border-1);
-	border-radius: 8px;
+	border-radius: var(--radius-card);
+	background: var(--inset);
+}
+
+.kioku-kernel .kioku-source[data-type='mermaid'] > .kk-content > .kioku-source-code {
+	border-bottom: 0.5px solid var(--border-1);
+}
+
+/* A block without a line shows its preview only, such as a database view or an image */
+.kioku-kernel .kk-stack > .kk-content:has(> .kk-atom) {
+	display: none;
+}
+
+/* Tables, render-only until they have cell editing */
+.kioku-kernel .kioku-table {
+	overflow-x: auto;
+	margin: 4px 0 var(--block-gap);
+}
+
+.kioku-kernel .kioku-table table {
+	border-collapse: collapse;
+	font-size: var(--content-table, 14px);
+}
+
+.kioku-kernel .kioku-table :is(th, td) {
+	min-width: 80px;
+	padding: 6px 8px;
+	border: 0.5px solid var(--border-2, var(--border-1));
+	text-align: left;
+	vertical-align: top;
+}
+
+.kioku-kernel .kioku-table th {
+	background: var(--secondary);
+	font-weight: 560;
+}
+
+.kioku-kernel .kioku-table-source {
 	font-family: var(--font-mono);
 	font-size: var(--content-code);
 	white-space: pre-wrap;
+}
+
+/* Images: rounded, with Expand on hover */
+.kioku-kernel .kioku-image {
+	margin: 4px 0 var(--block-gap);
+}
+
+.kioku-kernel .kioku-image-frame {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+}
+
+.kioku-kernel .kioku-image img {
+	display: block;
+	max-width: 100%;
+	border-radius: var(--radius-card);
+}
+
+.kioku-kernel .kioku-image-expand {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	opacity: 0;
+	background: var(--popover);
+	transition: opacity 100ms;
+}
+
+.kioku-kernel .kioku-image-frame:hover .kioku-image-expand {
+	opacity: 1;
+}
+
+.kioku-kernel .kioku-image figcaption {
+	margin-top: 6px;
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+}
+
+.kioku-kernel .kioku-image-empty {
+	padding: 8px;
+	border-radius: var(--radius-card);
+	background: var(--secondary);
 }
 
 /* A block the kernel keeps as written, such as a table until it has its own block */
@@ -209,6 +318,12 @@
 	font-family: var(--font-mono);
 	font-size: var(--content-code);
 	white-space: pre-wrap;
+}
+
+/* The callout's emoji button sits in the lead's 24px box */
+.kioku-kernel .kk-callout > .kk-lead[data-part] {
+	height: auto;
+	margin-top: 0;
 }
 
 .kioku-kernel .kk-inline-atom {

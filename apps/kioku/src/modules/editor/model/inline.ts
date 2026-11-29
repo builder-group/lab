@@ -3,6 +3,7 @@ import {
 	inlineToEdit,
 	type TEditInline,
 	type TEditInlineNode,
+	type TMdAttr,
 	type TMdInline,
 	type TSpan
 } from '../markdown/ast';
@@ -19,7 +20,7 @@ import { markType, nodeType, schema } from './schema';
  */
 
 // Marks that nest other content, outermost first, as the schema ranks them
-const WRAPS = ['link', 'strong', 'em', 'strike', 'highlight'] as const;
+const WRAPS = ['color', 'link', 'strong', 'em', 'strike', 'highlight'] as const;
 
 /** A line's content from the tree, with origin marks relative to `lineStart` */
 export function readInlines(nodes: readonly TMdInline[], lineStart: number, key: number): Node[] {
@@ -71,9 +72,47 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 					})
 				)
 			);
+		case 'span':
+			return children(node.children, with_(markType('color').create(colorAttrs(node.attrs.entries))));
+		case 'wiki_link':
+			return node.embed === true
+				? [atomOf(node, marks)]
+				: [
+						nodeType('wiki_link').create(
+							{
+								target: node.target,
+								heading: node.heading ?? null,
+								label: node.children.length > 0 ? node.children.map(labelOf).join('') : null,
+								md: node
+							},
+							null,
+							marks
+						)
+					];
+		case 'date':
+			return [nodeType('date').create({ value: node.value, md: node }, null, marks)];
+		case 'math':
+			return [nodeType('math_inline').create({ text: node.text, md: node }, null, marks)];
 		default:
 			return [atomOf(node, marks)];
 	}
+}
+
+/** A span's `{…}` as the colour mark's attributes: its colour and background, and its other entries as written */
+export function colorAttrs(entries: readonly TMdAttr[]): {
+	color: string | null;
+	background: string | null;
+	extra: TMdAttr[];
+} {
+	const pick = (key: string): string | null => {
+		const entry = entries.find((e) => 'key' in e && e.key === key);
+		return entry != null && 'value' in entry ? entry.value : null;
+	};
+	return {
+		color: pick('color'),
+		background: pick('background'),
+		extra: entries.filter((e) => !('key' in e && (e.key === 'color' || e.key === 'background')))
+	};
 }
 
 function atomOf(node: TMdInline, marks: readonly Mark[]): Node {
@@ -131,13 +170,41 @@ function leafOf(node: Node): TEditInlineNode {
 			? { type: 'code', text }
 			: { type: 'text', text };
 	}
+	const md = node.attrs['md'] as TMdInline | null;
 	switch (node.type.name) {
 		case 'hard_break':
 			return { type: 'line_break' };
 		case 'soft_break':
 			return { type: 'soft_break' };
+		case 'wiki_link': {
+			const target = node.attrs['target'] as string;
+			const heading = (node.attrs['heading'] as string | null) ?? undefined;
+			const label = node.attrs['label'] as string | null;
+			if (md?.type === 'wiki_link' && md.target === target && md.heading === heading) {
+				const read = md.children.length > 0 ? md.children.map(labelOf).join('') : null;
+				if (read === label) {
+					return inlineToEdit(md);
+				}
+			}
+			return {
+				type: 'wiki_link',
+				target,
+				heading,
+				children: label != null ? [{ type: 'text', text: label }] : []
+			};
+		}
+		case 'date': {
+			const value = node.attrs['value'] as string;
+			return md?.type === 'date' && md.value === value ? inlineToEdit(md) : { type: 'date', value };
+		}
+		case 'math_inline': {
+			const text = node.attrs['text'] as string;
+			return md?.type === 'math' && md.text === text
+				? inlineToEdit(md)
+				: { type: 'math', text, display: md?.type === 'math' ? md.display : undefined };
+		}
 		default:
-			return inlineToEdit(node.attrs['md'] as TMdInline);
+			return inlineToEdit(md as TMdInline);
 	}
 }
 
@@ -153,6 +220,16 @@ function wrapOf(mark: Mark, children: TEditInline[]): TEditInlineNode {
 			};
 		case 'em':
 			return { type: 'emph', children };
+		case 'color': {
+			const color = mark.attrs['color'] as string | null;
+			const background = mark.attrs['background'] as string | null;
+			const entries: TMdAttr[] = [
+				...(color != null ? [{ key: 'color', value: color }] : []),
+				...(background != null ? [{ key: 'background', value: background }] : []),
+				...(mark.attrs['extra'] as TMdAttr[])
+			];
+			return { type: 'span', attrs: { entries }, children };
+		}
 		default:
 			return { type: mark.type.name as 'strong' | 'strike' | 'highlight', children };
 	}
