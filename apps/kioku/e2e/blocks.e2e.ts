@@ -694,7 +694,7 @@ test.describe('block chrome', () => {
 		const footer = page.getByRole('note', { name: 'Last edited' });
 		await editor(page).getByText('Two, sharper').hover();
 		await handle(page).click();
-		await expect(footer).toContainText('Claude Code · unsaved');
+		await expect(footer).toContainText('Claude Code · not in a version yet');
 		await expect(footer).toContainText('2 words, 12 characters');
 		await page.keyboard.press('Escape');
 

@@ -438,7 +438,8 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 			{/* Kept one line high while git answers, so the menu doesn't grow */}
 			<div className="text-muted-foreground-1 min-h-[1.6em] truncate">
 				{edit != null
-					? `${edit.who} · ${edit.isUnsaved ? 'unsaved' : relativeTime(edit.time * 1000)}`
+					? // The edit is on disk already; "unsaved" read as if it could be lost
+						`${edit.who} · ${edit.isUnsaved ? 'not in a version yet' : relativeTime(edit.time * 1000)}`
 					: null}
 			</div>
 			<div>
