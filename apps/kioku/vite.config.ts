@@ -38,7 +38,9 @@ export default defineConfig({
 		port: 1460,
 		strictPort: true,
 		watch: {
-			ignored: ['**/src-tauri/**', '**/target/**', '**/crates/**']
+			// `.local/` holds the e2e results: Playwright's traces write HTML files there, and Vite reloads every open
+			// page for a changed HTML file, which dropped a save in a test running beside the one tracing
+			ignored: ['**/src-tauri/**', '**/target/**', '**/crates/**', '**/.local/**']
 		}
 	}
 });
