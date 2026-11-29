@@ -23,7 +23,8 @@ use crate::common::KiokuError;
 use crate::modules::database::schema::{Kind, Schemas, DATABASE_FILE};
 use crate::modules::files;
 use crate::modules::files::format::Format;
-use crate::modules::index::{self, fold_text};
+use crate::modules::files::names::{fold, is_page, parent, strip_md, title_of};
+use crate::modules::index;
 use crate::modules::pages::{frontmatter, images, links};
 use crate::modules::templates;
 use serde_json::{Map, Value};
@@ -76,7 +77,7 @@ pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
     for (before, after) in &pages {
         texts.edit(before, |text| {
             return images::follow(text, before, after, &moved_to, &exists)
-                .map_err(|refusal| KiokuError::invalid(refusal.message(links::title(before))));
+                .map_err(|refusal| KiokuError::invalid(refusal.message(title_of(before))));
         })?;
     }
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
@@ -201,43 +202,6 @@ pub fn is_case_change(from: &str, to: &str) -> bool {
     return from != to && from.to_lowercase() == to.to_lowercase();
 }
 
-/// Where a move of `from`, a page or folder, into `folder` puts it: under its own name, or with ` 2`, ` 3` and so on
-/// added when that name, the name of its companion or its title in a database is taken there
-pub fn free_place(root: &Path, from: &str, folder: &str) -> String {
-    let name = from.rsplit('/').next().unwrap_or(from);
-    let is_page = is_page(from) && root.join(from).is_file();
-    let (stem, extension) = if is_page {
-        (strip_md(name), ".md")
-    } else {
-        (name, "")
-    };
-    let companion = if is_page {
-        root.join(strip_md(from)).is_dir()
-    } else {
-        root.join(format!("{from}.md")).is_file()
-    };
-    for n in 1.. {
-        let stem = if n == 1 {
-            stem.to_string()
-        } else {
-            format!("{stem} {n}")
-        };
-        let candidate = join(folder, &format!("{stem}{extension}"));
-        let companion_of = if is_page {
-            join(folder, &stem)
-        } else {
-            format!("{candidate}.md")
-        };
-        let is_taken = is_name_taken(root, &candidate)
-            || (companion && is_name_taken(root, &companion_of))
-            || (is_page && title_taken(root, &candidate, Some(from)).is_some());
-        if !is_taken {
-            return candidate;
-        }
-    }
-    unreachable!("some name is free");
-}
-
 /// The page of a database that has the title of the page at `path`, without case or accents, other than `path`
 /// itself and `except`. `None` when its folder isn't a database or no other row has the title. Titles are unique
 /// within a database, since links name rows by title.
@@ -246,7 +210,7 @@ pub fn title_taken(root: &Path, path: &str, except: Option<&str>) -> Option<Stri
     if !is_page(path) || folder.is_empty() || !root.join(folder).join(DATABASE_FILE).is_file() {
         return None;
     }
-    let key = fold_text(links::title(strip_md(path)));
+    let key = fold(title_of(path));
     let entries = std::fs::read_dir(root.join(folder)).ok()?;
     return entries
         .flatten()
@@ -255,7 +219,7 @@ pub fn title_taken(root: &Path, path: &str, except: Option<&str>) -> Option<Stri
         .filter(|name| !name.starts_with('.') && is_page(name))
         .map(|name| format!("{folder}/{name}"))
         .filter(|row| row != path && Some(row.as_str()) != except)
-        .find(|row| fold_text(links::title(strip_md(row))) == key);
+        .find(|row| fold(title_of(row)) == key);
 }
 
 /// The refusal of a title a database already has, naming the database and the page that has it
@@ -263,7 +227,7 @@ pub fn title_taken_error(path: &str, existing: &str) -> KiokuError {
     let database = links::title(parent(path));
     return KiokuError::invalid(format!(
         "{database} already has a page called {}. Titles in a database are unique, without case or accents, so choose another name.",
-        links::title(strip_md(existing))
+        title_of(existing)
     ));
 }
 
@@ -295,10 +259,7 @@ fn moves(
         if is_there {
             if root.join(&next).exists() && !is_case_change(&companion, &next) {
                 let what = if is_page_move {
-                    format!(
-                        "{}'s folder of subpages and images",
-                        links::title(strip_md(from))
-                    )
+                    format!("{}'s folder of subpages and images", title_of(from))
                 } else {
                     format!("The page {}", links::title(&companion))
                 };
@@ -427,7 +388,7 @@ fn rewrite_links(
         index::refresh(conn, root, None)?;
         return pages
             .iter()
-            .map(|(from, _)| index::linking_pages(conn, links::title(strip_md(from)), from))
+            .map(|(from, _)| index::linking_pages(conn, title_of(from), from))
             .collect::<Result<Vec<_>, String>>();
     })?;
     // Each linking file is read once, for all the pages it links to
@@ -546,7 +507,7 @@ fn rewrite_template_settings(
     if !is_template || parent(from) != parent(to) {
         return Ok(());
     }
-    let (old_name, new_name) = (links::title(strip_md(from)), links::title(strip_md(to)));
+    let (old_name, new_name) = (title_of(from), title_of(to));
     if old_name == new_name {
         return Ok(());
     }
@@ -609,49 +570,6 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
         };
         return Ok(Some(inner.to_string()));
     });
-}
-
-// MARK: - Helpers
-
-fn is_page(path: &str) -> bool {
-    return path.len() > 3
-        && path.is_char_boundary(path.len() - 3)
-        && path[path.len() - 3..].eq_ignore_ascii_case(".md");
-}
-
-fn strip_md(path: &str) -> &str {
-    return if is_page(path) {
-        &path[..path.len() - 3]
-    } else {
-        path
-    };
-}
-
-fn parent(path: &str) -> &str {
-    return path
-        .rsplit_once('/')
-        .map(|(folder, _)| folder)
-        .unwrap_or("");
-}
-
-fn join(folder: &str, name: &str) -> String {
-    let folder = folder.trim_matches('/');
-    return if folder.is_empty() {
-        name.to_string()
-    } else {
-        format!("{folder}/{name}")
-    };
-}
-
-/// Whether a file or folder has the name of `path` in its folder, without case, as macOS disks compare names
-fn is_name_taken(root: &Path, path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path).to_lowercase();
-    let Ok(entries) = std::fs::read_dir(root.join(parent(path))) else {
-        return false;
-    };
-    return entries
-        .flatten()
-        .any(|entry| entry.file_name().to_string_lossy().to_lowercase() == name);
 }
 
 #[cfg(test)]

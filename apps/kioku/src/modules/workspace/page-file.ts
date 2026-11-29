@@ -102,19 +102,9 @@ export function pageTitle(path: string): string {
 
 /**
  * Whether a page's file name stands for a page without a title: `Untitled`, or `Untitled 2` beside another. Its title
- * shows empty with an "Untitled" placeholder, as Notion's does, and the name is what `fileNameFromTitle` gives an
- * empty title.
+ * shows empty with an "Untitled" placeholder, as Notion's does, and the name is what Rust names a page for an empty
+ * title (`files::names` in src-tauri).
  */
 export function isUntitledName(name: string): boolean {
 	return /^Untitled(?: \d+)?$/.test(name);
-}
-
-/** Turns a title into a file name that works on macOS, Windows and Linux */
-export function fileNameFromTitle(title: string): string {
-	const cleaned = title
-		.replace(/[\\/:*?"<>|#^[\]]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim()
-		.replace(/^\.+/, '');
-	return cleaned === '' ? 'Untitled' : cleaned;
 }

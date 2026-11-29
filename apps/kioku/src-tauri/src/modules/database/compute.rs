@@ -8,8 +8,8 @@
 use crate::modules::database::dates::{self, DateValue};
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
+use crate::modules::files::names::fold;
 use crate::modules::history::git;
-use crate::modules::index::fold_text;
 use crate::modules::pages::links;
 use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::{params, Connection};
@@ -112,7 +112,7 @@ impl<'a> Engine<'a> {
                 return Ok(TableRow {
                     id: r.get(0)?,
                     path: r.get(1)?,
-                    key: fold_text(&r.get::<_, String>(2)?),
+                    key: fold(&r.get::<_, String>(2)?),
                     title: r.get(2)?,
                     json: r.get(3)?,
                     parsed: OnceCell::new(),

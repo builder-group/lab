@@ -3,7 +3,7 @@
 //! frontmatter property, so the rest of a file stays byte-identical. Page text is read through `kioku_markdown`, so
 //! a link in code is text, here as in the index.
 
-use crate::modules::index::fold_text;
+use crate::modules::files::names::{fold, strip_md};
 use kioku_markdown::{Block, BlockKind, Inline, InlineKind, Span};
 use serde_json::Value;
 
@@ -12,15 +12,6 @@ pub fn target(inner: &str) -> &str {
     let end = inner.find(['#', '|']).unwrap_or(inner.len());
     let target = inner[..end].trim();
     return strip_md(target);
-}
-
-fn strip_md(text: &str) -> &str {
-    return match text.len().checked_sub(3) {
-        Some(end) if text.is_char_boundary(end) && text[end..].eq_ignore_ascii_case(".md") => {
-            &text[..end]
-        }
-        _ => text,
-    };
 }
 
 /// The link target when a whole value is one wikilink, like a relation in frontmatter
@@ -56,20 +47,20 @@ pub fn title(target: &str) -> &str {
 
 /// Folded title, the key links are stored under in the index
 pub fn key(target: &str) -> String {
-    return fold_text(title(target));
+    return fold(title(target));
 }
 
 /// Whether a link target names the page at `path`: by title, and by folder too when it has one
 pub fn names(target: &str, path: &str) -> bool {
     let page = strip_md(path);
     let (target_title, page_title) = (title(target), title(page));
-    if fold_text(target_title) != fold_text(page_title) {
+    if fold(target_title) != fold(page_title) {
         return false;
     }
     if !target.contains('/') {
         return true;
     }
-    let (target, page) = (fold_text(target), fold_text(page));
+    let (target, page) = (fold(target), fold(page));
     return page == target || page.ends_with(&format!("/{target}"));
 }
 
@@ -129,7 +120,7 @@ impl Leaf<'_> {
             let Some(expected) = read.peek() else {
                 break;
             };
-            if fold_text(self::target(&text[target.0..target.1])) == fold_text(expected) {
+            if fold(self::target(&text[target.0..target.1])) == fold(expected) {
                 out.push(target);
                 read.next();
             }
@@ -437,7 +428,7 @@ mod tests {
     fn rewrites_links_at_every_depth_but_never_in_code() {
         let text = "# [[Health]]\n\n- > [!note] About [[health]]\n  > :::toggle **[[Health|Body]]** `[[Health]]`\n  > | [[Health]] | $[[Health]]$ |\n  > |---|---|\n  > :::\n\nIn `[[Health]]` code, \\[[Health]] escaped, ![[Health]] embedded\n\n```\n[[Health]]\n```\n\n    [[Health]]\n\n<div>[[Health]]</div>\n";
         assert_eq!(
-            rewrite(text, |t| fold_text(t).eq("health").then(|| "Body".to_string())).unwrap(),
+            rewrite(text, |t| fold(t).eq("health").then(|| "Body".to_string())).unwrap(),
             "# [[Body]]\n\n- > [!note] About [[Body]]\n  > :::toggle **[[Body|Body]]** `[[Health]]`\n  > | [[Body]] | $[[Health]]$ |\n  > |---|---|\n  > :::\n\nIn `[[Health]]` code, \\[[Health]] escaped, ![[Body]] embedded\n\n```\n[[Health]]\n```\n\n    [[Health]]\n\n<div>[[Health]]</div>\n"
         );
         assert_eq!(

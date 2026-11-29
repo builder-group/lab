@@ -33,7 +33,15 @@ export const commands = {
 	 *  refused, since they would be read as pages or settings.
 	 */
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
+	/**
+	 *  Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
+	 *  (`files::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
+	 *  taken there
+	 */
+	createPage: (rootPath: string, folder: string, title: string, text: string) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text })),
 	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
+	/**  Renames a page for a new title, see `Op::Retitle`, refused like `rename_path` */
+	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favourites and the links and database names that point at it, as one change, see `pages::rename`. A name a file

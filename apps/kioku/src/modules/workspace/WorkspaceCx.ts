@@ -31,15 +31,7 @@ import { readFavorites, withFavorite } from './favorites';
 import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
-import {
-	appendBlocks,
-	baseName,
-	fileNameFromTitle,
-	isUntitledName,
-	joinPath,
-	pageTitle,
-	parentPath
-} from './page-file';
+import { appendBlocks, baseName, pageTitle, parentPath } from './page-file';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
@@ -625,14 +617,18 @@ export class WorkspaceCx {
 		);
 	}
 
+	/**
+	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
+	 * ` 2` added when that is taken there (`commands.createPage`)
+	 */
 	async createPage(
 		folder: string,
 		title = 'Untitled',
 		content = '',
 		shouldOpen = true
 	): Promise<string> {
-		const path = this.freePath(folder, fileNameFromTitle(title));
-		await this.write(path, content, null);
+		const path = await commands.createPage(this.root, folder, title, content);
+		await this.afterWrite(path);
 		if (shouldOpen) {
 			this.titleFocus = path;
 			this.open(path);
@@ -842,23 +838,12 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a page from a new title and returns its new path. A name a file has there, or a title its database
-	 * has, is refused with a message for the title field. An empty title names it `Untitled`, or `Untitled 2` beside
-	 * another, see `isUntitledName`.
+	 * Renames a page from a new title and returns its new path, which Rust names as it names every page
+	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
+	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`.
 	 */
 	async rename(path: string, title: string): Promise<string> {
-		const name = fileNameFromTitle(title);
-		const isCleared = isUntitledName(name);
-		if (isCleared && isUntitledName(baseName(path))) {
-			return path;
-		}
-		const next = isCleared
-			? this.freePath(parentPath(path), 'Untitled')
-			: joinPath(parentPath(path), `${name}.md`);
-		if (next === path) {
-			return path;
-		}
-		return this.relocate(path, () => commands.renamePath(this.root, path, next));
+		return this.relocate(path, () => commands.retitlePage(this.root, path, title));
 	}
 
 	/**
@@ -880,8 +865,9 @@ export class WorkspaceCx {
 	/** A copy of a page next to it, named like it with ` 2`, opened in the current tab */
 	async duplicate(path: string): Promise<string> {
 		await this.flushBelow(path);
-		const next = this.freePath(parentPath(path), baseName(path));
-		await this.write(next, await this.read(path), null);
+		const text = await this.read(path);
+		const next = await commands.createPage(this.root, parentPath(path), baseName(path), text);
+		await this.afterWrite(next);
 		await this.versions.refresh();
 		this.open(next);
 		return next;
@@ -905,6 +891,13 @@ export class WorkspaceCx {
 		// Read now as well: the page may close its editor while the files move, and its caret with it
 		const caretBefore = typing?.caret() ?? null;
 		const hold = caretBefore != null ? new KeyHold() : null;
+		// The page stays where it is, so it gets the keys typed meanwhile back
+		const giveBack = (): void => {
+			const typed = hold?.release() ?? '';
+			if (typed !== '') {
+				typing?.type(typed);
+			}
+		};
 		let relocated: Relocated;
 		this.moving.add(path).add(companion);
 		try {
@@ -913,11 +906,11 @@ export class WorkspaceCx {
 		} catch (error) {
 			this.moving.delete(path);
 			this.moving.delete(companion);
-			const typed = hold?.release() ?? '';
-			if (typed !== '') {
-				typing?.type(typed);
-			}
+			giveBack();
 			throw error;
+		}
+		if (!relocated.moves.length) {
+			giveBack();
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		for (const { from, to } of relocated.moves) {
@@ -1059,20 +1052,6 @@ export class WorkspaceCx {
 		await Promise.all(matching.map(([, flush]) => flush()));
 	}
 
-	/*
-	 * Compares without case or accents: macOS disks treat `Untitled.md` and `untitled.md` as one file, and a
-	 * database's titles are unique that way
-	 */
-	private freePath(folder: string, name: string): string {
-		const taken = new Set(this.$files.get().map((f) => fold(f.path)));
-		for (let n = 1; ; n++) {
-			const candidate = joinPath(folder, `${n === 1 ? name : `${name} ${n}`}.md`);
-			if (!taken.has(fold(candidate))) {
-				return candidate;
-			}
-		}
-	}
-
 	/**
 	 * Sets up a folder without versions. An empty one, ignoring `.git` and other hidden files, gets the example
 	 * workspace. A folder that already has files, such as an Obsidian vault or an unzipped export, only gets
@@ -1164,14 +1143,6 @@ interface TLinkRequest {
 	value: string;
 	resolve: (target: LinkTarget) => void;
 	reject: (error: unknown) => void;
-}
-
-/** Lowercase without accents, the way the index compares titles */
-function fold(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.toLowerCase();
 }
 
 /** The page part of a `[[link]]`, without heading and label */

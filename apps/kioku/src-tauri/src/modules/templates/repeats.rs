@@ -11,6 +11,7 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::environment::workspace;
 use crate::modules::database::definition::{Period, Repeat};
 use crate::modules::database::schema::Schemas;
+use crate::modules::files::names;
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use crate::modules::templates::periods::{self, Occurrence};
 use crate::modules::templates::{self as templates, NewPage};
@@ -50,11 +51,7 @@ impl DatabaseRepeat {
     }
 
     fn path(&self, occurrence: &Occurrence) -> String {
-        return format!(
-            "{}/{}.md",
-            self.folder,
-            templates::file_name(&occurrence.title)
-        );
+        return format!("{}/{}.md", self.folder, names::file_name(&occurrence.title));
     }
 
     fn page(&self, root: &Path, occurrence: &Occurrence) -> Result<NewPage, KiokuError> {

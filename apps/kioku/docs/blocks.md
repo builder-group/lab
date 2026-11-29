@@ -31,22 +31,23 @@ A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with 
 ```ts
 // `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading
 export const toggle = defineBlock({
-	id: 'toggle',
-	label: 'Toggle list',
-	icon: ListCollapse,
-	markdown: { directive: 'toggle' },
-	content: { line: 'richText', holds: 'blocks' },
-	attrs: { level: { type: 'number' } },
-	colors: true,
-	slash: [
-		{ id: 'toggle', label: 'Toggle list', hint: '>', keywords: ['details', 'collapse'] },
-		{ id: 'toggle-h1', label: 'Toggle heading 1', attrs: { level: 1 } }
-	],
-	shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
-	placeholder: (attrs) => (attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle'),
-	emptyHint: 'Empty toggle. Click or drop blocks inside.',
-	traits: { open: { whenNew: true }, exitsWhenEmpty: true },
-	view: { lead: 'triangle', className: 'kioku-toggle' }
+  id: 'toggle',
+  label: 'Toggle list',
+  icon: ListCollapse,
+  markdown: { directive: 'toggle' },
+  content: { line: 'richText', holds: 'blocks' },
+  attrs: { level: { type: 'number' } },
+  colors: true,
+  slash: [
+    { id: 'toggle', label: 'Toggle list', hint: '>', keywords: ['details', 'collapse'] },
+    { id: 'toggle-h1', label: 'Toggle heading 1', attrs: { level: 1 } }
+  ],
+  shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
+  placeholder: (attrs) =>
+    attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle',
+  emptyHint: 'Empty toggle. Click or drop blocks inside.',
+  traits: { open: { whenNew: true }, exitsWhenEmpty: true },
+  view: { lead: 'triangle', className: 'kioku-toggle' }
 });
 ```
 
@@ -57,7 +58,7 @@ export const toggle = defineBlock({
   - `{ native: 'file' }` for a paragraph holding only a relative link to a file that isn't a page, `[name](src)`
   - `{ native: 'image' }` for a paragraph holding only an image, `![alt](src "title")`, claimed before text; with `extensions`, only images whose file ends so, as a video claims `mp4`
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
-  - `{ fence: name }` for ```` ```kioku-name ```` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
+  - `{ fence: name }` for ` ```kioku-name ` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
   - `{ code: lang }` for a code fence in one language, such as `mermaid`, `*` for every language no other block claims
 - **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes), `{ code: true }`, plain text such as code or an equation's TeX, where `initial` is the source a new one starts with, or `{ table: { columns, rows } }`, cells of rich text, a new one that many columns and rows, the header included. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them. Each form takes one `content`, see below.
 - **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line, or after an image or a file's link. Keys no spec reads, ids and classes are kept as written.

@@ -6,8 +6,9 @@ use crate::modules::database::compute::Engine;
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
+use crate::modules::files::names;
 use crate::modules::index::{
-    fold_text, refresh, sql, Filter, FilterNode, FilterOp, Row, RowGroup, RowPage, RowQuery, Sort,
+    refresh, sql, Filter, FilterNode, FilterOp, Row, RowGroup, RowPage, RowQuery, Sort,
 };
 use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
@@ -565,7 +566,7 @@ impl Plan<'_> {
         if text == "this" {
             return self.query.this.clone();
         }
-        if text.to_lowercase().ends_with(".md") {
+        if names::is_page(&text) {
             return Some(text);
         }
         return Some(format!("{database}/{text}.md"));
@@ -582,7 +583,7 @@ impl Plan<'_> {
                 "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property})"
             ));
         };
-        let page = target.strip_suffix(".md").unwrap_or(target).to_string();
+        let page = names::strip_md(target).to_string();
         let key = self.bind(links::key(&page));
         let page = self.bind(page);
         // A link with a folder must name the page's folder too
@@ -693,7 +694,7 @@ fn order_groups(
     };
     for option in options.unwrap_or_default() {
         let matches = |v: &Value| match (v, &option) {
-            (Value::String(a), Value::String(b)) => fold_text(a) == fold_text(b),
+            (Value::String(a), Value::String(b)) => names::fold(a) == names::fold(b),
             (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
             _ => false,
         };
@@ -718,7 +719,7 @@ fn order_groups(
     if let Some(descending) = descending {
         let text = |g: &RowGroup| -> String {
             return match &g.value {
-                Value::String(s) => fold_text(s),
+                Value::String(s) => names::fold(s),
                 other => other.to_string(),
             };
         };

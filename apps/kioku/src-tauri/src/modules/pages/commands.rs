@@ -18,6 +18,40 @@ pub fn remove_path(root_path: String, path: String) -> Result<(), KiokuError> {
     return Ok(());
 }
 
+/// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
+/// (`files::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
+/// taken there
+#[tauri::command(async)]
+#[specta::specta]
+pub fn create_page(
+    root_path: String,
+    folder: String,
+    title: String,
+    text: String,
+) -> Result<String, KiokuError> {
+    let op = Op::Create {
+        folder,
+        title,
+        text,
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Added(path) => Ok(path),
+        _ => Err(KiokuError::from("The page wasn't made")),
+    };
+}
+
+/// Renames a page for a new title, see `Op::Retitle`, refused like `rename_path`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn retitle_page(
+    root_path: String,
+    path: String,
+    title: String,
+) -> Result<Relocated, KiokuError> {
+    let op = Op::Retitle { from: path, title };
+    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+}
+
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 /// favourites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 /// has there is refused with `createdMeanwhile`, a title the database has with `invalid`.

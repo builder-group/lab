@@ -16,6 +16,7 @@ pub mod fresh;
 use crate::environment::workspace;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
+use crate::modules::files::names::{fold, folded, is_page, title_of};
 use crate::modules::pages::{frontmatter, links};
 use fresh::Reader;
 use rusqlite::functions::FunctionFlags;
@@ -29,8 +30,6 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
-use unicode_normalization::char::is_combining_mark;
-use unicode_normalization::UnicodeNormalization;
 use yaml_rust2::Yaml;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
@@ -286,7 +285,7 @@ fn register_functions(conn: &Connection) -> Result<(), String> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     conn.create_scalar_function("fold", 1, flags, |ctx| {
         return Ok(match ctx.get_raw(0) {
-            ValueRef::Text(t) => Some(fold(&String::from_utf8_lossy(t)).collect::<String>()),
+            ValueRef::Text(t) => Some(fold(&String::from_utf8_lossy(t))),
             ValueRef::Integer(i) => Some(i.to_string()),
             ValueRef::Real(f) => Some(f.to_string()),
             ValueRef::Null | ValueRef::Blob(_) => None,
@@ -295,7 +294,7 @@ fn register_functions(conn: &Connection) -> Result<(), String> {
     .map_err(sql)?;
     conn.create_collation("fold", |a: &str, b: &str| {
         // Accents only break ties, so `Ödön` sits next to `Odon` and still has a stable place
-        return fold(a).cmp(fold(b)).then_with(|| {
+        return folded(a).cmp(folded(b)).then_with(|| {
             return a
                 .chars()
                 .flat_map(char::to_lowercase)
@@ -304,18 +303,6 @@ fn register_functions(conn: &Connection) -> Result<(), String> {
     })
     .map_err(sql)?;
     return Ok(());
-}
-
-fn fold(text: &str) -> impl Iterator<Item = char> + '_ {
-    return text
-        .nfd()
-        .filter(|c| !is_combining_mark(*c))
-        .flat_map(char::to_lowercase);
-}
-
-/// Text without case or accents, how titles and links compare
-pub fn fold_text(text: &str) -> String {
-    return fold(text).collect();
 }
 
 /// Brings the index up to date with the files: all pages, or only those directly in `folder`. While a watcher
@@ -515,10 +502,6 @@ fn pages_in(root: &Path, folder: &str) -> Result<Vec<String>, String> {
     return Ok(paths);
 }
 
-pub fn is_page(path: &str) -> bool {
-    return path.to_lowercase().ends_with(".md");
-}
-
 /// Modification time, inode change time and size. Tools like `cp -p` keep the modification time and
 /// coarse file systems round it, but nothing outside the kernel can set the change time.
 pub type Stamp = (i64, i64, i64);
@@ -538,7 +521,7 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
     let (properties, body) = parse_page(text);
     let folder = path.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
     let title = title_of(path);
-    let key = fold_text(&title);
+    let key = fold(&title);
     let json = Value::Object(properties.clone()).to_string();
     let existing: Option<i64> = conn
         .prepare_cached("SELECT id FROM pages WHERE path = ?1")
@@ -632,7 +615,7 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
                 id,
                 heading.level,
                 heading.text,
-                fold_text(&heading.text)
+                fold(&heading.text)
             ])
             .map_err(sql)?;
     }
@@ -674,14 +657,6 @@ fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
     conn.execute("DELETE FROM pages WHERE path = ?1", params![path])
         .map_err(sql)?;
     return Ok(());
-}
-
-fn title_of(path: &str) -> String {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    return match name.len().checked_sub(3) {
-        Some(end) if name[end..].eq_ignore_ascii_case(".md") => name[..end].to_string(),
-        _ => name.to_string(),
-    };
 }
 
 /// Property values as words, so searching for an author finds the row
@@ -772,14 +747,14 @@ pub fn linking_pages(
         )
         .map_err(sql)?;
     let paths = statement
-        .query_map(params![fold_text(title)], |r| r.get(0))
+        .query_map(params![fold(title)], |r| r.get(0))
         .map_err(sql)?
         .collect::<Result<Vec<String>, _>>()
         .map_err(sql)?;
     let others: u32 = conn
         .query_row(
             "SELECT count(*) FROM pages WHERE path != ?1 AND key = ?2",
-            params![except, fold_text(title)],
+            params![except, fold(title)],
             |r| r.get(0),
         )
         .map_err(sql)?;
@@ -792,7 +767,7 @@ pub fn titled(conn: &mut Connection, title: &str) -> Result<Vec<String>, String>
         .prepare_cached("SELECT path FROM pages WHERE key = ?1 ORDER BY path")
         .map_err(sql)?;
     let paths = statement
-        .query_map(params![fold_text(title)], |r| r.get(0))
+        .query_map(params![fold(title)], |r| r.get(0))
         .map_err(sql)?
         .collect::<Result<Vec<String>, _>>()
         .map_err(sql)?;

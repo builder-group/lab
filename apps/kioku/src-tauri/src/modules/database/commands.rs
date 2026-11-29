@@ -6,6 +6,7 @@ use crate::environment::workspace::root;
 use crate::modules::database::definition::{self, Database};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
+use crate::modules::files::names;
 use crate::modules::index::{self, RowPage, RowQuery};
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use crate::modules::pages::links;
@@ -116,8 +117,7 @@ pub fn link_row(
             .filter(|t| !links::names(t, &other))
             .collect();
     if linked {
-        let other_page = other.strip_suffix(".md").unwrap_or(&other);
-        targets.push(links::title(other_page).to_string());
+        targets.push(names::title_of(&other).to_string());
     }
     // One link as a value, several as a list, none removes the property
     let mut links: Vec<Value> = targets

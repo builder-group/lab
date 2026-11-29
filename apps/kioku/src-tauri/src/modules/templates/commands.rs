@@ -33,8 +33,7 @@ pub fn start_from_template(
     let root = root(&root_path)?;
     let source =
         crate::modules::files::read(&root, &templates::template_path(&database, &template))?;
-    let title = path.rsplit('/').next().unwrap_or(&path);
-    let title = title.strip_suffix(".md").unwrap_or(title);
+    let title = crate::modules::files::names::title_of(&path);
     return render::start(&text, &source, day(&at)?, title).map_err(KiokuError::invalid);
 }
 

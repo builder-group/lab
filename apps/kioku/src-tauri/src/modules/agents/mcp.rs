@@ -9,6 +9,7 @@ use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::schema::{Schemas, DATABASE_FILE};
 use crate::modules::files::format::{self, Format};
+use crate::modules::files::names::{self, is_page, title_of};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::frontmatter;
@@ -264,6 +265,7 @@ pub struct CreatePageArgs {
     pub path: Option<String>,
     /// A database folder, to add a row
     pub database: Option<String>,
+    /// The row's title, which names its file as the app names pages: characters such as / or : become spaces
     pub title: Option<String>,
     pub properties: Option<Map<String, Value>>,
     /// Markdown below the properties
@@ -332,11 +334,6 @@ fn to_json(value: &Value) -> String {
     return serde_json::to_string_pretty(value).unwrap_or_default();
 }
 
-fn title_of(path: &str) -> String {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    return name.strip_suffix(".md").unwrap_or(name).to_string();
-}
-
 /// Refuses paths outside the workspace or inside hidden folders such as `.git`
 fn page_path(root: &Path, path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./").to_string();
@@ -364,7 +361,7 @@ pub fn list_pages(root: &Path, args: ListPagesArgs) -> Result<String, String> {
     let is_inside = |path: &str| prefix.as_ref().is_none_or(|p| path.starts_with(p.as_str()));
     let pages: Vec<&str> = entries
         .iter()
-        .filter(|e| !e.is_dir && e.path.ends_with(".md") && is_inside(&e.path))
+        .filter(|e| !e.is_dir && is_page(&e.path) && is_inside(&e.path))
         .map(|e| e.path.as_str())
         .collect();
     let databases: Vec<String> = entries
@@ -615,7 +612,7 @@ fn view_blocks(text: &str) -> Vec<String> {
 /// check the app shows a block's problem by. Blocks the base already had are left alone, since they aren't the
 /// agent's. A database.yaml's views are checked by `pages::apply`, for every writer.
 fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
-    if !path.ends_with(".md") {
+    if !is_page(path) {
         return Ok(());
     }
     let before = view_blocks(base);
@@ -664,7 +661,7 @@ fn is_same_page(a: &str, b: &str) -> bool {
 /// the YAML files Kioku reads, `kioku.yaml` and a database's `database.yaml`. Other files are refused.
 fn file_path(path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./");
-    if path.ends_with(".md") || path == "kioku.yaml" || is_schema_file(path) {
+    if is_page(path) || path == "kioku.yaml" || is_schema_file(path) {
         return Ok(path.to_string());
     }
     let name = path.rsplit('/').next().unwrap_or(path);
@@ -692,14 +689,15 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
                     "{database} is not a database. list_pages lists them."
                 ));
             }
-            format!("{database}/{}", title.trim())
+            // Named as the app names a page for its title, so a `/` or `:` in it stays in the name
+            format!("{database}/{}.md", names::file_name(title))
         }
         _ => return Err("Give a path, or a database and a title".to_string()),
     };
     let path = if args.path.is_some() {
         file_path(&path)?
     } else {
-        format!("{path}.md")
+        path
     };
     let path = page_path(root, &path)?;
     if root.join(&path).exists() {
@@ -707,7 +705,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             "{path} already exists. Use edit_page to change it."
         ));
     }
-    let is_page = path.ends_with(".md");
+    let is_page = is_page(&path);
     if !is_page && args.properties.is_some() {
         return Err(format!(
             "{path} is a YAML file, not a page: give its whole text as body, without properties"
@@ -767,7 +765,7 @@ pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<S
     let path = page_path(root, &args.path)?;
     let mut to = page_path(root, &args.to)?;
     // A page stays a page, as create_page makes one from a path without `.md`
-    if path.ends_with(".md") && !to.ends_with(".md") {
+    if is_page(&path) && !is_page(&to) {
         to = format!("{to}.md");
     }
     let reason = require_reason(&args.reason)?;
