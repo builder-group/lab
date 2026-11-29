@@ -218,6 +218,52 @@ pub struct DatabaseView {
     /// Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort
     #[specta(optional)]
     pub order: Option<Vec<String>>,
+    /// Properties whose cells wrap their text onto more lines, `wrap:`
+    #[specta(optional)]
+    pub wrap: Option<Vec<String>>,
+    /// How a row opens from the view, `open:`; a side peek when missing, like Notion
+    #[specta(optional)]
+    pub open: Option<OpenPagesIn>,
+}
+
+/// Where a view opens its rows, Notion's "Open pages in"
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum OpenPagesIn {
+    SidePeek,
+    CenterPeek,
+    FullPage,
+}
+
+impl OpenPagesIn {
+    pub fn parse(text: &str) -> Option<OpenPagesIn> {
+        return match text {
+            "side_peek" => Some(OpenPagesIn::SidePeek),
+            "center_peek" => Some(OpenPagesIn::CenterPeek),
+            "full_page" => Some(OpenPagesIn::FullPage),
+            _ => None,
+        };
+    }
+}
+
+/// How a view orders its groups: in option order (`manual`), or by their text
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum GroupSort {
+    Manual,
+    Ascending,
+    Descending,
+}
+
+impl GroupSort {
+    pub fn parse(text: &str) -> Option<GroupSort> {
+        return match text {
+            "manual" => Some(GroupSort::Manual),
+            "ascending" => Some(GroupSort::Ascending),
+            "descending" => Some(GroupSort::Descending),
+            _ => None,
+        };
+    }
 }
 
 impl DatabaseView {
@@ -231,6 +277,8 @@ impl DatabaseView {
             group_by: None,
             columns: None,
             order: None,
+            wrap: None,
+            open: None,
         };
     }
 }
@@ -295,6 +343,12 @@ pub struct ViewGroupBy {
     /// Group values a board leaves out of its columns, `null` for rows without a value
     #[specta(optional, type = Option<Vec<specta_typescript::Unknown>>)]
     pub hidden: Option<Vec<Value>>,
+    /// `sort:`, groups in option order when missing
+    #[specta(optional)]
+    pub sort: Option<GroupSort>,
+    /// `colors: false` draws a board's columns without their options' colours
+    #[specta(optional)]
+    pub colors: Option<bool>,
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
@@ -431,7 +485,7 @@ const PROPERTY_KEYS: &[&str] = &[
 ];
 const OPTION_KEYS: &[&str] = &["name", "group", "color"];
 const VIEW_KEYS: &[&str] = &[
-    "name", "type", "filter", "sort", "group_by", "columns", "order",
+    "name", "type", "filter", "sort", "group_by", "columns", "order", "wrap", "open",
 ];
 const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
@@ -741,27 +795,33 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     }
     // `group_by: Status` is short for `group_by: { property: Status }`, and `group_by: none` groups by nothing
     let group_by = match item.get("group_by") {
-        Some(Value::String(property)) => Some((property.as_str(), false, None)),
+        Some(Value::String(property)) => Some(ViewGroupBy {
+            property: property.clone(),
+            hide_empty: false,
+            hidden: None,
+            sort: None,
+            colors: None,
+        }),
         Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
             let hidden = match group.get("hidden") {
                 Some(Value::Array(values)) => Some(values.clone()),
                 _ => None,
             };
-            return (
-                p,
-                group.get("hide_empty") == Some(&Value::Bool(true)),
+            return ViewGroupBy {
+                property: p.to_string(),
+                hide_empty: group.get("hide_empty") == Some(&Value::Bool(true)),
                 hidden,
-            );
+                sort: group
+                    .get("sort")
+                    .and_then(Value::as_str)
+                    .and_then(GroupSort::parse)
+                    .filter(|sort| *sort != GroupSort::Manual),
+                colors: group.get("colors").and_then(Value::as_bool),
+            };
         }),
         _ => None,
     };
-    if let Some((property, hide_empty, hidden)) = group_by.filter(|(p, _, _)| *p != "none") {
-        view.group_by = Some(ViewGroupBy {
-            property: property.to_string(),
-            hide_empty,
-            hidden,
-        });
-    }
+    view.group_by = group_by.filter(|g| g.property != "none");
     if let Some(Value::Array(titles)) = item.get("order") {
         view.order = Some(
             titles
@@ -770,14 +830,23 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
                 .collect(),
         );
     }
-    if let Some(Value::Array(columns)) = item.get("columns") {
-        view.columns = Some(
-            columns
+    let names = |key: &str| -> Option<Vec<String>> {
+        let Some(Value::Array(names)) = item.get(key) else {
+            return None;
+        };
+        return Some(
+            names
                 .iter()
                 .map(|c| c.as_str().map_or_else(|| c.to_string(), str::to_string))
                 .collect(),
         );
-    }
+    };
+    view.columns = names("columns");
+    view.wrap = names("wrap");
+    view.open = item
+        .get("open")
+        .and_then(Value::as_str)
+        .and_then(OpenPagesIn::parse);
     return view;
 }
 
@@ -1179,6 +1248,8 @@ mod tests {
             property: "Tags".into(),
             hide_empty: true,
             hidden: None,
+            sort: None,
+            colors: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
         let undated = &films.views[1];

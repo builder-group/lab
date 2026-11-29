@@ -112,6 +112,8 @@ export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
 	return {
 		property: groupBy.property,
 		...(groupBy.hideEmpty ? { hide_empty: true } : {}),
+		...(groupBy.sort != null && groupBy.sort !== 'manual' ? { sort: groupBy.sort } : {}),
+		...(groupBy.colors === false ? { colors: false } : {}),
 		...(groupBy.hidden != null && groupBy.hidden.length > 0 ? { hidden: groupBy.hidden } : {})
 	};
 }
@@ -126,7 +128,9 @@ function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknow
 		...(sort.length ? { sort } : {}),
 		...(view.groupBy != null ? { group_by: groupByToYaml(view.groupBy) } : {}),
 		...(view.columns != null ? { columns: view.columns } : {}),
-		...(view.order != null && view.order.length > 0 ? { order: view.order } : {})
+		...(view.order != null && view.order.length > 0 ? { order: view.order } : {}),
+		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
+		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {})
 	};
 }
 
@@ -142,17 +146,11 @@ function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string
 	}
 	const type = properties.find((p) => p.name === node.property)?.type;
 	const isDate = type === 'date' || type === 'created' || type === 'edited';
-	const key =
-		node.op === 'above'
-			? isDate
-				? 'after'
-				: 'above'
-			: node.op === 'below'
-				? isDate
-					? 'before'
-					: 'below'
-				: node.op;
-	return { property: node.property, [key]: node.value ?? null };
+	// The words database.yaml reads best in: `after: today` for a date, `at_least: 3` for a number
+	const words: Partial<Record<FilterOp, string>> = isDate
+		? { above: 'after', below: 'before' }
+		: { on_or_after: 'at_least', on_or_before: 'at_most' };
+	return { property: node.property, [words[node.op] ?? node.op]: node.value ?? null };
 }
 
 /** Replaces the views in database.yaml, keeping every other key, comment and its formatting as written */
@@ -218,10 +216,17 @@ export function toRowQuery(
 			? [{ property: property(sort.property), descending: sort.descending }]
 			: []
 	);
+	const groupSort = view.groupBy?.sort;
 	const groupBy =
 		view.groupBy == null
 			? null
-			: { property: property(view.groupBy.property), hideEmpty: view.groupBy.hideEmpty };
+			: {
+					property: property(view.groupBy.property),
+					hideEmpty: view.groupBy.hideEmpty,
+					...(groupSort === 'ascending' || groupSort === 'descending'
+						? { descending: groupSort === 'descending' }
+						: {})
+				};
 	// A dragged order applies while the view has no sort, like Notion's manual order
 	const order =
 		sorts.length === 0 && view.order != null && view.order.length > 0 ? view.order : null;
@@ -261,7 +266,18 @@ export function localDate(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function filterValue(type: TPropertyType, value: unknown): string | number | boolean | null {
+/** A filter's value as the index compares it; `null` while it has none yet, which hides nothing */
+function filterValue(type: TPropertyType, value: unknown): TFilterValue {
+	if (Array.isArray(value)) {
+		const items = value.flatMap((item) => {
+			const one = filterValue(type, item);
+			return one == null || typeof one === 'object' ? [] : [one];
+		});
+		return items.length > 0 ? items : null;
+	}
+	if (isDaySpan(value)) {
+		return value.start !== '' && value.end !== '' ? value : null;
+	}
 	if (value == null || value === '') {
 		return null;
 	}
@@ -278,6 +294,18 @@ function filterValue(type: TPropertyType, value: unknown): string | number | boo
 	return String(value);
 }
 
+type TFilterValue = string | number | boolean | (string | number | boolean)[] | TDaySpan | null;
+
+/** The days `between` takes, both included */
+export interface TDaySpan {
+	start: string;
+	end: string;
+}
+
+export function isDaySpan(value: unknown): value is TDaySpan {
+	return typeof value === 'object' && value != null && !Array.isArray(value) && 'start' in value;
+}
+
 /**
  * Properties for a new row, so it shows in the view it was added to: values its filters ask for, also in `all:`
  * groups. `thisTitle` is the page showing the view, which `contains: this` means.
@@ -290,8 +318,10 @@ export function newRowProperties(
 	const properties: Record<string, unknown> = {};
 	const apply = (filter: TFilter): void => {
 		const property = schema.properties.find((p) => p.name === filter.property);
-		const value = property == null ? null : filterValue(property.type, filter.value);
-		if (property == null || value == null || property.isReverse === true) {
+		const given = property == null ? null : filterValue(property.type, filter.value);
+		// Of several ticked options, a new row takes the first, like Notion
+		const value = Array.isArray(given) ? given[0] : given;
+		if (property == null || value == null || typeof value === 'object' || property.isReverse === true) {
 			return;
 		}
 		if (filter.op === 'is' && property.type === 'date') {

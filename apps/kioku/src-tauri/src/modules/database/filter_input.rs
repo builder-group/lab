@@ -4,7 +4,7 @@
 //! matches nothing or is skipped.
 
 use crate::modules::database::dates;
-use crate::modules::database::definition::ViewType;
+use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use crate::modules::index::FilterOp;
 use serde_json::{json, Value};
@@ -15,12 +15,18 @@ pub const OPERATORS: &[(&str, &str)] = &[
     ("is", "is"),
     ("is_not", "is_not"),
     ("contains", "contains"),
+    ("does_not_contain", "does_not_contain"),
+    ("starts_with", "starts_with"),
+    ("ends_with", "ends_with"),
     ("above", "above"),
     ("below", "below"),
+    ("at_least", "on_or_after"),
+    ("at_most", "on_or_before"),
     ("after", "above"),
     ("before", "below"),
     ("on_or_after", "on_or_after"),
     ("on_or_before", "on_or_before"),
+    ("between", "between"),
     ("within", "within"),
     ("in_group", "in_group"),
     ("is_empty", "is_empty"),
@@ -50,6 +56,17 @@ fn operator_list() -> String {
 
 /// A filter in the index's form. `folder` names the database in errors.
 pub fn filter(schema: &Schema, folder: &str, node: &Value) -> Result<Value, String> {
+    return checked_filter(schema, folder, node, false);
+}
+
+/// `filter`, where a view's condition may wait for its value, like a filter just added in Notion: it hides
+/// nothing until it has one
+fn checked_filter(
+    schema: &Schema,
+    folder: &str,
+    node: &Value,
+    is_view: bool,
+) -> Result<Value, String> {
     let Some(item) = node.as_object() else {
         return Err(format!(
             "A filter is an object such as {{\"property\": \"Status\", \"is\": \"Done\"}}, not {node}"
@@ -62,7 +79,7 @@ pub fn filter(schema: &Schema, folder: &str, node: &Value) -> Result<Value, Stri
             };
             let nested = items
                 .iter()
-                .map(|n| filter(schema, folder, n))
+                .map(|n| checked_filter(schema, folder, n, is_view))
                 .collect::<Result<Vec<_>, _>>()?;
             return Ok(json!({ group: nested }));
         }
@@ -109,10 +126,18 @@ pub fn filter(schema: &Schema, folder: &str, node: &Value) -> Result<Value, Stri
     if op == "is_empty" && value == json!(false) {
         op = "is_not_empty";
     }
+    let is_waiting = value.is_null() || value == json!("") || value == json!([]);
     if op == "is_empty" || op == "is_not_empty" {
         value = Value::Null;
-    } else if value.is_null() || value == json!("") {
+    } else if is_waiting && is_view {
+        return Ok(json!({ "property": property, "op": op, "value": Value::Null }));
+    } else if is_waiting {
         return Err(format!("The filter \"{label} {written}\" needs a value"));
+    }
+    if value.is_array() && !matches!(op, "is" | "is_not" | "contains" | "does_not_contain") {
+        return Err(format!(
+            "The filter \"{label} {written}\" takes one value; a list works with is, is_not, contains and does_not_contain"
+        ));
     }
     let kind = property
         .as_deref()
@@ -143,16 +168,31 @@ pub fn filter(schema: &Schema, folder: &str, node: &Value) -> Result<Value, Stri
         "above" | "below" | "on_or_after" | "on_or_before" | "is" | "is_not"
             if kind.is_some_and(Kind::is_date) =>
         {
-            let is_day = dates::RELATIVE_DAYS.contains(&text) || dates::parse_text(text).is_some();
-            if !is_day {
+            if !is_day(text) {
                 return Err(format!(
                     "{value} isn't a day for {label}. Write YYYY-MM-DD, or today, yesterday or tomorrow; for a period use within."
+                ));
+            }
+        }
+        "between" => {
+            if !kind.is_some_and(Kind::is_date) {
+                return Err(format!("between works on dates, and {label} isn't one"));
+            }
+            let side = |key: &str| value.get(key).and_then(Value::as_str).unwrap_or_default();
+            if !is_day(side("start")) || !is_day(side("end")) {
+                return Err(format!(
+                    "between takes {{ start, end }}, each a day such as 2026-12-01 or today, not {value}"
                 ));
             }
         }
         _ => {}
     }
     return Ok(json!({ "property": property, "op": op, "value": value }));
+}
+
+/// A day a date filter takes: `YYYY-MM-DD`, or today, yesterday or tomorrow
+fn is_day(text: &str) -> bool {
+    return dates::RELATIVE_DAYS.contains(&text) || dates::parse_text(text).is_some();
 }
 
 /// A sort in the index's form, from `order: descending` or `descending: true`
@@ -234,11 +274,11 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         None | Some(Value::Null) => {}
         Some(Value::Array(items)) => {
             for item in items {
-                filter(schema, folder, item)?;
+                checked_filter(schema, folder, item, true)?;
             }
         }
         Some(group @ Value::Object(_)) => {
-            filter(schema, folder, group)?;
+            checked_filter(schema, folder, group, true)?;
         }
         Some(other) => return Err(format!("`filter` is a list of conditions, not {other}")),
     }
@@ -266,6 +306,21 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
                 return Err("`group_by` names a property, such as `property: Status`".to_string());
             }
             property(schema, folder, group.get("property"))?;
+            if !matches!(group.get("sort"), None | Some(Value::Null))
+                && group
+                    .get("sort")
+                    .and_then(Value::as_str)
+                    .and_then(GroupSort::parse)
+                    .is_none()
+            {
+                return Err("`sort` in `group_by` is manual, ascending or descending".to_string());
+            }
+            if !matches!(
+                group.get("colors"),
+                None | Some(Value::Null | Value::Bool(_))
+            ) {
+                return Err("`colors` in `group_by` is true or false".to_string());
+            }
             if !matches!(
                 group.get("hidden"),
                 None | Some(Value::Null | Value::Array(_))
@@ -282,7 +337,29 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             ))
         }
     }
-    match view.get("columns") {
+    match view.get("open") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(open)) if OpenPagesIn::parse(open).is_some() => {}
+        Some(other) => {
+            return Err(format!(
+                "`open` is side_peek, center_peek or full_page, not {other}"
+            ))
+        }
+    }
+    for key in ["columns", "wrap"] {
+        check_names(schema, folder, key, view.get(key))?;
+    }
+    return Ok(());
+}
+
+/// A view's list of property names, `columns:` or `wrap:`, names only properties the database has
+fn check_names(
+    schema: &Schema,
+    folder: &str,
+    key: &str,
+    names: Option<&Value>,
+) -> Result<(), String> {
+    match names {
         None | Some(Value::Null) => {}
         Some(Value::Array(items)) => {
             let unknown: Vec<String> = items
@@ -303,7 +380,7 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
                     "properties"
                 };
                 return Err(format!(
-                    "`columns` names {what} {folder} doesn't have: {}. {}",
+                    "`{key}` names {what} {folder} doesn't have: {}. {}",
                     unknown.join(", "),
                     property_list(schema)
                 ));
@@ -311,7 +388,7 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`columns` is a list of property names such as [Status, Date], not {other}"
+                "`{key}` is a list of property names such as [Status, Date], not {other}"
             ))
         }
     }
@@ -377,6 +454,23 @@ mod tests {
     }
 
     #[test]
+    fn checks_lists_and_spans_of_days() {
+        assert_eq!(
+            check(json!({ "property": "Rating", "at_least": 3 })).unwrap()["op"],
+            json!("on_or_after")
+        );
+        check(json!({ "property": "Status", "is_not": ["Doing", "Done"] })).unwrap();
+        check(json!({ "property": "Date", "between": { "start": "today", "end": "2026-12-31" } }))
+            .unwrap();
+        let error =
+            check(json!({ "property": "Date", "between": { "start": "today" } })).unwrap_err();
+        assert!(error.contains("start, end"), "{error}");
+        let error = check(json!({ "property": "Rating", "above": [1, 2] })).unwrap_err();
+        assert!(error.contains("one value"), "{error}");
+        assert!(check(json!({ "property": "Status", "is": [] })).is_err());
+    }
+
+    #[test]
     fn views_name_unknown_columns_groups_and_sorts() {
         let schema = schema();
         let check = |view: Value| view_check(&schema, view);
@@ -398,6 +492,20 @@ mod tests {
             .unwrap_err()
             .contains("table, board, list"));
         check(json!({ "type": "board", "group_by": { "property": "Status", "hidden": ["Doing", null] } })).unwrap();
+        check(json!({ "open": "center_peek", "wrap": ["Status"],
+            "group_by": { "property": "Status", "sort": "descending", "colors": false } }))
+        .unwrap();
+        assert!(check(json!({ "open": "popup" }))
+            .unwrap_err()
+            .contains("side_peek"));
+        assert!(check(json!({ "wrap": ["Notes"] }))
+            .unwrap_err()
+            .contains("`wrap`"));
+        assert!(check(json!({ "group_by": { "property": "Status", "sort": "newest" } })).is_err());
+        // A filter just added waits for its value without a problem, inside groups too
+        check(json!({ "filter": [{ "property": "Status", "is": null },
+            { "any": [{ "property": "Rating", "above": "" }] }] }))
+        .unwrap();
     }
 
     fn view_check(schema: &Schema, value: Value) -> Result<(), String> {

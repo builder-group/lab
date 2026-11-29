@@ -53,8 +53,12 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
     let group_args = plan.args.len();
     let mut order = Vec::new();
     if let Some((group_by, (key, _))) = &group {
-        let options = plan.options(&group_by.property);
-        order.extend(plan.order_by(key, options.as_deref(), false));
+        // Groups in option order, or by their text when the view sorts its groups
+        let options = match group_by.descending {
+            None => plan.options(&group_by.property),
+            Some(_) => None,
+        };
+        order.extend(plan.order_by(key, options.as_deref(), group_by.descending == Some(true)));
     }
     for sort in &query.sorts {
         order.extend(plan.sort_sql(sort));
@@ -107,7 +111,12 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
                 .map_err(sql)?
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(sql)?;
-            Some(order_groups(counted, kind.as_ref(), group_by.hide_empty))
+            Some(order_groups(
+                counted,
+                kind.as_ref(),
+                group_by.hide_empty,
+                group_by.descending,
+            ))
         }
         None => None,
     };
@@ -334,6 +343,30 @@ impl Plan<'_> {
     }
 
     fn filter_sql(&mut self, filter: &Filter) -> Option<String> {
+        // A list of values, like Notion's options ticked in a filter: any of them, or for a negative operator
+        // none of them
+        if let Value::Array(values) = &filter.value {
+            let joiner = match filter.op {
+                FilterOp::Is | FilterOp::Contains => " OR ",
+                FilterOp::IsNot | FilterOp::DoesNotContain => " AND ",
+                _ => return None,
+            };
+            let parts: Vec<String> = values
+                .iter()
+                .filter_map(|value| {
+                    return self.filter_sql(&Filter {
+                        property: filter.property.clone(),
+                        op: filter.op,
+                        value: value.clone(),
+                    });
+                })
+                .collect();
+            return if parts.is_empty() {
+                None
+            } else {
+                Some(format!("({})", parts.join(joiner)))
+            };
+        }
         let field = self.field(&filter.property)?;
         let kind = field.kind().cloned();
         let v = field.value();
@@ -394,6 +427,41 @@ impl Plan<'_> {
                 ))
             }
             FilterOp::Contains => self.contains_sql(&field, value),
+            // Like Notion, rows without a value don't contain it
+            FilterOp::DoesNotContain => Some(format!(
+                "NOT coalesce({}, 0)",
+                self.contains_sql(&field, value)?
+            )),
+            FilterOp::StartsWith | FilterOp::EndsWith => {
+                let p = self.bind(value_text(value)?);
+                let start = if filter.op == FilterOp::StartsWith {
+                    "1".to_string()
+                } else {
+                    format!("-length(fold({p}))")
+                };
+                Some(format!(
+                    "coalesce(substr(fold({v}), {start}, length(fold({p}))) = fold({p}), 0)"
+                ))
+            }
+            FilterOp::Between => {
+                if !kind.as_ref().is_some_and(Kind::is_date) {
+                    return None;
+                }
+                let start = self.day_value(value.get("start")?)?;
+                let end = self.day_value(value.get("end")?)?;
+                let (start, end) = if start <= end {
+                    (start, end)
+                } else {
+                    (end, start)
+                };
+                let (start, end) = (self.bind(start), self.bind(end));
+                // A range matches when it overlaps, as for `within`
+                Some(format!(
+                    "({} <= {end} AND {} >= {start})",
+                    field.day(false),
+                    field.day(true)
+                ))
+            }
             FilterOp::Is | FilterOp::IsNot => {
                 let is_list = matches!(
                     kind,
@@ -604,6 +672,7 @@ fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
     hide_empty: bool,
+    descending: Option<bool>,
 ) -> Vec<RowGroup> {
     let mut groups = Vec::new();
     let mut rest: Vec<(Value, u32)> = Vec::new();
@@ -645,6 +714,19 @@ fn order_groups(
         rest.into_iter()
             .map(|(value, count)| RowGroup { value, count }),
     );
+    // A sorted grouping orders the groups by their text, rows without a value still last
+    if let Some(descending) = descending {
+        let text = |g: &RowGroup| -> String {
+            return match &g.value {
+                Value::String(s) => fold_text(s),
+                other => other.to_string(),
+            };
+        };
+        groups.sort_by_key(text);
+        if descending {
+            groups.reverse();
+        }
+    }
     if empty > 0 {
         groups.push(RowGroup {
             value: Value::Null,
@@ -917,6 +999,85 @@ mod tests {
     }
 
     #[test]
+    fn notions_operators_match_text_lists_and_date_spans() {
+        let (dir, mut conn) = lifeos();
+        let mut count = |folder: &str, filters: Value| -> u32 {
+            return run(&mut conn, dir.path(), &query(folder, filters)).matching;
+        };
+        let all = count("Projects", json!([]));
+        let money = count(
+            "Projects",
+            json!([{ "property": "Category", "op": "contains", "value": "Money" }]),
+        );
+        // Rows without a category don't contain Money either, so they stay
+        let not_money = count(
+            "Projects",
+            json!([{ "property": "Category", "op": "does_not_contain", "value": "money" }]),
+        );
+        assert_eq!((money, money + not_money), (2, all));
+
+        // Several ticked options match any of them, and a negative operator none of them
+        let one = |conn: &mut Connection, stage: &str| -> u32 {
+            let filter = json!([{ "property": "Stage", "op": "is", "value": stage }]);
+            return run(conn, dir.path(), &query("Projects", filter)).matching;
+        };
+        let (shipped, building) = (one(&mut conn, "Shipped"), one(&mut conn, "Building"));
+        let mut count = |folder: &str, filters: Value| -> u32 {
+            return run(&mut conn, dir.path(), &query(folder, filters)).matching;
+        };
+        let either = json!([{ "property": "Stage", "op": "is", "value": ["Shipped", "Building"] }]);
+        assert_eq!(count("Projects", either), shipped + building);
+        let neither =
+            json!([{ "property": "Stage", "op": "is_not", "value": ["Shipped", "Building"] }]);
+        assert_eq!(count("Projects", neither), all - shipped - building);
+
+        let starts = json!([{ "property": null, "op": "starts_with", "value": "idea FOR" }]);
+        let ends = json!([{ "property": null, "op": "ends_with", "value": "<<" }]);
+        let page = run(&mut conn, dir.path(), &query("Notes", starts));
+        assert_eq!(titles(&page), ["Idea for a short story <<"]);
+        let page = run(&mut conn, dir.path(), &query("Notes", ends));
+        assert_eq!(titles(&page), ["Idea for a short story <<"]);
+
+        // 14 October 2026 is today in these queries; both days are included
+        let span = json!([{ "property": "Date", "op": "between",
+            "value": { "start": "2026-10-12", "end": "today" } }]);
+        let page = run(&mut conn, dir.path(), &query("Daily", span));
+        assert_eq!(titles(&page), ["2026-10-12", "2026-10-13", "2026-10-14"]);
+    }
+
+    #[test]
+    fn sorted_groups_go_by_their_text_with_empty_ones_last() {
+        let (dir, mut conn) = lifeos();
+        let mut projects = query("Projects", json!([]));
+        projects.group_by = Some(GroupBy {
+            property: Some("Stage".into()),
+            hide_empty: true,
+            descending: Some(true),
+        });
+        let page = run(&mut conn, dir.path(), &projects);
+        let groups: Vec<String> = page
+            .groups
+            .unwrap()
+            .iter()
+            .map(|g| g.value.as_str().unwrap_or("none").to_string())
+            .collect();
+        let mut sorted = groups.clone();
+        sorted.sort();
+        sorted.reverse();
+        assert_eq!(groups, sorted);
+        // The rows follow their groups, so a group's rows come before the next group's
+        let stages: Vec<&str> = page
+            .rows
+            .iter()
+            .map(|r| r.properties["Stage"].as_str().unwrap_or_default())
+            .collect();
+        let mut by_stage = stages.clone();
+        by_stage.sort();
+        by_stage.reverse();
+        assert_eq!(stages, by_stage);
+    }
+
+    #[test]
     fn groups_follow_option_order_and_can_hide_empty_ones() {
         let (dir, mut conn) = lifeos();
         let office = json!([{ "property": "Situation", "op": "contains", "value": "Office" }]);
@@ -924,6 +1085,7 @@ mod tests {
         office.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: false,
+            descending: None,
         });
         let page = run(&mut conn, dir.path(), &office);
         let groups: Vec<(Value, u32)> = page
@@ -947,6 +1109,7 @@ mod tests {
         home.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: true,
+            descending: None,
         });
         let page = run(&mut conn, dir.path(), &home);
         assert_eq!(
@@ -967,6 +1130,7 @@ mod tests {
         home.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: true,
+            descending: None,
         });
         let all = run(&mut conn, dir.path(), &home);
         home.offset = 2;
@@ -989,6 +1153,7 @@ mod tests {
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: true,
+            descending: None,
         });
         let by_title = run(&mut conn, dir.path(), &projects);
         let by_title = titles(&by_title);

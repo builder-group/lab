@@ -272,7 +272,7 @@ export const events = {
 };
 
 /* Constants */
-export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["above","above"],["below","below"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
+export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
 
 /* Types */
 /**
@@ -420,6 +420,10 @@ export type DatabaseView = {
 	columns?: string[] | null,
 	/**  Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort */
 	order?: string[] | null,
+	/**  Properties whose cells wrap their text onto more lines, `wrap:` */
+	wrap?: string[] | null,
+	/**  How a row opens from the view, `open:`; a side peek when missing, like Notion */
+	open?: OpenPagesIn | null,
 };
 
 /**  Something reading `database.yaml` found */
@@ -520,7 +524,15 @@ export type FilterGroup = ({ any: ViewFilterNode[] }) & { all?: never } | ({ all
 
 export type FilterNode = ({ any: FilterNode[] }) & { all?: never } | ({ all: FilterNode[] }) & { any?: never } | Filter;
 
-export type FilterOp = "is" | "is_not" | "contains" | 
+export type FilterOp = 
+/**  Equal; with a list of values, equal to any of them */
+"is" | 
+/**  Not equal; with a list of values, equal to none of them */
+"is_not" | 
+/**  Text contains, or a list has the value as an item; with a list of values, any of them */
+"contains" | 
+/**  The opposite of `Contains`, keeping empty rows like Notion */
+"does_not_contain" | "starts_with" | "ends_with" | 
 /**  Greater than; for dates, after the day */
 "above" | "below" | 
 /**  For dates: on the day or after it, and on the day or before it */
@@ -528,7 +540,9 @@ export type FilterOp = "is" | "is_not" | "contains" |
 /**  A status group: `todo`, `doing` or `done` */
 "in_group" | 
 /**  A relative date such as `this_week` */
-"within";
+"within" | 
+/**  Dates from a day to a day, both included: `{ start, end }` */
+"between";
 
 /**  A new row from one of a database's templates */
 export type FromTemplate = {
@@ -551,7 +565,12 @@ export type GroupBy = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
 	hideEmpty?: boolean,
+	/**  Groups by their text, A to Z or with `true` Z to A, instead of in option order */
+	descending?: boolean | null,
 };
+
+/**  How a view orders its groups: in option order (`manual`), or by their text */
+export type GroupSort = "manual" | "ascending" | "descending";
 
 /**  How far a running import is, sent to the window as `import-progress` events */
 export type ImportProgress = {
@@ -640,6 +659,9 @@ export type NotionApiStatus = {
 };
 
 export type NumberFormat = "number" | "percent" | "currency";
+
+/**  Where a view opens its rows, Notion's "Open pages in" */
+export type OpenPagesIn = "side_peek" | "center_peek" | "full_page";
 
 /**  Notion's option colours, by the name `color:` takes */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
@@ -852,6 +874,10 @@ export type ViewGroupBy = {
 	hideEmpty: boolean,
 	/**  Group values a board leaves out of its columns, `null` for rows without a value */
 	hidden?: unknown[] | null,
+	/**  `sort:`, groups in option order when missing */
+	sort?: GroupSort | null,
+	/**  `colors: false` draws a board's columns without their options' colours */
+	colors?: boolean | null,
 };
 
 export type ViewSort = {

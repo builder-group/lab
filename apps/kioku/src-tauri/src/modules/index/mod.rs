@@ -90,9 +90,16 @@ pub struct Filter {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOp {
+    /// Equal; with a list of values, equal to any of them
     Is,
+    /// Not equal; with a list of values, equal to none of them
     IsNot,
+    /// Text contains, or a list has the value as an item; with a list of values, any of them
     Contains,
+    /// The opposite of `Contains`, keeping empty rows like Notion
+    DoesNotContain,
+    StartsWith,
+    EndsWith,
     /// Greater than; for dates, after the day
     Above,
     Below,
@@ -105,6 +112,8 @@ pub enum FilterOp {
     InGroup,
     /// A relative date such as `this_week`
     Within,
+    /// Dates from a day to a day, both included: `{ start, end }`
+    Between,
 }
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -122,6 +131,10 @@ pub struct GroupBy {
     pub property: Option<String>,
     #[serde(default)]
     pub hide_empty: bool,
+    /// Groups by their text, A to Z or with `true` Z to A, instead of in option order
+    #[serde(default)]
+    #[specta(optional)]
+    pub descending: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -1400,6 +1413,7 @@ mod tests {
         grouped.group_by = Some(GroupBy {
             property: Some("Status".into()),
             hide_empty: true,
+            descending: None,
         });
         time(&mut conn, "grouped by status", &grouped);
         let pillars = RowQuery {
