@@ -217,12 +217,15 @@ export function toRowQuery(
 			: []
 	);
 	const groupSort = view.groupBy?.sort;
+	// A board's multi-select columns count their own cards, so it hides empty ones itself, see BoardView
+	const isMultiBoard =
+		view.type === 'board' && find(view.groupBy?.property ?? '')?.type === 'multi_select';
 	const groupBy =
 		view.groupBy == null
 			? null
 			: {
 					property: property(view.groupBy.property),
-					hideEmpty: view.groupBy.hideEmpty,
+					hideEmpty: view.groupBy.hideEmpty && !isMultiBoard,
 					...(groupSort === 'ascending' || groupSort === 'descending'
 						? { descending: groupSort === 'descending' }
 						: {})

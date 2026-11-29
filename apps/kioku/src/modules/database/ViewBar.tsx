@@ -36,6 +36,7 @@ import {
 	Select,
 	Switch
 } from '@/components';
+import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import {
 	DEFAULT_VIEW,
@@ -44,6 +45,7 @@ import {
 	shownProperties,
 	type TDatabaseSchema,
 	type TProperty,
+	type TPropertyType,
 	type TView,
 	type TViewType
 } from './database';
@@ -481,6 +483,21 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 					className="min-w-0 flex-1"
 				/>
 			</div>
+			<div className="flex items-center gap-2">
+				<span className="text-muted-foreground-2 w-20 shrink-0 px-1 text-xs">Sort</span>
+				<Select
+					value={groupBy?.sort ?? 'manual'}
+					label="Sort groups"
+					disabled={groupBy == null}
+					options={groupSorts(properties.find((p) => p.name === groupBy?.property)?.type)}
+					onValueChange={(sort) =>
+						views.updateView((v) =>
+							v.groupBy == null ? v : { ...v, groupBy: { ...v.groupBy, sort } }
+						)
+					}
+					className="min-w-0 flex-1"
+				/>
+			</div>
 			<label
 				className={cn(
 					'text-foreground flex h-7 items-center gap-2 px-1 text-sm',
@@ -498,9 +515,43 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 					}
 				/>
 			</label>
+			{isBoard ? (
+				<label
+					className={cn(
+						'text-foreground flex h-7 items-center gap-2 px-1 text-sm',
+						groupBy == null && 'opacity-55'
+					)}
+				>
+					<span className="flex-1">Color columns</span>
+					<Switch
+						checked={groupBy?.colors !== false}
+						disabled={groupBy == null}
+						onCheckedChange={(colors) =>
+							views.updateView((v) =>
+								v.groupBy == null
+									? v
+									: { ...v, groupBy: { ...v.groupBy, colors: colors ? null : false } }
+							)
+						}
+					/>
+				</label>
+			) : null}
 		</div>
 	);
 };
+
+/** Notion's group sorts: option order by hand, or by name, worded for the property's type */
+function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label: string }[] {
+	const byName =
+		type === 'multi_select' || type === 'relation'
+			? ['Alphabetical', 'Reverse alphabetical']
+			: ['Ascending', 'Descending'];
+	return [
+		{ value: 'manual', label: 'Manual' },
+		{ value: 'ascending', label: byName[0] ?? 'Ascending' },
+		{ value: 'descending', label: byName[1] ?? 'Descending' }
+	];
+}
 
 const ROW_HEIGHT = 28;
 

@@ -54,7 +54,10 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		[view.groupBy?.hidden]
 	);
 	const groups = React.useMemo(() => boardGroups(page, groupProperty), [page, groupProperty]);
-	const shownGroups = React.useMemo(
+	// A card with several options shows in each of their columns, like Notion's, so each column asks for the rows
+	// that have its option rather than taking its window of the rows in group order
+	const isMulti = groupProperty?.type === 'multi_select' && page.groups != null;
+	const openGroups = React.useMemo(
 		() => groups.filter((g) => !hidden.has(g.key)),
 		[groups, hidden]
 	);
@@ -66,16 +69,45 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	);
 	const queries = React.useMemo(
 		() =>
-			shownGroups
-				.filter((g) => g.count > 0)
-				.map((g): RowQuery => ({
-					...base,
-					offset: g.offset,
-					limit: Math.min(g.count, caps.get(g.key) ?? BOARD_ROWS)
-				})),
-		[base, caps, shownGroups]
+			isMulti
+				? openGroups.map((g): RowQuery => ({
+						...base,
+						filters: [
+							...(base.filters ?? []),
+							g.value == null
+								? { property: groupName, op: 'is_empty', value: null }
+								: { property: groupName, op: 'contains', value: g.value }
+						],
+						groupBy: null,
+						offset: 0,
+						limit: caps.get(g.key) ?? BOARD_ROWS
+					}))
+				: openGroups
+						.filter((g) => g.count > 0)
+						.map((g): RowQuery => ({
+							...base,
+							offset: g.offset,
+							limit: Math.min(g.count, caps.get(g.key) ?? BOARD_ROWS)
+						})),
+		[base, caps, openGroups, isMulti, groupName]
 	);
 	const fetched = useRowQueries(queries, page, revision);
+	// Each column's count: its option's rows for a multi-select, else the index's group count
+	const counts = React.useMemo(() => {
+		const byKey = new Map<string, number>();
+		openGroups.forEach((g, i) =>
+			byKey.set(g.key, isMulti ? (fetched.pages?.[i]?.matching ?? g.count) : g.count)
+		);
+		return byKey;
+	}, [openGroups, isMulti, fetched.pages]);
+	const shownGroups = React.useMemo(
+		() =>
+			// Hide empty groups goes by the columns' own counts, since a card can sit in several
+			isMulti && view.groupBy?.hideEmpty === true && fetched.pages != null
+				? openGroups.filter((g) => (counts.get(g.key) ?? 0) > 0)
+				: openGroups,
+		[openGroups, isMulti, view.groupBy?.hideEmpty, fetched.pages, counts]
+	);
 	const isSorted = view.sorts.length > 0;
 	const canOrder = !isSorted && views != null;
 
@@ -83,17 +115,20 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const cards = React.useMemo(() => {
 		const byKey = new Map<string, Row[]>();
 		let i = 0;
-		for (const group of shownGroups) {
-			const rows = group.count > 0 ? (fetched.pages?.[i++]?.rows ?? []) : [];
+		for (const group of openGroups) {
+			const rows = isMulti || group.count > 0 ? (fetched.pages?.[i++]?.rows ?? []) : [];
 			byKey.set(group.key, ordered(rows, isSorted ? null : (view.order ?? null)));
 		}
 		// Cards moved but not read back yet show where they were dropped
 		for (const move of shownMoves) {
 			for (const [key, rows] of byKey) {
-				byKey.set(
-					key,
-					rows.filter((r) => r.path !== move.row.path)
-				);
+				// A multi-select card stays in its other options' columns
+				if (!isMulti || key === move.from) {
+					byKey.set(
+						key,
+						rows.filter((r) => r.path !== move.row.path)
+					);
+				}
 			}
 			const into = byKey.get(move.to);
 			if (into != null) {
@@ -101,7 +136,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			}
 		}
 		return byKey;
-	}, [shownGroups, fetched.pages, shownMoves, isSorted, view.order]);
+	}, [openGroups, isMulti, fetched.pages, shownMoves, isSorted, view.order]);
 
 	// MARK: - Moving cards
 
@@ -203,10 +238,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			) : null}
 			{shownGroups.map((group) => {
 				const rows = cards.get(group.key) ?? [];
-				const loaded = Math.min(group.count, caps.get(group.key) ?? BOARD_ROWS);
+				const total = counts.get(group.key) ?? group.count;
+				const loaded = Math.min(total, caps.get(group.key) ?? BOARD_ROWS);
 				// Moves not read back yet count where they were dropped
 				const count =
-					group.count +
+					total +
 					shownMoves.filter((m) => m.from !== m.to && m.to === group.key).length -
 					shownMoves.filter((m) => m.from !== m.to && m.from === group.key).length;
 				const color =
@@ -220,7 +256,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						aria-label={groupLabel(group, groupName)}
 						data-board-column={group.key}
 						style={optionStyle(color)}
-						className="group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-lg bg-[color-mix(in_oklab,var(--option-bg)_38%,transparent)] p-1.5"
+						className={cn(
+							'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-lg p-1.5',
+							// Notion's Color columns, on unless the view turns it off
+							view.groupBy?.colors !== false &&
+								'bg-[color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
+						)}
 					>
 						<header className="flex h-7 items-center gap-1.5 pr-0.5 pl-1">
 							{page.groups == null ? (
@@ -268,7 +309,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							))}
 							{target?.key === group.key && target.index >= rows.length ? <DropLine /> : null}
 						</div>
-						{group.count > loaded ? (
+						{total > loaded ? (
 							<Button
 								variant="ghost"
 								size="xs"
@@ -277,7 +318,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 									setCaps((current) => new Map(current).set(group.key, loaded + BOARD_ROWS))
 								}
 							>
-								Load {Math.min(BOARD_ROWS, group.count - loaded)} more
+								Load {Math.min(BOARD_ROWS, total - loaded)} more
 							</Button>
 						) : null}
 						{adding === group.key ? (

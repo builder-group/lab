@@ -140,4 +140,47 @@ test.describe('board', () => {
 		await expect.poll(() => lifeos.read('Project board.md')).not.toContain('type: board');
 		await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible();
 	});
+	test('should show a multi-select card in each of its columns, sort groups and turn colours off', async ({
+		page,
+		lifeos
+	}) => {
+		const schema = await lifeos.read('Projects/database.yaml');
+		await lifeos.write(
+			'Projects/database.yaml',
+			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hidden: [null]\n    columns: [Hours]\n`
+		);
+		lifeos.commit('Add the board');
+		await lifeos.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Areas' }).click();
+
+		// Newsletter is Writing and Money, so it shows in both columns, like Notion
+		await expect(column(page, 'Writing').getByRole('link', { name: 'Newsletter' })).toBeVisible();
+		await expect(column(page, 'Money').getByRole('link', { name: 'Newsletter' })).toBeVisible();
+
+		// Dragging it out of Writing swaps that option, and it stays under Money
+		await drag(
+			page,
+			column(page, 'Writing').getByRole('link', { name: 'Newsletter' }),
+			column(page, 'Home')
+		);
+		await expect
+			.poll(() => lifeos.read('Projects/Newsletter.md'))
+			.toContain('Category:\n  - Money\n  - Home\n');
+		await expect(column(page, 'Home').getByRole('link', { name: 'Newsletter' })).toBeVisible();
+		await expect(column(page, 'Money').getByRole('link', { name: 'Newsletter' })).toBeVisible();
+		await expect(column(page, 'Writing').getByRole('link', { name: 'Newsletter' })).toBeHidden();
+
+		// The Group menu sorts the columns by name and turns their colours off
+		await page.getByRole('button', { name: 'Grouped by Category' }).click();
+		await page.getByRole('combobox', { name: 'Sort groups' }).click();
+		await page.getByRole('option', { name: 'Reverse alphabetical' }).click();
+		await expect(
+			page.getByRole('list', { name: 'Board' }).getByRole('listitem').first()
+		).toHaveAccessibleName('Writing');
+		await page.getByRole('switch', { name: 'Color columns' }).click();
+		await expect
+			.poll(() => lifeos.read('Projects/database.yaml'))
+			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
+	});
 });
