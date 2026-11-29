@@ -156,7 +156,7 @@ pub fn workspace() -> Result<PathBuf, String> {
             "No Kioku workspace yet. Open one in Kioku, or set KIOKU_WORKSPACE.".to_string(),
         );
     };
-    if !crate::modules::history::git::is_repository(&path) {
+    if !crate::environment::git::is_repository(&path) {
         return Err(format!(
             "{} is not a Kioku workspace. Open it in Kioku first.",
             path.display()
@@ -542,8 +542,7 @@ fn require_reason(reason: &str) -> Result<String, String> {
 pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
-    let Some(base_text) = crate::modules::history::git::read_blob(root, args.base_id.trim())?
-    else {
+    let Some(base_text) = crate::environment::git::read_blob(root, args.base_id.trim())? else {
         return Err(format!(
             "Unknown base_id {:?}. Read {path} with read_page and use its base_id.",
             args.base_id
@@ -1053,8 +1052,9 @@ pub fn run() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::environment::git;
     use crate::modules::files::trust;
-    use crate::modules::history::git;
+    use crate::modules::history;
 
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
@@ -1082,7 +1082,7 @@ mod tests {
         ]
         .map(String::from);
         trust::trust_current(root, &all).unwrap();
-        git::commit(root, &all, "Start").unwrap();
+        history::git::commit(root, &all, "Start").unwrap();
         return dir;
     }
 

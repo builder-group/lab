@@ -5,11 +5,11 @@
 //! a rollup over 10,000 rows reads each related row once. Computing a property that is already being
 //! computed means the schema has a cycle, which becomes an error value instead of endless recursion.
 
+use crate::environment::git;
 use crate::modules::database::dates::{self, DateValue};
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
 use crate::modules::files::names::fold;
-use crate::modules::history::git;
 use crate::modules::pages::links;
 use chrono::{NaiveDate, NaiveDateTime};
 use rusqlite::{params, Connection};

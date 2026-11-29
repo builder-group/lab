@@ -140,7 +140,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
     }
 
     // One version, and pages that read back as written
-    let log = crate::modules::history::git::run(root, &["log", "--format=%s"]).unwrap();
+    let log = crate::environment::git::run(root, &["log", "--format=%s"]).unwrap();
     assert_eq!(log.stdout.trim(), "Import from Notion");
     for (name, bytes) in &written {
         if name.ends_with(".md") {

@@ -4,11 +4,11 @@
 use super::parts::{self, Credit, Piece, Session};
 use super::renames;
 use crate::common::{ErrorKind, KiokuError};
+use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits::{self, Attribution};
-use crate::modules::history::git;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Revert};
 use serde::Serialize;
 use std::path::Path;
@@ -388,10 +388,11 @@ pub fn undo_change(root_path: String, path: String) -> Result<(), KiokuError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::files::commands::save_page;
+    use crate::environment::git;
     use crate::modules::files::{self, trust};
-    use crate::modules::history::git;
+    use crate::modules::history;
     use crate::modules::pages::commands::remove_path;
+    use crate::modules::pages::commands::save_page;
     use crate::modules::testing::*;
 
     #[test]
@@ -400,7 +401,7 @@ mod tests {
         let image: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xff, 0xfe, 0x80];
         files::write_bytes(dir.path(), "logo.png", image).unwrap();
         trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
-        git::commit(dir.path(), &["logo.png".to_string()], "Logo").unwrap();
+        history::git::commit(dir.path(), &["logo.png".to_string()], "Logo").unwrap();
         files::write_bytes(dir.path(), "logo.png", b"edited").unwrap();
         trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
 
@@ -437,7 +438,7 @@ mod tests {
         files::write_bytes(dir.path(), "Trip/plan.pdf", pdf).unwrap();
         let both = ["Trip/photo.png".to_string(), "Trip/plan.pdf".to_string()];
         trust::trust_current(dir.path(), &both).unwrap();
-        git::commit(dir.path(), &both, "Trip").unwrap();
+        history::git::commit(dir.path(), &both, "Trip").unwrap();
         remove_path(root.clone(), "Trip".into()).unwrap();
 
         // The person's own delete, undone file by file

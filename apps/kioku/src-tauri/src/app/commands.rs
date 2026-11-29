@@ -7,8 +7,8 @@
 
 use crate::app::{closing, menu};
 use crate::modules::files::watcher::VersionsChanged;
+use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
-use crate::modules::pages::apply::FilesChanged;
 use crate::modules::{
     agents, changes, database, files, history, import, index, markdown, pages, templates, workspace,
 };
@@ -37,11 +37,11 @@ commands![
     workspace::commands::open_workspace,
     files::commands::list_files,
     files::commands::read_text,
-    files::commands::write_text,
-    files::commands::save_page,
-    files::commands::copy_file,
+    pages::commands::write_text,
+    pages::commands::save_page,
+    pages::commands::copy_file,
     // The browser build's way to add an image: it can't hand over a path, so it sends the file's bytes
-    files::commands::add_file,
+    pages::commands::add_file,
     pages::commands::create_page,
     pages::commands::remove_path,
     pages::commands::retitle_page,

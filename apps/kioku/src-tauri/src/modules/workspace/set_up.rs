@@ -10,9 +10,10 @@
 //!   person to keep or leave.
 
 use crate::common::KiokuError;
+use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
 use crate::modules::files::{self, trust};
-use crate::modules::history::git::{self, FileState};
+use crate::modules::history;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -72,7 +73,7 @@ pub fn set_up(root: &Path) -> Result<(), KiokuError> {
             (existing(root)?, "Start versions")
         };
         if !paths.is_empty() {
-            git::commit(root, &paths, message).map_err(KiokuError::git)?;
+            history::git::commit(root, &paths, message).map_err(KiokuError::git)?;
         }
         trust::prune_clean_locked(root)?;
         return Ok(());
