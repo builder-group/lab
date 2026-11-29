@@ -43,6 +43,10 @@ export function useVirtualRows(
 		estimateSize,
 		overscan: 12,
 		scrollMargin: margin,
+		// Off until the scrolling box is known. The virtualizer keeps the first offset it reads and scrolls the box to
+		// it once attached, so a read before, as 0, would throw a page already scrolled down, such as to a view below
+		// one still loading, back to its top.
+		enabled: scroller != null,
 		initialOffset: () => scroller?.scrollTop ?? 0
 	});
 	const items = virtualizer.getVirtualItems();

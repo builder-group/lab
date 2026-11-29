@@ -121,6 +121,9 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LifeOS');
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await expect(inbox).toBeVisible();
+		// A view above still loading its first rows grows when they come and moves Inbox down the page, so a press
+		// and its release could land on different elements
+		await expect(editor(page).getByText('Loading pages…')).toHaveCount(0);
 		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
@@ -130,6 +133,15 @@ test.describe('blocks', () => {
 		expect(await lifeos.read('LifeOS.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
 		);
+	});
+
+	test('should keep a page scrolled down while the views above load', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
+		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
+		await inbox.scrollIntoViewIfNeeded();
+		await expect(editor(page).getByText('Loading pages…')).toHaveCount(0);
+		await expect(inbox).toBeInViewport();
 	});
 
 	test('should show an embed with the database page’s toolbar and switch its view', async ({
