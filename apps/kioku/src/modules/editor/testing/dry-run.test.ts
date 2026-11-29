@@ -147,7 +147,7 @@ class Page {
 		const editor = new KernelEditorCx({
 			registry,
 			host,
-			path: 'Page.md',
+			rememberAs: 'Page.md',
 			label: 'Page text',
 			plugins: [],
 			isReadOnly: () => false,

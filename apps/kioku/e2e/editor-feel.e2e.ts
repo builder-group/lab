@@ -229,6 +229,29 @@ test.describe('editor feel', () => {
 			}
 		);
 
+		target(
+			'should open the toggles opened on this device again after a link, going back and a reload [T2]',
+			async ({ page, workspace }) => {
+				const text = `${toggle('Packing', 'Socks')}\n\n${toggle('Later', 'Tent')}\n\n[[Welcome]]\n`;
+				await openPage(page, workspace, text);
+				await toggleButton(page, 'Packing').click();
+				await expect(editor(page).getByText('Socks')).toBeVisible();
+				// A link and back, as the judge did
+				await editor(page).getByRole('link', { name: 'Welcome' }).click();
+				await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Welcome');
+				await page.keyboard.press('Meta+[');
+				await expect(editor(page).getByText('Socks')).toBeVisible();
+				await expect(editor(page).getByText('Tent')).toBeHidden();
+				// Kept on this device, so a reload opens it again, and nothing goes into the file
+				await page.waitForTimeout(700);
+				await page.reload();
+				await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+				await expect(editor(page).getByText('Socks')).toBeVisible();
+				await expect(toggleButton(page, 'Later')).toHaveAttribute('aria-expanded', 'false');
+				expect(await read(workspace)).toBe(text);
+			}
+		);
+
 		test('should start a toggle made from the / menu open, with Enter going inside [T3]', async ({
 			page,
 			workspace

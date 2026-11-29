@@ -95,8 +95,8 @@ At the start of a line, then a space.
 
 ## Toggles
 
-- **T1** Every toggle shows closed when a page opens, empty ones too: [editor-feel › should show every toggle closed when a page opens, empty ones too [T1]](../e2e/editor-feel.e2e.ts)
-- **T2** Open or closed is view state, kept for the session while the page changes and across pages, never written: [editor-feel › should keep a toggle open while the page changes and across pages, without writing it [T2]](../e2e/editor-feel.e2e.ts)
+- **T1** A toggle never opened on this device shows closed when a page opens, empty ones too: [editor-feel › should show every toggle closed when a page opens, empty ones too [T1]](../e2e/editor-feel.e2e.ts)
+- **T2** Open or closed is view state, kept per device while the page changes, across pages and reloads, never written: [editor-feel › should keep a toggle open while the page changes and across pages, without writing it [T2]](../e2e/editor-feel.e2e.ts), [editor-feel › should open the toggles opened on this device again after a link, going back and a reload [T2]](../e2e/editor-feel.e2e.ts)
 - **T3** A toggle made from the / menu opens with the caret in its title, and Enter goes inside: [editor-feel › should start a toggle made from the / menu open, with Enter going inside [T3]](../e2e/editor-feel.e2e.ts)
 - **T4** An open empty toggle says it is empty, and a click starts its first block: [editor-feel › should say an open empty toggle is empty and add its first block on a click [T4]](../e2e/editor-feel.e2e.ts)
 - **T5** Enter at the end of an open toggle's title starts its first block: [editor-feel › should add the first block inside an open toggle on Enter at its end [T5]](../e2e/editor-feel.e2e.ts)

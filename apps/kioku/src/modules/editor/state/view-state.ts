@@ -4,11 +4,12 @@ import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { mapBlock } from '../ops/blocks';
 
 /*
- * View state that is never written to the file: which toggles are open. Like Notion, every toggle shows closed when a
- * page opens and a new one opens to type into. Positions map through every transaction, so a redraw or a move
- * around a toggle never closes it. A toggle an outside change replaced, such as one an agent wrote a line into, is
- * found again by its key (`blockKey`). When the editor closes, the open toggles are kept for the session by their
- * keys, and come back when the page opens again, also after blocks were added above them meanwhile.
+ * View state that is never written to the file: which toggles are open. Like Notion, a toggle opened on this device
+ * shows open again when its page opens, and a new one opens to type into. Positions map through every transaction,
+ * so a redraw or a move around a toggle never closes it. A toggle an outside change replaced, such as one an agent
+ * wrote a line into, is found again by its key (`blockKey`). The open toggles are kept by their keys per page, in
+ * memory and in localStorage a moment after they change and when the editor closes, so they come back after a
+ * reload too, also after blocks were added above them meanwhile.
  */
 
 interface TOpen {
@@ -22,16 +23,37 @@ export const OPEN_KEY = new PluginKey<TOpen>('kioku-kernel-open');
 // Marks a transaction whose replaced toggles stay open where a block with the same key takes their place
 const BY_KEY = 'kioku-kernel-open-by-key';
 
-// Open toggles of the pages closed this session, by path, as block keys
+// Open toggles of the pages seen this session, by the page's key, as block keys
 const SESSION = new Map<string, string[][]>();
+// The same per device, the pages opened last at the end
+const STORAGE_KEY = 'kioku.openToggles';
+const MAX_PAGES = 300;
+const SAVE_DELAY_MS = 500;
 
-export function viewStatePlugin(path: string): Plugin<TOpen> {
+/** Keeps which toggles are open; with `page` `null`, as in a part of a page in review, nothing is remembered */
+export function viewStatePlugin(page: string | null): Plugin<TOpen> {
 	return new Plugin<TOpen>({
 		key: OPEN_KEY,
+		view: () => {
+			let timer = 0;
+			return {
+				update: (view, before) => {
+					const open = OPEN_KEY.getState(view.state)?.open;
+					const isChanged =
+						open !== OPEN_KEY.getState(before)?.open ||
+						(view.state.doc !== before.doc && open != null && open.size > 0);
+					if (page != null && isChanged) {
+						window.clearTimeout(timer);
+						timer = window.setTimeout(() => rememberOpen(page, view.state), SAVE_DELAY_MS);
+					}
+				},
+				destroy: () => window.clearTimeout(timer)
+			};
+		},
 		state: {
 			init: (_config, state) => ({
 				open: new Set(
-					(SESSION.get(path) ?? []).flatMap((key) => {
+					(page == null ? [] : openKeys(page)).flatMap((key) => {
 						const pos = findBlock(state.doc, key);
 						return pos != null ? [pos] : [];
 					})
@@ -93,14 +115,53 @@ export function viewStatePlugin(path: string): Plugin<TOpen> {
 	});
 }
 
-/** Keeps the open toggles of `path` for the session, as the editor closes */
-export function rememberOpen(path: string, state: EditorState): void {
+/** Keeps the open toggles of the page `page` names, for the session and on this device */
+export function rememberOpen(page: string, state: EditorState): void {
 	const open = OPEN_KEY.getState(state)?.open;
-	if (open != null) {
-		SESSION.set(
-			path,
-			[...open].map((pos) => blockKey(state.doc, pos))
-		);
+	if (open == null) {
+		return;
+	}
+	const keys = [...open].map((pos) => blockKey(state.doc, pos));
+	SESSION.set(page, keys);
+	const stored = readStored();
+	if (stored == null) {
+		return;
+	}
+	delete stored[page];
+	if (keys.length > 0) {
+		stored[page] = keys;
+	}
+	const pages = Object.keys(stored);
+	for (const old of pages.slice(0, Math.max(0, pages.length - MAX_PAGES))) {
+		delete stored[old];
+	}
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+	} catch {
+		// Such as storage that is full or turned off: the session still keeps them
+	}
+}
+
+function openKeys(page: string): string[][] {
+	const known = SESSION.get(page);
+	if (known != null) {
+		return known;
+	}
+	return readStored()?.[page] ?? [];
+}
+
+/** The open toggles kept on this device, `null` where there is no storage, such as in unit tests */
+function readStored(): Record<string, string[][]> | null {
+	try {
+		if (typeof localStorage === 'undefined') {
+			return null;
+		}
+		const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+		return parsed != null && typeof parsed === 'object' && !Array.isArray(parsed)
+			? (parsed as Record<string, string[][]>)
+			: {};
+	} catch {
+		return null;
 	}
 }
 

@@ -53,6 +53,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		watchLinkIcon,
 		imageUrl,
 		isTemplate = false,
+		viewStateKey,
 		DatabaseView = NoDatabaseView,
 		LinkSearchPopup = NoLinkSearchPopup,
 		PagePicker = NoPagePicker
@@ -127,7 +128,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		const editor = new KernelEditorCx({
 			registry: REGISTRY,
 			host: markdownHost,
-			path,
+			// A part of a page in review keeps no open toggles, which would take the place of the page's
+			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
 			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
 			addImage: addImage != null ? (file) => handleAddImage(file) : undefined,
@@ -238,6 +240,8 @@ export interface TKernelEditorProps {
 	imageUrl?: (src: string) => string;
 	/** The page is a template, where the mention menu's Today is the day a page is made from it */
 	isTemplate?: boolean;
+	/** What the page's open toggles are kept by on this device, such as its workspace and path; `path` when left out */
+	viewStateKey?: string;
 	/** The database module's view, for database view blocks */
 	DatabaseView?: TBlockHost['DatabaseView'];
 	/** The page search `[[` and `@` open */

@@ -83,7 +83,9 @@ export class KernelEditorCx {
 				this.isDisposed = true;
 				const view = this.view;
 				if (view != null) {
-					rememberOpen(this.options.path, view.state);
+					if (this.options.rememberAs != null) {
+						rememberOpen(this.options.rememberAs, view.state);
+					}
 					view.destroy();
 					this.view = null;
 				}
@@ -114,7 +116,7 @@ export class KernelEditorCx {
 				...marksPlugins(),
 				history(),
 				dropCursor({ color: false }),
-				viewStatePlugin(this.options.path),
+				viewStatePlugin(this.options.rememberAs),
 				decorationsPlugin(registry),
 				arrivalsPlugin(),
 				inlineInputRules(),
@@ -586,8 +588,8 @@ export type TReceived = 'applied' | 'unchanged' | 'conflict' | 'stale';
 export interface TKernelEditorOptions {
 	registry: BlockRegistry;
 	host: TMarkdownHost;
-	/** The page's path, which open toggles are kept by for the session */
-	path: string;
+	/** What the page's open toggles are kept by on this device, `null` to keep none, as for a part in review */
+	rememberAs: string | null;
 	label: string;
 	/** The chrome's plugins, which handle keys before the editor's own */
 	plugins: Plugin[];

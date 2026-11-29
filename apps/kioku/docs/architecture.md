@@ -341,7 +341,7 @@ An image pasted or dropped into the page is saved beside it through `add_file`, 
 
 ### View state
 
-Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). Every toggle shows closed when a page opens and a new toggle opens. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. When the editor closes, the open ones are kept for the session by those keys, so blocks added above them meanwhile don't open another. Nothing is written to the file.
+Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). A new toggle opens, and the others show as they were last left on this device. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. The open ones are kept by those keys per page, by workspace and path, in memory and in localStorage (`kioku.openToggles`, the last 300 pages) a moment after they change and when the editor closes, so blocks added above them meanwhile don't open another. A part of a page in review keeps none. Nothing is written to the file.
 
 ### Chrome
 

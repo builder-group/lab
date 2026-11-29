@@ -483,6 +483,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								return markdownPath(added);
 							}}
 							isTemplate={isTemplatePath(path)}
+							viewStateKey={`${workspace.root}/${path}`}
 							DatabaseView={PageDatabaseView}
 							LinkSearchPopup={LinkSearchPopup}
 							PagePicker={PagePicker}
