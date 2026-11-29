@@ -478,6 +478,22 @@ test.describe('block chrome', () => {
 		}
 	});
 
+	test('should move a submenu up to fit the window rather than scroll it', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 760 });
+		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n');
+		await editor(page).getByText('Four').hover();
+		await handle(page).click();
+		await page.getByRole('option', { name: 'Turn into' }).hover();
+		const turn = page.getByRole('listbox', { name: 'Turn into' });
+		await expect(turn).toBeVisible();
+		const box = await turn.boundingBox();
+		expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(760 - 7);
+		expect(await turn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+	});
+
 	test('should keep the caret in a list item typed into at once', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Intro\n');
 		await editor(page).getByText('Intro').click();

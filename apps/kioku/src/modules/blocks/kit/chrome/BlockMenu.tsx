@@ -464,20 +464,25 @@ const Submenu: React.FC<{
 }> = (props) => {
 	const { label, top, rows, highlight, onHighlight } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
-	// Ends 8px above the window's bottom, scrolling the rest
-	const [maxHeight, setMaxHeight] = React.useState(400);
+	// Beside its row, moved up as far as it needs to end 8px above the window's bottom, like Notion's; only what
+	// still doesn't fit between the window's edges scrolls
+	const [place, setPlace] = React.useState<{ top: number; maxHeight?: number }>({ top });
 	React.useLayoutEffect(() => {
 		const element = ref.current;
-		if (element != null) {
-			setMaxHeight(Math.min(400, window.innerHeight - element.getBoundingClientRect().top - 8));
+		if (element == null) {
+			return;
 		}
-	}, [top]);
+		const menuTop = (element.offsetParent ?? element).getBoundingClientRect().top;
+		const bottom = window.innerHeight - 8;
+		const shifted = Math.max(8 - menuTop, Math.min(top, bottom - element.scrollHeight - menuTop));
+		setPlace({ top: shifted, maxHeight: bottom - menuTop - shifted });
+	}, [top, rows.length]);
 	return (
 		<div
 			ref={ref}
 			role="listbox"
 			aria-label={label}
-			style={{ top, maxHeight }}
+			style={place}
 			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-56 overflow-y-auto p-1')}
 		>
 			{rows.map((row, index) => (
