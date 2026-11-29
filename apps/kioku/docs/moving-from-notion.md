@@ -26,6 +26,7 @@ The import:
 Notion's export has no:
 
 - view filters
+- view layouts, so whether a view was a board or a gallery, and what a board grouped by
 - option order or colours
 - status groups
 - formula or rollup definitions
@@ -35,6 +36,7 @@ Notion's export has no:
 So after an import:
 
 - **Embedded views** show all rows until they get filters.
+- **Boards** arrive as tables. Setting `type: board` in a view, with `group_by: Status`, brings one back.
 - **Status properties** arrive as selects. The report lists the likely ones.
 - **Options** are in alphabetical order.
 - **Formulas and rollups** arrive as their last values, as plain text or numbers.
