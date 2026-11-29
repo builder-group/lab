@@ -236,6 +236,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Arrow keys move between days, Page Up and Down between months, Enter picks and Esc closes: **untested**
 - `@` opens the mention menu: Today, Tomorrow and Yesterday, the day typed text means (`@next fri`, `@dec 2`), then pages; a date mention is a muted chip that opens the picker: [dates › should mention today and pages with @, and change a mention in the picker](../e2e/dates.e2e.ts)
 - A date mention's picker opens at its chip, below it or above when there is no room, and Esc, Enter or a click outside closes it with the caret right after the chip: [dates › should open a mention’s picker at the chip and put the caret right after it on close](../e2e/dates.e2e.ts)
+- A picked mention or link is followed by a space, which a space typed next takes the place of, so the text has one: [dates › should keep one space after a mention when the next word starts with one](../e2e/dates.e2e.ts)
 - In a page under `Templates/`, Today writes `@{{date:iso}}`: **untested**
 
 ## Templates

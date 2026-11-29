@@ -14,6 +14,8 @@ export class KernelLinkSearch implements TLinkSearch {
 	readonly $query = createState<TLinkQuery | null>(null);
 	private onKey: ((key: string) => boolean) | null = null;
 	private view: EditorView | null = null;
+	// The position after the space a pick put after its link or mention, until the next change
+	private spaceEnd: number | null = null;
 
 	handleKeys(onKey: (key: string) => boolean): () => void {
 		this.onKey = onKey;
@@ -40,8 +42,9 @@ export class KernelLinkSearch implements TLinkSearch {
 		if (made == null) {
 			return;
 		}
-		const tr = view.state.tr.replaceWith(query.from, query.to, made);
-		view.dispatch(tr.insertText(' '));
+		const tr = view.state.tr.replaceWith(query.from, query.to, made).insertText(' ');
+		view.dispatch(tr);
+		this.spaceEnd = tr.selection.from;
 		view.focus();
 		this.$query.set(null);
 	}
@@ -56,7 +59,13 @@ export class KernelLinkSearch implements TLinkSearch {
 			view: (view) => {
 				this.view = view;
 				return {
-					update: (next) => this.$query.set(findLinkQuery(next.state, next)),
+					update: (next, before) => {
+						const isMoved = next.state.doc !== before.doc || !next.state.selection.eq(before.selection);
+						if (isMoved && next.state.selection.from !== this.spaceEnd) {
+							this.spaceEnd = null;
+						}
+						this.$query.set(findLinkQuery(next.state, next));
+					},
 					destroy: () => {
 						if (this.view === view) {
 							this.view = null;
@@ -66,6 +75,19 @@ export class KernelLinkSearch implements TLinkSearch {
 				};
 			},
 			props: {
+				// A space typed right after a pick's own space takes its place, so " at 7" after a mention reads once
+				handleTextInput: (view, from, to, text) => {
+					const isAfterPick = from === to && from === this.spaceEnd && text.startsWith(' ');
+					this.spaceEnd = null;
+					if (!isAfterPick) {
+						return false;
+					}
+					const rest = text.slice(1);
+					if (rest !== '') {
+						view.dispatch(view.state.tr.insertText(rest, from));
+					}
+					return true;
+				},
 				// A DOM handler runs before every plugin's keymap, so Enter picks a page instead of splitting
 				handleDOMEvents: {
 					keydown: (_view, event) => {

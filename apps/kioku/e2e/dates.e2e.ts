@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, isKernel, sidebar, test } from './test';
 
 /** Opens today's daily in the LifeOS fixture, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
@@ -161,6 +161,26 @@ test.describe('dates', () => {
 		await expect(field).toBeHidden();
 		await page.keyboard.type(',');
 		await expect.poll(() => lifeos.read(TODAY)).toContain('Started @2026-12-02, and on.');
+	});
+
+	test('should keep one space after a mention when the next word starts with one', async ({
+		page,
+		lifeos
+	}) => {
+		test.skip(!isKernel, 'The kernel’s mention menu');
+		await lifeos.open(page);
+		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
+		await openToday(page);
+		await editor(page).getByText('Started').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Dinner @tod');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type(' at 7, see @race');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('later');
+		await expect
+			.poll(() => lifeos.read(TODAY))
+			.toContain('Started @2026-11-28. Dinner @2026-11-28 at 7, see [[Race plan]] later\n');
 	});
 
 	test('should show a mention in a daily as written', async ({ page, lifeos }) => {
