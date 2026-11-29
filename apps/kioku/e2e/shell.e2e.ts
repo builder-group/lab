@@ -37,7 +37,7 @@ test.describe('shell', () => {
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
-		await page.getByRole('table').getByRole('button', { name: 'Piranesi' }).first().click();
+		await page.getByRole('grid', { name: 'Pages' }).getByRole('button', { name: 'Piranesi' }).first().click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
 
 		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
@@ -47,7 +47,7 @@ test.describe('shell', () => {
 		);
 		await breadcrumb.getByRole('button', { name: 'Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
-		await expect(page.getByRole('table')).toBeVisible();
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
 	});
 
 	test('should name the agent that made the last edit', async ({ page, workspace }) => {

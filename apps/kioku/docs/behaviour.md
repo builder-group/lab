@@ -208,6 +208,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 - A folder with `database.yaml` shows as a table, list or gallery, grouped in any of them: [views › should show lists and galleries in groups](../e2e/views.e2e.ts)
 - Cells edit like Notion's: text in place, options, dates and relations in pickers, arrow keys between cells: [views › should add and rename properties and edit cells with the keyboard](../e2e/views.e2e.ts)
+- Closing a cell's editor or picker, by Enter, Esc or a click outside, leaves the cell selected with the keys in the table, also after the save redraws its rows: [views › should keep the keyboard in the table after a cell edit closes](../e2e/views.e2e.ts)
 - Properties are added, renamed, retyped and removed from the column header; renaming a property or an option renames it in every row: [database › should rename a property and an option in every row, changing only those lines](../e2e/database.e2e.ts)
 - A cell edit keeps the frontmatter's comments, order, quotes and lists byte for byte: [database › should keep comments and order byte for byte when a cell or a page property changes](../e2e/database.e2e.ts)
 - Options have Notion's tag colours, and the options of one property take different colours: [database › should give two options of a property different colours](../e2e/database.e2e.ts)
@@ -218,7 +219,8 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - A view's sort comes from the column header, and its filter from the view bar, with Or groups and status groups; a new row gets the values its view filters for: [database › should show rows, filter by view and sort from a column header](../e2e/database.e2e.ts), [views › should filter by status group with Or and add rows that match](../e2e/views.e2e.ts)
 - Changes in the table reach `database.yaml` 400 ms later, rewriting only `views:`: **untested**
 - A database's page uses the panel's whole width with even padding, its title and table starting at the same edge; an embedded view stays in the page's column: **untested**
-- Columns take a width by type, checkboxes and numbers narrow, options, dates and links medium, text and relations wider, and Name fits its longest title between 160 and 320px: [database › should fit the Projects columns at a 1280px window without scrolling](../e2e/database.e2e.ts)
+- Columns take a width by type, checkboxes and numbers narrow, options, dates and links medium, text and relations wider, and Name fits the longest title first fetched, between 160 and 320px, then keeps that width while rows scroll in or sort: [database › should fit the Projects columns at a 1280px window without scrolling](../e2e/database.e2e.ts)
+- The header row sticks to the top of the page while a table's rows scroll under it: [big-database › should keep the header in view and the columns as wide while the rows scroll](../e2e/big-database.e2e.ts)
 - A table wider than its space scrolls sideways with the Name column pinned, a soft shadow at its edge while scrolled and the right edge fading while there is more: [database › should scroll a wide table sideways with the Name column pinned](../e2e/database.e2e.ts)
 - An embedded view shows the columns that fit the page's column, then "+N more", which opens the database: [blocks › should show a wide imported database in an embed and say why a view fails](../e2e/blocks.e2e.ts)
 - Links show their site, the whole address on hover, and long values fade out at the cell's edge: **untested**

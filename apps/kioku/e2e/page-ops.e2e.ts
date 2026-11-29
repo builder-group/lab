@@ -93,7 +93,7 @@ test.describe('page ops', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
-		await page.getByRole('table').getByRole('button', { name: 'Piranesi' }).first().click();
+		await page.getByRole('grid', { name: 'Pages' }).getByRole('button', { name: 'Piranesi' }).first().click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveValue('Piranesi');
 

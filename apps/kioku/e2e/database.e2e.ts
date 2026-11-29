@@ -62,7 +62,9 @@ test.describe('databases', () => {
 		expect(await x(name)).toBe(nameBefore);
 		await expect(grid).toHaveAttribute('data-scrolled', '');
 		// At the end the fade leaves, so Add a property reads and can be clicked
-		await grid.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+		await grid
+			.locator('[data-slot="table-scroll"]')
+			.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
 		await expect(grid).not.toHaveAttribute('data-overflow-end');
 		expect(await x(name)).toBe(nameBefore);
 		await grid.getByRole('button', { name: 'Add a property' }).click();
@@ -86,7 +88,8 @@ test.describe('databases', () => {
 			'Link',
 			''
 		]);
-		expect(await grid.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		const rows = grid.locator('[data-slot="table-scroll"]');
+		expect(await rows.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		await expect(grid).not.toHaveAttribute('data-overflow-end');
 		// A link shows its site, the whole address on hover
 		const link = grid.getByRole('row').filter({ hasText: 'Newsletter' }).getByText('example.com');
@@ -135,7 +138,7 @@ test.describe('frontmatter', () => {
 		await expect.poll(() => workspace.read(ROW)).toBe(edited);
 
 		// The row's page writes its properties the same way
-		await page.getByRole('table').getByRole('button', { name: 'The Dispossessed' }).click();
+		await page.getByRole('grid', { name: 'Pages' }).getByRole('button', { name: 'The Dispossessed' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
 		await page.locator('[data-property="Rating"]').click();
 		await page.keyboard.type('5');

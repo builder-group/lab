@@ -146,7 +146,7 @@ test.describe('tabs', () => {
 		await expect(tabs(page)).toHaveCount(2);
 		await expect(tab(page, 'Welcome')).toBeHidden();
 		await tab(page, 'Reading list').click();
-		await expect(page.getByRole('table')).toBeVisible();
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
 	});
 
 	test('should follow a renamed page and close a deleted one', async ({ page, workspace }) => {

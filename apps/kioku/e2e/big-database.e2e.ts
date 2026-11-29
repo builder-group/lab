@@ -86,6 +86,36 @@ test.describe('big databases', () => {
 		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);
 	});
 
+	test('should keep the header in view and the columns as wide while the rows scroll', async ({
+		page,
+		workspace
+	}) => {
+		await writeBigDatabase(workspace);
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Big', exact: true }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
+		const header = grid.getByRole('columnheader', { name: 'Steps' });
+		const name = grid.getByRole('columnheader', { name: 'Name' });
+		const top = (await header.boundingBox())?.y ?? Number.NaN;
+		const width = (await name.boundingBox())?.width ?? Number.NaN;
+
+		await grid.hover();
+		await page.mouse.wheel(0, 2400);
+		await expect(grid.getByRole('button', { name: 'Row 0001' })).not.toBeInViewport();
+		// Stuck at the top of the page's scrolling area, above the title's old place
+		const stuck = (await header.boundingBox())?.y ?? Number.NaN;
+		expect(stuck).toBeLessThan(top);
+		await expect(header).toBeInViewport();
+		const rowsTop = await grid
+			.getByRole('row')
+			.filter({ hasText: 'Row 0' })
+			.first()
+			.evaluate((row) => row.getBoundingClientRect().top);
+		expect(rowsTop).toBeLessThan(stuck);
+		expect((await name.boundingBox())?.width).toBe(width);
+	});
+
 	test('should show the first rows of a big view in a page, with Load more', async ({
 		page,
 		workspace

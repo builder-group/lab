@@ -82,6 +82,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
 					anchor={anchorRef}
+					// A table takes the focus back itself, so the keys go on moving between cells
+					finalFocus={variant === 'cell' ? false : undefined}
 					sideOffset={variant === 'cell' ? 0 : 4}
 					className={cn(
 						'flex w-64 flex-col overflow-hidden p-0',

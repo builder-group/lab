@@ -65,8 +65,11 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onRename
 	} = props;
 	const workspace = useWorkspace();
+	// The grid: the header and the rows, which take the keys
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	const gridRef = React.useRef<HTMLDivElement>(null);
+	// The rows' sideways scrolling, which the header follows
+	const scrollRef = React.useRef<HTMLDivElement>(null);
+	const headRef = React.useRef<HTMLDivElement>(null);
 	const endedByKeyRef = React.useRef(false);
 	const [cursor, setCursor] = React.useState<TCell | null>(null);
 	const [editing, setEditing] = React.useState<TEditing | null>(null);
@@ -96,7 +99,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		return item?.kind === 'row' ? rowAt(page, item.index) : undefined;
 	};
 
-	// Columns take their type's width and Name fits its titles, growing as longer ones scroll into view. An
+	// Columns take their type's width and Name fits the titles first fetched, then keeps its width, as Notion's
+	// columns do, rather than shifting while rows scroll into view or a sort brings others. An
 	// embedded view shows the columns that fit its page's column and a chip opening the database for the rest,
 	// rather than scrolling inside the page.
 	const isEmbedded = controls == null;
@@ -109,7 +113,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			),
 		[page.rows]
 	);
-	const titleWidth = useWidest(folder, fetchedWidth);
+	const titleWidth = useSettledWidth(folder, fetchedWidth, page.rows.length > 0);
 	// At least as wide as the header's icon and 13px name, so a name such as Start never cuts off
 	const allWidths = React.useMemo(
 		() =>
@@ -138,7 +142,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		if (cursor == null) {
 			return;
 		}
-		const cell = gridRef.current?.querySelector(
+		const cell = boxRef.current?.querySelector(
 			`[data-cell="${CSS.escape(`${cursor.path}:${cursor.column}`)}"]`
 		);
 		if (cell != null) {
@@ -150,7 +154,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [cursor]);
 
-	const edges = useScrollEdges(gridRef, 'x');
+	const edges = useScrollEdges(scrollRef, 'x');
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
 	const open = useEventCallback((path: string) => workspace.open(path));
 
@@ -178,14 +182,14 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			// The editor must be gone before the table takes focus, or its blur would commit a second time
 			// eslint-disable-next-line @eslint-react/dom-no-flush-sync
 			flushSync(() => setEditing(null));
-			gridRef.current?.focus({ preventScroll: true });
+			boxRef.current?.focus({ preventScroll: true });
 			return;
 		}
 		setEditing(null);
 		// Ended by a click: back to the table unless the click went to something else
 		requestAnimationFrame(() => {
 			if (document.activeElement == null || document.activeElement === document.body) {
-				gridRef.current?.focus({ preventScroll: true });
+				boxRef.current?.focus({ preventScroll: true });
 			}
 		});
 	});
@@ -263,41 +267,54 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 	};
 
+	const colgroup = (
+		<colgroup>
+			<col style={{ width: titleWidth }} />
+			{columns.map((property, i) => (
+				<col key={property.name} style={{ width: allWidths[i] }} />
+			))}
+			<col />
+		</colgroup>
+	);
+	// The last column takes what is left, at least the room its button needs
+	const tableStyle = { width: `max(100%, ${tableWidth}px)` };
+
 	return (
-		<div ref={boxRef}>
+		<div
+			ref={boxRef}
+			role="grid"
+			tabIndex={0}
+			aria-label="Pages"
+			onKeyDown={onKeyDown}
+			// Editors, also those in popovers, pass their keys up the React tree first
+			onKeyDownCapture={(e) => {
+				endedByKeyRef.current = ['Enter', 'Escape', 'Tab'].includes(e.key);
+			}}
+			onBlur={(e) => {
+				if (editing == null && !e.currentTarget.contains(e.relatedTarget)) {
+					setCursor(null);
+				}
+			}}
+			data-overflow-end={edges['data-overflow-end']}
+			data-scrolled={edges['data-overflow-start']}
+			className="group/grid outline-none"
+		>
+			{/*
+			 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
+			 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
+			 */}
 			<div
-				ref={gridRef}
-				role="grid"
-				tabIndex={0}
-				aria-label="Pages"
-				onKeyDown={onKeyDown}
-				// Editors, also those in popovers, pass their keys up the React tree first
-				onKeyDownCapture={(e) => {
-					endedByKeyRef.current = ['Enter', 'Escape', 'Tab'].includes(e.key);
-				}}
-				onBlur={(e) => {
-					if (editing == null && !e.currentTarget.contains(e.relatedTarget)) {
-						setCursor(null);
+				ref={headRef}
+				data-overflow-end={edges['data-overflow-end']}
+				onWheel={(e) => {
+					if (scrollRef.current != null && e.deltaX !== 0) {
+						scrollRef.current.scrollLeft += e.deltaX;
 					}
 				}}
-				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
-				// covers the start
-				data-overflow-end={edges['data-overflow-end']}
-				data-scrolled={edges['data-overflow-start']}
-				className="group/grid scroll-fade-x overflow-x-auto outline-none"
+				className="bg-panel scroll-fade-x sticky top-0 z-[2] overflow-hidden"
 			>
-				<table
-					// The last column takes what is left, at least the room its button needs
-					style={{ width: `max(100%, ${tableWidth}px)` }}
-					className="table-fixed border-separate border-spacing-0 text-sm"
-				>
-					<colgroup>
-						<col style={{ width: titleWidth }} />
-						{columns.map((property, i) => (
-							<col key={property.name} style={{ width: allWidths[i] }} />
-						))}
-						<col />
-					</colgroup>
+				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
+					{colgroup}
 					<TableHead
 						folder={folder}
 						columns={columns}
@@ -306,6 +323,23 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						controls={controls}
 						hiddenCount={hiddenCount}
 					/>
+				</table>
+			</div>
+			<div
+				ref={scrollRef}
+				data-slot="table-scroll"
+				onScroll={(e) => {
+					if (headRef.current != null) {
+						headRef.current.scrollLeft = e.currentTarget.scrollLeft;
+					}
+				}}
+				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
+				// covers the start
+				data-overflow-end={edges['data-overflow-end']}
+				className="scroll-fade-x overflow-x-auto"
+			>
+				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
+					{colgroup}
 					<tbody>
 						{virtual.before > 0 ? (
 							<Spacer height={virtual.before} columns={columnCount + 1} />
@@ -448,14 +482,13 @@ const Spacer: React.FC<{ height: number; columns: number }> = (props) => (
 	</tr>
 );
 
-/** The largest `width` since `key` changed, so the Name column doesn't narrow while rows scroll past */
-function useWidest(key: string, width: number): number {
-	const [widest, setWidest] = React.useState({ key, width });
-	const next = widest.key === key ? Math.max(width, widest.width) : width;
-	if (widest.key !== key || next !== widest.width) {
-		setWidest({ key, width: next });
+/** The first `width` measured since `key` changed, so the Name column keeps its width while rows change */
+function useSettledWidth(key: string, width: number, isMeasured: boolean): number {
+	const [settled, setSettled] = React.useState<{ key: string; width: number } | null>(null);
+	if (isMeasured && settled?.key !== key) {
+		setSettled({ key, width });
 	}
-	return next;
+	return settled?.key === key ? settled.width : width;
 }
 
 /** The width of `ref`'s box while `isOn`, following resizes; `null` until measured */
@@ -531,7 +564,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	} = props;
 	const cell = (column: number): string =>
 		cn(
-			'h-8 p-0',
+			// Clear of the sticky header when the cursor scrolls a cell into view
+			'h-8 scroll-mt-9 p-0',
 			column > 0 && COLUMN_DIVIDER,
 			(editing?.column === column || cursorColumn === column) && SELECTED
 		);

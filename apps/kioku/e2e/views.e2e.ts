@@ -174,4 +174,30 @@ test.describe('database views', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => lifeos.read('People/Cleo Writer.md')).toContain('Company: Quill');
 	});
+	test('should keep the keyboard in the table after a cell edit closes', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'People');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		// A toolbar button had the focus last, which a closing popover used to hand it back to
+		await page.getByRole('button', { name: 'Properties' }).click();
+		await page.keyboard.press('Escape');
+
+		await (await cell(page, 'Ada Example', 'Tags')).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		await expect(grid).toBeFocused();
+
+		// Arrows move from the cell, typing edits, and Enter saves and stays in the table
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.type('Zeta');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Organization: Zeta');
+		await expect(grid).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.type('Quill');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Organization: Quill');
+		await expect(grid).toBeFocused();
+	});
 });
