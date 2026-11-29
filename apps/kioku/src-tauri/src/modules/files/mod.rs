@@ -5,7 +5,9 @@ pub mod watcher;
 
 use serde::Serialize;
 use std::fs;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -142,14 +144,41 @@ pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
     return write_bytes(root, rel, content.as_bytes());
 }
 
-/// Writes `content` as is, for restoring files that may not be text
+/// Writes `content` as is, for restoring files that may not be text.
+///
+/// The bytes go to a hidden file in the same folder, which is synced to the disk and then renamed over the file. So
+/// a crash, a power loss or another process reading at any moment finds the file whole, as it was or as it is now,
+/// never cut off. The folder isn't synced: after a power loss the rename may be lost, which leaves the old file.
 pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String> {
     let path = resolve(root, rel)?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
+    let folder = path.parent().unwrap_or(root);
+    fs::create_dir_all(folder).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
+    // Short, since the file's own name may be as long as names get. Hidden, so listings and the watcher skip it.
+    let step = folder.join(format!(
+        ".kioku-write-{}-{}",
+        std::process::id(),
+        WRITES.fetch_add(1, Ordering::Relaxed)
+    ));
+    // A file written over keeps its name as on disk, which may differ from `rel` in case, and its permissions
+    let target = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let written = (|| {
+        let mut file = fs::File::create(&step)?;
+        file.write_all(content)?;
+        if let Ok(meta) = fs::metadata(&target) {
+            file.set_permissions(meta.permissions())?;
+        }
+        file.sync_all()?;
+        return fs::rename(&step, &target);
+    })();
+    if let Err(e) = written {
+        let _ = fs::remove_file(&step);
+        return Err(format!("Can't write {rel}: {e}"));
     }
-    return fs::write(&path, content).map_err(|e| format!("Can't write {rel}: {e}"));
+    return Ok(());
 }
+
+// Names each write's hidden file apart from other threads' writes
+static WRITES: AtomicU64 = AtomicU64::new(0);
 
 pub fn remove(root: &Path, rel: &str) -> Result<(), String> {
     let path = resolve(root, rel)?;
@@ -197,6 +226,37 @@ mod tests {
         assert!(write_bytes(&root, "Linked/Deeper/Page.md", b"x").is_err());
         assert!(fs::read_dir(&outside).unwrap().next().is_none());
         write(&root, "Plain/Page.md", "fine").unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_write_replaces_the_file_whole_and_keeps_its_name_and_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "Plan.md", "one\n").unwrap();
+        fs::set_permissions(root.join("Plan.md"), fs::Permissions::from_mode(0o600)).unwrap();
+
+        // `plan.md` names the same file on a case-insensitive disk such as macOS's
+        let is_case_insensitive = root.join("plan.md").exists();
+        let rel = if is_case_insensitive {
+            "plan.md"
+        } else {
+            "Plan.md"
+        };
+        write(root, rel, "two\n").unwrap();
+
+        let names: Vec<String> = fs::read_dir(root)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(names, ["Plan.md"]);
+        assert_eq!(fs::read_to_string(root.join("Plan.md")).unwrap(), "two\n");
+        let mode = fs::metadata(root.join("Plan.md"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
     }
 
     #[test]
