@@ -306,8 +306,11 @@ test.describe('agent edits while you type', () => {
 				'Dry summer'
 			);
 		await expect(editor(page)).toContainText('Wednesdays', { timeout: 500 });
+		// The agent's block is tinted for a moment where it stands, and only that block
+		await expect(editor(page).locator('.kk-arrived')).toHaveText('Water on Sundays and Wednesdays.');
 		await typing;
 		await page.keyboard.type(' Done.');
+		await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);
 
 		const both =
 			'Tomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';

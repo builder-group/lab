@@ -25,6 +25,7 @@ export class BlockView implements NodeView {
 	private lead: HTMLElement | null = null;
 	private shown: string;
 	private parts: TParts | null = null;
+	private decorations: readonly Decoration[];
 
 	constructor(
 		private node: Node,
@@ -37,6 +38,7 @@ export class BlockView implements NodeView {
 		this.contentDOM = document.createElement('div');
 		this.contentDOM.className = 'kk-content';
 		this.shown = '';
+		this.decorations = decorations;
 		this.render(decorations);
 	}
 
@@ -48,8 +50,19 @@ export class BlockView implements NodeView {
 		if (partsOf(this.env.registry, node) !== partsOf(this.env.registry, this.node)) {
 			return false;
 		}
+		// A save moving the block's spans changes only bookkeeping, which shows nothing
+		const isSameLook =
+			node.attrs['kind'] === this.node.attrs['kind'] &&
+			node.attrs['data'] === this.node.attrs['data'] &&
+			node.attrs['extra'] === this.node.attrs['extra'] &&
+			node.childCount === this.node.childCount &&
+			isSameFirst(node.firstChild, this.node.firstChild) &&
+			sameDecorations(decorations, this.decorations);
 		this.node = node;
-		this.render(decorations);
+		this.decorations = decorations;
+		if (!isSameLook) {
+			this.render(decorations);
+		}
 		return true;
 	}
 
@@ -88,19 +101,27 @@ export class BlockView implements NodeView {
 		const isOpen = decorations.some((d) => (d.spec as { open?: boolean }).open === true);
 		const hasChildren = this.node.childCount > 1;
 		const lead = spec?.view?.lead ?? null;
-		this.renderParts(spec?.view, decorations);
-		const shown = JSON.stringify([attrs.kind, attrs.data, isOpen, hasChildren, attrs.extra.length]);
+		// A table edited by its cells shows them, not its spec's view of the source
+		const isCells = isCellTable(this.node);
+		this.renderParts(isCells ? undefined : spec?.view, decorations);
+		const shown = JSON.stringify([
+			attrs.kind,
+			attrs.data,
+			isOpen,
+			hasChildren,
+			attrs.extra.length,
+			isCells
+		]);
 		if (shown === this.shown) {
 			return;
 		}
 		this.shown = shown;
 		const dom = this.dom;
-		const hasParts = spec?.view?.header != null || spec?.view?.preview != null;
-		dom.className = ['kk-block', spec?.view?.className ?? '', hasParts ? 'kk-stack' : '']
-			.join(' ')
-			.trim();
+		const hasParts = !isCells && (spec?.view?.header != null || spec?.view?.preview != null);
+		const className = isCells ? 'kk-table-block' : (spec?.view?.className ?? '');
+		dom.className = ['kk-block', className, hasParts ? 'kk-stack' : ''].join(' ').trim();
 		dom.dataset['kind'] = attrs.kind;
-		setData(dom, 'type', spec?.view?.dataType ?? null);
+		setData(dom, 'type', isCells ? null : (spec?.view?.dataType ?? null));
 		setData(dom, 'level', attrs.data['level']);
 		setData(dom, 'color', attrs.data['color'] || null);
 		setData(dom, 'background', attrs.data['background'] || null);
@@ -157,8 +178,8 @@ export class BlockView implements NodeView {
 		// Clicking a source's preview, such as rendered math, edits its source
 		preview?.addEventListener('mousedown', (event) => {
 			const target = event.target as HTMLElement;
-			const spec = this.env.registry.get(blockAttrs(this.node).kind);
-			if (!isCode(spec) || event.button !== 0 || target.closest('button, a, input') != null) {
+			const isSource = this.node.firstChild?.type.name === 'code_text';
+			if (!isSource || event.button !== 0 || target.closest('button, a, input') != null) {
 				return;
 			}
 			event.preventDefault();
@@ -348,9 +369,40 @@ function sourceOf(node: Node): string {
 /** Which parts a block's spec draws, so a view is made again when they change */
 function partsOf(registry: BlockRegistry, node: Node): string {
 	const view = registry.get(blockAttrs(node).kind)?.view;
+	if (isCellTable(node)) {
+		return 'cells';
+	}
 	return view?.header != null || view?.preview != null || view?.leadPart != null
 		? blockAttrs(node).kind
 		: '';
+}
+
+/** Whether a block is a table edited by its cells, rather than a table edited as its source */
+function isCellTable(node: Node): boolean {
+	return node.firstChild?.type.name === 'table';
+}
+
+/**
+ * Whether a block's first child shows the same: the same node, or a line or code whose only change is bookkeeping.
+ * An atom's settings are attributes, so an atom must be the same node.
+ */
+function isSameFirst(a: Node | null, b: Node | null): boolean {
+	if (a === b) {
+		return true;
+	}
+	return a != null && b != null && a.type === b.type && !a.isLeaf && a.content === b.content;
+}
+
+/** Whether two sets of the block's decorations say the same to the view: open and selected */
+function sameDecorations(a: readonly Decoration[], b: readonly Decoration[]): boolean {
+	const flags = (list: readonly Decoration[]): string =>
+		list
+			.map((d) => {
+				const spec = d.spec as { open?: boolean; selected?: boolean };
+				return `${String(spec.open === true)}${String(spec.selected === true)}`;
+			})
+			.join();
+	return a.length === b.length && flags(a) === flags(b);
 }
 
 function setData(dom: HTMLElement, key: string, value: unknown): void {

@@ -98,9 +98,12 @@ export class BlockRegistry {
 	}
 }
 
-/** Whether a block is a paragraph holding only an image, `![alt](src)`, as an image block is written */
+/**
+ * Whether a block is a paragraph holding only an image, `![alt](src)`, as an image block is written, with its
+ * `{width=…}` after it
+ */
 export function isImageOnly(block: TMdBlock): boolean {
-	if (block.type !== 'paragraph' || block.attrs != null) {
+	if (block.type !== 'paragraph') {
 		return false;
 	}
 	const content = block.content.filter((node) => !(node.type === 'text' && node.text.trim() === ''));

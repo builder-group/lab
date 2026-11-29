@@ -1,5 +1,5 @@
 import type { TBlockSpec } from '../../blocks';
-import { nativeOf, type BlockRegistry } from '../spec/registry';
+import type { BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
 	isCode,
@@ -59,7 +59,7 @@ function menuEntry(
 		menu: { group: spec.group ?? 'Basic blocks', hint: entry.hint, keywords: entry.keywords },
 		// Only its presence counts: the kernel turns blocks through its specs, see `ops/blocks.ts`. A table's
 		// source isn't a line of text, so nothing turns into one.
-		turnInto: hasLine(spec) || (isCode(spec) && nativeOf(spec) !== 'table') ? () => null : undefined
+		turnInto: hasLine(spec) || isCode(spec) ? () => null : undefined
 	};
 }
 

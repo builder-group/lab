@@ -1,6 +1,7 @@
 import { Fragment, type Node } from '@milkdown/kit/prose/model';
 import type { EditorState, Transaction } from '@milkdown/kit/prose/state';
 import { emptyLine } from '../model/read';
+import { newTable } from './table';
 import { blockAttrs, nodeType, schema } from '../model/schema';
 import { withDefaults, type BlockRegistry } from '../spec/registry';
 import {
@@ -131,6 +132,10 @@ export function lineEnd(block: TBlock): number | null {
 /** A new block of `spec` with `line` as its text, a new key for its line's origins */
 export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?: Fragment): Node {
 	const data = withDefaults(spec, attrs);
+	if (typeof spec.content === 'object' && 'table' in spec.content) {
+		const { columns, rows } = spec.content.table;
+		return nodeType('block').create({ kind: spec.id, data }, newTable(columns, rows));
+	}
 	if (isCode(spec)) {
 		const initial = typeof spec.content === 'object' && 'code' in spec.content ? spec.content.initial : '';
 		const text = line?.textBetween(0, line.size, '\n', ' ') || (initial ?? '');

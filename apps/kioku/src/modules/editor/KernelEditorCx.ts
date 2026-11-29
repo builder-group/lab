@@ -9,21 +9,27 @@ import {
 	type Transaction
 } from '@milkdown/kit/prose/state';
 import { Mapping } from '@milkdown/kit/prose/transform';
-import { EditorView } from '@milkdown/kit/prose/view';
+import { EditorView, type Decoration } from '@milkdown/kit/prose/view';
 import { codeHighlight, type BlockPortals, type TBlockHost } from '../blocks';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
+import { AttrsStep } from './model/attrs-step';
 import { planExternal, type TExternalPlan } from './model/external';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
-import { blockAttrs, nodeType } from './model/schema';
-import { blockAround } from './ops/blocks';
+import { blockAttrs, isTextLine, nodeType, SPANNED } from './model/schema';
+import { blockAround, newBlock } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
+import { tableKeysPlugin } from './ops/table';
 import { marksPlugins } from './ops/marks';
 import type { BlockRegistry } from './spec/registry';
 import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
 import { BlockView } from './view/block-view';
+import { arrivalsPlugin, markArrived } from './view/arrivals';
+import { changesPlugin } from './view/changes';
 import { decorationsPlugin } from './view/decorations';
+import { LineView } from './view/line-view';
+import { TableView } from './view/table-view';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 
 /**
@@ -57,11 +63,15 @@ export class KernelEditorCx {
 
 	/** Reads `initial` and shows it in `root`; resolves once the editor is ready */
 	mount(root: HTMLElement, initial: string): { ready: Promise<void>; unmount: () => void } {
-		const ready = this.options.host.parse(initial).then((document) => {
+		const before = this.options.changes?.before;
+		const ready = Promise.all([
+			this.options.host.parse(initial),
+			before != null ? this.options.host.parse(before) : null
+		]).then(([document, beforeDocument]) => {
 			if (this.isDisposed) {
 				return;
 			}
-			this.create(root, document, initial);
+			this.create(root, document, initial, beforeDocument);
 		});
 		return {
 			ready,
@@ -79,21 +89,34 @@ export class KernelEditorCx {
 		};
 	}
 
-	private create(root: HTMLElement, document: TMdDocument, text: string): void {
+	private create(
+		root: HTMLElement,
+		document: TMdDocument,
+		text: string,
+		before: TMdDocument | null
+	): void {
 		const { registry } = this.options;
 		const doc = this.source.read(document, text);
+		const changes = this.options.changes;
+		const beforeDoc =
+			changes != null && before != null
+				? readDocument(before, changes.before, registry, -1)
+				: null;
 		const views = this.options.views;
 		this.state = EditorState.create({
 			doc,
 			plugins: [
 				...this.options.plugins,
+				...tableKeysPlugin(),
 				...keysPlugin(registry),
 				...marksPlugins(),
 				history(),
 				dropCursor({ color: false }),
 				viewStatePlugin(this.options.path),
 				decorationsPlugin(registry),
+				arrivalsPlugin(),
 				inlineInputRules(),
+				...(changes != null && beforeDoc != null ? [changesPlugin(beforeDoc, changes.mark)] : []),
 				...(views != null
 					? [
 							linkClicks((value) => views.host.openLink(value)),
@@ -118,9 +141,14 @@ export class KernelEditorCx {
 			nodeViews: {
 				block: (node, view, getPos, decorations) =>
 					new BlockView(node, view, getPos, env, decorations),
+				table: (node, view, getPos) => new TableView(node, view, getPos, env.portals),
+				line: (node) => new LineView(node, 'div', 'kk-line'),
+				table_row: (node) => new LineView(node, 'tr'),
+				table_cell: (node) => new LineView(node, 'td'),
 				...(views != null ? inlineViews({ host: views.host, portals: views.portals }) : {})
 			},
 			handlePaste: (view, event) => this.paste(view, event),
+			handleDrop: (view, event) => this.dropImages(view, event),
 			dispatchTransaction: (tr) => this.apply(tr)
 		});
 	}
@@ -172,13 +200,16 @@ export class KernelEditorCx {
 			return;
 		}
 		this.isDirty = false;
+		const started = performance.now();
 		const save = this.source.write(state.doc);
+		const sent = performance.now();
 		const mapping = new Mapping();
 		this.savingMapping = mapping;
 		this.saving = this.options.host
 			.serialize(save.edit, save.original)
 			.then(
 				(output) => {
+					const answered = performance.now();
 					const current = this.state;
 					if (current == null) {
 						return;
@@ -186,6 +217,13 @@ export class KernelEditorCx {
 					const tr = current.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
 					const unchanged = this.source.place(tr, save, output, mapping);
 					this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
+					// From the edit tree to its answer in the document, and the editor's part of it without the
+					// engine's, which `e2e/perf.e2e.ts` observes; only the last are kept
+					const editorPart = sent - started + (performance.now() - answered);
+					performance.clearMeasures(SAVE_MEASURE);
+					performance.clearMeasures(SAVE_EDITOR_MEASURE);
+					performance.measure(SAVE_MEASURE, { start: started });
+					performance.measure(SAVE_EDITOR_MEASURE, { start: started, duration: editorPart });
 					if (output.text !== this.reported) {
 						this.reported = output.text;
 						this.reports += 1;
@@ -280,6 +318,7 @@ export class KernelEditorCx {
 		const tr = keepOpenByKey(state.tr.setMeta(PLACED, true).setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
 		const pristine: number[] = [];
+		const shifts = new Map<number, Record<string, unknown>>();
 		for (const { ours: index, theirs: at } of plan.kept) {
 			const block = old[index];
 			const from = ours[index]?.base;
@@ -288,16 +327,26 @@ export class KernelEditorCx {
 			if (block == null || span == null || was == null) {
 				continue;
 			}
-			shiftSpans(tr, block.pos, block.node, span[0] - was[0], oldRev, source.rev);
+			shiftSpans(shifts, block.pos, block.node, span[0] - was[0], oldRev, source.rev);
 			if (ours[index]?.isChanged === false) {
 				pristine.push(block.pos);
 			}
 		}
+		if (shifts.size > 0) {
+			tr.step(new AttrsStep(shifts));
+		}
 		const replace = [...plan.replace].sort((a, b) => b.from - a.from);
+		const arrived = new Set<Node>();
 		for (const run of replace) {
 			const from = old[run.from]?.pos ?? doc.content.size;
 			const to = old[run.to]?.pos ?? doc.content.size;
-			tr.replaceWith(from, to, source.readBlocks(document.blocks.slice(...run.theirs)));
+			const blocks = source.readBlocks(document.blocks.slice(...run.theirs));
+			blocks.forEach((block) => arrived.add(block));
+			tr.replaceWith(from, to, blocks);
+		}
+		// What arrived shows for a moment where it stands, unless it fills a page that was empty
+		if (!isBlank) {
+			markArrived(tr, arrived);
 		}
 		if (tr.doc.childCount === 0) {
 			tr.insert(0, emptyBlock());
@@ -340,7 +389,19 @@ export class KernelEditorCx {
 	 * below the caret's block. The engine reads it, so it reads as the file would.
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
+		const images = imageFiles(event.clipboardData);
+		if (images.length > 0 && this.options.addImage != null) {
+			event.preventDefault();
+			void this.insertImages(images, view.state.selection.from);
+			return true;
+		}
 		const text = event.clipboardData?.getData('text/plain') ?? '';
+		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
+		if (view.state.selection.$from.parent.type.name === 'table_cell') {
+			event.preventDefault();
+			view.dispatch(view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView());
+			return true;
+		}
 		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
 		if (!isBlocks || view.state.selection.$from.parent.type.name === 'code_text') {
 			return false;
@@ -359,19 +420,46 @@ export class KernelEditorCx {
 			if (!tr.selection.empty) {
 				tr.deleteSelection();
 			}
-			const block = blockAround(tr.doc, tr.selection.from);
-			if (block == null) {
-				return;
+			if (insertBlocks(tr, tr.selection.from, blocks)) {
+				current.dispatch(tr.scrollIntoView());
 			}
-			const line = block.node.firstChild;
-			const isEmptyLine =
-				line?.type.name === 'line' && line.content.size === 0 && block.node.childCount === 1;
-			const at = isEmptyLine ? block.pos : block.pos + block.node.nodeSize;
-			tr.replaceWith(at, isEmptyLine ? block.pos + block.node.nodeSize : at, blocks);
-			const end = at + blocks.reduce((sum, b) => sum + b.nodeSize, 0);
-			current.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).scrollIntoView());
 		});
 		return true;
+	}
+
+	/** Images dropped from outside the app, such as from Finder, are saved beside the page and go in where they fall */
+	private dropImages(view: EditorView, event: DragEvent): boolean {
+		const images = imageFiles(event.dataTransfer);
+		if (!images.length || this.options.addImage == null) {
+			return false;
+		}
+		event.preventDefault();
+		const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+		void this.insertImages(images, at ?? view.state.selection.from);
+		return true;
+	}
+
+	/** Saves images through `addImage` and inserts an image block for each below the block at `pos` */
+	private async insertImages(files: readonly File[], pos: number): Promise<void> {
+		const addImage = this.options.addImage;
+		if (addImage == null) {
+			return;
+		}
+		try {
+			const sources = await Promise.all(files.map((file) => addImage(file)));
+			const view = this.view;
+			if (view == null || this.isDisposed) {
+				return;
+			}
+			const spec = this.options.registry.require('image');
+			const blocks = sources.map((src) => newBlock(spec, { src }));
+			const tr = view.state.tr;
+			if (insertBlocks(tr, Math.min(pos, tr.doc.content.size), blocks)) {
+				view.dispatch(tr.scrollIntoView());
+			}
+		} catch (error) {
+			this.options.onError(error);
+		}
 	}
 
 	// MARK: - Focus
@@ -455,6 +543,16 @@ export interface TKernelEditorOptions {
 	isReadOnly: () => boolean;
 	onChange: (text: string) => void;
 	onError: (error: unknown) => void;
+	/**
+	 * Saves an image pasted or dropped into the page beside it and answers how the page links it, such as
+	 * `Trip/photo.png`; left out, images can't be pasted
+	 */
+	addImage?: (file: File) => Promise<string>;
+	/**
+	 * Marks what changed against `before`, the page part's text before a change, for review: `mark` gets both
+	 * documents without the editor's bookkeeping, so only what shows counts, and decorates the second
+	 */
+	changes?: { before: string; mark: (before: Node, after: Node) => Decoration[] };
 	/** What block and inline views render with; left out, blocks show without their React parts */
 	views?: {
 		host: TBlockHost;
@@ -484,8 +582,36 @@ function codeOf(
 	};
 }
 
+/** The image files of a paste or a drop */
+function imageFiles(data: DataTransfer | null): File[] {
+	return Array.from(data?.files ?? []).filter((file) => file.type.startsWith('image/'));
+}
+
+/**
+ * Puts blocks in place of the empty line at `pos`, else below its block, with the caret after them. Returns `false`
+ * when there is no block at `pos`.
+ */
+function insertBlocks(tr: Transaction, pos: number, blocks: readonly Node[]): boolean {
+	const block = blockAround(tr.doc, pos);
+	if (block == null) {
+		return false;
+	}
+	const line = block.node.firstChild;
+	const isEmptyLine =
+		line?.type.name === 'line' && line.content.size === 0 && block.node.childCount === 1;
+	const at = isEmptyLine ? block.pos : block.pos + block.node.nodeSize;
+	tr.replaceWith(at, isEmptyLine ? block.pos + block.node.nodeSize : at, blocks);
+	const end = at + blocks.reduce((sum, b) => sum + b.nodeSize, 0);
+	tr.setSelection(Selection.near(tr.doc.resolve(end), -1));
+	return true;
+}
+
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line
 const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
+
+/** The `performance` measure of each save, from writing the edit tree to placing the answer */
+export const SAVE_MEASURE = 'kioku-kernel-save';
+export const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
 
 // Typing batches into one save; the page view waits its own delay before writing to disk
 const SAVE_DELAY_MS = 40;
@@ -495,11 +621,11 @@ const COMPOSING_CHECKS = 1200;
 
 /**
  * Moves the spans of a block whose bytes moved unchanged to the next revision of the text, and those of everything in
- * it. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
+ * it, as updates for one `AttrsStep`. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
  * out rather than copied.
  */
 function shiftSpans(
-	tr: Transaction,
+	updates: Map<number, Record<string, unknown>>,
 	pos: number,
 	node: Node,
 	delta: number,
@@ -515,20 +641,20 @@ function shiftSpans(
 		}
 		if (child.type.name === 'block') {
 			const origin = attrs['attrsOrigin'] as { span: [number, number] } | null;
-			tr.setNodeMarkup(at, undefined, {
+			updates.set(at, {
 				...attrs,
 				span: move(attrs['span']),
 				rev,
 				attrsOrigin: origin != null ? { ...origin, span: move(origin.span) } : null
 			});
-		} else if (child.type.name === 'line') {
-			tr.setNodeMarkup(at, undefined, { ...attrs, span: move(attrs['span']), rev });
+		} else if (SPANNED.has(child.type.name)) {
+			updates.set(at, { ...attrs, span: move(attrs['span']), rev });
 		}
 	};
 	update(pos, node);
 	node.descendants((child, offset) => {
 		update(pos + 1 + offset, child);
-		return child.type.name !== 'line';
+		return !isTextLine(child);
 	});
 }
 

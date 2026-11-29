@@ -29,9 +29,13 @@ Each extra block uses syntax that GitHub and Obsidian already render.
 | Block equation      | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                             |
 | Inline equation     | `$E = mc^2$` or `$$E = mc^2$$` in text                                                           |
 | Mermaid diagram     | a ` ```mermaid ` fence                                                                           |
+| Image               | `![alt](Page/photo.png "caption")` alone in a paragraph; `{width=320}` after it, in pixels       |
+| Table               | GFM's rows, `\| Item \| Qty \|`, a delimiter row, cells of inline Markdown with `\|` escaped     |
 | Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                   |
 | Date mention        | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                |
 | Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                        |
+
+Images pasted or dropped into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
 
 A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Toggles open and close in the app only; `<details open>` is kept as written.
 

@@ -11,7 +11,13 @@ import {
 	useDatabaseSchema
 } from '../database';
 import { isKernelEditor, KernelEditor, type TKernelEditorHandle } from '../editor';
-import { canShowInPlace, PageChanges, PageReviewBar, usePageReview } from '../review';
+import {
+	canShowInPlace,
+	PageChanges,
+	pageMarkDecorations,
+	PageReviewBar,
+	usePageReview
+} from '../review';
 import {
 	baseName,
 	DATABASE_FILE,
@@ -428,6 +434,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								const media = imagePath(path, src);
 								return media == null ? src : workspace.mediaUrl(media);
 							}}
+							addImage={async (file) => {
+								const bytes = new Uint8Array(await file.arrayBuffer());
+								const added = await workspace.addImage(path, { name: file.name, bytes });
+								return markdownPath(added);
+							}}
 							isTemplate={isTemplatePath(path)}
 							DatabaseView={PageDatabaseView}
 							LinkSearchPopup={LinkSearchPopup}
@@ -453,6 +464,33 @@ interface TPageViewProps {
 export const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
+	if (isKernelEditor()) {
+		return (
+			<KernelEditor
+				initial={markdown}
+				path={path}
+				readOnly
+				isPart
+				before={before}
+				markChanges={pageMarkDecorations}
+				onChange={() => {}}
+				onOpenLink={(value) => void workspace.openLink(value)}
+				watchLinkIcon={(value, onIcon) =>
+					workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon)))
+				}
+				mediaUrl={(file) => workspace.mediaUrl(file)}
+				imageUrl={(src) => {
+					const media = imagePath(path, src);
+					return media == null ? src : workspace.mediaUrl(media);
+				}}
+				DatabaseView={PageDatabaseView}
+				lastEdit={async () => null}
+				moveTo={async () => {
+					throw new Error("Blocks can't move while a page shows its changes");
+				}}
+			/>
+		);
+	}
 	return (
 		<MarkdownEditor
 			initial={markdown}
@@ -568,3 +606,20 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 		/>
 	);
 };
+
+/**
+ * A workspace file as a page's Markdown links it: `addImage`'s answer with each segment URL-escaped, so a name with
+ * spaces stays one link
+ */
+function markdownPath(path: string): string {
+	return path
+		.split('/')
+		.map((segment) => {
+			try {
+				return encodeURIComponent(decodeURIComponent(segment));
+			} catch {
+				return encodeURIComponent(segment);
+			}
+		})
+		.join('/');
+}

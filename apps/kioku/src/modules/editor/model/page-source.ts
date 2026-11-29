@@ -5,7 +5,7 @@ import type { TEditDocument, TMdBlock, TMdDocument, TMdOutput, TSpan } from '../
 import type { BlockRegistry } from '../spec/registry';
 import { placeOutput } from './place';
 import { readBlock, readDocument } from './read';
-import { spanAt } from './schema';
+import { isTextLine, nodesByPos, spanAt, SPANNED } from './schema';
 import { writeDocument, type TPlan } from './write';
 
 /**
@@ -106,24 +106,25 @@ export class PageSource {
 
 	/** Records the nodes at `positions` of `doc` as equal to the text again, after `place` */
 	settle(doc: Node, positions: readonly number[]): void {
+		const nodes = nodesByPos(doc);
 		for (const pos of positions) {
-			const node = doc.nodeAt(pos);
+			const node = nodes.get(pos);
 			if (node != null) {
 				this.pristine.set(node, this.rev);
 			}
 		}
 	}
 
-	/** Records every block and line in `node`, and itself, as equal to the text */
+	/** Records every block, line, table row and cell in `node`, and itself, as equal to the text */
 	rememberAll(node: Node): void {
-		if (node.type.name === 'block' || node.type.name === 'line') {
+		if (SPANNED.has(node.type.name)) {
 			this.pristine.set(node, this.rev);
 		}
 		node.descendants((child) => {
-			if (child.type.name === 'block' || child.type.name === 'line') {
+			if (SPANNED.has(child.type.name)) {
 				this.pristine.set(child, this.rev);
 			}
-			return child.type.name !== 'line';
+			return !isTextLine(child);
 		});
 	}
 

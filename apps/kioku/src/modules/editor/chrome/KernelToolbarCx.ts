@@ -12,7 +12,7 @@ import {
 	type TToolbarMark
 } from '../../blocks';
 import type { TMdAttr } from '../markdown/ast';
-import { blockAttrs, markType } from '../model/schema';
+import { blockAttrs, isTextLine, markType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
 import type { MenuCatalog } from './catalog';
 import type { KernelChromeCx } from './KernelChromeCx';
@@ -185,7 +185,7 @@ export class KernelToolbarCx extends SelectionToolbarCx {
 		const isText =
 			selection instanceof TextSelection &&
 			!selection.empty &&
-			selection.$from.parent.type.name === 'line';
+			isTextLine(selection.$from.parent);
 		if (
 			!view.editable ||
 			!isFocused ||

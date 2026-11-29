@@ -211,7 +211,9 @@ src/modules/editor/
 
 ### The document
 
-One `block` node for every kind of block, holding its first line (`line`, rich text), its code (`code_text`) or an atom, then optionally a `group` of nested blocks. The kind is an attribute, so moving, nesting, selecting and dragging are one code path for list items, toggles, callouts and quotes alike. Which kinds may hold blocks comes from their specs, limited to the forms Markdown can nest under; Tab and drops refuse elsewhere. Lists exist only in the file: consecutive items are sibling blocks.
+One `block` node for every kind of block, holding its first line (`line`, rich text), its code (`code_text`), an atom or a `table`, then optionally a `group` of nested blocks. The kind is an attribute, so moving, nesting, selecting and dragging are one code path for list items, toggles, callouts and quotes alike. Which kinds may hold blocks comes from their specs, limited to the forms Markdown can nest under; Tab and drops refuse elsewhere. Lists exist only in the file: consecutive items are sibling blocks.
+
+A table is a `table` node of `table_row`s of `table_cell`s, the header row first, with each column's alignment on the table. A cell is a line of rich text, and rows and cells keep their spans like lines.
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes of their own, and Notion's colours and highlights are marks, each written as read while its fields are the same. Inline nodes the kernel doesn't edit, such as embeds and inline HTML, are atoms kept as written.
 
@@ -222,8 +224,8 @@ Blocks with React parts, such as a code block's header or rendered math, render 
 The kernel never parses or writes Markdown itself; `kioku-markdown` does both, through `parse_page` and `serialize_page` (`src-tauri/src/modules/markdown`). The page view still saves the file through `save_page`, so every write keeps the merge and trust rules of "Writing files".
 
 - **Reading** (`model/read.ts`) builds the document from the crate's tree. Every block and line keeps its span and the revision of the text it refers to; every top-level inline piece of a line carries an `origin` mark: where it stood, relative to the line, and the form it was read as.
-- **Saving** (`model/write.ts`) builds the crate's edit tree a moment after typing. A block that is still the node read or saved last is `{span}`, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it, and a moved block keeps its node. A changed block is written out naming its origin, with its untouched children and inline pieces kept. A block turned into another Markdown form is written without its origin, since the crate would keep bytes the new form can't hold. `serialize_page` runs the crate's write guard before it answers, so a serializer bug can't change a block the person didn't touch.
-- **The answer** (`model/place.ts`) gives every block's new span in the edit tree's shape. The kernel takes them into the document in one step outside the undo history, without parsing the new text, mapped past typing done meanwhile. A line keeps its pieces' origins while its bytes are the same, and moves to a fresh key otherwise, which makes them count as new.
+- **Saving** (`model/write.ts`) builds the crate's edit tree a moment after typing. A block that is still the node read or saved last is `{span}`, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it, and a moved block keeps its node. A changed block is written out naming its origin, with its untouched children and inline pieces kept. A changed table sends its untouched rows as `{span}` and a changed row as its cells, each naming the cell it was read as, so an edited cell rewrites only its row and keeps the row's spacing. A block turned into another Markdown form is written without its origin, since the crate would keep bytes the new form can't hold. `serialize_page` runs the crate's write guard before it answers, so a serializer bug can't change a block the person didn't touch.
+- **The answer** (`model/place.ts`) gives every block's new span in the edit tree's shape, and a written table row's cells. The kernel takes them into the document in one step outside the undo history, without parsing the new text, mapped past typing done meanwhile. A line or cell keeps its pieces' origins while its bytes are the same, and moves to a fresh key otherwise, which makes them count as new. The step is an `AttrsStep` (`model/attrs-step.ts`), which sets the attributes of every node it names at once without moving a position; outside changes move spans with one too. Lines, rows and cells have views of their own (`view/line-view.ts`), so a save changing their bookkeeping redraws nothing.
 - **Revisions** (`model/page-source.ts`): spans count only for the text they were read from or saved as. A node that undo brings back from before a save carries an older revision, so it is written out rather than copied from where it used to be.
 - **Flush on close**: the page view's flush waits for the kernel's save (`settle`) before it writes.
 
@@ -241,6 +243,22 @@ Until the text is in, the editor starts no save, and it waits while an IME compo
 
 Undo: the history plugin maps the person's own steps through the outside step, so ⌘Z undoes only the person's typing, never an agent's. An agent's change is taken back through review's Discard.
 
+### Tables
+
+Tables are edited cell by cell (`ops/table.ts`), as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next and previous cell and add a row after the last, Up and Down move between rows from a cell's first or last line, and Enter goes to the cell below, adding a row at the end. A cell holds one line: Shift+Enter does nothing, pasted lines are joined by spaces, Backspace and Delete never join two cells, and a row that a cut across cells leaves short gets its empty cells back. The table's view (`view/table-view.ts`) draws a grip above the hovered column and left of the hovered row, each with its menu (insert, delete, a column's alignment), and `+` bars below and right of the table, a React part, `blocks/table/TableHandles.tsx`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit.
+
+A table whose rows hold more than their cells, such as cells beyond the header's, which writing its cells back would drop, is read as its source instead: it shows rendered with a note saying so and is edited as Markdown, as every table was before.
+
+### Review
+
+The review's Page mode and a page's in-place review render each part through the page's editor, read-only (`PagePart` in `page/PageView.tsx`). On the kernel, a changed part's editor gets the part's text before the change and marks what changed with the review's `pageMarkDecorations`, the same marks as on Milkdown: new words highlighted, removed ones struck through, "Changed" for formatting, removed blocks behind a marker (`view/changes.ts`). Both documents are compared as they show, without their spans and origins. Keep and Discard per part stay the review's own.
+
+An outside change applied to an open page tints the blocks it brought in the review's colour for a moment (`view/arrivals.ts`), unless it brought more than twelve, such as a page rewritten whole or a pull.
+
+### Images
+
+An image pasted or dropped into the page is saved beside it through `add_file`, in the page's folder, and goes in as an image block below the caret's or the drop's block, in place of an empty line. A handle on the image's right edge sets its width, written as `{width=…}` in pixels after the image.
+
 ### View state
 
 Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). Every toggle shows closed when a page opens and a new toggle opens. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. When the editor closes, the open ones are kept for the session by those keys, so blocks added above them meanwhile don't open another. Nothing is written to the file.
@@ -248,6 +266,28 @@ Which toggles are open is a plugin's set of block positions, mapped through ever
 ### Chrome
 
 The gutter, block menu, `/` menu, selection toolbar and page search popups of `src/modules/blocks/kit/chrome` and `src/modules/page` are reused as they are. `KernelChromeCx`, `KernelSlashCx` and `KernelToolbarCx` implement `BlockChromeCx`'s, `SlashMenuCx`'s and `SelectionToolbarCx`'s public members on the kernel's document, and `KernelLinkSearch` the page search's `TLinkSearch`. The menus list the kernel's specs through `MenuCatalog`, by their `/` menu ids, such as `h2`.
+
+### Performance
+
+Budgets for a long page are tests run on demand, since timings are noisy while other work runs:
+
+```sh
+KIOKU_PERF=1 VITE_KIOKU_EDITOR=kernel pnpm e2e perf                            # open, type in and save 5,000 blocks
+cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture # the engine on the same page
+```
+
+`e2e/perf.e2e.ts` prints what it measured and fails above a budget: the slowest of three runs with about 1.5× headroom. On the Vite dev build in WebKit, with the engine in the debug build behind the dev bridge, a 5,000-block page measured:
+
+| Check                                                                          | Measured         | Budget             |
+| ------------------------------------------------------------------------------ | ---------------- | ------------------ |
+| Open to the first block, and to editable (the same: the page is made at once)  | 1.1 to 1.5 s     | 2.3 s              |
+| Key to the next frame, p50                                                     | 20 to 23 ms      | 35 ms              |
+| Key to the next frame, p95                                                     | 28 to 44 ms      | 66 ms              |
+| Save, from the edit tree to the answer placed                                  | 0.28 to 0.68 s   | 1 s                |
+| Save, the editor's part without the engine                                     | 19 to 21 ms      | 35 ms              |
+| Engine, release: parse and extract / serialize one changed block / write guard | 4 / 5.3 / 9.5 ms | 22.5 / 7.5 / 15 ms |
+
+What keeps them there: a save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are kept and made again only for the blocks a change touched (`view/decorations.ts`); and code colours are reused by text, so a block that only became a new node isn't coloured again.
 
 ### Tests
 
@@ -258,4 +298,4 @@ The gutter, block menu, `/` menu, selection toolbar and page search popups of `s
   KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor
   ```
 
-- The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`, and any other suite with `VITE_KIOKU_EDITOR=kernel`, such as `blocks`, `content`, `page-content` and `dates`. Tests that write toggles use `toggle()` from `e2e/test.ts`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.
+- The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`, and any other suite with `VITE_KIOKU_EDITOR=kernel`, such as `blocks`, `content`, `page-content`, `dates` and `tables`. Tests that write toggles use `toggle()` from `e2e/test.ts`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.

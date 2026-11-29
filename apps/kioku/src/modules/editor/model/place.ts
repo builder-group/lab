@@ -2,9 +2,9 @@ import type { Node } from '@milkdown/kit/prose/model';
 import type { Transaction } from '@milkdown/kit/prose/state';
 import type { Mapping } from '@milkdown/kit/prose/transform';
 import type { TPlaced, TSpan } from '../markdown/ast';
-import { mapBlock } from '../ops/blocks';
-import { blockAttrs, lineAttrs, newLineKey } from './schema';
-import type { TPlan } from './write';
+import { AttrsStep } from './attrs-step';
+import { blockAttrs, lineAttrs, newLineKey, nodesByPos } from './schema';
+import type { TPlan, TRowPlan } from './write';
 
 /**
  * Applies a save's answer to the document without parsing the new text: every block and line sent takes its new
@@ -26,13 +26,19 @@ export function placeOutput(
 	rev: number
 ): number[] {
 	const unchanged: number[] = [];
+	const saved = nodesByPos(doc);
+	const now = nodesByPos(tr.doc);
+	const nodeIn = (nodes: Map<number, Node>, pos: number | null): Node | null =>
+		pos != null ? (nodes.get(pos) ?? null) : null;
+	// Every node's new attributes, set in one step once all are known; `tr.doc` stays the document they refer to
+	const updates = new Map<number, Record<string, unknown>>();
 	const place = (plan: TPlan, at: TPlaced | undefined): void => {
 		if (at == null) {
 			return;
 		}
-		const old = doc.nodeAt(plan.pos);
-		const pos = old != null ? mapBlock(mapping, tr.doc, plan.pos, old.nodeSize) : null;
-		const node = pos != null ? tr.doc.nodeAt(pos) : null;
+		const old = nodeIn(saved, plan.pos);
+		const pos = old != null ? mapNode(mapping, now, plan.pos, old.nodeSize, 'block') : null;
+		const node = nodeIn(now, pos);
 		if (pos == null || node == null) {
 			return;
 		}
@@ -47,20 +53,14 @@ export function placeOutput(
 			attrs.attrsOrigin != null && plan.isKeep
 				? { ...attrs.attrsOrigin, span: shifted(attrs.attrsOrigin.span, shift) }
 				: null;
-		tr.setNodeMarkup(mapped.pos, undefined, {
-			...attrs,
-			span: at.span,
-			rev,
-			read: attrs.kind,
-			attrsOrigin
-		});
+		updates.set(mapped.pos, { ...attrs, span: at.span, rev, read: attrs.kind, attrsOrigin });
 		const children = at.children ?? [];
 		let first = 0;
 		const line = plan.line;
 		const lineNode = node.firstChild;
 		if (line != null && lineNode?.type.name === 'line') {
 			const linePos = mapped.pos + 1;
-			const oldLine = doc.nodeAt(line.pos);
+			const oldLine = nodeIn(saved, line.pos);
 			if (oldLine === lineNode) {
 				unchanged.push(linePos);
 			}
@@ -80,15 +80,27 @@ export function placeOutput(
 				span != null &&
 				next != null &&
 				after.slice(next[0], next[1]) === before.slice(span[0], span[1]);
-			tr.setNodeMarkup(linePos, undefined, {
+			updates.set(linePos, {
 				span: next,
 				rev,
 				key: isValid ? lineAttrs(lineNode).key : newLineKey()
 			});
 		}
+		if (plan.rows != null && node.firstChild?.type.name === 'table') {
+			const block = { saved, now, node, pos: mapped.pos, savedPos: plan.pos, old, shift, mapping };
+			placeRows(plan.rows, children, block, rev, {
+				before,
+				after,
+				unchanged,
+				updates
+			});
+		}
 		plan.children.forEach((child, index) => place(child, children[first + index]));
 	};
 	plans.forEach((plan, index) => place(plan, placed[index]));
+	if (updates.size > 0) {
+		tr.step(new AttrsStep(updates));
+	}
 	return unchanged;
 }
 
@@ -117,4 +129,101 @@ function titleSpan(
 	const firstLine = after.slice(block[0], lineEnd < 0 || lineEnd > block[1] ? block[1] : lineEnd);
 	const at = firstLine.indexOf(bytes);
 	return at >= 0 && bytes !== '' ? [block[0] + at, block[0] + at + bytes.length] : null;
+}
+
+/**
+ * A table's rows and cells take their new spans, as updates for the save's `AttrsStep`: a written row's cells from
+ * the answer, a copied row's moved with it. A cell keeps its key while its bytes are the same, like a line.
+ */
+function placeRows(
+	plans: readonly TRowPlan[],
+	placed: readonly TPlaced[],
+	block: {
+		saved: Map<number, Node>;
+		now: Map<number, Node>;
+		node: Node;
+		pos: number;
+		savedPos: number;
+		old: Node | null;
+		shift: number;
+		mapping: Mapping;
+	},
+	rev: number,
+	text: {
+		before: string;
+		after: string;
+		unchanged: number[];
+		updates: Map<number, Record<string, unknown>>;
+	}
+): void {
+	const isSameBlock = block.node === block.old;
+	plans.forEach((plan, index) => {
+		const oldRow = block.saved.get(plan.pos) ?? null;
+		const rowPos = isSameBlock
+			? block.pos + (plan.pos - block.savedPos)
+			: mapNode(block.mapping, block.now, plan.pos, oldRow?.nodeSize ?? 0, 'table_row');
+		const row = rowPos != null ? (block.now.get(rowPos) ?? null) : null;
+		const oldSpan = oldRow != null ? lineAttrs(oldRow).span : null;
+		if (rowPos == null || row == null || oldRow == null || row.type.name !== 'table_row') {
+			return;
+		}
+		const at = placed[index]?.span ?? (oldSpan != null ? shifted(oldSpan, block.shift) : null);
+		if (at == null) {
+			return;
+		}
+		if (row === oldRow) {
+			text.unchanged.push(rowPos);
+		}
+		text.updates.set(rowPos, { span: at, rev });
+		const cellSpans = placed[index]?.children;
+		const rowShift = oldSpan != null ? at[0] - oldSpan[0] : 0;
+		// Cells by their place in the row, which typing in a cell before them moves
+		const positions: number[] = [];
+		row.forEach((_cell, offset) => positions.push(rowPos + 1 + offset));
+		plan.cells.forEach((cellPlan, cellIndex) => {
+			const oldCell = block.saved.get(cellPlan.pos) ?? null;
+			const cellPos = positions[cellIndex];
+			const cell = cellPos != null ? (block.now.get(cellPos) ?? null) : null;
+			if (oldCell == null || cellPos == null || cell == null) {
+				return;
+			}
+			if (cell === oldCell) {
+				text.unchanged.push(cellPos);
+			}
+			const span = lineAttrs(oldCell).span;
+			const next =
+				cellSpans != null && cellSpans.length > 0
+					? (cellSpans[cellIndex]?.span ?? null)
+					: span != null
+						? shifted(span, rowShift)
+						: null;
+			const isValid =
+				cellPlan.isKept &&
+				span != null &&
+				next != null &&
+				text.after.slice(next[0], next[1]) === text.before.slice(span[0], span[1]);
+			text.updates.set(cellPos, {
+				span: next,
+				rev,
+				key: isValid ? lineAttrs(cell).key : newLineKey()
+			});
+		});
+	});
+}
+
+/**
+ * Where a node of `type` is after a change, `null` when it is gone: its start and end map separately and must still
+ * bound one such node, as `mapBlock` checks for blocks. `nodes` are the changed document's, by `nodesByPos`.
+ */
+function mapNode(
+	mapping: Mapping,
+	nodes: Map<number, Node>,
+	pos: number,
+	size: number,
+	type: string
+): number | null {
+	const from = mapping.map(pos, 1);
+	const to = mapping.map(pos + size, -1);
+	const node = nodes.get(from);
+	return node != null && node.type.name === type && from + node.nodeSize === to ? from : null;
 }

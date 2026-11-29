@@ -51,7 +51,7 @@ export const toggle = defineBlock({
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
   - `{ fence: name }` for ```` ```kioku-name ```` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
   - `{ code: lang }` for a code fence in one language, such as `mermaid`, `*` for every language no other block claims
-- **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes) or `{ code: true }`, plain text such as code, an equation's TeX or a table's source; `initial` is the source a new one starts with. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them.
+- **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes), `{ code: true }`, plain text such as code or an equation's TeX, where `initial` is the source a new one starts with, or `{ table: { columns, rows } }`, cells of rich text, a new one that many columns and rows, the header included. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them.
 - **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line. Keys no spec reads, ids and classes are kept as written.
 - **`colors`**: the block takes Notion's `color` and `background`, which Color in the block menu sets and Turn into keeps.
 - **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. **`group`** is the `/` menu's group they show in, `Basic blocks` by default.
@@ -63,7 +63,7 @@ export const toggle = defineBlock({
   - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), and `leadPart`, a React part drawn there instead, such as the callout's emoji picker
   - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` where it shares the Milkdown editor's, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
   - `header`, a React part above its code, such as the code block's language picker
-  - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table; for an atom, all of it, such as a database view or an image
+  - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table edited as its source; for an atom, all of it, such as a database view or an image
 
 ### Parts
 
@@ -95,7 +95,6 @@ A block nobody has declared stays a source block: it keeps its bytes and moves l
 
 The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/blocks/kit/chrome`. On the kernel they list only its specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into the popups' entry shape, by id, and the kernel's chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables.
 
-## Not yet on the kernel
+## Tables
 
-- Tables show as a table and are edited as their source, written back as typed; cell editing comes with its own block.
-- An image can't be uploaded or resized; a new one takes a link or a path in the workspace.
+A table's spec is plain data like every other's; its cells, keys and handles are the kernel's, see "Tables" under "Editor" in `docs/architecture.md`. A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the spec's `preview` with a note, so it keeps the source block's path.

@@ -6,6 +6,7 @@ import {
 	type TEditDocument,
 	type TEditInline,
 	type TEditNode,
+	type TEditRow,
 	type TMdAttr,
 	type TMdAttrs,
 	type TMdBlock,
@@ -58,6 +59,15 @@ export interface TPlan {
 	isKeep: boolean;
 	line: TLinePlan | null;
 	children: TPlan[];
+	/** A table's rows, when it was written out */
+	rows?: TRowPlan[];
+}
+
+/** A table row as sent: kept whole, or its cells each with whether its bytes stayed */
+export interface TRowPlan {
+	pos: number;
+	isKeep: boolean;
+	cells: { pos: number; isKept: boolean }[];
 }
 
 export interface TLinePlan {
@@ -100,13 +110,15 @@ export function writeBlock(
 			: native === 'paragraph' || native === 'heading'
 				? 'self'
 				: 'title';
+		const keptTable = node.firstChild?.type.name === 'table' ? node.firstChild : null;
 		return {
 			edit: { span },
 			plan: {
 				pos,
 				isKeep: true,
 				line: line != null ? { pos: pos + 1, place, isKept: true } : null,
-				children: childPlans
+				children: childPlans,
+				rows: keptTable != null ? keptRows(keptTable, pos + 1) : undefined
 			}
 		};
 	}
@@ -116,8 +128,17 @@ export function writeBlock(
 		attrs.read === attrs.kind ||
 		(readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
 	const origin = isSameForm ? (span ?? undefined) : undefined;
+	const table = node.firstChild?.type.name === 'table' ? node.firstChild : null;
+	if (table != null) {
+		// Rows are copied only from the table they were read in
+		const written = writeTable(table, pos + 1, origin != null, text);
+		return {
+			edit: { ...written.edit, span: origin },
+			plan: { pos, isKeep: false, line: null, children: [], rows: written.rows }
+		};
+	}
 	if (spec == null || line == null) {
-		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec);
+		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec, origin != null);
 		// A table's source is written as raw lines, a node of another type than its origin
 		const isRaw = edit.type === 'html' && spec != null && nativeOf(spec) === 'table';
 		return {
@@ -223,8 +244,59 @@ export function writeBlock(
 	};
 }
 
-/** A block without a line: code, math, a table, a fence's settings, an image or a divider */
-function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
+/**
+ * A table's edit: every row still as read or saved is `{span}`, so its bytes are copied; a changed row is its cells,
+ * each naming the cell it was read as, with its untouched inline pieces kept
+ */
+function writeTable(
+	table: Node,
+	pos: number,
+	hasOrigin: boolean,
+	text: TWriteText
+): { edit: TEditNode; rows: TRowPlan[] } {
+	const rows: TEditRow[] = [];
+	const plans: TRowPlan[] = [];
+	table.forEach((row, rowOffset) => {
+		const rowPos = pos + 1 + rowOffset;
+		const rowSpan = hasOrigin ? spanAt(row, text.rev) : null;
+		if (rowSpan != null && text.isPristine(row)) {
+			rows.push({ span: rowSpan });
+			const cells: TRowPlan['cells'] = [];
+			row.forEach((_cell, cellOffset) =>
+				cells.push({ pos: rowPos + 1 + cellOffset, isKept: true })
+			);
+			plans.push({ pos: rowPos, isKeep: true, cells });
+			return;
+		}
+		const cells: { span?: TSpan; content: TEditInline[] }[] = [];
+		const cellPlans: TRowPlan['cells'] = [];
+		row.forEach((cell, cellOffset) => {
+			const cellSpan = rowSpan != null ? spanAt(cell, text.rev) : null;
+			const isCellPristine = cellSpan != null && text.isPristine(cell);
+			const inline = writeInlines(cell, cellSpan);
+			cells.push({ span: cellSpan ?? undefined, content: inline.content });
+			cellPlans.push({ pos: rowPos + 1 + cellOffset, isKept: isCellPristine || inline.isKept });
+		});
+		rows.push({ span: rowSpan ?? undefined, cells });
+		plans.push({ pos: rowPos, isKeep: false, cells: cellPlans });
+	});
+	return { edit: { type: 'table', align: table.attrs['align'] as string[], rows }, rows: plans };
+}
+
+/** The plan of a table copied whole: every row and cell kept */
+function keptRows(table: Node, pos: number): TRowPlan[] {
+	const rows: TRowPlan[] = [];
+	table.forEach((row, rowOffset) => {
+		const rowPos = pos + 1 + rowOffset;
+		const cells: TRowPlan['cells'] = [];
+		row.forEach((_cell, cellOffset) => cells.push({ pos: rowPos + 1 + cellOffset, isKept: true }));
+		rows.push({ pos: rowPos, isKeep: true, cells });
+	});
+	return rows;
+}
+
+/** A block without a line: code, math, a table's source, a fence's settings, an image or a divider */
+function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEditNode {
 	const attrs = blockAttrs(node);
 	const body = node.firstChild?.textContent ?? '';
 	const lines = body !== '' ? `${body}\n` : '';
@@ -241,7 +313,7 @@ function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
 		return { type: 'math', text: lines };
 	}
 	if ('native' in form && form.native === 'table') {
-		// Note: tables are edited as their source until they have cell editing; the source is written as typed
+		// A table the cell editor can't hold is edited as its source, written as typed
 		return { type: 'html', text: body };
 	}
 	if ('native' in form && form.native === 'image') {
@@ -256,7 +328,9 @@ function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
 					title: title !== '' ? title : undefined,
 					children: alt !== '' ? [{ type: 'text', text: alt }] : []
 				}
-			]
+			],
+			// Its width and other `{…}`, after the image
+			attrs: writeAttrs(spec, node, isCurrent)
 		};
 	}
 	return { type: 'rule' };

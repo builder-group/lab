@@ -807,6 +807,15 @@ fn destination(url: &str, title: &str) -> String {
 
 // MARK: - Tables
 
+/// A cell's span as `parse` reads it: an empty cell sits at the `|` that ends it, after its spaces
+fn cell_span(out: &str, span: Span) -> Span {
+    if span.0 != span.1 {
+        return span;
+    }
+    let at = out[span.0..].find('|').map_or(span.0, |i| span.0 + i);
+    Span(at, at)
+}
+
 pub(super) fn table(
     w: &mut Writer,
     align: &[Align],
@@ -873,9 +882,24 @@ pub(super) fn table(
         }
         let here = found.map(|(k, r)| (k, r.span));
         if i == 1 {
-            // The original delimiter row when the header and first row still stand around it
-            match (prev, here, same_align) {
-                (Some((0, a)), Some((1, b)), true) => w.copy_line_bytes(Span(a.1, b.0), &ictx),
+            // The original delimiter row while the header still stands before it, whatever row follows
+            let delimiter_end = orig_rows.and_then(|rows| rows.get(1)).map(|r| r.span.0);
+            let header_only_end = match orig_rows {
+                Some([_]) => origin.map(|o| o.span.1),
+                _ => None,
+            };
+            match (prev, here, same_align, delimiter_end, header_only_end) {
+                (Some((0, a)), Some((1, b)), true, _, _) => {
+                    w.copy_line_bytes(Span(a.1, b.0), &ictx)
+                }
+                (Some((0, a)), _, true, Some(end), _) => w.copy_line_bytes(Span(a.1, end), &ictx),
+                (Some((0, a)), _, true, None, Some(end)) => {
+                    w.copy_line_bytes(Span(a.1, end), &ictx);
+                    let nl = w.nl();
+                    let prefix = ictx.prefix.render();
+                    w.push(nl);
+                    w.push(&prefix);
+                }
                 _ => {
                     let nl = w.nl();
                     let prefix = ictx.prefix.render();
@@ -951,10 +975,18 @@ pub(super) fn table(
                 }
             }
         }
+        // A written row's cells, so the editor keeps each cell's span; a copied row's move with it
+        let children = cells
+            .iter()
+            .map(|&span| Placed {
+                span: cell_span(&w.out, span),
+                children: Vec::new(),
+            })
+            .collect();
         cells_at.push(cells);
         placed.push(Placed {
             span: Span(row_start, w.out.len()),
-            children: Vec::new(),
+            children,
         });
         prev = here;
     }
@@ -987,17 +1019,24 @@ pub(super) fn table(
         let nl = w.nl();
         let prefix = ictx.prefix.render();
         let mut lines = Vec::with_capacity(rows.len() + 1);
+        // Each row line's cells, as offsets into the line
+        let mut line_cells: Vec<Vec<(usize, usize)>> = Vec::with_capacity(rows.len() + 1);
         for (i, cells) in cells_at.iter().enumerate() {
+            let mut offsets = Vec::with_capacity(cells.len());
+            let mut at = 2;
             let parts: Vec<String> = cells
                 .iter()
                 .zip(&widths)
                 .map(|(c, width)| {
                     let text = &w.out[c.0..c.1];
                     let pad = width - text.chars().count();
+                    offsets.push((at, at + text.len()));
+                    at += text.len() + pad + 3;
                     format!("{text}{}", " ".repeat(pad))
                 })
                 .collect();
             lines.push(format!("| {} |", parts.join(" | ")));
+            line_cells.push(offsets);
             if i == 0 {
                 let dashes: Vec<String> = align
                     .iter()
@@ -1010,6 +1049,7 @@ pub(super) fn table(
                     })
                     .collect();
                 lines.push(format!("| {} |", dashes.join(" | ")));
+                line_cells.push(Vec::new());
             }
         }
         w.out.truncate(start);
@@ -1022,9 +1062,16 @@ pub(super) fn table(
             let row_start = w.out.len();
             w.push(line);
             if i != 1 {
+                let children = line_cells[i]
+                    .iter()
+                    .map(|&(from, to)| Placed {
+                        span: cell_span(&w.out, Span(row_start + from, row_start + to)),
+                        children: Vec::new(),
+                    })
+                    .collect();
                 placed.push(Placed {
                     span: Span(row_start, w.out.len()),
-                    children: Vec::new(),
+                    children,
                 });
             }
         }

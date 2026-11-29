@@ -13,7 +13,7 @@ import {
 import { nodeType } from '../model/schema';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
-import { hasLine, isCode } from '../spec/types';
+import { hasLine, isCode, isTable } from '../spec/types';
 import { setOpen } from '../state/view-state';
 import type { MenuCatalog } from './catalog';
 
@@ -127,7 +127,8 @@ export class KernelSlashCx extends SlashMenuCx {
 		if (spec.viewState?.open.whenNew === true) {
 			setOpen(tr, [at], true);
 		}
-		const caret = isText ? at + 2 : at + made.nodeSize + 2;
+		// A table's caret goes into its first cell: inside the block, the table, the row and the cell
+		const caret = isTable(spec) ? at + 4 : isText ? at + 2 : at + made.nodeSize + 2;
 		if (!isText && !isEmptyLine) {
 			tr.insert(at + made.nodeSize, newBlock(this.registry.require('text')));
 		}

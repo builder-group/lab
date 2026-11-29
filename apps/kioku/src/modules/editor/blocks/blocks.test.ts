@@ -129,12 +129,11 @@ describe('built-in blocks', () => {
 		expect(output.text).toBe('See [[Welcome]] on @2026-12-09 or $x^2$ and [red]{color=red}\n');
 	});
 
-	it('should write source changes to code, math, tables and a database view’s settings', async () => {
+	it('should write source changes to code, math and a database view’s settings', async () => {
 		// Prepare
 		const { source, doc } = await open(PAGE);
 		const edited = edit(doc, (tr) => {
 			appendCode(tr, 'math', ' + 1');
-			appendCode(tr, 'table', '\n| 3 | 4 |');
 			const view = find(tr.doc, 'view');
 			tr.setNodeMarkup(view.pos + 1, undefined, { text: 'database: Notes\n' });
 			const image = find(tr.doc, 'image');
@@ -150,10 +149,31 @@ describe('built-in blocks', () => {
 		// Assert
 		expect(output.text).toBe(
 			PAGE.replace('E = mc^2', 'E = mc^2 + 1')
-				.replace('| 1 | 2 |', '| 1 | 2 |\n| 3 | 4 |')
 				.replace('Trip%20%26%20Notes/photo%201.png', 'b.png')
 				.replace('database: Notes\nview: Inbox\n', 'database: Notes\n')
 		);
+	});
+
+	it('should read an image’s width from its attributes and write a new one after the image', async () => {
+		// Prepare
+		const page = 'Intro\n\n![Beds](Garden/beds.png) {width=320}\n';
+		const { source, doc } = await open(page);
+		const untouched = await host.serialize(source.write(doc).edit, page);
+		const edited = edit(doc, (tr) => {
+			const image = find(tr.doc, 'image');
+			tr.setNodeMarkup(image.pos, undefined, {
+				...blockAttrs(image.node),
+				data: { ...blockAttrs(image.node).data, width: 480 }
+			});
+		});
+
+		// Act
+		const output = await host.serialize(source.write(edited).edit, page);
+
+		// Assert
+		expect(blockAt(doc, 'image').data['width']).toBe(320);
+		expect(untouched.text).toBe(page);
+		expect(output.text).toBe(page.replace('{width=320}', '{width=480}'));
 	});
 
 	it('should write a code block turned into Mermaid by its language as a mermaid fence', async () => {
@@ -206,9 +226,10 @@ describe('built-in blocks', () => {
 				'$$',
 				'$$',
 				'',
-				'|  |  |',
-				'| --- | --- |',
-				'|  |  |',
+				'|     |     |     |',
+				'| --- | --- | --- |',
+				'|     |     |     |',
+				'|     |     |     |',
 				'',
 				'```kioku-view',
 				'database: Notes',

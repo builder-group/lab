@@ -166,6 +166,71 @@ fn table_cells_escape_pipes() {
 }
 
 #[test]
+fn an_edited_cell_rewrites_only_its_row() {
+    let original = "| Item   | Qty |\n| :----- | --: |\n| Tent   |   1 |\n| Stove  |   2 |\n";
+    let document = parse(original);
+    let BlockKind::Table { align, rows } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    let keep =
+        |i: usize| kioku_markdown::EditRow::Keep(kioku_markdown::Keep { span: rows[i].span });
+    let cells = &rows[2].cells;
+    let edited = kioku_markdown::EditRow::Row {
+        span: Some(rows[2].span),
+        cells: vec![
+            kioku_markdown::EditCell {
+                span: Some(cells[0].span),
+                content: vec![text("Gas stove")],
+            },
+            kioku_markdown::EditCell {
+                span: Some(cells[1].span),
+                content: vec![EditInline::Keep(kioku_markdown::Keep {
+                    span: cells[1].content[0].span,
+                })],
+            },
+        ],
+    };
+    let edit = page(vec![EditBlock::Node(Box::new(EditNode {
+        span: Some(document.blocks[0].span),
+        kind: EditKind::Table {
+            align: align.clone(),
+            rows: vec![keep(0), keep(1), edited],
+        },
+    }))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "| Item   | Qty |\n| :----- | --: |\n| Tent   |   1 |\n| Gas stove  |   2 |\n"
+    );
+    support::placed_match(&output).expect("rows and cells match the parse");
+    let rows = &output.blocks[0].children;
+    assert!(rows[0].children.is_empty(), "a copied row places no cells");
+    assert_eq!(rows[2].children.len(), 2);
+}
+
+#[test]
+fn a_new_tables_cells_are_placed_inside_their_padding() {
+    let cell = |s: &str| kioku_markdown::EditCell {
+        span: None,
+        content: vec![text(s)],
+    };
+    let row = |cells| kioku_markdown::EditRow::Row { span: None, cells };
+    let edit = page(vec![node(EditKind::Table {
+        align: vec![kioku_markdown::Align::None, kioku_markdown::Align::None],
+        rows: vec![
+            row(vec![cell("Name"), cell("")]),
+            row(vec![cell("Tent"), cell("1")]),
+        ],
+    })]);
+    let output = save(&edit, "").expect("saves");
+    assert_eq!(
+        output.text,
+        "| Name |     |\n| ---- | --- |\n| Tent | 1   |\n"
+    );
+    support::placed_match(&output).expect("rows and cells match the parse");
+}
+
+#[test]
 fn kiokus_forms_are_written_canonically() {
     let attrs = |entries: Vec<Attr>| EditAttrs {
         span: None,

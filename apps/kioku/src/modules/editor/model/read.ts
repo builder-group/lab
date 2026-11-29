@@ -6,6 +6,7 @@ import type {
 	TMdDocument,
 	TMdInline,
 	TMdLine,
+	TMdRow,
 	TSpan
 } from '../markdown/ast';
 import { attrsSig, entryAttrs, nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
@@ -16,7 +17,7 @@ import { newLineKey, nodeType, schema, type TBlockNodeAttrs } from './schema';
 /**
  * The editor's document for a page's Markdown tree. Each block remembers its span and how it was written, each line
  * its span, and each inline piece its origin, so a save writes untouched parts as their bytes. Blocks no spec claims,
- * such as tables until they have their own block, become `source` blocks that show and keep their bytes.
+ * such as raw HTML, become `source` blocks that show and keep their bytes.
  */
 export function readDocument(
 	document: TMdDocument,
@@ -57,17 +58,12 @@ export function readBlock(
 	if (nativeOf(spec) === 'image' && block.type === 'paragraph') {
 		const image = block.content.find((node) => node.type === 'image');
 		const alt = image?.type === 'image' ? plainText(image.children) : '';
-		return make(
-			{
-				data: withDefaults(spec, {
-					src: image?.type === 'image' ? image.url : '',
-					alt,
-					title: image?.type === 'image' ? (image.title ?? '') : ''
-				})
-			},
-			nodeType('atom').create(),
-			[]
-		);
+		const native = {
+			src: image?.type === 'image' ? image.url : '',
+			alt,
+			title: image?.type === 'image' ? (image.title ?? '') : ''
+		};
+		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
 	}
 	switch (block.type) {
 		case 'paragraph':
@@ -131,12 +127,21 @@ export function readBlock(
 				nodeType('code_text').create(null, codeText(block.text)),
 				[]
 			);
-		case 'table':
-			return make(
-				{ data: withDefaults(spec), md: block },
-				nodeType('code_text').create(null, codeText(unprefixed(text, block.span))),
-				[]
+		case 'table': {
+			const rows = block.rows;
+			// A table whose rows hold more than their cells, such as cells beyond the header's, is edited as its source
+			const isCells = rows.every(
+				(row) => row.cells.length <= block.align.length && isCellsOnly(text, row)
 			);
+			if (!isCells) {
+				return make(
+					{ data: withDefaults(spec), md: block },
+					nodeType('code_text').create(null, codeText(unprefixed(text, block.span))),
+					[]
+				);
+			}
+			return make({ data: withDefaults(spec), md: block }, tableOf(block.align, rows), []);
+		}
 		case 'fence':
 			return make(
 				{ data: withDefaults(spec), form: { info: block.info } },
@@ -148,6 +153,47 @@ export function readBlock(
 		default:
 			return sourceBlock(block, text);
 	}
+}
+
+/** A table's rows and cells, each with its span; rows shorter than the header get empty cells, which count as new */
+function tableOf(align: readonly string[], rows: readonly TMdRow[]): Node {
+	const columns = align.length;
+	return nodeType('table').create(
+		{ align: [...align] },
+		rows.map((row) => {
+			const cells = row.cells.slice(0, columns).map((cell) => {
+				const key = newLineKey();
+				return nodeType('table_cell').create(
+					{ span: cell.span, rev: readRev, key },
+					readInlines(cell.content, cell.span[0], key)
+				);
+			});
+			while (cells.length < columns) {
+				cells.push(nodeType('table_cell').create({ key: newLineKey() }));
+			}
+			const isFull = row.cells.length === columns;
+			// A short row is written out with its new cells, so it can't be copied as it was
+			return nodeType('table_row').create({ span: row.span, rev: isFull ? readRev : -1 }, cells);
+		})
+	);
+}
+
+/**
+ * Whether a row's bytes are its cells and the pipes and spaces between them, so writing its cells back loses nothing
+ */
+function isCellsOnly(text: string, row: TMdRow): boolean {
+	let at = row.span[0];
+	const gaps: string[] = [];
+	for (const cell of row.cells) {
+		gaps.push(text.slice(at, cell.span[0]));
+		at = cell.span[1];
+	}
+	gaps.push(text.slice(at, row.span[1]));
+	return gaps.every((gap, index) => {
+		const pipes = gap.split('|').length - 1;
+		const isEdge = index === 0 || index === gaps.length - 1;
+		return /^[ \t|]*$/.test(gap) && (isEdge ? pipes <= 1 : pipes === 1);
+	});
 }
 
 /** A list item, quote or untitled callout: its first paragraph is its line, the rest its nested blocks */
