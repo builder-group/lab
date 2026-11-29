@@ -30,6 +30,8 @@ pub(super) struct BlockInfo<'d> {
     pub lead: usize,
     /// The longest closing directive fence in it, itself included; `0` when it holds none
     pub fence: usize,
+    /// Whether it's a list item's first block on the marker's line, where `lead` is the marker's width
+    pub on_marker: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -65,6 +67,7 @@ impl<'d> Index<'d> {
                     chain: Chain::default(),
                     lead: 0,
                     fence: 0,
+                    on_marker: false,
                 },
             );
         }
@@ -101,6 +104,13 @@ impl<'d> Index<'d> {
                 } => {
                     let inner_chain = chain.with(Seg::Space(item_lead + indent));
                     inner = self.add_blocks(children, id, 0, &inner_chain, next);
+                    if let Some(first) = children.first() {
+                        if !self.text[block.span.0..first.span.0].contains('\n') {
+                            if let Some(info) = self.blocks.get_mut(&first.span) {
+                                info.on_marker = true;
+                            }
+                        }
+                    }
                 }
                 BlockKind::Quote { children } => {
                     let inner_chain = chain.with(Seg::Space(lead)).with(Seg::Quote);
@@ -152,6 +162,7 @@ impl<'d> Index<'d> {
                     chain: chain.clone(),
                     lead,
                     fence: inner,
+                    on_marker: false,
                 },
             );
         }

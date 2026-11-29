@@ -471,6 +471,98 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
 }
 
 #[test]
+fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
+    let original = "- Shelf\n    \n    ```kioku-view\n    database: Books\n    ```\n";
+    let document = parse(original);
+    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    if let EditKind::Item { task, .. } = &mut item.kind {
+        *task = Some(false);
+    }
+    let output = save(&page(vec![EditBlock::Node(Box::new(item))]), original).expect("saves");
+    assert_eq!(
+        output.text,
+        "- [ ] Shelf\n    \n    ```kioku-view\n    database: Books\n    ```\n"
+    );
+    let BlockKind::Item { children, .. } = &parse(&output.text).blocks[0].kind else {
+        panic!("an item");
+    };
+    assert!(matches!(children[1].kind, BlockKind::Fence { .. }));
+}
+
+#[test]
+fn a_to_do_without_text_puts_its_first_block_on_the_next_line() {
+    // Notion exports a bullet holding only code as an empty item with the code inside
+    let original = "- \n    ```js\n    x\n    ```\n";
+    let document = parse(original);
+    let BlockKind::Item { children, .. } = &document.blocks[0].kind else {
+        panic!("an item");
+    };
+    let edit = page(vec![node(EditKind::Item {
+        list: ListKind::Bullet,
+        number: None,
+        task: Some(false),
+        children: vec![EditBlock::keep(&children[0])],
+    })]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "- [ ]\n  ```js\n  x\n  ```\n");
+    let BlockKind::Item { task, children, .. } = &parse(&output.text).blocks[0].kind else {
+        panic!("an item");
+    };
+    assert!(task.is_some());
+    assert!(matches!(children[0].kind, BlockKind::Code { .. }));
+}
+
+#[test]
+fn a_block_turned_into_a_heading_keeps_the_indents_around_it() {
+    // Notion's empty bullet, its blocks four spaces in on the lines below
+    let original = "- \n    \n    One\n\n    Two\n\n    Three\n";
+    let document = parse(original);
+    let BlockKind::Item { children, .. } = &document.blocks[0].kind else {
+        panic!("an item");
+    };
+    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    if let EditKind::Item { children: c, .. } = &mut item.kind {
+        c[1] = EditBlock::Node(Box::new(EditNode {
+            span: Some(children[1].span),
+            kind: EditKind::Heading {
+                level: 2,
+                setext: false,
+                content: vec![text("Two")],
+                attrs: None,
+            },
+        }));
+    }
+    let output = save(&page(vec![EditBlock::Node(Box::new(item))]), original).expect("saves");
+    assert_eq!(
+        output.text,
+        "- \n    \n    One\n\n    ## Two\n\n    Three\n"
+    );
+}
+
+#[test]
+fn an_editors_empty_page_writes_nothing() {
+    let edit = page(vec![paragraph(Vec::new())]);
+    let output = save(&edit, "").expect("saves");
+    assert_eq!(output.text, "");
+    assert_eq!(output.blocks.len(), 1);
+}
+
+#[test]
+fn a_divider_moved_to_the_top_is_not_read_as_frontmatter() {
+    let original = "Intro\n\n---\n\nMiddle\n\n---\n";
+    let document = parse(original);
+    let edit = page(vec![
+        EditBlock::keep(&document.blocks[1]),
+        EditBlock::keep(&document.blocks[0]),
+        EditBlock::keep(&document.blocks[2]),
+        EditBlock::keep(&document.blocks[3]),
+    ]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(output.text, "***\n\nIntro\n\nMiddle\n\n---\n");
+    assert!(parse(&output.text).frontmatter.is_none());
+}
+
+#[test]
 fn a_new_item_matches_its_neighbours() {
     let original = "* One\n* Two\n\n3) Three\n";
     let document = parse(original);

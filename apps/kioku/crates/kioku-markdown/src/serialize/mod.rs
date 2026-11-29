@@ -90,6 +90,7 @@ pub fn serialize(edit: &EditDocument, original: &str) -> Result<Output> {
         runs: Vec::new(),
         last_in_container: false,
         item_start: false,
+        item_head: 0,
         written: Vec::new(),
     };
     let (frontmatter, blocks) = writer.document(edit)?;
@@ -114,6 +115,8 @@ pub(crate) struct Writer<'d> {
     last_in_container: bool,
     /// Whether it's a list item's first block, on the marker's line
     item_start: bool,
+    /// Where the list item being written starts in the output, to tell whether its first block is on its marker's line
+    item_head: usize,
     /// Where written blocks without children landed in the output. They count as changed even where their
     /// bytes were copied, so the write guard doesn't hold them to their old text.
     written: Vec<Span>,
@@ -144,8 +147,11 @@ struct Prev {
     paragraph: bool,
     first: bool,
     lead: usize,
-    /// The lead it had in the original, which the block after it in the original keeps its own relative to
+    /// The lead the block after it in the original keeps its own relative to: the lead it had there, `0` on a
+    /// list item's marker line, where a lead is the marker's width, not an indent
     orig_lead: usize,
+    /// Whether it's on its list item's marker line now
+    on_marker: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -248,14 +254,24 @@ impl<'d> Writer<'d> {
                 None => None,
             },
         };
-        let has_pieces = edit.frontmatter.is_some() || !edit.blocks.is_empty();
+        // Empty paragraphs write nothing, so a page of only those, as an editor's empty page is, is empty
+        let has_pieces = edit.frontmatter.is_some() || !edit.blocks.iter().all(is_empty_paragraph);
         if !has_pieces {
             if root.is_empty() {
                 self.copy(0, text.len());
             } else {
                 self.copy(0, bom);
             }
-            return Ok((None, Vec::new()));
+            let at = self.out.len();
+            let placed = edit
+                .blocks
+                .iter()
+                .map(|_| Placed {
+                    span: Span(at, at),
+                    children: Vec::new(),
+                })
+                .collect();
+            return Ok((None, placed));
         }
         let mut first_lead = 0;
         match (first_origin, root.first()) {
@@ -292,6 +308,7 @@ impl<'d> Writer<'d> {
                 first: true,
                 lead: 0,
                 orig_lead: 0,
+                on_marker: false,
             });
         }
         let container = Container {
@@ -357,16 +374,25 @@ impl<'d> Writer<'d> {
             };
             self.last_in_container = edits[i + 1..].iter().all(is_empty_paragraph);
             self.item_start = container.kind == Holder::Item && prev.is_none();
+            let on_marker = self.item_start && !self.out[self.item_head..].contains('\n');
             let place = self.block(edit, origin.as_ref(), &container.chain, lead, style)?;
             placed.push(place);
-            prev = Some(Prev {
-                origin: origin.as_ref().map(|(span, _)| *span),
-                item: style,
-                paragraph: is_paragraph(edit, &self.ix),
-                first,
-                lead,
-                orig_lead: origin.as_ref().map_or(lead, |(_, info)| info.lead),
-            });
+            prev =
+                Some(Prev {
+                    origin: origin.as_ref().map(|(span, _)| *span),
+                    item: style,
+                    paragraph: is_paragraph(edit, &self.ix),
+                    first,
+                    lead,
+                    orig_lead: origin.as_ref().map_or(lead, |(_, info)| {
+                        if info.on_marker {
+                            0
+                        } else {
+                            info.lead
+                        }
+                    }),
+                    on_marker,
+                });
             first = false;
         }
         Ok((placed, prev))
@@ -393,7 +419,8 @@ impl<'d> Writer<'d> {
                 let lead = if is_indented_code {
                     info.lead
                 } else {
-                    (info.lead + prev.lead).saturating_sub(prev.orig_lead)
+                    let prev_lead = if prev.on_marker { 0 } else { prev.lead };
+                    (info.lead + prev_lead).saturating_sub(prev.orig_lead)
                 };
                 let line_start = self.text()[..b.0].rfind('\n').map_or(0, |i| i + 1);
                 if lead == info.lead || line_start <= a.1 {
@@ -507,6 +534,26 @@ impl<'d> Writer<'d> {
         lead: usize,
         style: Option<ItemStyle>,
     ) -> Result<Placed> {
+        // A divider that becomes the page's first block is `***`: a `---` line there opens frontmatter once another
+        // one follows
+        let is_rule = match edit {
+            EditBlock::Keep(_) => origin.is_some_and(|(_, info)| {
+                matches!(info.block.map(|b| &b.kind), Some(BlockKind::Rule))
+            }),
+            EditBlock::Node(node) => matches!(node.kind, EditKind::Rule),
+        };
+        let stayed_first =
+            origin.is_some() && origin.map(|(span, _)| *span) == self.ix.root.first().copied();
+        let dashes = origin.is_none_or(|(span, _)| self.text()[span.0..span.1].starts_with('-'));
+        if is_rule && dashes && !stayed_first && self.out.trim_start_matches('\u{feff}').is_empty()
+        {
+            let start = self.out.len();
+            self.push("***");
+            return Ok(Placed {
+                span: Span(start, self.out.len()),
+                children: Vec::new(),
+            });
+        }
         let node = match edit {
             EditBlock::Keep(keep) => {
                 let (_, info) = origin.ok_or_else(|| Self::unknown("block", keep.span))?;
@@ -648,6 +695,7 @@ impl<'d> Writer<'d> {
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
         let text = self.text();
+        self.item_head = self.out.len();
         let marker = match style.kind {
             ListKind::Bullet => style.delimiter.to_string(),
             ListKind::Ordered => format!("{}{}", style.number, style.delimiter),
@@ -709,6 +757,20 @@ impl<'d> Writer<'d> {
                 match task {
                     Some(checked) if children.is_empty() => {
                         self.push(if checked { " [x]" } else { " [ ]" })
+                    }
+                    // A to-do's text is a paragraph: another first block, such as code, goes on the next line, or it
+                    // would read as the to-do's text
+                    Some(checked)
+                        if !children
+                            .iter()
+                            .find(|c| !is_empty_paragraph(c))
+                            .is_some_and(|c| is_paragraph(c, &self.ix)) =>
+                    {
+                        self.push(if checked { " [x]" } else { " [ ]" });
+                        let nl = self.nl();
+                        self.push(nl);
+                        let prefix = chain.render();
+                        self.push(&prefix);
                     }
                     Some(checked) => self.push(if checked { " [x] " } else { " [ ] " }),
                     None if !children.is_empty() => self.push(" "),

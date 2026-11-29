@@ -148,6 +148,7 @@ What a written node looks like where its origin doesn't decide:
 - Code, fences and math: ```` ``` ```` fences, longer when a line inside is a fence; `~~~` when the info string holds a backtick. Indented code stays indented while its text is unchanged.
 - Tables: `| a | b |` rows with a `| --- | :-: |` delimiter row. A new table is padded so its columns line up; an edited one keeps its rows' spacing.
 - Blocks are separated by a blank line, with the container's prefix on it.
+- A divider that becomes the page's first block is `***`, since a `---` line there would open frontmatter once another one follows. A page of only empty paragraphs, as an editor's empty page is, is written empty.
 - Attributes: `color` and `background` first, then other keys, ids and classes, values with spaces or quotes in `"…"`.
 - New lines get the page's line ending, `\r\n` in a page whose first line ends so.
 
