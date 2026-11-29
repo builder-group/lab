@@ -165,6 +165,12 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Equations render with KaTeX and Mermaid fences as diagrams, drawn once near the screen, and both show their source while the caret is in them; diagrams scale to the column and at most 360px high, with Expand for full size: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
 - A page's icon is 56px above its title and a database's 32px beside it, with "Add icon" and "Add cover" on hover beside the icon, so the title never moves: [pages › should give a page an icon and a cover in its frontmatter](../e2e/pages.e2e.ts)
 
+## New pages and titles
+
+- A new page, from ⌘N, the sidebar's +, a database's New or a template, has an empty title with "Untitled" as its placeholder and the caret in it. Its file is `Untitled.md`, or `Untitled 2.md` beside another, and an emptied title names it so again: [pages › should start a new page with its title empty and focused, and Enter going on in its text](../e2e/pages.e2e.ts), [templates › should open a new row with its title empty and focused, and Enter going on in its text](../e2e/templates.e2e.ts)
+- Enter in the title goes on in a text line at the top of the page: its first block when that is an empty line, else a new one above it. The title's rename keeps the caret and what is typed meanwhile: see the line above
+- Leaving the title for the text by a click renames the page and keeps the caret where the click put it: [pages › should keep the caret in the text when a click there renames the page](../e2e/pages.e2e.ts)
+
 ## Tabs and the top bar
 
 - Tabs sit in the window's top band as Capy's floating chips: the current one a card with a hairline and shadow, the others on the panel surface until hovered, the title fading out at its end and the close button on hover: **untested**
@@ -226,6 +232,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - One date picker everywhere, in cells, a row page's properties, filters and date mentions: a field that reads typed dates (`today`, `next fri`, `in 3 days`, `dec 2`, `2026-12-02`, `2.12.2026`), a calendar of six weeks from Monday with Today and ‹ ›, End date for a range, Include time, and Clear: [dates › should pick a day, read a typed one, include a time and clear it](../e2e/dates.e2e.ts)
 - Arrow keys move between days, Page Up and Down between months, Enter picks and Esc closes: **untested**
 - `@` opens the mention menu: Today, Tomorrow and Yesterday, the day typed text means (`@next fri`, `@dec 2`), then pages; a date mention is a muted chip that opens the picker: [dates › should mention today and pages with @, and change a mention in the picker](../e2e/dates.e2e.ts)
+- A date mention's picker opens at its chip, below it or above when there is no room, and Esc, Enter or a click outside closes it with the caret right after the chip: [dates › should open a mention’s picker at the chip and put the caret right after it on close](../e2e/dates.e2e.ts)
 - In a page under `Templates/`, Today writes `@{{date:iso}}`: **untested**
 
 ## Templates

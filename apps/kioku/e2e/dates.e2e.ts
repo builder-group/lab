@@ -122,6 +122,47 @@ test.describe('dates', () => {
 		await expect.poll(() => lifeos.read(TODAY)).toContain('or @2026-12-10 mail');
 	});
 
+	test('should open a mention’s picker at the chip and put the caret right after it on close', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.open(page);
+		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
+		await openToday(page);
+		const chip = editor(page).getByRole('button', { name: 'Date Today' });
+		const field = page.getByRole('textbox', { name: 'Date', exact: true });
+
+		// Escape closes it with the caret after the chip, not at the top of the page
+		await chip.click();
+		await expect(field).toBeFocused();
+		const chipBox = await chip.boundingBox();
+		const pickerBox = await page.locator('[data-slot="popover"]').boundingBox();
+		expect(chipBox).not.toBeNull();
+		expect(pickerBox).not.toBeNull();
+		if (chipBox != null && pickerBox != null) {
+			// Beside the chip's line, above or below it, starting at its left edge
+			const gap = Math.min(
+				Math.abs(pickerBox.y - (chipBox.y + chipBox.height)),
+				Math.abs(chipBox.y - (pickerBox.y + pickerBox.height))
+			);
+			expect(gap).toBeLessThan(12);
+			expect(Math.abs(pickerBox.x - chipBox.x)).toBeLessThan(12);
+		}
+		await page.keyboard.press('Escape');
+		await expect(field).toBeHidden();
+		await page.keyboard.type(' and on');
+		await expect.poll(() => lifeos.read(TODAY)).toContain('Started @2026-11-28 and on.');
+		await expect.poll(() => lifeos.read(TODAY)).toContain('## Plan\n');
+
+		// Enter in its field as well
+		await chip.click();
+		await field.fill('dec 2');
+		await field.press('Enter');
+		await expect(field).toBeHidden();
+		await page.keyboard.type(',');
+		await expect.poll(() => lifeos.read(TODAY)).toContain('Started @2026-12-02, and on.');
+	});
+
 	test('should show a mention in a daily as written', async ({ page, lifeos }) => {
 		await lifeos.open(page);
 		await page.keyboard.press('Meta+k');

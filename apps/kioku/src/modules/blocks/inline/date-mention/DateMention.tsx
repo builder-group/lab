@@ -41,7 +41,8 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 				{label}
 			</span>
 			<Popover open={isOpen} onOpenChange={(open) => !open && close()}>
-				<PopoverContent anchor={anchorRef} className="w-64 p-0">
+				{/* The editor puts the caret back itself, after the mention, see `onClose` */}
+				<PopoverContent anchor={anchorRef} finalFocus={false} className="w-64 p-0">
 					<DatePicker
 						value={date}
 						onChange={(next) => onChange(next != null ? writeDateMention(next) : null)}
@@ -57,6 +58,6 @@ interface TDateMentionProps extends TPortalContext {
 	value: string;
 	/** The mention's new value, or `null` to remove it */
 	onChange: (value: string | null) => void;
-	/** The picker closed, so the editor takes the caret back */
+	/** The picker closed, so the editor takes the caret back, right after the mention */
 	onClose: () => void;
 }

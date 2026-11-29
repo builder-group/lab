@@ -145,7 +145,14 @@ function dateMentionView(portals: BlockPortals) {
 				const after = value == null ? pos : pos + current.nodeSize;
 				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after)));
 			},
-			onClose: () => view.focus()
+			onClose: () => {
+				const pos = getPos();
+				if (pos != null) {
+					const { tr } = view.state;
+					view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos + current.nodeSize)));
+				}
+				view.focus();
+			}
 		});
 		return {
 			dom,

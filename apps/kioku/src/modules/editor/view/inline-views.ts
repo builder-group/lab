@@ -91,7 +91,15 @@ function dateView(
 			const after = next == null ? pos : pos + current.nodeSize;
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after)));
 		},
-		onClose: () => view.focus()
+		// The caret right after the mention, as in Notion, whatever closed the picker
+		onClose: () => {
+			const pos = getPos();
+			if (pos != null && pos + current.nodeSize <= view.state.doc.content.size) {
+				const { tr } = view.state;
+				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos + current.nodeSize)));
+			}
+			view.focus();
+		}
 	});
 	return {
 		dom,
