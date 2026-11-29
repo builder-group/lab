@@ -1,5 +1,5 @@
 ---
-icon: "🧭"
+icon: 🧭
 cover: LifeOS/cover-gradients_8.png
 ---
 

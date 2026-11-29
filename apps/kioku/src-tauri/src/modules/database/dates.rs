@@ -122,7 +122,8 @@ fn add_months(date: NaiveDate, months: u32) -> Option<NaiveDate> {
     return date.checked_add_months(chrono::Months::new(months));
 }
 
-/// Relative dates `within` takes, in the order the filter editor offers them
+/// Relative dates `within` takes, in the order the filter editor offers them. The window gets the list as the
+/// constant `WINDOWS` and words each name, "past_7_days" as "Past 7 days".
 pub const WINDOWS: &[&str] = &[
     "today",
     "yesterday",
@@ -143,8 +144,9 @@ pub const WINDOWS: &[&str] = &[
     "past_year",
 ];
 
-/// Days `is`, `after`, `before`, `on_or_after` and `on_or_before` take besides a date
-pub const RELATIVE_DAYS: &[&str] = &["today", "yesterday", "tomorrow"];
+/// Days `is`, `after`, `before`, `on_or_after` and `on_or_before` take besides a date, with how many days they are
+/// from today. The window gets them as the constant `RELATIVE_DAYS` and counts from the person's own day.
+pub const RELATIVE_DAYS: &[(&str, i64)] = &[("today", 0), ("yesterday", -1), ("tomorrow", 1)];
 
 /// The days a relative date filter covers, both ends included
 pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
@@ -189,14 +191,10 @@ pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
     });
 }
 
-/// `today`, `yesterday` or `tomorrow` as a day
+/// `today`, `yesterday` or `tomorrow` as a day, see `RELATIVE_DAYS`
 pub fn relative_day(name: &str, today: NaiveDate) -> Option<NaiveDate> {
-    return match name {
-        "today" => Some(today),
-        "yesterday" => Some(today - Duration::days(1)),
-        "tomorrow" => Some(today + Duration::days(1)),
-        _ => None,
-    };
+    let (_, offset) = RELATIVE_DAYS.iter().find(|(day, _)| *day == name)?;
+    return Some(today + Duration::days(*offset));
 }
 
 /// Local date and time of a Unix timestamp in seconds

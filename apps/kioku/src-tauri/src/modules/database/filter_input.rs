@@ -192,7 +192,8 @@ fn checked_filter(
 
 /// A day a date filter takes: `YYYY-MM-DD`, or today, yesterday or tomorrow
 fn is_day(text: &str) -> bool {
-    return dates::RELATIVE_DAYS.contains(&text) || dates::parse_text(text).is_some();
+    let is_relative = dates::RELATIVE_DAYS.iter().any(|(day, _)| *day == text);
+    return is_relative || dates::parse_text(text).is_some();
 }
 
 /// A sort in the index's form, from `order: descending` or `descending: true`

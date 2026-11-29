@@ -1,13 +1,6 @@
 import { toasts, tryOrTell } from '@/components';
-import type { FileEntry } from '@/environment';
-import {
-	baseName,
-	DATABASE_FILE,
-	joinPath,
-	templateFolder,
-	templatePath,
-	type WorkspaceCx
-} from '../workspace';
+import { DATABASE_FILE, type FileEntry } from '@/environment';
+import { baseName, joinPath, templateFolder, templatePath, type WorkspaceCx } from '../workspace';
 import { withTemplateRemoved } from './template-settings';
 
 /*

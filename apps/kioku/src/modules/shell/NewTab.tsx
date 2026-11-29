@@ -2,8 +2,8 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import { FilePlus, Search, Sun, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import { Button, Kbd, PageFrame } from '@/components';
+import { DATABASE_FILE } from '@/environment';
 import {
-	DATABASE_FILE,
 	openTargetOf,
 	pageAncestors,
 	PageIcon,

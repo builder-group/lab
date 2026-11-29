@@ -21,6 +21,7 @@ use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, PropertyType};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
+use crate::modules::files::layout::TEMPLATE_FOLDER;
 use crate::modules::files::names::{self, file_name, title_of};
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use crate::modules::pages::frontmatter;
@@ -28,8 +29,6 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
-
-pub const TEMPLATE_FOLDER: &str = "Templates";
 
 /// A new row from one of a database's templates
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]

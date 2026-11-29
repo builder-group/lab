@@ -26,13 +26,13 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
-use crate::modules::database::schema::DATABASE_FILE;
 use crate::modules::files::format::{self, Format};
+use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::frontmatter::{self, Refusal};
-use crate::modules::pages::rename;
+use crate::modules::pages::{favorites, rename};
 use crate::modules::templates::{self, render};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -116,6 +116,9 @@ pub enum Op {
         /// The new text and the text it was made from
         schema: Option<(String, String)>,
     },
+    /// Adds a page or database to `favorites:` in `kioku.yaml`, at its end, or takes it out, changing only the
+    /// list's lines (`pages::favorites`). A missing `kioku.yaml` is made.
+    SetFavorite { path: String, is_favorite: bool },
 }
 
 /// What a write was made from
@@ -383,6 +386,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             let rows = in_rows(root, author, database, &property, in_row)?;
             write_whole(root, author, rows, schema)
         }
+        Op::SetFavorite { path, is_favorite } => set_favorite(root, author, &path, is_favorite),
     };
 }
 
@@ -393,7 +397,8 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Write { path, .. }
         | Op::Delete { path }
         | Op::Revert { path, .. }
-        | Op::SetProperties { path, .. } => vec![path],
+        | Op::SetProperties { path, .. }
+        | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::Create { folder, .. } => vec![folder],
         Op::Rename { from, to } => vec![from, to],
@@ -1055,6 +1060,48 @@ fn set_properties(
             written,
         }],
     });
+}
+
+/// `kioku.yaml` with `path` at the end of its favourites, or without it, written from the file as it is under the
+/// lock
+fn set_favorite(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    is_favorite: bool,
+) -> Result<Step, KiokuError> {
+    let file = resolve(root, SETTINGS_FILE)?;
+    let current = match file.is_file() {
+        true => Some(
+            std::fs::read_to_string(&file)
+                .map_err(|e| format!("Can't read {SETTINGS_FILE}: {e}"))?,
+        ),
+        false => None,
+    };
+    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    let text = current
+        .clone()
+        .unwrap_or_else(|| Format::Workspace.tag_line());
+    let unreadable = |_| {
+        return KiokuError::invalid(
+            "Favorites can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
+        );
+    };
+    let mut list = favorites::read(&text).map_err(unreadable)?;
+    list.retain(|item| item.as_str() != Some(path));
+    if is_favorite {
+        list.push(Value::String(path.to_string()));
+    }
+    let next = favorites::with_list(&text, &list).map_err(unreadable)?;
+    let base = current.map_or(Base::New, Base::Text);
+    return write(
+        root,
+        author,
+        SETTINGS_FILE.to_string(),
+        next,
+        base,
+        Merge::Never,
+    );
 }
 
 /// The new texts of every row of `database` changed by `change`, and of its templates in `Templates/<database

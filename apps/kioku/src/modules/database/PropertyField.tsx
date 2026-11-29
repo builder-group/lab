@@ -8,15 +8,14 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
+import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { DATABASE_FILE, joinPath, useWorkspace } from '../workspace';
+import { joinPath, useWorkspace } from '../workspace';
 import {
 	COMPUTED_TYPES,
 	isEditableRelation,
 	parseInput,
-	resolveDatabase,
 	STATUS_GROUPS,
-	type TDatabaseSchema,
 	type TProperty,
 	type TPropertyType
 } from './database';
@@ -48,7 +47,6 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		property,
 		value,
 		row,
-		schemas,
 		isEditing,
 		onEditingChange,
 		initialText = null,
@@ -101,7 +99,6 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 							property={property}
 							value={value}
 							row={row}
-							schemas={schemas}
 							initialQuery={initialText ?? ''}
 						/>
 					) : (
@@ -158,7 +155,6 @@ export interface TPropertyFieldProps {
 	value: unknown;
 	/** The row the value belongs to, for relations and new options */
 	row: { folder: string; path: string };
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	isEditing: boolean;
 	onEditingChange: (isEditing: boolean) => void;
 	/** A key typed on a selected cell, which replaces the text as editing starts */
@@ -336,22 +332,16 @@ const RelationEditor: React.FC<{
 	property: TProperty;
 	value: unknown;
 	row: { folder: string; path: string };
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	initialQuery: string;
 }> = (props) => {
-	const { property, value, row, schemas, initialQuery } = props;
+	const { property, value, row, initialQuery } = props;
 	const workspace = useWorkspace();
 	const [query, setQuery] = React.useState(initialQuery);
 	const linked = readLinks(value).filter((l) => l.path != null) as {
 		path: string;
 		title: string;
 	}[];
-	const target =
-		property.isReverse === true
-			? (property.database ?? null)
-			: property.database == null
-				? null
-				: resolveDatabase(property.database, [...schemas.keys()]);
+	const target = property.databaseFolder ?? null;
 
 	const results = useRowSearch(target, query);
 

@@ -24,10 +24,8 @@ import {
 	isDaySpan,
 	RELATIVE_DAYS,
 	relativeDay,
-	resolveDatabase,
 	STATUS_GROUPS,
 	TITLE,
-	type TDatabaseSchema,
 	type TFilter,
 	type TFilterNode,
 	type TProperty
@@ -103,7 +101,7 @@ function sameSet(a: string[], b: string[]): boolean {
  * a relative period, checked or unchecked, or typed text. `onDone` closes the editor after a pick that finishes it.
  */
 export const FilterValueEditor: React.FC<TFilterValueEditorProps> = (props) => {
-	const { filter, property, schemas, onChange, onDone } = props;
+	const { filter, property, onChange, onDone } = props;
 	const type = filter.property === TITLE ? 'title' : property?.type;
 	const pick = (value: unknown): void => {
 		onChange(value);
@@ -141,11 +139,13 @@ export const FilterValueEditor: React.FC<TFilterValueEditorProps> = (props) => {
 		return <OptionsValue property={property} value={filter.value} onChange={onChange} />;
 	}
 	if (type === 'relation' && property != null) {
-		const target =
-			property.isReverse === true
-				? (property.database ?? null)
-				: resolveDatabase(property.database ?? '', [...schemas.keys()]);
-		return <RowValue folder={target} value={filterValues(filter.value)[0] ?? ''} onPick={pick} />;
+		return (
+			<RowValue
+				folder={property.databaseFolder ?? null}
+				value={filterValues(filter.value)[0] ?? ''}
+				onPick={pick}
+			/>
+		);
 	}
 	if (type === 'date' || type === 'created' || type === 'edited') {
 		return filter.op === 'between' ? (
@@ -209,7 +209,6 @@ const TextValue: React.FC<{
 interface TFilterValueEditorProps {
 	filter: TFilter;
 	property: TProperty | undefined;
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	onChange: (value: unknown) => void;
 	/** The pick finished the filter, so its popover can close */
 	onDone: () => void;
@@ -446,7 +445,7 @@ const CONJUNCTIONS: { value: TConjunction; label: string }[] = [
  * groups written in database.yaml show as a summary that can be removed.
  */
 export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props) => {
-	const { views, properties, schemas, onDelete } = props;
+	const { views, properties, onDelete } = props;
 	const root = advancedRoot(views.view);
 	const setRoot = (next: TFilterRoot): void => views.updateView((v) => withAdvancedRoot(v, next));
 	const first = properties[0]?.name ?? TITLE;
@@ -454,13 +453,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 
 	return (
 		<div className="flex w-[600px] max-w-full flex-col gap-1">
-			<RuleList
-				root={root}
-				onChange={setRoot}
-				properties={properties}
-				schemas={schemas}
-				depth={0}
-			/>
+			<RuleList root={root} onChange={setRoot} properties={properties} depth={0} />
 			<div className="flex items-center gap-1">
 				<Menu>
 					<MenuTrigger render={<Button variant="ghost" size="xs" />}>
@@ -511,7 +504,6 @@ interface TAdvancedFilterEditorProps {
 	views: TViews;
 	/** Every property a filter can name, reverse sides included */
 	properties: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	onDelete: () => void;
 }
 
@@ -519,10 +511,9 @@ const RuleList: React.FC<{
 	root: TFilterRoot;
 	onChange: (root: TFilterRoot) => void;
 	properties: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	depth: number;
 }> = (props) => {
-	const { root, onChange, properties, schemas, depth } = props;
+	const { root, onChange, properties, depth } = props;
 	const update = (i: number, nodes: TFilterNode[]): void =>
 		onChange({
 			...root,
@@ -552,19 +543,13 @@ const RuleList: React.FC<{
 						)}
 					</div>
 					{isCondition(node) ? (
-						<RuleRow
-							filter={node}
-							properties={properties}
-							schemas={schemas}
-							onChange={(f) => update(i, [f])}
-						/>
+						<RuleRow filter={node} properties={properties} onChange={(f) => update(i, [f])} />
 					) : depth === 0 ? (
 						<div className="bg-secondary/60 border-border-1 flex min-w-0 flex-1 flex-col gap-1 rounded-md border-[0.5px] p-1">
 							<RuleList
 								root={groupOf(node)}
 								onChange={(next) => update(i, next.items.length > 0 ? [toGroup(next)] : [])}
 								properties={properties}
-								schemas={schemas}
 								depth={depth + 1}
 							/>
 							<Button
@@ -637,10 +622,9 @@ const RuleList: React.FC<{
 const RuleRow: React.FC<{
 	filter: TFilter;
 	properties: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	onChange: (filter: TFilter) => void;
 }> = (props) => {
-	const { filter, properties, schemas, onChange } = props;
+	const { filter, properties, onChange } = props;
 	const property = properties.find((p) => p.name === filter.property);
 	const names = [TITLE, ...properties.map((p) => p.name)];
 	const type = filterType(filter.property, properties);
@@ -683,7 +667,6 @@ const RuleRow: React.FC<{
 				<ValueButton
 					filter={filter}
 					property={property}
-					schemas={schemas}
 					onChange={(value) => onChange({ ...filter, value })}
 				/>
 			)}
@@ -751,10 +734,9 @@ const VALUE_TRIGGER = cn(
 const ValueButton: React.FC<{
 	filter: TFilter;
 	property: TProperty | undefined;
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	onChange: (value: unknown) => void;
 }> = (props) => {
-	const { filter, property, schemas, onChange } = props;
+	const { filter, property, onChange } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const text = valueText(filter, property);
 	return (
@@ -771,7 +753,6 @@ const ValueButton: React.FC<{
 				<FilterValueEditor
 					filter={filter}
 					property={property}
-					schemas={schemas}
 					onChange={onChange}
 					onDone={() => setIsOpen(false)}
 				/>

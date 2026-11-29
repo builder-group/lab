@@ -36,7 +36,6 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				<ViewBar
 					views={views}
 					properties={rows.properties}
-					schemas={schemas}
 					count={page == null ? '' : count}
 					countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
 					chips={chips}

@@ -5,6 +5,7 @@
 use crate::environment::workspace;
 use crate::modules::database::definition::{self, DatabaseProperty, Definition, PropertyType};
 use crate::modules::database::formula::{self, Expr};
+use crate::modules::files::layout::DATABASE_FILE;
 use crate::modules::index::folders;
 use crate::modules::index::fresh::{self, Pending, Reader};
 use crate::modules::index::{stamp_of, Stamp};
@@ -13,8 +14,6 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-
-pub const DATABASE_FILE: &str = "database.yaml";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]

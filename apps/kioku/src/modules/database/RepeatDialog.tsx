@@ -15,7 +15,7 @@ import {
 import { commands } from '@/environment';
 import { cn } from '@/lib';
 import type { TPeriod } from '../workspace';
-import { DEFAULT_TITLES, describeRepeat } from './repeat';
+import { describeRepeat } from './repeat';
 import { WEEKDAYS, type TRepeat, type TWeekday } from './template-settings';
 
 /**
@@ -65,18 +65,18 @@ const RepeatForm: React.FC<
 		...(every === 'week' ? { weekdays } : {}),
 		...(every === 'month' ? { day } : {}),
 		...(at !== '' ? { at } : {}),
-		...(title.trim() !== '' && title !== DEFAULT_TITLES[every] ? { title } : {})
+		...(title.trim() !== '' ? { title } : {})
 	};
-	// The name of today's page, which Rust fills in as it names the repeat's pages
-	const nameFormat = repeat.title ?? DEFAULT_TITLES[every];
+	// The name of today's page as Rust names the repeat's pages, with the period's default name when the field is
+	// empty, which the field then shows as its placeholder
+	const nameFormat = repeat.title ?? null;
 	const [example, setExample] = React.useState('');
 	React.useEffect(() => {
 		let isCurrent = true;
-		const named = { template, every, title: nameFormat };
 		commands
-			.repeatTitle(named, isoDay(today))
+			.repeatTitle({ template, every, title: nameFormat }, isoDay(today))
 			.then((name) => isCurrent && setExample(name))
-			.catch(() => isCurrent && setExample(nameFormat));
+			.catch(() => isCurrent && setExample(nameFormat ?? ''));
 		return () => {
 			isCurrent = false;
 		};
@@ -162,7 +162,7 @@ const RepeatForm: React.FC<
 					<Input
 						aria-label="Page name"
 						value={title}
-						placeholder={DEFAULT_TITLES[every]}
+						placeholder={nameFormat == null ? example : undefined}
 						onChange={(e) => setTitle(e.target.value)}
 						className="w-44"
 					/>

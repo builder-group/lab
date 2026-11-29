@@ -1,18 +1,19 @@
 import { isMap, parseDocument, stringify } from 'yaml';
-import type {
-	Database,
-	DatabaseProperty,
-	DatabaseView,
-	FilterNode,
-	FilterOp,
-	NumberFormat,
-	PropertyType,
-	RowQuery,
-	StatusGroup,
-	ViewFilter,
-	ViewGroupBy,
-	ViewSort,
-	ViewType
+import {
+	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
+	type Database,
+	type DatabaseProperty,
+	type DatabaseView,
+	type FilterNode,
+	type FilterOp,
+	type NumberFormat,
+	type PropertyType,
+	type RowQuery,
+	type StatusGroup,
+	type ViewFilter,
+	type ViewGroupBy,
+	type ViewSort,
+	type ViewType
 } from '@/environment';
 import { toText } from './schema-edit';
 
@@ -76,14 +77,16 @@ export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 }
 
 /**
- * The folder a relation's `database:` names: a folder path, or a folder name when only one database has it.
- * `null` when no database or more than one matches.
+ * The folder a ```kioku-view block's `database:` names: a folder path, or a folder name when only one database
+ * has it, as Rust's `Schemas::find_folder` reads it. `null` when no database or more than one matches. A
+ * relation's comes from Rust as `databaseFolder`.
  */
 export function resolveDatabase(name: string, folders: readonly string[]): string | null {
-	if (folders.includes(name)) {
-		return name;
+	const trimmed = name.replace(/^\/+|\/+$/g, '');
+	if (folders.includes(trimmed)) {
+		return trimmed;
 	}
-	const byName = folders.filter((f) => f.split('/').pop() === name);
+	const byName = folders.filter((f) => f.split('/').pop() === trimmed);
 	return byName.length === 1 ? (byName[0] ?? null) : null;
 }
 
@@ -245,12 +248,8 @@ export function toRowQuery(
 	};
 }
 
-/** Days a date filter takes besides a date, in the person's time zone, by their distance from today */
-export const RELATIVE_DAYS = new Map([
-	['today', 0],
-	['yesterday', -1],
-	['tomorrow', 1]
-]);
+/** Days a date filter takes besides a date, by their distance from today, counted in the person's time zone */
+export const RELATIVE_DAYS = new Map<string, number>(RELATIVE_DAY_OFFSETS);
 
 /** `today`, `yesterday` or `tomorrow` as `YYYY-MM-DD`, `null` for anything else */
 export function relativeDay(value: string, now: Date): string | null {

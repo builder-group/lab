@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { isNative, onAppMenu, type AppMenu } from '@/environment';
+import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 import { NotionApiImportCx } from './NotionApiImportCx';
 
@@ -163,37 +163,14 @@ export class ShellCx {
 /** A menu command, or a shortcut that has no menu item */
 type TShellCommand = AppMenu | 'back' | 'forward' | { tab: number };
 
-/** Shortcuts of the app menu's items, by command. See src-tauri/src/app/menu.rs */
-const MENU_SHORTCUTS: Partial<Record<AppMenu, TShortcut>> = {
-	search: { code: 'KeyK' },
-	open_today: { code: 'KeyJ' },
-	new_page: { code: 'KeyN' },
-	save_version: { code: 'KeyS' },
-	toggle_sidebar: { code: 'Backslash' },
-	show_changes: { code: 'KeyG', shift: true },
-	new_tab: { code: 'KeyT' },
-	close_tab: { code: 'KeyW' },
-	reopen_closed_tab: { code: 'KeyT', shift: true },
-	next_tab: { code: 'BracketRight', shift: true },
-	previous_tab: { code: 'BracketLeft', shift: true }
-};
-
-interface TShortcut {
-	code: string;
-	shift?: boolean;
-}
-
-// Matched on the physical key, so shortcuts work the same on every keyboard layout
+// The app menu's shortcuts as Rust gives its items them (`app/menu.rs`), matched on the physical key, so they work
+// the same on every keyboard layout
 function menuCommandOf(e: KeyboardEvent): AppMenu | null {
 	if (!e.metaKey || e.altKey || e.ctrlKey) {
 		return null;
 	}
-	const commands = Object.keys(MENU_SHORTCUTS) as AppMenu[];
-	const command = commands.find((c) => {
-		const shortcut = MENU_SHORTCUTS[c];
-		return shortcut?.code === e.code && (shortcut.shift ?? false) === e.shiftKey;
-	});
-	return command ?? null;
+	const shortcut = MENU_SHORTCUTS.find((s) => s.code === e.code && s.shift === e.shiftKey);
+	return shortcut?.command ?? null;
 }
 
 /** ⌃Tab and ⌃⇧Tab like browsers, ⌘1 to ⌘9, and ⌘[ and ⌘] like Notion */

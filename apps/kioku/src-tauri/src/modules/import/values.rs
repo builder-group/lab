@@ -459,48 +459,7 @@ pub fn looks_like_status(name: &str, options: &[String]) -> bool {
 
 // MARK: - YAML
 
-/// A string as a YAML scalar: plain when that reads back as the same string, else double-quoted
-pub fn yaml_string(text: &str) -> String {
-    let reserved = ["true", "false", "null", "~", "yes", "no", "on", "off"];
-    let first = text.chars().next();
-    let is_plain = first.is_some_and(|c| c.is_alphabetic() || c.is_ascii_digit())
-        && !text.ends_with(char::is_whitespace)
-        && !text.contains(": ")
-        && !text.ends_with(':')
-        && !text.contains(" #")
-        && !text.contains(|c: char| c.is_control() || "\"'[]{},&*!|>%@`".contains(c))
-        && !reserved.contains(&text.to_lowercase().as_str())
-        && !reads_as_number(text);
-    if is_plain {
-        return text.to_string();
-    }
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\t' => out.push_str("\\t"),
-            '\r' => {}
-            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    return out;
-}
-
-/// Whether some YAML reader could take the text as a number, such as `1067`, `01067`, `0x1F`, `0o17`,
-/// `1_000` or `1e5`: digits with only the letters and marks of numbers. Dates match too and are quoted,
-/// which reads back as the same text.
-fn reads_as_number(text: &str) -> bool {
-    let unsigned = text.trim_start_matches(['-', '+']);
-    return unsigned.starts_with(|c: char| c.is_ascii_digit() || c == '.')
-        && unsigned
-            .chars()
-            .all(|c| c.is_ascii_hexdigit() || "xXoO_.+-".contains(c));
-}
+// Note: strings are written by `pages::frontmatter::string`, the app's own writer, so imported files quote alike
 
 pub fn yaml_number(value: f64) -> String {
     if value.fract() == 0.0 && value.abs() < 1e15 {
@@ -657,25 +616,7 @@ mod tests {
     }
 
     #[test]
-    fn writes_yaml_scalars() {
-        assert_eq!(yaml_string("Active"), "Active");
-        assert_eq!(yaml_string("*Date"), "\"*Date\"");
-        assert_eq!(yaml_string("yes"), "\"yes\"");
-        assert_eq!(yaml_string("12"), "\"12\"");
-        assert_eq!(yaml_string("a: b"), "\"a: b\"");
-        assert_eq!(yaml_string("Line\n\"two\""), "\"Line\\n\\\"two\\\"\"");
-        assert_eq!(
-            yaml_string("Cycles & Reviews/Daily"),
-            "\"Cycles & Reviews/Daily\""
-        );
-        // YAML reads these as numbers when plain
-        for number in [
-            "01067", "0x1F", "0o17", "1_000", "1e5", ".inf", "-.inf", "+12", "2026",
-        ] {
-            assert_eq!(yaml_string(number), format!("\"{number}\""));
-        }
-        assert_eq!(yaml_string("12 apples"), "12 apples");
-        assert_eq!(yaml_string("3D printer"), "3D printer");
+    fn writes_yaml_numbers() {
         assert_eq!(yaml_number(3.0), "3");
         assert_eq!(yaml_number(0.25), "0.25");
     }

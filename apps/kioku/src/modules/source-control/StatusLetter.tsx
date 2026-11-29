@@ -1,7 +1,8 @@
 import React from 'react';
 import { Tooltip } from '@/components';
+import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { DATABASE_FILE, PageIcon, pageTitle, parentPath } from '../workspace';
+import { PageIcon, pageTitle, parentPath } from '../workspace';
 import type { TReviewStatus } from './review-items';
 
 /**

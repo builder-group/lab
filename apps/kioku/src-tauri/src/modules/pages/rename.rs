@@ -20,14 +20,14 @@
 //! reverse when one fails.
 
 use crate::common::KiokuError;
-use crate::modules::database::schema::{Kind, Schemas, DATABASE_FILE};
+use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
-use crate::modules::files::format::Format;
+use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE, TEMPLATE_FOLDER};
 use crate::modules::files::names::{fold, is_page, parent, strip_md, title_of};
 use crate::modules::index;
-use crate::modules::pages::{frontmatter, images, links};
+use crate::modules::pages::{favorites, images, links};
 use crate::modules::templates;
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -503,7 +503,7 @@ fn rewrite_template_settings(
     schemas: &Schemas,
 ) -> Result<(), KiokuError> {
     let parts: Vec<&str> = from.split('/').collect();
-    let is_template = parts.len() == 3 && parts[0] == templates::TEMPLATE_FOLDER && is_page(from);
+    let is_template = parts.len() == 3 && parts[0] == TEMPLATE_FOLDER && is_page(from);
     if !is_template || parent(from) != parent(to) {
         return Ok(());
     }
@@ -525,20 +525,8 @@ fn rewrite_template_settings(
 /// Favourites follow what moved, also those inside a moved folder. `favorites:` changes only in the lines of the
 /// moved entries, through the frontmatter writer, which keeps the file's comments, order and quotes.
 fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<(), KiokuError> {
-    let settings = Format::Workspace.file();
-    return texts.edit(settings, |text| {
-        let ending = if text.contains("\r\n") { "\r\n" } else { "\n" };
-        let separator = if text.is_empty() || text.ends_with('\n') {
-            ""
-        } else {
-            ending
-        };
-        // As frontmatter, the one writer of YAML lines
-        let wrapped = format!("---{ending}{text}{separator}---{ending}");
-        let Ok(settings_now) = frontmatter::read(&wrapped) else {
-            return Ok(None);
-        };
-        let Some(Value::Array(list)) = settings_now.get("favorites") else {
+    return texts.edit(SETTINGS_FILE, |text| {
+        let Ok(list) = favorites::read(text) else {
             return Ok(None);
         };
         let next: Vec<Value> = list
@@ -548,27 +536,15 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
                 None => item.clone(),
             })
             .collect();
-        if &next == list {
+        if next == list {
             return Ok(None);
         }
-        let mut set = Map::new();
-        set.insert("favorites".to_string(), Value::Array(next));
-        let written = frontmatter::set(&wrapped, &set, &[]).map_err(|_| {
+        let written = favorites::with_list(text, &next).map_err(|_| {
             return KiokuError::invalid(
                 "The favourites in kioku.yaml can't follow the rename, since the file's YAML can't be changed line by line. Fix kioku.yaml first.",
             );
         })?;
-        let open = format!("---{ending}");
-        let inner = written
-            .strip_prefix(&open)
-            .and_then(|rest| rest.strip_suffix(&open))
-            .ok_or_else(|| KiokuError::from("kioku.yaml's favourites couldn't be written"))?;
-        let inner = if separator.is_empty() {
-            inner
-        } else {
-            inner.strip_suffix(ending).unwrap_or(inner)
-        };
-        return Ok(Some(inner.to_string()));
+        return Ok(Some(written));
     });
 }
 

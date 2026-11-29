@@ -44,7 +44,6 @@ import {
 	GROUP_TYPES,
 	layoutView,
 	shownProperties,
-	type TDatabaseSchema,
 	type TProperty,
 	type TPropertyType,
 	type TView,
@@ -64,7 +63,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
 		views,
 		properties,
-		schemas,
 		count,
 		countLabel,
 		chips,
@@ -135,7 +133,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					) : null}
 				</div>
 			</div>
-			<ChipRow views={views} properties={properties} schemas={schemas} chips={chips} />
+			<ChipRow views={views} properties={properties} chips={chips} />
 		</>
 	);
 };
@@ -144,7 +142,6 @@ interface TViewBarProps {
 	views: TViews;
 	/** The database's properties and the reverse sides other databases add */
 	properties: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** Rows shown, such as "12" or "3 of 12" */
 	count: string;
 	/** The count in words, for screen readers and tests */

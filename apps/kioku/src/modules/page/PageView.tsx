@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
-import { commands, isErrorKind, isNative } from '@/environment';
+import { commands, DATABASE_FILE, isErrorKind, isNative } from '@/environment';
 import { cn } from '@/lib';
 import {
 	EmbeddedView,
@@ -26,7 +26,6 @@ import {
 } from '../source-control';
 import {
 	baseName,
-	DATABASE_FILE,
 	frontmatterText,
 	iconBase,
 	imagePath,

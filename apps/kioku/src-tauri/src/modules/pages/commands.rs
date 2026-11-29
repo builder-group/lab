@@ -5,9 +5,10 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::files;
+use crate::modules::files::layout::SETTINGS_FILE;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
-use crate::modules::pages::frontmatter;
 use crate::modules::pages::resolve::{self, LinkTarget};
+use crate::modules::pages::{favorites, frontmatter};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -186,6 +187,25 @@ pub fn with_link_pointed(text: String, link: String, path: String) -> Result<Str
     return Ok(resolve::with_link_pointed(&text, &link, &path));
 }
 
+/// Adds a page or database to the sidebar's Favorites, at their end, or takes it out, and returns the favourites
+/// after, see `Op::SetFavorite`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_favorite(
+    root_path: String,
+    path: String,
+    is_favorite: bool,
+) -> Result<Vec<String>, KiokuError> {
+    let root = root(&root_path)?;
+    apply::apply_one(&root, &Author::You, Op::SetFavorite { path, is_favorite })?;
+    let text = files::read(&root, SETTINGS_FILE).unwrap_or_default();
+    let list = favorites::read(&text).unwrap_or_default();
+    return Ok(list
+        .into_iter()
+        .filter_map(|item| item.as_str().map(str::to_string))
+        .collect());
+}
+
 /// Properties to change: values to set, where `null` removes, and names to remove
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 pub struct PropertyChanges {
@@ -288,6 +308,32 @@ mod tests {
             set,
             remove: Vec::new(),
         };
+    }
+
+    #[test]
+    fn a_favourite_is_added_and_taken_out_of_kioku_yaml() {
+        let (dir, root) = workspace();
+        let star = |path: &str, is_favorite: bool| {
+            return set_favorite(root.clone(), path.into(), is_favorite);
+        };
+        // A new kioku.yaml starts with its format's tag
+        assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);
+        assert_eq!(
+            read(&dir, "kioku.yaml"),
+            "kioku: workspace@1\nfavorites:\n  - Garden.md\n"
+        );
+        assert_eq!(star("Books", true).unwrap(), ["Garden.md", "Books"]);
+        assert_eq!(star("Garden.md", false).unwrap(), ["Books"]);
+        assert_eq!(star("Books", false).unwrap(), Vec::<String>::new());
+        assert_eq!(read(&dir, "kioku.yaml"), "kioku: workspace@1\n");
+        assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
+
+        // Written by hand, half done
+        files::write(Path::new(&root), "kioku.yaml", "theme: [unclosed\n").unwrap();
+        trust::trust_current(Path::new(&root), &["kioku.yaml".to_string()]).unwrap();
+        let refused = star("Books", true).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        assert_eq!(read(&dir, "kioku.yaml"), "theme: [unclosed\n");
     }
 
     #[test]

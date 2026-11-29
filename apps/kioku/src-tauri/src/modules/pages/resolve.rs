@@ -3,11 +3,10 @@
 //! `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the
 //! title. A link that more than one page fits is ambiguous, with all of them, so the window can ask which one.
 
-use crate::modules::database::schema::DATABASE_FILE;
+use crate::modules::files::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
 use crate::modules::files::names::{fold, parent, strip_md};
 use crate::modules::index;
 use crate::modules::pages::links;
-use crate::modules::templates::TEMPLATE_FOLDER;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;

@@ -2,9 +2,12 @@ import { createComputed, createState } from 'feature-state';
 import { isoDay, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
+	DATABASE_FILE,
 	isErrorKind,
 	mediaUrl,
 	onFilesChanged,
+	SETTINGS_FILE,
+	TEMPLATE_FOLDER,
 	type Database,
 	type Discarded,
 	type FileChange,
@@ -24,7 +27,7 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-import { readFavorites, withFavorite } from './favorites';
+import { readFavorites } from './favorites';
 import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
@@ -33,8 +36,8 @@ import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { TabsCx } from './TabsCx';
-import { isTemplatePath, SETTINGS_FILE, TEMPLATE_FOLDER, templateFolder } from './templates';
-import { buildTree, DATABASE_FILE } from './tree';
+import { isTemplatePath, templateFolder } from './templates';
+import { buildTree } from './tree';
 import { VersionsCx } from './VersionsCx';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
@@ -264,11 +267,9 @@ export class WorkspaceCx {
 
 	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
 	async setFavorite(path: string, isFavorite: boolean): Promise<void> {
-		const base = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : null;
-		// A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
-		const text = base ?? 'kioku: workspace@1\n';
-		await this.write(SETTINGS_FILE, withFavorite(text, path, isFavorite), base);
-		this.$favorites.set(readFavorites(withFavorite(text, path, isFavorite)));
+		const favorites = await commands.setFavorite(this.root, path, isFavorite);
+		await this.afterWrite([SETTINGS_FILE]);
+		this.$favorites.set(favorites);
 	}
 
 	/** When a page or database last changed and by whom, see `commands.lastEdit` */

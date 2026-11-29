@@ -39,6 +39,7 @@ use crate::modules::files;
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{asset_name, file_name, fold, join, name_of, parent};
 use crate::modules::history;
+use crate::modules::pages::frontmatter;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use names::Names;
 use serde::Serialize;
@@ -1066,10 +1067,7 @@ impl<'a> Import<'a> {
             }
             let yaml = self.database_yaml(d);
             self.write_file(
-                &format!(
-                    "{folder}/{}",
-                    crate::modules::database::schema::DATABASE_FILE
-                ),
+                &format!("{folder}/{}", crate::modules::files::layout::DATABASE_FILE),
                 &yaml,
             )?;
         }
@@ -1276,7 +1274,7 @@ impl<'a> Import<'a> {
     }
 
     fn view_yaml(&self, folder: &str, note: &ViewNote, current: Option<usize>) -> Vec<String> {
-        let mut lines = vec![format!("database: {}", values::yaml_string(folder))];
+        let mut lines = vec![format!("database: {}", frontmatter::string(folder, false))];
         let Some(&d) = self.database_by_folder.get(folder) else {
             return lines;
         };
@@ -1301,7 +1299,10 @@ impl<'a> Import<'a> {
         if !filters.is_empty() {
             lines.push("filter:".to_string());
             for name in &filters {
-                lines.push(format!("  - property: {}", values::yaml_string(name)));
+                lines.push(format!(
+                    "  - property: {}",
+                    frontmatter::string(name, false)
+                ));
                 lines.push("    contains: this".to_string());
             }
         }
@@ -1338,7 +1339,10 @@ impl<'a> Import<'a> {
                 self.view_property(d, name).map(|p| p.name.clone())
             };
             if let Some(property) = property {
-                lines.push(format!("  - property: {}", values::yaml_string(&property)));
+                lines.push(format!(
+                    "  - property: {}",
+                    frontmatter::string(&property, false)
+                ));
                 lines.push(format!(
                     "    order: {}",
                     if *descending {
@@ -1357,7 +1361,7 @@ impl<'a> Import<'a> {
         let mut out = format!("{}properties:\n", Format::Database.tag_line());
         let mut declared = 0;
         for prop in &database.properties {
-            let name = values::yaml_string(&prop.name);
+            let name = frontmatter::string(&prop.name, false);
             match &prop.kind {
                 Kind::Value(inferred) => {
                     out.push_str(&format!(
@@ -1368,7 +1372,10 @@ impl<'a> Import<'a> {
                         Inferred::Select(options) | Inferred::MultiSelect(options) => {
                             out.push_str("    options:\n");
                             for option in options {
-                                out.push_str(&format!("      - {}\n", values::yaml_string(option)));
+                                out.push_str(&format!(
+                                    "      - {}\n",
+                                    frontmatter::string(option, false)
+                                ));
                             }
                         }
                         Inferred::Number { format } => match format {
@@ -1383,10 +1390,13 @@ impl<'a> Import<'a> {
                 Kind::Relation { target, reverse } => {
                     out.push_str(&format!(
                         "  - name: {name}\n    type: relation\n    database: {}\n",
-                        values::yaml_string(&self.databases[*target].folder)
+                        frontmatter::string(&self.databases[*target].folder, false)
                     ));
                     if let Some(reverse) = reverse {
-                        out.push_str(&format!("    reverse: {}\n", values::yaml_string(reverse)));
+                        out.push_str(&format!(
+                            "    reverse: {}\n",
+                            frontmatter::string(reverse, false)
+                        ));
                     }
                 }
                 Kind::ReverseOf { .. } | Kind::Dropped(_) => continue,
@@ -1433,7 +1443,7 @@ impl<'a> Import<'a> {
             return (!value.is_empty() && !values::is_notion_url(value)).then_some(value);
         };
         for prop in &self.databases[d].properties {
-            let key = values::yaml_string(&prop.name);
+            let key = frontmatter::string(&prop.name, false);
             match &prop.kind {
                 Kind::Value(inferred) => {
                     let Some(value) = raw(&prop.source) else {
@@ -1443,20 +1453,20 @@ impl<'a> Import<'a> {
                         Inferred::Checkbox => (value == "Yes").to_string(),
                         Inferred::Number { .. } => match values::parse_number(value) {
                             Some((number, _)) => values::yaml_number(number),
-                            None => values::yaml_string(value),
+                            None => frontmatter::string(value, false),
                         },
                         Inferred::Date => match values::parse_date(value) {
                             Some(date) => values::yaml_date(&date),
-                            None => values::yaml_string(value),
+                            None => frontmatter::string(value, false),
                         },
                         Inferred::MultiSelect(_) => {
                             let items: Vec<String> = value
                                 .split(", ")
-                                .map(|i| values::yaml_string(i.trim()))
+                                .map(|i| frontmatter::string(i.trim(), true))
                                 .collect();
                             format!("[{}]", items.join(", "))
                         }
-                        _ => values::yaml_string(value),
+                        _ => frontmatter::string(value, false),
                     };
                     out.push_str(&format!("{key}: {yaml}\n"));
                 }

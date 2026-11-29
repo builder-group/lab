@@ -29,7 +29,6 @@ import { cn } from '@/lib';
 import {
 	conditionsFor,
 	TITLE,
-	type TDatabaseSchema,
 	type TFilter,
 	type TProperty,
 	type TSort,
@@ -261,7 +260,7 @@ const CHIP_IDLE = 'bg-secondary text-muted-foreground-1 hover:bg-secondary-hover
  * "+ Filter". Filters that filter come first, like Notion's.
  */
 export const ChipRow: React.FC<TChipRowProps> = (props) => {
-	const { views, properties, schemas, chips } = props;
+	const { views, properties, chips } = props;
 	const { view } = views;
 	const [isAdding, setIsAdding] = React.useState(false);
 	const rules = countRules(view);
@@ -308,7 +307,6 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 						<AdvancedFilterEditor
 							views={views}
 							properties={properties}
-							schemas={schemas}
 							onDelete={() => {
 								chips.setOpen(null);
 								views.updateView((v) => withAdvancedRoot(v, { conjunction: 'all', items: [] }));
@@ -323,7 +321,6 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 					filter={filter}
 					property={properties.find((p) => p.name === filter.property)}
 					properties={properties}
-					schemas={schemas}
 					isOpen={chips.open === `filter:${index}`}
 					onOpenChange={openChange(`filter:${index}`)}
 					onChange={(next) =>
@@ -381,7 +378,6 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 interface TChipRowProps {
 	views: TViews;
 	properties: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	chips: TChipBar;
 }
 
@@ -393,17 +389,8 @@ const SortIcon: React.FC<{ sorts: TSort[] }> = (props) => {
 
 /** A filter's chip, "Status: Done, Doing", which opens its condition and value like Notion's */
 const FilterChip: React.FC<TFilterChipProps> = (props) => {
-	const {
-		filter,
-		property,
-		properties,
-		schemas,
-		isOpen,
-		onOpenChange,
-		onChange,
-		onRemove,
-		onToAdvanced
-	} = props;
+	const { filter, property, properties, isOpen, onOpenChange, onChange, onRemove, onToAdvanced } =
+		props;
 	const active = isActive(filter);
 	const type = filterType(filter.property, properties);
 	const condition = conditionsFor(type).find((c) => c.op === filter.op);
@@ -464,7 +451,6 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 				<FilterValueEditor
 					filter={filter}
 					property={property}
-					schemas={schemas}
 					onChange={(value) => onChange({ ...filter, value })}
 					onDone={() => onOpenChange(false)}
 				/>
@@ -477,7 +463,6 @@ interface TFilterChipProps {
 	filter: TFilter;
 	property: TProperty | undefined;
 	properties: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
 	onChange: (filter: TFilter) => void;

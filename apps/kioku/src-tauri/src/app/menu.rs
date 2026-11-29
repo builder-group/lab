@@ -29,77 +29,97 @@ pub enum AppMenu {
     PreviousTab,
 }
 
+/// A menu item's shortcut: ⌘, with ⇧ when `shift` is set, and the key at `code`, named as `KeyboardEvent.code`
+/// names it, which an accelerator takes too
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+pub struct MenuShortcut {
+    pub command: AppMenu,
+    pub code: &'static str,
+    pub shift: bool,
+}
+
 /// Commands the window runs, with their menu id, label and shortcut
-const WINDOW_COMMANDS: [(AppMenu, &str, &str, Option<&str>); 11] = [
-    (
-        AppMenu::NewPage,
-        "new_page",
-        "New Page",
-        Some("CmdOrCtrl+N"),
-    ),
-    (AppMenu::NewTab, "new_tab", "New Tab", Some("CmdOrCtrl+T")),
+const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 11] = [
+    (AppMenu::NewPage, "new_page", "New Page", "KeyN", false),
+    (AppMenu::NewTab, "new_tab", "New Tab", "KeyT", false),
     (
         AppMenu::OpenToday,
         "open_today",
         "Open Today's Page",
-        Some("CmdOrCtrl+J"),
+        "KeyJ",
+        false,
     ),
-    (AppMenu::Search, "search", "Search…", Some("CmdOrCtrl+K")),
+    (AppMenu::Search, "search", "Search…", "KeyK", false),
     (
         AppMenu::SaveVersion,
         "save_version",
         "Save Version",
-        Some("CmdOrCtrl+S"),
+        "KeyS",
+        false,
     ),
-    (
-        AppMenu::CloseTab,
-        "close_tab",
-        "Close Tab",
-        Some("CmdOrCtrl+W"),
-    ),
+    (AppMenu::CloseTab, "close_tab", "Close Tab", "KeyW", false),
     (
         AppMenu::ReopenClosedTab,
         "reopen_closed_tab",
         "Reopen Closed Tab",
-        Some("CmdOrCtrl+Shift+T"),
+        "KeyT",
+        true,
     ),
     (
         AppMenu::ToggleSidebar,
         "toggle_sidebar",
         "Toggle Sidebar",
-        Some("CmdOrCtrl+Backslash"),
+        "Backslash",
+        false,
     ),
     (
         AppMenu::ShowChanges,
         "show_changes",
         "Source Control",
-        Some("CmdOrCtrl+Shift+G"),
+        "KeyG",
+        true,
     ),
     (
         AppMenu::NextTab,
         "next_tab",
         "Next Tab",
-        Some("CmdOrCtrl+Shift+BracketRight"),
+        "BracketRight",
+        true,
     ),
     (
         AppMenu::PreviousTab,
         "previous_tab",
         "Previous Tab",
-        Some("CmdOrCtrl+Shift+BracketLeft"),
+        "BracketLeft",
+        true,
     ),
 ];
+
+/// The shortcuts of the items that act in the window, for the browser build, which reads them from keydown since it
+/// has no app menu
+pub fn shortcuts() -> Vec<MenuShortcut> {
+    return WINDOW_COMMANDS
+        .iter()
+        .map(|&(command, _, _, code, shift)| MenuShortcut {
+            command,
+            code,
+            shift,
+        })
+        .collect();
+}
 
 const CLOSE_WINDOW: &str = "close_window";
 const QUIT: &str = "quit";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str| -> tauri::Result<MenuItem<Wry>> {
-        let (_, id, label, shortcut) = WINDOW_COMMANDS
+        let (_, id, label, code, shift) = WINDOW_COMMANDS
             .iter()
-            .find(|(_, item, _, _)| *item == id)
+            .find(|(_, item, _, _, _)| *item == id)
             .copied()
             .expect("menu command is listed in WINDOW_COMMANDS");
-        return MenuItem::with_id(app, id, label, true, shortcut);
+        let shortcut = format!("CmdOrCtrl+{}{code}", if shift { "Shift+" } else { "" });
+        return MenuItem::with_id(app, id, label, true, Some(shortcut));
     };
 
     let app_menu = SubmenuBuilder::new(app, "Kioku")
@@ -188,7 +208,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         }
         return;
     }
-    if let Some((command, _, _, _)) = WINDOW_COMMANDS.iter().find(|(_, item, _, _)| *item == id) {
+    if let Some((command, ..)) = WINDOW_COMMANDS.iter().find(|(_, item, ..)| *item == id) {
         let _ = app.emit(AppMenu::NAME, command);
     }
 }

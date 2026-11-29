@@ -70,6 +70,10 @@ pub struct DatabaseProperty {
     /// declaring the relation.
     #[specta(optional)]
     pub database: Option<String>,
+    /// Relation: the folder of the database `database` names, as queries find it (`Schemas::find_folder`); `None`
+    /// when no database or more than one has that name. Filled in only where the workspace is known, by `database`.
+    #[specta(optional)]
+    pub database_folder: Option<String>,
     /// Relation: the name of the side it adds to the target database
     #[specta(optional)]
     pub reverse: Option<String>,
@@ -101,6 +105,7 @@ impl DatabaseProperty {
             format: None,
             currency: None,
             database: None,
+            database_folder: None,
             reverse: None,
             match_date: None,
             relation: None,
@@ -1023,9 +1028,23 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     let schema = schemas.get(folder).cloned().unwrap_or_default();
     let mut diagnostics = definition.diagnostics.clone();
     diagnostics.extend(check_views(folder, definition, &schema));
+    let properties = definition
+        .properties
+        .iter()
+        .map(|property| {
+            let mut property = property.clone();
+            if property.kind == PropertyType::Relation {
+                property.database_folder = property
+                    .database
+                    .as_deref()
+                    .and_then(|name| schemas.find_folder(name));
+            }
+            return property;
+        })
+        .collect();
     return Database {
         folder: folder.to_string(),
-        properties: definition.properties.clone(),
+        properties,
         reverse: reverse_sides(&schema, schemas),
         views: definition.views.clone(),
         default_template: definition.default_template.clone(),
@@ -1065,6 +1084,7 @@ fn reverse_sides(schema: &Schema, schemas: &Schemas) -> Vec<DatabaseProperty> {
             };
             let mut side = DatabaseProperty::new(p.name.clone(), PropertyType::Relation);
             side.database = Some(database.clone());
+            side.database_folder = Some(database.clone());
             side.is_reverse = Some(true);
             // Date matches are worked out, so their reverse side can't be edited either
             side.match_date = schemas
@@ -1451,5 +1471,52 @@ mod tests {
         assert!(testing::read(&dir, "Goals/Squat.md").contains("Area: \"[[Health]]\""));
         let read = read_database(root, "Goals".into()).unwrap();
         assert_eq!(read.properties[0].name, "Area");
+    }
+
+    /// The seam of `rename_property`: the window renames the property in `database.yaml`, its views, rollups and
+    /// formulas included (`withPropertyRenamed`, whose output for `corpus/rename-before.yaml` is
+    /// `corpus/rename-after.yaml`, see `schema-edit.test.ts`), and Rust renames it in the rows. Rust must read the
+    /// window's file with no new problem, or an agent's rename would be refused and the person's views break.
+    #[test]
+    fn the_windows_property_rename_adds_no_problem() {
+        let before = include_str!("corpus/rename-before.yaml");
+        let after = include_str!("corpus/rename-after.yaml");
+        let (dir, root) = testing::workspace();
+        for (path, text) in [
+            ("People/database.yaml", "properties: []\n"),
+            ("People/Denis Villeneuve.md", "Denis Villeneuve\n"),
+            ("Films/database.yaml", before),
+            (
+                "Films/Arrival.md",
+                "---\nDirector: \"[[Denis Villeneuve]]\"\nRating: 5\n---\n",
+            ),
+        ] {
+            testing::write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+        let films = read_database(root.clone(), "Films".into()).unwrap();
+        assert_eq!(films.diagnostics, []);
+        assert_eq!(check(dir.path(), "Films", Some(before), after), Ok(vec![]));
+
+        let op = Op::RenameProperty {
+            database: "Films".into(),
+            from: "Director".into(),
+            to: "Directed by".into(),
+            schema: Some((after.to_string(), before.to_string())),
+        };
+        let author = Author::Agent {
+            agent: testing::agent("rename"),
+            reason: "Says who directed a film".into(),
+            summary: None,
+        };
+        apply::apply_one(dir.path(), &author, op).unwrap();
+        assert_eq!(testing::read(&dir, "Films/database.yaml"), after);
+        assert!(testing::read(&dir, "Films/Arrival.md")
+            .contains("Directed by: \"[[Denis Villeneuve]]\""));
+        let films = read_database(root, "Films".into()).unwrap();
+        assert_eq!(films.diagnostics, []);
+        assert_eq!(
+            films.properties[0].database_folder.as_deref(),
+            Some("People")
+        );
     }
 }
