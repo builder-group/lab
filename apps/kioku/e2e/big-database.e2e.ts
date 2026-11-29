@@ -129,12 +129,13 @@ test.describe('big databases', () => {
 		await sidebar(page).getByRole('button', { name: 'Dashboard', exact: true }).click();
 		const view = page.getByRole('region', { name: 'Big · All' });
 		await expect(view.getByRole('button', { name: 'Row 0001' })).toBeVisible();
-		expect(await view.locator('[data-row-title]').count()).toBe(25);
-		await view.getByRole('button', { name: 'Load 100 more' }).click();
+		// Notion's load limit: 10 rows, then as many more for each Load more
+		expect(await view.locator('[data-row-title]').count()).toBe(10);
+		await view.getByRole('button', { name: 'Load more' }).click();
 		await expect(async () => {
 			await scrollPage(view, 'end');
-			await expect(view.getByRole('button', { name: 'Row 0125' })).toBeVisible({ timeout: 1000 });
+			await expect(view.getByRole('button', { name: 'Row 0020' })).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await expect(view.getByRole('button', { name: 'Row 0126' })).toHaveCount(0);
+		await expect(view.getByRole('button', { name: 'Row 0021' })).toHaveCount(0);
 	});
 });

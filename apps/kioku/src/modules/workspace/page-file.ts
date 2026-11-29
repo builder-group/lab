@@ -84,6 +84,13 @@ export function joinPath(...parts: string[]): string {
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+// One formatter for every dated title, since a table formats one per row as it scrolls
+const DAY_TITLE = new Intl.DateTimeFormat('en-GB', {
+	weekday: 'long',
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric'
+});
 const ISO_WEEK = /^(\d{4})-W(\d{2})$/;
 
 /** Title shown for a page, turning journal file names like `2026-11-27` into readable dates */
@@ -92,12 +99,7 @@ export function pageTitle(path: string): string {
 	const date = ISO_DATE.exec(name);
 	if (date != null) {
 		const day = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
-		return day.toLocaleDateString('en-GB', {
-			weekday: 'long',
-			day: 'numeric',
-			month: 'long',
-			year: 'numeric'
-		});
+		return DAY_TITLE.format(day);
 	}
 	const week = ISO_WEEK.exec(name);
 	if (week != null) {

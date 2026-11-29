@@ -27,7 +27,7 @@ test.describe('blocks', () => {
 		expect(await lifeos.read('LifeOS.md')).toBe(before);
 	});
 
-	test('should show a wide imported database in an embed and say why a view fails', async ({
+	test('should scroll a wide imported database sideways in an embed and say why a view fails', async ({
 		page,
 		workspace
 	}) => {
@@ -88,6 +88,12 @@ test.describe('blocks', () => {
 		await expect(header).toBeVisible();
 		expect((await header.boundingBox())?.width).toBeGreaterThan(100);
 		await expect(first.getByText('Rested', { exact: true })).toBeVisible();
+		// Every column is there, the ones past the page's column a sideways scroll away, like Notion's inline tables
+		const last = first.getByRole('columnheader', { name: 'Say "hi"' });
+		await expect(last).not.toBeInViewport();
+		const table = first.locator('[data-slot="table-scroll"]');
+		await table.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+		await expect(last).toBeInViewport();
 		// The view in the list item says why in its place
 		await expect(views.nth(1).getByRole('alert')).toContainText(
 			'Couldn’t show these pages: no such column'
@@ -256,6 +262,93 @@ test.describe('blocks', () => {
 			.poll(() => workspace.read('Allotment.md'))
 			.toContain('### Water\n\n```kioku-contents\n```\n');
 		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
+	});
+
+	test('should show a view’s first 10 rows in a page, load as many more and keep its load limit in the block', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.write('Days.md', 'Every day:\n\n```kioku-view\ndatabase: Daily\n```\n');
+		lifeos.commit();
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Days' }).click();
+		const days = page.getByRole('region', { name: 'Daily · All' });
+		const shownRows = days.locator('[data-row-title]');
+		await expect(shownRows).toHaveCount(10);
+
+		await days.getByRole('button', { name: 'Load more' }).click();
+		await expect(shownRows).toHaveCount(20);
+
+		// Notion's "Show on first load" beside Load more
+		await days.getByRole('button', { name: 'Load limit' }).click();
+		await page.getByRole('menuitemradio', { name: '25 pages' }).click();
+		await expect
+			.poll(() => lifeos.read('Days.md'))
+			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');
+		await expect(shownRows).toHaveCount(25);
+	});
+
+	test('should keep a view’s toolbar in a narrow column, its settings in one menu and New as +', async ({
+		page,
+		workspace
+	}) => {
+		const view =
+			'```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\n```';
+		await workspace.write(
+			'Shelf.md',
+			`::::columns\n:::column\n${view}\n:::\n\n:::column\nMiddle\n:::\n\n:::column\nRight\n:::\n::::\n`
+		);
+		workspace.commit();
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All' });
+		await expect(embed.getByText('Piranesi')).toBeVisible();
+
+		// Nothing in the toolbar reaches past the column the view sits in
+		await embed.hover();
+		const column = editor(page).locator('.kk-column').first();
+		const columnRight = await column.evaluate((element) => element.getBoundingClientRect().right);
+		for (const button of await embed.getByRole('button').all()) {
+			const box = await button.boundingBox();
+			if (box != null && box.width > 0) {
+				expect(box.x + box.width).toBeLessThanOrEqual(columnRight + 1);
+			}
+		}
+		await expect(embed.getByRole('button', { name: 'Filter', exact: true })).toHaveCount(0);
+		await expect(embed.getByRole('button', { name: 'New page in Reading list' })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Choose a template' })).toHaveCount(0);
+
+		// Filter in View settings shows the view's filter as chips, as its icon does in a wider view
+		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
+		await embed.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Filter/ }).click();
+		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+	});
+
+	test('should keep a view’s filter and sort chips hidden in a page until its Filter or Sort is clicked', async ({
+		page,
+		workspace
+	}) => {
+		const block =
+			'```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Status\n    is: Done\nsort:\n  - property: Rating\n    order: descending\n```';
+		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All' });
+		await expect(embed.getByLabel('1 page', { exact: true })).toBeVisible();
+		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
+
+		await embed.hover();
+		await embed.getByRole('button', { name: 'Sort', exact: true }).click();
+		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(embed.getByRole('button', { name: /^Rating/ })).toBeVisible();
+
+		// The database's own page shows its view's chips at once
+		await embed.getByRole('button', { name: 'Reading list', exact: true }).click();
+		await page.getByRole('button', { name: 'Finished' }).click();
+		await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 	});
 
 	test('should group an embed and choose its columns from its own toolbar', async ({

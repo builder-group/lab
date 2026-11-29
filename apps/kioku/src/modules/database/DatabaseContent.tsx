@@ -1,7 +1,19 @@
 import { useEventCallback } from 'feature-react/state';
-import { Plus, TriangleAlert } from 'lucide-react';
+import { ArrowDown, Ellipsis, Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, tryOrTell } from '@/components';
+import {
+	Button,
+	EmptyState,
+	IconButton,
+	Menu,
+	MenuContent,
+	MenuGroup,
+	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuTrigger,
+	tryOrTell
+} from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../workspace';
@@ -20,7 +32,7 @@ import type { TDatabaseControls, TViews } from './PropertyMenu';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { createRow, setRowValue } from './rows';
 import { TableView } from './TableView';
-import { PAGE_SIZE, rowSections, type useViewRows } from './use-database';
+import { EMBED_LIMITS, rowSections, type useViewRows } from './use-database';
 import { useOpenRow } from './use-open-row';
 
 /**
@@ -29,7 +41,16 @@ import { useOpenRow } from './use-open-row';
  * database's view the same way; a board fetches its cards itself.
  */
 export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
-	const { folder, schema, schemas, rows, thisPath = null, controls = null, views = null } = props;
+	const {
+		folder,
+		schema,
+		schemas,
+		rows,
+		thisPath = null,
+		controls = null,
+		views = null,
+		loadLimit = null
+	} = props;
 	const { properties } = rows;
 	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
 	const workspace = useWorkspace();
@@ -170,10 +191,12 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<EmptyState title="No pages match the filters" />
 			) : null}
 			{page.matching > count ? (
-				<div className="flex h-8 items-center px-1">
-					<Button variant="ghost" size="xs" onClick={loadMore}>
-						Load {Math.min(PAGE_SIZE, page.matching - count)} more
+				<div className="flex h-8 items-center gap-0.5 px-1">
+					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted-foreground-1">
+						<ArrowDown />
+						Load more
 					</Button>
+					{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
 				</div>
 			) : null}
 			<NewRow
@@ -202,7 +225,41 @@ interface TDatabaseContentProps {
 	controls?: TDatabaseControls | null;
 	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
 	views?: TViews | null;
+	/** The rows a view in a page shows before "Load more", which its menu beside "Load more" sets */
+	loadLimit?: TLoadLimit | null;
 }
+
+interface TLoadLimit {
+	value: number;
+	onChange: (limit: number) => void;
+}
+
+/** Notion's "Show on first load" beside "Load more": how many rows a view in a page shows at first */
+const LoadLimitMenu: React.FC<TLoadLimit> = (props) => {
+	const { value, onChange } = props;
+	return (
+		<Menu>
+			<MenuTrigger render={<IconButton label="Load limit" size="xs" />}>
+				<Ellipsis />
+			</MenuTrigger>
+			<MenuContent>
+				<MenuGroup>
+					<MenuLabel>Show on first load</MenuLabel>
+					<MenuRadioGroup
+						value={String(value)}
+						onValueChange={(next: string) => onChange(Number(next))}
+					>
+						{EMBED_LIMITS.map((limit) => (
+							<MenuRadioItem key={limit} value={String(limit)} closeOnClick>
+								{limit} pages
+							</MenuRadioItem>
+						))}
+					</MenuRadioGroup>
+				</MenuGroup>
+			</MenuContent>
+		</Menu>
+	);
+};
 
 interface TPendingEdit extends TCellEdit {
 	/** The rows' revision from which on they show the write, infinite while it runs */

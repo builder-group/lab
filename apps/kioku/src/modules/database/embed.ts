@@ -35,6 +35,8 @@ export interface TEmbedSpec {
 	groupBy?: TGroupBy | null;
 	columns?: string[];
 	order?: string[];
+	/** Rows shown before "Load more", which adds as many again; the embed's default when left out */
+	limit?: number;
 }
 
 export function parseEmbed(source: string): TEmbedSpec {
@@ -119,6 +121,10 @@ function readSpec(loaded: Record<string, unknown>): TEmbedSpec {
 	}
 	if (parsed.order != null) {
 		spec.order = parsed.order;
+	}
+	const limit = loaded['limit'];
+	if (typeof limit === 'number' && Number.isInteger(limit) && limit > 0) {
+		spec.limit = limit;
 	}
 	return spec;
 }
@@ -248,6 +254,8 @@ export interface TEmbedChange {
 	columns?: string[] | null;
 	/** `null` goes back to the saved view's */
 	order?: string[] | null;
+	/** `null` goes back to the embed's default */
+	limit?: number | null;
 }
 
 /**
@@ -333,6 +341,9 @@ export function withEmbed(
 	}
 	if (change.order !== undefined) {
 		set('order', change.order);
+	}
+	if (change.limit !== undefined) {
+		set('limit', change.limit);
 	}
 	if (change.columns === null) {
 		target.delete('columns');

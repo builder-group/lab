@@ -96,6 +96,17 @@ Where the open goes, on this page in the dev build: about 200 ms for the debug e
 
 `content-visibility: auto` on the top-level blocks isn't used: in WebKit it makes every selection change cost about 130 ms on this page, as WebKit works out again which blocks are on screen.
 
+### Big tables
+
+A table renders only the rows near the visible part (`use-virtual-rows.ts`), and of each row only the cells of the columns near the visible part, plus the selected cell; the rest are one empty cell each side (`useShownColumns` in `TableView.tsx`). An imported tracker has 25 columns or more, and rendering all of each row as it scrolled in took most of a frame. Frames while scrolling a 1,427-row, 26-column table by 40 and by 300 px a frame, dev build in headless WebKit, three runs each:
+
+| Scroll         | Before: p50 / p95 / worst, frames over 50 ms | After                    |
+| -------------- | -------------------------------------------- | ------------------------ |
+| 40 px a frame  | 21 / 31 / 72–85 ms, 4                        | 17 / 19–22 / 35–39 ms, 0 |
+| 300 px a frame | 53 / 94–97 / 102–105 ms, 74–79               | 17 / 22 / 30–43 ms, 0    |
+
+A cell's fading edge is a CSS mask, a costly paint in WebKit: with every column rendered, dropping the masks took the 40 px p50 from 21 to 17 ms. With the columns windowed, frames hold 60 fps with them, so they stay.
+
 ### Search
 
 ⌘K has budgets of its own on a workspace the size of a real Notion import, 7,000 pages:

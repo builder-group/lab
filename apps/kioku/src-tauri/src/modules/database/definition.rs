@@ -1226,10 +1226,21 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
             return Err(format!("{folder} has no view {view:?}. {known}"));
         }
     }
+    // Rows shown before "Load more", Notion's load limit
+    match spec.get("limit") {
+        None | Some(Value::Null) => {}
+        Some(limit) if limit.as_u64().is_some_and(|n| n > 0) => {}
+        Some(other) => {
+            return Err(format!(
+                "`limit` is how many rows the block shows before Load more, such as 10, not {other}"
+            ))
+        }
+    }
     let schema = schemas.get(&folder).cloned().unwrap_or_default();
     let mut view: Map<String, Value> = spec.as_object().cloned().unwrap_or_default();
     view.remove("database");
     view.remove("view");
+    view.remove("limit");
     return filter_input::view(&schema, &folder, &Value::Object(view))
         .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"));
 }

@@ -252,14 +252,22 @@ const OptionEditor: React.FC<{
 	}));
 
 	const toggle = (option: string): void => {
+		// Picking the chosen option keeps it, so Enter on a cell's open picker changes nothing, as in Notion
 		if (!isMulti) {
-			onChange(chosen[0] === option ? null : option);
+			if (chosen[0] !== option) {
+				onChange(option);
+			}
 			onDone();
 			return;
 		}
 		const next = chosen.includes(option) ? chosen.filter((c) => c !== option) : [...chosen, option];
 		onChange(next.length ? next : null);
 		setQuery('');
+	};
+
+	const remove = (option: string): void => {
+		const next = chosen.filter((c) => c !== option);
+		onChange(next.length ? next : null);
 	};
 
 	const create = async (name: string): Promise<void> => {
@@ -281,21 +289,23 @@ const OptionEditor: React.FC<{
 			onSelect={toggle}
 			onCreate={property.type === 'status' ? undefined : (name) => void create(name)}
 			onBackspace={
-				isMulti && chosen.length > 0
+				chosen.length > 0
 					? () => onChange(chosen.length > 1 ? chosen.slice(0, -1) : null)
 					: undefined
 			}
+			// The chosen option is highlighted, like Notion's, so Enter keeps it
+			initialHighlight={Math.max(0, isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? ''))}
 			placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
 			emptyText="No options"
 			header={
-				isMulti
+				chosen.length > 0
 					? chosen.map((option) => (
 							<span key={option} className="inline-flex items-center">
 								<OptionBadge property={property} option={option} />
 								<button
 									type="button"
 									aria-label={`Remove ${option}`}
-									onClick={() => toggle(option)}
+									onClick={() => remove(option)}
 									className="text-icon-muted hover:text-foreground flex size-4 items-center justify-center"
 								>
 									<X className="size-3" />

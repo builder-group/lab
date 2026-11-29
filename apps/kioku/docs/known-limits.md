@@ -39,7 +39,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns, conditional colours and a view's search aren't built.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.
 - A board's dragged order names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered cards. Dropping within a column of a sorted board does nothing, where Notion offers to remove the sort.
-- An embedded grouped view counts its first 25 rows across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
+- An embedded grouped view counts its first rows, 10 or its block's `limit`, across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
 
 ## The browser build and imports
 

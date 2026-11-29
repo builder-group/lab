@@ -55,10 +55,11 @@ export type TOpenChip = 'sort' | 'advanced' | `filter:${number}` | null;
 
 /**
  * The row of chips under a view's tabs, like Notion's: whether it shows, and which chip's editor is open. The
- * toolbar's Filter and Sort show and hide it once there are chips.
+ * toolbar's Filter and Sort show and hide it once there are chips. A view in a page starts with it hidden, like
+ * Notion's linked views, so a dashboard shows its rows rather than its rules.
  */
-export function useChipBar(): TChipBar {
-	const [isHidden, setIsHidden] = React.useState(false);
+export function useChipBar(isHiddenAtFirst = false): TChipBar {
+	const [isHidden, setIsHidden] = React.useState(isHiddenAtFirst);
 	const [open, setOpen] = React.useState<TOpenChip>(null);
 	return { isHidden, setIsHidden, open, setOpen };
 }
@@ -117,9 +118,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	const isSorted = view.sorts.length > 0;
 	// Each icon shows and hides the row once it has chips of its own kind; until then it asks for a property
 	const onClick = (kind: 'filter' | 'sort'): void => {
-		const hasOwn =
-			kind === 'filter' ? view.filters.length > 0 || countRules(view) > 0 : view.sorts.length > 0;
-		if (hasOwn) {
+		if (hasRules(view, kind)) {
 			chips.setIsHidden(!chips.isHidden);
 			chips.setOpen(null);
 		} else {
@@ -153,40 +152,15 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 					align="end"
 					className="flex w-64 flex-col p-0"
 				>
-					{picking === 'sort' ? (
-						<PropertyPicker
+					{picking != null ? (
+						<RulePicker
+							kind={picking}
+							views={views}
 							properties={properties}
-							placeholder="Sort by…"
-							exclude={view.sorts.map((s) => s.property)}
-							onPick={(name) => {
-								setPicking(null);
-								views.updateView((v) => ({
-									...v,
-									sorts: [...v.sorts, { property: name, descending: false }]
-								}));
-								chips.setIsHidden(false);
-								chips.setOpen('sort');
-							}}
+							chips={chips}
+							onDone={() => setPicking(null)}
 						/>
-					) : (
-						<PropertyPicker
-							properties={properties}
-							placeholder="Filter by…"
-							exclude={view.filters.map((f) => f.property)}
-							onPick={(name) => {
-								setPicking(null);
-								openFilterChip(views, chips, name, properties);
-							}}
-							footer={
-								<AdvancedFooter
-									onClick={() => {
-										setPicking(null);
-										openAdvanced(views, chips, properties);
-									}}
-								/>
-							}
-						/>
-					)}
+					) : null}
 				</PopoverContent>
 			</Popover>
 		</>
@@ -197,6 +171,68 @@ interface TFilterSortButtonsProps {
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
+}
+
+/**
+ * The property picker that starts a filter or a sort, Notion's "Filter by…" and "Sort by…": picking adds the rule
+ * and opens its chip
+ */
+export const RulePicker: React.FC<TRulePickerProps> = (props) => {
+	const { kind, views, properties, chips, onDone } = props;
+	const { view } = views;
+	if (kind === 'sort') {
+		return (
+			<PropertyPicker
+				properties={properties}
+				placeholder="Sort by…"
+				exclude={view.sorts.map((s) => s.property)}
+				onPick={(name) => {
+					onDone();
+					views.updateView((v) => ({
+						...v,
+						sorts: [...v.sorts, { property: name, descending: false }]
+					}));
+					chips.setIsHidden(false);
+					chips.setOpen('sort');
+				}}
+			/>
+		);
+	}
+	return (
+		<PropertyPicker
+			properties={properties}
+			placeholder="Filter by…"
+			exclude={view.filters.map((f) => f.property)}
+			onPick={(name) => {
+				onDone();
+				openFilterChip(views, chips, name, properties);
+			}}
+			footer={
+				<AdvancedFooter
+					onClick={() => {
+						onDone();
+						openAdvanced(views, chips, properties);
+					}}
+				/>
+			}
+		/>
+	);
+};
+
+interface TRulePickerProps {
+	kind: 'filter' | 'sort';
+	views: TViews;
+	properties: TProperty[];
+	chips: TChipBar;
+	/** Closes the picker once a rule is added */
+	onDone: () => void;
+}
+
+/** Whether the view has rules of `kind` with chips, so Filter or Sort shows the chips rather than a picker */
+export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
+	return kind === 'filter'
+		? view.filters.length > 0 || countRules(view) > 0
+		: view.sorts.length > 0;
 }
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (

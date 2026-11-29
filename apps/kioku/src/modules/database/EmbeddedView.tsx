@@ -60,8 +60,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
-	const rows = useViewRows(folder ?? '', schema, view, thisPath, EMBED_ROWS);
-	const chips = useChipBar();
+	const limit = spec.limit ?? EMBED_ROWS;
+	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit);
+	const chips = useChipBar(true);
 
 	const change = (next: TEmbedChange): void =>
 		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
@@ -132,7 +133,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		<Button
 			variant="ghost"
 			onClick={() => workspace.open(folder)}
-			className="-ml-2 max-w-48 min-w-0 shrink-0 text-sm font-semibold [--intent-text:var(--fg)]"
+			className="-ml-2 max-w-48 min-w-12 shrink text-sm font-semibold [--intent-text:var(--fg)]"
 		>
 			<PageIcon path={folder} kind="database" />
 			<span className="truncate">{title}</span>
@@ -170,21 +171,25 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 					leading={name}
 					canEditViews={false}
 					isCompact
-					trailing={
+					trailing={(isNarrow) => (
 						<>
-							<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
-								<ArrowUpRight />
-							</IconButton>
+							{/* In a narrow column the database's name opens it, and New is its "+" */}
+							{isNarrow ? null : (
+								<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
+									<ArrowUpRight />
+								</IconButton>
+							)}
 							<NewRowButton
 								folder={folder}
 								schema={schema}
 								properties={rows.properties}
 								view={view}
 								thisPath={thisPath}
+								isCompact={isNarrow}
 								onCreated={rows.reload}
 							/>
 						</>
-					}
+					)}
 				/>
 			)}
 			<DatabaseContent
@@ -195,6 +200,14 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				rows={rows}
 				thisPath={thisPath}
 				views={readOnly ? null : localViews}
+				loadLimit={
+					readOnly
+						? null
+						: {
+								value: limit,
+								onChange: (next) => change({ limit: next === EMBED_ROWS ? null : next })
+							}
+				}
 			/>
 		</section>
 	);

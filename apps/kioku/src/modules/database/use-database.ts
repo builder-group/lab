@@ -210,6 +210,7 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		workspace
 			.queryRows(JSON.parse(key) as RowQuery)
 			.then((result) => {
+				rememberRows(workspace, result.rows);
 				if (isCurrent) {
 					setPage({ key, page: result, error: null, revision });
 				}
@@ -251,6 +252,34 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 	};
 }
 
+// The values of the rows queried last, by path, so a row's page, such as in the peek, shows its computed values at
+// once while its own query runs, rather than "Empty". Bounded, the oldest forgotten first.
+const lastRows = new WeakMap<WorkspaceCx, Map<string, Row['properties']>>();
+const LAST_ROWS = 2000;
+
+function rememberRows(workspace: WorkspaceCx, rows: readonly Row[]): void {
+	let byPath = lastRows.get(workspace);
+	if (byPath == null) {
+		byPath = new Map();
+		lastRows.set(workspace, byPath);
+	}
+	for (const row of rows) {
+		byPath.delete(row.path);
+		byPath.set(row.path, row.properties);
+	}
+	for (const path of byPath.keys()) {
+		if (byPath.size <= LAST_ROWS) {
+			break;
+		}
+		byPath.delete(path);
+	}
+}
+
+/** The values a query last fetched for the row at `path`, `null` when none has */
+export function lastRowValues(workspace: WorkspaceCx, path: string): Row['properties'] | null {
+	return lastRows.get(workspace)?.get(path) ?? null;
+}
+
 interface TDatabaseRowsState {
 	page: RowPage | null;
 	/** The query `page` answers, the last one until the current one's rows arrive */
@@ -263,18 +292,21 @@ interface TDatabaseRowsState {
 	reload: () => number;
 }
 
-// Rows "Load more" adds, and the rows a gallery shows at first
+// Rows a gallery shows at first, and "Load more" adds, on a database's page
 export const PAGE_SIZE = 100;
 
-// Rows a view embedded in a page shows before "Load more", like Notion's load limit, so a page with several
-// big views opens fast
-export const EMBED_ROWS = 25;
+// Rows a view embedded in a page shows before "Load more" while its block sets no `limit`, Notion's load limit, so
+// a page with several big views opens fast
+export const EMBED_ROWS = 10;
+
+// The load limits Notion offers for a view in a page, "Show on first load"
+export const EMBED_LIMITS = [10, 25, 50, 100] as const;
 
 /**
  * The rows a view shows, with every property the database has, its own and the reverse sides other databases
  * add. A table or list shows every row but fetches only those around the part in view, which it tells with
- * `showRows`; a gallery fetches every row it shows. `firstRows` is how many show until "Load more", `null` for
- * all of them, or `PAGE_SIZE` in a gallery. `thisPath` is the page showing the view. A board fetches its own
+ * `showRows`; a gallery fetches every row it shows. `firstRows` is how many show until "Load more", which adds as
+ * many again, like Notion's load limit; `null` shows all of them, or `PAGE_SIZE` in a gallery. `thisPath` is the page showing the view. A board fetches its own
  * rows, by column, so here it only counts rows and groups.
  */
 export function useViewRows(
@@ -284,18 +316,19 @@ export function useViewRows(
 	thisPath: string | null = null,
 	firstRows: number | null = null
 ): TViewRowsState {
-	const [cap, setCap] = React.useState<{ view: string; rows: number | null }>({
-		view: '',
+	const [cap, setCap] = React.useState<{ key: string; rows: number | null }>({
+		key: '',
 		rows: firstRows
 	});
 	const [inView, setInView] = React.useState<TRowWindow>(() => rowWindow(null, 0, 0));
 	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);
 	const shown = React.useMemo(() => layoutView(view, properties), [view, properties]);
-	const viewKey = JSON.stringify(view);
+	// A different view, or another load limit, starts again from the first rows
+	const capKey = `${String(firstRows)}:${JSON.stringify(view)}`;
 	const isGallery = view.type === 'gallery';
 	const isCounted = view.type === 'board';
-	// A different view starts again from the first rows
-	const rowCap = (cap.view === viewKey ? cap.rows : firstRows) ?? (isGallery ? PAGE_SIZE : null);
+	const step = firstRows ?? PAGE_SIZE;
+	const rowCap = (cap.key === capKey ? cap.rows : firstRows) ?? (isGallery ? PAGE_SIZE : null);
 	const fetched =
 		rowCap != null && (isGallery || inView.offset >= rowCap)
 			? { offset: 0, limit: rowCap }
@@ -330,7 +363,7 @@ export function useViewRows(
 		properties,
 		count: rowCap == null ? matching : Math.min(matching, rowCap),
 		showRows,
-		loadMore: () => setCap({ view: viewKey, rows: (rowCap ?? matching) + PAGE_SIZE })
+		loadMore: () => setCap({ key: capKey, rows: (rowCap ?? matching) + step })
 	};
 }
 

@@ -1,15 +1,20 @@
 import {
+	ArrowDownUp,
 	ChevronDown,
+	ChevronLeft,
+	ChevronRight,
 	Copy,
 	Eye,
 	EyeOff,
 	GripVertical,
 	LayoutGrid,
 	List,
+	ListFilter,
 	Pencil,
 	Plus,
 	Rows3,
 	Settings2,
+	SlidersHorizontal,
 	SquareKanban,
 	Table2,
 	Trash2,
@@ -49,7 +54,8 @@ import {
 	type TView,
 	type TViewType
 } from './database';
-import { ChipRow, FilterSortButtons, type TChipBar } from './FilterBar';
+import { ChipRow, FilterSortButtons, hasRules, RulePicker, type TChipBar } from './FilterBar';
+import { countRules } from './filters';
 import type { TViews } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
 
@@ -57,7 +63,9 @@ import { PropertyIcon } from './PropertyValue';
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
  * like Notion. A database's page and a view embedded in a page share it, the embed `compact` with its database's
  * name in `leading` and its controls shown while the pointer is over the view. Tabs that don't fit go into a
- * "+N" menu.
+ * "+N" menu. A compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and
+ * Properties fold into one View settings menu, then the count goes and `trailing` is asked for its narrow form,
+ * and in the narrowest columns the tabs go.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -71,24 +79,37 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		isCompact = false,
 		trailing
 	} = props;
-	const { view } = views;
+	const barRef = React.useRef<HTMLDivElement>(null);
+	const width = useBoxWidth(barRef, isCompact);
+	const isFolded = width != null && width < FULL_BAR;
+	const isNarrow = width != null && width < NARROW_BAR;
+	const isTiny = width != null && width < TINY_BAR;
 
 	return (
 		<>
 			<div
+				ref={barRef}
 				className={cn(
-					'border-border-2 flex items-center gap-1 border-b-[0.5px]',
-					isCompact ? 'h-9' : 'h-10'
+					'border-border-2 flex min-w-0 items-center gap-1 border-b-[0.5px]',
+					isCompact ? 'h-9' : 'h-10',
+					// The narrowest columns clip what still doesn't fit, rather than run into the next column
+					isNarrow && 'overflow-hidden'
 				)}
 			>
 				{leading}
-				<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
-				<span
-					aria-label={countLabel}
-					className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
-				>
-					{count}
-				</span>
+				{isTiny ? (
+					<span className="flex-1" />
+				) : (
+					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
+				)}
+				{isNarrow ? null : (
+					<span
+						aria-label={countLabel}
+						className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
+					>
+						{count}
+					</span>
+				)}
 				{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
 				<div
 					className={cn(
@@ -97,44 +118,216 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
-					<FilterSortButtons views={views} properties={properties} chips={chips} />
-					<Popover>
-						<PopoverTrigger
-							render={
-								<IconButton
-									label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-									intent={view.groupBy != null ? 'accent' : 'neutral'}
-								/>
-							}
-						>
-							<Rows3 />
-						</PopoverTrigger>
-						<PopoverContent align="end" className="w-64">
-							<GroupEditor views={views} properties={properties} />
-						</PopoverContent>
-					</Popover>
-					<Popover>
-						<PopoverTrigger
-							render={
-								<IconButton
-									label="Properties"
-									intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
-								/>
-							}
-						>
-							<Settings2 />
-						</PopoverTrigger>
-						<PopoverContent align="end" className="w-64">
-							<ColumnsEditor views={views} properties={properties} />
-						</PopoverContent>
-					</Popover>
+					{isFolded ? (
+						<ViewSettings views={views} properties={properties} chips={chips} />
+					) : (
+						<FullControls
+							views={views}
+							properties={properties}
+							chips={chips}
+							canEditViews={canEditViews}
+						/>
+					)}
 					{trailing != null ? (
-						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing}</div>
+						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
 					) : null}
 				</div>
 			</div>
 			<ChipRow views={views} properties={properties} chips={chips} />
 		</>
+	);
+};
+
+// Bar widths, in px, below which a compact bar folds its view controls into View settings, and then turns narrow
+const FULL_BAR = 520;
+const NARROW_BAR = 320;
+// Below it the view's tabs go too, and the view shows by its database's name alone
+const TINY_BAR = 200;
+
+/** The width of `ref`'s box while `isOn`, following resizes; `null` until measured or while off */
+function useBoxWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): number | null {
+	const [width, setWidth] = React.useState<number | null>(null);
+	React.useLayoutEffect(() => {
+		const box = ref.current;
+		if (!isOn || box == null) {
+			return;
+		}
+		const update = (): void => setWidth(box.clientWidth);
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(box);
+		return () => observer.disconnect();
+	}, [ref, isOn]);
+	return isOn ? width : null;
+}
+
+/** Filter, Sort, Group and Properties as icons, for a bar with room for them */
+const FullControls: React.FC<{
+	views: TViews;
+	properties: TProperty[];
+	chips: TChipBar;
+	canEditViews: boolean;
+}> = (props) => {
+	const { views, properties, chips, canEditViews } = props;
+	const { view } = views;
+	return (
+		<>
+			<FilterSortButtons views={views} properties={properties} chips={chips} />
+			<Popover>
+				<PopoverTrigger
+					render={
+						<IconButton
+							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
+							intent={view.groupBy != null ? 'accent' : 'neutral'}
+						/>
+					}
+				>
+					<Rows3 />
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-64">
+					<GroupEditor views={views} properties={properties} />
+				</PopoverContent>
+			</Popover>
+			<Popover>
+				<PopoverTrigger
+					render={
+						<IconButton
+							label="Properties"
+							intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
+						/>
+					}
+				>
+					<Settings2 />
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-64">
+					<ColumnsEditor views={views} properties={properties} />
+				</PopoverContent>
+			</Popover>
+		</>
+	);
+};
+
+type TSettingsSection = 'menu' | 'filter' | 'sort' | 'group' | 'properties';
+
+/**
+ * Notion's View settings for a narrow view: one icon whose menu holds Filter, Sort, Group and Properties. Filter
+ * and Sort show the chips once the view has some, else pick a property as their icons do; Group and Properties
+ * open their editors in place, with a way back.
+ */
+const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TChipBar }> = (
+	props
+) => {
+	const { views, properties, chips } = props;
+	const { view } = views;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const [section, setSection] = React.useState<TSettingsSection>('menu');
+	const filterCount = view.filters.length + countRules(view);
+	const shownCount = shownProperties(view, properties).length;
+	const isSet = filterCount > 0 || view.sorts.length > 0 || view.groupBy != null;
+	const close = (): void => setIsOpen(false);
+	const pickRules = (kind: 'filter' | 'sort'): void => {
+		if (hasRules(view, kind)) {
+			chips.setIsHidden(false);
+			chips.setOpen(null);
+			close();
+		} else {
+			setSection(kind);
+		}
+	};
+	const rows: { section: TSettingsSection; icon: React.ReactNode; label: string; value: string }[] =
+		[
+			{
+				section: 'filter',
+				icon: <ListFilter />,
+				label: 'Filter',
+				value: filterCount > 0 ? `${filterCount} ${filterCount === 1 ? 'filter' : 'filters'}` : ''
+			},
+			{
+				section: 'sort',
+				icon: <ArrowDownUp />,
+				label: 'Sort',
+				value:
+					view.sorts.length > 0
+						? `${view.sorts.length} ${view.sorts.length === 1 ? 'sort' : 'sorts'}`
+						: ''
+			},
+			{ section: 'group', icon: <Rows3 />, label: 'Group', value: view.groupBy?.property ?? '' },
+			{
+				section: 'properties',
+				icon: <Settings2 />,
+				label: 'Properties',
+				value: `${shownCount} shown`
+			}
+		];
+
+	return (
+		<Popover
+			open={isOpen}
+			onOpenChange={(next) => {
+				setIsOpen(next);
+				if (next) {
+					setSection('menu');
+				}
+			}}
+		>
+			<PopoverTrigger
+				render={<IconButton label="View settings" intent={isSet ? 'accent' : 'neutral'} />}
+			>
+				<SlidersHorizontal />
+			</PopoverTrigger>
+			<PopoverContent align="end" className="flex w-64 flex-col p-0">
+				{section === 'menu' ? (
+					<div role="menu" aria-label="View settings" className="flex flex-col p-1">
+						{rows.map((row) => (
+							<button
+								key={row.section}
+								type="button"
+								role="menuitem"
+								onClick={() =>
+									row.section === 'filter' || row.section === 'sort'
+										? pickRules(row.section)
+										: setSection(row.section)
+								}
+								className="hover:bg-popover-hover text-foreground flex h-8 items-center gap-2 rounded-md px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+							>
+								<span className="text-icon-muted flex">{row.icon}</span>
+								<span className="flex-1 text-left">{row.label}</span>
+								<span className="text-muted-foreground-2 truncate text-xs">{row.value}</span>
+								<ChevronRight className="text-icon-muted" />
+							</button>
+						))}
+					</div>
+				) : (
+					<>
+						<button
+							type="button"
+							onClick={() => setSection('menu')}
+							className="text-muted-foreground-1 hover:text-foreground flex h-8 shrink-0 items-center gap-1 px-2 text-xs"
+						>
+							<ChevronLeft className="size-(--icon-xs)" />
+							View settings
+						</button>
+						{section === 'filter' || section === 'sort' ? (
+							<RulePicker
+								kind={section}
+								views={views}
+								properties={properties}
+								chips={chips}
+								onDone={close}
+							/>
+						) : (
+							<div className="p-2 pt-0">
+								{section === 'group' ? (
+									<GroupEditor views={views} properties={properties} />
+								) : (
+									<ColumnsEditor views={views} properties={properties} />
+								)}
+							</div>
+						)}
+					</>
+				)}
+			</PopoverContent>
+		</Popover>
 	);
 };
 
@@ -154,8 +347,8 @@ interface TViewBarProps {
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
-	/** After the view's settings, such as the New button */
-	trailing?: React.ReactNode;
+	/** After the view's settings, such as the New button, in its narrow form when the bar is narrow */
+	trailing?: (isNarrow: boolean) => React.ReactNode;
 }
 
 // Capy's tabs: ghost buttons, the shown one marked `data-selected`
@@ -264,7 +457,10 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	const hidden = indexes.filter((i) => !shown.includes(i));
 
 	return (
-		<div ref={rowRef} className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+		<div
+			ref={rowRef}
+			className="relative flex min-w-16 flex-1 items-center gap-0.5 overflow-hidden"
+		>
 			<div
 				ref={measureRef}
 				aria-hidden

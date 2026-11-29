@@ -119,6 +119,14 @@ describe('withEmbed function', () => {
 			'database: Actions'
 		);
 	});
+
+	it('should write a load limit and read it back, ignoring one that isn’t a count of rows', () => {
+		const next = withEmbed('database: Actions', { limit: 25 }, []);
+		expect(next).toBe('database: Actions\nlimit: 25');
+		expect(parseEmbed(next).limit).toBe(25);
+		expect(withEmbed(next, { limit: null }, [])).toBe('database: Actions');
+		expect(parseEmbed('database: Actions\nlimit: lots').limit).toBeUndefined();
+	});
 });
 
 describe('embedded grouping and columns', () => {

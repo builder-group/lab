@@ -15,6 +15,7 @@ import React from 'react';
 import {
 	Badge,
 	Button,
+	IconButton,
 	Menu,
 	MenuContent,
 	MenuGroup,
@@ -45,7 +46,7 @@ import { useDatabaseSchema } from './use-database';
  * "New template" adds one.
  */
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
-	const { folder, schema, properties, view, thisPath = null, onCreated } = props;
+	const { folder, schema, properties, view, thisPath = null, isCompact = false, onCreated } = props;
 	const workspace = useWorkspace();
 	const templates = useCompute(workspace.$files, (files) => rowTemplates(files, folder), [folder]);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
@@ -97,6 +98,15 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	};
 
 	// MARK: - UI
+
+	// Notion's "+" in a narrow column: a page from the default template, the templates staying in the database
+	if (isCompact) {
+		return (
+			<IconButton label={`New page in ${baseName(folder)}`} onClick={() => void create()}>
+				<Plus />
+			</IconButton>
+		);
+	}
 
 	return (
 		<div className="flex items-center">
@@ -230,6 +240,8 @@ interface TNewRowButtonProps {
 	view: TView;
 	/** The page showing the view, which `contains: this` means */
 	thisPath?: string | null;
+	/** Notion's "+" for a narrow view, without the templates menu */
+	isCompact?: boolean;
 	onCreated?: () => void;
 }
 
