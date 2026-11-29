@@ -7,7 +7,7 @@ use super::client::ApiError;
 use super::store::{Api, FileRef, Request};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
 
 /// Notion's ids without dashes, lowercase, as one key whichever way an answer writes them
@@ -98,6 +98,10 @@ enum Task {
 pub struct Progress {
     pub found: AtomicUsize,
     pub walked: AtomicUsize,
+    /// Page, template and block tasks under way
+    pub reading_pages: AtomicUsize,
+    /// Database and data source tasks under way: views, rows and linked databases
+    pub reading_views: AtomicUsize,
 }
 
 struct Queue {
@@ -162,11 +166,14 @@ impl<'a> Walk<'a> {
             progress: Progress {
                 found: AtomicUsize::new(0),
                 walked: AtomicUsize::new(0),
+                reading_pages: AtomicUsize::new(0),
+                reading_views: AtomicUsize::new(0),
             },
         };
     }
 
-    /// Walks from `start` with `threads` threads, calling `tick` now and then, and returns what it read
+    /// Walks from `start` with `threads` threads, calling `tick` after each task and every half second while one
+    /// runs long, such as a data source of thousands of rows, and returns what it read
     pub fn run(
         self,
         start: &Start,
@@ -174,20 +181,43 @@ impl<'a> Walk<'a> {
         tick: &(dyn Fn(&Progress) + Sync),
     ) -> Result<Model, ApiError> {
         self.seed(start)?;
+        let is_done = AtomicBool::new(false);
         std::thread::scope(|scope| {
-            for _ in 0..threads.max(1) {
-                scope.spawn(|| {
-                    while let Some(task) = self.queue.next(&self.failed) {
-                        if let Err(error) = self.run_task(task) {
-                            let mut failed = self.failed.lock().unwrap_or_else(|e| e.into_inner());
-                            failed.get_or_insert(error);
-                            self.queue.ready.notify_all();
+            let workers: Vec<_> = (0..threads.max(1))
+                .map(|_| {
+                    scope.spawn(|| {
+                        while let Some(task) = self.queue.next(&self.failed) {
+                            let running = match task {
+                                Task::Database(_) | Task::DataSource(_) => {
+                                    &self.progress.reading_views
+                                }
+                                _ => &self.progress.reading_pages,
+                            };
+                            running.fetch_add(1, Ordering::Relaxed);
+                            let result = self.run_task(task);
+                            running.fetch_sub(1, Ordering::Relaxed);
+                            if let Err(error) = result {
+                                let mut failed =
+                                    self.failed.lock().unwrap_or_else(|e| e.into_inner());
+                                failed.get_or_insert(error);
+                                self.queue.ready.notify_all();
+                            }
+                            self.queue.done();
+                            tick(&self.progress);
                         }
-                        self.queue.done();
-                        tick(&self.progress);
-                    }
-                });
+                    })
+                })
+                .collect();
+            scope.spawn(|| {
+                while !is_done.load(Ordering::Relaxed) {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    tick(&self.progress);
+                }
+            });
+            for worker in workers {
+                let _ = worker.join();
             }
+            is_done.store(true, Ordering::Relaxed);
         });
         if let Some(error) = self.failed.into_inner().unwrap_or_else(|e| e.into_inner()) {
             return Err(error);

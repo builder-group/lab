@@ -29,6 +29,7 @@ export class NotionApiImportCx {
 					phase: 'Importing',
 					done: 0,
 					total: 0,
+					requests: 0,
 					isStopping: false
 				});
 				const shown = this.$state.get();
@@ -70,9 +71,10 @@ export class NotionApiImportCx {
 	async import(): Promise<void> {
 		this.$state.set({
 			kind: 'running',
-			phase: 'Reading Notion',
+			phase: 'Reading pages',
 			done: 0,
 			total: 0,
+			requests: 0,
 			isStopping: false
 		});
 		const stop = onImportProgress((progress) => {
@@ -125,6 +127,14 @@ export class NotionApiImportCx {
 export type TNotionApiState =
 	| { kind: 'loading' }
 	| { kind: 'ready'; hasSecret: boolean; stoppedAt: number | null }
-	| { kind: 'running'; phase: string; done: number; total: number; isStopping: boolean }
+	| {
+			kind: 'running';
+			phase: string;
+			done: number;
+			total: number;
+			/** Requests sent to Notion and files downloaded so far */
+			requests: number;
+			isStopping: boolean;
+	  }
 	| { kind: 'done'; summary: ImportSummary }
 	| { kind: 'failed'; message: string; hasSecret: boolean; stoppedAt: number | null };

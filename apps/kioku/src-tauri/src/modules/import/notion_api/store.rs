@@ -272,6 +272,10 @@ pub struct Api {
     pub replayed: AtomicUsize,
     /// Files that couldn't be downloaded, by key, with why
     pub failed_files: Mutex<Vec<(String, String)>>,
+    /// Files downloaded in this run
+    pub downloaded: AtomicUsize,
+    /// Downloads under way, for the import's phase
+    pub downloading: AtomicUsize,
 }
 
 /// A file a response names, to download before the response is recorded
@@ -291,6 +295,8 @@ impl Api {
             sent: AtomicUsize::new(0),
             replayed: AtomicUsize::new(0),
             failed_files: Mutex::new(Vec::new()),
+            downloaded: AtomicUsize::new(0),
+            downloading: AtomicUsize::new(0),
         };
     }
 
@@ -370,7 +376,11 @@ impl Api {
         if self.store.has_file(&file.key) && self.reuses(&key, false) {
             return Ok(());
         }
-        match transport.download(&file.url) {
+        self.downloading.fetch_add(1, Ordering::Relaxed);
+        let downloaded = transport.download(&file.url);
+        self.downloading.fetch_sub(1, Ordering::Relaxed);
+        self.downloaded.fetch_add(1, Ordering::Relaxed);
+        match downloaded {
             Ok(bytes) => {
                 self.store
                     .put_file(&file.key, &bytes)

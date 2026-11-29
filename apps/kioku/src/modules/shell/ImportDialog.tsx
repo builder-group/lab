@@ -117,11 +117,14 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 			return <Spinner />;
 		case 'running': {
 			const counted = state.total > 0 ? ` · ${state.done} of ${state.total} pages` : '';
+			// Requests keep counting while one long step runs, such as a database of thousands of rows
+			const requests =
+				state.requests > 0 ? ` · ${state.requests.toLocaleString('en-GB')} requests` : '';
 			const share = state.total > 0 ? Math.min(1, state.done / state.total) : 0;
 			return (
 				<div className="flex flex-col gap-2" role="status" aria-label="Import progress">
 					<p className="text-foreground text-sm tabular-nums">
-						{state.isStopping ? 'Stopping…' : `${state.phase}${counted}`}
+						{state.isStopping ? 'Stopping…' : `${state.phase}${counted}${requests}`}
 					</p>
 					<div className="bg-secondary h-1 overflow-hidden rounded-full">
 						<div

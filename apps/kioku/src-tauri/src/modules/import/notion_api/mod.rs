@@ -149,25 +149,36 @@ pub fn import(
     let api = Api::new(store, transport, stop.clone());
     save_progress(0, 0, recorded);
     progress(ImportProgress {
-        phase: "Reading Notion",
+        phase: READING_PAGES,
         done: 0,
         total: 0,
+        requests: recorded,
     });
-    let last = std::sync::Mutex::new(Instant::now());
+    let shown = std::sync::Mutex::new((Instant::now(), READING_PAGES, Instant::now()));
     let tick = |p: &fetch::Progress| {
-        let mut last = last.lock().unwrap_or_else(|e| e.into_inner());
+        let mut shown = shown.lock().unwrap_or_else(|e| e.into_inner());
+        let (last, phase, since) = &mut *shown;
         if last.elapsed().as_millis() < 250 {
             return;
         }
         *last = Instant::now();
+        // A phase shows for a second at least, so threads doing different work don't make it flicker
+        let next = reading_phase(p, &api);
+        if next != *phase && since.elapsed().as_millis() >= 1000 {
+            *phase = next;
+            *since = Instant::now();
+        }
         let walked = p.walked.load(Ordering::Relaxed);
         let found = p.found.load(Ordering::Relaxed);
+        let requests =
+            recorded + api.sent.load(Ordering::Relaxed) + api.downloaded.load(Ordering::Relaxed);
         progress(ImportProgress {
-            phase: "Reading Notion",
+            phase,
             done: walked,
             total: found,
+            requests,
         });
-        save_progress(walked, found, recorded + api.sent.load(Ordering::Relaxed));
+        save_progress(walked, found, requests);
     };
     let walk = Walk::new(&api, None);
     let model = match walk.run(&start, options.threads, &tick) {
@@ -189,6 +200,7 @@ pub fn import(
         phase: "Saving a version",
         done: 0,
         total: 0,
+        requests: 0,
     });
     super::move_in(root, &staging, &build.written, "Import from Notion")?;
     if is_live {
@@ -197,6 +209,35 @@ pub fn import(
     let mut summary = build.summary.clone();
     summary.seconds = started.elapsed().as_secs_f64();
     return Ok(Outcome::Done(summary));
+}
+
+const READING_PAGES: &str = "Reading pages";
+
+/// What the walk is mostly waiting on: files once downloads are as many as the pages being read, views and
+/// linked databases once only those are left, pages otherwise
+fn reading_phase(progress: &fetch::Progress, api: &Api) -> &'static str {
+    let pages = progress.reading_pages.load(Ordering::Relaxed);
+    let views = progress.reading_views.load(Ordering::Relaxed);
+    let downloads = api.downloading.load(Ordering::Relaxed);
+    if downloads > 0 && downloads * 2 >= pages {
+        return "Downloading files";
+    }
+    if pages == 0 && views > 0 {
+        return "Reading views and linked databases";
+    }
+    return READING_PAGES;
+}
+
+/// A progress line for the terminal, such as "Reading pages · 4770 of 5287 · 12034 requests"
+fn progress_line(progress: &ImportProgress) -> String {
+    let mut line = progress.phase.to_string();
+    if progress.total > 0 {
+        line.push_str(&format!(" · {} of {}", progress.done, progress.total));
+    }
+    if progress.requests > 0 {
+        line.push_str(&format!(" · {} requests", progress.requests));
+    }
+    return line;
 }
 
 /// Reads from Notion into `out`, for `kioku notion-record`. A run into a folder recorded before asks Notion again
@@ -346,12 +387,24 @@ pub fn run_import_cli(args: &[String]) -> i32 {
         .map_err(|e| e.to_string())
         .and_then(|_| {
             let root = crate::environment::workspace::root(workspace).map_err(|e| e.to_string())?;
-            let progress = |p: ImportProgress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
+            let last_phase = std::sync::Mutex::new("");
+            // One line per phase, rewritten in place as its counts change
+            let progress = |p: ImportProgress| {
+                let mut last = last_phase.lock().unwrap_or_else(|e| e.into_inner());
+                if !last.is_empty() && *last != p.phase {
+                    eprintln!();
+                }
+                *last = p.phase;
+                eprint!("\r\x1b[2K{}", progress_line(&p));
+            };
             let options = Options {
                 start,
                 ..Options::default()
             };
-            return import(&root, source, options, &progress, stop);
+            let outcome = import(&root, source, options, &progress, stop);
+            // Ends the progress line
+            eprintln!();
+            return outcome;
         });
     return match result {
         Ok(Outcome::Done(summary)) => {

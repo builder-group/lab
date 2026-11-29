@@ -59,6 +59,8 @@ pub struct ImportProgress {
     pub phase: &'static str,
     pub done: usize,
     pub total: usize,
+    /// Requests sent to Notion and files downloaded so far, resumed runs' included; 0 where nothing is asked
+    pub requests: usize,
 }
 
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
@@ -91,6 +93,7 @@ pub fn import_notion(
         phase: "Reading the export",
         done: 0,
         total: 0,
+        requests: 0,
     });
     let mut export = Export::open(source)?;
     crate::environment::workspace::init(root)?;
@@ -512,6 +515,7 @@ impl<'a> Import<'a> {
                     phase: "Reading pages",
                     done: i,
                     total,
+                    requests: 0,
                 });
             }
             let text = export.read_text(self.pages[i].entry)?;
@@ -1103,6 +1107,7 @@ impl<'a> Import<'a> {
                     phase: "Writing pages",
                     done: p,
                     total,
+                    requests: 0,
                 });
             }
             let Some(out) = self.pages[p].out.clone() else {
@@ -1134,6 +1139,7 @@ impl<'a> Import<'a> {
                     phase: "Copying attachments",
                     done: n,
                     total: assets.len(),
+                    requests: 0,
                 });
             }
             let path = &export.entries[*entry].path;
@@ -1583,6 +1589,7 @@ impl<'a> Import<'a> {
             phase: "Saving a version",
             done: 0,
             total: 0,
+            requests: 0,
         });
         self.commit()?;
         summary.seconds = started.elapsed().as_secs_f64();

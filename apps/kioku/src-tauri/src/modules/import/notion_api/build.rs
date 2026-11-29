@@ -122,9 +122,10 @@ impl<'a> Build<'a> {
         for (n, page) in pages.iter().enumerate() {
             if n % 100 == 0 {
                 progress(ImportProgress {
-                    phase: "Writing pages",
+                    phase: "Writing",
                     done: n,
                     total,
+                    requests: 0,
                 });
             }
             self.write_page(page)?;

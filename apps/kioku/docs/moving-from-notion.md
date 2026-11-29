@@ -93,7 +93,7 @@ The API import is `src-tauri/src/modules/import/notion_api/`:
 - `build.rs`, `blocks.rs`, `schema.rs` and `views.rs`: the layout, blocks and rich text as `kioku-markdown`'s edit tree, written by its serializer and checked by its write guard, `database.yaml`'s properties and frontmatter values, and views.
 - `secret.rs` and `commands.rs`: the Keychain and the dialog's commands. `src/modules/shell/ImportDialog.tsx` and `NotionApiImportCx.ts` are the window's side.
 
-A running import records into `notion-api/` in the workspace's local folder, with `progress.json`, so a stop, a quit or a crash resumes from what was read. Writing reads only the record, into a staging folder, and the move into the workspace is the export's, `import::move_in`. The record is deleted once the import is a version.
+A running import records into `notion-api/` in the workspace's local folder, with `progress.json`, so a stop, a quit or a crash resumes from what was read. The dialog and `kioku import-notion-api` show the phase, "Reading pages", "Reading views and linked databases", "Downloading files", then "Writing" and "Saving a version", with the pages read of those found and the requests sent so far, which keep counting through a long step such as a database of thousands of rows. Writing reads only the record, into a staging folder, and the move into the workspace is the export's, `import::move_in`. The record is deleted once the import is a version.
 
 ### Recording answers
 

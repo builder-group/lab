@@ -577,6 +577,8 @@ export type ImportProgress = {
 	phase: string,
 	done: number,
 	total: number,
+	/**  Requests sent to Notion and files downloaded so far, resumed runs' included; 0 where nothing is asked */
+	requests: number,
 };
 
 export type ImportSummary = {
