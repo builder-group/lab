@@ -7,6 +7,7 @@
 
 use crate::app::{closing, menu};
 use crate::environment::workspace;
+use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::pages::apply::FilesChanged;
 use crate::modules::{agents, changes, database, files, history, import, index, markdown, pages};
@@ -82,6 +83,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .events(collect_events![
             ImportProgress,
             FilesChanged,
+            VersionsChanged,
             closing::AppClosing,
             menu::AppMenu
         ])

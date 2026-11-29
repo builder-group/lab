@@ -3,6 +3,8 @@ import { tellError } from '@/components';
 import {
 	commands,
 	errorMessage,
+	onFilesChanged,
+	onVersionsChanged,
 	type FileChange,
 	type SyncResult,
 	type SyncStatus
@@ -23,6 +25,7 @@ export interface TVersionSettings {
 export type TIdleMinutes = 5 | 15 | 30;
 export const IDLE_MINUTES: TIdleMinutes[] = [5, 15, 30];
 
+// Only without a watcher, see `isWatched`, and between checks for a break that left edits waiting
 const POLL_MS = 1500;
 // One version never spans more than about an hour of continuous editing, such as a whole afternoon
 const LONGEST_MS = 60 * 60_000;
@@ -37,6 +40,9 @@ const DEFAULT_SETTINGS: TVersionSettings = {
  * version is made at the first natural break: some minutes without edits, about an hour of editing, midnight,
  * before a sync, and closing the workspace or the app (see `commands::close_version` in Rust). Files agents wrote
  * become a version of their own, after the person's edits.
+ *
+ * Changes are read again when Rust says files changed, by the app or outside it, and versions when a ref moved, so
+ * nothing polls while nothing changes. Only a workspace without a watcher polls, every 1.5 s.
  */
 export class VersionsCx {
 	readonly $changes = createState<FileChange[]>([]);
@@ -50,6 +56,8 @@ export class VersionsCx {
 	readonly $syncState = createState<TSyncState>({ kind: 'idle' });
 	/** Bumped when a sync or a branch switch changed files here, so open pages reload */
 	readonly $pulls = createState(0);
+	/** Bumped when a version or branch moved, here or outside the app, so lists of versions load again */
+	readonly $history = createState(0);
 	readonly $settings: ReturnType<typeof createState<TVersionSettings>>;
 	/** The name typed for the next version in Changes, used by ⌘S too */
 	readonly $draftName = createState('');
@@ -65,32 +73,57 @@ export class VersionsCx {
 
 	private readonly root: string;
 	private readonly flush: (paths: string[]) => Promise<void>;
+	private readonly isWatched: boolean;
 	// Since when some edits of yours aren't in a version, and when the last one was made
 	private pendingSince: number | null = null;
 	private lastEditAt = 0;
-	private isPolling = false;
+	private isMounted = false;
+	private breakTimer: number | undefined;
+	private refreshing: Promise<void> | null = null;
+	private isRefreshQueued = false;
 	private isVersioning = false;
 	private isSyncQueued = false;
 
-	/** `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke */
-	constructor(root: string, flush: (paths: string[]) => Promise<void> = async () => {}) {
+	/**
+	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke.
+	 * `isWatched` says a watcher in Rust tells of changes, see `WorkspaceInfo`; without one this polls.
+	 */
+	constructor(
+		root: string,
+		flush: (paths: string[]) => Promise<void> = async () => {},
+		isWatched = true
+	) {
 		this.root = root;
 		this.flush = flush;
+		this.isWatched = isWatched;
 		this.$settings = createState(readSettings(root));
 	}
 
 	mount(): () => void {
+		this.isMounted = true;
 		void this.refresh();
 		void this.refreshSync();
 		void this.watchClose();
-		const poll = window.setInterval(() => void this.poll(), POLL_MS);
-		const onFocus = (): void => {
-			void this.refresh();
+		const stopFiles = onFilesChanged(this.root, () => this.refreshSoon());
+		const stopVersions = onVersionsChanged(this.root, () => {
+			this.$history.set((n) => n + 1);
 			void this.refreshSync();
+			this.refreshSoon();
+		});
+		const poll = this.isWatched ? undefined : window.setInterval(() => this.refreshSoon(), POLL_MS);
+		// Also checks for a break again, as timers wait longer while the Mac sleeps
+		const onFocus = (): void => {
+			this.refreshSoon();
+			void this.refreshSync();
+			this.scheduleBreak();
 		};
 		window.addEventListener('focus', onFocus);
 		return () => {
+			this.isMounted = false;
+			window.clearTimeout(this.breakTimer);
 			window.clearInterval(poll);
+			stopFiles();
+			stopVersions();
 			window.removeEventListener('focus', onFocus);
 			void commands.versionOnClose(null);
 		};
@@ -99,6 +132,24 @@ export class VersionsCx {
 	noteEdit(): void {
 		this.lastEditAt = Date.now();
 		this.pendingSince ??= this.lastEditAt;
+		this.scheduleBreak();
+	}
+
+	/** Reads the changes again, once more after a read in progress, so a burst of events costs at most two reads */
+	refreshSoon(): void {
+		if (this.refreshing != null) {
+			this.isRefreshQueued = true;
+			return;
+		}
+		this.refreshing = this.refresh()
+			.catch((error: unknown) => console.error(error))
+			.finally(() => {
+				this.refreshing = null;
+				if (this.isRefreshQueued) {
+					this.isRefreshQueued = false;
+					this.refreshSoon();
+				}
+			});
 	}
 
 	async refresh(): Promise<void> {
@@ -116,6 +167,7 @@ export class VersionsCx {
 	private async followYours(): Promise<void> {
 		if (!this.$yours.get().length) {
 			this.pendingSince = null;
+			window.clearTimeout(this.breakTimer);
 			this.$message.set(null);
 			return;
 		}
@@ -146,6 +198,7 @@ export class VersionsCx {
 		const next = { ...this.$settings.get(), ...change };
 		writeSettings(this.root, next);
 		this.$settings.set(next);
+		this.scheduleBreak();
 		void this.watchClose();
 	}
 
@@ -196,20 +249,34 @@ export class VersionsCx {
 		return isIdle || isLong || isNewDay;
 	}
 
-	private async poll(): Promise<void> {
-		if (this.isPolling) {
+	// Wakes up when the next break is due: the idle time after the last edit, the longest run or midnight
+	private scheduleBreak(atLeastMs = 0): void {
+		window.clearTimeout(this.breakTimer);
+		if (!this.isMounted || this.pendingSince == null || !this.$settings.get().isAutomatic) {
 			return;
 		}
-		this.isPolling = true;
-		try {
-			await this.refresh();
-			const hasYours = this.$yours.get().length > 0;
-			if (this.$settings.get().isAutomatic && hasYours && this.isBreak(Date.now())) {
-				await this.makeVersion(null);
-			}
-		} finally {
-			this.isPolling = false;
+		const { idleMs, longestMs } = timers(this.$settings.get());
+		const midnight = new Date(this.pendingSince);
+		midnight.setHours(24, 0, 0, 0);
+		const due = Math.min(
+			this.lastEditAt + idleMs,
+			this.pendingSince + longestMs,
+			midnight.getTime()
+		);
+		this.breakTimer = window.setTimeout(
+			() => void this.checkBreak(),
+			Math.max(atLeastMs, due - Date.now())
+		);
+	}
+
+	private async checkBreak(): Promise<void> {
+		await this.refresh();
+		const hasYours = this.$yours.get().length > 0;
+		if (this.$settings.get().isAutomatic && hasYours && this.isBreak(Date.now())) {
+			await this.makeVersion(null);
 		}
+		// Edits still waiting, such as new ones meanwhile, or ones a version in progress or a failed one left
+		this.scheduleBreak(POLL_MS);
 	}
 
 	// MARK: - Outside changes

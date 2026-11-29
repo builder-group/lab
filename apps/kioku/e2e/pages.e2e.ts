@@ -7,8 +7,8 @@ test.describe('pages', () => {
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('one jar of marmalade');
 
-		// Longer than the 300 ms save delay and one poll of the change list
-		await page.waitForTimeout(2000);
+		// Longer than the 300 ms save delay and the watcher's report of a write
+		await page.waitForTimeout(1000);
 		expect(await workspace.read('Welcome.md')).toBe(before);
 		// The footer asks nothing of the person but a backup, since there is no remote
 		await expect(sidebar(page).getByRole('button', { name: /^Only on this Mac/ })).toBeVisible();

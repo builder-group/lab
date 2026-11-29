@@ -9,10 +9,11 @@ async function typeOn(page: Page, title: string, first: string, text: string): P
 	await page.keyboard.type(text);
 }
 
-/** Shortens the idle break, which the development build reads on every check */
+/** Shortens the idle break, which the development build reads when it checks for a break, as on focus */
 async function setIdle(page: Page, idleMs: number): Promise<void> {
 	await page.evaluate((ms) => {
 		(window as { kiokuVersionTimers?: { idleMs: number } }).kiokuVersionTimers = { idleMs: ms };
+		window.dispatchEvent(new Event('focus'));
 	}, idleMs);
 }
 

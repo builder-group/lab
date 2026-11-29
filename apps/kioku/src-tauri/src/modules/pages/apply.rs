@@ -10,13 +10,14 @@
 //! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
 //!   an agent credited to its session with its reason (`history::agent_edits`).
-//! - **Event.** `FilesChanged` names the files, for the window.
+//! - **Event.** `FilesChanged` names the files, for the window. Each file is also known to the workspace's watcher
+//!   as it is now, so the watcher doesn't report it as changed outside (`files::watcher::wrote`).
 //!
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded.
 
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
-use crate::modules::files::{self, trust};
+use crate::modules::files::{self, trust, watcher};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::history::git;
 use crate::modules::import;
@@ -138,26 +139,33 @@ pub struct Applied {
     pub paths: Vec<String>,
 }
 
-/// Files of a workspace that Kioku changed, by the app or, in the same process, an agent
+/// Files of a workspace that changed: written by this process through `apply`, or seen by the workspace's watcher
 #[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
 pub struct FilesChanged {
+    /// The workspace as the window opened it
     pub root: String,
+    /// Workspace-relative files and folders. A folder's change can be anything below it, and `""` is the whole
+    /// workspace, sent when the watcher lost track of single changes.
     pub paths: Vec<String>,
-    /// The agent that changed them, `None` for the person
+    /// The agent that changed them through `apply`, `None` for the person and for changes the watcher saw
     pub agent: Option<String>,
+    /// Seen by the watcher, not written by this process: an agent through `kioku mcp`, another app or git. Whether
+    /// a file is an outside change waiting for review is for `changes` to tell.
+    pub external: bool,
 }
 
 /// Applies `ops` in order under the workspace's lock, see the module's documentation
 pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, KiokuError> {
     let mut applied = Applied::default();
+    let _writing = watcher::writing(root);
     let result = workspace::locked(root, || {
         for op in ops {
             let step = run(root, author, op)?;
+            let touched: Vec<String> = step.touched.iter().map(|t| t.path.clone()).collect();
+            watcher::wrote(root, &touched);
             record(root, author, &step.touched)?;
-            applied
-                .paths
-                .extend(step.touched.into_iter().map(|t| t.path));
+            applied.paths.extend(touched);
             applied.done.push(step.done);
         }
         return Ok::<(), KiokuError>(());
@@ -170,6 +178,7 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
                 Author::You => None,
                 Author::Agent { agent, .. } => Some(agent.name.clone()),
             },
+            external: false,
         });
     }
     result?;

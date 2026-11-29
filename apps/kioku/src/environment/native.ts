@@ -1,6 +1,6 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { Menu } from '@tauri-apps/api/menu';
-import { commands, events, type AppMenu, type ImportProgress } from './host';
+import { commands, events, type AppMenu, type FilesChanged, type ImportProgress } from './host';
 
 /** Runs inside the Tauri app, so native menus, window controls and Finder are there */
 export const isNative = isTauri();
@@ -47,6 +47,34 @@ export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
 	} else {
 		window.open(url, '_blank', 'noopener');
 	}
+}
+
+/**
+ * Calls `handler` when files of the workspace at `root` changed: written by the app, or seen by the workspace's
+ * watcher with `external` set. See `FilesChanged` in src-tauri/src/modules/pages/apply.rs and
+ * src-tauri/src/modules/files/watcher.rs.
+ */
+export function onFilesChanged(root: string, handler: (change: FilesChanged) => void): () => void {
+	const unlisten = events.filesChanged.listen((event) => {
+		if (isSameRoot(event.payload.root, root)) {
+			handler(event.payload);
+		}
+	});
+	return () => void unlisten.then((stop) => stop());
+}
+
+/** Calls `handler` when a version or branch of the workspace at `root` moved, in the app or outside it */
+export function onVersionsChanged(root: string, handler: () => void): () => void {
+	const unlisten = events.versionsChanged.listen((event) => {
+		if (isSameRoot(event.payload.root, root)) {
+			handler();
+		}
+	});
+	return () => void unlisten.then((stop) => stop());
+}
+
+function isSameRoot(a: string, b: string): boolean {
+	return a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
 }
 
 /** Calls `handler` with the progress of a running Notion import. See src-tauri/src/modules/import/mod.rs */

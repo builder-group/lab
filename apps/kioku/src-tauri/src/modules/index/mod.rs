@@ -3,15 +3,18 @@
 //!
 //! Files stay the source of truth. Before each query the index re-reads only the files whose size or
 //! modification time changed, so edits by agents, other apps and pulls are picked up the same way as the
-//! app's own. Deleting the index loses nothing: it is rebuilt on the next query.
+//! app's own. While a watcher follows the workspace, a query re-reads only the files it named and checks no
+//! other stamps, see `fresh.rs`. Deleting the index loses nothing: it is rebuilt on the next query.
 
 pub mod commands;
 pub mod folders;
+pub mod fresh;
 
 use crate::environment::workspace;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::pages::links;
+use fresh::Reader;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -272,8 +275,112 @@ pub fn fold_text(text: &str) -> String {
     return fold(text).collect();
 }
 
-/// Brings the index up to date with the files: all pages, or only those directly in `folder`
+/// Brings the index up to date with the files: all pages, or only those directly in `folder`. While a watcher
+/// follows the workspace, that is the files it named since, wherever they are.
 pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Result<(), String> {
+    // A folder's refresh leaves a check of every stamp for the next refresh of all pages
+    if folder.is_some() && fresh::is_all(root, Reader::Pages) {
+        return refresh_by_stamps(conn, root, folder);
+    }
+    let Some(pending) = fresh::take(root, Reader::Pages) else {
+        return refresh_by_stamps(conn, root, folder);
+    };
+    if pending.is_empty() {
+        return Ok(());
+    }
+    let result = if pending.all || pending.paths.contains("") {
+        refresh_by_stamps(conn, root, None)
+    } else {
+        refresh_paths(conn, root, &pending.paths)
+    };
+    if result.is_err() {
+        fresh::put_back(root, Reader::Pages, pending);
+    }
+    return result;
+}
+
+/// Re-reads the pages at or below `paths`, the files and folders a watcher named
+fn refresh_paths(
+    conn: &mut Connection,
+    root: &Path,
+    paths: &HashSet<String>,
+) -> Result<(), String> {
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(sql)?;
+    for path in paths {
+        let is_hidden = path.split('/').any(|part| part.starts_with('.'));
+        if is_hidden {
+            continue;
+        }
+        // Not through a link, like the walk
+        let meta = files::resolve(root, path)
+            .ok()
+            .and_then(|full| fs::symlink_metadata(full).ok());
+        let below = format!("{path}/");
+        let mut on_disk = Vec::new();
+        match &meta {
+            Some(meta) if meta.is_file() && is_page(path) => on_disk.push(path.clone()),
+            Some(meta) if meta.is_dir() => {
+                let listed = files::files_below(root, path)?;
+                on_disk.extend(listed.into_iter().filter(|p| is_page(p)));
+            }
+            _ => {}
+        }
+        let mut gone: Vec<String> = indexed_below(&tx, &below)?
+            .into_iter()
+            .filter(|p| !on_disk.contains(p))
+            .collect();
+        if !on_disk.contains(path) {
+            gone.push(path.clone());
+        }
+        for path in gone {
+            delete_page(&tx, &path)?;
+        }
+        for path in on_disk {
+            let Some(stamp) = fs::metadata(root.join(&path)).ok().map(|m| stamp_of(&m)) else {
+                delete_page(&tx, &path)?;
+                continue;
+            };
+            if indexed_stamp(&tx, &path)? == Some(stamp) {
+                continue;
+            }
+            match fs::read_to_string(root.join(&path)) {
+                Ok(text) => upsert_page(&tx, &path, &text, stamp)?,
+                // A file that isn't UTF-8 text isn't a page
+                Err(_) => delete_page(&tx, &path)?,
+            }
+        }
+    }
+    return tx.commit().map_err(sql);
+}
+
+fn indexed_below(conn: &Connection, prefix: &str) -> Result<Vec<String>, String> {
+    let mut statement = conn
+        .prepare_cached("SELECT path FROM pages WHERE substr(path, 1, ?2) = ?1")
+        .map_err(sql)?;
+    let rows = statement
+        .query_map(params![prefix, prefix.chars().count() as i64], |r| r.get(0))
+        .map_err(sql)?;
+    return rows.collect::<Result<Vec<String>, _>>().map_err(sql);
+}
+
+fn indexed_stamp(conn: &Connection, path: &str) -> Result<Option<Stamp>, String> {
+    return conn
+        .prepare_cached("SELECT modified, changed, size FROM pages WHERE path = ?1")
+        .and_then(|mut s| {
+            s.query_row(params![path], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .optional()
+        })
+        .map_err(sql);
+}
+
+/// Re-reads the files whose stamps changed: all pages, or only those directly in `folder`
+fn refresh_by_stamps(
+    conn: &mut Connection,
+    root: &Path,
+    folder: Option<&str>,
+) -> Result<(), String> {
     let on_disk = match folder {
         Some(folder) => pages_in(root, folder)?,
         None => folders::pages(root)?,

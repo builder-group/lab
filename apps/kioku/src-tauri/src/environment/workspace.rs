@@ -6,6 +6,7 @@
 //! as the index's connection or the parsed schemas, so the state's type stays private to its module.
 
 use crate::common::KiokuError;
+use crate::environment::events;
 use crate::modules::files;
 use crate::modules::history::git;
 use serde::Serialize;
@@ -44,6 +45,11 @@ impl Workspace {
             Some(place) => place.git_dir.join("kioku").join(local_name(&place.prefix)),
             None => self.root.join(".git").join("kioku").join(local_name("")),
         };
+    }
+
+    /// The checkout's own git folder, `None` while the workspace is in no repository
+    pub fn git_dir(&self) -> Option<PathBuf> {
+        return self.place().map(|p| p.git_dir);
     }
 
     /// The path from the checkout's top to the workspace, ending in `/`, empty at the top. Git writes some paths
@@ -170,6 +176,9 @@ pub struct WorkspaceInfo {
     pub is_new: bool,
     /// The name the person's versions are saved under, git's `user.name`
     pub user: String,
+    /// A watcher follows the folder and tells the window of changes, see `files::watcher`. Without one the window
+    /// checks for changes itself.
+    pub is_watched: bool,
 }
 
 /// Opens a folder as a workspace, made a git repository if it is in none, and remembers it for `kioku mcp`
@@ -199,11 +208,14 @@ pub fn open(path: String) -> Result<WorkspaceInfo, KiokuError> {
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = Some(path.trim_end_matches('/').to_string());
     let user = git::user_name(&root);
+    // Only where events reach a window: `kioku mcp` and tests check stamps instead
+    let is_watched = events::is_connected() && files::watcher::start(&root);
     return Ok(WorkspaceInfo {
         is_new,
         path,
         name,
         user,
+        is_watched,
     });
 }
 

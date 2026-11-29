@@ -8,6 +8,7 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits;
 use crate::modules::history::git::{self, SyncResult, SyncStatus, Version};
 use crate::modules::history::versions;
+use crate::modules::index;
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -203,7 +204,10 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
         if !own.is_empty() || !kept.is_empty() {
             return Err(KiokuError::invalid("Save a version first, then switch."));
         }
-        git::switch_branch(&root, &branch).map_err(KiokuError::git)?;
+        let switched = git::switch_branch(&root, &branch).map_err(KiokuError::git);
+        // Git changed the files, and the index reads them by their stamps before the watcher tells of them
+        index::fresh::rescan(&root);
+        switched?;
         trust::prune_clean_locked(&root)?;
         agent_edits::prune_attribution_locked(&root)?;
         return Ok(());
@@ -238,6 +242,7 @@ pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
     }
     let pull = workspace::locked(&root, || {
         let pull = git::pull(&root);
+        index::fresh::rescan(&root);
         trust::prune_clean_locked(&root)?;
         agent_edits::prune_attribution_locked(&root)?;
         return pull.map_err(KiokuError::git);
