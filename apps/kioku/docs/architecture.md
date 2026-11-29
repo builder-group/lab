@@ -8,7 +8,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 
 - `src/environment/`: the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
 - `src/components/`: the UI library on Base UI with Capy's token names, and the shared date picker
-- `src/lib/`: helpers without UI, such as relative times
+- `src/lib/`: helpers without UI, such as relative times, error text (`errorMessage`) and how every search field matches (`rankMatch`)
 - `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, and its versions (`VersionsCx`)
 - `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](blocks.md)
 - `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views, and templates with their repeats
