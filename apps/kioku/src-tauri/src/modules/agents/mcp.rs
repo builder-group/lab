@@ -36,6 +36,7 @@ files directly, and give every write a short reason. read_page returns base_id, 
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
+- A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
 - rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`Trip/` beside `Trip.md`), a database's templates and favourites move with it, and links, relative image paths and database names follow. Titles are unique within a database, without case or accents, so a title a database already has is refused.
 - A link `[[Title]]` names the page with that path, else the row with that title in the linking page's database, else the page with that title anywhere. When several pages have the title, write the folder too, `[[Folder/Title]]`.
@@ -49,6 +50,7 @@ const RULES: &str = "# Working in Kioku
 - Give every write a short reason, written for the person: what changes and why. Name your whole work once with `summary`, such as \"Bring over the Notion views\"; Kioku saves your changes as a version of their own under that name, else under your first reason.
 - A page with a change made outside Kioku waiting for the person's review can't be written until they keep or discard it.
 - Editing files directly also shows in Kioku, but as a change made outside Kioku, without your name or reasons, waiting for review. Use the tools.
+- Don't commit: Kioku makes the versions.
 
 # Dates
 

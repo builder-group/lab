@@ -425,21 +425,6 @@ fn retain(root: &Path, dirty: &HashSet<String>) -> Result<(), String> {
     return Ok(());
 }
 
-/// Paths among `paths` whose content on disk is still the person's own, so a save never commits an edit
-/// that arrived after the change list was read
-pub fn still_yours(root: &Path, paths: &[String]) -> Result<Vec<String>, String> {
-    let yours: HashSet<String> = changes(root)?
-        .into_iter()
-        .filter(|c| c.origin == Origin::You && c.is_in_git())
-        .map(|c| c.path)
-        .collect();
-    return Ok(paths
-        .iter()
-        .filter(|p| yours.contains(*p))
-        .cloned()
-        .collect());
-}
-
 /// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte. Taking
 /// the lock, for tests; the app reverts through `pages::apply`.
 #[cfg(test)]

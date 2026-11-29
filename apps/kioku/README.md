@@ -56,6 +56,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
 - `src-tauri/src/common/`: `KiokuError`, the error every command answers with
 - `src-tauri/src/environment/`: the registry of open workspaces, the lock every change of files runs under, and where events go
+- `src-tauri/src/modules/workspace/`: opening a folder as a workspace and setting a new one up from `seed/`, and the images the window shows
 - `src-tauri/src/modules/files/`: reading and writing inside a workspace, the trust record and the watcher
 - `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, the frontmatter writer, links, renames and moves
 - `src-tauri/src/modules/database/`: `database.yaml`'s reader, queries, filters, computed values and formulas

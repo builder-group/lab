@@ -7,7 +7,6 @@ import {
 	onFilesChanged,
 	type Database,
 	type Discarded,
-	type FileChange,
 	type FileEntry,
 	type FilesChanged,
 	type FromTemplate,
@@ -34,7 +33,6 @@ import type { TOpenTarget } from './open-target';
 import { appendBlocks, baseName, pageTitle, parentPath } from './page-file';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
-import { seedFiles } from './seed';
 import { isTemplatePath, SETTINGS_FILE, TEMPLATE_FOLDER, templateFolder } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
 
@@ -132,15 +130,14 @@ export class WorkspaceCx {
 		this.repeats = new RepeatsCx(this);
 	}
 
-	/** Opens the workspace at `path`, with source-control's `VersionsCx` and the shell's `TabsCx` in `kinds` */
+	/**
+	 * Opens the workspace at `path`, with source-control's `VersionsCx` and the shell's `TabsCx` in `kinds`. Rust sets
+	 * up a folder without versions as it opens it.
+	 */
 	static async open(path: string, kinds: TWorkspaceKinds): Promise<WorkspaceCx> {
 		const info = await commands.openWorkspace(path);
 		const cx = new WorkspaceCx(info, kinds);
 		await cx.refreshFiles();
-		if (info.isNew) {
-			await cx.setUp();
-			await cx.refreshFiles();
-		}
 		await cx.repeats.run();
 		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.repeats.$today.get()));
 		return cx;
@@ -1051,74 +1048,6 @@ export class WorkspaceCx {
 		);
 		await Promise.all(matching.map(([, flush]) => flush()));
 	}
-
-	/**
-	 * Sets up a folder without versions. An empty one, ignoring `.git` and other hidden files, gets the example
-	 * workspace. A folder that already has files, such as an Obsidian vault or an unzipped export, only gets
-	 * `AGENTS.md` and `.gitignore` if it lacks them, and its visible files are saved as a first version. A new
-	 * `.gitignore` lists the hidden files found, such as `.obsidian/` or `.env`, so they stay out of versions.
-	 * No file that is there is ever written over.
-	 */
-	private async setUp(): Promise<void> {
-		const seed = seedFiles();
-		const isEmpty = !this.$files.get().length;
-		const hidden = isEmpty ? [] : hiddenEntries(await commands.changes(this.root));
-		const wanted = isEmpty
-			? seed
-			: {
-					'AGENTS.md': seed['AGENTS.md'] ?? '',
-					'.gitignore': [...new Set(['.DS_Store', ...hidden])].join('\n') + '\n'
-				};
-		const written: string[] = [];
-		for (const [path, content] of Object.entries(wanted)) {
-			// A file that can't be read as text is there too
-			const isThere = await commands.readText(this.root, path).then(
-				() => true,
-				(error: unknown) => !isErrorKind(error, 'notFound') || this.exists(path)
-			);
-			if (!isThere) {
-				await commands.writeText(this.root, path, content, null);
-				written.push(path);
-			}
-		}
-		if (isEmpty) {
-			if (written.length > 0) {
-				await commands.saveVersion(this.root, written, 'Create workspace');
-			}
-			return;
-		}
-		// The files were there before Kioku, so they are the person's own, not changes to review. Hidden files
-		// a `.gitignore` already there doesn't ignore stay for the person to keep or leave.
-		const existing = (await commands.changes(this.root))
-			.filter((change) => change.state !== 'deleted')
-			.filter((change) => change.path === '.gitignore' || !isHidden(change.path));
-		const paths = existing.map((change) => change.path);
-		if (paths.length > 0) {
-			await commands.keepChanges(
-				this.root,
-				existing.map((change) => ({ path: change.path, id: change.id }))
-			);
-			await commands.saveVersion(this.root, paths, 'Start versions');
-		}
-	}
-}
-
-function isHidden(path: string): boolean {
-	return path.split('/').some((part) => part.startsWith('.'));
-}
-
-/** `.gitignore` lines for hidden files: a hidden folder as `name/`, a hidden file by its path */
-function hiddenEntries(changes: readonly FileChange[]): string[] {
-	const entries = changes
-		.map((change) => change.path)
-		.filter(isHidden)
-		.map((path) => {
-			const parts = path.split('/');
-			const index = parts.findIndex((part) => part.startsWith('.'));
-			const isFolder = index < parts.length - 1;
-			return `${parts.slice(0, index + 1).join('/')}${isFolder ? '/' : ''}`;
-		});
-	return [...new Set(entries)].sort();
 }
 
 function readList(key: string): string[] {

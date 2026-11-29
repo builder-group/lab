@@ -77,4 +77,4 @@ Changes shows the agents' avatars on a file, and yours too once the file differs
 
 An agent that edits files directly, without the tools, is still noticed, because the file differs from what Kioku last wrote. Its change waits for review as a change made outside Kioku, without attribution, see [your edits and outside changes](versions-and-sync.md#your-edits-and-outside-changes). Such an edit that lands within 300 ms of the person typing on the same page makes the page wait for review, and the typing not saved yet is refused with a message.
 
-`AGENTS.md` at the workspace root tells agents these rules.
+`get_guide` tells agents these rules. The workspace's own `AGENTS.md`, which `get_guide` adds at its end, says only how the workspace is laid out, and is the person's to change.

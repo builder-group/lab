@@ -1,8 +1,25 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import { expect, test } from './test';
+import { expect, sidebar, test } from './test';
 
 test.describe('startup', () => {
+	test('should open an empty folder as the example workspace in one version', async ({ page }) => {
+		const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-new-')));
+		try {
+			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
+			await expect(sidebar(page).getByRole('button', { name: 'Welcome to Kioku' })).toBeVisible();
+			await expect(sidebar(page).getByRole('button', { name: 'Reading list' })).toBeVisible();
+			const log = execFileSync('git', ['-C', root, 'log', '--format=%s'], { encoding: 'utf8' });
+			expect(log.trim()).toBe('Create workspace');
+			expect(await fs.readFile(path.join(root, 'AGENTS.md'), 'utf8')).toContain('## Layout');
+		} finally {
+			await page.close();
+			await fs.rm(root, { recursive: true, force: true, maxRetries: 5 });
+		}
+	});
+
 	test('should say when opening a workspace takes long and offer another folder', async ({
 		page,
 		workspace

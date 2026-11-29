@@ -20,14 +20,14 @@ src-tauri/src/
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
 ├── environment/   the workspace registry, the lock every change of files runs under, where events go
-└── modules/       files, pages, database, templates, index, history, changes, agents, import, markdown
+└── modules/       workspace, files, pages, database, templates, index, history, changes, agents, import, markdown
 ```
 
 `common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
 
 ### Commands
 
-A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `environment/workspace.rs`.
+A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `modules/workspace`.
 
 `app/commands.rs` lists every command and event once. Three things come from that table:
 
@@ -62,7 +62,7 @@ Module code below the commands mostly returns `Result<_, String>`. Such a messag
 
 On the window's side, `typedError` in `src/environment/host/errors.ts` throws each error as a `CommandError` with its `kind`, and `isErrorKind(error, kind)` is how call sites branch, such as a save of today's page waiting in memory retrying when its file was made meanwhile. On the bridge's side, `answer` in `app/bridge.rs` sends the same object as `{"error": …}`. `kioku mcp` answers an agent with the message alone.
 
-A command that changes files goes through `pages::apply`, see "Writing files". One that changes only the records or works through git, such as keeping a reviewed change, saving a version, switching branches or pulling, runs under the same lock, `environment::workspace::locked`. So does the Notion import when it moves its finished files in from its staging folder and saves them as a version.
+A command that changes files goes through `pages::apply`, see "Writing files". One that changes only the records or works through git, such as keeping a reviewed change, saving a version, switching branches or pulling, runs under the same lock, `environment::workspace::locked`. So does setting a new workspace up, which writes its files and their first version without `apply`. So does the Notion import when it moves its finished files in from its staging folder and saves them as a version.
 
 To add a command:
 
@@ -72,7 +72,9 @@ To add a command:
 
 ### Workspaces
 
-`environment::workspace` keeps a registry of the workspaces this run used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. It knows whether the window opened the workspace, which `kioku-file:` serves images from, and whether its edits become a version on close. A module keeps its own state for a workspace there with `Workspace::state::<T>()`, typed by a struct private to the module: the index's connection, the parsed schemas and the last folder walk. So there is no static per module, and a module's state stays its own. There are no session ids: commands take the root path, and the same path always finds the same entry.
+`environment::workspace` keeps a registry of the workspaces this run used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. A module keeps its own state for a workspace there with `Workspace::state::<T>()`, typed by a struct private to the module: the index's connection, the parsed schemas, the last folder walk, the path the window opened it under, which `kioku-file:` serves images from, and whether its edits become a version on close. So there is no static per module, and a module's state stays its own. There are no session ids: commands take the root path, and the same path always finds the same entry.
+
+`modules::workspace::open` opens a folder as a workspace for the window, the dev bridge and the CLI's `import-notion`, `import-notion-api` and `convert-toggles`: it makes the folder a git repository if it is in none, sets it up as its first version if it has none (`set_up.rs`, with the example workspace in `seed/`), and starts the watcher. Tests only need `environment::workspace::init`, the repository.
 
 ### Local records
 
@@ -101,7 +103,7 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
 
-No op changes a path with a hidden part, such as `.git/config`, whose settings can run commands, or another app's `.obsidian/`: the person is refused with `invalid`, and an agent is told the path is hidden from it. The workspace's own `.gitignore`, which setting a workspace up writes, is the person's exception.
+No op changes a path with a hidden part, such as `.git/config`, whose settings can run commands, another app's `.obsidian/` or the workspace's `.gitignore`: the person is refused with `invalid`, and an agent is told the path is hidden from it. Setting a new workspace up writes its `.gitignore` itself, see [versions](versions-and-sync.md#versions).
 
 ### Names
 

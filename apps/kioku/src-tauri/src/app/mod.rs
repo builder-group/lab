@@ -1,5 +1,6 @@
-use crate::environment::{self, workspace};
+use crate::environment;
 use crate::modules::history;
+use crate::modules::workspace::media;
 use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
@@ -56,7 +57,7 @@ pub fn run() {
 fn media_response(encoded: &str) -> tauri::http::Response<Vec<u8>> {
     let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
     let builder = tauri::http::Response::builder();
-    let response = match workspace::media_file(&file) {
+    let response = match media::media_file(&file) {
         Ok((bytes, kind)) => builder
             .status(200)
             .header("Content-Type", kind)
