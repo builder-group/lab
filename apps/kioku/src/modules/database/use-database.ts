@@ -30,18 +30,31 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(null);
 	// Reads land in the order they were asked for, so an older read can't replace a newer one
 	const readRef = React.useRef(0);
+	const lastReadRef = React.useRef<Promise<void>>(Promise.resolve());
 
-	const reload = React.useCallback(async (): Promise<void> => {
+	/**
+	 * Reads database.yaml again, resolving once the schema shows a read started no earlier than this call, so a
+	 * caller that wrote the file sees its write. A read that a newer one replaced waits for that one.
+	 */
+	const reload = React.useCallback((): Promise<void> => {
 		const read = ++readRef.current;
-		const schema = await workspace.readDatabase(folder).catch((error: unknown) => {
-			console.error(error);
-			return null;
-		});
-		if (schema != null && read === readRef.current) {
-			// Keeps the same object while nothing changed, so views don't query again
-			const key = JSON.stringify(schema);
-			setLoaded((current) => (current?.key === key ? current : { key, schema }));
-		}
+		const done = (async (): Promise<void> => {
+			const schema = await workspace.readDatabase(folder).catch((error: unknown) => {
+				console.error(error);
+				return null;
+			});
+			if (read !== readRef.current) {
+				await lastReadRef.current;
+				return;
+			}
+			if (schema != null) {
+				// Keeps the same object while nothing changed, so views don't query again
+				const key = JSON.stringify(schema);
+				setLoaded((current) => (current?.key === key ? current : { key, schema }));
+			}
+		})();
+		lastReadRef.current = done;
+		return done;
 	}, [workspace, folder]);
 
 	React.useEffect(() => {
