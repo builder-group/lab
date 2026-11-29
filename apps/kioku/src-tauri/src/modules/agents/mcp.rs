@@ -116,7 +116,7 @@ views:
 
 A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `this` in a filter is the page showing the block.
 
-Filter operators: is, is_not, contains, above, below (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), within (today, yesterday, tomorrow, this_week, last_week, next_week, this_month, last_month, this_quarter, last_quarter, past_7_days, past_30_days, past_90_days, next_7_days, next_30_days, this_year, past_year), in_group (todo, doing or done), is_empty (true or false). `Name` is the title. query_database takes the same filters.
+Filter operators: is, is_not, contains, does_not_contain, starts_with, ends_with, above, below, at_least, at_most (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), between (dates: { start, end }), within (today, yesterday, tomorrow, this_week, last_week, next_week, this_month, last_month, this_quarter, last_quarter, past_7_days, past_30_days, past_90_days, next_7_days, next_30_days, this_year, past_year), in_group (todo, doing or done), is_empty (true or false). is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
 ";
 
 // MARK: - Workspace and identity
@@ -216,8 +216,10 @@ pub struct QueryDatabaseArgs {
     pub database: String,
     /// Conditions rows must all match, written like database.yaml views: {"property": "Status", "is": "Done"}.
     /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth.
-    /// Operators: is, is_not, contains (text, or an item of a multi-select or relation), above, below (numbers),
-    /// after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), within (a
+    /// Operators: is, is_not, contains and does_not_contain (text, or an item of a multi-select or relation; each
+    /// also takes a list, for any or none of them), starts_with, ends_with, above, below, at_least, at_most
+    /// (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow),
+    /// between (dates: {"start": ..., "end": ...}), within (a
     /// relative date: today, this_week, next_7_days, past_30_days, this_quarter, past_year and more), in_group
     /// (a status group: todo, doing or done), is_empty (true or false). Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
