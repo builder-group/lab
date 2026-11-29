@@ -3,7 +3,7 @@ name = "kioku"
 version = "0.0.1"
 description = "Local-first notes and journal on top of git"
 authors = ["builder.group"]
-license = "UNLICENSED"
+license = "AGPL-3.0-only"
 edition = "2021"
 publish = false
 
