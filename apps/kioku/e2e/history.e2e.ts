@@ -192,6 +192,8 @@ test.describe('changes sidebar', () => {
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(6);
 		const rail = sidebar(page).getByRole('separator', { name: 'Resize Versions' });
 		const versions = sidebar(page).getByRole('region', { name: 'Versions', exact: true });
+		// Versions fits its rows once they load, which moves the rail
+		await expect(graph(page).getByRole('button', { name: /Create workspace/ })).toBeVisible();
 		const fitted = Number(await rail.getAttribute('aria-valuenow'));
 
 		// Dragged up past the top third, then down to near the bottom: any height, not a share of the space
