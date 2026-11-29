@@ -124,4 +124,30 @@ test.describe('review in the page', () => {
 		expect(await workspace.read('Garden plan.md')).toContain('sunny fence');
 		await expect(changes).toHaveCount(1);
 	});
+
+	test('should show a change inside a toggle with the whole toggle', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Garden plan.md',
+			':::toggle Watering\nWater on Sundays.\n:::\n\nTomatoes along the fence.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'Garden plan.md',
+				':::toggle Watering\nWater on Sundays and Thursdays.\n:::\n\nTomatoes along the fence.\n',
+				'Water more'
+			);
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const changes = page.getByRole('main').getByRole('group', { name: 'Change' });
+		await expect(changes).toHaveCount(1);
+		await expect(changes.getByRole('button', { name: /^(Open|Close) toggle$/ })).toHaveCount(1);
+		await expect(changes.getByText('Watering')).toBeVisible();
+	});
 });

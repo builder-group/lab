@@ -1,39 +1,89 @@
 import { describe, expect, it } from 'vitest';
-import { blocksOf, blocksText, diffSegments, rowsOf, type TDiffSegment } from './diff-rows';
-import { splitPage } from './parts';
+import {
+	blocksText,
+	diffSegments,
+	lineBlocks,
+	rowsOf,
+	sideText,
+	type TDiffSegment
+} from './diff-rows';
+import { partsText, type TPart } from './parts';
 
 describe('diffSegments function', () => {
-	it('should keep a callout with a changed line as one block in one marked section', () => {
-		const before = '> [!note] Pillars\n> Everything links up.\n\n## Pillars\n';
-		const after = '> [!note] Pillars\n> Everything links up, to a value.\n\n## Pillars\n';
+	it('should keep a change inside a toggle in one section with the whole toggle', () => {
+		const before = page(':::toggle Plan\nWater on Sundays.\nWeed on Mondays.\n:::', 'After.');
+		const after = page(':::toggle Plan\nWater on Sundays and Thursdays.\n:::', 'After.');
+		// As Rust splits it
+		const parts: TPart[] = [
+			{ kind: 'same', text: ':::toggle Plan\n' },
+			{
+				kind: 'change',
+				index: 0,
+				before: 'Water on Sundays.\nWeed on Mondays.\n',
+				after: 'Water on Sundays and Thursdays.\n'
+			},
+			{ kind: 'same', text: ':::\n\nAfter.\n' }
+		];
+		expect([partsText(parts, 'before'), partsText(parts, 'after')]).toEqual([
+			before.text,
+			after.text
+		]);
 
-		const segments = diffSegments(splitPage(before, after), true);
+		const segments = diffSegments(parts, {
+			before: lineBlocks(before.text, before.spans),
+			after: lineBlocks(after.text, after.spans)
+		});
 
-		const change = segments.find((s) => s.kind === 'change');
-		expect(change?.blocks.map((b) => b.kind)).toEqual(['callout']);
-		expect(change?.blocks[0]?.rows.map((r) => r.kind)).toEqual(['same', 'edited']);
-		expect(change?.kind === 'change' && change.mark).toBe('change');
+		expect(segments.map((s) => s.kind)).toEqual(['change', 'same']);
+		const blocks = segments[0]?.blocks ?? [];
+		expect(sideText(blocks, 'before')).toBe(
+			':::toggle Plan\nWater on Sundays.\nWeed on Mondays.\n:::\n'
+		);
+		expect(sideText(blocks, 'after')).toBe(
+			':::toggle Plan\nWater on Sundays and Thursdays.\n:::\n'
+		);
+		expect(blocksText(segments[1]?.blocks ?? [])).toBe('\nAfter.\n');
 	});
 
+	it('should mark a section that only adds or only removes in the diff colours', () => {
+		const noBlocks = { before: [], after: [] };
+		const added = diffSegments(
+			[
+				{ kind: 'same', text: 'One\n' },
+				{ kind: 'change', index: 0, before: '', after: '\nTwo\n' }
+			],
+			noBlocks
+		);
+		const removed = diffSegments(
+			[
+				{ kind: 'same', text: 'One\n' },
+				{ kind: 'change', index: 0, before: '\nTwo\n', after: '' }
+			],
+			noBlocks
+		);
+
+		expect(markOf(added)).toBe('add');
+		expect(markOf(removed)).toBe('del');
+	});
+});
+
+describe('rowsOf function', () => {
+	const body = Array.from({ length: 10 }, (_, i) => `Line ${i + 1}\n`);
+	const parts: TPart[] = [
+		{ kind: 'same', text: '---\nStatus: Done\n---\n', isFrontmatter: true },
+		{ kind: 'same', text: body.slice(0, 9).join('') },
+		{ kind: 'change', index: 0, before: 'Line 10\n', after: 'Line ten\n' }
+	];
+
 	it('should show every unchanged line of the whole page but its frontmatter', () => {
-		const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}`).join('\n\n');
-		const before = `---\nStatus: Done\n---\n${lines}\n`;
-		const after = before.replace('Line 6', 'Line six');
+		const rows = rowsOf(parts, true);
 
-		const segments = diffSegments(splitPage(before, after), true);
-
-		const same = segments.filter((s) => s.kind === 'same');
-		expect(segments.some((s) => s.blocks.some((b) => b.kind === 'skip'))).toBe(false);
-		expect(blocksText(same[0]?.blocks ?? [])).not.toContain('Status');
-		expect(blocksText(same[0]?.blocks ?? [])).toContain('Line 1');
+		expect(rows.some((r) => r.kind === 'skip')).toBe(false);
+		expect(rows.filter((r) => r.kind === 'same')).toHaveLength(9);
 	});
 
 	it('should collapse unchanged lines beyond two next to a change, counting the frontmatter', () => {
-		const body = Array.from({ length: 10 }, (_, i) => `Line ${i + 1}`).join('\n');
-		const before = `---\nStatus: Done\n---\n${body}\n`;
-		const after = before.replace('Line 10', 'Line ten');
-
-		const rows = rowsOf(splitPage(before, after), false);
+		const rows = rowsOf(parts, false);
 
 		// Three frontmatter lines and nine body lines, two of them shown above the change
 		const skip = rows.find((r) => r.kind === 'skip');
@@ -43,38 +93,18 @@ describe('diffSegments function', () => {
 			'Line 9'
 		]);
 	});
-
-	it('should mark a section that only adds or only removes in the diff colours', () => {
-		const added = diffSegments(splitPage('One\n', 'One\n\nTwo\n'), true);
-		const removed = diffSegments(splitPage('One\n\nTwo\n', 'One\n'), true);
-
-		expect(markOf(added)).toBe('add');
-		expect(markOf(removed)).toBe('del');
-	});
-
-	it('should end a code block whose opening line is collapsed before the next change', () => {
-		const view = '```kioku-view\ndatabase: Pillars\nview: Active\n```\n';
-		const before = `Intro\n\n## Pillars\n\n${view}\n## In focus\n`;
-		const after = before.replace('Intro', 'Intro, longer').replace('In focus', 'Focus');
-
-		const blocks = blocksOf(rowsOf(splitPage(before, after), false));
-
-		const heading = blocks.find((b) => b.rows.some((r) => r.kind === 'removed'));
-		expect(heading?.kind).toBe('line');
-		expect(blocks.some((b) => b.kind === 'fence')).toBe(true);
-	});
-
-	it('should keep an indented line with the list item above it', () => {
-		const before = '- Parent\n  - Child\n\nAfter\n';
-		const after = '- Parent, renamed\n  - Child\n\nAfter\n';
-
-		const segments = diffSegments(splitPage(before, after), true);
-
-		const change = segments.find((s) => s.kind === 'change');
-		expect(change?.blocks[0]?.rows).toHaveLength(2);
-		expect(blocksText(segments.at(-1)?.blocks ?? [])).toBe('\nAfter\n');
-	});
 });
+
+/** A page of top-level blocks between blank lines, with each block's byte span as the crate reads it */
+function page(...blocks: string[]): { text: string; spans: [number, number][] } {
+	const spans: [number, number][] = [];
+	let at = 0;
+	for (const block of blocks) {
+		spans.push([at, at + block.length]);
+		at += block.length + 2;
+	}
+	return { text: `${blocks.join('\n\n')}\n`, spans };
+}
 
 function markOf(segments: TDiffSegment[]): string | null {
 	const change = segments.find((s) => s.kind === 'change');

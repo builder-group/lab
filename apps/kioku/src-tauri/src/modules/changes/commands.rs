@@ -80,6 +80,14 @@ pub fn change_parts(root_path: String, path: String) -> Result<ChangeParts, Kiok
     return Ok(read_parts(&root(&root_path)?, &path)?.parts);
 }
 
+/// Splits the change from `before` to `after` into pieces as `change_parts` does, for diffs nothing acts on, such as
+/// a version against the one before or a view's YAML. Nothing credits them, so every part reads as yours.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn split_texts(before: String, after: String) -> Result<Vec<Piece>, KiokuError> {
+    return Ok(parts::split(&before, &after));
+}
+
 /// Discards some of a file's parts by id, putting each back to its text in the last version, as the review showed
 /// them for `seen`. Refused with `ChangedSinceRead` when the file is no longer `seen` or a part isn't in it any
 /// more, so the review reads it again and shows the file as it is. The write is made from `seen` with
@@ -694,6 +702,36 @@ mod tests {
             parts.iter().map(|p| p.id.clone()).collect()
         };
         assert_eq!(ids(&again), ids(&parts));
+    }
+
+    #[test]
+    fn split_texts_gives_the_pieces_change_parts_gives() {
+        let view = |filter: &str| format!("```kioku-view\ndatabase: Books\n{filter}```\n");
+        let fixtures = [
+            (
+                "---\nStatus: Reading\n---\nOne\n\nTwo\n\nThree\n".to_string(),
+                "---\nStatus: Done\n---\nOne\n\nTwo changed\n\nThree\n\nFour\n".to_string(),
+            ),
+            (
+                "---\nA: 1\n---\nOne\n".to_string(),
+                "---\nA: 1\n---\nOne\nTwo\n".to_string(),
+            ),
+            (
+                format!("Intro\n{}Outro\n", view("")),
+                format!("Intro changed\n{}Outro\n", view("filter: Done\n")),
+            ),
+        ];
+        for (before, after) in fixtures {
+            let (_dir, root) = workspace();
+            write_text(root.clone(), "Plan.md".into(), before.clone()).unwrap();
+            crate::modules::history::commands::make_version(root.clone(), Some("Start".into()))
+                .unwrap();
+            write_text(root.clone(), "Plan.md".into(), after.clone()).unwrap();
+
+            let found = change_parts(root, "Plan.md".into()).unwrap();
+
+            assert_eq!(split_texts(before, after).unwrap(), found.pieces);
+        }
     }
 
     #[test]

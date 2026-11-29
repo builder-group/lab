@@ -112,6 +112,11 @@ export const commands = {
 	 */
 	changeParts: (rootPath: string, path: string) => typedError<ChangeParts, KiokuError>(__TAURI_INVOKE("change_parts", { rootPath, path })),
 	/**
+	 *  Splits the change from `before` to `after` into pieces as `change_parts` does, for diffs nothing acts on, such as
+	 *  a version against the one before or a view's YAML. Nothing credits them, so every part reads as yours.
+	 */
+	splitTexts: (before: string, after: string) => typedError<Piece[], KiokuError>(__TAURI_INVOKE("split_texts", { before, after })),
+	/**
 	 *  Discards some of a file's parts by id, putting each back to its text in the last version, as the review showed
 	 *  them for `seen`. Refused with `ChangedSinceRead` when the file is no longer `seen` or a part isn't in it any
 	 *  more, so the review reads it again and shows the file as it is. The write is made from `seen` with
@@ -348,6 +353,8 @@ export type ChangePart = {
 	after: string,
 	/**  The frontmatter's change, which the review shows as property changes */
 	isProperties: boolean,
+	/**  A ` ```kioku-view ` block's change, which the review says in words */
+	isView: boolean,
 	kind: PartKind,
 	/**  Agents first, in the order they last wrote, then you */
 	authors: PartAuthor[],

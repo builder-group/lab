@@ -39,17 +39,6 @@ interface TViewBlockChangeProps {
 	after: string;
 }
 
-/** An unchanged ` ```kioku-view ` block in words, beside changes that show the page around it */
-export const ViewWords: React.FC<{ block: string }> = (props) => {
-	const { block } = props;
-	const words = useViewWords()(block);
-	return (
-		<p className="border-border-1 text-muted-foreground-1 my-1 rounded-md border-[0.5px] px-3 py-2 text-sm">
-			{words ?? 'Linked view'}
-		</p>
-	);
-};
-
 /** Reads a view block in words, "Media › Inbox · Gallery · Date is within next 7 days", `null` for '' */
 function useViewWords(): (block: string) => string | null {
 	const schemas = useDatabaseSchemas();

@@ -2,45 +2,48 @@ import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import { authorTint, type TAuthor } from './authors';
-import { blocksText, diffSegments, sideText, type TChangePart, type TDiffBlock } from './diff-rows';
-import { DiffBlocks } from './DiffView';
+import {
+	blocksText,
+	diffSegments,
+	sideText,
+	wordsPart,
+	type TChangePart,
+	type TDiffBlock
+} from './diff-rows';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';
-import { isViewBlock, propertyChanges, type TPart } from './parts';
+import { propertyChanges, type TPart } from './parts';
+import { usePageBlocks } from './use-review-data';
 import { ViewBlockChange } from './ViewChanges';
 
 /**
- * A page's change shown as the page is now, through the page's own renderer, `renderPart`, with what changed
+ * A page's change shown whole as the page is now, through the page's own renderer, `renderPart`, with what changed
  * highlighted in it: new words highlighted, removed words small and struck through, blocks that only changed their
- * formatting labelled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarkDecorations`). Each
- * changed section has a bar in the margin. A review collapses long unchanged stretches; `isWhole` shows the whole
- * page. Without `renderPart`, such as for a YAML file, blocks render roughly as the page would. `renderActions`
- * gives a change its own actions, shown on hover or focus at its top right.
+ * formatting labelled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarkDecorations`).
+ * Each changed section holds the page's top-level blocks with lines in the change, as the crate reads the page, and
+ * has a bar in the margin. `renderActions` gives a change its own actions, shown on hover or focus at its top right.
  */
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
-	const {
-		parts,
-		changeLabel,
-		isWhole = false,
-		isScrolledToFirst = false,
-		renderPart,
-		renderActions
-	} = props;
-	const segments = React.useMemo(() => diffSegments(parts, isWhole), [parts, isWhole]);
-	const authors = React.useMemo(() => partAuthors(parts), [parts]);
+	const { parts, changeLabel, isScrolledToFirst = false, renderPart, renderActions } = props;
+	const read = usePageBlocks(parts);
+	const segments = React.useMemo(
+		() => (read == null ? null : diffSegments(read.parts, read.blocks)),
+		[read]
+	);
+	const authors = React.useMemo(() => partAuthors(read?.parts ?? []), [read]);
 	const rootRef = React.useRef<HTMLDivElement>(null);
-	useScrollToFirstChange(rootRef, isScrolledToFirst);
+	useScrollToFirstChange(rootRef, isScrolledToFirst && segments != null);
+	if (segments == null) {
+		return null;
+	}
 	return (
 		<div ref={rootRef} className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap">
 			{segments.map((segment, i) => {
 				if (segment.kind === 'same') {
 					const text = blocksText(segment.blocks);
-					return renderPart != null && text.trim() !== '' ? (
+					return text.trim() === '' ? null : (
 						// Unchanged stretches have no identity beyond their order
 						// eslint-disable-next-line @eslint-react/no-array-index-key
 						<React.Fragment key={`same:${i}`}>{renderPart(text)}</React.Fragment>
-					) : (
-						// eslint-disable-next-line @eslint-react/no-array-index-key
-						<DiffBlocks key={`same:${i}`} blocks={segment.blocks} />
 					);
 				}
 				return (
@@ -64,11 +67,9 @@ interface TRenderedDiffProps {
 	parts: TPart[];
 	/** Names each change for assistive tech, such as "Change" */
 	changeLabel: string;
-	/** Every unchanged line, for the page itself, rather than only those next to a change */
-	isWhole?: boolean;
 	/** Scrolls the first change into view when it starts below the fold, for a long page */
 	isScrolledToFirst?: boolean;
-	renderPart?: TRenderPart;
+	renderPart: TRenderPart;
 	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
@@ -88,17 +89,18 @@ function partAuthors(parts: TPart[]): Map<number, TAuthor> {
 
 /**
  * A changed section's blocks: as the page has them now with their changes marked, or a marker when they were
- * removed. Properties and database views read in words.
+ * removed. The page's properties, or a database view on its own, read in words.
  */
-const ChangeBody: React.FC<{ blocks: TDiffBlock[]; renderPart?: TRenderPart }> = (props) => {
+const ChangeBody: React.FC<{ blocks: TDiffBlock[]; renderPart: TRenderPart }> = (props) => {
 	const { blocks, renderPart } = props;
-	if (renderPart == null || blocks.some((b) => b.kind === 'part')) {
-		return <DiffBlocks blocks={blocks} renderPart={(part) => <ChangeContent part={part} />} />;
+	const part = wordsPart(blocks);
+	if (part != null) {
+		return <ChangeContent part={part} />;
 	}
 	const after = sideText(blocks, 'after');
 	const before = sideText(blocks, 'before');
 	if (after.trim() === '') {
-		const count = blocks.filter((b) => b.kind !== 'blank').length;
+		const count = blocks.filter((b) => sideText([b], 'before').trim() !== '').length;
 		return <RemovedBlocks count={count}>{renderPart(before)}</RemovedBlocks>;
 	}
 	return renderPart(after, before);
@@ -201,7 +203,7 @@ const ChangeContent: React.FC<{ part: TChangePart }> = (props) => {
 	if (part.kind === 'properties') {
 		return <PropertyChanges before={part.before} after={part.after} />;
 	}
-	if (isViewBlock(part.before) || isViewBlock(part.after)) {
+	if (part.kind === 'view') {
 		return <ViewBlockChange before={part.before} after={part.after} />;
 	}
 	return null;

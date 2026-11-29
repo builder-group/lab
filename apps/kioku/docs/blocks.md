@@ -26,7 +26,7 @@ A block's views are React components of its folder, such as `CodeToolbar`, `Math
 
 ## A block is data
 
-A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behaviour the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror. Two folders hold more than a spec and parts: the code block's colouring is a ProseMirror plugin (`code/highlight.ts`), and `callout/callout-line.ts` parses a callout's first line for the source view's diff.
+A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behaviour the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror. The code block's folder holds more than a spec and parts: its colouring is a ProseMirror plugin (`code/highlight.ts`).
 
 ```ts
 // `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading

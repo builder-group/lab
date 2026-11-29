@@ -60,6 +60,8 @@ pub struct ChangePart {
     pub after: String,
     /// The frontmatter's change, which the review shows as property changes
     pub is_properties: bool,
+    /// A ` ```kioku-view ` block's change, which the review says in words
+    pub is_view: bool,
     pub kind: PartKind,
     /// Agents first, in the order they last wrote, then you
     pub authors: Vec<PartAuthor>,
@@ -112,7 +114,7 @@ pub fn split(before: &str, after: &str) -> Vec<Piece> {
             out.same(front_before, true);
         }
     } else {
-        out.change(front_before, front_after, true);
+        out.change(front_before, front_after, true, false);
     }
     split_body(&mut out, body_before, body_after);
     let mut pieces = out.pieces;
@@ -147,7 +149,7 @@ impl Out {
         });
     }
 
-    fn change(&mut self, before: &str, after: &str, is_properties: bool) {
+    fn change(&mut self, before: &str, after: &str, is_properties: bool, is_view: bool) {
         let before_lines = Lines {
             start: self.before_line,
             end: self.before_line + line_count(before),
@@ -166,6 +168,7 @@ impl Out {
                 before: before.to_string(),
                 after: after.to_string(),
                 is_properties,
+                is_view,
                 kind: PartKind::Yours,
                 authors: vec![PartAuthor::You],
             },
@@ -182,7 +185,11 @@ fn split_body(out: &mut Out, before: &str, after: &str) {
     let end_run = |out: &mut Out, run: &mut Option<(usize, usize, usize, usize)>| {
         if let Some((from_i, to_i, from_j, to_j)) = run.take() {
             for (removed, added) in split_at_views(&old[from_i..to_i], &new[from_j..to_j]) {
-                out.change(&removed.concat(), &added.concat(), false);
+                // A view is a piece of its own, so it is a run's first piece on either side
+                let is_view = [&removed, &added]
+                    .iter()
+                    .any(|side| side.first().is_some_and(|piece| is_view_block(piece)));
+                out.change(&removed.concat(), &added.concat(), false, is_view);
             }
         }
     };
@@ -572,6 +579,7 @@ mod tests {
         let parts = parts(&pieces);
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].after, "Intro changed\n");
+        assert!(!parts[0].is_view && parts[1].is_view);
         assert_eq!(parts[1].before, view(""));
         assert_eq!(parts[1].after, view("filter: Done\n"));
         assert_eq!(join(&pieces, |p| &p.after), after);

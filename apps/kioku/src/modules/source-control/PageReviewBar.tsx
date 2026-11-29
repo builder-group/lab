@@ -83,7 +83,6 @@ export const PageChanges: React.FC<{ review: TPageReview; renderPart: TRenderPar
 			<RenderedDiff
 				parts={review.parts ?? []}
 				changeLabel="Outside change"
-				isWhole
 				renderPart={renderPart}
 			/>
 		</div>

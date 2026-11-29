@@ -1,8 +1,10 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type Version } from '@/environment';
+import { markdownHost } from '../editor';
 import { useWorkspace } from '../workspace';
-import { partsOf, type TPart } from './parts';
+import { lineBlocks, type TPageBlocks } from './diff-rows';
+import { partsOf, partsText, type TPart } from './parts';
 import { reviewItems, type TReviewItem } from './review-items';
 import { useText } from './use-text';
 
@@ -71,6 +73,75 @@ export function useChangeParts(path: string | null, revision: unknown): TChangeP
 }
 
 const NO_PARTS: TChangeParts = { seen: null, parts: [] };
+
+/**
+ * The change from `before` to `after` in parts as Rust's `split_texts` splits it, for a diff nothing acts on, such as
+ * a version's, `undefined` until the texts load and split. The last parts still show while new ones split.
+ */
+export function useSplitTexts(
+	before: string | null | undefined,
+	after: string | null | undefined
+): TPart[] | undefined {
+	const [parts, setParts] = React.useState<TPart[] | undefined>(undefined);
+	React.useEffect(() => {
+		if (before === undefined || after === undefined) {
+			return;
+		}
+		let isCurrent = true;
+		void commands
+			.splitTexts(before ?? '', after ?? '')
+			.then(
+				(pieces) => partsOf(pieces, null),
+				(error: unknown): TPart[] => {
+					console.error(error);
+					return [];
+				}
+			)
+			.then((value) => {
+				if (isCurrent) {
+					setParts(value);
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [before, after]);
+	return parts;
+}
+
+/**
+ * Each line's top-level block on both sides of a page's change, as the crate reads the page, with the parts they were
+ * read for, `null` until the first read. The last read still shows while a new one loads, so the page doesn't blink.
+ */
+export function usePageBlocks(parts: TPart[]): { parts: TPart[]; blocks: TPageBlocks } | null {
+	const [read, setRead] = React.useState<{ parts: TPart[]; blocks: TPageBlocks } | null>(null);
+	React.useEffect(() => {
+		let isCurrent = true;
+		const sideBlocks = async (side: 'before' | 'after'): Promise<number[]> => {
+			const text = partsText(parts, side);
+			const { blocks } = await markdownHost.parse(text);
+			return lineBlocks(
+				text,
+				blocks.map((b) => b.span)
+			);
+		};
+		void Promise.all([sideBlocks('before'), sideBlocks('after')])
+			.catch((error: unknown) => {
+				// Without the blocks every line is a block of its own
+				console.error(error);
+				return [[], []];
+			})
+			.then(([before = [], after = []]) => {
+				if (isCurrent) {
+					setRead({ parts, blocks: { before, after } });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [parts]);
+	return read;
+}
 
 /**
  * Versions of a page, or of the whole workspace with `null`, newest first; `null` while loading and while `path` is

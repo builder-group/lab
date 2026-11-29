@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangePart, Piece } from '@/environment';
-import {
-	changeCount,
-	partIds,
-	partsOf,
-	partsText,
-	propertyChanges,
-	splitPage,
-	splitParts
-} from './parts';
+import { partIds, partsOf, partsText, propertyChanges } from './parts';
 
 describe('partsOf', () => {
 	const change = (id: string, part: Partial<ChangePart>): Piece => ({
@@ -20,6 +12,7 @@ describe('partsOf', () => {
 			before: '',
 			after: '',
 			isProperties: false,
+			isView: false,
 			kind: 'yours',
 			authors: [{ kind: 'you' }],
 			...part
@@ -55,59 +48,16 @@ describe('partsOf', () => {
 	});
 });
 
-describe('splitParts', () => {
-	const base = 'One\nTwo\nThree\nFour\n';
-	const proposed = 'One\nTWO\nThree\nFour\nFive\n';
-
-	it('should split an edit into changes that join to both texts', () => {
-		const parts = splitParts(base, proposed);
-		expect(changeCount(parts)).toBe(2);
-		expect(partsText(parts, 'before')).toBe(base);
-		expect(partsText(parts, 'after')).toBe(proposed);
-	});
-
-	it('should make each changed view block a change of its own', () => {
-		const view = (name: string): string =>
-			`\`\`\`kioku-view\ndatabase: Media\nview: ${name}\n\`\`\`\n`;
-		const base = `# Media\n\n${view('Inbox')}\nNotes\n`;
-		const proposed = `# Media\n\n${view('Active')}\nNotes\n\nPicked by hand:\n${view('Done')}`;
-		const parts = splitParts(base, proposed);
-		const changes = parts.filter((p) => p.kind === 'change');
-		expect(changes.map((p) => (p.kind === 'same' ? [] : [p.before, p.after]))).toEqual([
-			[view('Inbox'), view('Active')],
-			['', '\nPicked by hand:\n'],
-			['', view('Done')]
-		]);
-		expect(partsText(parts, 'before')).toBe(base);
-		expect(partsText(parts, 'after')).toBe(proposed);
-	});
-
-	it('should treat a new page as one change', () => {
-		expect(splitParts('', 'New\npage\n')).toEqual([
-			{ kind: 'change', index: 0, before: '', after: 'New\npage\n' }
-		]);
-	});
-});
-
 describe('propertyChanges', () => {
-	it('should read frontmatter lines as property changes', () => {
-		expect(propertyChanges('Status: Reading\n', 'Status: Done\nRating: 5\n')).toEqual([
+	it('should read both sides of a frontmatter change as property changes', () => {
+		expect(
+			propertyChanges('---\nStatus: Reading\n---\n', '---\nStatus: Done\nRating: 5\n---\n')
+		).toEqual([
 			{ name: 'Status', before: 'Reading', after: 'Done' },
 			{ name: 'Rating', before: null, after: '5' }
 		]);
-		expect(propertyChanges('---\nRating: 5\n---', '---\nRating: 4\n---\n')).toEqual([
-			{ name: 'Rating', before: '5', after: '4' }
-		]);
-		expect(propertyChanges('Pillar: "[[Health]]"\n', '')).toEqual([
+		expect(propertyChanges('---\nPillar: "[[Health]]"\n---\n', '')).toEqual([
 			{ name: 'Pillar', before: '[[Health]]', after: null }
 		]);
-	});
-
-	it('should make a frontmatter change one part before the body', () => {
-		const base = '---\nStatus: Reading\n---\nGreat book.\n';
-		const proposed = '---\nStatus: Done\n---\nGreat book.\nFinished it.\n';
-		const parts = splitPage(base, proposed);
-		expect(parts.map((p) => p.kind)).toEqual(['properties', 'same', 'change']);
-		expect(partsText(parts, 'after')).toBe(proposed);
 	});
 });

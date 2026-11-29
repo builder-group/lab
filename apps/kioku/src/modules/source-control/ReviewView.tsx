@@ -7,7 +7,8 @@ import { relativeTime } from '@/lib';
 import { DATABASE_FILE, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
 import { versionAuthors, versionByline, type TAuthor } from './authors';
 import { KeepDiscard } from './ChangeActions';
-import { changeCount, partIds, partsText, splitPage, type TPart } from './parts';
+import { TextDiff } from './DiffView';
+import { changeCount, partIds, partsText, type TPart } from './parts';
 import { RenderedDiff } from './RenderedDiff';
 import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
 import { findItem, type TReviewItem } from './review-items';
@@ -20,7 +21,13 @@ import {
 } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
 import { FileLine } from './StatusLetter';
-import { useChangeParts, useReviewItems, useTexts, useVersions } from './use-review-data';
+import {
+	useChangeParts,
+	useReviewItems,
+	useSplitTexts,
+	useTexts,
+	useVersions
+} from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 import { useText } from './use-text';
 import { SchemaChanges } from './ViewChanges';
@@ -170,20 +177,10 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
- * highlighted in place; `isCompact` collapses unchanged stretches instead. `database.yaml` reads in words.
+ * highlighted in place, `database.yaml` reads in words and other text as plain lines.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
-	const {
-		path,
-		from,
-		before,
-		after,
-		parts,
-		settings,
-		changeLabel,
-		isCompact = false,
-		renderActions
-	} = props;
+	const { path, from, before, after, parts, settings, changeLabel, renderActions } = props;
 	const render = React.use(PageRenderContext);
 	if (!isText(path)) {
 		return <EmptyState variant="panel" title="Not text" />;
@@ -194,11 +191,11 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	if (path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`)) {
 		return <SchemaChanges path={path} before={before ?? ''} after={after ?? ''} />;
 	}
-	if (isCompact || !path.endsWith('.md')) {
+	if (render == null || !path.endsWith('.md')) {
 		return before === after ? (
 			<EmptyState variant="panel" title="Only renamed" />
 		) : (
-			<RenderedDiff parts={parts} changeLabel={changeLabel} renderActions={renderActions} />
+			<TextDiff parts={parts} />
 		);
 	}
 	return (
@@ -206,12 +203,9 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 			<RenderedDiff
 				parts={parts}
 				changeLabel={changeLabel}
-				isWhole
 				isScrolledToFirst
 				renderActions={renderActions}
-				renderPart={
-					render == null ? undefined : (markdown, old) => render.markdown(path, markdown, old)
-				}
+				renderPart={(markdown, old) => render.markdown(path, markdown, old)}
 			/>
 		</PageSnapshot>
 	);
@@ -227,7 +221,6 @@ interface TFileChangeProps {
 	parts: TPart[];
 	settings: TReviewSettings;
 	changeLabel: string;
-	isCompact?: boolean;
 	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
@@ -313,12 +306,9 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const [previous, atVersion] = useVersionTexts(version, file);
 	const before = isAgainstNow ? now : previous;
 	const after = atVersion;
-	const isLoaded = before !== undefined && after !== undefined;
-	// Nothing acts on a version's parts, so they are split here, not in Rust
-	const parts = React.useMemo(
-		() => (isLoaded ? splitPage(before ?? '', after ?? '') : NO_PARTS),
-		[isLoaded, before, after]
-	);
+	// Nothing acts on a version's parts, so Rust splits them without crediting anyone
+	const parts = useSplitTexts(before, after);
+	const isLoaded = before !== undefined && after !== undefined && parts !== undefined;
 	const isSameAsNow = now !== undefined && after !== undefined && now === after;
 	const canRestore = after != null && workspace.exists(file.path) && !isSameAsNow;
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);

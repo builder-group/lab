@@ -58,6 +58,7 @@ commands![
     changes::commands::bring_back,
     changes::commands::discard_change,
     changes::commands::change_parts,
+    changes::commands::split_texts,
     changes::commands::discard_parts,
     changes::commands::keep_parts,
     history::commands::read_blob,

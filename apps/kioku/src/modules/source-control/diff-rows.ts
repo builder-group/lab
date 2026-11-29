@@ -1,31 +1,38 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
-import { isViewBlock, type TPart } from './parts';
+import type { TPart } from './parts';
 
 /**
- * A page's change as the rendered diff shows it: its lines, grouped into the page's blocks, and the blocks into
- * unchanged stretches and changed sections. A callout or toggle with a changed line stays one block, so it keeps
- * its box, and the changed section marks the whole block.
+ * A page's change as the rendered diff shows it: its lines, grouped into the page's top-level blocks as the crate
+ * reads both texts, and the blocks into unchanged stretches and changed sections. A toggle, callout or list item with
+ * a changed line stays one block, so the page's renderer draws it whole and the changed section marks all of it.
  */
-export function diffSegments(parts: TPart[], isWhole: boolean): TDiffSegment[] {
-	return segmentsOf(blocksOf(rowsOf(parts, isWhole)));
+export function diffSegments(parts: TPart[], blocks: TPageBlocks): TDiffSegment[] {
+	return segmentsOf(blocksOf(rowsOf(parts, true), blocks));
 }
 
-/** A line of the page, unchanged or in a change, or a stretch of unchanged lines collapsed into one row */
-export type TDiffRow =
+/**
+ * A line of the change, unchanged or in a change, a stretch of unchanged lines collapsed into one row, or a part
+ * that reads in words. `at` is the line it starts at in the text before and in the text now, `null` on a side it
+ * isn't on.
+ */
+export type TDiffRow = (
 	| { kind: 'same'; text: string; change: null }
 	| { kind: 'added' | 'removed'; text: string; change: number }
 	| { kind: 'edited'; words: Change[]; change: number }
 	| { kind: 'skip'; lines: string[]; change: null }
-	| { kind: 'part'; part: TChangePart; change: number };
+	| { kind: 'part'; part: TChangePart; change: number }
+) & { at: TLineAt };
+
+interface TLineAt {
+	before: number | null;
+	after: number | null;
+}
 
 export type TChangePart = Exclude<TPart, { kind: 'same' }>;
 
-/** One of the page's blocks: a line, or a callout, quote, toggle, code block or table with all its lines */
+/** One of the page's top-level blocks with all its lines, or a line outside every block, such as a blank one */
 export interface TDiffBlock {
-	kind: 'line' | 'blank' | 'callout' | 'quote' | 'toggle' | 'fence' | 'table' | 'skip' | 'part';
 	rows: TDiffRow[];
-	/** A code block's fence, such as ```, which closes it */
-	fence?: string;
 }
 
 export type TDiffSegment =
@@ -40,12 +47,14 @@ export const CONTEXT_LINES = 2;
 /**
  * The lines of every part. A review collapses unchanged lines beyond `CONTEXT_LINES` from a change like a line
  * diff does, counting frontmatter it never shows; the whole page shows every line but the frontmatter, whose
- * properties show above it. Properties and view blocks are changes in words, unless `isText` asks for their lines.
+ * properties show above it. Properties and view blocks are changes in words, unless `isText` asks for every line as
+ * written, frontmatter too.
  */
 export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffRow[] {
 	const rows: TDiffRow[] = [];
-	// Unchanged lines waiting for the next change, `true` for those never shown
-	let run: { text: string; isHidden: boolean }[] = [];
+	const at = new LineCounter();
+	// Unchanged lines waiting for the next change
+	let run: TSameLine[] = [];
 	const endRun = (isLast: boolean): void => {
 		if (isWhole) {
 			rows.push(...run.filter((l) => !l.isHidden).map(sameRow));
@@ -56,36 +65,59 @@ export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffR
 	};
 	for (const part of parts) {
 		if (part.kind === 'same') {
-			run.push(
-				...lines(part.text).map((text) => ({ text, isHidden: part.isFrontmatter === true }))
-			);
+			const isHidden = !isText && part.isFrontmatter === true;
+			run.push(...lines(part.text).map((text) => ({ text, isHidden, at: at.next('same') })));
 			continue;
 		}
 		endRun(false);
-		const isInWords =
-			part.kind === 'properties' || isViewBlock(part.before) || isViewBlock(part.after);
-		if (isInWords && !isText) {
-			rows.push({ kind: 'part', part, change: part.index });
+		if (part.kind !== 'change' && !isText) {
+			const start: TLineAt = {
+				before: part.before === '' ? null : at.before,
+				after: part.after === '' ? null : at.after
+			};
+			at.skip(part.before, part.after);
+			rows.push({ kind: 'part', part, change: part.index, at: start });
 		} else {
-			rows.push(...changeRows(part.before, part.after, part.index));
+			rows.push(...changeRows(part.before, part.after, part.index, at));
 		}
 	}
 	endRun(true);
 	return rows;
 }
 
-function sameRow(line: { text: string }): TDiffRow {
-	return { kind: 'same', text: line.text, change: null };
+/** An unchanged line; `isHidden` for frontmatter, which only counts */
+interface TSameLine {
+	text: string;
+	isHidden: boolean;
+	at: TLineAt;
 }
 
-function collapse(
-	run: { text: string; isHidden: boolean }[],
-	isFirst: boolean,
-	isLast: boolean
-): TDiffRow[] {
+/** The next line on each side, as rows are made in order */
+class LineCounter {
+	before = 0;
+	after = 0;
+
+	next(kind: 'same' | 'added' | 'removed'): TLineAt {
+		return {
+			before: kind === 'added' ? null : this.before++,
+			after: kind === 'removed' ? null : this.after++
+		};
+	}
+
+	skip(before: string, after: string): void {
+		this.before += lines(before).length;
+		this.after += lines(after).length;
+	}
+}
+
+function sameRow(line: TSameLine): TDiffRow {
+	return { kind: 'same', text: line.text, change: null, at: line.at };
+}
+
+function collapse(run: TSameLine[], isFirst: boolean, isLast: boolean): TDiffRow[] {
 	const keepStart = isFirst ? 0 : CONTEXT_LINES;
 	const keepEnd = isLast ? 0 : CONTEXT_LINES;
-	const shown = (slice: typeof run): TDiffRow[] => slice.filter((l) => !l.isHidden).map(sameRow);
+	const shown = (slice: TSameLine[]): TDiffRow[] => slice.filter((l) => !l.isHidden).map(sameRow);
 	if (run.length <= keepStart + keepEnd + 1) {
 		return shown(run);
 	}
@@ -94,7 +126,8 @@ function collapse(
 		{
 			kind: 'skip',
 			lines: run.slice(keepStart, run.length - keepEnd).map((l) => l.text),
-			change: null
+			change: null,
+			at: { before: null, after: null }
 		},
 		...shown(run.slice(run.length - keepEnd))
 	];
@@ -102,9 +135,9 @@ function collapse(
 
 /**
  * A changed run's lines. A removal right before an addition is an edit: lines pair up and show word by word, and
- * lines only one side has show as added or removed, so new bullets and headings still render like the page.
+ * lines only one side has show as added or removed.
  */
-function changeRows(before: string, after: string, change: number): TDiffRow[] {
+function changeRows(before: string, after: string, change: number, at: LineCounter): TDiffRow[] {
 	const rows: TDiffRow[] = [];
 	const changes = diffLines(before, after);
 	for (let i = 0; i < changes.length; i++) {
@@ -121,26 +154,34 @@ function changeRows(before: string, after: string, change: number): TDiffRow[] {
 				const old = removed[line] ?? '';
 				const now = added[line] ?? '';
 				const words = diffWordsWithSpace(old, now);
+				const start = at.next('same');
 				// A line rewritten through reads better as the old line and the new one than as mixed words
 				if (isMostlyKept(words, old, now)) {
-					rows.push({ kind: 'edited', words, change });
+					rows.push({ kind: 'edited', words, change, at: start });
 				} else {
-					rows.push({ kind: 'removed', text: old, change }, { kind: 'added', text: now, change });
+					rows.push(
+						{ kind: 'removed', text: old, change, at: { ...start, after: null } },
+						{ kind: 'added', text: now, change, at: { ...start, before: null } }
+					);
 				}
 			}
-			rows.push(
-				...removed.slice(paired).map((text) => ({ kind: 'removed' as const, text, change }))
-			);
-			rows.push(...added.slice(paired).map((text) => ({ kind: 'added' as const, text, change })));
+			for (const text of removed.slice(paired)) {
+				rows.push({ kind: 'removed', text, change, at: at.next('removed') });
+			}
+			for (const text of added.slice(paired)) {
+				rows.push({ kind: 'added', text, change, at: at.next('added') });
+			}
 			i++;
 			continue;
 		}
 		const kind = current.added ? 'added' : current.removed ? 'removed' : null;
-		rows.push(
-			...lines(current.value).map((text): TDiffRow =>
-				kind == null ? { kind: 'same', text, change: null } : { kind, text, change }
-			)
-		);
+		for (const text of lines(current.value)) {
+			rows.push(
+				kind == null
+					? { kind: 'same', text, change: null, at: at.next('same') }
+					: { kind, text, change, at: at.next(kind) }
+			);
+		}
 	}
 	return rows;
 }
@@ -163,6 +204,77 @@ function lines(text: string): string[] {
 
 // MARK: - Blocks
 
+/**
+ * Each line's top-level block in the crate's reading of the text before and of the text now, by the block's index,
+ * -1 for a line outside every block, such as a blank line or the frontmatter
+ */
+export interface TPageBlocks {
+	before: number[];
+	after: number[];
+}
+
+/** Which top-level block each line of `text` is in, from the blocks' byte spans as the crate read the text */
+export function lineBlocks(text: string, spans: [number, number][]): number[] {
+	const bytes = new TextEncoder().encode(text);
+	const result: number[] = [];
+	let block = 0;
+	for (let start = 0; start <= bytes.length;) {
+		const found = bytes.indexOf(0x0a, start);
+		const end = found === -1 ? bytes.length : found;
+		while ((spans[block]?.[1] ?? Infinity) <= start) {
+			block++;
+		}
+		const span = spans[block];
+		result.push(span != null && span[0] <= end ? block : -1);
+		start = end + 1;
+	}
+	return result;
+}
+
+/**
+ * Groups rows into the page's top-level blocks: a row joins every row back to the first that holds a line of the
+ * same block, on either side. So a block keeps its lines together when lines inside it change, and when a change
+ * joins or splits blocks, both sides' blocks stay whole.
+ */
+export function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
+	// The first row holding a line of each block, by side and the block's index
+	const first = { before: new Map<number, number>(), after: new Map<number, number>() };
+	const reaches = rows.map((row, i) => {
+		let reach = i;
+		for (const side of ['before', 'after'] as const) {
+			const line = row.at[side];
+			const block = line == null ? -1 : (blocks[side][line] ?? -1);
+			if (block === -1) {
+				continue;
+			}
+			const start = first[side].get(block);
+			if (start == null) {
+				first[side].set(block, i);
+			} else {
+				reach = Math.min(reach, start);
+			}
+		}
+		return reach;
+	});
+	// A block starts at a row that no row after it reaches back past
+	const isStart: boolean[] = [];
+	let reach = rows.length;
+	for (let i = rows.length - 1; i >= 0; i--) {
+		reach = Math.min(reach, reaches[i] ?? i);
+		isStart[i] = reach === i;
+	}
+	const result: TDiffBlock[] = [];
+	rows.forEach((row, i) => {
+		const last = result.at(-1);
+		if (isStart[i] === true || last == null) {
+			result.push({ rows: [row] });
+		} else {
+			last.rows.push(row);
+		}
+	});
+	return result;
+}
+
 /** The line as the page will read it: the new text of an edited line */
 export function rowText(row: TDiffRow): string {
 	switch (row.kind) {
@@ -177,136 +289,6 @@ export function rowText(row: TDiffRow): string {
 		default:
 			return row.text;
 	}
-}
-
-/**
- * Groups rows into the page's blocks. Containers keep their lines together until they close, and an indented line
- * continues the block above it, such as a nested list item, so unchanged stretches always start at a block. Code
- * fences are followed through collapsed lines, so context that starts inside a code block stays code.
- */
-export function blocksOf(rows: TDiffRow[]): TDiffBlock[] {
-	const blocks: TDiffBlock[] = [];
-	let open: TDiffBlock | null = null;
-	// The fence of the code block the lines are in, through collapsed lines too
-	let fence: string | null = null;
-	const follow = (text: string): void => {
-		const line = text.trim();
-		if (fence == null) {
-			fence = /^(```|~~~|\$\$)/.exec(line)?.[1] ?? null;
-		} else if (line === fence) {
-			fence = null;
-		}
-	};
-	for (const row of rows) {
-		if (row.kind === 'skip' || row.kind === 'part') {
-			open = null;
-			blocks.push({ kind: row.kind, rows: [row] });
-			if (row.kind === 'skip') {
-				row.lines.forEach(follow);
-				if (fence != null) {
-					open = { kind: 'fence', rows: [], fence };
-					blocks.push(open);
-				}
-			}
-			continue;
-		}
-		const text = rowText(row);
-		if (row.kind !== 'removed') {
-			follow(text);
-		}
-		if (open != null && continues(open, text)) {
-			const isClosing = closes(open, text);
-			open.rows.push(row);
-			if (isClosing) {
-				open = null;
-			}
-			continue;
-		}
-		open = null;
-		if (text.trim() === '') {
-			blocks.push({ kind: 'blank', rows: [row] });
-			continue;
-		}
-		if (/^\s/.test(text)) {
-			const above = lastContentBlock(blocks);
-			if (above != null) {
-				// Blank lines between join it too, like a loose list's
-				const between = blocks.splice(blocks.indexOf(above) + 1);
-				above.rows.push(...between.flatMap((b) => b.rows), row);
-				continue;
-			}
-		}
-		const kind = blockKind(text);
-		const block: TDiffBlock = { kind, rows: [row] };
-		if (kind === 'fence') {
-			block.fence = fence ?? undefined;
-		}
-		blocks.push(block);
-		// A toggle can open and close on one line
-		if (kind !== 'line' && !(kind === 'toggle' && closes(block, text))) {
-			open = block;
-		}
-	}
-	return blocks;
-}
-
-function blockKind(text: string): TDiffBlock['kind'] {
-	if (/^\s*(```|~~~|\$\$\s*$)/.test(text)) {
-		return 'fence';
-	}
-	if (/^\s*<details/i.test(text)) {
-		return 'toggle';
-	}
-	if (/^>\s?\[!/.test(text)) {
-		return 'callout';
-	}
-	if (text.startsWith('>')) {
-		return 'quote';
-	}
-	if (text.startsWith('|')) {
-		return 'table';
-	}
-	return 'line';
-}
-
-/** Whether the next line belongs to an open container */
-function continues(block: TDiffBlock, text: string): boolean {
-	switch (block.kind) {
-		case 'fence':
-		case 'toggle':
-			// Open until its closing line, blank lines included
-			return true;
-		case 'callout':
-		case 'quote':
-			return text.startsWith('>');
-		case 'table':
-			return text.startsWith('|');
-		default:
-			return false;
-	}
-}
-
-function closes(block: TDiffBlock, text: string): boolean {
-	if (block.kind === 'fence') {
-		return text.trim() === block.fence;
-	}
-	if (block.kind === 'toggle') {
-		return /<\/details>\s*$/i.test(text);
-	}
-	return false;
-}
-
-function lastContentBlock(blocks: TDiffBlock[]): TDiffBlock | null {
-	for (let i = blocks.length - 1; i >= 0; i--) {
-		const block = blocks[i];
-		if (block == null || block.kind === 'skip' || block.kind === 'part') {
-			return null;
-		}
-		if (block.kind !== 'blank') {
-			return block;
-		}
-	}
-	return null;
 }
 
 // MARK: - Segments
@@ -368,7 +350,7 @@ export function blocksText(blocks: TDiffBlock[]): string {
 
 /** The Markdown of changed blocks as they were, `before`, or as they are now, `after` */
 export function sideText(blocks: TDiffBlock[], side: 'before' | 'after'): string {
-	const lines = blocks
+	const text = blocks
 		.flatMap((b) => b.rows)
 		.flatMap((row): string[] => {
 			switch (row.kind) {
@@ -385,9 +367,19 @@ export function sideText(blocks: TDiffBlock[], side: 'before' | 'after'): string
 							.map((w) => w.value)
 							.join('')
 					];
+				case 'part':
+					// A view block in a block that changed around it, such as a toggle
+					return lines(row.part[side]);
 				default:
 					return [];
 			}
 		});
-	return `${lines.join('\n')}\n`;
+	return `${text.join('\n')}\n`;
+}
+
+/** The one part of a section that is only the page's properties or a view block, which reads in words */
+export function wordsPart(blocks: TDiffBlock[]): TChangePart | null {
+	const rows = blocks.flatMap((b) => b.rows);
+	const row = rows[0];
+	return rows.length === 1 && row?.kind === 'part' ? row.part : null;
 }
