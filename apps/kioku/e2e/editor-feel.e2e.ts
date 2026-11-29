@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 /*
  * Notion's editor behaviour as acceptance tests, one per item of the editor behaviour checklist, whose ids are in
@@ -11,9 +11,6 @@ import { editor, expect, sidebar, test, type TWorkspace } from './test';
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 const target = process.env['KIOKU_E2E_TARGETS'] != null ? test : test.fixme;
-// Pages open in the editor kernel, see src/modules/editor/flag.ts
-// eslint-disable-next-line turbo/no-undeclared-env-vars
-const isKernel = process.env['VITE_KIOKU_EDITOR'] === 'kernel';
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
@@ -508,22 +505,6 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 
 function read(workspace: TWorkspace): Promise<string> {
 	return workspace.read('Blocks.md');
-}
-
-/**
- * A toggle's Markdown with its blocks, each one line. The one place that knows how toggles are written: the
- * directive the editor kernel reads with `VITE_KIOKU_EDITOR=kernel`, else the html Milkdown reads.
- *
- * TODO: Write only `:::toggle Title` … `:::` once the kernel replaces Milkdown.
- */
-function toggle(title: string, ...blocks: string[]): string {
-	if (isKernel) {
-		return [`:::toggle ${title}`, ...(blocks.length > 0 ? [blocks.join('\n\n')] : []), ':::'].join(
-			'\n'
-		);
-	}
-	const body = blocks.map((block) => `${block}\n\n`).join('');
-	return `<details><summary>${title}</summary>\n\n${body}</details>`;
 }
 
 /** Puts the caret at the end of the block reading `text` */

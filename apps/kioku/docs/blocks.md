@@ -2,6 +2,21 @@
 
 How blocks are declared for the editor kernel, `src/modules/editor`, and how to add one. The kernel itself is described under "Editor" in `docs/architecture.md`; the Markdown each block is written as is in `docs/workspace-format.md`.
 
+## A block is a folder
+
+Each built-in block is a folder under `src/modules/editor/blocks/`, such as `toggle/` or `code/`, holding its spec and, when it has any, the React parts of its view. `blocks/index.ts` lists them in `BUILT_IN_BLOCKS`, in the order the menus show them.
+
+```txt
+src/modules/editor/blocks/
+├── index.ts            BUILT_IN_BLOCKS
+├── text/text.ts        a spec without a view of its own
+├── code/code.tsx       a spec and its header part, the language picker with wrap and copy
+├── math/math.tsx       a spec and its preview, the rendered equation
+└── …
+```
+
+The parts reuse the components of `src/modules/blocks` (the Milkdown editor's views, such as `CodeHeader`, `MathView` and `CalloutIcon`) through thin adapters that take `TBlockPartProps`.
+
 ## A block is data
 
 A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows and how menus and keys make it. It never sees ProseMirror and brings no parser code: the kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs.
@@ -31,33 +46,56 @@ export const toggle = defineBlock({
 ### The fields
 
 - **`markdown`**, which node of the Markdown tree the block is:
-  - `{ native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' }` or `{ native: 'item', list: 'bullet' | 'ordered' | 'todo' }` for CommonMark and GFM forms
+  - `{ native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' }` or `{ native: 'item', list: 'bullet' | 'ordered' | 'todo' }` for CommonMark and GFM forms and `$$` math
+  - `{ native: 'image' }` for a paragraph holding only an image, `![alt](src "title")`, claimed before text
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
-  - `{ fence: name }` for ```` ```kioku-name ```` with settings inside
-  - `{ code: lang }` for a code fence in one language, `*` for every language no other block claims
-- **`content`**, what the block holds: `'none'` (an atom, such as a divider), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes) or `{ code: true }`. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them.
-- **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line. Keys no spec reads, ids and classes are kept as written.
-- **`colors`**: the block takes Notion's `color` and `background`, which Turn into keeps.
-- **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. The ids are the ones the `/` menu knows, see "The menus" below.
+  - `{ fence: name }` for ```` ```kioku-name ```` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
+  - `{ code: lang }` for a code fence in one language, such as `mermaid`, `*` for every language no other block claims
+- **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes) or `{ code: true }`, plain text such as code, an equation's TeX or a table's source; `initial` is the source a new one starts with. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them.
+- **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line. Keys no spec reads, ids and classes are kept as written.
+- **`colors`**: the block takes Notion's `color` and `background`, which Color in the block menu sets and Turn into keeps.
+- **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. **`group`** is the `/` menu's group they show in, `Basic blocks` by default.
 - **`shortcuts`**: text typed at a line's start, then a space, that turns the line into the block, and a key that turns the caret's or the selected blocks into it.
 - **`placeholder`**: what an empty line of the block says. Text says it only where the caret is.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
 - **`viewState`**: view state the kernel keeps outside the file. `open` makes the block open and close like a toggle, and `whenNew` opens a new one.
-- **`view`**: how the block shows: `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), and `className`, for its look in `src/modules/editor/kernel.css`.
+- **`view`**: how the block shows.
+  - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), and `leadPart`, a React part drawn there instead, such as the callout's emoji picker
+  - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` where it shares the Milkdown editor's, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
+  - `header`, a React part above its code, such as the code block's language picker
+  - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table; for an atom, all of it, such as a database view or an image
+
+### Parts
+
+A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, and the changes it may make, `setAttrs`, `setSource` (an atom's settings), `remove` and `edit` (the caret into its source), with `imageUrl` for images linked by path and the portal context, `host`, `pagePath` and `readOnly`. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
+
+A code block's language decides its kind: `setAttrs({ info })` on a block with code makes it the block claiming that language, so picking Mermaid in the code header turns it into a diagram.
+
+### Inline
+
+What the `/` menu inserts into text is a `TInlineDefinition` in `src/modules/editor/inline/inline.ts`: Link to page types `[[`, which opens the page search, Date types `@` for the mention menu, and Inline equation makes an empty equation that opens its source. Their nodes are the kernel's own, in `model/schema.ts`, with the views of `view/inline-views.ts`:
+
+- `wiki_link`, `[[target#heading|label]]`, with the page's icon; a click opens the page, and a text line holding only a link is Notion's link to page, a row that opens from anywhere on it
+- `date`, `@2026-12-02`, the chip that opens the shared date picker
+- `math_inline`, `$…$`; typing `$$x$$` makes one
+- the `color` mark, `[text]{color=red}` or `{background=…}`, and `highlight`, `==text==`, which the selection toolbar sets
+
+An inline node is written as read while its fields are the same, so `[[Page|label]]` and `$$x$$` keep their form.
 
 ## Adding a block
 
 1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ```` ```kioku-name ````. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
-2. Write the spec with `defineBlock`, next to the others in `src/modules/editor/blocks/`, and list it in `BASIC_BLOCKS`. The order is the menus' order. A block whose form another spec claims too, such as a code language, comes before the general one.
-3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`.
-4. Add its Markdown form to `docs/workspace-format.md`, and a unit test in `src/modules/editor/ops/blocks.test.ts` or `model/page-source.test.ts` that reads a page with it and saves an edit, so its bytes are shown to survive.
+2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, then list it in `BUILT_IN_BLOCKS`.
+3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
+4. Add its Markdown form to `docs/workspace-format.md`, and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive.
 
 A block nobody has declared stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
 
 ## The menus
 
-Until the kernel replaces Milkdown, the `/` menu and the block menu are the popups of `src/modules/blocks/kit/chrome`, which list the blocks of `src/modules/blocks/registry.ts`. The kernel finds a picked row's block by its id among its specs' `slash` entries, so a new kernel block needs a row there too, or isn't offered yet. A row the kernel has no block for says so when picked.
+The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/blocks/kit/chrome`. On the kernel they list only its specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into the popups' entry shape, by id, and the kernel's chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables.
 
 ## Not yet on the kernel
 
-Blocks with views of their own come with the block port: code's header, math, Mermaid, images, tables, the database view, and the inline atoms (page links, date mentions, colours, inline math). Their spec will add a view the host renders through React portals, as `src/modules/blocks/kit/BlockPortals.tsx` does for Milkdown today.
+- Tables show as a table and are edited as their source, written back as typed; cell editing comes with its own block.
+- An image can't be uploaded or resized; a new one takes a link or a path in the workspace.

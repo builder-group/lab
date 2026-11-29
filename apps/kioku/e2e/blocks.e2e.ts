@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
@@ -209,12 +209,9 @@ test.describe('blocks', () => {
 		await page.keyboard.type('Hidden text');
 		await expect
 			.poll(() => workspace.read('Notes.md'))
-			.toBe('Intro\n\n<details><summary>Details</summary>\n\nHidden text\n\n</details>\n');
+			.toBe(`Intro\n\n${toggle('Details', 'Hidden text')}\n`);
 
-		await workspace.write(
-			'Notes.md',
-			'Intro\n\n<details><summary>Details</summary>\n\nHidden text\n\n</details>\n\nEnd\n'
-		);
+		await workspace.write('Notes.md', `Intro\n\n${toggle('Details', 'Hidden text')}\n\nEnd\n`);
 		workspace.commit();
 		await page.reload();
 		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
@@ -228,7 +225,7 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => workspace.read('Notes.md'))
 			.toBe(
-				'Intro\n\n<details><summary>Details</summary>\n\nHidden text\n\n</details>\n\nEnd\n\n> [!note]\n> Water at dawn\n'
+				`Intro\n\n${toggle('Details', 'Hidden text')}\n\nEnd\n\n> [!note]\n> Water at dawn\n`
 			);
 
 		// Read back: the toggle starts closed and opens in the UI only
@@ -428,7 +425,7 @@ test.describe('block chrome', () => {
 		await page.getByRole('option', { name: 'Turn into' }).hover();
 		await page
 			.getByRole('listbox', { name: 'Turn into' })
-			.getByRole('option', { name: 'Heading 1' })
+			.getByRole('option', { name: 'Heading 1', exact: true })
 			.click();
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\nTwo\n');
 

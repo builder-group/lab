@@ -24,7 +24,7 @@ test.describe('page content', () => {
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toBe('Plain line {background=blue}\n\nOther line\n');
-		await expect(editor(page).locator('p[data-background="blue"]')).toHaveText('Plain line');
+		await expect(editor(page).locator('[data-background="blue"]')).toHaveText('Plain line');
 
 		// Turn into keeps the colour, and the menu's search finds colours
 		await page.keyboard.press('Escape');
@@ -100,7 +100,7 @@ test.describe('page content', () => {
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Intro\n\n[[Garden plan]]\n\nSee [[Welcome]] inline.\n');
-		const row = editor(page).locator('p.kioku-link-row');
+		const row = editor(page).locator('.kioku-link-row');
 		await expect(row).toHaveCount(1);
 		await expect(row).toContainText('Garden plan');
 		// The whole row highlights on hover

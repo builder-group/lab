@@ -4,13 +4,19 @@
 			{
 				"content": [
 					{
-						"span": [2, 7],
+						"span": [
+							2,
+							7
+						],
 						"text": "Plans",
 						"type": "text"
 					}
 				],
 				"level": 1,
-				"span": [0, 7],
+				"span": [
+					0,
+					7
+				],
 				"type": "heading"
 			},
 			{
@@ -23,27 +29,42 @@
 									"value": "blue"
 								}
 							],
-							"span": [28, 40]
+							"span": [
+								28,
+								40
+							]
 						},
 						"content": [
 							{
 								"children": [
 									{
-										"span": [13, 20],
+										"span": [
+											13,
+											20
+										],
 										"text": "Packing",
 										"type": "text"
 									}
 								],
-								"span": [11, 22],
+								"span": [
+									11,
+									22
+								],
 								"type": "strong"
 							},
 							{
-								"span": [22, 27],
+								"span": [
+									22,
+									27
+								],
 								"text": " list",
 								"type": "text"
 							}
 						],
-						"span": [11, 40],
+						"span": [
+							11,
+							40
+						],
 						"type": "paragraph"
 					},
 					{
@@ -51,12 +72,18 @@
 							{
 								"content": [
 									{
-										"span": [45, 49],
+										"span": [
+											45,
+											49
+										],
 										"text": "Tent",
 										"type": "text"
 									}
 								],
-								"span": [45, 49],
+								"span": [
+									45,
+									49
+								],
 								"type": "paragraph"
 							},
 							{
@@ -64,23 +91,35 @@
 									{
 										"content": [
 											{
-												"span": [56, 65],
+												"span": [
+													56,
+													65
+												],
 												"text": "Pegs and ",
 												"type": "text"
 											},
 											{
 												"children": [
 													{
-														"span": [66, 71],
+														"span": [
+															66,
+															71
+														],
 														"text": "lines",
 														"type": "text"
 													}
 												],
-												"span": [65, 72],
+												"span": [
+													65,
+													72
+												],
 												"type": "emph"
 											}
 										],
-										"span": [56, 72],
+										"span": [
+											56,
+											72
+										],
 										"type": "paragraph"
 									}
 								],
@@ -88,11 +127,20 @@
 								"list": {
 									"delimiter": "*",
 									"kind": "bullet",
-									"span": [54, 72],
+									"span": [
+										54,
+										72
+									],
 									"tight": true
 								},
-								"marker": [54, 55],
-								"span": [54, 72],
+								"marker": [
+									54,
+									55
+								],
+								"span": [
+									54,
+									72
+								],
 								"type": "item"
 							}
 						],
@@ -100,11 +148,20 @@
 						"list": {
 							"delimiter": "-",
 							"kind": "bullet",
-							"span": [43, 82],
+							"span": [
+								43,
+								82
+							],
 							"tight": true
 						},
-						"marker": [43, 44],
-						"span": [43, 72],
+						"marker": [
+							43,
+							44
+						],
+						"span": [
+							43,
+							72
+						],
 						"type": "item"
 					},
 					{
@@ -112,12 +169,18 @@
 							{
 								"content": [
 									{
-										"span": [77, 82],
+										"span": [
+											77,
+											82
+										],
 										"text": "Stove",
 										"type": "text"
 									}
 								],
-								"span": [77, 82],
+								"span": [
+									77,
+									82
+								],
 								"type": "paragraph"
 							}
 						],
@@ -125,11 +188,20 @@
 						"list": {
 							"delimiter": "-",
 							"kind": "bullet",
-							"span": [43, 82],
+							"span": [
+								43,
+								82
+							],
 							"tight": true
 						},
-						"marker": [75, 76],
-						"span": [75, 82],
+						"marker": [
+							75,
+							76
+						],
+						"span": [
+							75,
+							82
+						],
 						"type": "item"
 					}
 				],
@@ -137,11 +209,20 @@
 				"list": {
 					"delimiter": "-",
 					"kind": "bullet",
-					"span": [9, 82],
+					"span": [
+						9,
+						82
+					],
 					"tight": true
 				},
-				"marker": [9, 10],
-				"span": [9, 82],
+				"marker": [
+					9,
+					10
+				],
+				"span": [
+					9,
+					82
+				],
 				"type": "item"
 			},
 			{
@@ -152,34 +233,52 @@
 							"value": "2"
 						}
 					],
-					"span": [109, 118]
+					"span": [
+						109,
+						118
+					]
 				},
 				"children": [
 					{
 						"content": [
 							{
-								"span": [119, 127],
+								"span": [
+									119,
+									127
+								],
 								"text": "Check in",
 								"type": "text"
 							}
 						],
-						"span": [119, 127],
+						"span": [
+							119,
+							127
+						],
 						"type": "paragraph"
 					}
 				],
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [84, 131],
+				"span": [
+					84,
+					131
+				],
 				"title": {
 					"content": [
 						{
-							"span": [94, 108],
+							"span": [
+								94,
+								108
+							],
 							"text": "Day 1: Arrival",
 							"type": "text"
 						}
 					],
-					"span": [94, 108]
+					"span": [
+						94,
+						108
+					]
 				},
 				"type": "directive"
 			},
@@ -188,85 +287,136 @@
 					{
 						"content": [
 							{
-								"span": [153, 158],
+								"span": [
+									153,
+									158
+								],
 								"text": "Water",
 								"type": "text"
 							}
 						],
-						"span": [153, 158],
+						"span": [
+							153,
+							158
+						],
 						"type": "paragraph"
 					}
 				],
 				"kind": "tip",
-				"span": [133, 158],
+				"span": [
+					133,
+					158
+				],
 				"title": {
 					"content": [
 						{
-							"span": [142, 150],
+							"span": [
+								142,
+								150
+							],
 							"text": "Remember",
 							"type": "text"
 						}
 					],
-					"span": [142, 150]
+					"span": [
+						142,
+						150
+					]
 				},
 				"type": "callout"
 			},
 			{
-				"align": ["none", "none"],
+				"align": [
+					"none",
+					"none"
+				],
 				"rows": [
 					{
 						"cells": [
 							{
 								"content": [
 									{
-										"span": [162, 163],
+										"span": [
+											162,
+											163
+										],
 										"text": "a",
 										"type": "text"
 									}
 								],
-								"span": [162, 163]
+								"span": [
+									162,
+									163
+								]
 							},
 							{
 								"content": [
 									{
-										"span": [166, 167],
+										"span": [
+											166,
+											167
+										],
 										"text": "b",
 										"type": "text"
 									}
 								],
-								"span": [166, 167]
+								"span": [
+									166,
+									167
+								]
 							}
 						],
 						"header": true,
-						"span": [160, 169]
+						"span": [
+							160,
+							169
+						]
 					},
 					{
 						"cells": [
 							{
 								"content": [
 									{
-										"span": [182, 183],
+										"span": [
+											182,
+											183
+										],
 										"text": "1",
 										"type": "text"
 									}
 								],
-								"span": [182, 183]
+								"span": [
+									182,
+									183
+								]
 							},
 							{
 								"content": [
 									{
-										"span": [186, 187],
+										"span": [
+											186,
+											187
+										],
 										"text": "2",
 										"type": "text"
 									}
 								],
-								"span": [186, 187]
+								"span": [
+									186,
+									187
+								]
 							}
 						],
-						"span": [180, 189]
+						"span": [
+							180,
+							189
+						]
 					}
 				],
-				"span": [160, 189],
+				"span": [
+					160,
+					189
+				],
 				"type": "table"
 			}
 		]
@@ -274,66 +424,114 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,7]},{\"span\":[9,82]},{\"span\":[84,131]},{\"span\":[133,158]},{\"span\":[160,189]}]},\"original\":\"# Plans\\n\\n- **Packing** list {color=blue}\\n  - Tent\\n    * Pegs and _lines_\\n  - Stove\\n\\n:::toggle Day 1: Arrival {level=2}\\nCheck in\\n:::\\n\\n> [!tip] Remember\\n> Water\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 7]
+				"span": [
+					0,
+					7
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [11, 40]
+						"span": [
+							11,
+							40
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [45, 49]
+								"span": [
+									45,
+									49
+								]
 							},
 							{
 								"children": [
 									{
-										"span": [56, 72]
+										"span": [
+											56,
+											72
+										]
 									}
 								],
-								"span": [54, 72]
+								"span": [
+									54,
+									72
+								]
 							}
 						],
-						"span": [43, 72]
+						"span": [
+							43,
+							72
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [77, 82]
+								"span": [
+									77,
+									82
+								]
 							}
 						],
-						"span": [75, 82]
+						"span": [
+							75,
+							82
+						]
 					}
 				],
-				"span": [9, 82]
+				"span": [
+					9,
+					82
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [119, 127]
+						"span": [
+							119,
+							127
+						]
 					}
 				],
-				"span": [84, 131]
+				"span": [
+					84,
+					131
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [153, 158]
+						"span": [
+							153,
+							158
+						]
 					}
 				],
-				"span": [133, 158]
+				"span": [
+					133,
+					158
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [160, 169]
+						"span": [
+							160,
+							169
+						]
 					},
 					{
-						"span": [180, 189]
+						"span": [
+							180,
+							189
+						]
 					}
 				],
-				"span": [160, 189]
+				"span": [
+					160,
+					189
+				]
 			}
 		],
 		"changes": [],
@@ -342,72 +540,126 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,7]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[11,40]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[45,49]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"type\":\"paragraph\",\"span\":[56,72],\"content\":[{\"span\":[56,65]},{\"span\":[65,72]},{\"type\":\"emph\",\"children\":[{\"type\":\"text\",\"text\":\"!\"}]}]}],\"span\":[54,72]}],\"span\":[43,72]},{\"span\":[75,82]}],\"span\":[9,82]},{\"span\":[84,131]},{\"span\":[133,158]},{\"span\":[160,189]}]},\"original\":\"# Plans\\n\\n- **Packing** list {color=blue}\\n  - Tent\\n    * Pegs and _lines_\\n  - Stove\\n\\n:::toggle Day 1: Arrival {level=2}\\nCheck in\\n:::\\n\\n> [!tip] Remember\\n> Water\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 7]
+				"span": [
+					0,
+					7
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [11, 40]
+						"span": [
+							11,
+							40
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [45, 49]
+								"span": [
+									45,
+									49
+								]
 							},
 							{
 								"children": [
 									{
-										"span": [56, 75]
+										"span": [
+											56,
+											75
+										]
 									}
 								],
-								"span": [54, 75]
+								"span": [
+									54,
+									75
+								]
 							}
 						],
-						"span": [43, 75]
+						"span": [
+							43,
+							75
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [80, 85]
+								"span": [
+									80,
+									85
+								]
 							}
 						],
-						"span": [78, 85]
+						"span": [
+							78,
+							85
+						]
 					}
 				],
-				"span": [9, 85]
+				"span": [
+					9,
+					85
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [122, 130]
+						"span": [
+							122,
+							130
+						]
 					}
 				],
-				"span": [87, 134]
+				"span": [
+					87,
+					134
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [156, 161]
+						"span": [
+							156,
+							161
+						]
 					}
 				],
-				"span": [136, 161]
+				"span": [
+					136,
+					161
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [163, 172]
+						"span": [
+							163,
+							172
+						]
 					},
 					{
-						"span": [183, 192]
+						"span": [
+							183,
+							192
+						]
 					}
 				],
-				"span": [163, 192]
+				"span": [
+					163,
+					192
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [56, 72],
-				"output": [56, 75]
+				"original": [
+					56,
+					72
+				],
+				"output": [
+					56,
+					75
+				]
 			}
 		],
 		"text": "# Plans\n\n- **Packing** list {color=blue}\n  - Tent\n    * Pegs and _lines_*!*\n  - Stove\n\n:::toggle Day 1: Arrival {level=2}\nCheck in\n:::\n\n> [!tip] Remember\n> Water\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
@@ -415,72 +667,126 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,7]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[11,40]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"type\":\"paragraph\",\"span\":[45,49],\"content\":[{\"span\":[45,49]},{\"type\":\"text\",\"text\":\" (big)\"}]},{\"span\":[54,72]}],\"span\":[43,72]},{\"span\":[75,82]}],\"span\":[9,82]},{\"span\":[84,131]},{\"span\":[133,158]},{\"span\":[160,189]}]},\"original\":\"# Plans\\n\\n- **Packing** list {color=blue}\\n  - Tent\\n    * Pegs and _lines_\\n  - Stove\\n\\n:::toggle Day 1: Arrival {level=2}\\nCheck in\\n:::\\n\\n> [!tip] Remember\\n> Water\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 7]
+				"span": [
+					0,
+					7
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [11, 40]
+						"span": [
+							11,
+							40
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [45, 55]
+								"span": [
+									45,
+									55
+								]
 							},
 							{
 								"children": [
 									{
-										"span": [62, 78]
+										"span": [
+											62,
+											78
+										]
 									}
 								],
-								"span": [60, 78]
+								"span": [
+									60,
+									78
+								]
 							}
 						],
-						"span": [43, 78]
+						"span": [
+							43,
+							78
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [83, 88]
+								"span": [
+									83,
+									88
+								]
 							}
 						],
-						"span": [81, 88]
+						"span": [
+							81,
+							88
+						]
 					}
 				],
-				"span": [9, 88]
+				"span": [
+					9,
+					88
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [125, 133]
+						"span": [
+							125,
+							133
+						]
 					}
 				],
-				"span": [90, 137]
+				"span": [
+					90,
+					137
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [159, 164]
+						"span": [
+							159,
+							164
+						]
 					}
 				],
-				"span": [139, 164]
+				"span": [
+					139,
+					164
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [166, 175]
+						"span": [
+							166,
+							175
+						]
 					},
 					{
-						"span": [186, 195]
+						"span": [
+							186,
+							195
+						]
 					}
 				],
-				"span": [166, 195]
+				"span": [
+					166,
+					195
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [45, 49],
-				"output": [45, 55]
+				"original": [
+					45,
+					49
+				],
+				"output": [
+					45,
+					55
+				]
 			}
 		],
 		"text": "# Plans\n\n- **Packing** list {color=blue}\n  - Tent (big)\n    * Pegs and _lines_\n  - Stove\n\n:::toggle Day 1: Arrival {level=2}\nCheck in\n:::\n\n> [!tip] Remember\n> Water\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
@@ -488,72 +794,126 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,7]},{\"span\":[9,88]},{\"type\":\"directive\",\"name\":\"toggle\",\"title\":[{\"span\":[100,114]}],\"attrs\":{\"span\":[115,124],\"entries\":[{\"key\":\"level\",\"value\":\"2\"}]},\"children\":[{\"type\":\"paragraph\",\"content\":[{\"span\":[125,133]},{\"type\":\"text\",\"text\":\" at 3\"}],\"span\":[125,133]}],\"span\":[90,137]},{\"span\":[139,164]},{\"span\":[166,195]}]},\"original\":\"# Plans\\n\\n- **Packing** list {color=blue}\\n  - Tent (big)\\n    * Pegs and _lines_\\n  - Stove\\n\\n:::toggle Day 1: Arrival {level=2}\\nCheck in\\n:::\\n\\n> [!tip] Remember\\n> Water\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 7]
+				"span": [
+					0,
+					7
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [11, 40]
+						"span": [
+							11,
+							40
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [45, 55]
+								"span": [
+									45,
+									55
+								]
 							},
 							{
 								"children": [
 									{
-										"span": [62, 78]
+										"span": [
+											62,
+											78
+										]
 									}
 								],
-								"span": [60, 78]
+								"span": [
+									60,
+									78
+								]
 							}
 						],
-						"span": [43, 78]
+						"span": [
+							43,
+							78
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [83, 88]
+								"span": [
+									83,
+									88
+								]
 							}
 						],
-						"span": [81, 88]
+						"span": [
+							81,
+							88
+						]
 					}
 				],
-				"span": [9, 88]
+				"span": [
+					9,
+					88
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [125, 138]
+						"span": [
+							125,
+							138
+						]
 					}
 				],
-				"span": [90, 142]
+				"span": [
+					90,
+					142
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [164, 169]
+						"span": [
+							164,
+							169
+						]
 					}
 				],
-				"span": [144, 169]
+				"span": [
+					144,
+					169
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [171, 180]
+						"span": [
+							171,
+							180
+						]
 					},
 					{
-						"span": [191, 200]
+						"span": [
+							191,
+							200
+						]
 					}
 				],
-				"span": [171, 200]
+				"span": [
+					171,
+					200
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [125, 133],
-				"output": [125, 138]
+				"original": [
+					125,
+					133
+				],
+				"output": [
+					125,
+					138
+				]
 			}
 		],
 		"text": "# Plans\n\n- **Packing** list {color=blue}\n  - Tent (big)\n    * Pegs and _lines_\n  - Stove\n\n:::toggle Day 1: Arrival {level=2}\nCheck in at 3\n:::\n\n> [!tip] Remember\n> Water\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
@@ -565,39 +925,60 @@
 					{
 						"content": [
 							{
-								"span": [29, 32],
+								"span": [
+									29,
+									32
+								],
 								"text": "One",
 								"type": "text"
 							}
 						],
-						"span": [29, 32],
+						"span": [
+							29,
+							32
+						],
 						"type": "paragraph"
 					}
 				],
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [0, 36],
+				"span": [
+					0,
+					36
+				],
 				"title": {
 					"content": [
 						{
-							"span": [10, 21],
+							"span": [
+								10,
+								21
+							],
 							"text": "Plans with ",
 							"type": "text"
 						},
 						{
 							"children": [
 								{
-									"span": [22, 27],
+									"span": [
+										22,
+										27
+									],
 									"text": "style",
 									"type": "text"
 								}
 							],
-							"span": [21, 28],
+							"span": [
+								21,
+								28
+							],
 							"type": "emph"
 						}
 					],
-					"span": [10, 28]
+					"span": [
+						10,
+						28
+					]
 				},
 				"type": "directive"
 			}
@@ -608,16 +989,28 @@
 			{
 				"children": [
 					{
-						"span": [29, 33]
+						"span": [
+							29,
+							33
+						]
 					}
 				],
-				"span": [0, 37]
+				"span": [
+					0,
+					37
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [29, 32],
-				"output": [29, 33]
+				"original": [
+					29,
+					32
+				],
+				"output": [
+					29,
+					33
+				]
 			}
 		],
 		"text": ":::toggle Plans with _style_\nOne!\n:::\n"
@@ -627,16 +1020,28 @@
 			{
 				"children": [
 					{
-						"span": [29, 34]
+						"span": [
+							29,
+							34
+						]
 					}
 				],
-				"span": [0, 38]
+				"span": [
+					0,
+					38
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [29, 33],
-				"output": [29, 34]
+				"original": [
+					29,
+					33
+				],
+				"output": [
+					29,
+					34
+				]
 			}
 		],
 		"text": ":::toggle Plans with _style_\nOne!?\n:::\n"
@@ -644,72 +1049,126 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,7]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[11,40]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[45,49]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"type\":\"paragraph\",\"span\":[56,72],\"content\":[{\"span\":[56,65]},{\"type\":\"emph\",\"children\":[{\"type\":\"text\",\"text\":\"lines!\"}],\"span\":[65,72]}]}],\"span\":[54,72]}],\"span\":[43,72]},{\"span\":[75,82]}],\"span\":[9,82]},{\"span\":[84,131]},{\"span\":[133,158]},{\"span\":[160,189]}]},\"original\":\"# Plans\\n\\n- **Packing** list {color=blue}\\n  - Tent\\n    * Pegs and _lines_\\n  - Stove\\n\\n:::toggle Day 1: Arrival {level=2}\\nCheck in\\n:::\\n\\n> [!tip] Remember\\n> Water\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 7]
+				"span": [
+					0,
+					7
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [11, 40]
+						"span": [
+							11,
+							40
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [45, 49]
+								"span": [
+									45,
+									49
+								]
 							},
 							{
 								"children": [
 									{
-										"span": [56, 73]
+										"span": [
+											56,
+											73
+										]
 									}
 								],
-								"span": [54, 73]
+								"span": [
+									54,
+									73
+								]
 							}
 						],
-						"span": [43, 73]
+						"span": [
+							43,
+							73
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [78, 83]
+								"span": [
+									78,
+									83
+								]
 							}
 						],
-						"span": [76, 83]
+						"span": [
+							76,
+							83
+						]
 					}
 				],
-				"span": [9, 83]
+				"span": [
+					9,
+					83
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [120, 128]
+						"span": [
+							120,
+							128
+						]
 					}
 				],
-				"span": [85, 132]
+				"span": [
+					85,
+					132
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [154, 159]
+						"span": [
+							154,
+							159
+						]
 					}
 				],
-				"span": [134, 159]
+				"span": [
+					134,
+					159
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [161, 170]
+						"span": [
+							161,
+							170
+						]
 					},
 					{
-						"span": [181, 190]
+						"span": [
+							181,
+							190
+						]
 					}
 				],
-				"span": [161, 190]
+				"span": [
+					161,
+					190
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [56, 72],
-				"output": [56, 73]
+				"original": [
+					56,
+					72
+				],
+				"output": [
+					56,
+					73
+				]
 			}
 		],
 		"text": "# Plans\n\n- **Packing** list {color=blue}\n  - Tent\n    * Pegs and *lines!*\n  - Stove\n\n:::toggle Day 1: Arrival {level=2}\nCheck in\n:::\n\n> [!tip] Remember\n> Water\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
@@ -717,72 +1176,126 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,7]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[11,40]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"span\":[45,49]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"type\":\"paragraph\",\"span\":[56,72],\"content\":[{\"span\":[56,65]},{\"type\":\"emph\",\"children\":[{\"type\":\"text\",\"text\":\"lines!\",\"span\":[66,71]}],\"span\":[65,72]}]}],\"span\":[54,72]}],\"span\":[43,72]},{\"span\":[75,82]}],\"span\":[9,82]},{\"span\":[84,131]},{\"span\":[133,158]},{\"span\":[160,189]}]},\"original\":\"# Plans\\n\\n- **Packing** list {color=blue}\\n  - Tent\\n    * Pegs and _lines_\\n  - Stove\\n\\n:::toggle Day 1: Arrival {level=2}\\nCheck in\\n:::\\n\\n> [!tip] Remember\\n> Water\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 7]
+				"span": [
+					0,
+					7
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [11, 40]
+						"span": [
+							11,
+							40
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [45, 49]
+								"span": [
+									45,
+									49
+								]
 							},
 							{
 								"children": [
 									{
-										"span": [56, 73]
+										"span": [
+											56,
+											73
+										]
 									}
 								],
-								"span": [54, 73]
+								"span": [
+									54,
+									73
+								]
 							}
 						],
-						"span": [43, 73]
+						"span": [
+							43,
+							73
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [78, 83]
+								"span": [
+									78,
+									83
+								]
 							}
 						],
-						"span": [76, 83]
+						"span": [
+							76,
+							83
+						]
 					}
 				],
-				"span": [9, 83]
+				"span": [
+					9,
+					83
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [120, 128]
+						"span": [
+							120,
+							128
+						]
 					}
 				],
-				"span": [85, 132]
+				"span": [
+					85,
+					132
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [154, 159]
+						"span": [
+							154,
+							159
+						]
 					}
 				],
-				"span": [134, 159]
+				"span": [
+					134,
+					159
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [161, 170]
+						"span": [
+							161,
+							170
+						]
 					},
 					{
-						"span": [181, 190]
+						"span": [
+							181,
+							190
+						]
 					}
 				],
-				"span": [161, 190]
+				"span": [
+					161,
+					190
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [56, 72],
-				"output": [56, 73]
+				"original": [
+					56,
+					72
+				],
+				"output": [
+					56,
+					73
+				]
 			}
 		],
 		"text": "# Plans\n\n- **Packing** list {color=blue}\n  - Tent\n    * Pegs and _lines!_\n  - Stove\n\n:::toggle Day 1: Arrival {level=2}\nCheck in\n:::\n\n> [!tip] Remember\n> Water\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
@@ -794,12 +1307,18 @@
 					{
 						"content": [
 							{
-								"span": [2, 5],
+								"span": [
+									2,
+									5
+								],
 								"text": "One",
 								"type": "text"
 							}
 						],
-						"span": [2, 5],
+						"span": [
+							2,
+							5
+						],
 						"type": "paragraph"
 					}
 				],
@@ -807,22 +1326,37 @@
 				"list": {
 					"delimiter": "-",
 					"kind": "bullet",
-					"span": [0, 5],
+					"span": [
+						0,
+						5
+					],
 					"tight": true
 				},
-				"marker": [0, 1],
-				"span": [0, 5],
+				"marker": [
+					0,
+					1
+				],
+				"span": [
+					0,
+					5
+				],
 				"type": "item"
 			},
 			{
 				"content": [
 					{
-						"span": [7, 11],
+						"span": [
+							7,
+							11
+						],
 						"text": "Para",
 						"type": "text"
 					}
 				],
-				"span": [7, 11],
+				"span": [
+					7,
+					11
+				],
 				"type": "paragraph"
 			}
 		]
@@ -832,23 +1366,44 @@
 			{
 				"children": [
 					{
-						"span": [2, 5]
+						"span": [
+							2,
+							5
+						]
 					},
 					{
-						"span": [9, 13]
+						"span": [
+							9,
+							13
+						]
 					}
 				],
-				"span": [0, 13]
+				"span": [
+					0,
+					13
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [5, 7],
-				"output": [5, 9]
+				"original": [
+					5,
+					7
+				],
+				"output": [
+					5,
+					9
+				]
 			},
 			{
-				"original": [11, 12],
-				"output": [13, 14]
+				"original": [
+					11,
+					12
+				],
+				"output": [
+					13,
+					14
+				]
 			}
 		],
 		"text": "- One\n\n  Para\n"
@@ -858,23 +1413,35 @@
 			{
 				"content": [
 					{
-						"span": [0, 3],
+						"span": [
+							0,
+							3
+						],
 						"text": "One",
 						"type": "text"
 					}
 				],
-				"span": [0, 3],
+				"span": [
+					0,
+					3
+				],
 				"type": "paragraph"
 			},
 			{
 				"content": [
 					{
-						"span": [5, 8],
+						"span": [
+							5,
+							8
+						],
 						"text": "Two",
 						"type": "text"
 					}
 				],
-				"span": [5, 8],
+				"span": [
+					5,
+					8
+				],
 				"type": "paragraph"
 			}
 		]
@@ -886,40 +1453,61 @@
 					{
 						"content": [
 							{
-								"span": [14, 19],
+								"span": [
+									14,
+									19
+								],
 								"text": "Child",
 								"type": "text"
 							}
 						],
-						"span": [14, 19],
+						"span": [
+							14,
+							19
+						],
 						"type": "paragraph"
 					}
 				],
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [0, 23],
+				"span": [
+					0,
+					23
+				],
 				"title": {
 					"content": [
 						{
-							"span": [10, 13],
+							"span": [
+								10,
+								13
+							],
 							"text": "Tog",
 							"type": "text"
 						}
 					],
-					"span": [10, 13]
+					"span": [
+						10,
+						13
+					]
 				},
 				"type": "directive"
 			},
 			{
 				"content": [
 					{
-						"span": [25, 30],
+						"span": [
+							25,
+							30
+						],
 						"text": "After",
 						"type": "text"
 					}
 				],
-				"span": [25, 30],
+				"span": [
+					25,
+					30
+				],
 				"type": "paragraph"
 			}
 		]
@@ -929,23 +1517,44 @@
 			{
 				"children": [
 					{
-						"span": [14, 19]
+						"span": [
+							14,
+							19
+						]
 					},
 					{
-						"span": [21, 26]
+						"span": [
+							21,
+							26
+						]
 					}
 				],
-				"span": [0, 30]
+				"span": [
+					0,
+					30
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [19, 25],
-				"output": [19, 21]
+				"original": [
+					19,
+					25
+				],
+				"output": [
+					19,
+					21
+				]
 			},
 			{
-				"original": [30, 31],
-				"output": [26, 31]
+				"original": [
+					30,
+					31
+				],
+				"output": [
+					26,
+					31
+				]
 			}
 		],
 		"text": ":::toggle Tog\nChild\n\nAfter\n:::\n"
@@ -955,23 +1564,44 @@
 			{
 				"children": [
 					{
-						"span": [14, 19]
+						"span": [
+							14,
+							19
+						]
 					}
 				],
-				"span": [0, 23]
+				"span": [
+					0,
+					23
+				]
 			},
 			{
-				"span": [25, 30]
+				"span": [
+					25,
+					30
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [19, 21],
-				"output": [19, 25]
+				"original": [
+					19,
+					21
+				],
+				"output": [
+					19,
+					25
+				]
 			},
 			{
-				"original": [26, 31],
-				"output": [30, 31]
+				"original": [
+					26,
+					31
+				],
+				"output": [
+					30,
+					31
+				]
 			}
 		],
 		"text": ":::toggle Tog\nChild\n:::\n\nAfter\n"
@@ -983,12 +1613,18 @@
 					{
 						"content": [
 							{
-								"span": [2, 5],
+								"span": [
+									2,
+									5
+								],
 								"text": "One",
 								"type": "text"
 							}
 						],
-						"span": [2, 5],
+						"span": [
+							2,
+							5
+						],
 						"type": "paragraph"
 					},
 					{
@@ -996,12 +1632,18 @@
 							{
 								"content": [
 									{
-										"span": [12, 18],
+										"span": [
+											12,
+											18
+										],
 										"text": "Nested",
 										"type": "text"
 									}
 								],
-								"span": [12, 18],
+								"span": [
+									12,
+									18
+								],
 								"type": "paragraph"
 							}
 						],
@@ -1010,11 +1652,20 @@
 						"list": {
 							"delimiter": "*",
 							"kind": "bullet",
-							"span": [10, 18],
+							"span": [
+								10,
+								18
+							],
 							"tight": true
 						},
-						"marker": [10, 11],
-						"span": [10, 18],
+						"marker": [
+							10,
+							11
+						],
+						"span": [
+							10,
+							18
+						],
 						"type": "item"
 					}
 				],
@@ -1022,22 +1673,37 @@
 				"list": {
 					"delimiter": "*",
 					"kind": "bullet",
-					"span": [0, 18],
+					"span": [
+						0,
+						18
+					],
 					"tight": true
 				},
-				"marker": [0, 1],
-				"span": [0, 18],
+				"marker": [
+					0,
+					1
+				],
+				"span": [
+					0,
+					18
+				],
 				"type": "item"
 			},
 			{
 				"content": [
 					{
-						"span": [20, 23],
+						"span": [
+							20,
+							23
+						],
 						"text": "Two",
 						"type": "text"
 					}
 				],
-				"span": [20, 23],
+				"span": [
+					20,
+					23
+				],
 				"type": "paragraph"
 			}
 		]
@@ -1045,33 +1711,60 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[20,23]},{\"span\":[0,18]}]},\"original\":\"* One\\n    * Nested\\n\\nTwo\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 3]
+				"span": [
+					0,
+					3
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [7, 10]
+						"span": [
+							7,
+							10
+						]
 					},
 					{
 						"children": [
 							{
-								"span": [17, 23]
+								"span": [
+									17,
+									23
+								]
 							}
 						],
-						"span": [15, 23]
+						"span": [
+							15,
+							23
+						]
 					}
 				],
-				"span": [5, 23]
+				"span": [
+					5,
+					23
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [0, 20],
-				"output": [0, 0]
+				"original": [
+					0,
+					20
+				],
+				"output": [
+					0,
+					0
+				]
 			},
 			{
-				"original": [23, 24],
-				"output": [3, 24]
+				"original": [
+					23,
+					24
+				],
+				"output": [
+					3,
+					24
+				]
 			}
 		],
 		"text": "Two\n\n* One\n    * Nested\n"
@@ -1079,19 +1772,34 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"span\":[0,3]},{\"span\":[5,8]}]},\"original\":\"One\\n\\nTwo\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 3]
+				"span": [
+					0,
+					3
+				]
 			},
 			{
-				"span": [5, 8]
+				"span": [
+					5,
+					8
+				]
 			},
 			{
-				"span": [10, 13]
+				"span": [
+					10,
+					13
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [3, 9],
-				"output": [3, 14]
+				"original": [
+					3,
+					9
+				],
+				"output": [
+					3,
+					14
+				]
 			}
 		],
 		"text": "One\n\nOne\n\nTwo\n"
@@ -1103,28 +1811,43 @@
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [0, 19],
+				"span": [
+					0,
+					19
+				],
 				"title": {
 					"content": [
 						{
-							"span": [10, 15],
+							"span": [
+								10,
+								15
+							],
 							"text": "Empty",
 							"type": "text"
 						}
 					],
-					"span": [10, 15]
+					"span": [
+						10,
+						15
+					]
 				},
 				"type": "directive"
 			},
 			{
 				"content": [
 					{
-						"span": [21, 28],
+						"span": [
+							21,
+							28
+						],
 						"text": "Move me",
 						"type": "text"
 					}
 				],
-				"span": [21, 28],
+				"span": [
+					21,
+					28
+				],
 				"type": "paragraph"
 			}
 		]
@@ -1134,20 +1857,38 @@
 			{
 				"children": [
 					{
-						"span": [16, 23]
+						"span": [
+							16,
+							23
+						]
 					}
 				],
-				"span": [0, 27]
+				"span": [
+					0,
+					27
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [15, 21],
-				"output": [15, 16]
+				"original": [
+					15,
+					21
+				],
+				"output": [
+					15,
+					16
+				]
 			},
 			{
-				"original": [28, 29],
-				"output": [23, 28]
+				"original": [
+					28,
+					29
+				],
+				"output": [
+					23,
+					28
+				]
 			}
 		],
 		"text": ":::toggle Empty\nMove me\n:::\n"
@@ -1159,28 +1900,43 @@
 					{
 						"content": [
 							{
-								"span": [14, 19],
+								"span": [
+									14,
+									19
+								],
 								"text": "Child",
 								"type": "text"
 							}
 						],
-						"span": [14, 19],
+						"span": [
+							14,
+							19
+						],
 						"type": "paragraph"
 					}
 				],
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [0, 23],
+				"span": [
+					0,
+					23
+				],
 				"title": {
 					"content": [
 						{
-							"span": [10, 13],
+							"span": [
+								10,
+								13
+							],
 							"text": "Tog",
 							"type": "text"
 						}
 					],
-					"span": [10, 13]
+					"span": [
+						10,
+						13
+					]
 				},
 				"type": "directive"
 			}
@@ -1189,20 +1945,38 @@
 	"{\"serialize\":{\"blocks\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Tog\"}]},{\"span\":[14,19]}]},\"original\":\":::toggle Tog\\nChild\\n:::\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 3]
+				"span": [
+					0,
+					3
+				]
 			},
 			{
-				"span": [5, 10]
+				"span": [
+					5,
+					10
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [0, 14],
-				"output": [0, 5]
+				"original": [
+					0,
+					14
+				],
+				"output": [
+					0,
+					5
+				]
 			},
 			{
-				"original": [19, 24],
-				"output": [10, 11]
+				"original": [
+					19,
+					24
+				],
+				"output": [
+					10,
+					11
+				]
 			}
 		],
 		"text": "Tog\n\nChild\n"
@@ -1214,23 +1988,35 @@
 					{
 						"content": [
 							{
-								"span": [6, 16],
+								"span": [
+									6,
+									16
+								],
 								"text": "Task with ",
 								"type": "text"
 							},
 							{
 								"children": [
 									{
-										"span": [17, 22],
+										"span": [
+											17,
+											22
+										],
 										"text": "style",
 										"type": "text"
 									}
 								],
-								"span": [16, 23],
+								"span": [
+									16,
+									23
+								],
 								"type": "emph"
 							}
 						],
-						"span": [6, 23],
+						"span": [
+							6,
+							23
+						],
 						"type": "paragraph"
 					}
 				],
@@ -1238,14 +2024,26 @@
 				"list": {
 					"delimiter": "-",
 					"kind": "bullet",
-					"span": [0, 23],
+					"span": [
+						0,
+						23
+					],
 					"tight": true
 				},
-				"marker": [0, 1],
-				"span": [0, 23],
+				"marker": [
+					0,
+					1
+				],
+				"span": [
+					0,
+					23
+				],
 				"task": {
 					"checked": false,
-					"span": [3, 4]
+					"span": [
+						3,
+						4
+					]
 				},
 				"type": "item"
 			}
@@ -1256,16 +2054,28 @@
 			{
 				"children": [
 					{
-						"span": [2, 19]
+						"span": [
+							2,
+							19
+						]
 					}
 				],
-				"span": [0, 19]
+				"span": [
+					0,
+					19
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [0, 6],
-				"output": [0, 2]
+				"original": [
+					0,
+					6
+				],
+				"output": [
+					0,
+					2
+				]
 			}
 		],
 		"text": "- Task with _style_\n"
@@ -1275,12 +2085,18 @@
 			{
 				"content": [
 					{
-						"span": [0, 3],
+						"span": [
+							0,
+							3
+						],
 						"text": "One",
 						"type": "text"
 					}
 				],
-				"span": [0, 3],
+				"span": [
+					0,
+					3
+				],
 				"type": "paragraph"
 			},
 			{
@@ -1288,12 +2104,18 @@
 					{
 						"content": [
 							{
-								"span": [7, 10],
+								"span": [
+									7,
+									10
+								],
 								"text": "Two",
 								"type": "text"
 							}
 						],
-						"span": [7, 10],
+						"span": [
+							7,
+							10
+						],
 						"type": "paragraph"
 					}
 				],
@@ -1301,11 +2123,20 @@
 				"list": {
 					"delimiter": "-",
 					"kind": "bullet",
-					"span": [5, 10],
+					"span": [
+						5,
+						10
+					],
 					"tight": true
 				},
-				"marker": [5, 6],
-				"span": [5, 10],
+				"marker": [
+					5,
+					6
+				],
+				"span": [
+					5,
+					10
+				],
 				"type": "item"
 			}
 		]
@@ -1313,21 +2144,36 @@
 	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"type\":\"item\",\"list\":\"bullet\",\"children\":[{\"type\":\"paragraph\",\"span\":[7,10],\"content\":[{\"span\":[7,10]},{\"type\":\"text\",\"text\":\"!\"}]}],\"span\":[5,10]}]},\"original\":\"One\\n\\n- Two\\n\"}": {
 		"blocks": [
 			{
-				"span": [0, 3]
+				"span": [
+					0,
+					3
+				]
 			},
 			{
 				"children": [
 					{
-						"span": [7, 11]
+						"span": [
+							7,
+							11
+						]
 					}
 				],
-				"span": [5, 11]
+				"span": [
+					5,
+					11
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [7, 10],
-				"output": [7, 11]
+				"original": [
+					7,
+					10
+				],
+				"output": [
+					7,
+					11
+				]
 			}
 		],
 		"text": "One\n\n- Two!\n"
@@ -1339,51 +2185,78 @@
 					{
 						"content": [
 							{
-								"span": [14, 20],
+								"span": [
+									14,
+									20
+								],
 								"text": "Inside",
 								"type": "text"
 							}
 						],
-						"span": [14, 20],
+						"span": [
+							14,
+							20
+						],
 						"type": "paragraph"
 					}
 				],
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [0, 24],
+				"span": [
+					0,
+					24
+				],
 				"title": {
 					"content": [
 						{
-							"span": [10, 13],
+							"span": [
+								10,
+								13
+							],
 							"text": "Tog",
 							"type": "text"
 						}
 					],
-					"span": [10, 13]
+					"span": [
+						10,
+						13
+					]
 				},
 				"type": "directive"
 			},
 			{
 				"content": [
 					{
-						"span": [26, 32],
+						"span": [
+							26,
+							32
+						],
 						"text": "Middle",
 						"type": "text"
 					}
 				],
-				"span": [26, 32],
+				"span": [
+					26,
+					32
+				],
 				"type": "paragraph"
 			},
 			{
 				"content": [
 					{
-						"span": [34, 38],
+						"span": [
+							34,
+							38
+						],
 						"text": "Last",
 						"type": "text"
 					}
 				],
-				"span": [34, 38],
+				"span": [
+					34,
+					38
+				],
 				"type": "paragraph"
 			}
 		]
@@ -1395,51 +2268,78 @@
 					{
 						"content": [
 							{
-								"span": [14, 20],
+								"span": [
+									14,
+									20
+								],
 								"text": "Inside",
 								"type": "text"
 							}
 						],
-						"span": [14, 20],
+						"span": [
+							14,
+							20
+						],
 						"type": "paragraph"
 					}
 				],
 				"closed": true,
 				"fence": 3,
 				"name": "toggle",
-				"span": [0, 24],
+				"span": [
+					0,
+					24
+				],
 				"title": {
 					"content": [
 						{
-							"span": [10, 13],
+							"span": [
+								10,
+								13
+							],
 							"text": "Tog",
 							"type": "text"
 						}
 					],
-					"span": [10, 13]
+					"span": [
+						10,
+						13
+					]
 				},
 				"type": "directive"
 			},
 			{
 				"content": [
 					{
-						"span": [26, 45],
+						"span": [
+							26,
+							45
+						],
 						"text": "Middle, by an agent",
 						"type": "text"
 					}
 				],
-				"span": [26, 45],
+				"span": [
+					26,
+					45
+				],
 				"type": "paragraph"
 			},
 			{
 				"content": [
 					{
-						"span": [47, 51],
+						"span": [
+							47,
+							51
+						],
 						"text": "Last",
 						"type": "text"
 					}
 				],
-				"span": [47, 51],
+				"span": [
+					47,
+					51
+				],
 				"type": "paragraph"
 			}
 		]
@@ -1449,24 +2349,935 @@
 			{
 				"children": [
 					{
-						"span": [14, 20]
+						"span": [
+							14,
+							20
+						]
 					}
 				],
-				"span": [0, 24]
+				"span": [
+					0,
+					24
+				]
 			},
 			{
-				"span": [26, 45]
+				"span": [
+					26,
+					45
+				]
 			},
 			{
-				"span": [47, 52]
+				"span": [
+					47,
+					52
+				]
 			}
 		],
 		"changes": [
 			{
-				"original": [47, 51],
-				"output": [47, 52]
+				"original": [
+					47,
+					51
+				],
+				"output": [
+					47,
+					52
+				]
 			}
 		],
 		"text": ":::toggle Tog\nInside\n:::\n\nMiddle, by an agent\n\nLast.\n"
+	},
+	"{\"parse\":\"Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].\\n\\nWater [early]{color=red .note} and ==daily==.\\n\\n```ts\\nconst a = 1;\\n```\\n\\n```mermaid\\ngraph TD\\n```\\n\\n$$\\nE = mc^2\\n$$\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\\n![photo](Trip%20%26%20Notes/photo%201.png \\\"At dawn\\\")\\n\\n```kioku-view\\ndatabase: Notes\\nview: Inbox\\n```\\n\\n3. Third\\n4. Fourth\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							24
+						],
+						"text": "Costs $5 and $10, where ",
+						"type": "text"
+					},
+					{
+						"span": [
+							24,
+							35
+						],
+						"text": "p = 1 - q",
+						"type": "math"
+					},
+					{
+						"span": [
+							35,
+							40
+						],
+						"text": ", on ",
+						"type": "text"
+					},
+					{
+						"span": [
+							40,
+							51
+						],
+						"start": "2026-12-02",
+						"type": "date",
+						"value": "2026-12-02"
+					},
+					{
+						"span": [
+							51,
+							55
+						],
+						"text": " in ",
+						"type": "text"
+					},
+					{
+						"children": [
+							{
+								"span": [
+									74,
+									78
+								],
+								"text": "beds",
+								"type": "text"
+							}
+						],
+						"heading": "Beds",
+						"span": [
+							55,
+							80
+						],
+						"target": "Garden plan",
+						"type": "wiki_link"
+					},
+					{
+						"span": [
+							80,
+							81
+						],
+						"text": ".",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					81
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							83,
+							89
+						],
+						"text": "Water ",
+						"type": "text"
+					},
+					{
+						"attrs": {
+							"entries": [
+								{
+									"key": "color",
+									"value": "red"
+								},
+								{
+									"class": "note"
+								}
+							],
+							"span": [
+								96,
+								113
+							]
+						},
+						"children": [
+							{
+								"span": [
+									90,
+									95
+								],
+								"text": "early",
+								"type": "text"
+							}
+						],
+						"span": [
+							89,
+							113
+						],
+						"type": "span"
+					},
+					{
+						"span": [
+							113,
+							118
+						],
+						"text": " and ",
+						"type": "text"
+					},
+					{
+						"children": [
+							{
+								"span": [
+									120,
+									125
+								],
+								"text": "daily",
+								"type": "text"
+							}
+						],
+						"span": [
+							118,
+							127
+						],
+						"type": "highlight"
+					},
+					{
+						"span": [
+							127,
+							128
+						],
+						"text": ".",
+						"type": "text"
+					}
+				],
+				"span": [
+					83,
+					128
+				],
+				"type": "paragraph"
+			},
+			{
+				"fenced": true,
+				"info": "ts",
+				"lang": "ts",
+				"source": [
+					136,
+					149
+				],
+				"span": [
+					130,
+					152
+				],
+				"text": "const a = 1;\n",
+				"type": "code"
+			},
+			{
+				"fenced": true,
+				"info": "mermaid",
+				"lang": "mermaid",
+				"source": [
+					165,
+					174
+				],
+				"span": [
+					154,
+					177
+				],
+				"text": "graph TD\n",
+				"type": "code"
+			},
+			{
+				"source": [
+					182,
+					191
+				],
+				"span": [
+					179,
+					193
+				],
+				"text": "E = mc^2\n",
+				"type": "math"
+			},
+			{
+				"align": [
+					"none",
+					"none"
+				],
+				"rows": [
+					{
+						"cells": [
+							{
+								"content": [
+									{
+										"span": [
+											197,
+											198
+										],
+										"text": "a",
+										"type": "text"
+									}
+								],
+								"span": [
+									197,
+									198
+								]
+							},
+							{
+								"content": [
+									{
+										"span": [
+											201,
+											202
+										],
+										"text": "b",
+										"type": "text"
+									}
+								],
+								"span": [
+									201,
+									202
+								]
+							}
+						],
+						"header": true,
+						"span": [
+							195,
+							204
+						]
+					},
+					{
+						"cells": [
+							{
+								"content": [
+									{
+										"span": [
+											217,
+											218
+										],
+										"text": "1",
+										"type": "text"
+									}
+								],
+								"span": [
+									217,
+									218
+								]
+							},
+							{
+								"content": [
+									{
+										"span": [
+											221,
+											222
+										],
+										"text": "2",
+										"type": "text"
+									}
+								],
+								"span": [
+									221,
+									222
+								]
+							}
+						],
+						"span": [
+							215,
+							224
+						]
+					}
+				],
+				"span": [
+					195,
+					224
+				],
+				"type": "table"
+			},
+			{
+				"content": [
+					{
+						"children": [
+							{
+								"span": [
+									228,
+									233
+								],
+								"text": "photo",
+								"type": "text"
+							}
+						],
+						"span": [
+							226,
+							278
+						],
+						"title": "At dawn",
+						"type": "image",
+						"url": "Trip%20%26%20Notes/photo%201.png"
+					}
+				],
+				"span": [
+					226,
+					278
+				],
+				"type": "paragraph"
+			},
+			{
+				"info": "kioku-view",
+				"name": "view",
+				"source": [
+					294,
+					322
+				],
+				"span": [
+					280,
+					325
+				],
+				"text": "database: Notes\nview: Inbox\n",
+				"type": "fence"
+			},
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									330,
+									335
+								],
+								"text": "Third",
+								"type": "text"
+							}
+						],
+						"span": [
+							330,
+							335
+						],
+						"type": "paragraph"
+					}
+				],
+				"indent": 3,
+				"list": {
+					"delimiter": ".",
+					"kind": "ordered",
+					"span": [
+						327,
+						345
+					],
+					"start": 3,
+					"tight": true
+				},
+				"marker": [
+					327,
+					329
+				],
+				"number": 3,
+				"span": [
+					327,
+					335
+				],
+				"type": "item"
+			},
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									339,
+									345
+								],
+								"text": "Fourth",
+								"type": "text"
+							}
+						],
+						"span": [
+							339,
+							345
+						],
+						"type": "paragraph"
+					}
+				],
+				"indent": 3,
+				"list": {
+					"delimiter": ".",
+					"kind": "ordered",
+					"span": [
+						327,
+						345
+					],
+					"start": 3,
+					"tight": true
+				},
+				"marker": [
+					336,
+					338
+				],
+				"number": 4,
+				"span": [
+					336,
+					345
+				],
+				"type": "item"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,81]},{\"span\":[83,128]},{\"span\":[130,152]},{\"span\":[154,177]},{\"span\":[179,193]},{\"span\":[195,224]},{\"span\":[226,278]},{\"span\":[280,325]},{\"span\":[327,335]},{\"span\":[336,345]}]},\"original\":\"Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].\\n\\nWater [early]{color=red .note} and ==daily==.\\n\\n```ts\\nconst a = 1;\\n```\\n\\n```mermaid\\ngraph TD\\n```\\n\\n$$\\nE = mc^2\\n$$\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\\n![photo](Trip%20%26%20Notes/photo%201.png \\\"At dawn\\\")\\n\\n```kioku-view\\ndatabase: Notes\\nview: Inbox\\n```\\n\\n3. Third\\n4. Fourth\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					81
+				]
+			},
+			{
+				"span": [
+					83,
+					128
+				]
+			},
+			{
+				"span": [
+					130,
+					152
+				]
+			},
+			{
+				"span": [
+					154,
+					177
+				]
+			},
+			{
+				"span": [
+					179,
+					193
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							195,
+							204
+						]
+					},
+					{
+						"span": [
+							215,
+							224
+						]
+					}
+				],
+				"span": [
+					195,
+					224
+				]
+			},
+			{
+				"span": [
+					226,
+					278
+				]
+			},
+			{
+				"span": [
+					280,
+					325
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							330,
+							335
+						]
+					}
+				],
+				"span": [
+					327,
+					335
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							339,
+							345
+						]
+					}
+				],
+				"span": [
+					336,
+					345
+				]
+			}
+		],
+		"changes": [],
+		"text": "Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].\n\nWater [early]{color=red .note} and ==daily==.\n\n```ts\nconst a = 1;\n```\n\n```mermaid\ngraph TD\n```\n\n$$\nE = mc^2\n$$\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n![photo](Trip%20%26%20Notes/photo%201.png \"At dawn\")\n\n```kioku-view\ndatabase: Notes\nview: Inbox\n```\n\n3. Third\n4. Fourth\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"paragraph\",\"content\":[{\"span\":[0,24]},{\"type\":\"math\",\"text\":\"p = q\",\"span\":[24,35]},{\"span\":[35,40]},{\"type\":\"date\",\"value\":\"2026-12-03\",\"span\":[40,51]},{\"span\":[51,55]},{\"span\":[55,80]},{\"span\":[80,81]}],\"span\":[0,81]},{\"type\":\"paragraph\",\"content\":[{\"span\":[83,89]},{\"span\":[89,113]},{\"span\":[113,118]},{\"type\":\"span\",\"attrs\":{\"entries\":[{\"key\":\"background\",\"value\":\"yellow\"}]},\"children\":[{\"type\":\"highlight\",\"children\":[{\"type\":\"text\",\"text\":\"daily\"}]}]},{\"span\":[127,128]}],\"span\":[83,128]},{\"span\":[130,152]},{\"span\":[154,177]},{\"span\":[179,193]},{\"span\":[195,224]},{\"span\":[226,278]},{\"span\":[280,325]},{\"span\":[327,335]},{\"span\":[336,345]}]},\"original\":\"Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].\\n\\nWater [early]{color=red .note} and ==daily==.\\n\\n```ts\\nconst a = 1;\\n```\\n\\n```mermaid\\ngraph TD\\n```\\n\\n$$\\nE = mc^2\\n$$\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\\n![photo](Trip%20%26%20Notes/photo%201.png \\\"At dawn\\\")\\n\\n```kioku-view\\ndatabase: Notes\\nview: Inbox\\n```\\n\\n3. Third\\n4. Fourth\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					77
+				]
+			},
+			{
+				"span": [
+					79,
+					145
+				]
+			},
+			{
+				"span": [
+					147,
+					169
+				]
+			},
+			{
+				"span": [
+					171,
+					194
+				]
+			},
+			{
+				"span": [
+					196,
+					210
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							212,
+							221
+						]
+					},
+					{
+						"span": [
+							232,
+							241
+						]
+					}
+				],
+				"span": [
+					212,
+					241
+				]
+			},
+			{
+				"span": [
+					243,
+					295
+				]
+			},
+			{
+				"span": [
+					297,
+					342
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							347,
+							352
+						]
+					}
+				],
+				"span": [
+					344,
+					352
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							356,
+							362
+						]
+					}
+				],
+				"span": [
+					353,
+					362
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					81
+				],
+				"output": [
+					0,
+					77
+				]
+			},
+			{
+				"original": [
+					83,
+					128
+				],
+				"output": [
+					79,
+					145
+				]
+			}
+		],
+		"text": "Costs $5 and $10, where $p = q$, on @2026-12-03 in [[Garden plan#Beds|beds]].\n\nWater [early]{color=red .note} and [==daily==]{background=yellow}.\n\n```ts\nconst a = 1;\n```\n\n```mermaid\ngraph TD\n```\n\n$$\nE = mc^2\n$$\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n![photo](Trip%20%26%20Notes/photo%201.png \"At dawn\")\n\n```kioku-view\ndatabase: Notes\nview: Inbox\n```\n\n3. Third\n4. Fourth\n"
+	},
+	"{\"parse\":\"See\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "See",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"paragraph\",\"content\":[{\"span\":[0,3]},{\"type\":\"text\",\"text\":\" \"},{\"type\":\"wiki_link\",\"target\":\"Welcome\",\"children\":[]},{\"type\":\"text\",\"text\":\" on \"},{\"type\":\"date\",\"value\":\"2026-12-09\"},{\"type\":\"text\",\"text\":\" or \"},{\"type\":\"math\",\"text\":\"x^2\"},{\"type\":\"text\",\"text\":\" and \"},{\"type\":\"span\",\"attrs\":{\"entries\":[{\"key\":\"color\",\"value\":\"red\"}]},\"children\":[{\"type\":\"text\",\"text\":\"red\"}]}],\"span\":[0,3]}]},\"original\":\"See\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					60
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					3
+				],
+				"output": [
+					0,
+					60
+				]
+			}
+		],
+		"text": "See [[Welcome]] on @2026-12-09 or $x^2$ and [red]{color=red}\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,81]},{\"span\":[83,128]},{\"span\":[130,152]},{\"span\":[154,177]},{\"type\":\"math\",\"text\":\"E = mc^2 + 1\\n\",\"span\":[179,193]},{\"type\":\"html\",\"text\":\"| a | b |\\n| - | - |\\n| 1 | 2 |\\n| 3 | 4 |\"},{\"type\":\"paragraph\",\"content\":[{\"type\":\"image\",\"url\":\"b.png\",\"title\":\"At dawn\",\"children\":[{\"type\":\"text\",\"text\":\"photo\"}]}],\"span\":[226,278]},{\"type\":\"fence\",\"name\":\"view\",\"info\":\"kioku-view\",\"text\":\"database: Notes\\n\",\"span\":[280,325]},{\"span\":[327,335]},{\"span\":[336,345]}]},\"original\":\"Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].\\n\\nWater [early]{color=red .note} and ==daily==.\\n\\n```ts\\nconst a = 1;\\n```\\n\\n```mermaid\\ngraph TD\\n```\\n\\n$$\\nE = mc^2\\n$$\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |\\n\\n![photo](Trip%20%26%20Notes/photo%201.png \\\"At dawn\\\")\\n\\n```kioku-view\\ndatabase: Notes\\nview: Inbox\\n```\\n\\n3. Third\\n4. Fourth\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					81
+				]
+			},
+			{
+				"span": [
+					83,
+					128
+				]
+			},
+			{
+				"span": [
+					130,
+					152
+				]
+			},
+			{
+				"span": [
+					154,
+					177
+				]
+			},
+			{
+				"span": [
+					179,
+					197
+				]
+			},
+			{
+				"span": [
+					199,
+					238
+				]
+			},
+			{
+				"span": [
+					240,
+					265
+				]
+			},
+			{
+				"span": [
+					267,
+					300
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							305,
+							310
+						]
+					}
+				],
+				"span": [
+					302,
+					310
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							314,
+							320
+						]
+					}
+				],
+				"span": [
+					311,
+					320
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					179,
+					278
+				],
+				"output": [
+					179,
+					265
+				]
+			},
+			{
+				"original": [
+					280,
+					325
+				],
+				"output": [
+					267,
+					300
+				]
+			}
+		],
+		"text": "Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].\n\nWater [early]{color=red .note} and ==daily==.\n\n```ts\nconst a = 1;\n```\n\n```mermaid\ngraph TD\n```\n\n$$\nE = mc^2 + 1\n$$\n\n| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n\n![photo](b.png \"At dawn\")\n\n```kioku-view\ndatabase: Notes\n```\n\n3. Third\n4. Fourth\n"
+	},
+	"{\"parse\":\"```\\ngraph LR\\n  A --> B\\n```\\n\"}": {
+		"blocks": [
+			{
+				"fenced": true,
+				"source": [
+					4,
+					23
+				],
+				"span": [
+					0,
+					26
+				],
+				"text": "graph LR\n  A --> B\n",
+				"type": "code"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"code\",\"info\":\"mermaid\",\"text\":\"graph LR\\n  A --> B\\n\"}]},\"original\":\"```\\ngraph LR\\n  A --> B\\n```\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					33
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					27
+				],
+				"output": [
+					0,
+					34
+				]
+			}
+		],
+		"text": "```mermaid\ngraph LR\n  A --> B\n```\n"
+	},
+	"{\"parse\":\"Intro\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							5
+						],
+						"text": "Intro",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					5
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,5]},{\"type\":\"math\",\"text\":\"\"},{\"type\":\"html\",\"text\":\"|  |  |\\n| --- | --- |\\n|  |  |\"},{\"type\":\"fence\",\"name\":\"view\",\"text\":\"database: Notes\\n\"},{\"type\":\"paragraph\",\"content\":[{\"type\":\"image\",\"url\":\"a.png\",\"children\":[{\"type\":\"text\",\"text\":\"A\"}]}]}]},\"original\":\"Intro\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					5
+				]
+			},
+			{
+				"span": [
+					7,
+					12
+				]
+			},
+			{
+				"span": [
+					14,
+					43
+				]
+			},
+			{
+				"span": [
+					45,
+					78
+				]
+			},
+			{
+				"span": [
+					80,
+					91
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					5,
+					6
+				],
+				"output": [
+					5,
+					92
+				]
+			}
+		],
+		"text": "Intro\n\n$$\n$$\n\n|  |  |\n| --- | --- |\n|  |  |\n\n```kioku-view\ndatabase: Notes\n```\n\n![A](a.png)\n"
 	}
 }
