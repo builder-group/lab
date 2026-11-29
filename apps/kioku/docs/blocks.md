@@ -1,8 +1,6 @@
 # Blocks
 
-How blocks are declared for the editor kernel, `src/modules/editor`, and how to add one. The kernel itself is described under [editor](architecture.md#editor); the Markdown each block is written as is in [workspace format](workspace-format.md#blocks-beyond-commonmark).
-
-The Milkdown editor, the default, declares its blocks apart, in `src/modules/blocks/`: one `TBlockSpec` per block and inline atom in `registry.ts`, each folder in `blocks/` and `inline/` holding its remark plugins, its Milkdown node and node view, its menu entries and its Turn into. `kit/` holds what they share: inline sets, Markdown and node view helpers, `BlockPortals` for React parts of node views, fenced settings and source blocks, Notion's colours as Pandoc attributes (`kit/attributes.ts`), and the block chrome the kernel reuses, see "The menus". Blocks reach the rest of the app only through `TBlockHost`, such as `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
+How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture.md#editor); the Markdown each block is written as is in [workspace format](workspace-format.md#blocks-beyond-commonmark).
 
 ## A block is a folder
 
@@ -12,12 +10,14 @@ Each built-in block is a folder under `src/modules/editor/blocks/`, such as `tog
 src/modules/editor/blocks/
 ├── index.ts            BUILT_IN_BLOCKS
 ├── text/text.ts        a spec without a view of its own
-├── code/code.tsx       a spec and its header part, the language picker with wrap and copy
-├── math/math.tsx       a spec and its preview, the rendered equation
+├── code/               a spec (`code.tsx`) and its header, `CodeHeader`, the language picker with wrap and copy, with
+│                       Shiki's colouring in a worker (`highlight.ts`, `shiki.worker.ts`) and its themes
+├── math/               a spec and its preview, `MathView`, the equation rendered by KaTeX, which loads when a page first
+│                       shows math
 └── …
 ```
 
-The parts reuse the components of `src/modules/blocks` (the Milkdown editor's views, such as `CodeHeader`, `MathView` and `CalloutIcon`) through thin adapters that take `TBlockPartProps`.
+A block's views are React components of its folder, such as `CodeHeader`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app only through `TBlockHost` (`spec/host.ts`), such as `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
 
 ## A block is data
 
@@ -60,10 +60,10 @@ export const toggle = defineBlock({
 - **`shortcuts`**: text typed at a line's start, then a space, that turns the line into the block, and a key that turns the caret's or the selected blocks into it.
 - **`placeholder`**: what an empty line of the block says. Text says it only where the caret is.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
-- **`viewState`**: view state the kernel keeps outside the file. `open` makes the block open and close like a toggle, and `whenNew` opens a new one.
+- **`viewState`**: view state the editor keeps outside the file. `open` makes the block open and close like a toggle, and `whenNew` opens a new one.
 - **`view`**: how the block shows.
   - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), and `leadPart`, a React part drawn there instead, such as the callout's emoji picker
-  - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` where it shares the Milkdown editor's, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
+  - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` for the content looks blocks share, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
   - `header`, a React part above its code, such as the code block's language picker
   - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table edited as its source; for an atom, all of it, such as a database view or an image
 
@@ -75,7 +75,7 @@ A code block's language decides its kind: `setAttrs({ info })` on a block with c
 
 ### Inline
 
-What the `/` menu inserts into text is a `TInlineDefinition` in `src/modules/editor/inline/inline.ts`: Link to page types `[[`, which opens the page search, Date types `@` for the mention menu, and Inline equation makes an empty equation that opens its source. Their nodes are the kernel's own, in `model/schema.ts`, with the views of `view/inline-views.ts`:
+What the `/` menu inserts into text is a `TInlineDefinition` in `src/modules/editor/inline/inline.ts`: Link to page types `[[`, which opens the page search, Date types `@` for the mention menu, and Inline equation makes an empty equation that opens its source. Their nodes are in `model/schema.ts`, with the views of `view/inline-views.ts` and their parts in `inline/`:
 
 - `wiki_link`, `[[target#heading|label]]`, with the page's icon; a click opens the page, and a text line holding only a link is Notion's link to page, a row that opens from anywhere on it
 - `date`, `@2026-12-02`, the chip that opens the shared date picker
@@ -86,7 +86,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 ## Adding a block
 
-1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ```` ```kioku-name ````. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
+1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
 4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive.
@@ -95,8 +95,8 @@ A block nobody has declared stays a source block: it keeps its bytes and moves l
 
 ## The menus
 
-The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/blocks/kit/chrome`. On the kernel they list only its specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into the popups' entry shape, by id, and the kernel's chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables. Blocks have no ids in the file, so the block menu has no Copy link. The popups place themselves through `kit/chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
+The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables. Blocks have no ids in the file, so the block menu has no Copy link. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
 
 ## Tables
 
-A table's spec is plain data like every other's; its cells, keys and handles are the kernel's, see [tables](architecture.md#tables). A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the spec's `preview` with a note, so it keeps the source block's path.
+A table's spec is plain data like every other's; its cells, keys and handles are the editor's own, see [tables](architecture.md#tables). A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the spec's `preview` with a note, so it keeps the source block's path.

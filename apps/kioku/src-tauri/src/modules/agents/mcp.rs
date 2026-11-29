@@ -72,12 +72,16 @@ templates:
 
 Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Journal\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's daily, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `this` means the new page.
 
+# Toggles
+
+A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML until `kioku convert-toggles` turns them into `:::toggle`.
+
 # Colours and attributes
 
 Notion's colours and a callout's emoji are Pandoc attributes, `{key=value}`:
 
 - Text: `[some text]{color=red}` or `[some text]{background=yellow}`, and `==text==` for a plain highlight.
-- A block: `{color=blue}` or `{background=gray}` after a space at the end of its first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> Quoted {color=gray}`, `<details><summary>More {color=purple}</summary>`.
+- A block: `{color=blue}` or `{background=gray}` after a space at the end of its first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> Quoted {color=gray}`, `:::toggle More {color=purple}`.
 - A callout: `> [!note] Title {background=red icon=🌱}`, or `> [!tip] {icon=🌱}` without a title, then its body on `> ` lines. The kind (note, tip, important, warning, caution) stays in `[!…]` and sets its emoji; `icon` gives it another. Its background is Notion's gray unless it has one.
 
 Colours: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a colour or a background, not both. Quote values with spaces: `icon=\"a b\"`. Keep attributes you don't know as they are written.

@@ -2,13 +2,11 @@
 
 Kioku behaves like Notion where it can, and like VS Code for changes and review. This is the checklist a change must keep, per surface: one line per behaviour, with the e2e test that holds it. The editor's lines come first. The ids are the acceptance spec's, `[K2]` and the like in the names of `e2e/editor-feel.e2e.ts`. Lines marked **untested** have no e2e test and are checked by hand.
 
-Run the editor's checklist on the editor kernel:
+Run the editor's checklist:
 
 ```sh
-VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel blocks page-content content tables
+pnpm e2e editor-feel blocks page-content content tables
 ```
-
-`KIOKU_E2E_TARGETS=1` runs the tests declared with `target(…)`, which Milkdown doesn't meet and skips as fixme.
 
 Notion has no form in Markdown for a block nested under text or a heading, so Tab and drops never nest there. That is the file format's limit, and the tests hold it.
 
@@ -155,7 +153,7 @@ At the start of a line, then a space.
 
 ## Saving real pages
 
-The kernel's dry run (`src/modules/editor/testing/dry-run.test.ts`) holds the save path to these over a folder of real pages: an untouched page saves byte for byte, an edit at the deepest line changes that line, a block moved and a list moved out of its item read back as moved, and a to-do checked or a block turned into another changes that block's lines only.
+The editor's dry run (`src/modules/editor/testing/dry-run.test.ts`) holds the save path to these over a folder of real pages: an untouched page saves byte for byte, an edit at the deepest line changes that line, a block moved and a list moved out of its item read back as moved, and a to-do checked or a block turned into another changes that block's lines only.
 
 ## Page look
 
@@ -273,7 +271,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 - A file opens its change in the review tab, like VS Code's diff editor: one tab after the page it was opened from, reused for the next file; ⌘-click opens another: [agents › should open an agent edit as the page, with who made it in the header](../e2e/agents.e2e.ts)
 - The top bar shows Folder › Page › Changes, and on its right Page or Markdown (kept per device), who changed it as avatars with when and their reasons on hover, the actions, and Close: [agents › should open an agent edit as the page, with who made it in the header](../e2e/agents.e2e.ts)
-- Page mode reads as the page, with new words highlighted, removed words small and struck through, a block whose formatting or kind changed tagged "Changed", removed blocks as a slim marker, and a bar in the margin in the colour of who made the change: [review › should show a change through the kernel, read-only, with its marks and Discard per part](../e2e/review.e2e.ts)
+- Page mode reads as the page, with new words highlighted, removed words small and struck through, a block whose formatting or kind changed tagged "Changed", removed blocks as a slim marker, and a bar in the margin in the colour of who made the change: [review in the page › should show a change through the editor, read-only, with its marks and Discard per part](../e2e/review.e2e.ts)
 - With more than one change, each has Discard on hover: [agents › should discard one of several changes in the review](../e2e/agents.e2e.ts)
 - Markdown is a unified or side-by-side line diff with old and new line numbers: [agents › should show the line diff in Markdown with old and new line numbers](../e2e/agents.e2e.ts)
 - A changed ` ```kioku-view ` block or `database.yaml` reads in words, such as "Adds views: Inbox, Active", with the YAML behind Show YAML: [agents › should say what changed views do, with their YAML one click away](../e2e/agents.e2e.ts)

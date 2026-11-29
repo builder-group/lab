@@ -42,13 +42,13 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 | Table               | GFM's rows, `\| Item \| Qty \|`, a delimiter row, cells of inline Markdown with `\|` escaped     |
 | Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                   |
 | Date mention        | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                |
-| Columns _(planned)_ | `:::columns` with `:::column` children (remark-directive)                                        |
+| Columns _(planned)_ | `:::columns` with `:::column` children, directives                                               |
 
 Images pasted or dropped into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
 
 A page link names, without case or accents, the page with that path; else, in a database's row, the row with that title; else the page with that title anywhere. A link with a folder, `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the title. When more than one page fits, the link is ambiguous: the app shows a quiet chip after it, such as "2 pages", and clicking the link lists them; picking one writes the link with its folder, `[[Pillars/Health]]`, keeping its heading and label, in every link of the page that had that target. One resolver in Rust (`pages::resolve`) answers for the app and agents. A link to no page creates it at the top level when clicked. Page links, headings and date mentions in code, math or HTML are text: the index doesn't count them and a rename doesn't rewrite them.
 
-Toggles nest like code fences: each outer fence is longer than the ones inside it, `::::toggle Outer` around `:::toggle Inner`, see the [crate's README](../crates/kioku-markdown/README.md#nesting-directives). They open and close in the app only. The Milkdown editor writes HTML toggles, `<details><summary>Title</summary>` … `</details>` with blank lines around the body, and keeps `<details open>` as written. `kioku convert-toggles <workspace> [--dry-run]` turns a workspace's HTML toggles into `:::toggle`, as the person's edit, so they show in Changes until saved as a version; `--dry-run` lists them and writes nothing.
+Toggles nest like code fences: each outer fence is longer than the ones inside it, `::::toggle Outer` around `:::toggle Inner`, see the [crate's README](../crates/kioku-markdown/README.md#nesting-directives). They open and close in the app only. An HTML toggle, `<details><summary>Title</summary>` … `</details>`, such as older pages or other tools write, is read as HTML and shows as its source. `kioku convert-toggles <workspace> [--dry-run]` turns a workspace's HTML toggles into `:::toggle`, as the person's edit, so they show in Changes until saved as a version; `--dry-run` lists them and writes nothing.
 
 ### Date mentions
 
@@ -69,7 +69,7 @@ Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value
 | Paragraph, heading      | `A line {color=blue}`, `## Plans {background=gray}`: after a space at the end of the first line |
 | List item, to-do, quote | `- Item {color=green}`, `> Quoted {color=gray}`: the end of the item's or quote's first line    |
 | Callout                 | `> [!note] Title {background=red icon=🌱}`, or `> [!note] {background=red}` without a title     |
-| Toggle                  | `:::toggle More {color=purple}`, or `<details><summary>More {color=purple}</summary>`           |
+| Toggle                  | `:::toggle More {color=purple}`                                                                 |
 
 - Colours are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a colour or a background, not both; `default` clears it.
 - A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Its background defaults to Notion's gray.

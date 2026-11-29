@@ -5,15 +5,15 @@ Kioku has four kinds of tests: unit tests of the window's code, Rust tests of th
 ```sh
 pnpm --filter @repo/kioku test                               # unit tests, Vitest
 pnpm --filter @repo/kioku test:rust                          # cargo test --workspace
-pnpm --filter @repo/kioku e2e                                # every e2e suite, on Milkdown
+pnpm --filter @repo/kioku e2e                                # every e2e suite
 pnpm --filter @repo/kioku e2e tabs versions                  # some suites, by file name
 ```
 
 ## Unit tests
 
-Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover what can be worked out without a window: tabs, search ranking, the version graph, rendered diffs and page marks, database filters and schema edits, the Milkdown editor's round trip, and the editor kernel. `npx vitest run --maxWorkers=2` keeps the machine responsive.
+Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover what can be worked out without a window: tabs, search ranking, the version graph, rendered diffs and page marks, database filters and schema edits, the menus' search, and the editor's model, saving, outside changes and block operations. `npx vitest run --maxWorkers=2` keeps the machine responsive.
 
-The editor kernel's tests run against the crate's real answers, recorded in `src/modules/editor/testing/fixtures.json`. After a change to the crate or to what the tests send, build the crate's example, record them again and review the diff:
+The editor's tests run against the crate's real answers, recorded in `src/modules/editor/testing/fixtures.json`. After a change to the crate or to what the tests send, build the crate's example, record them again and review the diff:
 
 ```sh
 cargo build --example json -p kioku-markdown
@@ -44,19 +44,17 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 
 Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behaviour](behaviour.md) lists the editor's Notion behaviours and the surfaces' with the test holding each.
 
-### The editor kernel
+### The editor
 
-`VITE_KIOKU_EDITOR=kernel` runs any suite with pages on the editor kernel; `isKernel` in `e2e/test.ts` tells a test which editor runs. Tests that write toggles use `toggle()`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.
-
-`KIOKU_E2E_TARGETS=1` also runs the tests declared with `target(…)` in `e2e/editor-feel.e2e.ts`: behaviour the kernel has and Milkdown doesn't, which otherwise skip as fixme. The editor behaviour checklist runs with:
+`e2e/editor-feel.e2e.ts` holds Notion's editor behaviour, one test per item of the checklist. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behaviour checklist runs with:
 
 ```sh
-VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel blocks page-content content tables
+pnpm e2e editor-feel blocks page-content content tables
 ```
 
 ## The dry run
 
-The dry run saves every page of a folder through `KernelEditorCx` with the crate's real answers: untouched, one character at the deepest line, a block moved, a list moved out of its item, a to-do checked and two Turn intos, each read back. An untouched page must save byte for byte, and each edit change only its own lines. It prints counts, failures by cause and timings. The pages stay outside the repository:
+The dry run saves every page of a folder through the editor's `KernelEditorCx` with the crate's real answers: untouched, one character at the deepest line, a block moved, a list moved out of its item, a to-do checked and two Turn intos, each read back. An untouched page must save byte for byte, and each edit change only its own lines. It prints counts, failures by cause and timings. The pages stay outside the repository:
 
 ```sh
 cargo build --release --example json -p kioku-markdown
@@ -70,7 +68,7 @@ The crate has the same checks for its parse and serializer, `tests/lifeos.rs` an
 Budgets for a long page are tests run on demand, since timings are noisy while other work runs:
 
 ```sh
-KIOKU_PERF=1 VITE_KIOKU_EDITOR=kernel pnpm e2e perf                            # open, type in and save 5,000 blocks
+KIOKU_PERF=1 pnpm e2e perf                                                     # open, type in and save 5,000 blocks
 cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture # the engine on the same page
 ```
 
@@ -91,7 +89,7 @@ What keeps them there:
 
 - **Keys.** The editor saves once typing pauses for 300 ms, and the page view writes the answer at once. Placing an answer redraws every block below the edit, whose spans moved, about 12 ms on this page, so saves between keys would hold up the keys. While typing, a key costs ProseMirror's walk over the page's blocks (about 4 ms) and code colours' scan (about 1 ms).
 - **No styles that follow focus into the editor.** A rule that matches every element under a focused one, such as Tailwind's `group-focus-visible/…` (`:where(.group):focus-visible *`), makes WebKit restyle the whole editor on every key, 8 ms of each on this page. The window uses none; a variable the row sets on `:focus-visible` does the same for one element.
-- **React parts render near the screen.** The kernel's `BlockPortals` is lazy: a code block's header, a date or an equation renders once its element is within a screen of the visible part of the page, all that arrive together in one update, and stays rendered. Until then a date or an equation shows its text. Rendering all 525 parts of this page at once takes about 350 ms of the open.
+- **React parts render near the screen.** The editor's `BlockPortals` is lazy: a code block's header, a date or an equation renders once its element is within a screen of the visible part of the page, all that arrive together in one update, and stays rendered. Until then a date or an equation shows its text. Rendering all 525 parts of this page at once takes about 350 ms of the open.
 - A save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are kept and made again only for the blocks a change touched (`view/decorations.ts`); and code colours are reused by text, so a block that only became a new node isn't coloured again.
 
 Where the open goes, on this page in the dev build: about 200 ms for the debug engine's parse behind the bridge (a few ms in release), 90 ms to read the tree and make the view (20 ms reading, 70 ms making the DOM of 37,000 nodes), then WebKit's style and layout of that DOM, about 450 ms each, before the first frame shows. Making the DOM smaller is what would take it further; each inline piece of a line is a `<span>` of its `origin` mark.

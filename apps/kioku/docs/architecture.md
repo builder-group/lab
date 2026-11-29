@@ -7,7 +7,7 @@ How Kioku's code is split between Rust and the window, how they talk, and how fi
 The Rust code is a Cargo workspace at `apps/kioku` with two members:
 
 - `src-tauri`, the app.
-- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor kernel's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
+- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root, and the bundle lands in `target/release/bundle/`.
 
@@ -114,7 +114,7 @@ After the lock is released, `apply` emits `FilesChanged` for the files it change
 
 The editor writes a page 300 ms after typing stops, and at once before the page reloads, is renamed, deleted or reverted, or the window closes. A close or Quit waits for it: `app/closing.rs` holds the close, sends `AppClosing`, waits up to 2 seconds for the window to write its typing, then runs `close_version`.
 
-Every write the window makes carries the text it was made from, so `apply` merges it with a write that landed since, such as an agent's: typing takes the lines both changed and the page says so (`save_page`, `Merge::KeepNew`), any other write is refused there (`write_text`), and a cell's value only when the same property changed since (`set_properties`). Opening a page never rewrites it, and the Milkdown editor rewrites only the top-level blocks an edit touched: every block that still equals the editor's reading of the original is written back as its original text (`src/modules/page/markdown/block-source.ts`). The editor kernel keeps every untouched node's bytes, see "Reading and saving" under "Editor".
+Every write the window makes carries the text it was made from, so `apply` merges it with a write that landed since, such as an agent's: typing takes the lines both changed and the page says so (`save_page`, `Merge::KeepNew`), any other write is refused there (`write_text`), and a cell's value only when the same property changed since (`set_properties`). Opening a page never rewrites it, and the editor keeps every untouched block's bytes, see "Reading and saving" under "Editor".
 
 ### Frontmatter
 
@@ -259,7 +259,7 @@ A module under `src/modules/` is used from outside only through its `index.ts`, 
 The modules depend on each other in one direction, each only on those before it:
 
 ```txt
-blocks ← workspace ← editor, database ← source-control ← page ← shell
+workspace ← editor, database ← source-control ← page ← shell
 ```
 
 - **`workspace`** is one open folder, `WorkspaceCx`: files, icons, favourites, links, templates, repeats and the page ops it asks Rust for. It holds the workspace's `versions` and `tabs` but names their classes, source-control's `VersionsCx` and the shell's `TabsCx`, by type only; the shell hands both in, `WorkspaceCx.open(path, { Versions, Tabs })`. Other modules navigate through `WorkspaceCx` (`open`, `openReview`, `closeReview`, `$openPath`, `$openReview`).
@@ -273,21 +273,21 @@ Errors the person should see are told with `tellError` and `tryOrTell` from `@/c
 
 ## Editor
 
-Pages are edited by one of two engines. Milkdown (`src/modules/page/MarkdownEditor.tsx`) is the default, with its blocks in `src/modules/blocks`. The kernel, `src/modules/editor`, is Kioku's own layer straight on ProseMirror, and runs pages while `kioku.editor=kernel` is in localStorage or Vite starts with `VITE_KIOKU_EDITOR=kernel` (`flag.ts`). View → Use New Editor in the app, and the same item in the workspace menu, set it per device and open the current page again in the other editor, writing its typing first. The kernel is meant to take Milkdown's place; the [editor behaviour checklist](behaviour.md) and the [dry run](testing.md#the-dry-run) over real pages are what it has to pass.
+Pages are edited by the editor kernel, `src/modules/editor`, Kioku's own layer straight on ProseMirror. It holds to the [editor behaviour checklist](behaviour.md), and the [dry run](testing.md#the-dry-run) checks its save path over real pages.
 
 ```txt
 src/modules/editor/
-├── KernelEditor.tsx     the page's editor: MarkdownEditor's props and the reused chrome
+├── KernelEditor.tsx     the page's editor with its chrome
 ├── KernelEditorCx.ts    one page's view: saving through the engine, outside changes, paste
 ├── markdown/            the crate's JSON shapes (`ast.ts`) and the two calls (`host.ts`)
 ├── spec/                block specs (`types.ts`) and the registry that looks them up
-├── blocks/              the kernel's built-in blocks, one folder each, see blocks.md
-├── inline/              what the / menu inserts into text: page links, dates, equations
+├── blocks/              the built-in blocks, one folder each with their React parts, see blocks.md
+├── inline/              what the / menu inserts into text, and the views of page links, dates and equations
 ├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer and outside changes
 ├── ops/                 block operations and the keys
 ├── state/               view state outside the file: open toggles
-├── view/                the block view and its React parts, inline views, placeholders, link rows and numbering
-├── chrome/              the block chrome, / menu, selection toolbar and page search on the kernel, and the menus' catalog
+├── view/                the block view, `BlockPortals` for React parts, inline views, placeholders, link rows and numbering
+├── chrome/              the gutter, drag, block menu, / menu, selection toolbar and page search, and the menus' catalog
 └── testing/             the crate's answers for unit tests
 ```
 
@@ -299,7 +299,7 @@ A table is a `table` node of `table_row`s of `table_cell`s, the header row first
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes of their own, and Notion's colours and highlights are marks, each written as read while its fields are the same. Inline nodes the kernel doesn't edit, such as embeds and inline HTML, are atoms kept as written.
 
-Blocks with React parts, such as a code block's header or rendered math, render them through `BlockPortals`, as the Milkdown editor's node views do; see [parts](blocks.md#parts). On the kernel a part renders once its block comes within a screen of the visible part of the page, see [performance](testing.md#performance).
+Blocks with React parts, such as a code block's header or rendered math, render them through `BlockPortals`; see [parts](blocks.md#parts). A part renders once its block comes within a screen of the visible part of the page, see [performance](testing.md#performance).
 
 ### Reading and saving
 
@@ -314,7 +314,7 @@ The kernel never parses or writes Markdown itself; `kioku-markdown` does both, t
 
 ### Outside changes
 
-An agent's write through `kioku mcp`, another editor or git reaches the open page as a `FilesChanged` from the watcher naming it. The page view (`page/use-kernel-reload.ts`) then writes what the editor reported, so `save_page` merges the person's typing with the change on disk, reads the file and hands its body to `KernelEditorCx.receive`. The page view's other reasons to read again, such as an undo, a pull or a refused write, take the same path, one read at a time. The kernel stays mounted; `initial` is read only when it mounts.
+An agent's write through `kioku mcp`, another editor or git reaches the open page as a `FilesChanged` from the watcher naming it. The page view (`page/use-page-reload.ts`) then writes what the editor reported, so `save_page` merges the person's typing with the change on disk, reads the file and hands its body to `KernelEditorCx.receive`. The page view's other reasons to read again, such as an undo, a pull or a refused write, take the same path, one read at a time. The editor stays mounted; `initial` is read only when it mounts.
 
 `receive` parses the text and works out, per top-level block, what changed between three lists (`model/external.ts`): the blocks of the text the editor last read or saved (`PageSource.blocks`), the blocks of the new text, and the editor's blocks, each with the block it was read or saved as and whether the person changed it since.
 
@@ -334,7 +334,7 @@ A table whose rows hold more than their cells, such as cells beyond the header's
 
 ### Review
 
-The review's Page mode and a page's in-place review render each part through the page's editor, read-only (`PagePart` in `page/PageView.tsx`). On the kernel, a changed part's editor gets the part's text before the change and marks what changed with the review's `pageMarkDecorations`, the same marks as on Milkdown: new words highlighted, removed ones struck through, "Changed" for formatting, removed blocks behind a marker (`view/changes.ts`). Both documents are compared as they show, without their spans and origins. The parts and Keep and Discard per part are the review's own, see "Source control".
+The review's Page mode and a page's in-place review render each part through the page's editor, read-only (`PagePart` in `page/PageView.tsx`). A changed part's editor gets the part's text before the change and marks what changed with the review's `pageMarkDecorations`: new words highlighted, removed ones struck through, "Changed" for formatting, removed blocks behind a marker (`view/changes.ts`). Both documents are compared as they show, without their spans and origins. The parts and Keep and Discard per part are the review's own, see "Source control".
 
 An outside change applied to an open page tints the blocks it brought in the review's colour for a moment (`view/arrivals.ts`), unless it brought more than twelve, such as a page rewritten whole or a pull.
 
@@ -348,8 +348,8 @@ Which toggles are open is a plugin's set of block positions, mapped through ever
 
 ### Chrome
 
-The gutter, block menu, `/` menu, selection toolbar and page search popups of `src/modules/blocks/kit/chrome` and `src/modules/page` are reused as they are. `KernelChromeCx`, `KernelSlashCx` and `KernelToolbarCx` implement `BlockChromeCx`'s, `SlashMenuCx`'s and `SelectionToolbarCx`'s public members on the kernel's document, and `KernelLinkSearch` the page search's `TLinkSearch`. The menus list the kernel's specs through `MenuCatalog`, by their `/` menu ids, such as `h2`.
+`chrome/` holds the block chrome: `BlockChromeCx` (the gutter, drag and drop, block selection and the block menu), `SlashMenuCx` (the `/` menu) and `SelectionToolbarCx`, each a plugin on the editor with state its popup reads, `BlockGutter`, `BlockMenu`, `SlashMenu` and `SelectionToolbar`. `LinkSearch` is the page search `[[` and `@` open; its popup is the page module's `LinkSearchPopup`, which lists pages and dates through `TLinkSearch`. The menus list the specs through `MenuCatalog` (`chrome/catalog.ts`), one `TMenuEntry` per `/` menu id, such as `h2`, and run a picked entry through the spec it came from. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
 
 ### Performance and tests
 
-The kernel's performance budgets, its unit tests against the crate's recorded answers and the dry run over real pages are in [testing](testing.md).
+The editor's performance budgets, its unit tests against the crate's recorded answers and the dry run over real pages are in [testing](testing.md).

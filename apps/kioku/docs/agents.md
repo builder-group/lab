@@ -16,7 +16,7 @@ To try it by hand:
 
 ## Tools
 
-- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, colours and attributes, and the workspace's `AGENTS.md`
+- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, toggles, colours and attributes, and the workspace's `AGENTS.md`
 - `list_pages`, `read_page` (text, properties and `base_id`), `search` and `query_database` read files and the index directly
 - `edit_page`: find and replace edits, a whole text, or `properties` to set
 - `create_page`: a path, or a database and title

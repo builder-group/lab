@@ -37,7 +37,7 @@ pnpm --filter @repo/kioku exec playwright install webkit     # once, for the e2e
 pnpm --filter @repo/kioku e2e                                # KIOKU_E2E_PORT=1472 moves them off 1462 and 1463
 ```
 
-[Testing](docs/testing.md) covers the fixtures, the editor kernel's suites, performance budgets and the dry run over real pages.
+[Testing](docs/testing.md) covers the fixtures, the editor's suites, performance budgets and the dry run over real pages.
 
 ## Code
 
@@ -47,11 +47,10 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/components/`: the UI library on Base UI with Capy's token names, and the shared date picker
 - `src/lib/`: helpers without UI, such as relative times
 - `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, and the page ops it asks Rust for
-- `src/modules/blocks/`: the block registry of the Milkdown editor, one folder per block and inline atom, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar
-- `src/modules/editor/`: Kioku's own editor kernel on ProseMirror, behind a flag, see [blocks](docs/blocks.md)
+- `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](docs/blocks.md)
 - `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views and templates
 - `src/modules/source-control/`: `VersionsCx`, Changes, the version graph, the review tab and the bar on a page changed outside Kioku
-- `src/modules/page/`: a page and a database's page: their header and cover, the Milkdown editor, properties and saving
+- `src/modules/page/`: a page and a database's page: their header and cover, properties, saving and reading outside changes into the editor
 - `src/modules/shell/`: the app frame: `TabsCx`, the tab strip, sidebar, top bar, ⌘K and dialogs
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
@@ -66,7 +65,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
 - `src-tauri/src/modules/import/`: the Notion importer
-- `src-tauri/src/modules/markdown/`: the editor kernel's calls into `kioku-markdown`, and toggle conversion
+- `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`, and toggle conversion
 - `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back, see [its README](crates/kioku-markdown/README.md)
 - `e2e/`: Playwright tests in WebKit against the real Rust commands, and their fixtures
 
@@ -78,7 +77,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - [Agents](docs/agents.md): the MCP tools, how agents' writes are credited, and connecting one
 - [Versions and sync](docs/versions-and-sync.md): your edits and outside changes, versions, sync, media and Kioku's local records
 - [Behaviour](docs/behaviour.md): the Notion behaviours the app keeps, with the e2e test holding each
-- [Testing](docs/testing.md): unit, Rust and e2e tests, the kernel's suites, performance budgets and fixtures
+- [Testing](docs/testing.md): unit, Rust and e2e tests, the editor's suites, performance budgets and fixtures
 - [Moving from Notion](docs/moving-from-notion.md): importing an export and bringing the rest over with an agent
 
 ## Known limits
@@ -90,8 +89,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - An agent's change and the person's edits on the same or neighbouring lines can't be told apart: Discard then offers to discard the whole file, and the file goes into the agents' version as a whole.
 - Changes are shown and discarded by text lines, so a change inside a table or long paragraph is one change and a frontmatter change is discarded as a whole. Changes made outside Kioku are kept or discarded as a whole file.
 - An edit's reason shows beside the change whose new text holds the edit's replacement, so a very short replacement can show its reason beside another change too.
-- With Milkdown, the default editor, an open page reloads its whole text when an agent's write or an outside change reaches it, and editing inside a list or table rewrites that whole block in Kioku's style (`*` becomes `-`). The editor kernel takes outside changes block by block and rewrites only the item or row that changed.
-- On the editor kernel, adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space. An image's `{width=…}` is set and shown by the kernel only.
+- Adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
 - A page renamed or moved outside Kioku, such as in Finder, shows in Changes as a deleted page and a new one, each kept or discarded on its own.
 - Symlinks in the workspace are ignored. Frontmatter that doesn't parse as YAML shows its properties read-only until it is fixed in the file.
@@ -102,7 +100,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Renaming a property doesn't update rollups and formulas in other databases that name it.
 - A board's dragged order names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered cards. Dropping within a column of a sorted board does nothing, where Notion offers to remove the sort.
 - An embedded grouped view counts its first 25 rows across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
-- KaTeX's script ships in the main bundle, since Crepe imports it; only its stylesheet and fonts load lazily. Code blocks have no in-block search and no line numbers.
+- Code blocks have no in-block search and no line numbers.
 - A rename or move follows the files the moved pages link by relative path, but not files other pages link inside a moved folder that way. A rename keeps a link by title alone that another page also has, since it may mean that page.
 - Pages whose titles clash in a database from outside Kioku, such as through a pull, aren't reported on the database; links to them show as ambiguous.
 - Notion's export leaves out property types, select options and their order, status groups, view filters, formulas and rollups; [moving from Notion](docs/moving-from-notion.md#3-what-the-export-leaves-out) says what the importer does instead.
