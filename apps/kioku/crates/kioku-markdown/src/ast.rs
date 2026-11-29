@@ -56,6 +56,50 @@ pub struct Block {
     pub kind: BlockKind,
 }
 
+impl Block {
+    /// The blocks this one holds: an item's, a quote's, a callout's or a directive's, none for the other kinds
+    pub fn children(&self) -> &[Block] {
+        match &self.kind {
+            BlockKind::Item { children, .. }
+            | BlockKind::Quote { children }
+            | BlockKind::Callout { children, .. }
+            | BlockKind::Directive { children, .. } => children,
+            _ => &[],
+        }
+    }
+}
+
+/// Every block of `blocks` and every block they hold, at any depth, in page order: each block before its children
+pub fn walk(blocks: &[Block]) -> Walk<'_> {
+    Walk {
+        stack: vec![blocks.iter()],
+    }
+}
+
+/// The iterator `walk` returns
+pub struct Walk<'a> {
+    stack: Vec<std::slice::Iter<'a, Block>>,
+}
+
+impl<'a> Iterator for Walk<'a> {
+    type Item = &'a Block;
+
+    fn next(&mut self) -> Option<&'a Block> {
+        loop {
+            let level = self.stack.last_mut()?;
+            match level.next() {
+                Some(block) => {
+                    self.stack.push(block.children().iter());
+                    return Some(block);
+                }
+                None => {
+                    self.stack.pop();
+                }
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum BlockKind {

@@ -16,7 +16,7 @@ use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::{frontmatter, yaml};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
-use kioku_markdown::{Block, BlockKind};
+use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars::{self, JsonSchema};
@@ -593,21 +593,13 @@ fn yaml_json(text: &str) -> Option<Value> {
 
 /// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
 fn view_blocks(text: &str) -> Vec<String> {
-    fn push(blocks: &[Block], out: &mut Vec<String>) {
-        for block in blocks {
-            match &block.kind {
-                BlockKind::Fence { name, text, .. } if name == "view" => out.push(text.clone()),
-                BlockKind::Item { children, .. }
-                | BlockKind::Quote { children }
-                | BlockKind::Callout { children, .. }
-                | BlockKind::Directive { children, .. } => push(children, out),
-                _ => {}
-            }
-        }
-    }
-    let mut out = Vec::new();
-    push(&kioku_markdown::parse(text).blocks, &mut out);
-    return out;
+    let document = kioku_markdown::parse(text);
+    return walk(&document.blocks)
+        .filter_map(|block| match &block.kind {
+            BlockKind::Fence { name, text, .. } if name == "view" => Some(text.clone()),
+            _ => None,
+        })
+        .collect();
 }
 
 /// Checks the ```kioku-view blocks a page's write adds or changes, like query_database checks filters, with the
