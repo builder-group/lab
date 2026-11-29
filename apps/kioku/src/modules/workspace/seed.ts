@@ -52,7 +52,8 @@ const WELCOME = `Everything here is a plain file in a folder you own. Kioku save
 Try connecting an agent such as Claude Code from the workspace menu and asking it to tidy a page. Its edits show up under Changes with its name.
 `;
 
-const READING_SCHEMA = `properties:
+const READING_SCHEMA = `kioku: database@1
+properties:
   - name: Status
     type: select
     options: [To read, Reading, Done]
@@ -78,7 +79,8 @@ views:
 `;
 
 // A page a day and a review each Monday, made by their repeating templates
-const JOURNAL_SCHEMA = `properties:
+const JOURNAL_SCHEMA = `kioku: database@1
+properties:
   - name: Date
     type: date
 
@@ -89,7 +91,8 @@ templates:
       every: day
 `;
 
-const REVIEWS_SCHEMA = `properties:
+const REVIEWS_SCHEMA = `kioku: database@1
+properties:
   - name: Date
     type: date
 

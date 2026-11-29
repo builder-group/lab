@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseSchema, withViews } from './database';
+import { parse } from 'yaml';
+import { withViews, type TView } from './database';
 import {
 	withDatabaseKey,
 	withOptions,
@@ -44,33 +45,51 @@ views:
     columns: [Category, Status]
 `;
 
+// Note: Rust reads what these edits write (`definition.rs`); the e2e tests check it accepts the app's edits
+
+interface TWritten {
+	properties: Record<string, unknown>[];
+	views?: Record<string, unknown>[];
+}
+
+/** The file as plain YAML */
+function written(text: string): TWritten {
+	return parse(text, { schema: 'core' }) as TWritten;
+}
+
+function names(text: string): unknown[] {
+	return written(text).properties.map((p) => p['name']);
+}
+
 describe('schema edits', () => {
 	it('should add a property and keep comments and the hand-written style', () => {
 		const next = withPropertyAdded(SCHEMA, 'Priority', 'status');
 		expect(next.startsWith('# The areas of life everything else serves\n')).toBe(true);
 		expect(next).toContain('options: [Personal, Professional]');
 		expect(next).toContain('      - { name: Paused, group: todo }');
-		expect(parseSchema(next).properties.at(-1)).toEqual({
+		expect(written(next).properties.at(-1)).toEqual({
 			name: 'Priority',
 			type: 'status',
-			options: ['Not started', 'In progress', 'Done'],
-			groups: { 'Not started': 'todo', 'In progress': 'doing', 'Done': 'done' }
+			options: [
+				{ name: 'Not started', group: 'todo' },
+				{ name: 'In progress', group: 'doing' },
+				{ name: 'Done', group: 'done' }
+			]
 		});
 		const relation = withPropertyAdded('properties: []\n', 'Pillar', 'relation', {
 			database: 'Pillars'
 		});
-		expect(parseSchema(relation).properties).toEqual([
+		expect(written(relation).properties).toEqual([
 			{ name: 'Pillar', type: 'relation', database: 'Pillars' }
 		]);
 	});
 
 	it('should rename a property everywhere this file names it', () => {
 		const next = withPropertyRenamed(SCHEMA, 'Category', 'Area');
-		const schema = parseSchema(next);
-		expect(schema.properties[0]?.name).toBe('Area');
-		expect(schema.views[0]).toMatchObject({
-			sorts: [{ property: 'Area', descending: false }],
-			groupBy: { property: 'Area', hideEmpty: false },
+		expect(names(next)[0]).toBe('Area');
+		expect(written(next).views?.[0]).toMatchObject({
+			sort: [{ property: 'Area', order: 'ascending' }],
+			group_by: { property: 'Area' },
 			columns: ['Area', 'Status']
 		});
 		expect(next).toContain('          - property: Area\n            is: Personal');
@@ -80,12 +99,15 @@ describe('schema edits', () => {
 	});
 
 	it('should carry options over when the type changes between option types', () => {
-		const status = parseSchema(withPropertyType(SCHEMA, 'Category', 'status'));
+		const status = written(withPropertyType(SCHEMA, 'Category', 'status'));
 		expect(status.properties[0]).toMatchObject({
 			type: 'status',
-			groups: { Personal: 'todo', Professional: 'todo' }
+			options: [
+				{ name: 'Personal', group: 'todo' },
+				{ name: 'Professional', group: 'todo' }
+			]
 		});
-		const text = parseSchema(withPropertyType(SCHEMA, 'Status', 'text'));
+		const text = written(withPropertyType(SCHEMA, 'Status', 'text'));
 		expect(text.properties[1]).toEqual({ name: 'Status', type: 'text' });
 		const rollup = withPropertyType(SCHEMA, 'Outcomes', 'number');
 		expect(rollup).not.toContain('function: count');
@@ -98,7 +120,11 @@ describe('schema edits', () => {
 			{ name: 'Retired', group: 'done' }
 		]);
 		expect(next).toContain('      - { name: Retired, group: done }');
-		expect(parseSchema(next).properties[1]?.options).toEqual(['Active', 'Paused', 'Retired']);
+		expect(written(next).properties[1]?.['options']).toEqual([
+			{ name: 'Active', group: 'doing' },
+			{ name: 'Paused', group: 'todo' },
+			{ name: 'Retired', group: 'done' }
+		]);
 		expect(withOptions(SCHEMA, 'Category', [{ name: 'Home' }])).toContain('options: [Home]');
 	});
 
@@ -108,22 +134,18 @@ describe('schema edits', () => {
 			{ name: 'Work' }
 		]);
 		expect(next).toContain('      - { name: Home, color: green }\n      - { name: Work }');
-		const category = parseSchema(next).properties.find((p) => p.name === 'Category');
-		expect(category?.options).toEqual(['Home', 'Work']);
-		expect(category?.colors).toEqual({ Home: 'green' });
-		// A colour Kioku doesn't know falls back to the one picked from the name
-		const unknown = parseSchema(withOptions(SCHEMA, 'Category', [{ name: 'A', color: 'teal' }]));
-		expect(unknown.properties.find((p) => p.name === 'Category')?.colors).toBeUndefined();
+		expect(written(next).properties[0]?.['options']).toEqual([
+			{ name: 'Home', color: 'green' },
+			{ name: 'Work' }
+		]);
 	});
 
 	it('should remove a property and what views say about it', () => {
-		const schema = parseSchema(withPropertyRemoved(SCHEMA, 'Category'));
-		expect(schema.properties.map((p) => p.name)).toEqual(['Status', 'Outcomes', 'Score']);
-		expect(schema.views[0]).toEqual({
+		const next = withPropertyRemoved(SCHEMA, 'Category');
+		expect(names(next)).toEqual(['Status', 'Outcomes', 'Score']);
+		expect(written(next).views?.[0]).toEqual({
 			name: 'Active',
-			filters: [],
-			groups: [{ any: [{ property: 'Status', op: 'in_group', value: 'doing' }] }],
-			sorts: [],
+			filter: [{ any: [{ property: 'Status', in_group: 'doing' }] }],
 			columns: ['Status']
 		});
 	});
@@ -133,10 +155,8 @@ describe('schema edits', () => {
 	});
 
 	it('should keep status options padded when views are saved', () => {
-		const schema = parseSchema(SCHEMA);
-		expect(withViews(SCHEMA, schema.views, schema.properties)).toContain(
-			'      - { name: Active, group: doing }'
-		);
+		const views: TView[] = [{ name: 'Active', filters: [], sorts: [] }];
+		expect(withViews(SCHEMA, views, [])).toContain('      - { name: Active, group: doing }');
 	});
 });
 
@@ -148,9 +168,7 @@ describe('withDatabaseKey', () => {
 			'icon: 🧭',
 			'properties:'
 		]);
-		expect(parseSchema(next).properties.map((p) => p.name)).toEqual(
-			parseSchema(SCHEMA).properties.map((p) => p.name)
-		);
+		expect(names(next)).toEqual(names(SCHEMA));
 	});
 
 	it('changes and removes it', () => {

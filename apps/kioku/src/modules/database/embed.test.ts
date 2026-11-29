@@ -1,24 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VIEW, parseSchema } from './database';
+import { DEFAULT_VIEW } from './database';
 import { embedChange, embedView, parseEmbed, withEmbed } from './embed';
+import { testSchema } from './test-schema';
 
-const SCHEMA = parseSchema(`properties:
-  - name: Status
-    type: select
-    options: [Open, Done]
-  - name: Week
-    type: relation
-    database: Weekly reviews
-
-views:
-  - name: Open
-    filter:
-      - property: Status
-        is: Open
-    sort:
-      - property: Name
-        order: ascending
-`);
+const SCHEMA = testSchema(
+	[
+		{ name: 'Status', type: 'select', options: ['Open', 'Done'] },
+		{ name: 'Week', type: 'relation', database: 'Weekly reviews' }
+	],
+	[
+		{
+			name: 'Open',
+			filters: [{ property: 'Status', op: 'is', value: 'Open' }],
+			sorts: [{ property: 'Name', descending: false }]
+		}
+	]
+);
 
 describe('parseEmbed function', () => {
 	it('should read the database, view, layout, filter and sort', () => {
@@ -115,16 +112,18 @@ describe('withEmbed function', () => {
 });
 
 describe('embedded grouping and columns', () => {
-	const GROUPED = parseSchema(`properties:
-  - name: Status
-    type: select
-    options: [Open, Done]
-views:
-  - name: Board
-    group_by:
-      property: Status
-    columns: [Status]
-`);
+	const GROUPED = testSchema(
+		[{ name: 'Status', type: 'select', options: ['Open', 'Done'] }],
+		[
+			{
+				name: 'Board',
+				filters: [],
+				sorts: [],
+				groupBy: { property: 'Status', hideEmpty: false },
+				columns: ['Status']
+			}
+		]
+	);
 
 	it('should replace the saved view’s grouping and columns, or turn grouping off', () => {
 		const spec = parseEmbed(

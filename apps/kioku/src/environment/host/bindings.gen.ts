@@ -141,6 +141,20 @@ export const commands = {
 	/**  The page has changes that aren't in a version yet */
 	isUnsaved: boolean,
 } | null, KiokuError>(__TAURI_INVOKE("block_edit", { rootPath, path, text, from, to })),
+	/**
+	 *  The database named by folder path, or by its folder name when only one database has it, as Kioku reads its
+	 *  `database.yaml`: properties, the reverse sides other databases add, views, templates, and in `diagnostics`
+	 *  what doesn't fit. A file is parsed again only once the watcher or its stamp says it changed.
+	 */
+	readDatabase: (rootPath: string, database: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("read_database", { rootPath, database })),
+	/**  Every database in the workspace, sorted by folder, like `read_database` */
+	readDatabases: (rootPath: string) => typedError<Database[], KiokuError>(__TAURI_INVOKE("read_databases", { rootPath })),
+	/**
+	 *  Reads `text` as the `database.yaml` of the database at `database`, a folder, the way the file would read with
+	 *  it: for a version of the file, or one about to be written. Its `diagnostics` are the ones a write of it would
+	 *  be checked by, see `pages::apply`.
+	 */
+	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
@@ -149,11 +163,15 @@ export const commands = {
 	linkRow: (rootPath: string, folder: string, path: string, property: string, target: string, linked: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, folder, path, property, target, linked })),
 	/**
 	 *  Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
-	 *  all under one lock, and returns the rows it changed. A row with an outside change, or one naming `from` in a
-	 *  frontmatter that can't be read, refuses the whole rename before any row is written. `database.yaml` is the
-	 *  window's to change.
+	 *  and writes `schema`, `database.yaml` with the property and what names it renamed, all in one op under one lock.
+	 *  It returns the rows it changed; a computed property other than a relation has no values in rows. A row with an
+	 *  outside change, one naming `from` in a frontmatter that can't be read, or a `schema` that can't be written
+	 *  refuses the whole rename before any file is written.
 	 */
-	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
+	renameProperty: (rootPath: string, database: string, from: string, to: string, schema: {
+	text: string,
+	base: string,
+} | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to, schema })),
 	/**
 	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
 	 *  multi-select list, like `rename_property`. `None` removes the option, and the property of a row it leaves
@@ -194,6 +212,9 @@ export const events = {
 	importProgress: makeEvent<ImportProgress>("import-progress"),
 	versionsChanged: makeEvent<VersionsChanged>("versions-changed"),
 };
+
+/* Constants */
+export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["above","above"],["below","below"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
 
 /* Types */
 /**
@@ -242,6 +263,102 @@ export type ConnectResult =
 { kind: "connected" } | 
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
+
+/**
+ *  A database as the window shows it: its own properties, the reverse sides other databases add, its views
+ *  and templates, and what reading the file found
+ */
+export type Database = {
+	/**  The database's folder, workspace-relative */
+	folder: string,
+	/**  The properties `database.yaml` declares, in order */
+	properties: DatabaseProperty[],
+	/**  The reverse sides other databases add with `reverse:`, after a property of this name the file declares */
+	reverse: DatabaseProperty[],
+	/**  Never empty: a database without saved views has one, All, that shows every row */
+	views: DatabaseView[],
+	/**  The template New starts from, by its name in `Templates/<database name>/` */
+	defaultTemplate?: string | null,
+	/**  The templates that make a page every day, week, month, quarter or year */
+	repeats: Repeat[],
+	/**  An emoji or an image path relative to the database folder */
+	icon?: string | null,
+	/**  A built-in cover's name or an image path relative to the database folder */
+	cover?: string | null,
+	/**  The format version from `kioku: database@N`, 1 without a tag */
+	version: number,
+	/**  A newer format than this build reads: shown, never written */
+	isReadOnly: boolean,
+	/**  Keys left out or kept unread and views that don't fit, in file order */
+	diagnostics: Diagnostic[],
+};
+
+export type DatabaseProperty = {
+	name: string,
+	type: PropertyType,
+	/**  Option names in order, for select, multi-select and status */
+	options?: string[] | null,
+	/**  Status options by group */
+	groups?: { [key in string]: StatusGroup } | null,
+	/**  Options' colours from their `color:`; an option without one gets one picked from its name */
+	colors?: { [key in string]: OptionColor } | null,
+	/**  How numbers, rollups and formulas show */
+	format?: NumberFormat | null,
+	currency?: string | null,
+	/**
+	 *  Relation: the target database as written, by folder path or name. On a reverse side, the folder
+	 *  declaring the relation.
+	 */
+	database?: string | null,
+	/**  Relation: the name of the side it adds to the target database */
+	reverse?: string | null,
+	/**  Relation: the date property it matches by instead of storing links */
+	matchDate?: string | null,
+	/**  Rollup: the relation, the property of the related rows and how they combine */
+	relation?: string | null,
+	property?: string | null,
+	function?: string | null,
+	formula?: string | null,
+	/**  A reverse side another database adds; `database` is then the folder declaring it */
+	isReverse?: boolean | null,
+};
+
+/**  A saved way to look at a database: which rows show, in what order and how */
+export type DatabaseView = {
+	name: string,
+	type?: ViewType | null,
+	/**  Rows must match every filter and every group */
+	filters: ViewFilter[],
+	/**  The filter's `any:` and `all:` items, nested to any depth */
+	groups?: FilterGroup[] | null,
+	sorts: ViewSort[],
+	groupBy?: ViewGroupBy | null,
+	/**  Shown properties in order; all when missing */
+	columns?: string[] | null,
+};
+
+/**  Something reading `database.yaml` found */
+export type Diagnostic = {
+	kind: DiagnosticKind,
+	/**  The view it is about, by the name it shows under */
+	view?: string | null,
+	/**  What and why, written for the person and for agents */
+	message: string,
+};
+
+export type DiagnosticKind = 
+/**  The file doesn't read as a YAML mapping, so it reads as an empty database */
+"syntax" | 
+/**  The `kioku:` tag names another kind of file or a newer version */
+"format" | 
+/**  A key Kioku doesn't read, kept in the file as written */
+"unknownKey" | 
+/**  A property left out or read as text */
+"property" | 
+/**  A view, or part of one, that doesn't fit the database; the view shows without that part */
+"view" | 
+/**  A repeat or default template left out */
+"template";
 
 /**  What a revert did to a file */
 export type Discarded = 
@@ -320,6 +437,8 @@ export type Filter = {
 	value?: unknown,
 };
 
+export type FilterGroup = ({ any: ViewFilterNode[] }) & { all?: never } | ({ all: ViewFilterNode[] }) & { any?: never };
+
 export type FilterNode = ({ any: FilterNode[] }) & { all?: never } | ({ all: FilterNode[] }) & { any?: never } | Filter;
 
 export type FilterOp = "is" | "is_not" | "contains" | 
@@ -380,16 +499,40 @@ export type LastEdit = {
 	isUnsaved: boolean,
 };
 
+export type NumberFormat = "number" | "percent" | "currency";
+
+/**  Notion's option colours, by the name `color:` takes */
+export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
+
 export type Origin = 
 /**  Made in the app */
 "you" | 
 /**  Made by anything else while the app was open or closed */
 "outside";
 
+export type Period = "day" | "week" | "month" | "quarter" | "year";
+
 /**  Properties to change: values to set, where `null` removes, and names to remove */
 export type PropertyChanges = {
 	set?: { [key in string]: unknown },
 	remove?: string[],
+};
+
+export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | "created" | "edited" | "relation" | "rollup" | "formula";
+
+/**  A template that makes a page every period, from `templates: repeat:` */
+export type Repeat = {
+	/**  The template's name in `Templates/<database name>/` */
+	template: string,
+	every: Period,
+	/**  `on:` of a weekly repeat: the days a page is due, Monday when left out */
+	weekdays?: Weekday[] | null,
+	/**  `on:` of a monthly repeat: the day of the month, 1 when left out, the last day in a shorter month */
+	day?: number | null,
+	/**  `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out */
+	at?: string | null,
+	/**  `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out */
+	title?: string | null,
 };
 
 /**  An outside change as the person reviewed it */
@@ -443,6 +586,15 @@ export type RowQuery = {
 	today?: string | null,
 };
 
+/**
+ *  `database.yaml`'s new text in a rename of a property, written in the same op as the rows: the window makes it
+ *  from `base`, keeping the file's comments
+ */
+export type SchemaEdit = {
+	text: string,
+	base: string,
+};
+
 export type SearchHit = {
 	path: string,
 	title: string,
@@ -455,6 +607,8 @@ export type Sort = {
 	property: string | null,
 	descending: boolean,
 };
+
+export type StatusGroup = "todo" | "doing" | "done";
 
 export type SyncResult = 
 /**  `pulled` is true when versions from the remote changed files here */
@@ -501,6 +655,31 @@ export type VersionFile = {
 export type VersionsChanged = {
 	root: string,
 };
+
+export type ViewFilter = {
+	/**  A property name, or `Name` for the page title */
+	property: string,
+	op: FilterOp,
+	value: unknown,
+};
+
+export type ViewFilterNode = FilterGroup | ViewFilter;
+
+export type ViewGroupBy = {
+	/**  A property name, or `Name` for the page title */
+	property: string,
+	hideEmpty: boolean,
+};
+
+export type ViewSort = {
+	/**  A property name, or `Name` for the page title */
+	property: string,
+	descending: boolean,
+};
+
+export type ViewType = "table" | "list" | "gallery";
+
+export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
 export type WorkspaceInfo = {
 	path: string,

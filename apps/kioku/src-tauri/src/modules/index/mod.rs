@@ -80,7 +80,7 @@ pub struct Filter {
     pub value: Value,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOp {
     Is,

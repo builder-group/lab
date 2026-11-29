@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseSchema, withViews, type TView } from './database';
+import { parse } from 'yaml';
+import { withViews, type TView } from './database';
 import { countConditions, filterRoot, withFilterRoot } from './filters';
 
 const BASE: TView = { name: 'Inbox', filters: [], sorts: [] };
@@ -40,7 +41,22 @@ describe('filter groups', () => {
 		expect(text).toContain(
 			'filter:\n      - any:\n          - property: Status\n            is_empty: true'
 		);
-		expect(parseSchema(text).views[0]).toEqual(view);
+		expect((parse(text) as { views: unknown[] }).views[0]).toEqual({
+			name: 'Inbox',
+			filter: [
+				{
+					any: [
+						{ property: 'Status', is_empty: true },
+						{
+							all: [
+								{ property: 'Status', in_group: 'doing' },
+								{ property: 'Name', contains: '<<' }
+							]
+						}
+					]
+				}
+			]
+		});
 		expect(countConditions(view)).toBe(3);
 	});
 

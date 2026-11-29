@@ -69,9 +69,10 @@ A single `$` reads as math only the way Pandoc reads it: no space after the open
 
 A folder with a `database.yaml` is a database. Its rows are the `.md` files directly inside it. Each row is a page whose properties live in its frontmatter.
 
-A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder.
+A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
 
 ```yaml
+kioku: database@1
 properties:
   - name: Status
     type: status
@@ -146,6 +147,16 @@ Dark text is white at 81%. An option without a colour, or with another word, get
 The title column is called `Name` in views, filters and formulas. It is the file name, so it can't also be a frontmatter property.
 
 The index reads `database.yaml` itself, so it knows every type, also the reverse sides other databases add. In query results, relations are lists of `{ path, title }` (`path` is `null` for a link that names no row), dates and ranges are as stored, and a computed value that fails is `{ error }`.
+
+**Reading what doesn't fit.** One reader in Rust reads `database.yaml` for the app, the index, queries and agents, so they never disagree about a file. It reads tolerantly, and lists each thing that doesn't fit as a diagnostic:
+
+- A key Kioku doesn't know, at the top, in a property, an option, a view or `templates:`, is kept in the file as written and listed.
+- A property without a `name` is left out. An unknown `type` reads as `text`, an unknown `format` as a plain number, and a status option with an unknown `group` is in `todo`.
+- A view that names a property the database doesn't have, an unknown operator, a value its operator can't take, such as `within: next_year`, or an unknown `type` shows without that part, with a short notice in its place saying what and why. A condition naming an unknown property stays in the file when the view is saved from the app; one with an unknown operator is left out.
+- A repeat without `template` or a known `every` is left out.
+- A file that doesn't read as YAML shows as an empty database with a notice until it is fixed.
+
+Every write of a `database.yaml`, by the app or an agent, goes through the same reader first: a text that doesn't read as YAML is never written. An agent's write may also not add a problem the file didn't have, such as a view naming a property the database doesn't have; it is refused with the message the app's notice shows, naming the file and the view. The person's edits can make a view stale, such as changing a property's type a view filters by, and the view then says so.
 
 ### Relations
 
@@ -266,7 +277,7 @@ A Notion database often sits on a page that introduces it with text and linked v
 
 ## Settings
 
-`kioku.yaml` at the workspace root is optional. Daily and weekly pages come from repeating templates, see Templates. A new workspace starts with a `Journal` database whose Daily template repeats every day and a `Reviews` database whose Weekly review repeats every Monday.
+`kioku.yaml` at the workspace root is optional, and starts with `kioku: workspace@1` when Kioku makes it, see Format versions. Daily and weekly pages come from repeating templates, see Templates. A new workspace starts with a `Journal` database whose Daily template repeats every day and a `Reviews` database whose Weekly review repeats every Monday.
 
 `favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
 
@@ -368,6 +379,15 @@ Its message is generated from the files' titles, up to three and then a count: `
 - **Backup.** With a remote, the app pulls and pushes after each version in the background. A failure shows in the sidebar's foot.
 - **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
 - **Branches.** Versions go on the current branch. The sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
+
+## Format versions
+
+The YAML files Kioku reads name their format with a `kioku:` key at the top: `kioku: database@1` in a `database.yaml` and `kioku: workspace@1` in `kioku.yaml`. Pages and rows carry none.
+
+- **Written on create.** Kioku writes the tag when it makes the file: a new workspace's databases, a Notion import, the first favourite, and an agent's `create_page` of one of these files, unless its text has a tag.
+- **Read tolerantly.** A file without a tag is version 1, so files written by hand or before the tag need nothing. A tag naming another kind of file, or without a version number, reads as version 1 and is listed as a diagnostic.
+- **Newer versions.** A file whose version is newer than this build of Kioku knows is read as well as it can be and never written: the database shows a notice, "This database is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.", and every write of the file is refused with that message, the person's and agents' alike.
+- **No migrations.** Kioku never rewrites a file to move it to another version. A format change that needs one comes with a one-off script.
 
 ## Kioku's local files
 

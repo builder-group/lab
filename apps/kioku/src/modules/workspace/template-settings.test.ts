@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
-	readTemplateSettings,
 	withDefaultTemplate,
 	withRepeat,
 	withTemplateRemoved,
@@ -22,26 +22,14 @@ templates:
       at: "08:00"
 `;
 
+// Note: Rust reads the section (`definition.rs`); these tests cover the edits
+
+/** The section as plain YAML */
+function templates(text: string): unknown {
+	return (parse(text, { schema: 'core' }) as { templates?: unknown }).templates;
+}
+
 describe('template settings', () => {
-	it('should read the default and the repeats', () => {
-		expect(readTemplateSettings(SCHEMA)).toEqual({
-			default: 'Daily',
-			repeats: [
-				{ template: 'Daily', every: 'day' },
-				{ template: 'Weekly', every: 'week', weekdays: ['monday', 'thursday'], at: '08:00' }
-			]
-		});
-	});
-
-	it('should read an old default_template and skip repeats it doesn’t understand', () => {
-		const text =
-			'default_template: Today\ntemplates:\n  repeat:\n    - template: X\n      every: fortnight\n    - template: Y\n      every: month\n      on: 15\n';
-		expect(readTemplateSettings(text)).toEqual({
-			default: 'Today',
-			repeats: [{ template: 'Y', every: 'month', day: 15 }]
-		});
-	});
-
 	it('should set the default, moving an old default_template, and keep comments', () => {
 		const text = 'properties: [] # none yet\ndefault_template: Today\n';
 		expect(withDefaultTemplate(text, 'Plan')).toBe(
@@ -73,13 +61,15 @@ describe('template settings', () => {
 
 	it('should follow a template’s rename and removal', () => {
 		const renamed = withTemplateRenamed(SCHEMA, 'Daily', 'Today');
-		expect(readTemplateSettings(renamed).default).toBe('Today');
-		expect(readTemplateSettings(renamed).repeats[0]?.template).toBe('Today');
+		expect(templates(renamed)).toMatchObject({
+			default: 'Today',
+			repeat: [{ template: 'Today', every: 'day' }, { template: 'Weekly' }]
+		});
 		expect(withTemplateRenamed(SCHEMA, 'Other', 'X')).toBe(SCHEMA);
-		const removed = readTemplateSettings(withTemplateRemoved(SCHEMA, 'Daily'));
-		expect(removed).toEqual({
-			default: null,
-			repeats: [expect.objectContaining({ template: 'Weekly' })]
+		const old = 'default_template: Today\nproperties: []\n';
+		expect(templates(withTemplateRenamed(old, 'Today', 'Plan'))).toEqual({ default: 'Plan' });
+		expect(templates(withTemplateRemoved(SCHEMA, 'Daily'))).toEqual({
+			repeat: [{ template: 'Weekly', every: 'week', on: ['monday', 'thursday'], at: '08:00' }]
 		});
 	});
 

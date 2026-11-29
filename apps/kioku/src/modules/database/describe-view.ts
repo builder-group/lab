@@ -1,11 +1,10 @@
-import { parse } from 'yaml';
 import {
 	conditionsFor,
 	DEFAULT_VIEW,
-	parseSchema,
 	RELATIVE_DAYS,
 	STATUS_GROUPS,
 	TITLE,
+	type TDatabaseSchema,
 	type TFilterNode,
 	type TProperty,
 	type TSort,
@@ -195,17 +194,19 @@ export interface TSchemaChange {
 }
 
 /**
- * What a change to database.yaml does to its properties, views and default template, in words. Comments and
- * formatting aren't described; the raw YAML shows them.
+ * What a change to database.yaml does to its properties, views and default template, in words, from the file
+ * before and after as Rust reads them (`check_database`). Comments and formatting aren't described; the raw YAML
+ * shows them.
  */
-export function describeSchemaChange(before: string, after: string): TSchemaChange[] {
+export function describeSchemaChange(old: TDatabaseSchema, next: TDatabaseSchema): TSchemaChange[] {
 	// A file that doesn't parse reads as empty, which would say every property and view is removed
-	if (!isYaml(before) || !isYaml(after)) {
+	const isUnread = (schema: TDatabaseSchema): boolean =>
+		schema.diagnostics.some((d) => d.kind === 'syntax');
+	if (isUnread(old) || isUnread(next)) {
 		return [];
 	}
-	const old = parseSchema(before);
-	const next = parseSchema(after);
-	const views = (schema: typeof old): TView[] => schema.views.filter((v) => v !== DEFAULT_VIEW);
+	// Without saved views a database reads with one that shows every row
+	const views = (schema: TDatabaseSchema): TView[] => schema.views.filter((v) => !isShowAll(v));
 	const changes = [
 		...describeList('property', 'properties', old.properties, next.properties, (p) =>
 			describeProperty(p)
@@ -224,13 +225,16 @@ export function describeSchemaChange(before: string, after: string): TSchemaChan
 	return changes;
 }
 
-function isYaml(text: string): boolean {
-	try {
-		parse(text, { schema: 'core' });
-		return true;
-	} catch {
-		return false;
-	}
+// The view Rust gives a database without saved views
+function isShowAll(view: TView): boolean {
+	const isPlain = view.type == null && view.groups == null && view.groupBy == null;
+	return (
+		view.name === 'All' &&
+		isPlain &&
+		view.columns == null &&
+		!view.filters.length &&
+		!view.sorts.length
+	);
 }
 
 function describeList<T extends { name: string }>(

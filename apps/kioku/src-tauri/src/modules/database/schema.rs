@@ -1,20 +1,23 @@
-//! Database schemas from `database.yaml`, as the index needs them: property types, relations between
-//! databases and the reverse sides those relations add. `src/modules/database/database.ts` reads the
-//! same files for the app; see `docs/workspace-format.md` for the format.
+//! Database schemas as the index needs them: property types, relations between databases and the reverse sides
+//! those relations add. They are made from `definition.rs`, the one reader of `database.yaml`, and kept per
+//! workspace until a file changes; see `docs/workspace-format.md` for the format.
 
 use crate::environment::workspace;
+use crate::modules::database::definition::{self, DatabaseProperty, Definition, PropertyType};
 use crate::modules::database::formula::{self, Expr};
 use crate::modules::index::folders;
+use crate::modules::index::fresh::{self, Pending, Reader};
 use crate::modules::index::{stamp_of, Stamp};
+use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
-use std::sync::Mutex;
-use yaml_rust2::{Yaml, YamlLoader};
+use std::sync::{Arc, Mutex};
 
 pub const DATABASE_FILE: &str = "database.yaml";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
 pub enum StatusGroup {
     Todo,
     Doing,
@@ -149,6 +152,8 @@ impl Schema {
 #[derive(Debug, Clone, Default)]
 pub struct Schemas {
     pub databases: HashMap<String, Schema>,
+    /// Each database's file as read, before reverse sides were added
+    definitions: HashMap<String, Arc<Definition>>,
 }
 
 impl Schemas {
@@ -166,21 +171,45 @@ impl Schemas {
                 .cloned()
                 .collect::<Vec<_>>(),
         );
+        // A load with texts in place of files leaves what the watcher named to the next load, which keeps what
+        // it reads
+        let pending = if texts.is_empty() {
+            fresh::take(root, Reader::Schemas)
+        } else {
+            None
+        };
         let parsed = workspace::get(root).state::<Parsed>();
         let mut guard = parsed.0.lock().map_err(|e| e.to_string())?;
         let cache = &mut *guard;
         let mut databases = HashMap::new();
+        let mut definitions = HashMap::new();
         for folder in found {
-            let schema = match texts.get(&folder) {
-                Some(text) => parse(text),
-                None => cached_schema(cache, root, &folder),
+            let entry = match texts.get(&folder) {
+                Some(text) => Entry::new(definition::parse(text)),
+                None => cached(cache, root, &folder, pending.as_ref()),
             };
-            databases.insert(folder, schema);
+            databases.insert(folder.clone(), entry.schema);
+            definitions.insert(folder, entry.definition);
         }
         cache.retain(|folder, _| databases.contains_key(folder));
-        let mut schemas = Schemas { databases };
+        let mut schemas = Schemas {
+            databases,
+            definitions,
+        };
         schemas.resolve();
         return Ok(schemas);
+    }
+
+    /// The database's file as read, before other databases added their reverse sides
+    pub fn definition(&self, folder: &str) -> Option<Arc<Definition>> {
+        return self.definitions.get(folder).cloned();
+    }
+
+    /// Every database folder, sorted
+    pub fn folders(&self) -> Vec<String> {
+        let mut folders: Vec<String> = self.databases.keys().cloned().collect();
+        folders.sort();
+        return folders;
     }
 
     pub fn get(&self, folder: &str) -> Option<&Schema> {
@@ -258,120 +287,122 @@ impl Schemas {
 // Parsed `database.yaml` files by folder, with the stamp they were read at, kept in the workspace's entry of the
 // registry
 #[derive(Default)]
-struct Parsed(Mutex<HashMap<String, (Stamp, Schema)>>);
+struct Parsed(Mutex<HashMap<String, (Option<Stamp>, Entry)>>);
 
-/// The folder's schema, parsed again only when its `database.yaml` changed
-fn cached_schema(
-    cache: &mut HashMap<String, (Stamp, Schema)>,
+#[derive(Clone)]
+struct Entry {
+    definition: Arc<Definition>,
+    schema: Schema,
+}
+
+impl Entry {
+    fn new(definition: Definition) -> Entry {
+        let schema = from_definition(&definition);
+        return Entry {
+            definition: Arc::new(definition),
+            schema,
+        };
+    }
+}
+
+/// The folder's file, read again only when it changed: while a watcher follows the workspace, once it named the
+/// file or a folder above it; otherwise once its stamp changed
+fn cached(
+    cache: &mut HashMap<String, (Option<Stamp>, Entry)>,
     root: &Path,
     folder: &str,
-) -> Schema {
-    let path = root.join(folder).join(DATABASE_FILE);
-    let stamp = fs::metadata(&path).map(|m| stamp_of(&m)).ok();
-    if let (Some(stamp), Some((cached, schema))) = (stamp, cache.get(folder)) {
-        if *cached == stamp && folders::is_settled(stamp) {
-            return schema.clone();
+    pending: Option<&Pending>,
+) -> Entry {
+    if let (Some(pending), Some((_, entry))) = (pending, cache.get(folder)) {
+        if !pending.all && !touches(pending, folder) {
+            return entry.clone();
         }
     }
-    let schema = parse(&fs::read_to_string(&path).unwrap_or_default());
-    if let Some(stamp) = stamp {
-        cache.insert(folder.to_string(), (stamp, schema.clone()));
+    let path = root.join(folder).join(DATABASE_FILE);
+    let stamp = fs::metadata(&path).map(|m| stamp_of(&m)).ok();
+    if let (Some(stamp), Some((Some(cached), entry))) = (stamp, cache.get(folder)) {
+        if *cached == stamp && folders::is_settled(stamp) {
+            return entry.clone();
+        }
     }
-    return schema;
+    let entry = Entry::new(definition::parse(
+        &fs::read_to_string(&path).unwrap_or_default(),
+    ));
+    cache.insert(folder.to_string(), (stamp, entry.clone()));
+    return entry;
 }
 
-/// Reads one `database.yaml`. Unknown types become text, like in the app.
+/// Whether the watcher named the folder's `database.yaml`, the folder or a folder above it
+fn touches(pending: &Pending, folder: &str) -> bool {
+    let file = format!("{folder}/{DATABASE_FILE}");
+    return pending.paths.iter().any(|path| {
+        return path.is_empty()
+            || *path == file
+            || path == folder
+            || folder.starts_with(&format!("{path}/"));
+    });
+}
+
+/// Reads one `database.yaml` as the index needs it
+#[cfg(test)]
 pub fn parse(text: &str) -> Schema {
-    let doc = YamlLoader::load_from_str(text)
-        .ok()
-        .and_then(|d| d.into_iter().next())
-        .unwrap_or(Yaml::Null);
-    let properties = match &doc["properties"] {
-        Yaml::Array(items) => items
-            .iter()
-            .filter_map(|item| {
-                let name = item["name"].as_str()?.to_string();
-                let kind = parse_kind(item);
-                return Some(Property { name, kind });
-            })
-            .collect(),
-        _ => vec![],
-    };
-    let icon = doc["icon"]
-        .as_str()
-        .map(|icon| icon.trim().to_string())
-        .filter(|icon| !icon.is_empty());
-    return Schema { properties, icon };
+    return from_definition(&definition::parse(text));
 }
 
-fn parse_kind(item: &Yaml) -> Kind {
-    let text = |key: &str| item[key].as_str().map(String::from);
-    return match item["type"].as_str().unwrap_or("text") {
-        "number" => Kind::Number,
-        "select" => Kind::Select(option_names(&item["options"])),
-        "multi_select" => Kind::MultiSelect(option_names(&item["options"])),
-        "status" => Kind::Status(status_options(&item["options"])),
-        "date" => Kind::Date,
-        "checkbox" => Kind::Checkbox,
-        "url" => Kind::Url,
-        "email" => Kind::Email,
-        "phone" => Kind::Phone,
-        "created" => Kind::Created,
-        "edited" => Kind::Edited,
-        "relation" => Kind::Relation {
-            database: text("database").unwrap_or_default(),
-            reverse: text("reverse"),
-            match_date: text("match_date"),
-        },
-        "rollup" => Kind::Rollup {
-            relation: text("relation").unwrap_or_default(),
-            property: text("property").unwrap_or_default(),
-            function: RollupFunction::parse(item["function"].as_str().unwrap_or("count")),
-        },
-        "formula" => Kind::Formula(formula::parse(item["formula"].as_str().unwrap_or(""))),
-        _ => Kind::Text,
-    };
-}
-
-fn option_names(options: &Yaml) -> Vec<String> {
-    let Yaml::Array(items) = options else {
-        return vec![];
-    };
-    return items
+fn from_definition(definition: &Definition) -> Schema {
+    let properties = definition
+        .properties
         .iter()
-        .filter_map(|o| match o {
-            Yaml::Hash(_) => o["name"].as_str().map(String::from),
-            other => scalar_text(other),
+        .map(|p| Property {
+            name: p.name.clone(),
+            kind: kind_of(p),
         })
         .collect();
-}
-
-fn status_options(options: &Yaml) -> Vec<(String, StatusGroup)> {
-    let Yaml::Array(items) = options else {
-        return vec![];
+    return Schema {
+        properties,
+        icon: definition.icon.clone(),
     };
-    return items
-        .iter()
-        .filter_map(|o| {
-            let name = match o {
-                Yaml::Hash(_) => o["name"].as_str().map(String::from),
-                other => scalar_text(other),
-            }?;
-            let group = o["group"]
-                .as_str()
-                .and_then(StatusGroup::parse)
-                .unwrap_or(StatusGroup::Todo);
-            return Some((name, group));
-        })
-        .collect();
 }
 
-fn scalar_text(value: &Yaml) -> Option<String> {
-    return match value {
-        Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
-        Yaml::Integer(i) => Some(i.to_string()),
-        Yaml::Boolean(b) => Some(b.to_string()),
-        _ => None,
+fn kind_of(p: &DatabaseProperty) -> Kind {
+    let options = || p.options.clone().unwrap_or_default();
+    let text = |value: &Option<String>| value.clone().unwrap_or_default();
+    return match p.kind {
+        PropertyType::Text => Kind::Text,
+        PropertyType::Number => Kind::Number,
+        PropertyType::Select => Kind::Select(options()),
+        PropertyType::MultiSelect => Kind::MultiSelect(options()),
+        PropertyType::Status => Kind::Status(
+            options()
+                .into_iter()
+                .map(|name| {
+                    let group = p
+                        .groups
+                        .as_ref()
+                        .and_then(|g| g.get(&name).copied())
+                        .unwrap_or(StatusGroup::Todo);
+                    return (name, group);
+                })
+                .collect(),
+        ),
+        PropertyType::Date => Kind::Date,
+        PropertyType::Checkbox => Kind::Checkbox,
+        PropertyType::Url => Kind::Url,
+        PropertyType::Email => Kind::Email,
+        PropertyType::Phone => Kind::Phone,
+        PropertyType::Created => Kind::Created,
+        PropertyType::Edited => Kind::Edited,
+        PropertyType::Relation => Kind::Relation {
+            database: text(&p.database),
+            reverse: p.reverse.clone(),
+            match_date: p.match_date.clone(),
+        },
+        PropertyType::Rollup => Kind::Rollup {
+            relation: text(&p.relation),
+            property: text(&p.property),
+            function: RollupFunction::parse(p.function.as_deref().unwrap_or("count")),
+        },
+        PropertyType::Formula => Kind::Formula(formula::parse(p.formula.as_deref().unwrap_or(""))),
     };
 }
 
@@ -455,5 +486,27 @@ mod tests {
             .unwrap()
             .get("Work/Projects")
             .is_none());
+    }
+
+    #[test]
+    fn while_watched_a_file_is_read_again_once_it_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let file = root.join("Books/database.yaml");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "properties:\n  - name: Rating\n").unwrap();
+        let first = |root: &Path| {
+            let schemas = Schemas::load(root).unwrap();
+            return schemas.get("Books").unwrap().properties[0].name.clone();
+        };
+        fresh::watch_started(root);
+        assert_eq!(first(root), "Rating");
+
+        // Not named yet, so the file isn't even looked at
+        fs::write(&file, "properties:\n  - name: Score\n").unwrap();
+        assert_eq!(first(root), "Rating");
+        fresh::changed(root, &["Books/database.yaml".to_string()]);
+        assert_eq!(first(root), "Score");
+        fresh::watch_stopped(root);
     }
 }

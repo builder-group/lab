@@ -27,7 +27,6 @@ import {
 import { cn } from '@/lib';
 import { DATABASE_FILE, joinPath, useWorkspace } from '../workspace';
 import {
-	COMPUTED_TYPES,
 	freeName,
 	GROUP_TYPES,
 	resolveDatabase,
@@ -61,6 +60,8 @@ export type TViews = ReturnType<typeof useViews>;
 export interface TDatabaseControls {
 	views: TViews;
 	editSchema: (change: (text: string) => string) => Promise<void>;
+	/** Reads database.yaml again, after a change made through Rust such as a rename */
+	reload: () => Promise<void>;
 	openFilter: () => void;
 }
 
@@ -142,7 +143,7 @@ const PropertyMenu: React.FC<
 > = (props) => {
 	const { folder, property, properties, schemas, controls, onDone } = props;
 	const workspace = useWorkspace();
-	const { views, editSchema } = controls;
+	const { views, editSchema, reload } = controls;
 	const [isEditingOptions, setIsEditingOptions] = React.useState(false);
 	const name = property?.name ?? TITLE;
 	const isOwn = property != null && property.isReverse !== true;
@@ -161,17 +162,16 @@ const PropertyMenu: React.FC<
 		) {
 			return;
 		}
-		// Rows first, while database.yaml still knows the property, so the index finds them. A row or the schema
-		// with an outside change refuses before anything is written, so the rename never ends half done.
-		const isRenamed = await tryOrTell(`Couldn't rename ${name}`, async () => {
-			refuseOutsideChanges(workspace, [joinPath(folder, DATABASE_FILE)]);
-			if (!COMPUTED_TYPES.has(property.type) || property.type === 'relation') {
-				await workspace.renameProperty(folder, name, next);
-			}
+		// The rows and database.yaml, with every view, rollup and formula naming the property, in one op: a row or
+		// the schema that can't take it refuses before anything is written, so the rename never ends half done
+		const schemaPath = joinPath(folder, DATABASE_FILE);
+		await tryOrTell(`Couldn't rename ${name}`, async () => {
+			refuseOutsideChanges(workspace, [schemaPath]);
+			const base = await workspace.read(schemaPath);
+			const text = withPropertyRenamed(base, name, next);
+			await workspace.renameProperty(folder, name, next, { text, base });
 		});
-		if (isRenamed) {
-			await editSchema((text) => withPropertyRenamed(text, name, next));
-		}
+		await reload();
 	};
 	const changeType = (type: TPropertyType): void => {
 		const config: TPropertyConfig = {};

@@ -5,8 +5,10 @@
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
+use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::schema::{Schemas, DATABASE_FILE};
+use crate::modules::files::format::{self, Format};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::frontmatter;
@@ -18,7 +20,6 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{tool, tool_handler, tool_router, ServerHandler, ServiceExt};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -37,6 +38,7 @@ const RULES: &str = "# Working in Kioku
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
+- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `kioku: database@1` or `kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
@@ -343,6 +345,21 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
         return Err(format!("No page at {path}. list_pages shows what exists."));
     };
     let text = files::read(root, &path)?;
+    if let Some(folder) = path.strip_suffix(&format!("/{DATABASE_FILE}")) {
+        // A database's file with what Kioku reads differently from what it says, such as a view naming a
+        // property the database doesn't have
+        let schemas = Schemas::load(root)?;
+        let diagnostics = schemas
+            .definition(folder)
+            .map(|read| definition::database(folder, &read, &schemas).diagnostics)
+            .unwrap_or_default();
+        return Ok(to_json(&json!({
+            "path": path,
+            "base_id": base_id,
+            "text": text,
+            "diagnostics": diagnostics,
+        })));
+    }
     let (properties, _) = index::parse_page(&text);
     return Ok(to_json(&json!({
         "path": path,
@@ -525,26 +542,10 @@ fn is_schema_file(path: &str) -> bool {
     return path.ends_with(&format!("/{DATABASE_FILE}"));
 }
 
-fn folder_of(path: &str) -> String {
-    return path
-        .rsplit_once('/')
-        .map(|(folder, _)| folder)
-        .unwrap_or("")
-        .to_string();
-}
-
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
 fn yaml_json(text: &str) -> Option<Value> {
     let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next();
     return Some(index::to_json(doc.unwrap_or(Yaml::Null)));
-}
-
-fn views_of(doc: &Value) -> Vec<Value> {
-    return doc
-        .get("views")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
 }
 
 /// The YAML inside each ```kioku-view block of a page
@@ -568,78 +569,42 @@ fn view_blocks(text: &str) -> Vec<String> {
     return blocks;
 }
 
-/// Checks the views a write adds or changes, like query_database checks filters: a database.yaml's views, or a
-/// page's ```kioku-view blocks. Views the base already had are left alone, since they aren't the agent's.
+/// Checks the ```kioku-view blocks a page's write adds or changes, like query_database checks filters, with the
+/// check the app shows a block's problem by. Blocks the base already had are left alone, since they aren't the
+/// agent's. A database.yaml's views are checked by `pages::apply`, for every writer.
 fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
-    let is_schema = is_schema_file(path);
-    if !is_schema && !path.ends_with(".md") {
-        return Ok(());
-    }
-    let mut texts: HashMap<String, String> = HashMap::new();
-    if is_schema {
-        texts.insert(folder_of(path), text.to_string());
-    }
-    let schemas = Schemas::load_with(root, &texts)?;
-    if is_schema {
-        let folder = folder_of(path);
-        let Some(doc) = yaml_json(text) else {
-            return Err(format!(
-                "{path} doesn't read as YAML. Check its indentation and quotes."
-            ));
-        };
-        let before = yaml_json(base).map(|d| views_of(&d)).unwrap_or_default();
-        let schema = schemas.get(&folder).cloned().unwrap_or_default();
-        for view in views_of(&doc).iter().filter(|v| !before.contains(v)) {
-            let name = view
-                .get("name")
-                .and_then(Value::as_str)
-                .unwrap_or("without a name");
-            filter_input::view(&schema, &folder, view)
-                .map_err(|e| format!("In {path}, view \u{201c}{name}\u{201d}: {e}"))?;
-        }
+    if !path.ends_with(".md") {
         return Ok(());
     }
     let before = view_blocks(base);
-    for block in view_blocks(text).iter().filter(|b| !before.contains(b)) {
-        let Some(spec) = yaml_json(block).filter(Value::is_object) else {
-            return Err(
-                "A ```kioku-view block holds YAML such as `database: Media` and `view: Upcoming`"
-                    .to_string(),
-            );
-        };
-        let Some(database) = spec.get("database").and_then(Value::as_str) else {
-            return Err("A ```kioku-view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
-        };
-        let Some(folder) = schemas.find_folder(database) else {
-            return Err(format!(
-                "A ```kioku-view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
-            ));
-        };
-        if let Some(view) = spec.get("view").and_then(Value::as_str) {
-            let schema_text = match texts.get(&folder) {
-                Some(text) => text.clone(),
-                None => files::read(root, &format!("{folder}/{DATABASE_FILE}")).unwrap_or_default(),
-            };
-            let names: Vec<String> = yaml_json(&schema_text)
-                .map(|d| views_of(&d))
-                .unwrap_or_default()
-                .iter()
-                .filter_map(|v| v.get("name").and_then(Value::as_str).map(str::to_string))
-                .collect();
-            if !names.iter().any(|n| n == view) {
-                let known = if names.is_empty() {
-                    "It has no saved views; leave out `view:` to show all rows.".to_string()
-                } else {
-                    format!("Its views are {}.", names.join(", "))
-                };
-                return Err(format!("{folder} has no view {view:?}. {known}"));
-            }
-        }
-        let schema = schemas.get(&folder).cloned().unwrap_or_default();
-        filter_input::view(&schema, &folder, &spec)
-            .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"))?;
+    let added: Vec<String> = view_blocks(text)
+        .into_iter()
+        .filter(|b| !before.contains(b))
+        .collect();
+    if added.is_empty() {
+        return Ok(());
+    }
+    let schemas = Schemas::load(root)?;
+    for block in added {
+        definition::check_block(&schemas, &block)?;
     }
     return Ok(());
+}
+
+/// A new `database.yaml` or `kioku.yaml` starts with its format's tag, as the app writes them, unless the agent
+/// wrote one
+fn with_format_tag(path: &str, body: String) -> String {
+    let format = if is_schema_file(path) {
+        Format::Database
+    } else {
+        Format::Workspace
+    };
+    let is_tagged = yaml_json(&body).is_some_and(|doc| doc.get(format::TAG_KEY).is_some());
+    return if is_tagged {
+        body
+    } else {
+        format!("{}{body}", format.tag_line())
+    };
 }
 
 /// Whether two texts of a page hold the same properties and body
@@ -714,7 +679,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     }
     let text = match &args.properties {
         Some(properties) => with_properties(&path, &body, properties)?,
-        None => body,
+        None if is_page => body,
+        None => with_format_tag(&path, body),
     };
     check_views(root, &path, "", &text)?;
     return write(
@@ -1509,5 +1475,46 @@ mod tests {
         for path in ["kioku.yaml", "Films/database.yaml", "Plans/v1.2.md"] {
             assert!(root.join(path).is_file(), "{path}");
         }
+        // Like the app, a new settings or database file starts with its format's tag
+        assert_eq!(
+            fs_read(root, "kioku.yaml"),
+            "kioku: workspace@1\njournal: Journal\n"
+        );
+        assert!(fs_read(root, "Films/database.yaml").starts_with("kioku: database@1\nproperties:"));
+    }
+
+    #[test]
+    fn a_bad_view_is_refused_with_the_reason_the_app_shows_it_by() {
+        let dir = workspace();
+        let root = dir.path();
+        let path = "Reading list/database.yaml";
+        let text = format!(
+            "{}views:\n  - name: Finished\n    filter:\n      - property: Finished\n        on_or_after: 2026-01-01\n",
+            fs_read(root, path)
+        );
+        let base = read(root, path)["base_id"].as_str().unwrap().to_string();
+        let refused = schema_edit(root, &agent(), &base, &text).unwrap_err();
+
+        // The person can write it, and the view then shows its diagnostic in its place
+        files::write(root, path, &text).unwrap();
+        trust::trust_current(root, &[path.to_string()]).unwrap();
+        let shown = crate::modules::database::commands::read_database(
+            root.to_string_lossy().to_string(),
+            "Reading list".into(),
+        )
+        .unwrap()
+        .diagnostics
+        .remove(0);
+        assert_eq!(shown.view.as_deref(), Some("Finished"));
+        assert_eq!(refused, definition::refusal(path, &shown));
+        assert!(
+            refused.contains("Reading list has no property \"Finished\""),
+            "{refused}"
+        );
+        // read_page lists it for the agent too
+        assert_eq!(
+            read(root, path)["diagnostics"][0]["message"],
+            json!(shown.message)
+        );
     }
 }

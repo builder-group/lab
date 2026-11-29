@@ -1,4 +1,5 @@
-//! What changed on disk since the index and the folder walk last looked, while a watcher follows the workspace.
+//! What changed on disk since the index, the folder walk and the parsed `database.yaml` files last looked, while a
+//! watcher follows the workspace.
 //!
 //! Without a watcher, as in `kioku mcp` and tests, the index and the walk check every file's and folder's stamp
 //! before each query, so nothing is missed. With one, `files::watcher` and the app's own writes name the paths that
@@ -19,6 +20,7 @@ struct State {
     is_watched: bool,
     pages: Pending,
     folders: Pending,
+    schemas: Pending,
 }
 
 /// What a reader has to look at again
@@ -43,6 +45,8 @@ pub enum Reader {
     Pages,
     /// The cached walk of folders, see `folders.rs`
     Folders,
+    /// The parsed `database.yaml` files, see `database/schema.rs`
+    Schemas,
 }
 
 fn with_state<T>(root: &Path, work: impl FnOnce(&mut State) -> T) -> T {
@@ -57,6 +61,7 @@ pub fn watch_started(root: &Path) {
         state.is_watched = true;
         state.pages.all = true;
         state.folders.all = true;
+        state.schemas.all = true;
     });
 }
 
@@ -74,6 +79,7 @@ pub fn changed<'a>(root: &Path, paths: impl IntoIterator<Item = &'a String>) {
         for path in paths {
             state.pages.paths.insert(path.clone());
             state.folders.paths.insert(path.clone());
+            state.schemas.paths.insert(path.clone());
         }
     });
 }
@@ -84,6 +90,7 @@ pub fn rescan(root: &Path) {
         if state.is_watched {
             state.pages.all = true;
             state.folders.all = true;
+            state.schemas.all = true;
         }
     });
 }
@@ -98,6 +105,7 @@ pub fn take(root: &Path, reader: Reader) -> Option<Pending> {
         let pending = match reader {
             Reader::Pages => &mut state.pages,
             Reader::Folders => &mut state.folders,
+            Reader::Schemas => &mut state.schemas,
         };
         return Some(std::mem::take(pending));
     });
@@ -108,6 +116,7 @@ pub fn is_all(root: &Path, reader: Reader) -> bool {
     return with_state(root, |state| match reader {
         Reader::Pages => state.pages.all,
         Reader::Folders => state.folders.all,
+        Reader::Schemas => state.schemas.all,
     });
 }
 
@@ -120,6 +129,7 @@ pub fn put_back(root: &Path, reader: Reader, pending: Pending) {
         let into = match reader {
             Reader::Pages => &mut state.pages,
             Reader::Folders => &mut state.folders,
+            Reader::Schemas => &mut state.schemas,
         };
         into.all |= pending.all;
         into.paths.extend(pending.paths);

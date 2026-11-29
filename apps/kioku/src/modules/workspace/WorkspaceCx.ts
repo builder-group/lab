@@ -5,6 +5,7 @@ import {
 	isErrorKind,
 	mediaUrl,
 	onFilesChanged,
+	type Database,
 	type Discarded,
 	type DiscardedPart,
 	type FileChange,
@@ -15,6 +16,7 @@ import {
 	type PropertyChanges,
 	type RowPage,
 	type RowQuery,
+	type SchemaEdit,
 	type SearchHit,
 	type WorkspaceInfo,
 	type Wrote
@@ -214,7 +216,8 @@ export class WorkspaceCx {
 	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
 	async setFavorite(path: string, isFavorite: boolean): Promise<void> {
 		const base = this.exists(SETTINGS_FILE) ? await this.read(SETTINGS_FILE) : null;
-		const text = base ?? '';
+		// A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+		const text = base ?? 'kioku: workspace@1\n';
 		await this.write(SETTINGS_FILE, withFavorite(text, path, isFavorite), base);
 		this.$favorites.set(readFavorites(withFavorite(text, path, isFavorite)));
 	}
@@ -304,6 +307,21 @@ export class WorkspaceCx {
 		return commands.queryRows(this.root, query);
 	}
 
+	/** A database as Rust reads its database.yaml, with what doesn't fit in `diagnostics`, see `read_database` */
+	readDatabase(folder: string): Promise<Database> {
+		return commands.readDatabase(this.root, folder);
+	}
+
+	/** Every database, sorted by folder */
+	readDatabases(): Promise<Database[]> {
+		return commands.readDatabases(this.root);
+	}
+
+	/** `text` read as the database.yaml of the database at `folder`, such as a version of it */
+	checkDatabase(folder: string, text: string): Promise<Database> {
+		return commands.checkDatabase(this.root, folder, text);
+	}
+
 	search(text: string, limit = 20): Promise<SearchHit[]> {
 		return commands.search(this.root, text, limit);
 	}
@@ -363,12 +381,18 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a property in every row of a database at once, changing only that key in each; database.yaml is the
-	 * caller's. Open rows write their typing first and reload after.
+	 * Renames a property in every row of a database at once, changing only that key in each, and writes `schema`,
+	 * database.yaml with the property renamed, in the same op, so the rename is whole or not done. Open rows write
+	 * their typing first and reload after.
 	 */
-	async renameProperty(database: string, from: string, to: string): Promise<void> {
+	async renameProperty(
+		database: string,
+		from: string,
+		to: string,
+		schema: SchemaEdit
+	): Promise<void> {
 		await this.flushBelow(database);
-		await commands.renameProperty(this.root, database, from, to);
+		await commands.renameProperty(this.root, database, from, to, schema);
 		await this.afterRowsChanged();
 	}
 

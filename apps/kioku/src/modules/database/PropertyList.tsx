@@ -1,7 +1,7 @@
 import { Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
 import { baseName, parentPath } from '../workspace';
-import { COMPUTED_TYPES, localDate, reverseProperties, type TDatabaseSchema } from './database';
+import { allProperties, COMPUTED_TYPES, localDate, type TDatabaseSchema } from './database';
 import { PropertyField } from './PropertyField';
 import { AddPropertyButton, type TDatabaseControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
@@ -32,8 +32,8 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		() =>
 			templateOf != null
 				? schema.properties.filter((p) => !COMPUTED_TYPES.has(p.type))
-				: [...schema.properties, ...reverseProperties(folder, schemas)],
-		[schema, folder, schemas, templateOf]
+				: allProperties(schema),
+		[schema, templateOf]
 	);
 	const query = React.useMemo(
 		() =>

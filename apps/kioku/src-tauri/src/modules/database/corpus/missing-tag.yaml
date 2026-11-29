@@ -1,0 +1,4 @@
+properties:
+  - name: Date
+    type: date
+default_template: Daily

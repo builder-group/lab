@@ -5,10 +5,12 @@
 
 use crate::modules::database::dates;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
+use crate::modules::index::FilterOp;
 use serde_json::{json, Value};
 
-/// Operators as database.yaml writes them, and the index's name for each
-const OPERATORS: &[(&str, &str)] = &[
+/// Operators as database.yaml writes them, and the index's name for each. A view reads the first of them its
+/// condition has.
+pub const OPERATORS: &[(&str, &str)] = &[
     ("is", "is"),
     ("is_not", "is_not"),
     ("contains", "contains"),
@@ -23,6 +25,19 @@ const OPERATORS: &[(&str, &str)] = &[
     ("is_empty", "is_empty"),
     ("is_not_empty", "is_not_empty"),
 ];
+
+/// The index's operator by its name
+pub fn operator(name: &str) -> Option<FilterOp> {
+    return serde_json::from_value(Value::String(name.to_string())).ok();
+}
+
+/// `OPERATORS` with the index's operators typed, in order
+pub fn operators() -> Vec<(String, FilterOp)> {
+    return OPERATORS
+        .iter()
+        .filter_map(|(name, op)| Some((name.to_string(), operator(op)?)))
+        .collect();
+}
 
 fn operator_list() -> String {
     return OPERATORS

@@ -6,7 +6,8 @@
 //! - **Checks.** A file with a change made outside Kioku waiting for review is refused, since recording the write
 //!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
 //!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
-//!   didn't see. `Merge` says how a write takes an overlap.
+//!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
+//!   reads, see `check_config`.
 //! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert,
 //!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
 //!   in every row of a database at once.
@@ -19,7 +20,9 @@
 
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
+use crate::modules::database::definition::{self, PropertyType};
 use crate::modules::database::schema::DATABASE_FILE;
+use crate::modules::files::format::{self, Format};
 use crate::modules::files::{self, trust, watcher};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::history::git;
@@ -74,11 +77,14 @@ pub enum Op {
         remove: Vec<String>,
         base: Base,
     },
-    /// Renames a property in every row of a database, changing only its key in each
+    /// Renames a property in every row of a database, changing only its key in each, and writes `schema`, the
+    /// database.yaml's new text made from its base, with the rows
     RenameProperty {
         database: String,
         from: String,
         to: String,
+        /// The new text and the text it was made from
+        schema: Option<(String, String)>,
     },
     /// Renames an option of a property in every row of a database that has it, also as an item of a list; `None`
     /// removes it
@@ -270,10 +276,12 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             remove,
             base,
         } => set_properties(root, author, path, set, remove, base),
-        Op::RenameProperty { database, from, to } => {
-            let in_row = |text: &str| frontmatter::rename_key(text, &from, &to);
-            in_rows(root, author, &database, &from, in_row)
-        }
+        Op::RenameProperty {
+            database,
+            from,
+            to,
+            schema,
+        } => rename_property(root, author, &database, &from, &to, schema),
         Op::RenameOption {
             database,
             property,
@@ -357,6 +365,7 @@ fn write(
             touched: Vec::new(),
         });
     }
+    check_config(root, author, &path, current.as_deref(), &content)?;
     files::write_bytes(root, &path, &content)?;
     return Ok(Step {
         done: Done::Wrote(wrote),
@@ -366,6 +375,130 @@ fn write(
             record: true,
         }],
     });
+}
+
+/// Keeps the YAML files Kioku reads readable. A `database.yaml` or `kioku.yaml` in a newer format than this build
+/// is never written, nor one that doesn't read as YAML. A `database.yaml` an agent writes must also add no problem
+/// its reader would list, such as a view naming a property the database doesn't have, which it is refused with so
+/// it can fix it. The person's editors make a view stale only through another change, such as a property's new
+/// type, and the view then says so in its place.
+fn check_config(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    current: Option<&[u8]>,
+    content: &[u8],
+) -> Result<(), KiokuError> {
+    let format = if path.ends_with(&format!("/{DATABASE_FILE}")) {
+        Format::Database
+    } else if path == Format::Workspace.file() {
+        Format::Workspace
+    } else {
+        return Ok(());
+    };
+    let current = current.map(String::from_utf8_lossy);
+    let text = String::from_utf8_lossy(content);
+    format::check_write(format, path, current.as_deref(), &text).map_err(KiokuError::invalid)?;
+    if format == Format::Workspace {
+        return Ok(());
+    }
+    let folder = path
+        .strip_suffix(&format!("/{DATABASE_FILE}"))
+        .unwrap_or(path);
+    let added =
+        definition::check(root, folder, current.as_deref(), &text).map_err(KiokuError::invalid)?;
+    if let (Author::Agent { .. }, Some(first)) = (author, added.first()) {
+        return Err(KiokuError::invalid(definition::refusal(path, first)));
+    }
+    return Ok(());
+}
+
+/// A rename of a property: its rows, then `schema`, the database.yaml the window renamed it in. The schema is
+/// checked and merged first, so a refusal of either leaves every file as it was.
+fn rename_property(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    from: &str,
+    to: &str,
+    schema: Option<(String, String)>,
+) -> Result<Step, KiokuError> {
+    let database = database.trim_matches('/');
+    let schema_path = format!("{database}/{DATABASE_FILE}");
+    let current = std::fs::read_to_string(resolve(root, &schema_path)?).ok();
+    // Computed values other than relations are worked out per query, so rows have none to rename
+    let kind = current.as_deref().and_then(|text| {
+        return definition::parse(text)
+            .properties
+            .into_iter()
+            .find(|p| p.name == from)
+            .map(|p| p.kind);
+    });
+    let is_stored = !matches!(
+        kind,
+        Some(
+            PropertyType::Created
+                | PropertyType::Edited
+                | PropertyType::Rollup
+                | PropertyType::Formula
+        )
+    );
+    let content = match (&schema, &current) {
+        (None, _) => None,
+        (Some(_), None) => return Err(refused(author, ErrorKind::DeletedSinceRead, &schema_path)),
+        (Some((text, base)), Some(current)) => {
+            if trust::has_outside_change(root, &schema_path)? {
+                return Err(refused(author, ErrorKind::OutsideChanged, &schema_path));
+            }
+            let content = if current == base {
+                text.clone().into_bytes()
+            } else {
+                let merge = Merge::Refuse;
+                merged(
+                    root,
+                    author,
+                    &schema_path,
+                    current.as_bytes(),
+                    base.as_bytes(),
+                    text,
+                    merge,
+                )?
+                .0
+            };
+            check_config(
+                root,
+                author,
+                &schema_path,
+                Some(current.as_bytes()),
+                &content,
+            )?;
+            Some(content)
+        }
+    };
+    let mut step = if is_stored {
+        let in_row = |text: &str| frontmatter::rename_key(text, from, to);
+        in_rows(root, author, database, from, in_row)?
+    } else {
+        Step {
+            done: Done::Rows(Vec::new()),
+            touched: Vec::new(),
+        }
+    };
+    if let (Some(content), Some(current)) = (content, current) {
+        if content != current.as_bytes() {
+            let found = match author {
+                Author::Agent { .. } => Some(agent_edits::store_text(root, &current)?),
+                Author::You => None,
+            };
+            files::write_bytes(root, &schema_path, &content)?;
+            step.touched.push(Touched {
+                path: schema_path,
+                found,
+                record: true,
+            });
+        }
+    }
+    return Ok(step);
 }
 
 /// `text`, made from `base`, merged three ways with `current`, the file as it is now

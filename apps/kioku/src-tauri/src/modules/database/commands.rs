@@ -1,14 +1,81 @@
-//! The app's commands for databases: querying rows, linking rows through relations, and renaming a property or an
-//! option in every row.
+//! The app's commands for databases: reading their `database.yaml`, querying rows, linking rows through relations,
+//! and renaming a property or an option in every row.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
+use crate::modules::database::definition::{self, Database};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::index::{self, RowPage, RowQuery};
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use crate::modules::pages::links;
+use serde::Deserialize;
 use serde_json::{Map, Value};
+use std::collections::HashMap;
+
+/// The database named by folder path, or by its folder name when only one database has it, as Kioku reads its
+/// `database.yaml`: properties, the reverse sides other databases add, views, templates, and in `diagnostics`
+/// what doesn't fit. A file is parsed again only once the watcher or its stamp says it changed.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_database(root_path: String, database: String) -> Result<Database, KiokuError> {
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    let Some(folder) = schemas.find_folder(&database) else {
+        return Err(KiokuError::not_found(format!(
+            "{} is not a database",
+            database.trim_matches('/')
+        )));
+    };
+    let read = schemas
+        .definition(&folder)
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} is not a database")))?;
+    return Ok(definition::database(&folder, &read, &schemas));
+}
+
+/// Every database in the workspace, sorted by folder, like `read_database`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_databases(root_path: String) -> Result<Vec<Database>, KiokuError> {
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    return Ok(schemas
+        .folders()
+        .into_iter()
+        .filter_map(|folder| {
+            let read = schemas.definition(&folder)?;
+            return Some(definition::database(&folder, &read, &schemas));
+        })
+        .collect());
+}
+
+/// Reads `text` as the `database.yaml` of the database at `database`, a folder, the way the file would read with
+/// it: for a version of the file, or one about to be written. Its `diagnostics` are the ones a write of it would
+/// be checked by, see `pages::apply`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn check_database(
+    root_path: String,
+    database: String,
+    text: String,
+) -> Result<Database, KiokuError> {
+    let root = root(&root_path)?;
+    let folder = database.trim_matches('/').to_string();
+    let texts = HashMap::from([(folder.clone(), text)]);
+    let schemas = Schemas::load_with(&root, &texts)?;
+    let read = schemas
+        .definition(&folder)
+        .ok_or_else(|| KiokuError::invalid(format!("{folder} is not a database folder")))?;
+    return Ok(definition::database(&folder, &read, &schemas));
+}
+
+/// `database.yaml`'s new text in a rename of a property, written in the same op as the rows: the window makes it
+/// from `base`, keeping the file's comments
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+pub struct SchemaEdit {
+    pub text: String,
+    pub base: String,
+}
 
 /// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 /// property the link is written in the other row, which holds the relation, so it is never stored twice.
@@ -73,9 +140,10 @@ pub fn link_row(
 }
 
 /// Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
-/// all under one lock, and returns the rows it changed. A row with an outside change, or one naming `from` in a
-/// frontmatter that can't be read, refuses the whole rename before any row is written. `database.yaml` is the
-/// window's to change.
+/// and writes `schema`, `database.yaml` with the property and what names it renamed, all in one op under one lock.
+/// It returns the rows it changed; a computed property other than a relation has no values in rows. A row with an
+/// outside change, one naming `from` in a frontmatter that can't be read, or a `schema` that can't be written
+/// refuses the whole rename before any file is written.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn rename_property(
@@ -83,8 +151,14 @@ pub fn rename_property(
     database: String,
     from: String,
     to: String,
+    schema: Option<SchemaEdit>,
 ) -> Result<Vec<String>, KiokuError> {
-    let op = Op::RenameProperty { database, from, to };
+    let op = Op::RenameProperty {
+        database,
+        from,
+        to,
+        schema: schema.map(|s| (s.text, s.base)),
+    };
     return rows_changed(&root_path, op);
 }
 
@@ -205,6 +279,7 @@ mod tests {
             "Books".into(),
             "Status".into(),
             "State".into(),
+            None,
         )
         .unwrap();
         let took = started.elapsed();
@@ -263,6 +338,7 @@ mod tests {
                 "Goals".into(),
                 "Term".into(),
                 "Horizon".into(),
+                None,
             );
         };
 
@@ -310,8 +386,13 @@ mod tests {
             squat.replace("Term:", "Horizon:")
         );
         assert_eq!(read(&dir, "Goals/Other.md"), "---\nNote: [x\n---\n");
-        assert!(
-            rename_property(root.clone(), "Journal.md".into(), "A".into(), "B".into()).is_err()
-        );
+        assert!(rename_property(
+            root.clone(),
+            "Journal.md".into(),
+            "A".into(),
+            "B".into(),
+            None
+        )
+        .is_err());
     }
 }
