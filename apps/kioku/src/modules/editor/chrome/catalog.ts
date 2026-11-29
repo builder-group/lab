@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { foldText, rankMatch } from '@/lib';
 import type { TBlockGroup } from '../spec/host';
 import type { BlockRegistry } from '../spec/registry';
 import {
@@ -69,10 +70,10 @@ export const BLOCK_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', 'K
 
 /**
  * The entries the / menu offers for what was typed after the slash, best match first: names that start with it,
- * then names with a word that does, then other words and the Markdown shortcut
+ * then names with a word that does, then other words and the Markdown shortcut, then names that hold it anywhere
  */
 export function filterBlocks(query: string, entries: readonly TMenuEntry[]): TMenuEntry[] {
-	const needle = fold(query.trim());
+	const needle = foldText(query.trim());
 	if (needle === '') {
 		return [...entries];
 	}
@@ -83,30 +84,23 @@ export function filterBlocks(query: string, entries: readonly TMenuEntry[]): TMe
 	return ranked.map((ranking) => ranking.entry);
 }
 
+// The menu keeps its own order within a rank, so blocks that match alike stay as the menu lists them
 function matchRank(entry: TMenuEntry, needle: string): number | null {
-	const label = fold(entry.label);
-	if (label.startsWith(needle)) {
+	const label = rankMatch(entry.label, needle)?.kind;
+	if (label === 'prefix') {
 		return 0;
 	}
-	const words = label.split(/[\s-]+/);
-	if (words.some((word) => word.startsWith(needle))) {
+	if (label === 'word') {
 		return 1;
 	}
-	const keywords = (entry.keywords ?? []).map(fold);
-	if (keywords.some((keyword) => keyword.startsWith(needle) || keyword.includes(` ${needle}`))) {
+	const isKeyword = (entry.keywords ?? []).some((keyword) => {
+		const kind = rankMatch(keyword, needle)?.kind;
+		return kind === 'prefix' || kind === 'word';
+	});
+	if (isKeyword || entry.hint === needle || entry.id === needle) {
 		return 2;
 	}
-	if (entry.hint === needle || entry.id === needle) {
-		return 2;
-	}
-	return label.includes(needle) ? 3 : null;
-}
-
-function fold(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.toLowerCase();
+	return label != null ? 3 : null;
 }
 
 function menuEntry(

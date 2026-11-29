@@ -19,7 +19,7 @@ import {
 import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { SearchHit } from '@/environment';
-import { cn } from '@/lib';
+import { cn, rankMatch } from '@/lib';
 import {
 	IconGlyph,
 	isPeekClick,
@@ -30,8 +30,8 @@ import {
 	type TAncestor
 } from '../workspace';
 import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
-import { matchText, snippetText } from './search-rank';
 import type { ShellCx } from './ShellCx';
+import { snippetText } from './snippet-text';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
 export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
@@ -448,12 +448,11 @@ const LIST_LIMIT = 60;
 function rankCommands(commands: TItem[], query: string): TItem[] {
 	return commands
 		.flatMap((item) => {
-			const found = matchText(item.label, query);
+			const found = rankMatch(item.label, query, { scattered: true });
 			if (found != null) {
 				return [{ item: { ...item, matches: found.positions }, score: found.score }];
 			}
-			const needle = query.trim().toLowerCase();
-			const byKeyword = (item.keywords ?? []).some((word) => word.includes(needle));
+			const byKeyword = (item.keywords ?? []).some((word) => rankMatch(word, query) != null);
 			// Below every match by name
 			return byKeyword ? [{ item, score: -1 }] : [];
 		})
@@ -515,7 +514,7 @@ function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean
 const MATCH_START = '\u0002';
 const MATCH_END = '\u0003';
 
-/** A search snippet with the matched words highlighted, without Markdown symbols */
+/** A search snippet on one line, with the matched words highlighted */
 const Snippet: React.FC<{ text: string }> = (props) => {
 	const { text } = props;
 	const parts = snippetText(text)

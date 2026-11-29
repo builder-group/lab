@@ -1,6 +1,6 @@
 import { DATABASE_FILE, type FileEntry } from '@/environment';
+import { rankMatch } from '@/lib';
 import { isTemplatePath, pageTitle, parentPath } from '../workspace';
-import { matchText } from './search-rank';
 
 /** The report a Notion import writes, which is about the import rather than the person's notes */
 export const IMPORT_REPORT = 'Imported from Notion.md';
@@ -46,9 +46,9 @@ export function rankPages(
 ): { path: string; positions: number[] }[] {
 	const found: { path: string; positions: number[]; score: number }[] = [];
 	for (const page of pages) {
-		const match = matchText(page.title, query);
+		const match = rankMatch(page.title, query, { scattered: true });
 		if (match != null) {
-			found.push({ path: page.path, ...match });
+			found.push({ path: page.path, score: match.score, positions: match.positions });
 		}
 	}
 	return found

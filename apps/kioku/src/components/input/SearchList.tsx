@@ -1,6 +1,6 @@
 import { Check, Plus } from 'lucide-react';
 import React from 'react';
-import { cn, focusOnMount, scrollIntoList } from '@/lib';
+import { cn, focusOnMount, foldText, rankMatch, scrollIntoList } from '@/lib';
 import { OVERLAY_LABEL, OVERLAY_ROW } from '../overlay';
 
 /**
@@ -27,10 +27,14 @@ export const SearchList = <GValue extends string>(
 	} = props;
 	const [highlight, setHighlight] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const needle = fold(query.trim());
-	const shown = isFiltered ? items : items.filter((item) => fold(item.label).includes(needle));
+	const needle = foldText(query.trim());
+	// Matches keep the list's order, which is the options' own order and keeps groups together
+	const shown =
+		isFiltered || needle === ''
+			? items
+			: items.filter((item) => rankMatch(item.label, needle) != null);
 	const canCreate =
-		onCreate != null && needle !== '' && !items.some((item) => fold(item.label) === needle);
+		onCreate != null && needle !== '' && !items.some((item) => foldText(item.label) === needle);
 	const count = shown.length + (canCreate ? 1 : 0);
 	const active = Math.min(highlight, Math.max(0, count - 1));
 
@@ -156,12 +160,4 @@ export interface TSearchListItem<GValue extends string> {
 	/** Items with the same group follow each other under its label */
 	group?: string;
 	isSelected?: boolean;
-}
-
-/** Lowercase without accents, so "Cafe" finds "Café" */
-function fold(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.toLowerCase();
 }

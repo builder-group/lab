@@ -4,10 +4,10 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { addDays, formatDay, isoDay, parseDateText } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
-import { cn } from '@/lib';
+import { cn, foldText } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { foldText as fold, matchPages } from './page-search';
+import { matchPages } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -22,7 +22,7 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 		(files) => files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path),
 		[]
 	);
-	const needle = fold(query?.query.trim() ?? '');
+	const needle = foldText(query?.query.trim() ?? '');
 	// The highlight goes back to the first row whenever the search changes
 	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
 	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
@@ -151,7 +151,7 @@ interface TOption {
 /** The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page */
 function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean): TOption[] {
 	const typed = query.query.trim();
-	const needle = fold(typed);
+	const needle = foldText(typed);
 	const matches = matchPages(pages, needle, query.trigger === '@' ? 6 : 8);
 	const pageOptions = matches.map((path): TOption => ({
 		kind: 'page',
@@ -162,7 +162,7 @@ function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean):
 		group: 'Link to page'
 	}));
 	if (query.trigger === '[[') {
-		const hasExact = matches.some((path) => fold(baseName(path)) === needle);
+		const hasExact = matches.some((path) => foldText(baseName(path)) === needle);
 		const create: TOption[] =
 			needle !== '' && !hasExact
 				? [
@@ -196,7 +196,7 @@ function dateOptions(needle: string, isTemplate: boolean): TOption[] {
 			group: 'Date'
 		};
 	};
-	const days = NEAR_DAYS.filter((near) => fold(near.label).startsWith(needle)).map((near) =>
+	const days = NEAR_DAYS.filter((near) => foldText(near.label).startsWith(needle)).map((near) =>
 		addDays(today, near.days)
 	);
 	const typed = parseDateText(needle, today);
@@ -217,6 +217,8 @@ const NEAR_DAYS = [
 /** A link by title, with the folder only when another page has the same title */
 function linkValue(path: string, pages: string[]): string {
 	const title = baseName(path);
-	const isShared = pages.some((other) => other !== path && fold(baseName(other)) === fold(title));
+	const isShared = pages.some(
+		(other) => other !== path && foldText(baseName(other)) === foldText(title)
+	);
 	return isShared ? path.replace(/\.md$/i, '') : title;
 }
