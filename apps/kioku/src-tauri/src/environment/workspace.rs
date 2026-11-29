@@ -154,9 +154,39 @@ pub fn locked<T, E: From<String>>(
         .open(dir.join("records.lock"))
         .map_err(|e| E::from(e.to_string()))?;
     file.lock().map_err(|e| E::from(e.to_string()))?;
+    let held = Held::new(dir);
     let result = work();
+    drop(held);
     let _ = file.unlock();
     return result;
+}
+
+thread_local! {
+    // The local folders whose lock this thread holds, for `holds_lock`
+    static HELD: std::cell::RefCell<Vec<PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// A lock this thread holds while it lives, also when the work panics
+struct Held(PathBuf);
+
+impl Held {
+    fn new(dir: PathBuf) -> Held {
+        HELD.with_borrow_mut(|held| held.push(dir.clone()));
+        return Held(dir);
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        HELD.with_borrow_mut(|held| held.retain(|d| *d != self.0));
+    }
+}
+
+/// Whether this thread runs inside `locked` for the workspace at `root`, so a record it reads can't be replaced
+/// meanwhile, see `history::keep`
+pub fn holds_lock(root: &Path) -> bool {
+    let dir = local_dir(root);
+    return HELD.with_borrow(|held| held.contains(&dir));
 }
 
 pub fn root(path: &str) -> Result<PathBuf, KiokuError> {

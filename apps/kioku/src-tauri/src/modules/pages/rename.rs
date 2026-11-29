@@ -831,7 +831,7 @@ mod tests {
             read(&dir, "Plans.md"),
             "Off to [[Lisbon]], day [[Archive/Lisbon 2/Day 1|one]].\n"
         );
-        let credited = agent_edits::attributed_paths(dir.path());
+        let credited = agent_edits::attributed_paths(dir.path()).unwrap();
         for path in [
             "Trips/Lisbon.md",
             "Archive/Lisbon 2.md",

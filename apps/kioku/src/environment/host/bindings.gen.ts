@@ -80,7 +80,8 @@ export const commands = {
 	undoChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_change", { rootPath, path })),
 	/**
 	 *  Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
-	 *  agents' alike. `discard_change` keeps the person's.
+	 *  agents' alike. A deleted file comes back as it was deleted, see `trust::bring_back_locked`. `discard_change` keeps
+	 *  the person's.
 	 */
 	revertChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("revert_change", { rootPath, path })),
 	/**

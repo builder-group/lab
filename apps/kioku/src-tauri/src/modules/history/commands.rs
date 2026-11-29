@@ -31,7 +31,7 @@ pub fn save_version(
     return workspace::locked(&root, || {
         let paths = trust::still_yours(&root, &paths)?;
         // Agents' writes name their agent and session in the version
-        let trailers = agent_edits::trailers(&root, &paths);
+        let trailers = agent_edits::trailers(&root, &paths)?;
         let message = if trailers.is_empty() {
             message
         } else {
@@ -102,11 +102,12 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
             .collect()
     };
     if !paths.is_empty() {
+        let title = agent_edits::version_title(root, &paths)?;
         let message = name
             .filter(|_| !has_yours)
-            .or_else(|| agent_edits::version_title(root, &paths))
+            .or(title)
             .unwrap_or_else(|| message_of(root, &kept));
-        let trailers = agent_edits::trailers(root, &paths);
+        let trailers = agent_edits::trailers(root, &paths)?;
         git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
         saved += 1;
     }
@@ -121,7 +122,7 @@ fn persons_part(
     root: &Path,
     kept: &[Change],
 ) -> Result<Vec<(String, git::FileState, Option<String>)>, String> {
-    let mut attribution = agent_edits::attribution(root);
+    let mut attribution = agent_edits::attribution(root)?;
     let mut split = Vec::new();
     for change in kept {
         let by = attribution.remove(&change.path).unwrap_or_default();
@@ -149,12 +150,12 @@ pub fn version_message(root_path: String) -> Result<Option<String>, KiokuError> 
     return Ok((!own.is_empty()).then(|| message_of(&root, &own)));
 }
 
-/// The changes not in a version yet: the person's own edits, and files agents wrote
+/// The changes not in a version yet that a version can hold: the person's own edits, and files agents wrote
 fn pending_versions(root: &Path) -> Result<(Vec<Change>, Vec<Change>), String> {
-    let attributed = agent_edits::attributed_paths(root);
+    let attributed = agent_edits::attributed_paths(root)?;
     let (kept, own) = trust::changes(root)?
         .into_iter()
-        .filter(|c| c.origin == trust::Origin::You)
+        .filter(|c| c.origin == trust::Origin::You && c.is_in_git())
         .partition(|c| attributed.contains(&c.path));
     return Ok((own, kept));
 }
@@ -314,7 +315,7 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(0);
-        let agents = agent_edits::attributed_agents(&root, &unsaved);
+        let agents = agent_edits::attributed_agents(&root, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
             agents,
@@ -362,7 +363,7 @@ pub fn block_edit(
             .unwrap_or(0);
         return Ok(Some(LastEdit {
             time,
-            agents: agent_edits::agents_with_lines(&root, &path, &unsaved),
+            agents: agent_edits::agents_with_lines(&root, &path, &unsaved)?,
             author: None,
             is_unsaved: true,
         }));
@@ -533,7 +534,9 @@ mod tests {
             (left[0].change.path.as_str(), left[0].change.origin),
             ("Goals/Squat.md", trust::Origin::Outside)
         );
-        assert!(agent_edits::attributed_paths(dir.path()).is_empty());
+        assert!(agent_edits::attributed_paths(dir.path())
+            .unwrap()
+            .is_empty());
         assert_eq!(make_version(root, None).unwrap(), 0);
     }
 

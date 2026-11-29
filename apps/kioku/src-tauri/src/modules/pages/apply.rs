@@ -128,7 +128,8 @@ pub enum Merge {
 /// Which changes a revert takes out
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Revert {
-    /// Everything since the last version, the person's edits and agents' alike
+    /// Everything since the last version, the person's edits and agents' alike. A deleted file whose entry in the
+    /// trust record keeps it comes back as it was deleted instead.
     All,
     /// In a file agents wrote, only the agents' change, see `agent_edits::without_agents`; else like `All`
     Agents,
@@ -273,6 +274,8 @@ struct Touched {
     /// Recorded as the author's. Not for a file with an outside change, which keeps waiting for review, nor for a
     /// revert, which records the file itself.
     record: bool,
+    /// For a deleted file, the blob it was, stored, which the record keeps so Revert can bring it back
+    kept: Option<String>,
 }
 
 fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
@@ -343,8 +346,19 @@ fn record(root: &Path, author: &Author, touched: &[Touched]) -> Result<(), Kioku
     if recorded.is_empty() {
         return Ok(());
     }
-    let paths: Vec<String> = recorded.iter().map(|t| t.path.clone()).collect();
-    trust::record(root, &paths)?;
+    let (deleted, written): (Vec<&Touched>, Vec<&Touched>) =
+        recorded.iter().copied().partition(|t| t.kept.is_some());
+    if !written.is_empty() {
+        let paths: Vec<String> = written.iter().map(|t| t.path.clone()).collect();
+        trust::record(root, &paths)?;
+    }
+    if !deleted.is_empty() {
+        let kept: Vec<(String, String)> = deleted
+            .iter()
+            .filter_map(|t| Some((t.path.clone(), t.kept.clone()?)))
+            .collect();
+        trust::record_deleted(root, &kept)?;
+    }
     if let Author::Agent {
         agent,
         reason,
@@ -422,6 +436,7 @@ fn write(
             path,
             found,
             record: true,
+            kept: None,
         }],
     });
 }
@@ -551,6 +566,7 @@ fn rename_property(
                 path: schema_path,
                 found,
                 record: true,
+                kept: None,
             });
         }
     }
@@ -617,6 +633,7 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
             path,
             found: None,
             record: true,
+            kept: None,
         }],
     });
 }
@@ -684,6 +701,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
             path: path.clone(),
             found,
             record: true,
+            kept: None,
         });
     }
     // A moved file is new at its path either way, so only files rewritten in place are touched as such
@@ -699,6 +717,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
             path: rewrite.path.clone(),
             found,
             record: !outside.contains(&rewrite.path),
+            kept: None,
         });
     }
     rename::carry_out(root, &plan)?;
@@ -706,6 +725,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
         path: path.clone(),
         found: None,
         record: true,
+        kept: None,
     }));
     let mut seen = HashSet::new();
     touched.retain(|t| seen.insert(t.path.clone()));
@@ -752,6 +772,11 @@ fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError
     if !file.exists() {
         return Err(refused(author, ErrorKind::NotFound, &path));
     }
+    // Only what Kioku lists can come back from Changes, so hidden files and nested repositories stay
+    let unlisted = files::unlisted_below(root, &path)?;
+    if !unlisted.is_empty() {
+        return Err(holds_unlisted(author, &path, &unlisted));
+    }
     let below = files::files_below(root, &path)?;
     // The person deletes what they see, outside changes too, and can bring it back from Changes. An agent can't
     // decide about a change the person hasn't reviewed.
@@ -762,15 +787,21 @@ fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError
             }
         }
     }
-    let mut touched = Vec::new();
-    for rel in below {
-        let found = found(root, author, &rel)?;
-        touched.push(Touched {
-            path: rel,
-            found,
-            record: true,
-        });
+    let blobs = git::store_files(root, &below)?;
+    if blobs.len() != below.len() {
+        return Err(KiokuError::from("Git didn't store every file"));
     }
+    let is_agent = matches!(author, Author::Agent { .. });
+    let touched = below
+        .into_iter()
+        .zip(blobs)
+        .map(|(rel, blob)| Touched {
+            path: rel,
+            found: is_agent.then(|| blob.clone()),
+            record: true,
+            kept: Some(blob),
+        })
+        .collect();
     files::remove(root, &path)?;
     return Ok(Step {
         done: Done::Deleted,
@@ -789,10 +820,20 @@ fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> 
     if trust::has_outside_change(root, &path)? {
         return Err(refused(&author, ErrorKind::OutsideChanged, &path));
     }
-    let by = agent_edits::attribution(root)
+    let by = agent_edits::attribution(root)?
         .remove(&path)
         .unwrap_or_default();
-    let content = if scope == Revert::All || by.is_empty() {
+    let is_whole = scope == Revert::All || by.is_empty();
+    // A deletion comes back as it was deleted, with the person's edits since the last version, also a file that
+    // was never in one
+    if is_whole {
+        if let Some(content) = trust::bring_back_locked(root, &path)? {
+            agent_edits::forget_locked(root, &path)?;
+            let text = String::from_utf8(content).ok();
+            return Ok(reverted(path, Discarded::Done { text }));
+        }
+    }
+    let content = if is_whole {
         git::read_blob_bytes(root, &format!("HEAD:{path}"))?
     } else {
         let current = agent_edits::disk_blob(root, &path)?;
@@ -890,6 +931,7 @@ fn set_properties(
             path,
             found,
             record: true,
+            kept: None,
         }],
     });
 }
@@ -955,6 +997,7 @@ fn in_rows(
             path,
             found,
             record: true,
+            kept: None,
         });
     }
     return Ok(Step {
@@ -986,6 +1029,7 @@ fn reverted(path: String, discarded: Discarded) -> Step {
             path,
             found: None,
             record: false,
+            kept: None,
         }],
     };
 }
@@ -1034,6 +1078,29 @@ fn frontmatter_refused(author: &Author, refusal: Refusal, path: &str) -> KiokuEr
 }
 
 /// A refusal, worded for the person in the app or for the agent that made the call
+/// A folder's delete refused for what Kioku doesn't list in it, which Changes couldn't bring back
+fn holds_unlisted(author: &Author, path: &str, unlisted: &[String]) -> KiokuError {
+    let mut names = unlisted
+        .iter()
+        .take(3)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ");
+    if unlisted.len() > 3 {
+        names = format!("{names} and {} more", unlisted.len() - 3);
+    }
+    let message = match author {
+        Author::You => format!(
+            "{} holds {names}, which Kioku doesn't show and couldn't bring back, so it wasn't deleted. Move that out of the folder first.",
+            title(path)
+        ),
+        Author::Agent { .. } => format!(
+            "{path} holds {names}, which Kioku doesn't list and couldn't bring back, so it wasn't deleted. Ask the person to move that out first."
+        ),
+    };
+    return KiokuError::invalid(message);
+}
+
 fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
     let is_agent = matches!(author, Author::Agent { .. });
     let message = match (kind, is_agent) {
@@ -1075,7 +1142,7 @@ mod tests {
     use crate::modules::changes::commands::{changes, discard_change};
     use crate::modules::files::commands::{read_text, write_text};
     use crate::modules::history::commands::{make_version, switch_branch};
-    use crate::modules::pages::commands::rename_path;
+    use crate::modules::pages::commands::{remove_path, rename_path};
     use crate::modules::testing::{
         agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,
     };
@@ -1117,6 +1184,35 @@ mod tests {
             .filter(|c| c.change.origin == trust::Origin::Outside)
             .map(|c| c.change.path)
             .collect();
+    }
+
+    #[test]
+    fn a_folder_with_hidden_files_or_a_nested_repository_isnt_deleted() {
+        let (dir, root) = workspace();
+        let at = |rel: &str| dir.path().join(rel);
+        std::fs::create_dir_all(at("Trip/.obsidian")).unwrap();
+        std::fs::create_dir_all(at("Trip/Code")).unwrap();
+        std::fs::write(at("Trip/.obsidian/app.json"), "{}").unwrap();
+        std::fs::write(at("Trip/.DS_Store"), "").unwrap();
+        write_text(root.clone(), "Trip/Plan.md".into(), "Go\n".into(), None).unwrap();
+        git::run_ok(&at("Trip/Code"), &["init", "-q"]).unwrap();
+
+        let refused = remove_path(root.clone(), "Trip".into()).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        assert!(
+            refused
+                .message
+                .starts_with("Trip holds Trip/.obsidian, Trip/Code/.git,"),
+            "{}",
+            refused.message
+        );
+        assert!(at("Trip/.obsidian/app.json").is_file());
+
+        // `.DS_Store` alone doesn't hold a delete up
+        std::fs::remove_dir_all(at("Trip/.obsidian")).unwrap();
+        std::fs::remove_dir_all(at("Trip/Code")).unwrap();
+        remove_path(root, "Trip".into()).unwrap();
+        assert!(!at("Trip").exists());
     }
 
     #[test]
@@ -1191,7 +1287,7 @@ mod tests {
             .find(|c| c.change.path == "Log.md")
             .unwrap();
         assert_eq!(log.agents.len(), 4);
-        let credited = agent_edits::attribution(dir.path());
+        let credited = agent_edits::attribution(dir.path()).unwrap();
         assert_eq!(credited["Notes/Page 1.md"][0].session, "s1");
         assert!(!credited.contains_key("Notes/Page 0.md"));
     }
@@ -1229,7 +1325,7 @@ mod tests {
         );
         // Every file the rename touched is the agent's change, none an outside one
         assert!(outside_paths(&root).is_empty());
-        let credited = agent_edits::attribution(dir.path());
+        let credited = agent_edits::attribution(dir.path()).unwrap();
         for path in [
             "Pillars/Health.md",
             "Pillars/Body.md",

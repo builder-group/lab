@@ -16,7 +16,8 @@ use std::path::Path;
 pub use crate::modules::pages::apply::Discarded;
 
 /// Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
-/// agents' alike. `discard_change` keeps the person's.
+/// agents' alike. A deleted file comes back as it was deleted, see `trust::bring_back_locked`. `discard_change` keeps
+/// the person's.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn revert_change(root_path: String, path: String) -> Result<(), KiokuError> {
@@ -183,7 +184,7 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
     };
     let base = match renamed_from {
         Some(from) => Some(format!("HEAD:{from}")),
-        None => trust::base_of(root, path, origin),
+        None => trust::base_of(root, path, origin)?,
     };
     let before = match base {
         Some(spec) => git::read_blob(root, &spec).map_err(KiokuError::git)?,
@@ -210,7 +211,7 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
 
 /// Who wrote a file not in a version yet, from agents' attribution
 fn credit_of(root: &Path, path: &str) -> Result<Credit, KiokuError> {
-    let by = agent_edits::attribution(root)
+    let by = agent_edits::attribution(root)?
         .remove(path)
         .unwrap_or_default();
     let Some(first) = by.first() else {
@@ -291,7 +292,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     if list.iter().any(|c| c.origin == trust::Origin::Outside) {
         list = trust::recheck_outside(&root, list)?;
     }
-    let mut attribution = agent_edits::attribution(&root);
+    let mut attribution = agent_edits::attribution(&root)?;
     let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
@@ -411,6 +412,89 @@ mod tests {
             pdf
         );
         assert_eq!(origin_of(&root, "Trip/photo.png"), None);
+    }
+
+    #[test]
+    fn a_page_never_in_a_version_comes_back_after_its_delete_until_the_next_version() {
+        let (dir, root) = saved_plan();
+        let page = "Fresh start\r\n\tindented ✓\n";
+        write_text(root.clone(), "Today.md".into(), page.into()).unwrap();
+        remove_path(root.clone(), "Today.md".into()).unwrap();
+
+        let list = changes(root.clone()).unwrap();
+        let deleted = &change_of(&list, "Today.md").change;
+        assert_eq!(deleted.state, git::FileState::Deleted);
+        assert_eq!(deleted.origin, trust::Origin::You);
+        revert_change(root.clone(), "Today.md".into()).unwrap();
+        assert_eq!(
+            std::fs::read(dir.path().join("Today.md")).unwrap(),
+            page.as_bytes()
+        );
+
+        // Deleted again, it is gone once a version is saved
+        remove_path(root.clone(), "Today.md".into()).unwrap();
+        write_text(root.clone(), "Plan.md".into(), "Edited\n".into()).unwrap();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_deleted_page_comes_back_with_the_edits_since_its_last_version() {
+        let (dir, root) = saved_plan();
+        let edited = PLAN.replace("Two", "Two, edited");
+        write_text(root.clone(), "Plan.md".into(), edited.clone()).unwrap();
+        remove_path(root.clone(), "Plan.md".into()).unwrap();
+
+        revert_change(root.clone(), "Plan.md".into()).unwrap();
+
+        assert_eq!(read(&dir, "Plan.md"), edited);
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::You));
+    }
+
+    #[test]
+    fn a_deleted_outside_change_comes_back_waiting_for_review() {
+        let (dir, root) = saved_plan();
+        let mine = PLAN.replace("Two", "Two, mine");
+        write_text(root.clone(), "Plan.md".into(), mine.clone()).unwrap();
+        std::fs::write(dir.path().join("Plan.md"), "Outside\n").unwrap();
+        remove_path(root.clone(), "Plan.md".into()).unwrap();
+
+        revert_change(root.clone(), "Plan.md".into()).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), "Outside\n");
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
+        undo_change(root, "Plan.md".into()).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), mine);
+    }
+
+    #[test]
+    fn an_agents_delete_of_a_page_never_in_a_version_can_be_discarded() {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Ideas.md".into(), "Mine\n".into()).unwrap();
+        agent_write(
+            dir.path(),
+            &agent("s1"),
+            "Ideas.md",
+            Edit::Delete,
+            "Tidy",
+            None,
+        )
+        .unwrap();
+        // Discarding another change drops credits of files without changes, not this one's
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("One", "One by agent"),
+        );
+        discard_change(root.clone(), "Plan.md".into()).unwrap();
+
+        let list = changes(root.clone()).unwrap();
+        assert_eq!(change_of(&list, "Ideas.md").agents.len(), 1);
+        let discarded = discard_change(root, "Ideas.md".into()).unwrap();
+
+        let text = Some("Mine\n".to_string());
+        assert_eq!(discarded, Discarded::Done { text });
+        assert_eq!(read(&dir, "Ideas.md"), "Mine\n");
     }
 
     #[test]
