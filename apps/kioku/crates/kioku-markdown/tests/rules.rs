@@ -1,6 +1,35 @@
 //! Rules of the grammar the index and editor rely on, stated one by one. The corpus covers the full trees.
 
-use kioku_markdown::{extract, parse, parse_inline, BlockKind, InlineKind, Span};
+use kioku_markdown::{
+    extract, outline, parse, parse_inline, search_text, BlockKind, InlineKind, Span,
+};
+
+#[test]
+fn the_outline_holds_headings_and_toggle_headings_in_page_order() {
+    let text = "# Trip\n\n::::toggle Plans {level=2}\n### Day 1: [[Lisbon]]\n:::toggle Not a heading\nText\n:::\n::::\n\n- :::toggle *Packing* {level=3}\n  Tent\n  :::\n\n:::toggle Too deep {level=7}\n:::\n\n```\n# Code\n```\n";
+    let headings: Vec<_> = outline(&parse(text))
+        .into_iter()
+        .map(|heading| (heading.level, heading.text))
+        .collect();
+    assert_eq!(
+        headings,
+        [
+            (1, "Trip".to_string()),
+            (2, "Plans".to_string()),
+            (3, "Day 1: Lisbon".to_string()),
+            (3, "Packing".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn search_text_is_what_a_reader_sees() {
+    let text = "---\nTags: [a]\n---\n# **Bold** [[Folder/Page|label]]\n\n> [!note] Callout title\n> Body @2026-12-02\n\n| a | `b` |\n|---|---|\n\n```sh\nmake build\n```\n\n```kioku-view\ndatabase: Tasks\n```\n\n<details><summary>More</summary>\n";
+    assert_eq!(
+        search_text(&parse(text)),
+        "Bold label\nCallout title\nBody @2026-12-02\na b\nmake build\nMore\n"
+    );
+}
 
 #[test]
 fn links_and_dates_in_code_dont_count() {

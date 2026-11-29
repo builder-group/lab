@@ -14,6 +14,7 @@ use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::pages::frontmatter;
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
+use kioku_markdown::{Block, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars::{self, JsonSchema};
@@ -569,25 +570,23 @@ fn yaml_json(text: &str) -> Option<Value> {
     return Some(index::to_json(doc.unwrap_or(Yaml::Null)));
 }
 
-/// The YAML inside each ```kioku-view block of a page
+/// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
 fn view_blocks(text: &str) -> Vec<String> {
-    let mut blocks = Vec::new();
-    let mut block: Option<String> = None;
-    for line in text.lines() {
-        match &mut block {
-            Some(yaml) if line.trim_end() == "```" => {
-                blocks.push(std::mem::take(yaml));
-                block = None;
+    fn push(blocks: &[Block], out: &mut Vec<String>) {
+        for block in blocks {
+            match &block.kind {
+                BlockKind::Fence { name, text, .. } if name == "view" => out.push(text.clone()),
+                BlockKind::Item { children, .. }
+                | BlockKind::Quote { children }
+                | BlockKind::Callout { children, .. }
+                | BlockKind::Directive { children, .. } => push(children, out),
+                _ => {}
             }
-            Some(yaml) => {
-                yaml.push_str(line);
-                yaml.push('\n');
-            }
-            None if line.trim_end() == "```kioku-view" => block = Some(String::new()),
-            None => {}
         }
     }
-    return blocks;
+    let mut out = Vec::new();
+    push(&kioku_markdown::parse(text).blocks, &mut out);
+    return out;
 }
 
 /// Checks the ```kioku-view blocks a page's write adds or changes, like query_database checks filters, with the
