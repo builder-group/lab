@@ -13,7 +13,7 @@ export async function keepOutside(workspace: WorkspaceCx, path: string): Promise
 	if (change == null) {
 		return false;
 	}
-	const changedAgain = await workspace.versions.keep([change]);
+	const changedAgain = await workspace.keep([change]);
 	if (changedAgain.length > 0) {
 		toasts.add({
 			title: 'It changed again',

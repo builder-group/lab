@@ -7,6 +7,7 @@ import {
 	onFilesChanged,
 	type Database,
 	type Discarded,
+	type FileChange,
 	type FileEntry,
 	type FilesChanged,
 	type FromTemplate,
@@ -23,18 +24,18 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-// Only their types: both modules use this one, so the shell hands the classes in, see `open`
-import type { TabsCx } from '../shell';
-import type { VersionsCx } from '../source-control';
 import { readFavorites, withFavorite } from './favorites';
 import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
 import { appendBlocks, baseName, pageTitle, parentPath } from './page-file';
+import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
+import { TabsCx } from './TabsCx';
 import { isTemplatePath, SETTINGS_FILE, TEMPLATE_FOLDER, templateFolder } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
+import { VersionsCx } from './VersionsCx';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
@@ -54,19 +55,16 @@ export interface TPageCaret {
 	type: (text: string) => void;
 }
 
-/** The classes a workspace keeps its versions and tabs in, handed in by the shell, see `WorkspaceCx.open` */
-export interface TWorkspaceKinds {
-	Versions: typeof VersionsCx;
-	Tabs: typeof TabsCx;
-}
-
 /** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
 export interface TWatchedLink {
 	target: LinkTarget;
 	icon: string | null;
 }
 
-/** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
+/**
+ * One open workspace folder: its files, its tabs, the page open in the current one and in the peek, and its versions.
+ * Commands that change files go through here, see "Commands" under "Window" in docs/architecture.md.
+ */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
 	readonly versions: VersionsCx;
@@ -88,6 +86,8 @@ export class WorkspaceCx {
 	readonly $diskRevision = createState(0);
 	/** Bumped when pages or databases came, went or moved, so links resolve again, see `resolveLink` */
 	readonly $linkRevision = createState(0);
+	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
+	readonly $peek = createState<TPeekTarget | null>(null);
 
 	// Open pages register how to write their unsaved typing, so a rename or delete never races it
 	private readonly flushers = new Map<string, () => Promise<void>>();
@@ -115,12 +115,11 @@ export class WorkspaceCx {
 	// Links asked for in the same moment, resolved in one call per linking page
 	private linkQueue: TLinkRequest[] = [];
 
-	constructor(info: WorkspaceInfo, kinds: TWorkspaceKinds) {
-		const { Versions, Tabs } = kinds;
+	constructor(info: WorkspaceInfo) {
 		this.info = info;
-		this.tabs = new Tabs(`kioku:tabs:${info.path}`);
+		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
-		this.versions = new Versions(
+		this.versions = new VersionsCx(
 			info.path,
 			async (paths) => {
 				await Promise.all(paths.map((path) => this.flushBelow(path)));
@@ -130,13 +129,10 @@ export class WorkspaceCx {
 		this.repeats = new RepeatsCx(this);
 	}
 
-	/**
-	 * Opens the workspace at `path`, with source-control's `VersionsCx` and the shell's `TabsCx` in `kinds`. Rust sets
-	 * up a folder without versions as it opens it.
-	 */
-	static async open(path: string, kinds: TWorkspaceKinds): Promise<WorkspaceCx> {
+	/** Opens the workspace at `path`. Rust sets up a folder without versions as it opens it. */
+	static async open(path: string): Promise<WorkspaceCx> {
 		const info = await commands.openWorkspace(path);
-		const cx = new WorkspaceCx(info, kinds);
+		const cx = new WorkspaceCx(info);
 		await cx.refreshFiles();
 		await cx.repeats.run();
 		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.repeats.$today.get()));
@@ -174,8 +170,10 @@ export class WorkspaceCx {
 		};
 		visit(this.$openPath.get());
 		const unlistenRecent = this.$openPath.listen(({ value }) => visit(value));
+		const unlistenPeek = this.$openPath.listen(() => this.$peek.set(null));
 		return () => {
 			unlistenRecent();
+			unlistenPeek();
 			unmountVersions();
 			unlisten();
 			stopFiles();
@@ -293,8 +291,7 @@ export class WorkspaceCx {
 			'source' in file
 				? await commands.copyFile(this.root, folder, file.source)
 				: await commands.addFile(this.root, folder, file.name, Array.from(file.bytes));
-		await this.refreshFiles();
-		await this.versions.refresh();
+		await this.afterWrite([path]);
 		return relativeImagePath(base, path);
 	}
 
@@ -344,6 +341,16 @@ export class WorkspaceCx {
 		this.tabs.closeReview();
 	}
 
+	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
+	peek(target: TPeekTarget | null): void {
+		this.$peek.set(target);
+	}
+
+	/** Opens any page in the side peek, as ⌥-click on a link does in Notion. It has no rows to move between. */
+	peekPage(path: string): void {
+		this.peek({ path, rows: [path], mode: 'side_peek' });
+	}
+
 	queryRows(query: RowQuery): Promise<RowPage> {
 		return commands.queryRows(this.root, query);
 	}
@@ -384,7 +391,7 @@ export class WorkspaceCx {
 	 */
 	async write(path: string, content: string, base: string | null): Promise<void> {
 		await this.sendWrite(path, base, (from) => commands.writeText(this.root, path, content, from));
-		await this.afterWrite(path);
+		await this.afterWrite([path]);
 	}
 
 	/**
@@ -412,7 +419,7 @@ export class WorkspaceCx {
 				await this.flushBelow(path);
 				await this.writeDraft(path);
 				const text = await commands.setProperties(this.root, path, changes, seen);
-				await this.afterWrite(path);
+				await this.afterWrite([path]);
 				return text;
 			});
 		this.updates.set(path, run);
@@ -444,7 +451,8 @@ export class WorkspaceCx {
 		// Its templates are renamed too
 		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
 		await commands.renameProperty(this.root, database, from, to, schema);
-		await this.afterRowsChanged();
+		await this.afterWrite([database]);
+		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/**
@@ -460,12 +468,7 @@ export class WorkspaceCx {
 	): Promise<void> {
 		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
 		await commands.renameOption(this.root, database, property, from, to, schema);
-		await this.afterRowsChanged();
-	}
-
-	private async afterRowsChanged(): Promise<void> {
-		this.versions.noteEdit();
-		await this.versions.refresh();
+		await this.afterWrite([database]);
 		this.$diskRevision.set((n) => n + 1);
 	}
 
@@ -477,7 +480,7 @@ export class WorkspaceCx {
 		const wrote = await this.sendWrite(path, base, (from) =>
 			commands.savePage(this.root, path, content, from)
 		);
-		await this.afterWrite(path);
+		await this.afterWrite([path], { isTyping: true });
 		return wrote;
 	}
 
@@ -506,11 +509,27 @@ export class WorkspaceCx {
 		}
 	}
 
-	private async afterWrite(path: string): Promise<void> {
-		this.drafts.delete(path);
+	/*
+	 * Every write of the window's ends here, and only here is the change list read again after one, so a write
+	 * resolves once Changes, the sidebar's marks and the views following `versions.$changes` show it. The written
+	 * pages no longer wait in memory, the edit moves the next version's break, and the tree is read again when a
+	 * path is new or `isTreeChanged`, such as after a delete or a revert.
+	 *
+	 * A typing save leaves the change list to its `FilesChanged`, which `VersionsCx` follows, since every flush
+	 * waits for the save and nothing waits for Changes after typing
+	 */
+	private async afterWrite(paths: readonly string[], options: TAfterWrite = {}): Promise<void> {
+		const { isTreeChanged = paths.some((path) => !this.isOnDisk(path)), isTyping = false } =
+			options;
+		for (const path of paths) {
+			this.drafts.delete(path);
+		}
 		this.versions.noteEdit();
-		if (!this.isOnDisk(path)) {
+		if (isTreeChanged) {
 			await this.refreshFiles();
+		}
+		if (!isTyping) {
+			await this.versions.refresh();
 		}
 	}
 
@@ -523,7 +542,6 @@ export class WorkspaceCx {
 			return false;
 		}
 		await this.write(path, this.drafts.get(path) ?? content, null);
-		await this.versions.refresh();
 		return true;
 	}
 
@@ -559,8 +577,7 @@ export class WorkspaceCx {
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
 	async importNotion(sourcePath: string): Promise<ImportSummary> {
 		const summary = await commands.importNotion(this.root, sourcePath);
-		await this.refreshFiles();
-		await this.versions.refresh();
+		await this.afterWrite([summary.report], { isTreeChanged: true });
 		this.open(summary.report);
 		return summary;
 	}
@@ -572,8 +589,7 @@ export class WorkspaceCx {
 	async importNotionApi(): Promise<NotionApiOutcome> {
 		const outcome = await commands.notionApiImport(this.root);
 		if (outcome.summary != null) {
-			await this.refreshFiles();
-			await this.versions.refresh();
+			await this.afterWrite([outcome.summary.report], { isTreeChanged: true });
 			this.open(outcome.summary.report);
 		}
 		return outcome;
@@ -585,7 +601,7 @@ export class WorkspaceCx {
 	 */
 	async createFromTemplate(args: FromTemplate, shouldOpen = false): Promise<string> {
 		const { path } = await commands.createFromTemplate(this.root, args);
-		await this.afterWrite(path);
+		await this.afterWrite([path]);
 		if (shouldOpen) {
 			this.titleFocus = path;
 			this.open(path);
@@ -624,7 +640,7 @@ export class WorkspaceCx {
 		shouldOpen = true
 	): Promise<string> {
 		const path = await commands.createPage(this.root, folder, title, content);
-		await this.afterWrite(path);
+		await this.afterWrite([path]);
 		if (shouldOpen) {
 			this.titleFocus = path;
 			this.open(path);
@@ -648,8 +664,7 @@ export class WorkspaceCx {
 		await this.writeDraft(target);
 		await this.flushBelow(target);
 		await commands.linkRow(this.root, { database: folder, path, property, target, linked });
-		this.versions.noteEdit();
-		await this.versions.refresh();
+		await this.afterWrite([path, target]);
 		this.$diskRevision.set((n) => n + 1);
 	}
 
@@ -863,8 +878,7 @@ export class WorkspaceCx {
 		await this.flushBelow(path);
 		const text = await this.read(path);
 		const next = await commands.createPage(this.root, parentPath(path), baseName(path), text);
-		await this.afterWrite(next);
-		await this.versions.refresh();
+		await this.afterWrite([next]);
 		this.open(next);
 		return next;
 	}
@@ -918,7 +932,10 @@ export class WorkspaceCx {
 		}
 		this.moving.delete(path);
 		this.moving.delete(companion);
-		await this.refreshFiles();
+		await this.afterWrite(
+			relocated.moves.map((move) => move.to),
+			{ isTreeChanged: true }
+		);
 		const open = this.$openPath.get();
 		if (open != null && relocated.rewritten.includes(open)) {
 			this.$diskRevision.set((n) => n + 1);
@@ -953,8 +970,7 @@ export class WorkspaceCx {
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
 		await commands.removePath(this.root, path);
 		// Closes the tabs on it
-		await this.refreshFiles();
-		await this.versions.refresh();
+		await this.afterWrite([path], { isTreeChanged: true });
 
 		return async () => {
 			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
@@ -963,7 +979,7 @@ export class WorkspaceCx {
 				tellError("Couldn't undo the delete", error);
 				return null;
 			});
-			await this.refreshFiles();
+			await this.afterWrite(below, { isTreeChanged: true });
 			const missing = below.filter((file) => !this.exists(file));
 			if (back != null && missing.length > 0) {
 				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
@@ -972,7 +988,6 @@ export class WorkspaceCx {
 					`${names} didn't come back, since a version was saved after the delete.`
 				);
 			}
-			await this.versions.refresh();
 			this.$diskRevision.set((n) => n + 1);
 			// Back in the tab left empty, or in a new one
 			if (wasOpen && open != null) {
@@ -981,9 +996,23 @@ export class WorkspaceCx {
 		};
 	}
 
+	/**
+	 * Keeps outside changes as your own, each only while its file is still what was reviewed. Resolves to the paths
+	 * that changed again since, which stay for review with their new diff. See `commands::keep_changes`.
+	 */
+	async keep(changes: FileChange[]): Promise<string[]> {
+		const skipped = await commands.keepChanges(
+			this.root,
+			changes.map((c) => ({ path: c.path, id: c.id }))
+		);
+		await this.afterWrite(changes.map((c) => c.path));
+		return skipped;
+	}
+
+	/** Undoes a file's outside change, back to your own last text. See `commands::undo_change`. */
 	async undo(path: string): Promise<void> {
-		await this.versions.undo(path);
-		await this.refreshFiles();
+		await commands.undoChange(this.root, path);
+		await this.afterWrite([path], { isTreeChanged: true });
 		this.$diskRevision.set((n) => n + 1);
 	}
 
@@ -993,7 +1022,8 @@ export class WorkspaceCx {
 		await this.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
 		await commands.revertChange(this.root, path);
-		await this.afterDiskChange();
+		await this.afterWrite([path], { isTreeChanged: true });
+		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/**
@@ -1003,7 +1033,8 @@ export class WorkspaceCx {
 	async discard(path: string): Promise<Discarded> {
 		await this.flushBelow(path);
 		const discarded = await commands.discardChange(this.root, path);
-		await this.afterDiskChange();
+		await this.afterWrite([path], { isTreeChanged: true });
+		this.$diskRevision.set((n) => n + 1);
 		return discarded;
 	}
 
@@ -1017,7 +1048,8 @@ export class WorkspaceCx {
 			await commands.discardParts(this.root, path, seen, ids);
 		} finally {
 			// Also when refused, so the review shows the file as it is now
-			await this.afterDiskChange();
+			await this.afterWrite([path], { isTreeChanged: true });
+			this.$diskRevision.set((n) => n + 1);
 		}
 	}
 
@@ -1025,19 +1057,12 @@ export class WorkspaceCx {
 	async restore(path: string, content: string, base: string | null): Promise<void> {
 		await this.flushBelow(path);
 		await this.write(path, content, base);
-		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/** Writes every open page's typing, such as before the window closes */
 	flushAll(): Promise<void> {
 		return this.flushBelow('');
-	}
-
-	private async afterDiskChange(): Promise<void> {
-		await this.refreshFiles();
-		await this.versions.refresh();
-		this.$diskRevision.set((n) => n + 1);
 	}
 
 	// `''` is the whole workspace
@@ -1064,6 +1089,13 @@ function writeList(key: string, list: string[]): void {
 	} catch {
 		// Storage can be full or blocked; the list then lasts until the window closes
 	}
+}
+
+interface TAfterWrite {
+	/** Reads the tree again, by default when a written path is new to it */
+	isTreeChanged?: boolean;
+	/** A typing save, which leaves the change list to its `FilesChanged` */
+	isTyping?: boolean;
 }
 
 interface TLinkRequest {

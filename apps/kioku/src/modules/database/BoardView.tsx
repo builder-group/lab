@@ -190,7 +190,6 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		}
 		const until = reload();
 		setMoves((list) => list.map((m) => (m === moved ? { ...m, until } : m)));
-		await workspace.versions.refresh();
 	};
 
 	// MARK: - Groups and new cards
@@ -214,7 +213,6 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			createRow(workspace, folder, full, title, preset)
 		);
 		reload();
-		await workspace.versions.refresh();
 	};
 
 	// MARK: - UI

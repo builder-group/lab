@@ -1,4 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { useFeatureState } from 'feature-react/state';
 import {
 	ChevronDown,
 	ChevronsRight,
@@ -21,37 +22,21 @@ import {
 	ResizeRail
 } from '@/components';
 import { cn } from '@/lib';
-import type { TOpenPagesIn, TPeekTarget, TRowPeek } from '../database';
 import { PageView } from '../page';
-import { useWorkspace } from '../workspace';
+import { useWorkspace, type TOpenPagesIn, type TPeekTarget } from '../workspace';
 
 /**
- * The window's row peek, Notion's side and center peek: the row a database view opened, editable, beside the view
- * or over it. The shell keeps one, and a page opening elsewhere closes it.
+ * The workspace's peek, Notion's side and center peek: the page in `WorkspaceCx.$peek`, editable, beside the
+ * current tab's or over it, with Notion's bar: close, open as a full page, the way the view opens its rows, and the
+ * rows before and after. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
  */
-export function useRowPeek(): TRowPeekState {
+export const RowPeek: React.FC = () => {
 	const workspace = useWorkspace();
-	const [target, setTarget] = React.useState<TPeekTarget | null>(null);
-	React.useEffect(() => workspace.$openPath.listen(() => setTarget(null)), [workspace]);
-	const peek = React.useMemo<TRowPeek>(
-		() => ({ path: target?.path ?? null, open: setTarget }),
-		[target?.path]
+	const target = useFeatureState(workspace.$peek);
+	const setTarget = React.useCallback(
+		(next: TPeekTarget | null) => workspace.peek(next),
+		[workspace]
 	);
-	return { target, setTarget, peek };
-}
-
-interface TRowPeekState {
-	target: TPeekTarget | null;
-	setTarget: (target: TPeekTarget | null) => void;
-	peek: TRowPeek;
-}
-
-/**
- * The peeked row with Notion's bar: close, open as a full page, the way the view opens its rows, and the rows
- * before and after. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
- */
-export const RowPeek: React.FC<{ state: TRowPeekState }> = (props) => {
-	const { target, setTarget } = props.state;
 	if (target == null) {
 		return null;
 	}

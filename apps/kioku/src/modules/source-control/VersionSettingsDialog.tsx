@@ -10,8 +10,7 @@ import {
 	Select,
 	Switch
 } from '@/components';
-import { useWorkspace } from '../workspace';
-import { IDLE_MINUTES, type TIdleMinutes } from './VersionsCx';
+import { IDLE_MINUTES, useWorkspace, type TIdleMinutes } from '../workspace';
 
 /**
  * How versions are made, kept per workspace on this device: automatically at natural breaks or only when you save,

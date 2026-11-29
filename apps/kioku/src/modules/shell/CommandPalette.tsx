@@ -20,9 +20,9 @@ import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { SearchHit } from '@/environment';
 import { cn } from '@/lib';
-import { isPeekClick, usePeekPage } from '../database';
 import {
 	IconGlyph,
+	isPeekClick,
 	isTemplatePath,
 	pageAncestors,
 	pageTitle,
@@ -194,16 +194,14 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 
 	// MARK: - Actions
 
-	const peekPage = usePeekPage();
-
 	// ⌥ opens a page in the side peek, as ⌥-click on a link does
 	const run = (item: TItem | undefined, isPeek = false): void => {
 		if (item == null) {
 			return;
 		}
 		shell.$isPaletteOpen.set(false);
-		if (isPeek && peekPage != null && item.path?.endsWith('.md') === true) {
-			peekPage(item.path);
+		if (isPeek && item.path?.endsWith('.md') === true) {
+			workspace.peekPage(item.path);
 		} else {
 			item.run();
 		}

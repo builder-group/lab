@@ -237,7 +237,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const workspace = useWorkspace();
 	const { edit, isOutside } = useLastEdit(path);
 	const now = useNow(30_000);
-	useFeatureState(shell.$unversionedSince);
+	useFeatureState(workspace.versions.$unversionedSince);
 	if (edit == null) {
 		return null;
 	}
@@ -267,7 +267,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
 			>
 				<span>{edited}</span>
-				{notInVersion != null && shell.isVersionOverdue(now) ? (
+				{notInVersion != null && workspace.versions.isOverdue(now) ? (
 					<span className="text-muted-foreground-3">· {notInVersion}</span>
 				) : null}
 			</button>

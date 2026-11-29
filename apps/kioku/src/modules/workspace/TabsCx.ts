@@ -1,5 +1,6 @@
 import { createComputed, createState } from 'feature-state';
-import { isReviewPlace, parseReviewPlace, renameReviewPlace, type TOpenTarget } from '../workspace';
+import type { TOpenTarget } from './open-target';
+import { isReviewPlace, parseReviewPlace, renameReviewPlace } from './review-place';
 
 /**
  * The open tabs of a workspace, like Notion's: each shows a page, a database or a review, and has its own back and

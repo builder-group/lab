@@ -2,10 +2,8 @@ import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { tellError } from '@/components';
 import { commands, errorMessage, onAppClosing } from '@/environment';
-import { VersionsCx } from '../source-control';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { Opening } from './Opening';
-import { TabsCx } from './TabsCx';
 import { Welcome } from './Welcome';
 import { Workbench } from './Workbench';
 
@@ -32,7 +30,7 @@ export const App: React.FC = () => {
 		const attempt = ++attemptRef.current;
 		setOpening({ path, error: null });
 		try {
-			const cx = await WorkspaceCx.open(path, { Versions: VersionsCx, Tabs: TabsCx });
+			const cx = await WorkspaceCx.open(path);
 			if (attempt !== attemptRef.current) {
 				return null;
 			}

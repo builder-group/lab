@@ -10,9 +10,6 @@ export type TSidebarTab = 'home' | 'versions';
 
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
-// With versions only when the person saves, edits older than this are mentioned in the footer and top bar.
-// Automatic versions need no warning while things are fine.
-const VERSION_OVERDUE_MS = 10 * 60_000;
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -34,8 +31,6 @@ export class ShellCx {
 	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
 	readonly $isDesignOpen = createState(false);
-	/** Since when some of your edits haven't been in a version, `null` while every edit is in one */
-	readonly $unversionedSince = createState<number | null>(null);
 
 	/** An import through Notion's API, which runs on while its dialog is closed */
 	readonly notionApi: NotionApiImportCx;
@@ -65,15 +60,6 @@ export class ShellCx {
 		};
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
-		const trackYours = (yours: readonly unknown[]): void => {
-			if (!yours.length) {
-				this.$unversionedSince.set(null);
-			} else if (this.$unversionedSince.get() == null) {
-				this.$unversionedSince.set(Date.now());
-			}
-		};
-		trackYours(this.workspace.versions.$yours.get());
-		const unlistenYours = this.workspace.versions.$yours.listen(({ value }) => trackYours(value));
 		// A page's history is a way into its reviews: once the tab no longer shows one, by closing it, going back,
 		// opening a page or switching tabs, Versions shows the whole workspace again. The tab stays as the person left it.
 		let wasReview = this.workspace.$openReview.get() != null;
@@ -87,18 +73,8 @@ export class ShellCx {
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			unlistenMenu();
-			unlistenYours();
 			unlistenReview();
 		};
-	}
-
-	/** Whether some of your edits have waited for a version long enough to mention, at `now` */
-	isVersionOverdue(now: number): boolean {
-		if (this.workspace.versions.$settings.get().isAutomatic) {
-			return false;
-		}
-		const since = this.$unversionedSince.get();
-		return since != null && now - since >= VERSION_OVERDUE_MS;
 	}
 
 	run(command: TShellCommand): void {

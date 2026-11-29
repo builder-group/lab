@@ -38,6 +38,7 @@ import {
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
+import type { TOpenPagesIn } from '../workspace';
 import {
 	DEFAULT_VIEW,
 	GROUP_TYPES,
@@ -52,7 +53,6 @@ import {
 import { ChipRow, FilterSortButtons, type TChipBar } from './FilterBar';
 import type { TViews } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
-import type { TOpenPagesIn } from './row-peek';
 
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,

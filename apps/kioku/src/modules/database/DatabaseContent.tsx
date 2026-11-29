@@ -17,11 +17,11 @@ import {
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
 import type { TDatabaseControls, TViews } from './PropertyMenu';
-import { useOpenRow } from './row-peek';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { createRow, setRowValue } from './rows';
 import { TableView } from './TableView';
 import { PAGE_SIZE, rowSections, type useViewRows } from './use-database';
+import { useOpenRow } from './use-open-row';
 
 /**
  * A view's rows as a table, board, list or gallery, grouped when the view groups, with "Load more" when the view
@@ -67,10 +67,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
 		void tryOrTell(`Couldn't change ${name}`, () => setRowValue(workspace, row, name, value)).then(
-			async () => {
+			() => {
 				const until = reload();
 				setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
-				await workspace.versions.refresh();
 			}
 		);
 	});
@@ -185,7 +184,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 						createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle))
 					);
 					reload();
-					await workspace.versions.refresh();
 				}}
 			/>
 		</div>

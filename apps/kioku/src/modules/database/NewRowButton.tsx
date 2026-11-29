@@ -30,20 +30,13 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import {
-	baseName,
-	describeRepeat,
-	templatePath,
-	useWorkspace,
-	withDefaultTemplate,
-	withRepeat,
-	type TPeriod,
-	type TRepeat
-} from '../workspace';
+import { baseName, templatePath, useWorkspace, type TPeriod } from '../workspace';
 import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from './database';
+import { describeRepeat } from './repeat';
 import { RepeatDialog } from './RepeatDialog';
 import { createRow } from './rows';
 import { deleteTemplate, duplicateTemplate, newTemplate, rowTemplates } from './template-actions';
+import { withDefaultTemplate, withRepeat, type TRepeat } from './template-settings';
 import { useDatabaseSchema } from './use-database';
 
 /**
@@ -80,7 +73,6 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		if (isCreated) {
 			onCreated?.();
 		}
-		await workspace.versions.refresh();
 	};
 
 	const setDefault = async (name: string | null): Promise<void> => {

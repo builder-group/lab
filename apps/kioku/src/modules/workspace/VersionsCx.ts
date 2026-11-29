@@ -29,6 +29,9 @@ export const IDLE_MINUTES: TIdleMinutes[] = [5, 15, 30];
 const POLL_MS = 1500;
 // One version never spans more than about an hour of continuous editing, such as a whole afternoon
 const LONGEST_MS = 60 * 60_000;
+// With versions only when the person saves, edits older than this are mentioned in the footer and top bar.
+// Automatic versions need no warning while things are fine.
+const OVERDUE_MS = 10 * 60_000;
 const DEFAULT_SETTINGS: TVersionSettings = {
 	isAutomatic: true,
 	idleMinutes: 15,
@@ -42,7 +45,8 @@ const DEFAULT_SETTINGS: TVersionSettings = {
  * become a version of their own, after the person's edits.
  *
  * Changes are read again when Rust says files changed, by the app or outside it, and versions when a ref moved, so
- * nothing polls while nothing changes. Only a workspace without a watcher polls, every 1.5 s.
+ * nothing polls while nothing changes. Only a workspace without a watcher polls, every 1.5 s. Acting on a change,
+ * such as keeping or discarding it, changes files, so that goes through `WorkspaceCx`.
  */
 export class VersionsCx {
 	readonly $changes = createState<FileChange[]>([]);
@@ -59,6 +63,8 @@ export class VersionsCx {
 	/** Bumped when a version or branch moved, here or outside the app, so lists of versions load again */
 	readonly $history = createState(0);
 	readonly $settings: ReturnType<typeof createState<TVersionSettings>>;
+	/** Since when some of your edits haven't been in a version, `null` while every edit is in one */
+	readonly $unversionedSince = createState<number | null>(null);
 	/** The name typed for the next version in Changes, used by ⌘S too */
 	readonly $draftName = createState('');
 	/** The message your edits not in a version yet would get, `null` without any */
@@ -74,8 +80,7 @@ export class VersionsCx {
 	private readonly root: string;
 	private readonly flush: (paths: string[]) => Promise<void>;
 	private readonly isWatched: boolean;
-	// Since when some edits of yours aren't in a version, and when the last one was made
-	private pendingSince: number | null = null;
+	// When the last edit was made
 	private lastEditAt = 0;
 	private isMounted = false;
 	private breakTimer: number | undefined;
@@ -129,10 +134,19 @@ export class VersionsCx {
 		};
 	}
 
+	/** A write of the window's: the break for the next version waits from now */
 	noteEdit(): void {
 		this.lastEditAt = Date.now();
-		this.pendingSince ??= this.lastEditAt;
 		this.scheduleBreak();
+	}
+
+	/** Whether some of your edits have waited for a version long enough to mention, at `now` */
+	isOverdue(now: number): boolean {
+		if (this.$settings.get().isAutomatic) {
+			return false;
+		}
+		const since = this.$unversionedSince.get();
+		return since != null && now - since >= OVERDUE_MS;
 	}
 
 	/** Reads the changes again, once more after a read in progress, so a burst of events costs at most two reads */
@@ -166,10 +180,13 @@ export class VersionsCx {
 	// Any change to your edits counts as an edit, also an agent's write and a kept outside change
 	private async followYours(): Promise<void> {
 		if (!this.$yours.get().length) {
-			this.pendingSince = null;
+			this.$unversionedSince.set(null);
 			window.clearTimeout(this.breakTimer);
 			this.$message.set(null);
 			return;
+		}
+		if (this.$unversionedSince.get() == null) {
+			this.$unversionedSince.set(Date.now());
 		}
 		this.noteEdit();
 		this.$message.set(await commands.versionMessage(this.root).catch(() => null));
@@ -239,30 +256,28 @@ export class VersionsCx {
 	}
 
 	private isBreak(now: number): boolean {
-		if (this.pendingSince == null) {
+		const since = this.$unversionedSince.get();
+		if (since == null) {
 			return false;
 		}
 		const { idleMs, longestMs } = timers(this.$settings.get());
 		const isIdle = now - this.lastEditAt >= idleMs;
-		const isLong = now - this.pendingSince >= longestMs;
-		const isNewDay = new Date(this.pendingSince).toDateString() !== new Date(now).toDateString();
+		const isLong = now - since >= longestMs;
+		const isNewDay = new Date(since).toDateString() !== new Date(now).toDateString();
 		return isIdle || isLong || isNewDay;
 	}
 
 	// Wakes up when the next break is due: the idle time after the last edit, the longest run or midnight
 	private scheduleBreak(atLeastMs = 0): void {
 		window.clearTimeout(this.breakTimer);
-		if (!this.isMounted || this.pendingSince == null || !this.$settings.get().isAutomatic) {
+		const since = this.$unversionedSince.get();
+		if (!this.isMounted || since == null || !this.$settings.get().isAutomatic) {
 			return;
 		}
 		const { idleMs, longestMs } = timers(this.$settings.get());
-		const midnight = new Date(this.pendingSince);
+		const midnight = new Date(since);
 		midnight.setHours(24, 0, 0, 0);
-		const due = Math.min(
-			this.lastEditAt + idleMs,
-			this.pendingSince + longestMs,
-			midnight.getTime()
-		);
+		const due = Math.min(this.lastEditAt + idleMs, since + longestMs, midnight.getTime());
 		this.breakTimer = window.setTimeout(
 			() => void this.checkBreak(),
 			Math.max(atLeastMs, due - Date.now())
@@ -277,26 +292,6 @@ export class VersionsCx {
 		}
 		// Edits still waiting, such as new ones meanwhile, or ones a version in progress or a failed one left
 		this.scheduleBreak(POLL_MS);
-	}
-
-	// MARK: - Outside changes
-
-	/**
-	 * Keeps outside changes as your own, each only while its file is still what was reviewed. Returns the
-	 * paths that changed again since, which stay for review with their new diff.
-	 */
-	async keep(changes: FileChange[]): Promise<string[]> {
-		const skipped = await commands.keepChanges(
-			this.root,
-			changes.map((c) => ({ path: c.path, id: c.id }))
-		);
-		await this.refresh();
-		return skipped;
-	}
-
-	async undo(path: string): Promise<void> {
-		await commands.undoChange(this.root, path);
-		await this.refresh();
 	}
 
 	// MARK: - Sync and branches

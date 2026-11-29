@@ -10,15 +10,9 @@ import {
 	randomEmoji
 } from '@/components';
 import { cn } from '@/lib';
-import {
-	COVERS,
-	coverStyle,
-	iconBase,
-	IconGlyph,
-	imagePath,
-	useImageUpload,
-	useWorkspace
-} from '../workspace';
+import { iconBase, IconGlyph, imagePath, useWorkspace } from '../workspace';
+import { COVERS, coverStyle } from './covers';
+import { useImageUpload } from './image-upload';
 
 /**
  * The top of a page as in Notion: an icon, and on hover "Add icon" and "Add cover". Both are frontmatter keys,

@@ -1,5 +1,5 @@
 import type { TRepeat } from './template-settings';
-import type { TPeriod } from './templates';
+import type { TPeriod } from '../workspace';
 
 /** A repeat in words, like Notion's: "Every week on Monday and Thursday at 08:00" */
 export function describeRepeat(repeat: TRepeat): string {

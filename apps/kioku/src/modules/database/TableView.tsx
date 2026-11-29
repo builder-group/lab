@@ -11,7 +11,6 @@ import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './d
 import { GroupHeader } from './GroupHeader';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
-import { usePeekedPath } from './row-peek';
 import { rowAt, rowIndex, type TRowItem } from './row-window';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
@@ -159,7 +158,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 	const edges = useScrollEdges(scrollRef, 'x');
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
-	const peeked = usePeekedPath();
+	const peeked = useCompute(workspace.$peek, (peek) => peek?.path ?? null);
 
 	const startEditing = useEventCallback((cell: TCell, initialText: string | null): void => {
 		const property = propertyAt(cell.column);

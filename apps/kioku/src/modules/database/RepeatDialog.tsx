@@ -14,14 +14,9 @@ import {
 } from '@/components';
 import { commands } from '@/environment';
 import { cn } from '@/lib';
-import {
-	DEFAULT_TITLES,
-	describeRepeat,
-	WEEKDAYS,
-	type TPeriod,
-	type TRepeat,
-	type TWeekday
-} from '../workspace';
+import type { TPeriod } from '../workspace';
+import { DEFAULT_TITLES, describeRepeat } from './repeat';
+import { WEEKDAYS, type TRepeat, type TWeekday } from './template-settings';
 
 /**
  * How a template repeats, like Notion's Repeat: every day, week on chosen weekdays, month on a day, quarter or

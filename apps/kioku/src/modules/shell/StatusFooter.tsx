@@ -20,7 +20,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const items = useReviewItems();
 	const sync = useFeatureState(workspace.versions.$sync);
 	const syncView = useSyncView();
-	useFeatureState(shell.$unversionedSince);
+	useFeatureState(workspace.versions.$unversionedSince);
 	const now = useNow(30_000);
 	const toReview = outsideCount(items);
 	const yours = items.length - toReview;
@@ -44,7 +44,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				run: () => void workspace.versions.sync()
 			};
 		}
-		if (yours > 0 && shell.isVersionOverdue(now)) {
+		if (yours > 0 && workspace.versions.isOverdue(now)) {
 			return {
 				state: 'yours',
 				label: 'Not in a version yet',

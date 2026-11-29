@@ -76,7 +76,6 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 			const next = withViews(text, views, properties);
 			await workspace.write(schemaPath, next, text);
 			await reload();
-			await workspace.versions.refresh();
 		},
 		[workspace, schemaPath, properties, reload]
 	);
@@ -93,7 +92,6 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 				await workspace.write(schemaPath, change(text), text);
 			});
 			await reload();
-			await workspace.versions.refresh();
 		},
 		[workspace, schemaPath, reload]
 	);

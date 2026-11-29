@@ -40,11 +40,11 @@ import {
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
-import { isPeekClick, usePeekPage } from '../database';
 import { ReviewSidebar } from '../source-control';
 import {
 	baseName,
 	IconGlyph,
+	isPeekClick,
 	openTargetOf,
 	pageTitle,
 	usePageIcon,
@@ -80,8 +80,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [openPath, tree]);
-	useFeatureState(shell.$unversionedSince);
-	const isVersionOverdue = shell.isVersionOverdue(useNow(30_000));
+	useFeatureState(workspace.versions.$unversionedSince);
+	const isVersionOverdue = workspace.versions.isOverdue(useNow(30_000));
 
 	return (
 		<nav
@@ -467,8 +467,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	// MARK: - Actions
 
-	const peekPage = usePeekPage();
-	const canPeek = node.kind === 'page' && peekPage != null;
+	const canPeek = node.kind === 'page';
 
 	// A plain folder opens as a list of its pages and shows them in the tree too
 	const open = (target: TOpenTarget): void => {
@@ -485,7 +484,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	const actions: TTreeAction[] = [
 		...(canPeek
-			? [{ label: 'Open in side peek', icon: PanelRight, run: () => peekPage?.(node.path) }]
+			? [{ label: 'Open in side peek', icon: PanelRight, run: () => workspace.peekPage(node.path) }]
 			: []),
 		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
 		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),
@@ -542,7 +541,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						return;
 					}
 					if (canPeek && isPeekClick(e)) {
-						peekPage?.(node.path);
+						workspace.peekPage(node.path);
 					} else {
 						open(openTargetOf(e));
 					}

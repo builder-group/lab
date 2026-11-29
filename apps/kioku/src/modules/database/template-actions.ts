@@ -6,9 +6,9 @@ import {
 	joinPath,
 	templateFolder,
 	templatePath,
-	withTemplateRemoved,
 	type WorkspaceCx
 } from '../workspace';
+import { withTemplateRemoved } from './template-settings';
 
 /*
  * What a database's New menu does with its templates, like Notion's: templates stay pages in
@@ -58,7 +58,6 @@ export async function deleteTemplate(
 			await workspace.write(schemaPath, after, before);
 			await workspace.repeats.run();
 		}
-		await workspace.versions.refresh();
 		const id = toasts.add({
 			title: `Deleted “${baseName(name)}”`,
 			actionProps: {
@@ -70,7 +69,6 @@ export async function deleteTemplate(
 						// Its settings come back unless database.yaml changed since
 						if (after !== before && (await workspace.read(schemaPath)) === after) {
 							await workspace.write(schemaPath, before, after);
-							await workspace.versions.refresh();
 						}
 					});
 				}
