@@ -154,6 +154,28 @@ describe('built-in blocks', () => {
 		);
 	});
 
+	it('should read an image’s width from its attributes and write a new one after the image', async () => {
+		// Prepare
+		const page = 'Intro\n\n![Beds](Garden/beds.png) {width=320}\n';
+		const { source, doc } = await open(page);
+		const untouched = await host.serialize(source.write(doc).edit, page);
+		const edited = edit(doc, (tr) => {
+			const image = find(tr.doc, 'image');
+			tr.setNodeMarkup(image.pos, undefined, {
+				...blockAttrs(image.node),
+				data: { ...blockAttrs(image.node).data, width: 480 }
+			});
+		});
+
+		// Act
+		const output = await host.serialize(source.write(edited).edit, page);
+
+		// Assert
+		expect(blockAt(doc, 'image').data['width']).toBe(320);
+		expect(untouched.text).toBe(page);
+		expect(output.text).toBe(page.replace('{width=320}', '{width=480}'));
+	});
+
 	it('should write a code block turned into Mermaid by its language as a mermaid fence', async () => {
 		// Prepare
 		const page = '```\ngraph LR\n  A --> B\n```\n';

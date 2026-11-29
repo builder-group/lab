@@ -5,7 +5,7 @@ import type { TEditDocument, TMdBlock, TMdDocument, TMdOutput, TSpan } from '../
 import type { BlockRegistry } from '../spec/registry';
 import { placeOutput } from './place';
 import { readBlock, readDocument } from './read';
-import { isTextLine, spanAt, SPANNED } from './schema';
+import { isTextLine, nodesByPos, spanAt, SPANNED } from './schema';
 import { writeDocument, type TPlan } from './write';
 
 /**
@@ -106,8 +106,9 @@ export class PageSource {
 
 	/** Records the nodes at `positions` of `doc` as equal to the text again, after `place` */
 	settle(doc: Node, positions: readonly number[]): void {
+		const nodes = nodesByPos(doc);
 		for (const pos of positions) {
-			const node = doc.nodeAt(pos);
+			const node = nodes.get(pos);
 			if (node != null) {
 				this.pristine.set(node, this.rev);
 			}

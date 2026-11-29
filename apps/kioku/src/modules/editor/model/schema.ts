@@ -57,6 +57,22 @@ export function isTextLine(node: Node): boolean {
 	return node.type.name === 'line' || node.type.name === 'table_cell';
 }
 
+/**
+ * Every node above the text, by the position before it, from one walk: `doc.nodeAt` scans a node's children from the
+ * first, so looking up each block of a long page with it is quadratic
+ */
+export function nodesByPos(doc: Node): Map<number, Node> {
+	const nodes = new Map<number, Node>();
+	doc.descendants((node, pos) => {
+		if (node.isInline) {
+			return false;
+		}
+		nodes.set(pos, node);
+		return !node.isTextblock;
+	});
+	return nodes;
+}
+
 export interface TLineNodeAttrs {
 	/** The span of the line's paragraph or title */
 	span: TSpan | null;

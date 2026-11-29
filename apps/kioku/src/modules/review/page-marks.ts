@@ -37,6 +37,14 @@ export function pageMarks(before: string): ReturnType<typeof $prose> {
 
 const KEY = new PluginKey<DecorationSet>('kioku-page-marks');
 
+/**
+ * The marks of `pageMarks` for any editor's documents, such as the editor kernel's: `after`'s changes against
+ * `before`, as decorations on `after`
+ */
+export function pageMarkDecorations(before: ProseNode, after: ProseNode): Decoration[] {
+	return toDecorations(diffMarks(before, after), after.type.schema);
+}
+
 /** What changed from one document to the other, by positions in `after` */
 export type TPageMark =
 	| { kind: 'inserted'; from: number; to: number }

@@ -4650,5 +4650,112 @@
 			}
 		],
 		"text": "Intro\n\n$$\n$$\n\n|     |     |     |\n| --- | --- | --- |\n|     |     |     |\n|     |     |     |\n\n```kioku-view\ndatabase: Notes\n```\n\n![A](a.png)\n"
+	},
+	"{\"parse\":\"Intro\\n\\n![Beds](Garden/beds.png) {width=320}\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							5
+						],
+						"text": "Intro",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					5
+				],
+				"type": "paragraph"
+			},
+			{
+				"attrs": {
+					"entries": [
+						{
+							"key": "width",
+							"value": "320"
+						}
+					],
+					"span": [
+						32,
+						43
+					]
+				},
+				"content": [
+					{
+						"children": [
+							{
+								"span": [
+									9,
+									13
+								],
+								"text": "Beds",
+								"type": "text"
+							}
+						],
+						"span": [
+							7,
+							31
+						],
+						"type": "image",
+						"url": "Garden/beds.png"
+					}
+				],
+				"span": [
+					7,
+					43
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,5]},{\"span\":[7,43]}]},\"original\":\"Intro\\n\\n![Beds](Garden/beds.png) {width=320}\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					5
+				]
+			},
+			{
+				"span": [
+					7,
+					43
+				]
+			}
+		],
+		"changes": [],
+		"text": "Intro\n\n![Beds](Garden/beds.png) {width=320}\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,5]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"image\",\"url\":\"Garden/beds.png\",\"children\":[{\"type\":\"text\",\"text\":\"Beds\"}]}],\"attrs\":{\"entries\":[{\"key\":\"width\",\"value\":\"480\"}]},\"span\":[7,43]}]},\"original\":\"Intro\\n\\n![Beds](Garden/beds.png) {width=320}\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					5
+				]
+			},
+			{
+				"span": [
+					7,
+					43
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					7,
+					43
+				],
+				"output": [
+					7,
+					43
+				]
+			}
+		],
+		"text": "Intro\n\n![Beds](Garden/beds.png) {width=480}\n"
 	}
 }

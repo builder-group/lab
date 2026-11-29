@@ -138,7 +138,7 @@ export function writeBlock(
 		};
 	}
 	if (spec == null || line == null) {
-		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec);
+		const edit = spec == null ? sourceEdit(node) : leafEdit(node, spec, origin != null);
 		// A table's source is written as raw lines, a node of another type than its origin
 		const isRaw = edit.type === 'html' && spec != null && nativeOf(spec) === 'table';
 		return {
@@ -296,7 +296,7 @@ function keptRows(table: Node, pos: number): TRowPlan[] {
 }
 
 /** A block without a line: code, math, a table's source, a fence's settings, an image or a divider */
-function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
+function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEditNode {
 	const attrs = blockAttrs(node);
 	const body = node.firstChild?.textContent ?? '';
 	const lines = body !== '' ? `${body}\n` : '';
@@ -328,7 +328,9 @@ function leafEdit(node: Node, spec: TBlockDefinition): TEditNode {
 					title: title !== '' ? title : undefined,
 					children: alt !== '' ? [{ type: 'text', text: alt }] : []
 				}
-			]
+			],
+			// Its width and other `{…}`, after the image
+			attrs: writeAttrs(spec, node, isCurrent)
 		};
 	}
 	return { type: 'rule' };

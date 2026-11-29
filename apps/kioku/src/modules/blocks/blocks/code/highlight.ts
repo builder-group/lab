@@ -69,6 +69,9 @@ export type TTokenSpan = [start: number, end: number, style: string];
 
 const HIGHLIGHT_KEY = new PluginKey<DecorationSet>('kioku-code-highlight');
 
+// How many blocks' colours are kept by their text
+const KNOWN_CODES = 2000;
+
 interface THighlightResult {
 	node: Node;
 	pos: number;
@@ -85,6 +88,9 @@ class HighlightView {
 	// Nodes are immutable and shared between documents, so a node seen before is a block that didn't change
 	private readonly asked = new WeakSet<Node>();
 	private readonly answers = new WeakMap<Node, TTokenSpan[]>();
+	// The same answers by language and text, for a block that is a new node with the same code, such as one whose
+	// bookkeeping a save changed; the oldest go first past `KNOWN_CODES`
+	private readonly byCode = new Map<string, TTokenSpan[]>();
 	private arrived: { node: Node; offset: number; spans: TTokenSpan[] }[] = [];
 	private flushTimer: number | null = null;
 	private isDestroyed = false;
@@ -125,8 +131,25 @@ class HighlightView {
 				}
 			} else if (!this.asked.has(node)) {
 				this.asked.add(node);
+				const key = `${code.language}\n${code.code}`;
+				const same = this.byCode.get(key);
+				if (same != null) {
+					this.answers.set(node, same);
+					const isPlain = !shown?.find(pos + 1, pos + node.nodeSize - 1).length;
+					if (same.length > 0 && isPlain) {
+						this.apply(node, code.offset, same);
+					}
+					return false;
+				}
 				void this.tokenize(code.code, code.language).then((spans) => {
 					this.answers.set(node, spans);
+					this.byCode.set(key, spans);
+					if (this.byCode.size > KNOWN_CODES) {
+						const oldest = this.byCode.keys().next().value;
+						if (oldest != null) {
+							this.byCode.delete(oldest);
+						}
+					}
 					this.apply(node, code.offset, spans);
 				});
 			}

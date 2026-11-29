@@ -1,4 +1,4 @@
-import { changesList, editor, expect, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, isKernel, showChanges, sidebar, test } from './test';
 
 // The test plays another app by writing the page's file itself, outside Kioku
 test.describe('outside changes', () => {
@@ -84,5 +84,46 @@ test.describe('outside changes', () => {
 		await expect(
 			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
 		).toBeHidden();
+	});
+});
+
+test.describe('review on the editor kernel', () => {
+	test.skip(!isKernel, 'Milkdown renders the review with its own editor');
+
+	test('should show a change through the kernel, read-only, with its marks and Discard per part', async ({
+		page,
+		workspace
+	}) => {
+		const table = '| Bed | Crop |\n| --- | --- |\n| A | Peas |';
+		await workspace.write(
+			'Garden plan.md',
+			`Tomatoes along the fence.\n\n${table}\n\nWater on Sundays.\n`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'Garden plan.md',
+				`Tomatoes along the sunny fence.\n\n${table}\n\nWater on Sundays.\n\nMulch in May.\n`,
+				'Garden notes'
+			);
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const main = page.getByRole('main');
+		const changes = main.getByRole('group', { name: 'Change' });
+		await expect(changes).toHaveCount(2);
+		const changed = changes.first().getByRole('textbox', { name: 'Changed text' });
+		await expect(changed).toHaveAttribute('contenteditable', 'false');
+		await expect(changed.locator('ins')).toHaveText(/sunny/);
+		// Unchanged blocks between the changes render through the kernel too, a table as its cells
+		await expect(main.locator('.kioku-kernel td', { hasText: 'Peas' })).toBeVisible();
+
+		await changes.nth(1).hover();
+		await changes.nth(1).getByRole('button', { name: 'Discard' }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).not.toContain('Mulch');
+		expect(await workspace.read('Garden plan.md')).toContain('sunny fence');
+		await expect(changes).toHaveCount(1);
 	});
 });

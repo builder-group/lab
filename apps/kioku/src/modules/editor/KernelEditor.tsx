@@ -1,3 +1,5 @@
+import type { Node as ProseNode } from '@milkdown/kit/prose/model';
+import type { Decoration } from '@milkdown/kit/prose/view';
 import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { toasts } from '@/components';
@@ -39,6 +41,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		initial,
 		path,
 		readOnly,
+		isPart = false,
+		before,
+		markChanges,
+		addImage,
 		onChange,
 		lastEdit,
 		moveTo,
@@ -59,6 +65,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleOpenLink = useEventCallback(onOpenLink);
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
+	const handleAddImage = useEventCallback(
+		(file: File): Promise<string> => addImage?.(file) ?? Promise.reject(new Error('No images here'))
+	);
 	const [isReady, setIsReady] = React.useState(false);
 	const isCodeWrapped = useFeatureState($codeWrap);
 	const initialRef = React.useRef(initial);
@@ -118,7 +127,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			registry: REGISTRY,
 			host: markdownHost,
 			path,
-			label: 'Page text',
+			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
+			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
+			addImage: addImage != null ? (file) => handleAddImage(file) : undefined,
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
 			plugins: [
 				linkSearch.kernelPlugin(),
@@ -181,7 +192,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					data-ready={isReady ? '' : undefined}
 					data-code-wrap={isCodeWrapped ? '' : undefined}
 					className={cn(
-						'milkdown kioku-kernel min-h-[50vh]',
+						'milkdown kioku-kernel',
+						isPart ? 'kioku-part' : 'min-h-[50vh]',
 						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
 					)}
 				/>
@@ -201,6 +213,12 @@ export interface TKernelEditorProps {
 	initial: string;
 	path: string;
 	readOnly: boolean;
+	/** Unchanged blocks between a suggestion's changes: as tall as its text, and not the page's text */
+	isPart?: boolean;
+	/** The part's text before a change, to mark what changed in it with `markChanges` */
+	before?: string;
+	/** Decorates the changes from one document to the other, the review's `pageMarkDecorations` */
+	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	onChange: (markdown: string) => void;
 	onOpenLink: (value: string) => void;
 	watchLinkIcon: TBlockHost['watchLinkIcon'];
@@ -208,6 +226,8 @@ export interface TKernelEditorProps {
 	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	handleRef?: React.RefObject<TKernelEditorHandle | null>;
+	/** Saves an image pasted or dropped into the page and answers its `src`; left out, images can't be pasted */
+	addImage?: (file: File) => Promise<string>;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
 	imageUrl?: (src: string) => string;
 	/** The page is a template, where the mention menu's Today is the day a page is made from it */

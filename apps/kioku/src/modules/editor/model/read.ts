@@ -58,17 +58,12 @@ export function readBlock(
 	if (nativeOf(spec) === 'image' && block.type === 'paragraph') {
 		const image = block.content.find((node) => node.type === 'image');
 		const alt = image?.type === 'image' ? plainText(image.children) : '';
-		return make(
-			{
-				data: withDefaults(spec, {
-					src: image?.type === 'image' ? image.url : '',
-					alt,
-					title: image?.type === 'image' ? (image.title ?? '') : ''
-				})
-			},
-			nodeType('atom').create(),
-			[]
-		);
+		const native = {
+			src: image?.type === 'image' ? image.url : '',
+			alt,
+			title: image?.type === 'image' ? (image.title ?? '') : ''
+		};
+		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
 	}
 	switch (block.type) {
 		case 'paragraph':

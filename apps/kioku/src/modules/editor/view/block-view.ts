@@ -25,6 +25,7 @@ export class BlockView implements NodeView {
 	private lead: HTMLElement | null = null;
 	private shown: string;
 	private parts: TParts | null = null;
+	private decorations: readonly Decoration[];
 
 	constructor(
 		private node: Node,
@@ -37,6 +38,7 @@ export class BlockView implements NodeView {
 		this.contentDOM = document.createElement('div');
 		this.contentDOM.className = 'kk-content';
 		this.shown = '';
+		this.decorations = decorations;
 		this.render(decorations);
 	}
 
@@ -48,8 +50,20 @@ export class BlockView implements NodeView {
 		if (partsOf(this.env.registry, node) !== partsOf(this.env.registry, this.node)) {
 			return false;
 		}
+		// A save moving the block's spans changes only bookkeeping, which shows nothing
+		const isSameLook =
+			node.attrs['kind'] === this.node.attrs['kind'] &&
+			node.attrs['data'] === this.node.attrs['data'] &&
+			node.attrs['extra'] === this.node.attrs['extra'] &&
+			node.childCount === this.node.childCount &&
+			node.firstChild?.type === this.node.firstChild?.type &&
+			node.firstChild?.content === this.node.firstChild?.content &&
+			sameDecorations(decorations, this.decorations);
 		this.node = node;
-		this.render(decorations);
+		this.decorations = decorations;
+		if (!isSameLook) {
+			this.render(decorations);
+		}
 		return true;
 	}
 
@@ -367,6 +381,18 @@ function partsOf(registry: BlockRegistry, node: Node): string {
 /** Whether a block is a table edited by its cells, rather than a table edited as its source */
 function isCellTable(node: Node): boolean {
 	return node.firstChild?.type.name === 'table';
+}
+
+/** Whether two sets of the block's decorations say the same to the view: open and selected */
+function sameDecorations(a: readonly Decoration[], b: readonly Decoration[]): boolean {
+	const flags = (list: readonly Decoration[]): string =>
+		list
+			.map((d) => {
+				const spec = d.spec as { open?: boolean; selected?: boolean };
+				return `${String(spec.open === true)}${String(spec.selected === true)}`;
+			})
+			.join();
+	return a.length === b.length && flags(a) === flags(b);
 }
 
 function setData(dom: HTMLElement, key: string, value: unknown): void {

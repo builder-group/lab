@@ -11,11 +11,18 @@ import {
 } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec/types';
 
-/** The image, loaded from the workspace when linked by path, with Expand for a closer look */
+/**
+ * The image, loaded from the workspace when linked by path, with Expand for a closer look and a handle on its right
+ * edge that sets its width, kept as `{width=…}` in pixels
+ */
 const ImagePreview: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, imageUrl, setAttrs, readOnly } = props;
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [draft, setDraft] = React.useState('');
+	// The width while the handle is dragged, before it is set
+	const [dragWidth, setDragWidth] = React.useState<number | null>(null);
+	const frameRef = React.useRef<HTMLDivElement>(null);
+	const width = dragWidth ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const src = String(attrs['src'] ?? '');
 	const alt = String(attrs['alt'] ?? '');
 	const title = String(attrs['title'] ?? '');
@@ -40,10 +47,49 @@ const ImagePreview: React.FC<TBlockPartProps> = (props) => {
 			</div>
 		);
 	}
+	const resize = (event: React.PointerEvent<HTMLDivElement>): void => {
+		const frame = frameRef.current;
+		const room = frame?.parentElement?.getBoundingClientRect().width ?? 0;
+		if (frame == null || readOnly || event.button !== 0) {
+			return;
+		}
+		event.preventDefault();
+		const handle = event.currentTarget;
+		handle.setPointerCapture(event.pointerId);
+		const startX = event.clientX;
+		const startWidth = frame.getBoundingClientRect().width;
+		const widthAt = (x: number): number =>
+			Math.round(Math.min(room, Math.max(MIN_WIDTH, startWidth + x - startX)));
+		const onMove = (move: PointerEvent): void => setDragWidth(widthAt(move.clientX));
+		const onUp = (up: PointerEvent): void => {
+			handle.removeEventListener('pointermove', onMove);
+			handle.removeEventListener('pointerup', onUp);
+			setDragWidth(null);
+			const next = widthAt(up.clientX);
+			// As wide as the page is no width of its own
+			setAttrs({ width: next >= room ? undefined : next });
+		};
+		handle.addEventListener('pointermove', onMove);
+		handle.addEventListener('pointerup', onUp);
+	};
+
 	return (
 		<figure className="kioku-image">
-			<div className="kioku-image-frame">
+			<div
+				ref={frameRef}
+				className="kioku-image-frame"
+				style={width != null ? { width } : undefined}
+			>
 				<img src={url} alt={alt} draggable={false} />
+				{!readOnly ? (
+					<div
+						role="separator"
+						aria-orientation="vertical"
+						aria-label="Resize image"
+						className="kioku-image-resize"
+						onPointerDown={resize}
+					/>
+				) : null}
 				<IconButton
 					label="Expand"
 					size="xs"
@@ -68,8 +114,10 @@ const ImagePreview: React.FC<TBlockPartProps> = (props) => {
 	);
 };
 
+const MIN_WIDTH = 80;
+
 /**
- * Image: a paragraph holding only an image, `![alt](path "caption")`. A relative path loads from the workspace
+ * Image: a paragraph holding only an image, `![alt](path "caption") {width=320}`. A relative path loads from the workspace
  * through `kioku-file:`, as the Notion importer copies attachments next to their page.
  */
 export const image = defineBlock({
@@ -81,7 +129,8 @@ export const image = defineBlock({
 	attrs: {
 		src: { type: 'string', default: '' },
 		alt: { type: 'string', default: '' },
-		title: { type: 'string', default: '' }
+		title: { type: 'string', default: '' },
+		width: { type: 'number' }
 	},
 	group: 'Media',
 	slash: [{ id: 'image', label: 'Image', hint: '![]()', keywords: ['picture', 'photo', 'upload'] }],

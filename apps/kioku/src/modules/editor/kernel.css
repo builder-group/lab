@@ -369,6 +369,33 @@
 	max-width: 100%;
 }
 
+.kioku-kernel .kioku-image-frame[style*='width'] img {
+	width: 100%;
+}
+
+/* The width handle: a bar on the image's right edge on hover */
+.kioku-kernel .kioku-image-resize {
+	position: absolute;
+	top: 50%;
+	right: 6px;
+	width: 6px;
+	height: 40px;
+	max-height: 50%;
+	border: 0.5px solid var(--border-2, var(--border-1));
+	border-radius: 3px;
+	background: var(--bg);
+	cursor: col-resize;
+	opacity: 0;
+	transform: translateY(-50%);
+	transition: opacity 120ms;
+	touch-action: none;
+}
+
+.kioku-kernel .kioku-image-frame:hover .kioku-image-resize,
+.kioku-kernel .kioku-image-resize:active {
+	opacity: 1;
+}
+
 .kioku-kernel .kioku-image img {
 	display: block;
 	max-width: 100%;
@@ -452,4 +479,24 @@
 	> .kk-line[data-placeholder]::before,
 .kioku-kernel .ProseMirror.kioku-slash-open .kk-line[data-placeholder]::before {
 	content: none;
+}
+
+/* Blocks an outside change just brought, such as an agent's edit, tinted in the review's colour for a moment */
+.kioku-kernel .kk-arrived {
+	animation: kk-arrived 1.6s ease-out backwards;
+}
+
+@keyframes kk-arrived {
+	from {
+		background-color: color-mix(in oklch, var(--suggestion) 18%, transparent);
+	}
+	to {
+		background-color: transparent;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kioku-kernel .kk-arrived {
+		animation: none;
+	}
 }
