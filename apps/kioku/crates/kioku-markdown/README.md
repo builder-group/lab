@@ -95,7 +95,7 @@ assert_eq!(output.text, "# Plans\n\n- Tent\n- Stove\n- [ ] Matches\n");
 ### Guarantees
 
 - **Untouched pages come back byte for byte**, however much of the tree is sent: kept spans, containers written with kept leaves, or every node written out in full with its origin.
-- **A kept node's bytes are copied.** When it moved into another container, only its line prefixes change: `> ` added or removed, an item's indent shifted.
+- **A kept node's bytes are copied.** When it moved into another container, only its line prefixes change: `> ` added or removed, an item's indent shifted. Blocks that stood together keep their indents relative to each other, so items moved out of a list Notion indented four spaces line up in their new list.
 - **The bytes between two nodes that stood next to each other are copied**: blank lines, link reference definitions, the spaces before `{attrs}`, a line's prefix after a soft break, a quote's trailing `>`.
 - **A written node keeps its origin's formatting where it still fits**: its list marker and checkbox spacing, a heading's `#`s and closing sequence, a fence's length and info string, a callout's `[!NOTE]`, an emphasis's `_` or `*`, a link's destination, and the original bytes of every inline node whose value didn't change.
 - **New nodes match their neighbours**: a new list item takes the marker, numbering, lead and tightness of the items around it.
@@ -166,7 +166,7 @@ Text is escaped with a backslash only where it would read as syntax, so ordinary
 `check(original, output, changes)` refuses a save that would change any block the person didn't change. The save path calls it on every write, between `serialize` and writing the file, and writes nothing when it fails:
 
 1. Every byte outside `changes` must be the same byte, in the same order, or the save is refused.
-2. Both texts are parsed. Every block of the original, at any depth, that no change touches must read as the same block at the same bytes in the output: the same kind, fields and children, ignoring spans and a list's span, start and tightness. A block a change touches isn't compared, but its child blocks are. A change starting right at a container's end touches it, since it may have added a block to it.
+2. Both texts are parsed. Every block of the original, at any depth, that no change touches must read as the same block at the same bytes in the output: the same kind, fields and children, ignoring spans, a list's span, start and tightness, and an item's spaces before its marker. A block a change touches isn't compared, but its child blocks are. A change starting right at a container's end touches it, since it may have added a block to it.
 3. Untouched frontmatter must still read as frontmatter.
 
 It trusts nothing from the serializer but `changes`, and checks those against the bytes. So a serializer bug that joins a kept paragraph to a new line, breaks a link reference definition, turns a kept line into a heading or closes a toggle early is refused with the line and the block it would have changed. It costs two parses: on the LifeOS pages a median of 0.16 ms, under 4 ms at p95, and up to 17 ms for the longest pages on a loaded machine.
@@ -182,7 +182,7 @@ cargo build --target wasm32-unknown-unknown
 
 - `tests/corpus/*.md` parse to their `*.ast.json`, the tree and the extract. After a deliberate change, `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them; review the diff.
 - Every node in the corpus passes the span check in `tests/common`: its bytes parse on their own to the same node.
-- `tests/serialize.rs` saves every corpus page unchanged in three ways, top-level blocks kept, containers written with kept leaves, every node written out, and checks it comes back byte for byte with spans that match its parse. It then adds one character to the deepest line, with the line's other nodes kept and with the whole line written, and checks one line changes, the page reads as the edit, and the guard passes.
+- `tests/serialize.rs` saves every corpus page unchanged in three ways, top-level blocks kept, containers written with kept leaves, every node written out, and checks it comes back byte for byte with spans that match its parse. It then adds one character to the deepest line, with the line's other nodes kept and with the whole line written, and checks one line changes, the page reads as the edit, and the guard passes. Last, it moves the nested blocks of the first item holding a list out, right after it, and checks the page reads as moved.
 - `tests/serialize_rules.rs` states the writing rules one by one: escaping, Kioku's forms, moves between containers, the payload in JSON, and the guard refusing broken output.
 - `tests/lifeos.rs` and `tests/lifeos_serialize.rs` run the parse with the span check, and the corpus's save checks, over a folder of real pages and print failures and timings. The pages stay outside the repository:
 

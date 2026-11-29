@@ -405,6 +405,72 @@ fn a_block_moved_into_a_list_item_takes_its_indent() {
 }
 
 #[test]
+fn items_moved_out_of_a_notion_list_are_indented_alike() {
+    // Notion writes an item's children four spaces in, two more than its marker needs
+    let original = "- Parent\n    - A\n    - B\n        - B1\n- After\n";
+    let document = parse(original);
+    let parent = &document.blocks[0];
+    let BlockKind::Item { children, .. } = &parent.kind else {
+        panic!("an item");
+    };
+    let mut node = EditNode::from_block(parent, &EditBlock::keep);
+    if let EditKind::Item { children: c, .. } = &mut node.kind {
+        c.truncate(1);
+    }
+    let edit = page(vec![
+        EditBlock::Node(Box::new(node)),
+        EditBlock::keep(&children[1]),
+        EditBlock::keep(&children[2]),
+        EditBlock::keep(&document.blocks[1]),
+    ]);
+    let output = save(&edit, original).expect("saves");
+    // B keeps its place beside A, and B1 its own four spaces under B
+    assert_eq!(output.text, "- Parent\n- A\n- B\n    - B1\n- After\n");
+    support::placed_match(&output).expect("spans match the parse");
+}
+
+#[test]
+fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
+    let original = "- Parent\n    - A\n\n    - B\n\n:::toggle Box\nInside\n:::\n";
+    let document = parse(original);
+    let parent = &document.blocks[0];
+    let BlockKind::Item { children, .. } = &parent.kind else {
+        panic!("an item");
+    };
+    let BlockKind::Directive {
+        children: inside, ..
+    } = &document.blocks[1].kind
+    else {
+        panic!("a toggle");
+    };
+    let mut item = EditNode::from_block(parent, &EditBlock::keep);
+    if let EditKind::Item { children: c, .. } = &mut item.kind {
+        c.truncate(1);
+    }
+    let mut toggle = EditNode::from_block(&document.blocks[1], &EditBlock::keep);
+    if let EditKind::Directive { children: c, .. } = &mut toggle.kind {
+        *c = vec![
+            EditBlock::keep(&inside[0]),
+            EditBlock::keep(&children[1]),
+            EditBlock::keep(&children[2]),
+        ];
+    }
+    let edit = page(vec![
+        EditBlock::Node(Box::new(item)),
+        EditBlock::Node(Box::new(toggle)),
+    ]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "- Parent\n\n:::toggle Box\nInside\n\n- A\n\n- B\n:::\n"
+    );
+    let BlockKind::Directive { children, .. } = &parse(&output.text).blocks[1].kind else {
+        panic!("a toggle");
+    };
+    assert_eq!(children.len(), 3);
+}
+
+#[test]
 fn a_new_item_matches_its_neighbours() {
     let original = "* One\n* Two\n\n3) Three\n";
     let document = parse(original);

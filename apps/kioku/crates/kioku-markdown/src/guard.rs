@@ -214,7 +214,7 @@ fn kind_name(kind: &BlockKind) -> &'static str {
 }
 
 /// The block without spans, and without what depends on the blocks around it: the list's span, start and
-/// tightness
+/// tightness, and an item's lead, which changes when it moves out of a list indented further, as Notion's
 pub(crate) fn normalized(block: &Block) -> Block {
     let mut block = block.clone();
     strip_block(&mut block);
@@ -234,9 +234,11 @@ fn strip_block(block: &mut Block) {
             list,
             marker,
             task,
+            lead,
             children,
             ..
         } => {
+            *lead = 0;
             list.span = Span::default();
             list.start = None;
             list.tight = true;

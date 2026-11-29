@@ -1,6 +1,7 @@
-//! A dry run of saving over a folder of real pages: every unedited page must come back byte for byte, and a
-//! one-character edit at the deepest line must change that line only on at least 99% of them. Prints the
-//! failures and timings. The pages stay outside the repository, so the test is ignored by default:
+//! A dry run of saving over a folder of real pages: every unedited page must come back byte for byte, a
+//! one-character edit at the deepest line must change that line only on at least 99% of them, and a list moved out
+//! of its item must read as moved. Prints the failures and timings. The pages stay outside the repository, so the
+//! test is ignored by default:
 //!
 //! ```sh
 //! KIOKU_PAGES=/path/to/workspace cargo test --release --test lifeos_serialize -- --ignored --nocapture
@@ -14,7 +15,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use kioku_markdown::{check, parse, serialize, EditDocument};
-use support::{changed_lines, edit_deepest, meaning, opened, placed_match, untouched, written};
+use support::{
+    changed_lines, edit_deepest, lift_children, meaning, opened, placed_match, untouched, written,
+};
 
 #[derive(Default)]
 struct Tally {
@@ -59,6 +62,7 @@ fn real_pages_save_byte_stable() {
     let mut round_trip = [Tally::default(), Tally::default(), Tally::default()];
     let mut kept_line = Tally::default();
     let mut written_line = Tally::default();
+    let mut lifted = Tally::default();
     let mut serialize_times = Vec::new();
     let mut check_times = Vec::new();
     let mut bytes = 0;
@@ -122,6 +126,19 @@ fn real_pages_save_byte_stable() {
             });
             tally.record(&name, result);
         }
+
+        // A list moved out of its item, right after it
+        if let Some((edit, expected)) = lift_children(&document) {
+            let result = guarded(|| {
+                let output = serialize(&edit, &text).map_err(|e| format!("serialize: {e}"))?;
+                check(&text, &output.text, &output.changes).map_err(|e| format!("guard: {e}"))?;
+                if meaning(&parse(&output.text)) != meaning(&expected) {
+                    return Err("reads differently from the move".into());
+                }
+                placed_match(&output)
+            });
+            lifted.record(&name, result);
+        }
     }
     let total = started.elapsed();
 
@@ -139,6 +156,7 @@ fn real_pages_save_byte_stable() {
     }
     kept_line.print("deepest line edited, its other inline nodes kept: one line changed");
     written_line.print("deepest line edited, the whole line written: one line changed");
+    lifted.print("a list moved out of its item: reads as moved");
 
     let mut sorted: Vec<Duration> = serialize_times.iter().map(|t| t.0).collect();
     sorted.sort();

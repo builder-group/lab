@@ -5,6 +5,7 @@
 //!   heads, gaps and tails of written containers
 //! - `written`: every node written out in full, down to its text, with origins
 //! - `edit_deepest`: one inline text at the deepest level changed, with or without the rest of its line kept
+//! - `lift_children`: the nested blocks of the first list item holding a list moved out, right after it, kept
 
 #![allow(dead_code)]
 
@@ -205,6 +206,80 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
 
     let mut edit = untouched(document);
     edit.blocks[path[0]] = rebuild(&document.blocks[path[0]], &path[1..], keep_line);
+    Some((edit, expected))
+}
+
+/// The page with the nested blocks of the first list item that holds a list, at any depth, moved out right after
+/// it, as Shift+Tab on them does: the edit, with the moved blocks and everything else kept, and the tree the output
+/// must read back as
+pub fn lift_children(document: &Document) -> Option<(EditDocument, Document)> {
+    fn find(blocks: &[Block], path: &mut Vec<usize>) -> bool {
+        for (i, block) in blocks.iter().enumerate() {
+            path.push(i);
+            let holds_list = matches!(&block.kind, BlockKind::Item { children, .. }
+                if children.len() > 1 && matches!(children[1].kind, BlockKind::Item { .. }));
+            if holds_list || find(children(block), path) {
+                return true;
+            }
+            path.pop();
+        }
+        false
+    }
+    let mut path = Vec::new();
+    if !find(&document.blocks, &mut path) {
+        return None;
+    }
+
+    fn children_mut(block: &mut Block) -> &mut Vec<Block> {
+        match &mut block.kind {
+            BlockKind::Item { children, .. }
+            | BlockKind::Quote { children }
+            | BlockKind::Callout { children, .. }
+            | BlockKind::Directive { children, .. } => children,
+            _ => unreachable!("the path runs through containers"),
+        }
+    }
+    let mut expected = document.clone();
+    {
+        let (&last, parents) = path.split_last().expect("a path");
+        let mut siblings = &mut expected.blocks;
+        for &i in parents {
+            siblings = children_mut(&mut siblings[i]);
+        }
+        let moved: Vec<Block> = children_mut(&mut siblings[last]).drain(1..).collect();
+        siblings.splice(last + 1..last + 1, moved);
+    }
+
+    // The edits for a container's blocks, with the item at `path` lifted out of
+    fn rebuild(blocks: &[Block], path: &[usize]) -> Vec<EditBlock> {
+        let mut out = Vec::new();
+        for (i, block) in blocks.iter().enumerate() {
+            if i != path[0] {
+                out.push(EditBlock::keep(block));
+                continue;
+            }
+            let mut node = EditNode::from_block(block, &EditBlock::keep);
+            let edits = match &mut node.kind {
+                EditKind::Item { children, .. }
+                | EditKind::Quote { children }
+                | EditKind::Callout { children, .. }
+                | EditKind::Directive { children, .. } => children,
+                _ => unreachable!("the path runs through containers"),
+            };
+            if path.len() == 1 {
+                edits.truncate(1);
+                out.push(EditBlock::Node(Box::new(node)));
+                out.extend(children(block)[1..].iter().map(EditBlock::keep));
+            } else {
+                *edits = rebuild(children(block), &path[1..]);
+                out.push(EditBlock::Node(Box::new(node)));
+            }
+        }
+        out
+    }
+
+    let mut edit = untouched(document);
+    edit.blocks = rebuild(&document.blocks, &path);
     Some((edit, expected))
 }
 

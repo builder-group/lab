@@ -1,5 +1,6 @@
 //! `serialize` over the corpus: untouched pages come back byte for byte, however much of the tree is written
-//! out, and a one-character edit at the deepest line changes that line only.
+//! out, a one-character edit at the deepest line changes that line only, and a list moved out of its item reads
+//! as moved.
 
 mod support;
 
@@ -8,7 +9,8 @@ use std::path::{Path, PathBuf};
 
 use kioku_markdown::{parse, serialize, EditDocument};
 use support::{
-    changed_lines, edit_deepest, meaning, opened, placed_match, save, untouched, written,
+    changed_lines, edit_deepest, lift_children, meaning, opened, placed_match, save, untouched,
+    written,
 };
 
 fn corpus() -> Vec<(PathBuf, String)> {
@@ -109,6 +111,36 @@ fn an_edit_at_the_deepest_line_changes_that_line_only() {
             }
         }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+#[test]
+fn a_list_moved_out_of_its_item_reads_as_moved() {
+    let mut failures = Vec::new();
+    let mut cases = 0;
+    for (path, text) in corpus() {
+        let document = parse(&text);
+        let Some((edit, expected)) = lift_children(&document) else {
+            continue;
+        };
+        cases += 1;
+        match save(&edit, &text) {
+            Ok(output) => {
+                if meaning(&parse(&output.text)) != meaning(&expected) {
+                    failures.push(format!(
+                        "{}: reads differently\n{}",
+                        name(&path),
+                        output.text
+                    ));
+                }
+                if let Err(error) = placed_match(&output) {
+                    failures.push(format!("{}: spans: {error}", name(&path)));
+                }
+            }
+            Err(error) => failures.push(format!("{}: {error}", name(&path))),
+        }
+    }
+    assert!(cases > 0, "no corpus page holds a nested list");
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }
 

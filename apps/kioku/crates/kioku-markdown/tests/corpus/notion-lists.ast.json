@@ -1,0 +1,446 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "content": [
+          {
+            "span": [
+              2,
+              9
+            ],
+            "text": "Packing",
+            "type": "text"
+          }
+        ],
+        "level": 1,
+        "span": [
+          0,
+          9
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              11,
+              89
+            ],
+            "text": "Notion writes an item's blocks four spaces in, two more than its marker needs.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          11,
+          89
+        ],
+        "type": "paragraph"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  98,
+                  110
+                ],
+                "text": "Camping gear",
+                "type": "text"
+              }
+            ],
+            "span": [
+              98,
+              110
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      117,
+                      121
+                    ],
+                    "text": "Tent",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  117,
+                  121
+                ],
+                "type": "paragraph"
+              },
+              {
+                "children": [
+                  {
+                    "content": [
+                      {
+                        "span": [
+                          132,
+                          136
+                        ],
+                        "text": "Pegs",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      132,
+                      136
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "indent": 2,
+                "lead": 2,
+                "list": {
+                  "delimiter": "-",
+                  "kind": "bullet",
+                  "span": [
+                    130,
+                    136
+                  ],
+                  "tight": true
+                },
+                "marker": [
+                  130,
+                  131
+                ],
+                "span": [
+                  130,
+                  136
+                ],
+                "type": "item"
+              }
+            ],
+            "indent": 2,
+            "lead": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                115,
+                194
+              ],
+              "tight": false
+            },
+            "marker": [
+              115,
+              116
+            ],
+            "span": [
+              115,
+              136
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      143,
+                      148
+                    ],
+                    "text": "Stove",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  143,
+                  148
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "lead": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                115,
+                194
+              ],
+              "tight": false
+            },
+            "marker": [
+              141,
+              142
+            ],
+            "span": [
+              141,
+              148
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      160,
+                      194
+                    ],
+                    "text": "Pan after a blank line with spaces",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  160,
+                  194
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "lead": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                115,
+                194
+              ],
+              "tight": false
+            },
+            "marker": [
+              158,
+              159
+            ],
+            "span": [
+              158,
+              194
+            ],
+            "type": "item"
+          },
+          {
+            "info": "kioku-view",
+            "name": "view",
+            "source": [
+              218,
+              237
+            ],
+            "span": [
+              204,
+              244
+            ],
+            "text": "database: Gear\n",
+            "type": "fence"
+          },
+          {
+            "fenced": false,
+            "source": [
+              260,
+              290
+            ],
+            "span": [
+              260,
+              290
+            ],
+            "text": "  indented code after the view\n",
+            "type": "code"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            91,
+            337
+          ],
+          "tight": false
+        },
+        "marker": [
+          91,
+          92
+        ],
+        "span": [
+          91,
+          290
+        ],
+        "task": {
+          "checked": true,
+          "span": [
+            94,
+            95
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  302,
+                  306
+                ],
+                "text": "Food",
+                "type": "text"
+              }
+            ],
+            "span": [
+              302,
+              306
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      314,
+                      323
+                    ],
+                    "text": "Breakfast",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  314,
+                  323
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 3,
+            "lead": 2,
+            "list": {
+              "delimiter": ".",
+              "kind": "ordered",
+              "span": [
+                311,
+                337
+              ],
+              "start": 1,
+              "tight": true
+            },
+            "marker": [
+              311,
+              313
+            ],
+            "number": 1,
+            "span": [
+              311,
+              323
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      331,
+                      337
+                    ],
+                    "text": "Dinner",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  331,
+                  337
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 3,
+            "lead": 2,
+            "list": {
+              "delimiter": ".",
+              "kind": "ordered",
+              "span": [
+                311,
+                337
+              ],
+              "start": 1,
+              "tight": true
+            },
+            "marker": [
+              328,
+              330
+            ],
+            "number": 2,
+            "span": [
+              328,
+              337
+            ],
+            "type": "item"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            91,
+            337
+          ],
+          "tight": false
+        },
+        "marker": [
+          300,
+          301
+        ],
+        "span": [
+          300,
+          337
+        ],
+        "type": "item"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              339,
+              344
+            ],
+            "text": "Done.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          339,
+          344
+        ],
+        "type": "paragraph"
+      }
+    ]
+  },
+  "extract": {
+    "dates": [],
+    "directives": [],
+    "fences": [
+      {
+        "name": "view",
+        "span": [
+          204,
+          244
+        ]
+      }
+    ],
+    "headings": [
+      {
+        "level": 1,
+        "span": [
+          0,
+          9
+        ],
+        "text": "Packing"
+      }
+    ],
+    "links": []
+  }
+}

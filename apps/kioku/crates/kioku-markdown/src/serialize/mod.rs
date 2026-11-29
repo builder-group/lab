@@ -144,6 +144,8 @@ struct Prev {
     paragraph: bool,
     first: bool,
     lead: usize,
+    /// The lead it had in the original, which the block after it in the original keeps its own relative to
+    orig_lead: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -289,6 +291,7 @@ impl<'d> Writer<'d> {
                 paragraph: false,
                 first: true,
                 lead: 0,
+                orig_lead: 0,
             });
         }
         let container = Container {
@@ -357,11 +360,12 @@ impl<'d> Writer<'d> {
             let place = self.block(edit, origin.as_ref(), &container.chain, lead, style)?;
             placed.push(place);
             prev = Some(Prev {
-                origin: origin.map(|(span, _)| span),
+                origin: origin.as_ref().map(|(span, _)| *span),
                 item: style,
                 paragraph: is_paragraph(edit, &self.ix),
                 first,
                 lead,
+                orig_lead: origin.as_ref().map_or(lead, |(_, info)| info.lead),
             });
             first = false;
         }
@@ -379,8 +383,28 @@ impl<'d> Writer<'d> {
     ) -> usize {
         if let (Some(a), Some((b, info))) = (prev.origin, origin) {
             if self.ix.adjacent(a, *b) {
-                self.copy_moved(Span(a.1, b.0), &info.chain, &container.chain);
-                return info.lead;
+                // The block keeps its lead relative to the one before it, which may have moved out of or into a
+                // list indented more than Kioku's, as Notion writes children four spaces in. Indented code keeps the
+                // indent it needs.
+                let is_indented_code = matches!(
+                    info.block.map(|b| &b.kind),
+                    Some(BlockKind::Code { fenced: false, .. })
+                );
+                let lead = if is_indented_code {
+                    info.lead
+                } else {
+                    (info.lead + prev.lead).saturating_sub(prev.orig_lead)
+                };
+                let line_start = self.text()[..b.0].rfind('\n').map_or(0, |i| i + 1);
+                if lead == info.lead || line_start <= a.1 {
+                    self.copy_moved(Span(a.1, b.0), &info.chain, &container.chain);
+                    return info.lead;
+                }
+                self.copy_moved(Span(a.1, line_start), &info.chain, &container.chain);
+                let prefix = container.chain.render();
+                self.push(&prefix);
+                self.out.extend(std::iter::repeat_n(' ', lead));
+                return lead;
             }
         }
         let blank = match (prev.item, style) {
