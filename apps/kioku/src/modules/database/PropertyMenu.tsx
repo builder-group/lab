@@ -47,7 +47,6 @@ import {
 } from './database';
 import { OPTION_COLORS, optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
-import { refuseOutsideChanges } from './rows';
 import {
 	withOptions,
 	withPropertyAdded,
@@ -179,7 +178,6 @@ const PropertyMenu: React.FC<
 		// the schema that can't take it refuses before anything is written, so the rename never ends half done
 		const schemaPath = joinPath(folder, DATABASE_FILE);
 		await tryOrTell(`Couldn't rename ${name}`, async () => {
-			refuseOutsideChanges(workspace, [schemaPath]);
 			const base = await workspace.read(schemaPath);
 			const text = withPropertyRenamed(base, name, next);
 			await workspace.renameProperty(folder, name, next, { text, base });
@@ -253,6 +251,7 @@ const PropertyMenu: React.FC<
 				property={property}
 				option={panel.option}
 				editSchema={editSchema}
+				reload={reload}
 				onBack={() => setPanel('edit')}
 				onRenamed={(option) => setPanel({ option })}
 			/>
@@ -750,29 +749,36 @@ const OptionMenu: React.FC<{
 	property: TProperty;
 	option: string;
 	editSchema: TDatabaseControls['editSchema'];
+	reload: TDatabaseControls['reload'];
 	onBack: () => void;
 	onRenamed: (option: string) => void;
 }> = (props) => {
-	const { folder, property, option, editSchema, onBack, onRenamed } = props;
+	const { folder, property, option, editSchema, reload, onBack, onRenamed } = props;
 	const workspace = useWorkspace();
 	const options = optionsOf(property);
 	const current = options.find((o) => o.name === option);
 	const color = optionColor(property, option);
 	const save = (next: TOption[]): Promise<void> =>
 		editSchema((text) => withOptions(text, property.name, next));
-	// Renaming or removing an option changes the rows that have it first, so no row is left with a stale value
-	const renameInRows = (to: string | null): Promise<boolean> =>
-		tryOrTell(`Couldn't change ${property.name}`, async () => {
-			refuseOutsideChanges(workspace, [joinPath(folder, DATABASE_FILE)]);
-			await workspace.renameOption(folder, property.name, option, to);
+	// Renaming or removing an option changes the rows that have it and database.yaml in one op, so neither is left
+	// with a stale value
+	const renameOption = async (to: string | null, next: TOption[]): Promise<boolean> => {
+		const schemaPath = joinPath(folder, DATABASE_FILE);
+		const isDone = await tryOrTell(`Couldn't change ${property.name}`, async () => {
+			const base = await workspace.read(schemaPath);
+			const text = withOptions(base, property.name, next);
+			await workspace.renameOption(folder, property.name, option, to, { text, base });
 		});
+		await reload();
+		return isDone;
+	};
 	const rename = async (to: string): Promise<void> => {
 		const name = to.trim();
 		if (name === '' || name === option || options.some((o) => o.name === name)) {
 			return;
 		}
-		if (await renameInRows(name)) {
-			await save(options.map((o) => (o.name === option ? { ...o, name } : o)));
+		const next = options.map((o) => (o.name === option ? { ...o, name } : o));
+		if (await renameOption(name, next)) {
 			onRenamed(name);
 		}
 	};
@@ -812,8 +818,7 @@ const OptionMenu: React.FC<{
 			<PopoverItem
 				intent="danger"
 				onClick={async () => {
-					if (await renameInRows(null)) {
-						await save(options.filter((o) => o.name !== option));
+					if (await renameOption(null, options.filter((o) => o.name !== option))) {
 						onBack();
 					}
 				}}

@@ -295,7 +295,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<MenuContent side="top" className="w-60">
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (
-					<MenuItem onClick={() => void commands.revealInFinder(workspace.root)}>
+					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, '')}>
 						Reveal in Finder
 					</MenuItem>
 				) : null}
@@ -506,7 +506,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					{
 						label: 'Reveal in Finder',
 						icon: FolderOpen,
-						run: () => void commands.revealInFinder(`${workspace.root}/${node.path}`)
+						run: () => void commands.revealInFinder(workspace.root, node.path)
 					}
 				]
 			: []),

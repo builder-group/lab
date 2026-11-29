@@ -109,4 +109,40 @@ test.describe('database schemas', () => {
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 		await expect(page.getByRole('note')).toHaveCount(0);
 	});
+
+	test('should rename an option in the rows and the schema together, or in neither', async ({
+		page,
+		workspace
+	}) => {
+		const row = 'Reading list/The Dispossessed.md';
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const renameReading = async (to: string): Promise<void> => {
+			await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
+			await page.getByRole('button', { name: 'Edit property' }).click();
+			await page.getByRole('button', { name: 'Edit Reading' }).click();
+			const option = page.getByRole('textbox', { name: 'Option name' });
+			await option.fill(to);
+			await option.press('Enter');
+		};
+
+		// With database.yaml changed outside Kioku, Rust refuses the whole rename and no row changes
+		const schema = await workspace.read(SCHEMA);
+		const before = await workspace.read(row);
+		const outside = schema.replace('    type: number\n', '    type: number\n# by hand\n');
+		await workspace.write(SCHEMA, outside);
+		await renameReading('Started');
+		await expect(page.getByText('database.yaml changed outside Kioku')).toBeVisible();
+		await page.keyboard.press('Escape');
+		expect(await workspace.read(row)).toBe(before);
+		expect(await workspace.read(SCHEMA)).toBe(outside);
+
+		// Once it is in a version, the rows and the schema are renamed in one op
+		workspace.commit();
+		await renameReading('Started');
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toBe(outside.replace('[To read, Reading, Done]', '[To read, Started, Done]'));
+		expect(await workspace.read(row)).toBe(before.replace('Status: Reading', 'Status: Started'));
+	});
 });

@@ -16,7 +16,8 @@
 //! - `favorites:` in `kioku.yaml`.
 //!
 //! `plan` works out every move and every new text from the files as they are, and refuses before anything changed.
-//! `carry_out` then moves and writes, so a refused rename leaves the workspace as it was.
+//! `carry_out` then moves and writes, so a refused rename leaves the workspace as it was, and undoes its steps in
+//! reverse when one fails.
 
 use crate::common::KiokuError;
 use crate::modules::database::schema::{Kind, Schemas, DATABASE_FILE};
@@ -27,7 +28,7 @@ use crate::modules::pages::{frontmatter, images, links};
 use crate::modules::templates;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// A rename worked out, with nothing changed yet
 pub struct Plan {
@@ -98,27 +99,101 @@ pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
     });
 }
 
-/// Moves and writes what `plan` worked out
+/// Moves and writes what `plan` worked out. When a step fails, such as on a disk error, the steps before it are
+/// undone in reverse, so the rename is whole or not done.
 pub fn carry_out(root: &Path, plan: &Plan) -> Result<(), String> {
+    let mut done = Vec::new();
+    let Err(error) = carry_out_steps(root, plan, &mut done) else {
+        return Ok(());
+    };
+    let undone = done.iter().rev().try_for_each(|step| undo(root, step));
+    return Err(after_undo(error, undone));
+}
+
+/// A step `carry_out` took, for undoing it
+enum Step<'a> {
+    /// A page or folder moved, with the folders made for it, deepest first
+    Moved {
+        from: &'a str,
+        to: &'a str,
+        made: Vec<PathBuf>,
+    },
+    /// A file written, with its text before
+    Wrote { path: &'a str, before: &'a str },
+}
+
+fn carry_out_steps<'a>(
+    root: &Path,
+    plan: &'a Plan,
+    done: &mut Vec<Step<'a>>,
+) -> Result<(), String> {
     for (from, to) in &plan.moves {
-        let source = files::resolve(root, from)?;
         let target = files::resolve(root, to)?;
+        let made: Vec<PathBuf> = target
+            .ancestors()
+            .skip(1)
+            .take_while(|folder| !folder.exists())
+            .map(Path::to_path_buf)
+            .collect();
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        // On case-insensitive disks `Note.md` exists when renaming `note.md` to it, and that's the same file
-        if is_case_change(from, to) {
-            let step = source.with_extension("kioku-rename");
-            std::fs::rename(&source, &step).map_err(|e| e.to_string())?;
-            std::fs::rename(&step, &target).map_err(|e| e.to_string())?;
-        } else {
-            std::fs::rename(&source, &target).map_err(|e| e.to_string())?;
+        if let Err(error) = move_path(root, from, to) {
+            remove_empty(&made);
+            return Err(error);
         }
+        done.push(Step::Moved { from, to, made });
     }
     for rewrite in &plan.rewrites {
         files::write(root, &rewrite.path, &rewrite.text)?;
+        done.push(Step::Wrote {
+            path: &rewrite.path,
+            before: &rewrite.before,
+        });
     }
     return Ok(());
+}
+
+fn undo(root: &Path, step: &Step) -> Result<(), String> {
+    match step {
+        Step::Moved { from, to, made } => {
+            move_path(root, to, from)?;
+            remove_empty(made);
+        }
+        Step::Wrote { path, before } => files::write(root, path, before)?,
+    }
+    return Ok(());
+}
+
+/// Takes away the folders a move made, deepest first. Only empty ones go, so one that got files meanwhile stays.
+fn remove_empty(made: &[PathBuf]) {
+    for folder in made {
+        let _ = std::fs::remove_dir(folder);
+    }
+}
+
+fn move_path(root: &Path, from: &str, to: &str) -> Result<(), String> {
+    let source = files::resolve(root, from)?;
+    let target = files::resolve(root, to)?;
+    // On case-insensitive disks `Note.md` exists when renaming `note.md` to it, and that's the same file
+    if is_case_change(from, to) {
+        let step = source.with_extension("kioku-rename");
+        std::fs::rename(&source, &step).map_err(|e| e.to_string())?;
+        if let Err(error) = std::fs::rename(&step, &target) {
+            let _ = std::fs::rename(&step, &source);
+            return Err(error.to_string());
+        }
+        return Ok(());
+    }
+    return std::fs::rename(&source, &target).map_err(|e| e.to_string());
+}
+
+/// The error of a step that failed, saying so when undoing the steps before it failed too
+pub fn after_undo(error: String, undone: Result<(), String>) -> String {
+    return match undone {
+        Ok(()) => error,
+        Err(undo) => format!("{error}. Undoing what was done before it failed too: {undo}"),
+    };
 }
 
 /// A rename that only changes letters' case, which is the same file on a case-insensitive disk
@@ -831,7 +906,7 @@ mod tests {
             read(&dir, "Plans.md"),
             "Off to [[Lisbon]], day [[Archive/Lisbon 2/Day 1|one]].\n"
         );
-        let credited = agent_edits::attributed_paths(dir.path());
+        let credited = agent_edits::attributed_paths(dir.path()).unwrap();
         for path in [
             "Trips/Lisbon.md",
             "Archive/Lisbon 2.md",

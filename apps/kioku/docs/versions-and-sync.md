@@ -8,8 +8,16 @@ Every write by the app or by an agent through `kioku mcp` records the file's git
 
 - An outside change shows in Changes with a file for its avatar, and its page shows the change in place and stays read-only, with a bar whose Keep or Discard resolves it.
 - Keep records the content the person reviewed, so a file that changed again meanwhile stays for review. Discard restores the person's own last content byte for byte, not only the last version.
-- The app never records a file with a waiting outside change as the person's: saving it, linking rows in it and an agent's write to it are refused with `outsideChanged` until the change is reviewed. The person can still delete it, and bring it back from Changes.
+- The app never records a file with a waiting outside change as the person's: saving it, linking rows in it and an agent's write to it are refused with `outsideChanged` until the change is reviewed. The person can still delete it, and bring it back from Changes, where it waits for review again.
 - After a pull, the trust record drops files that match their last version, so Discard never brings back content older than a pull.
+
+## Deleted files
+
+A delete by the person or an agent stores each file's blob and records it as `deleted:<blob>`, so the deletion is a change in Changes and Revert brings the file back byte for byte as it was deleted: with the edits made since its last version, and for a file with an outside change, that change, still waiting for review (its entry then also keeps the one before it, `deleted:<blob>:<entry>`). Revert again goes back to the last version. The toast's Undo of a delete brings every file back the same way (`bring_back`, `Revert::Deleted`), each still credited to whoever made it, and leaves a file made again meanwhile as it is.
+
+- **A file never in a version**, such as today's page or an image pasted today, isn't in git, so Changes lists its deletion from the record alone. It comes back until the next version, which drops it like the entries of files that match their last version. A version never holds such a deletion.
+- **An agent's delete** is credited like its other writes, so Discard brings back the file as it was before the agent's writes.
+- **Hidden files and links.** A folder holding anything Kioku doesn't list, a hidden file or folder such as `.obsidian`, a nested repository's `.git`, or a link, isn't deleted: the refusal (`invalid`) names what is there, since Changes couldn't bring it back. macOS's `.DS_Store` doesn't count.
 
 ## Versions
 
@@ -69,10 +77,13 @@ Kioku keeps what it knows about a workspace's files, and never commits or syncs,
 
 | File               | What it holds                                                                                                                         |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `trusted.json`     | each path's blob as the app last wrote it, which tells your edits from outside ones                                                   |
+| `trusted.json`     | each path's blob as the app last wrote it, which tells your edits from outside ones, or what a delete deleted                         |
 | `index.sqlite`     | properties, wikilinks, headings, date mentions and full-text search, rebuilt when deleted, see [the index](architecture.md#the-index) |
 | `attribution.json` | the agents whose writes are not in a version yet, see [agents](agents.md#attribution)                                                 |
 | `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                          |
 | `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](workspace-format.md#templates)              |
 
 An import's staging folder lives here too while an import runs.
+
+- **The blobs they name.** `trusted.json` and `attribution.json` name blobs no commit reaches, such as the person's text under an outside change. Git's gc prunes such objects after two weeks, so each write of a record first points a ref of its own at a tree of every blob it names (`history/keep.rs`): `refs/kioku/<workspace>/trusted` and `…/attribution`, under `refs/kioku/worktrees/<name>/` for a linked worktree, since refs are shared between worktrees. Sync pushes only the branch, so the refs stay on this device.
+- **A record that doesn't read**, such as one a disk error damaged or a newer build wrote, is never saved over. Read under the lock, it is set aside as `<record>-unreadable-<unix seconds>.json` and that change is refused, so the next change starts a new record. The person's edits not in a version then show as outside changes, which Keep makes theirs again. Read without the lock, as the changes poll does, it fails the read.

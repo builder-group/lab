@@ -350,7 +350,7 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 					Copy path
 				</MenuItem>
 				{isNative ? (
-					<MenuItem onClick={() => void commands.revealInFinder(absolute)}>
+					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, path)}>
 						<FolderOpen />
 						Reveal in Finder
 					</MenuItem>

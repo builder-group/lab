@@ -21,7 +21,7 @@ To try it by hand:
 - `edit_page`: find and replace edits, a whole text, or `properties` to set
 - `create_page`: a path, or a database and title
 - `create_from_template`: a database, and optionally a template, a day `at`, a `title` and `properties`, see [templates](workspace-format.md#templates)
-- `rename_page`, `move_page` (into a folder, under its own name or with ` 2`) and `delete_page`
+- `rename_page` (a page's `.md` can be left out), `move_page` (into a folder, under its own name or with ` 2`) and `delete_page`
 
 Every write takes a `reason`, and can name the session's whole work with `summary`. Before a tool call, the server makes the repeating templates' pages that are due, at most once a minute, so today's page is there for an agent while the app is closed. Those pages are the person's, not the agent's.
 

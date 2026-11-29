@@ -472,7 +472,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								? (src) => {
 										const media = imagePath(path, src);
 										if (media != null) {
-											void commands.revealInFinder(`${workspace.root}/${media}`);
+											void commands.revealInFinder(workspace.root, media);
 										}
 									}
 								: undefined

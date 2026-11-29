@@ -69,7 +69,7 @@ pub fn check_database(
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
-/// `database.yaml`'s new text in a rename of a property, written in the same op as the rows: the window makes it
+/// `database.yaml`'s new text in a rename of a property or an option, written in the same op as the rows: the window makes it
 /// from `base`, keeping the file's comments
 #[derive(Debug, Clone, Deserialize, specta::Type)]
 pub struct SchemaEdit {
@@ -163,8 +163,8 @@ pub fn rename_property(
 }
 
 /// Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
-/// multi-select list, like `rename_property`. `None` removes the option, and the property of a row it leaves
-/// without a value.
+/// multi-select list, and writes `schema`, `database.yaml` with the option renamed, in one op like
+/// `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn rename_option(
@@ -173,12 +173,14 @@ pub fn rename_option(
     property: String,
     from: String,
     to: Option<String>,
+    schema: Option<SchemaEdit>,
 ) -> Result<Vec<String>, KiokuError> {
     let op = Op::RenameOption {
         database,
         property,
         from,
         to,
+        schema: schema.map(|s| (s.text, s.base)),
     };
     return rows_changed(&root_path, op);
 }
@@ -283,6 +285,7 @@ mod tests {
             "Horizon".into(),
             "Short".into(),
             Some("Near".into()),
+            None,
         )
         .unwrap();
         assert_eq!(
@@ -346,6 +349,7 @@ mod tests {
             "State".into(),
             "Reading".into(),
             Some("Started".into()),
+            None,
         )
         .unwrap();
         eprintln!(
@@ -362,6 +366,7 @@ mod tests {
             "Books".into(),
             "Tags".into(),
             "Reading".into(),
+            None,
             None,
         )
         .unwrap();

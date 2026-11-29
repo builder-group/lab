@@ -14,7 +14,6 @@ import {
 	type TView
 } from './database';
 import { rowWindow, type TRowWindow } from './row-window';
-import { refuseOutsideChanges } from './rows';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
@@ -77,7 +76,6 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const editSchema = React.useCallback(
 		async (change: (text: string) => string): Promise<void> => {
 			await tryOrTell("Couldn't change the database", async () => {
-				refuseOutsideChanges(workspace, [schemaPath]);
 				const text = await workspace.read(schemaPath);
 				await workspace.write(schemaPath, change(text), text);
 			});

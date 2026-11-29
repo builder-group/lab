@@ -54,6 +54,7 @@ commands![
     changes::commands::keep_changes,
     changes::commands::undo_change,
     changes::commands::revert_change,
+    changes::commands::bring_back,
     changes::commands::discard_change,
     changes::commands::change_parts,
     changes::commands::discard_parts,

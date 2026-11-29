@@ -1,6 +1,6 @@
 import { isoDay } from '@/components';
-import { CommandError, type Row } from '@/environment';
-import { baseName, templatePath, type WorkspaceCx } from '../workspace';
+import type { Row } from '@/environment';
+import { templatePath, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema } from './database';
 
 /**
@@ -58,19 +58,4 @@ export function propertyChange(
 	return value == null || value === ''
 		? { set: {}, remove: [name] }
 		: { set: { [name]: value }, remove: [] };
-}
-
-/**
- * Throws when one of `paths` has an outside change waiting for review, before any of them is written, as Rust's
- * `outsideChanged` refusal of one write would
- */
-export function refuseOutsideChanges(workspace: WorkspaceCx, paths: readonly string[]): void {
-	const wanted = new Set(paths);
-	const pending = workspace.versions.$outside.get().find((change) => wanted.has(change.path));
-	if (pending != null) {
-		throw new CommandError({
-			kind: 'outsideChanged',
-			message: `${baseName(pending.path)} changed outside Kioku. Review the change first.`
-		});
-	}
 }

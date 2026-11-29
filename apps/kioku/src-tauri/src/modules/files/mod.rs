@@ -213,6 +213,35 @@ pub fn files_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
         .collect());
 }
 
+/// What `files_below` leaves out below the folder `rel`: hidden entries, such as `.obsidian` or a nested repository's
+/// `.git`, and links. Each by its path, without what is inside it. macOS's `.DS_Store` doesn't count.
+pub fn unlisted_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
+    let path = resolve(root, rel)?;
+    let mut found = Vec::new();
+    if path.is_dir() {
+        unlisted_in(root, &path, &mut found)?;
+    }
+    found.sort();
+    return Ok(found);
+}
+
+fn unlisted_in(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), String> {
+    let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
+    for entry in read.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let is_link = entry.file_type().map(|t| t.is_symlink()).unwrap_or(true);
+        if name == ".DS_Store" {
+            continue;
+        }
+        if name.starts_with('.') || is_link {
+            out.push(relative(root, &entry.path()));
+        } else if entry.path().is_dir() {
+            unlisted_in(root, &entry.path(), out)?;
+        }
+    }
+    return Ok(());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

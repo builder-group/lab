@@ -11,13 +11,11 @@
 //! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
 //! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
 
-use crate::environment::workspace;
-use crate::modules::files;
-use crate::modules::history::git;
+use crate::modules::files::{self, trust};
+use crate::modules::history::{git, keep};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Who is writing: an agent and its session
@@ -181,25 +179,22 @@ pub fn merge_keeping_proposed(
 
 // MARK: - Attribution
 
-fn attribution_path(root: &Path) -> PathBuf {
-    return workspace::local_dir(root).join("attribution.json");
-}
+const RECORD: &str = "attribution";
 
-/// Who wrote each file not in a version yet. A record in an older shape reads as empty.
-pub fn attribution(root: &Path) -> BTreeMap<String, Vec<Attribution>> {
-    return fs::read_to_string(attribution_path(root))
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
+/// Who wrote each file not in a version yet. A record that doesn't read fails, see `history::keep`.
+pub fn attribution(root: &Path) -> Result<BTreeMap<String, Vec<Attribution>>, String> {
+    return keep::read(root, RECORD);
 }
 
 fn save_attribution(root: &Path, map: &BTreeMap<String, Vec<Attribution>>) -> Result<(), String> {
-    fs::create_dir_all(workspace::local_dir(root)).map_err(|e| e.to_string())?;
-    let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
-    let path = attribution_path(root);
-    let step = path.with_extension("json.tmp");
-    fs::write(&step, json).map_err(|e| e.to_string())?;
-    return fs::rename(&step, &path).map_err(|e| e.to_string());
+    let blobs = map
+        .values()
+        .flatten()
+        .flat_map(|by| [by.written.clone(), by.before.clone()])
+        .flatten()
+        .filter(|id| id != NO_FILE)
+        .collect();
+    return keep::write(root, RECORD, map, blobs);
 }
 
 /// Credits `paths` as they are on disk now to the agent's session, each with the blob id it had before this write.
@@ -217,7 +212,7 @@ pub fn attribute(
     reason: &str,
     summary: Option<&str>,
 ) -> Result<(), String> {
-    let mut map = attribution(root);
+    let mut map = attribution(root)?;
     let summary = summary.map(str::trim).filter(|s| !s.is_empty());
     for (path, found) in paths {
         let written = disk_blob(root, path)?;
@@ -262,8 +257,8 @@ pub fn attribute(
 }
 
 /// Commit trailers for the agents credited with `paths`
-pub fn trailers(root: &Path, paths: &[String]) -> String {
-    let map = attribution(root);
+pub fn trailers(root: &Path, paths: &[String]) -> Result<String, String> {
+    let map = attribution(root)?;
     let mut seen: Vec<(&str, &str)> = Vec::new();
     for by in paths.iter().filter_map(|p| map.get(p)).flatten() {
         let key = (by.agent.as_str(), by.session.as_str());
@@ -271,56 +266,58 @@ pub fn trailers(root: &Path, paths: &[String]) -> String {
             seen.push(key);
         }
     }
-    return seen
+    return Ok(seen
         .iter()
         .map(|(agent, session)| format!("Kioku-Agent: {agent}\nKioku-Session: {session}"))
         .collect::<Vec<_>>()
-        .join("\n");
+        .join("\n"));
 }
 
 /// Files an agent wrote that aren't in a version yet
-pub fn attributed_paths(root: &Path) -> HashSet<String> {
-    return attribution(root).into_keys().collect();
+pub fn attributed_paths(root: &Path) -> Result<HashSet<String>, String> {
+    return Ok(attribution(root)?.into_keys().collect());
 }
 
 /// The message for a version of `paths`, when one agent session wrote them all: the summary it gave, else the reason
 /// of its first write
-pub fn version_title(root: &Path, paths: &[String]) -> Option<String> {
-    let map = attribution(root);
+pub fn version_title(root: &Path, paths: &[String]) -> Result<Option<String>, String> {
+    let map = attribution(root)?;
     let mut entries: Vec<&Attribution> =
         paths.iter().filter_map(|p| map.get(p)).flatten().collect();
-    let first = entries.first()?;
+    let Some(first) = entries.first() else {
+        return Ok(None);
+    };
     if entries.iter().any(|by| by.session != first.session) {
-        return None;
+        return Ok(None);
     }
     if let Some(summary) = &first.summary {
-        return Some(summary.clone());
+        return Ok(Some(summary.clone()));
     }
     entries.sort_by_key(|by| by.time);
-    return entries
+    return Ok(entries
         .iter()
         .find_map(|by| by.reasons.first())
         .map(|r| r.trim().to_string())
-        .filter(|r| !r.is_empty());
+        .filter(|r| !r.is_empty()));
 }
 
 /// The agents credited with `paths`
-pub fn attributed_agents(root: &Path, paths: &[String]) -> Vec<String> {
-    let map = attribution(root);
+pub fn attributed_agents(root: &Path, paths: &[String]) -> Result<Vec<String>, String> {
+    let map = attribution(root)?;
     let mut agents: Vec<String> = Vec::new();
     for by in paths.iter().filter_map(|p| map.get(p)).flatten() {
         if !agents.contains(&by.agent) {
             agents.push(by.agent.clone());
         }
     }
-    return agents;
+    return Ok(agents);
 }
 
 /// The agents credited with `rel` whose last write of it has every one of `lines`, so a block of lines not in a
 /// version can be credited to the agent that wrote them
-pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Vec<String> {
+pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Result<Vec<String>, String> {
     let mut agents: Vec<String> = Vec::new();
-    for by in attribution(root).remove(rel).unwrap_or_default() {
+    for by in attribution(root)?.remove(rel).unwrap_or_default() {
         if agents.contains(&by.agent) {
             continue;
         }
@@ -336,16 +333,16 @@ pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Vec<String> 
             agents.push(by.agent);
         }
     }
-    return agents;
+    return Ok(agents);
 }
 
-/// Drops credits for files that match their last version, after a commit, a pull or a discard. The caller holds
+/// Drops credits for files without a change not in a version, after a commit, a pull or a discard. The caller holds
 /// the workspace's lock.
 pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
-    if attribution(root).is_empty() {
+    if attribution(root)?.is_empty() {
         return Ok(());
     }
-    let dirty: HashSet<String> = git::status(root)?.into_iter().map(|e| e.path).collect();
+    let dirty = trust::changed_paths(root)?;
     return retain(root, |path| dirty.contains(path));
 }
 
@@ -355,7 +352,7 @@ pub fn forget_locked(root: &Path, path: &str) -> Result<(), String> {
 }
 
 fn retain(root: &Path, keep: impl Fn(&str) -> bool) -> Result<(), String> {
-    let mut map = attribution(root);
+    let mut map = attribution(root)?;
     let before = map.len();
     map.retain(|path, _| keep(path));
     if map.len() != before {
@@ -371,6 +368,7 @@ mod tests {
     use crate::modules::files::trust;
     use crate::modules::pages::apply::Wrote;
     use crate::modules::testing::{agent_write as write, Edit};
+    use std::fs;
 
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
@@ -428,7 +426,7 @@ mod tests {
         assert_eq!(read(root), "one\nTWO\nthree\n");
         // Trusted, so it waits as a change not in a version yet, not as an outside change
         assert_eq!(origin(root, "Note.md"), Some(trust::Origin::You));
-        let by = attribution(root).remove("Note.md").unwrap();
+        let by = attribution(root).unwrap().remove("Note.md").unwrap();
         assert_eq!(by.len(), 1);
         assert_eq!(by[0].agent, "Claude Code");
         assert_eq!(by[0].reasons, vec!["Shout two".to_string()]);
@@ -460,7 +458,7 @@ mod tests {
         let error = edit(root, base, "one\nTWO\nthree\n").unwrap_err().message;
         assert!(error.contains("changed since you read it"), "{error}");
         assert_eq!(read(root), "one\nmine\nthree\n");
-        assert!(attribution(root).is_empty());
+        assert!(attribution(root).unwrap().is_empty());
     }
 
     #[test]
@@ -482,7 +480,7 @@ mod tests {
         let base = disk_blob(root, "Note.md").unwrap();
 
         assert_eq!(edit(root, base, "one\ntwo\nthree\n"), Ok(Wrote::Unchanged));
-        assert!(attribution(root).is_empty());
+        assert!(attribution(root).unwrap().is_empty());
     }
 
     #[test]
@@ -549,13 +547,13 @@ mod tests {
             "new\n"
         );
         assert!(!root.join("Note.md").exists());
-        let map = attribution(root);
+        let map = attribution(root).unwrap();
         assert!(map.contains_key("Plans/Ideas.md"));
         assert!(map.contains_key("Note.md"));
         // The summary names the session's work, the version's message
         let paths: Vec<String> = map.keys().cloned().collect();
         assert_eq!(
-            version_title(root, &paths),
+            version_title(root, &paths).unwrap(),
             Some("Tidy the notes".to_string())
         );
         assert_eq!(origin(root, "Plans/Ideas.md"), Some(trust::Origin::You));
@@ -569,10 +567,12 @@ mod tests {
         edit(root, base, "one\nTWO\nthree\n").unwrap();
 
         assert_eq!(
-            agents_with_lines(root, "Note.md", &["TWO"]),
+            agents_with_lines(root, "Note.md", &["TWO"]).unwrap(),
             vec!["Claude Code".to_string()]
         );
-        assert!(agents_with_lines(root, "Note.md", &["mine"]).is_empty());
+        assert!(agents_with_lines(root, "Note.md", &["mine"])
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
@@ -592,6 +592,6 @@ mod tests {
         let body = git::run_ok(root, &["log", "-1", "--format=%B"]).unwrap();
         assert!(body.contains("Kioku-Agent: Claude Code"), "{body}");
         assert!(body.contains("Kioku-Session: session-1"), "{body}");
-        assert!(trailers(root, &["Note.md".to_string()]).is_empty());
+        assert!(trailers(root, &["Note.md".to_string()]).unwrap().is_empty());
     }
 }

@@ -297,7 +297,7 @@ pub struct CreateFromTemplateArgs {
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct RenamePageArgs {
     pub path: String,
-    /// The new path, such as "Ideas/Garden plan.md"
+    /// The new path, such as "Ideas/Garden plan.md"; a page's `.md` can be left out
     pub to: String,
     pub reason: String,
     /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
@@ -765,7 +765,11 @@ pub fn create_from_template(
 
 pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
-    let to = page_path(root, &args.to)?;
+    let mut to = page_path(root, &args.to)?;
+    // A page stays a page, as create_page makes one from a path without `.md`
+    if path.ends_with(".md") && !to.ends_with(".md") {
+        to = format!("{to}.md");
+    }
     let reason = require_reason(&args.reason)?;
     if to == path {
         return Err(format!("{path} already has that name"));
@@ -828,7 +832,7 @@ pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<S
     let op = Op::Delete { path: path.clone() };
     apply::apply_one(root, &author(agent, reason, args.summary), op)?;
     return Ok(format!(
-        "Deleted {path}. It shows in Kioku's Changes as yours until it is in a version, and the person can bring it back there."
+        "Deleted {path}. Until the next version it shows in Kioku's Changes as yours, and the person can bring it back there as it was."
     ));
 }
 
@@ -1183,7 +1187,10 @@ mod tests {
         assert!(answer.starts_with("Written."), "{answer}");
 
         assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the wall.\n");
-        let by = agent_edits::attribution(root).remove("Garden.md").unwrap();
+        let by = agent_edits::attribution(root)
+            .unwrap()
+            .remove("Garden.md")
+            .unwrap();
         assert_eq!(by[0].agent, "Claude Code");
         assert_eq!(by[0].reasons, vec!["Fix the location".to_string()]);
         assert_eq!(by[0].summary.as_deref(), Some("Plan the garden"));
@@ -1401,7 +1408,7 @@ mod tests {
         )
         .unwrap();
         assert!(answer.contains("nothing changed"), "{answer}");
-        assert!(agent_edits::attribution(root).is_empty());
+        assert!(agent_edits::attribution(root).unwrap().is_empty());
     }
 
     #[test]
@@ -1436,10 +1443,35 @@ mod tests {
             "Tomatoes along the fence.\n"
         );
         assert!(!root.join("AGENTS.md").exists());
-        let credited = agent_edits::attributed_paths(root);
+        let credited = agent_edits::attributed_paths(root).unwrap();
         for path in ["Garden.md", "Plans/Garden.md", "AGENTS.md"] {
             assert!(credited.contains(path), "{path}");
         }
+    }
+
+    #[test]
+    fn a_page_renamed_without_its_extension_stays_a_page() {
+        let dir = workspace();
+        let root = dir.path();
+        let answer = rename_page(
+            root,
+            &agent(),
+            RenamePageArgs {
+                path: "Garden.md".to_string(),
+                to: "Ideas/Garden plan".to_string(),
+                reason: "File it".to_string(),
+                summary: None,
+            },
+        )
+        .unwrap();
+        assert!(
+            answer.starts_with("Renamed to Ideas/Garden plan.md."),
+            "{answer}"
+        );
+        assert_eq!(
+            fs_read(root, "Ideas/Garden plan.md"),
+            "Tomatoes along the fence.\n"
+        );
     }
 
     #[test]
@@ -1711,7 +1743,10 @@ mod tests {
             fs_read(root, &path),
             format!("---\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
         );
-        let by = agent_edits::attribution(root).remove(&path).unwrap();
+        let by = agent_edits::attribution(root)
+            .unwrap()
+            .remove(&path)
+            .unwrap();
         assert_eq!(
             by[0].reasons,
             vec!["Today's page to plan the day".to_string()]
