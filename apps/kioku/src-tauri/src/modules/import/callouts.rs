@@ -109,7 +109,7 @@ fn callout(inner: &[String], indent: &str) -> Vec<String> {
 }
 
 /// The callout kind Notion's emoji stands for. 💡, Notion's default, and emoji without a kind are notes.
-fn kind_of(emoji: &str) -> &'static str {
+pub(super) fn kind_of(emoji: &str) -> &'static str {
     return match plain(emoji) {
         "✅" | "✔" => "tip",
         "⚠" => "warning",
@@ -120,7 +120,7 @@ fn kind_of(emoji: &str) -> &'static str {
 }
 
 /// The emoji a callout of the kind shows without an icon of its own, as `CALLOUT_ICONS` in the app has them
-fn kind_icon(kind: &str) -> &'static str {
+pub(super) fn kind_icon(kind: &str) -> &'static str {
     return match kind {
         "tip" => "✅",
         "warning" => "⚠️",
@@ -131,7 +131,7 @@ fn kind_icon(kind: &str) -> &'static str {
 }
 
 /// An emoji without its variation selector, which Notion and the app write differently
-fn plain(emoji: &str) -> &str {
+pub(super) fn plain(emoji: &str) -> &str {
     return emoji.trim_end_matches('\u{fe0f}');
 }
 

@@ -1,0 +1,598 @@
+//! The API import against `e2e/fixtures/notion-api`, a made-up workspace written as Notion's API answers it, with
+//! every block, mention and property type the import reads, linked views and two related databases. Its output is
+//! `golden/`; after a deliberate change, `KIOKU_UPDATE_GOLDEN=1 cargo test notion_api` writes it again.
+
+use super::client::{ApiError, Http, Limiter, Secret, Transport};
+use super::store::{Request, Store};
+use super::*;
+use crate::modules::index::{self, RowQuery};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::sync::atomic::AtomicUsize;
+use std::sync::Mutex;
+use std::time::Duration;
+
+fn fixture() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-api");
+}
+
+fn golden() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("src/modules/import/notion_api/golden");
+}
+
+fn utc() -> Options {
+    return Options {
+        zone: Zone::Fixed(chrono::FixedOffset::east_opt(0).unwrap()),
+        ..Options::default()
+    };
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap().flatten() {
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+fn workspace() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    crate::environment::workspace::open(dir.path().to_string_lossy().to_string()).unwrap();
+    return dir;
+}
+
+/// The fixture, copied, since replaying makes its folders
+fn recording() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir(&fixture(), dir.path());
+    return dir;
+}
+
+fn done(outcome: Outcome) -> ImportSummary {
+    return match outcome {
+        Outcome::Done(summary) => summary,
+        Outcome::Stopped => panic!("the import stopped"),
+    };
+}
+
+fn no_stop() -> Arc<AtomicBool> {
+    return Arc::new(AtomicBool::new(false));
+}
+
+/// Every file of the workspace but git's, with the report's date left out
+fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut out = BTreeMap::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir).unwrap().flatten() {
+            let path = entry.path();
+            if entry.file_name() == ".git" {
+                continue;
+            }
+            if path.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let name = crate::modules::files::relative(root, &path);
+            let mut bytes = fs::read(&path).unwrap();
+            if name == "Imported from Notion.md" {
+                let text = String::from_utf8(bytes).unwrap();
+                let rest = text.split_once('\n').map(|(_, r)| r).unwrap_or_default();
+                bytes = format!("Imported from Notion's API on DATE.\n{rest}").into_bytes();
+            }
+            out.insert(name, bytes);
+        }
+    }
+    return out;
+}
+
+fn rows(root: &Path, folder: &str) -> Vec<Value> {
+    let query: RowQuery =
+        serde_json::from_value(json!({ "folder": folder, "limit": 100 })).unwrap();
+    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query)).unwrap();
+    return serde_json::to_value(page).unwrap()["rows"]
+        .as_array()
+        .unwrap()
+        .clone();
+}
+
+#[test]
+fn writes_every_block_mention_and_database_as_the_golden_files() {
+    let recorded = recording();
+    let dir = workspace();
+    let root = dir.path();
+    let outcome = import(
+        root,
+        Source::Replay(recorded.path().to_path_buf()),
+        utc(),
+        &|_| {},
+        no_stop(),
+    );
+    let summary = done(outcome.unwrap());
+    assert_eq!((summary.pages, summary.databases, summary.rows), (3, 3, 6));
+    assert_eq!(summary.unresolved_relation_links, 0);
+
+    let written = tree(root);
+    if std::env::var_os("KIOKU_UPDATE_GOLDEN").is_some() {
+        let _ = fs::remove_dir_all(golden());
+        for (name, bytes) in &written {
+            let path = golden().join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, bytes).unwrap();
+        }
+    }
+    let expected = tree(&golden());
+    assert_eq!(
+        written.keys().collect::<Vec<_>>(),
+        expected.keys().collect::<Vec<_>>(),
+        "the files written"
+    );
+    for (name, bytes) in &expected {
+        assert!(
+            &written[name] == bytes,
+            "{name} differs from golden/{name}:\n{}",
+            String::from_utf8_lossy(&written[name])
+        );
+    }
+
+    // One version, and pages that read back as written
+    let log = crate::modules::history::git::run(root, &["log", "--format=%s"]).unwrap();
+    assert_eq!(log.stdout.trim(), "Import from Notion");
+    for (name, bytes) in &written {
+        if name.ends_with(".md") {
+            let text = String::from_utf8(bytes.clone()).unwrap();
+            let document = kioku_markdown::parse(&text);
+            if text.starts_with("---\n") {
+                let span = document.frontmatter.as_ref().expect(name).yaml;
+                let yaml = &text[span.0..span.1];
+                assert!(
+                    yaml_rust2::YamlLoader::load_from_str(yaml).is_ok(),
+                    "{name}'s frontmatter"
+                );
+            }
+        }
+        if name.ends_with("database.yaml") {
+            let definition = crate::modules::database::definition::parse(
+                &String::from_utf8(bytes.clone()).unwrap(),
+            );
+            // Board and calendar views and their `date_property` are another branch's; this one reads them as tables
+            let problems: Vec<&str> = definition
+                .diagnostics
+                .iter()
+                .map(|d| d.message.as_str())
+                .filter(|m| {
+                    !m.contains("board") && !m.contains("calendar") && !m.contains("date_property")
+                })
+                .collect();
+            assert!(problems.is_empty(), "{name}: {problems:?}");
+        }
+    }
+
+    // Relations resolve to rows, and the other side is the index's
+    let projects = rows(root, "LifeOS/Projects");
+    let kioku = projects.iter().find(|r| r["title"] == "Kioku").unwrap();
+    let tasks: Vec<&str> = kioku["properties"]["Tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(tasks, ["Buy milk", "Write report"]);
+    assert_eq!(kioku["properties"]["Task count"], json!(2));
+}
+
+/// Answers from the fixture as Notion would, counting requests, and stopping the import after `stop_after`
+struct Fake {
+    store: Store,
+    sent: AtomicUsize,
+    answered: AtomicUsize,
+    stop_after: Option<usize>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Transport for Fake {
+    fn send(&self, request: &Request) -> Result<Value, ApiError> {
+        let n = self.sent.fetch_add(1, Ordering::SeqCst) + 1;
+        if self.stop_after.is_some_and(|max| n > max) {
+            self.stop.store(true, Ordering::SeqCst);
+            return Err(ApiError::Stopped);
+        }
+        self.answered.fetch_add(1, Ordering::SeqCst);
+        return self.store.answer(request).unwrap_or(Err(ApiError::Status {
+            status: 404,
+            code: "object_not_found".to_string(),
+            message: "not in the fixture".to_string(),
+        }));
+    }
+
+    fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
+        return Ok(format!("file {}", blocks::file_name_of(url)).into_bytes());
+    }
+}
+
+struct Counted(Arc<Fake>);
+
+impl Transport for Counted {
+    fn send(&self, request: &Request) -> Result<Value, ApiError> {
+        return self.0.send(request);
+    }
+
+    fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
+        return self.0.download(url);
+    }
+}
+
+fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
+    let recorded = recording();
+    let store = Store::open(recorded.path()).unwrap();
+    // The store has read exchanges.json; the folder can go
+    drop(recorded);
+    return Arc::new(Fake {
+        store,
+        sent: AtomicUsize::new(0),
+        answered: AtomicUsize::new(0),
+        stop_after,
+        stop,
+    });
+}
+
+#[test]
+fn resumes_a_stopped_import_asking_only_for_what_it_lacks() {
+    // Uninterrupted, for comparison
+    let whole = workspace();
+    let baseline = fake(None, no_stop());
+    let source = Source::Live(Box::new(Counted(baseline.clone())));
+    done(import(whole.path(), source, utc(), &|_| {}, no_stop()).unwrap());
+    let all = baseline.answered.load(Ordering::SeqCst);
+    assert!(all > 30, "{all} requests");
+
+    let dir = workspace();
+    let root = dir.path();
+    let stop = no_stop();
+    let first = fake(Some(12), stop.clone());
+    let source = Source::Live(Box::new(Counted(first.clone())));
+    let outcome = import(root, source, utc(), &|_| {}, stop).unwrap();
+    assert!(matches!(outcome, Outcome::Stopped));
+    assert!(checkpoint(root).is_some(), "the checkpoint is kept");
+    assert!(
+        !root.join("LifeOS.md").exists(),
+        "nothing is in the workspace yet"
+    );
+
+    let second = fake(None, no_stop());
+    let source = Source::Live(Box::new(Counted(second.clone())));
+    done(import(root, source, utc(), &|_| {}, no_stop()).unwrap());
+    let before = first.answered.load(Ordering::SeqCst);
+    let after = second.answered.load(Ordering::SeqCst);
+    assert_eq!(before + after, all, "no answer is asked for twice");
+    assert!(
+        checkpoint(root).is_none(),
+        "the checkpoint is gone once imported"
+    );
+    assert_eq!(tree(root), tree(whole.path()));
+}
+
+/// A server answering with `script` in turn, then 404, recording each request's path and Authorization header
+fn scripted(
+    script: Vec<(u16, Option<&'static str>, &'static str)>,
+) -> (String, Arc<Mutex<Vec<(String, Option<String>)>>>) {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let port = server.server_addr().to_ip().unwrap().port();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = seen.clone();
+    std::thread::spawn(move || {
+        let mut script = script.into_iter();
+        while let Ok(Some(request)) = server.recv_timeout(Duration::from_secs(20)) {
+            let auth = header(&request, "Authorization");
+            log.lock().unwrap().push((request.url().to_string(), auth));
+            let (status, retry_after, body) = script.next().unwrap_or((
+                404,
+                None,
+                r#"{"code":"object_not_found","message":"Not found"}"#,
+            ));
+            let mut response = tiny_http::Response::from_string(body).with_status_code(status);
+            if let Some(retry_after) = retry_after {
+                response
+                    .add_header(tiny_http::Header::from_bytes("Retry-After", retry_after).unwrap());
+            }
+            let _ = request.respond(response);
+        }
+    });
+    return (format!("http://127.0.0.1:{port}"), seen);
+}
+
+fn header(request: &tiny_http::Request, name: &'static str) -> Option<String> {
+    return request
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv(name))
+        .map(|h| h.value.to_string());
+}
+
+#[test]
+fn waits_for_retry_after_and_retries_server_errors() {
+    let (base, seen) = scripted(vec![
+        (
+            429,
+            Some("1"),
+            r#"{"code":"rate_limited","message":"Slow down"}"#,
+        ),
+        (
+            503,
+            None,
+            r#"{"code":"service_unavailable","message":"Try again"}"#,
+        ),
+        (200, None, r#"{"object":"user","id":"me"}"#),
+    ]);
+    let http = Http::new(Secret::new("secret_rate_test"), &base, 50.0, no_stop());
+    let started = std::time::Instant::now();
+    let answer = http.send(&Request::get("/v1/users/me")).unwrap();
+    assert_eq!(answer["id"], "me");
+    assert!(
+        started.elapsed() >= Duration::from_secs(1),
+        "waited for Retry-After"
+    );
+    assert_eq!(seen.lock().unwrap().len(), 3);
+
+    // A refusal isn't retried
+    let error = http.send(&Request::get("/v1/pages/gone")).unwrap_err();
+    assert!(error.is_missing(), "{error}");
+    assert_eq!(seen.lock().unwrap().len(), 4);
+}
+
+#[test]
+fn spaces_requests_out_across_threads() {
+    let limiter = Arc::new(Limiter::new(20.0));
+    let stop = no_stop();
+    let started = std::time::Instant::now();
+    std::thread::scope(|scope| {
+        for _ in 0..3 {
+            scope.spawn(|| {
+                for _ in 0..3 {
+                    limiter.wait(&stop).unwrap();
+                }
+            });
+        }
+    });
+    // Nine requests at 20 a second: the last starts 400 ms after the first
+    assert!(
+        started.elapsed() >= Duration::from_millis(390),
+        "{:?}",
+        started.elapsed()
+    );
+
+    // A stop is noticed while waiting
+    limiter.pause_until(std::time::Instant::now() + Duration::from_secs(30));
+    stop.store(true, Ordering::SeqCst);
+    assert_eq!(limiter.wait(&stop), Err(ApiError::Stopped));
+}
+
+/// The fixture over HTTP, the way Notion serves it, with file URLs pointing back at the server
+fn notion_server() -> (String, Arc<Mutex<Vec<(String, Option<String>)>>>) {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let port = server.server_addr().to_ip().unwrap().port();
+    let base = format!("http://127.0.0.1:{port}");
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = seen.clone();
+    let recorded = recording();
+    let store = Store::open(recorded.path()).unwrap();
+    let files_base = base.clone();
+    std::thread::spawn(move || {
+        let _recorded = recorded;
+        while let Ok(Some(mut request)) = server.recv_timeout(Duration::from_secs(30)) {
+            let url = request.url().to_string();
+            log.lock()
+                .unwrap()
+                .push((url.clone(), header(&request, "Authorization")));
+            if !url.starts_with("/v1/") {
+                let _ = request.respond(tiny_http::Response::from_data(b"\x89PNG fake".to_vec()));
+                continue;
+            }
+            let (path, query) = url.split_once('?').unwrap_or((&url, ""));
+            let mut api = Request::get(path);
+            for pair in query.split('&').filter(|p| !p.is_empty()) {
+                let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+                let value = percent_encoding::percent_decode_str(value).decode_utf8_lossy();
+                api = api.with_query(key, &value);
+            }
+            if request.method() == &tiny_http::Method::Post {
+                let mut body = String::new();
+                std::io::Read::read_to_string(request.as_reader(), &mut body).unwrap();
+                api.body = Some(serde_json::from_str(&body).unwrap());
+            }
+            let (status, body) = match store.answer(&api) {
+                Some(Ok(value)) => (200, value.to_string()),
+                Some(Err(ApiError::Status {
+                    status,
+                    code,
+                    message,
+                })) => (
+                    status,
+                    json!({ "code": code, "message": message }).to_string(),
+                ),
+                _ => (
+                    404,
+                    r#"{"code":"object_not_found","message":"Not found"}"#.to_string(),
+                ),
+            };
+            let body = body
+                .replace(
+                    "https://prod-files-secure.s3.us-west-2.amazonaws.com/",
+                    &format!("{files_base}/s3/"),
+                )
+                .replace(
+                    "https://www.notion.so/images/",
+                    &format!("{files_base}/images/"),
+                );
+            let _ =
+                request.respond(tiny_http::Response::from_string(body).with_status_code(status));
+        }
+    });
+    return (base, seen);
+}
+
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
+            if entry.path().is_dir() {
+                stack.push(entry.path());
+            } else {
+                out.push(entry.path());
+            }
+        }
+    }
+    return out;
+}
+
+#[test]
+fn the_secret_reaches_only_the_api_never_a_file_or_message() {
+    const SECRET: &str = "secret_never_written_0123456789";
+    let (base, seen) = notion_server();
+    let out = tempfile::tempdir().unwrap();
+    let http = Http::new(Secret::new(SECRET), &base, 100.0, no_stop());
+    let messages = Mutex::new(Vec::new());
+    let progress = |walked: usize, found: usize| {
+        messages
+            .lock()
+            .unwrap()
+            .push(format!("{walked} of {found}"))
+    };
+    let summary = record(
+        out.path(),
+        Box::new(http),
+        &Start::Shared,
+        None,
+        3,
+        &progress,
+    )
+    .unwrap();
+    assert_eq!(summary["pages"], json!(11), "{summary}");
+    assert_eq!(summary["filesNotDownloaded"], json!([]), "{summary}");
+
+    let seen = seen.lock().unwrap().clone();
+    let bearer = format!("Bearer {SECRET}");
+    for (url, auth) in &seen {
+        if url.starts_with("/v1/") {
+            assert_eq!(auth.as_deref(), Some(bearer.as_str()), "{url}");
+        } else {
+            assert_eq!(auth, &None, "{url} is a file and gets no secret");
+        }
+    }
+    assert!(
+        seen.iter().any(|(url, _)| url.starts_with("/icons/")),
+        "a native icon is downloaded"
+    );
+
+    // Nothing the recorder or an import from its recording writes holds the secret
+    let dir = workspace();
+    done(
+        import(
+            dir.path(),
+            Source::Replay(out.path().to_path_buf()),
+            utc(),
+            &|_| {},
+            no_stop(),
+        )
+        .unwrap(),
+    );
+    let local = crate::environment::workspace::local_dir(dir.path());
+    for path in files_under(out.path())
+        .into_iter()
+        .chain(files_under(dir.path()))
+        .chain(files_under(&local))
+    {
+        let bytes = fs::read(&path).unwrap();
+        let text = String::from_utf8_lossy(&bytes);
+        assert!(
+            !text.contains(SECRET),
+            "{} holds the secret",
+            path.display()
+        );
+    }
+    let logged = format!("{:?} {summary}", messages.lock().unwrap());
+    assert!(!logged.contains(SECRET));
+    assert!(!format!("{:?}", Secret::new(SECRET)).contains(SECRET));
+    let refused = ApiError::Status {
+        status: 401,
+        code: "unauthorized".to_string(),
+        message: "API token is invalid.".to_string(),
+    };
+    assert!(refused.to_string().contains("integration secret"));
+}
+
+#[test]
+fn nests_marks_so_the_markdown_reads_back_as_the_text() {
+    struct Plain;
+    impl blocks::Cx for Plain {
+        fn children(&mut self, _: &str) -> Vec<Value> {
+            return Vec::new();
+        }
+        fn page_link(&mut self, _: &str) -> Option<String> {
+            return None;
+        }
+        fn database_title(&self, _: &str) -> Option<String> {
+            return None;
+        }
+        fn file(&mut self, _: &str, _: &str, _: &str) -> Option<String> {
+            return None;
+        }
+        fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+            return None;
+        }
+        fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+            return None;
+        }
+        fn date(&self, text: &str) -> Option<String> {
+            return build::local_date(
+                text,
+                Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
+            );
+        }
+        fn is_template(&self) -> bool {
+            return false;
+        }
+        fn left_out(&mut self, _: &str) {}
+    }
+    let run = |text: &str, bold: bool, italic: bool, color: &str| {
+        json!({ "type": "text", "text": { "content": text }, "plain_text": text,
+                "annotations": { "bold": bold, "italic": italic, "color": color } })
+    };
+    let rich = json!([
+        run("Bold ", true, false, "default"),
+        run("and both", true, true, "default"),
+        run(" plain, ", false, false, "default"),
+        run("red", false, false, "red"),
+        run("at", false, false, "default"),
+        { "type": "mention", "plain_text": "x",
+          "mention": { "type": "date", "date": { "start": "2026-12-02T08:30:00.000+00:00" } } },
+    ]);
+    let content = blocks::rich_text(&mut Plain, &rich);
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: vec![kioku_markdown::EditBlock::Node(Box::new(
+            kioku_markdown::EditNode {
+                span: None,
+                kind: kioku_markdown::EditKind::Paragraph {
+                    content,
+                    attrs: None,
+                },
+            },
+        ))],
+    };
+    let text = kioku_markdown::serialize(&edit, "").unwrap().text;
+    assert_eq!(
+        text,
+        "**Bold _and both_** plain, [red]{color=red}at @2026-12-02T09:30\n"
+    );
+    let parsed = kioku_markdown::parse(&text);
+    assert_eq!(
+        kioku_markdown::extract(&parsed).dates[0].value,
+        "2026-12-02T09:30"
+    );
+}

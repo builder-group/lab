@@ -11,6 +11,16 @@ fn main() {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(kioku_lib::run_import(&args));
     }
+    // `kioku notion-record --out <folder>` records Notion's API answers, and `kioku import-notion-api <workspace>`
+    // imports through the API or from a recording, see modules/import/notion_api/mod.rs
+    if std::env::args().nth(1).as_deref() == Some("notion-record") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(kioku_lib::run_notion_record(&args));
+    }
+    if std::env::args().nth(1).as_deref() == Some("import-notion-api") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(kioku_lib::run_notion_api_import(&args));
+    }
     // `kioku convert-toggles <workspace> [--dry-run]` turns `<details>` into `:::toggle`, see modules/markdown/convert.rs
     if std::env::args().nth(1).as_deref() == Some("convert-toggles") {
         let args: Vec<String> = std::env::args().skip(2).collect();

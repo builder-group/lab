@@ -41,6 +41,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 | `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                                                                    |
 | `e2e/fixtures/lifeos`        | a made-up LifeOS in Notion's pillars, pipelines and vaults style: pillars, goals, projects, notes, people, 60 days of daily pages and tracking, reviews, habits and templates |
 | `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                                              |
+| `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test                                       |
 
 Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behaviour](behaviour.md) lists the editor's Notion behaviours and the surfaces' with the test holding each.
 

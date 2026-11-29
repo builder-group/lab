@@ -24,7 +24,7 @@ KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku dev:web    # in a plain browse
 
 The built app also opens a folder given as its first argument. `dev:web` builds the debug binary, runs `kioku serve` on port 1461 and Vite on port 1460. To run them apart, start `cargo run --manifest-path src-tauri/Cargo.toml -- serve ~/Notes` and `pnpm ui:start:dev`. In the browser, `?workspace=<folder>` in the URL opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
 
-The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md)), `kioku import-notion <workspace> <zip or folder>` imports a Notion export ([moving from Notion](docs/moving-from-notion.md)), and `kioku convert-toggles <workspace> [--dry-run]` turns HTML toggles into `:::toggle` ([workspace format](docs/workspace-format.md#blocks-beyond-commonmark)).
+The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md)), `kioku import-notion <workspace> <zip or folder>` imports a Notion export and `kioku import-notion-api <workspace>` a workspace through Notion's API, `kioku notion-record --out <folder>` records the API's answers ([moving from Notion](docs/moving-from-notion.md)), and `kioku convert-toggles <workspace> [--dry-run]` turns HTML toggles into `:::toggle` ([workspace format](docs/workspace-format.md#blocks-beyond-commonmark)).
 
 ## Check it
 
@@ -65,7 +65,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/history/`: git, versions and their messages, branches, sync, blame and agents' attribution
 - `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
-- `src-tauri/src/modules/import/`: the Notion importer
+- `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`
 - `src-tauri/src/modules/markdown/`: the editor kernel's calls into `kioku-markdown`, and toggle conversion
 - `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back, see [its README](crates/kioku-markdown/README.md)
 - `e2e/`: Playwright tests in WebKit against the real Rust commands, and their fixtures
@@ -105,4 +105,4 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - KaTeX's script ships in the main bundle, since Crepe imports it; only its stylesheet and fonts load lazily. Code blocks have no in-block search and no line numbers.
 - A rename or move follows the files the moved pages link by relative path, but not files other pages link inside a moved folder that way. A rename keeps a link by title alone that another page also has, since it may mean that page.
 - Pages whose titles clash in a database from outside Kioku, such as through a pull, aren't reported on the database; links to them show as ambiguous.
-- Notion's export leaves out property types, select options and their order, status groups, view filters, formulas and rollups; [moving from Notion](docs/moving-from-notion.md#3-what-the-export-leaves-out) says what the importer does instead.
+- Notion's export leaves out property types, select options and their order, status groups, view filters, formulas and rollups, which the import through Notion's API brings; [moving from Notion](docs/moving-from-notion.md) says what each import leaves out.

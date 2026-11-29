@@ -25,7 +25,9 @@ export default defineConfig({
 			command: `cargo build --manifest-path src-tauri/Cargo.toml && target/debug/kioku serve --port ${bridgePort} --origin http://localhost:${port}`,
 			url: `http://127.0.0.1:${bridgePort}/`,
 			timeout: 10 * 60_000,
-			stdout: 'pipe'
+			stdout: 'pipe',
+			// e2e/notion-api.e2e.ts serves a stand-in for Notion's API there
+			env: { KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`, KIOKU_NOTION_RATE: '50' }
 		},
 		{
 			command: `pnpm exec vite dev --port ${port}`,
