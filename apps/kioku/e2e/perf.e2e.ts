@@ -3,7 +3,15 @@ import { editor, expect, isKernel, sidebar, test } from './test';
 /*
  * Performance budgets for long pages on the editor kernel, run on demand since timings are noisy while other work
  * runs: `KIOKU_PERF=1 VITE_KIOKU_EDITOR=kernel pnpm e2e perf`. It prints what it measured. The budgets are the
- * measurements on the dev build with about 1.5× headroom; a run above one fails.
+ * slowest of three runs on the Vite dev build in WebKit with about 1.5× headroom; a run above one fails.
+ *
+ * - Open: from the click in the sidebar to the first block in the DOM, and to an editable page holding every block.
+ *   The editor makes the whole page at once, so both are the same.
+ * - Keys: from each key's event to the next animation frame, typed at a fast typist's pace in the middle of the
+ *   page, so saves run in between.
+ * - Save: from writing the edit tree to the answer placed in the document. The engine's part runs in the debug
+ *   build behind the dev bridge here; `cargo test --release -p kioku-markdown --test budgets -- --ignored` times it
+ *   as it ships. `saveEditor` is the editor's part alone.
  */
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars
@@ -14,11 +22,12 @@ const BLOCKS = 5000;
 
 /** Milliseconds, on the Vite dev build in WebKit */
 const BUDGET = {
-	firstPaint: 1500,
-	interactive: 1500,
-	keyP50: 16,
-	keyP95: 33,
-	save: 60
+	firstPaint: 2300,
+	interactive: 2300,
+	keyP50: 35,
+	keyP95: 66,
+	save: 1000,
+	saveEditor: 35
 };
 
 /**
@@ -112,10 +121,14 @@ test.describe('performance', () => {
 		await page.evaluate(() => {
 			const times: number[] = [];
 			const saves: number[] = [];
-			Object.assign(window, { kiokuPerf: { times, saves } });
+			const editorSaves: number[] = [];
+			Object.assign(window, { kiokuPerf: { times, saves, editorSaves } });
 			new PerformanceObserver((list) => {
 				for (const entry of list.getEntriesByName('kioku-kernel-save')) {
 					saves.push(entry.duration);
+				}
+				for (const entry of list.getEntriesByName('kioku-kernel-save-editor')) {
+					editorSaves.push(entry.duration);
 				}
 			}).observe({ type: 'measure', buffered: false });
 			document.addEventListener(
@@ -136,29 +149,31 @@ test.describe('performance', () => {
 		await expect
 			.poll(() => workspace.read('Long.md'), { timeout: 10_000 })
 			.toContain(`weather today.${typed}`);
-		const { times, saves } = await page.evaluate(
-			() => (window as unknown as { kiokuPerf: { times: number[]; saves: number[] } }).kiokuPerf
+		const { times, saves, editorSaves } = await page.evaluate(
+			() =>
+				(window as unknown as { kiokuPerf: Record<'times' | 'saves' | 'editorSaves', number[]> })
+					.kiokuPerf
 		);
 
+		const median = (values: readonly number[]): number =>
+			Math.round(percentile(values, 50) * 10) / 10;
 		const measured = {
 			firstPaint: Math.round(open.firstPaint),
 			interactive: Math.round(open.interactive),
-			keyP50: Math.round(percentile(times, 50) * 10) / 10,
+			keyP50: median(times),
 			keyP95: Math.round(percentile(times, 95) * 10) / 10,
-			save: Math.round(percentile(saves, 50) * 10) / 10,
-			saves: saves.length
+			save: median(saves),
+			saveEditor: median(editorSaves)
 		};
 		console.log(
-			`kioku perf, ${String(BLOCKS)} blocks:`,
+			`kioku perf, ${String(BLOCKS)} blocks, ${String(saves.length)} saves:`,
 			JSON.stringify(measured),
 			'budget',
 			JSON.stringify(BUDGET)
 		);
 		expect(saves.length).toBeGreaterThan(0);
-		expect(measured.firstPaint).toBeLessThanOrEqual(BUDGET.firstPaint);
-		expect(measured.interactive).toBeLessThanOrEqual(BUDGET.interactive);
-		expect(measured.keyP50).toBeLessThanOrEqual(BUDGET.keyP50);
-		expect(measured.keyP95).toBeLessThanOrEqual(BUDGET.keyP95);
-		expect(measured.save).toBeLessThanOrEqual(BUDGET.save);
+		for (const key of Object.keys(BUDGET) as (keyof typeof BUDGET)[]) {
+			expect(measured[key], key).toBeLessThanOrEqual(BUDGET[key]);
+		}
 	});
 });

@@ -202,12 +202,14 @@ export class KernelEditorCx {
 		this.isDirty = false;
 		const started = performance.now();
 		const save = this.source.write(state.doc);
+		const sent = performance.now();
 		const mapping = new Mapping();
 		this.savingMapping = mapping;
 		this.saving = this.options.host
 			.serialize(save.edit, save.original)
 			.then(
 				(output) => {
+					const answered = performance.now();
 					const current = this.state;
 					if (current == null) {
 						return;
@@ -215,10 +217,13 @@ export class KernelEditorCx {
 					const tr = current.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
 					const unchanged = this.source.place(tr, save, output, mapping);
 					this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
-					// From the edit tree to its answer in the document, which `e2e/perf.e2e.ts` observes; only the
-					// last is kept
+					// From the edit tree to its answer in the document, and the editor's part of it without the
+					// engine's, which `e2e/perf.e2e.ts` observes; only the last are kept
+					const editorPart = sent - started + (performance.now() - answered);
 					performance.clearMeasures(SAVE_MEASURE);
+					performance.clearMeasures(SAVE_EDITOR_MEASURE);
 					performance.measure(SAVE_MEASURE, { start: started });
+					performance.measure(SAVE_EDITOR_MEASURE, { start: started, duration: editorPart });
 					if (output.text !== this.reported) {
 						this.reported = output.text;
 						this.reports += 1;
@@ -606,6 +611,7 @@ const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 
 /** The `performance` measure of each save, from writing the edit tree to placing the answer */
 export const SAVE_MEASURE = 'kioku-kernel-save';
+export const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
 
 // Typing batches into one save; the page view waits its own delay before writing to disk
 const SAVE_DELAY_MS = 40;

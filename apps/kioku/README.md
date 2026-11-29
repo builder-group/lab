@@ -134,5 +134,7 @@ The Rust side is a Cargo workspace at the app's root, with `target/` beside `pac
 - Renaming a property doesn't update rollups and formulas in other databases that name it.
 - An embedded grouped view counts its first 25 rows across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
 - Notion's export has no property types, select options or their order, status groups, view filters, formulas or rollups. The importer infers types, imports statuses as selects (the report lists likely ones), keeps a view's sort and only guesses a filter that is a relation to the page showing the view. Formulas and rollups that exported as values are imported as those values. Importing a folder needs `kioku import-notion`; the app's dialog picks a zip.
-- Editing inside a list or table rewrites that whole block in Kioku's style (for example `*` becomes `-`), which shows in that diff.
+- Editing inside a list or table rewrites that whole block in Kioku's style (for example `*` becomes `-`), which shows in that diff. The editor kernel rewrites only the list item or table row that changed, but adding or removing a table column rewrites the whole table, its delimiter row in Kioku's form.
+- On the editor kernel, a table with a row holding more cells than its header is edited as its Markdown, which the page says under it.
+- An image's width, `{width=…}` after it, is set and shown by the editor kernel only; Milkdown shows it as text.
 - An agent's rename moves the page alone. A rename in the app also moves its folder of subpages and images, and follows its template and favourite, which the window does around the rename.
