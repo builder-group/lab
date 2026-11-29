@@ -66,8 +66,8 @@ pub fn discard_change(root_path: String, path: String) -> Result<Discarded, Kiok
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ChangeParts {
-    /// Blob id of the file as it was split, `None` when it is deleted. `discard_parts` and `keep_parts` act only while
-    /// the file is still this.
+    /// Blob id of the file as it was split, `None` when it is deleted. `discard_parts` acts only while the file is
+    /// still this.
     pub seen: Option<String>,
     pub pieces: Vec<Piece>,
 }
@@ -122,45 +122,10 @@ pub fn discard_parts(
     return Ok(());
 }
 
-/// Keeps some parts of an outside change by id, as the review showed them for `seen`: they become the person's
-/// text, and the rest waits for review against it. Keeping every part of several files is `keep_changes`. Refused
-/// like `discard_parts` when the file changed since.
-#[tauri::command(async)]
-#[specta::specta]
-pub fn keep_parts(
-    root_path: String,
-    path: String,
-    seen: String,
-    ids: Vec<String>,
-) -> Result<(), KiokuError> {
-    let root = root(&root_path)?;
-    return workspace::locked(&root, || {
-        let read = read_parts(&root, &path)?;
-        if !read.is_outside {
-            return Err(KiokuError::invalid(
-                "Only a change made outside Kioku waits to be kept",
-            ));
-        }
-        read.chosen(&seen, &ids, "keep")?;
-        let text = parts::join(&read.parts.pieces, |part| {
-            if ids.contains(&part.id) {
-                &part.after
-            } else {
-                &part.before
-            }
-        });
-        // Stored, so an Undo of the rest can bring it back
-        let id = agent_edits::store_text(&root, &text)?;
-        trust::trust_blob_locked(&root, &path, &id)?;
-        return Ok(());
-    });
-}
-
 /// A file's parts as `change_parts` splits them, with its text now
 struct Read {
     parts: ChangeParts,
     now: Option<String>,
-    is_outside: bool,
 }
 
 impl Read {
@@ -229,7 +194,6 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
             pieces,
         },
         now,
-        is_outside,
     });
 }
 
@@ -799,7 +763,7 @@ mod tests {
     }
 
     #[test]
-    fn parts_of_an_outside_change_are_kept_by_id_and_the_rest_waits_for_review() {
+    fn the_parts_of_an_outside_change_are_not_discarded() {
         let (dir, root) = saved_plan();
         std::fs::write(
             dir.path().join("Plan.md"),
@@ -818,52 +782,6 @@ mod tests {
             vec![parts[0].id.clone()],
         );
         assert_eq!(refused.unwrap_err().kind, ErrorKind::OutsideChanged);
-
-        keep_parts(
-            root.clone(),
-            "Plan.md".into(),
-            seen.clone(),
-            vec![parts[0].id.clone()],
-        )
-        .unwrap();
-
-        // The file is as it was, the kept part is the person's, and the other still waits
-        assert_eq!(
-            read(&dir, "Plan.md"),
-            "One elsewhere\n\nTwo\n\nThree\n\nFour elsewhere\n"
-        );
-        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
-        let (seen_now, left) = change_parts_of(&root);
-        assert_eq!(seen_now, seen);
-        assert_eq!(left.len(), 1);
-        assert_eq!(left[0].id, parts[1].id);
-        // Undo of the rest goes back to the kept text
-        undo_change(root.clone(), "Plan.md".into()).unwrap();
-        assert_eq!(
-            read(&dir, "Plan.md"),
-            "One elsewhere\n\nTwo\n\nThree\n\nFour\n"
-        );
-        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::You));
-
-        // A change of yours isn't kept, and a stale one is refused
-        let (seen, parts) = change_parts_of(&root);
-        let yours = keep_parts(
-            root.clone(),
-            "Plan.md".into(),
-            seen,
-            vec![parts[0].id.clone()],
-        );
-        assert_eq!(yours.unwrap_err().kind, ErrorKind::Invalid);
-        std::fs::write(dir.path().join("Plan.md"), "Elsewhere\n").unwrap();
-        let (seen, parts) = change_parts_of(&root);
-        std::fs::write(dir.path().join("Plan.md"), "Elsewhere again\n").unwrap();
-        let stale = keep_parts(
-            root.clone(),
-            "Plan.md".into(),
-            seen,
-            vec![parts[0].id.clone()],
-        );
-        assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
     }
 
     fn change_of<'a>(list: &'a [FileChange], path: &str) -> &'a FileChange {

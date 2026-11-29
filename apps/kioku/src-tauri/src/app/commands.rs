@@ -60,7 +60,6 @@ commands![
     changes::commands::change_parts,
     changes::commands::split_texts,
     changes::commands::discard_parts,
-    changes::commands::keep_parts,
     history::commands::read_blob,
     history::commands::make_version,
     history::commands::version_message,

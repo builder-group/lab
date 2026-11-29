@@ -271,7 +271,7 @@ mod tests {
     use super::*;
     use crate::common::ErrorKind;
     use crate::modules::changes::commands::changes;
-    use crate::modules::database::commands::link_row;
+    use crate::modules::database::commands::{link_row, LinkRow};
     use crate::modules::files::commands::read_text;
     use crate::modules::files::trust;
     use crate::modules::history::agent_edits;
@@ -561,11 +561,13 @@ mod tests {
         let write = write_text(root.clone(), "Goals/Run.md".into(), "mine\n".into());
         let link = link_row(
             root.clone(),
-            "Goals".into(),
-            "Goals/Run.md".into(),
-            "Pillar".into(),
-            "Pillars/Health.md".into(),
-            true,
+            LinkRow {
+                database: "Goals".into(),
+                path: "Goals/Run.md".into(),
+                property: "Pillar".into(),
+                target: "Pillars/Health.md".into(),
+                linked: true,
+            },
         );
 
         assert_eq!(write.unwrap_err().kind, ErrorKind::OutsideChanged);

@@ -526,7 +526,7 @@ fn write(
         base,
         merge: Merge::Refuse,
     };
-    return match apply::apply_one(root, author, op)? {
+    return match apply::apply_one(root, author, op).map_err(|e| e.message)? {
         Done::Wrote(wrote) => Ok(reply(path, wrote)),
         _ => Ok(reply(path, Wrote::Written)),
     };
@@ -563,7 +563,7 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
                 remove: Vec::new(),
                 base,
             };
-            return match apply::apply_one(root, &author, op)? {
+            return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
                 Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
                 _ => Ok(reply(&path, Wrote::Written)),
             };
@@ -749,7 +749,8 @@ pub fn create_from_template(
     };
     let today = chrono::Local::now().date_naive();
     let author = author(agent, reason, args.summary);
-    let made = templates::create_from_template(root, &author, from, today)?;
+    let made =
+        templates::create_from_template(root, &author, from, today).map_err(|e| e.message)?;
     return Ok(if made.is_new {
         format!(
             "Made {}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.",
@@ -775,7 +776,8 @@ pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<S
         return Err(format!("{path} already has that name"));
     }
     let op = Op::Rename { from: path, to };
-    let done = apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    let done =
+        apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(relocated("Renamed", done));
 }
 
@@ -792,7 +794,8 @@ pub fn move_page(root: &Path, agent: &Agent, args: MovePageArgs) -> Result<Strin
     }
     let reason = require_reason(&args.reason)?;
     let op = Op::Move { from: path, folder };
-    let done = apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    let done =
+        apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(relocated("Moved", done));
 }
 
@@ -830,7 +833,7 @@ pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<S
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
     let op = Op::Delete { path: path.clone() };
-    apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(format!(
         "Deleted {path}. Until the next version it shows in Kioku's Changes as yours, and the person can bring it back there as it was."
     ));

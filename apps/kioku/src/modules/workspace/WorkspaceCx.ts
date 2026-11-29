@@ -604,14 +604,13 @@ export class WorkspaceCx {
 		path: string,
 		text: string
 	): Promise<string> {
-		return commands.startFromTemplate(
-			this.root,
+		return commands.startFromTemplate(this.root, {
 			database,
 			template,
 			path,
 			text,
-			isoDay(new Date())
-		);
+			at: isoDay(new Date())
+		});
 	}
 
 	/**
@@ -648,7 +647,7 @@ export class WorkspaceCx {
 		await this.writeDraft(path);
 		await this.writeDraft(target);
 		await this.flushBelow(target);
-		await commands.linkRow(this.root, folder, path, property, target, linked);
+		await commands.linkRow(this.root, { database: folder, path, property, target, linked });
 		this.versions.noteEdit();
 		await this.versions.refresh();
 		this.$diskRevision.set((n) => n + 1);

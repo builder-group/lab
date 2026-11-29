@@ -5,19 +5,22 @@ use super::client::Http;
 use super::{secret, Outcome, Source};
 use crate::common::KiokuError;
 use crate::environment::events;
-use crate::environment::workspace::root;
+use crate::environment::workspace::{self, root};
 use crate::modules::import::ImportSummary;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// Running imports by workspace, to stop them
-static RUNNING: Mutex<Option<HashMap<String, Arc<AtomicBool>>>> = Mutex::new(None);
+/// The import running in a workspace, by its stop flag, kept in the workspace's entry of the registry, so one folder
+/// however its path is written runs one import
+#[derive(Default)]
+struct Running(Mutex<Option<Arc<AtomicBool>>>);
 
-fn running<T>(work: impl FnOnce(&mut HashMap<String, Arc<AtomicBool>>) -> T) -> T {
-    let mut guard = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
-    return work(guard.get_or_insert_with(HashMap::new));
+fn running<T>(root: &Path, work: impl FnOnce(&mut Option<Arc<AtomicBool>>) -> T) -> T {
+    let running = workspace::get(root).state::<Running>();
+    let mut guard = running.0.lock().unwrap_or_else(|e| e.into_inner());
+    return work(&mut guard);
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -38,11 +41,13 @@ pub struct NotionApiOutcome {
     pub summary: Option<ImportSummary>,
 }
 
-#[tauri::command]
+/// Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
+/// the person allowing it.
+#[tauri::command(async)]
 #[specta::specta]
 pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuError> {
     let root = root(&root_path)?;
-    let is_running = running(|r| r.contains_key(&root_path));
+    let is_running = running(&root, |r| r.is_some());
     let stopped_at = (!is_running)
         .then(|| super::checkpoint(&root))
         .flatten()
@@ -54,8 +59,8 @@ pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuErro
     });
 }
 
-/// Keeps the integration's secret in the Keychain
-#[tauri::command]
+/// Keeps the integration's secret in the Keychain. Async, as the Keychain can wait on the person allowing it.
+#[tauri::command(async)]
 #[specta::specta]
 pub fn notion_api_save_secret(secret: String) -> Result<(), KiokuError> {
     return Ok(secret::save(&secret)?);
@@ -71,11 +76,11 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
         return Err(KiokuError::invalid("Add the integration's secret first"));
     };
     let stop = Arc::new(AtomicBool::new(false));
-    let is_new = running(|r| {
-        if r.contains_key(&root_path) {
+    let is_new = running(&root, |r| {
+        if r.is_some() {
             return false;
         }
-        r.insert(root_path.clone(), stop.clone());
+        *r = Some(stop.clone());
         return true;
     });
     if !is_new {
@@ -92,7 +97,7 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
         &progress,
         stop,
     );
-    running(|r| r.remove(&root_path));
+    running(&root, |r| *r = None);
     return match result? {
         Outcome::Done(summary) => Ok(NotionApiOutcome {
             is_stopped: false,
@@ -117,8 +122,8 @@ fn rate() -> f64 {
 #[tauri::command]
 #[specta::specta]
 pub fn notion_api_stop(root_path: String) -> Result<(), KiokuError> {
-    running(|r| {
-        if let Some(stop) = r.get(&root_path) {
+    running(Path::new(&root_path), |r| {
+        if let Some(stop) = r {
             stop.store(true, Ordering::SeqCst);
         }
     });
@@ -130,8 +135,27 @@ pub fn notion_api_stop(root_path: String) -> Result<(), KiokuError> {
 #[specta::specta]
 pub fn notion_api_start_over(root_path: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
-    if running(|r| r.contains_key(&root_path)) {
+    if running(&root, |r| r.is_some()) {
         return Err(KiokuError::invalid("Stop the import first"));
     }
     return Ok(super::discard_checkpoint(&root)?);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::testing::workspace;
+
+    #[test]
+    fn a_folder_written_with_or_without_a_trailing_slash_runs_one_import() {
+        let (_dir, root) = workspace();
+        let slashed = format!("{root}/");
+        let stop = Arc::new(AtomicBool::new(false));
+        running(Path::new(&root), |r| *r = Some(stop.clone()));
+
+        assert!(notion_api_status(slashed.clone()).unwrap().is_running);
+        assert!(notion_api_start_over(slashed.clone()).is_err());
+        notion_api_stop(slashed).unwrap();
+        assert!(stop.load(Ordering::SeqCst));
+    }
 }

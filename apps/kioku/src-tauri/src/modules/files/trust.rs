@@ -239,14 +239,6 @@ fn trust_reviewed_locked(
     return Ok(skipped);
 }
 
-/// Records `id`, a stored blob, as the person's text of `rel`: the part of an outside change they kept, while the
-/// rest waits for review against it. The caller holds the lock.
-pub fn trust_blob_locked(root: &Path, rel: &str, id: &str) -> Result<(), String> {
-    let mut map = load(root)?;
-    map.insert(rel.to_string(), id.to_string());
-    return save(root, &map);
-}
-
 /// The blob spec a change is against: for an outside change the person's own last text, `None` when they had
 /// deleted the file; for a deletion of the person's what it deleted, when the entry keeps it; else the last
 /// version, `None` when `in_head` says it has no such file
