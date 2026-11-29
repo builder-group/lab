@@ -6,10 +6,11 @@ import { addDays, addMonths, formatDay, formatMonth, weekdayIndex } from './date
 /**
  * Six weeks of days to pick from, Monday first, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
  * mark the chosen day or range. Arrow keys move between days and months, Page Up and Page Down by a month, and
- * Enter picks.
+ * Enter picks. While an end is being picked, the range to the hovered day shows tinted, as in Notion.
  */
 export const Calendar: React.FC<TCalendarProps> = (props) => {
-	const { start, end, today, onPick, className } = props;
+	const { start, end, previewFrom = null, today, onPick, className } = props;
+	const [hovered, setHovered] = React.useState<string | null>(null);
 	// The day keyboard focus is on, which also decides the month shown
 	const [focus, setFocus] = React.useState(() => start ?? today);
 	const [month, setMonth] = React.useState(() => (start ?? today).slice(0, 7));
@@ -29,6 +30,13 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	const cells = Array.from({ length: 42 }, (_v, i) => addDays(first, i - weekdayIndex(first)));
 	const low = start != null && end != null && end < start ? end : start;
 	const high = start != null && end != null && end < start ? start : end;
+	// The range a pick on the hovered day would make
+	const preview =
+		previewFrom != null && hovered != null
+			? hovered < previewFrom
+				? { low: hovered, high: previewFrom }
+				: { low: previewFrom, high: hovered }
+			: null;
 	const focusInMonth = focus.startsWith(month) ? focus : first;
 
 	const showMonth = (step: number): void => {
@@ -99,6 +107,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 				role="grid"
 				aria-label={formatMonth(first)}
 				onKeyDown={onKeyDown}
+				onPointerLeave={() => setHovered(null)}
 				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1"
 			>
 				{WEEKDAYS.map((day) => (
@@ -111,8 +120,11 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					</span>
 				))}
 				{cells.map((day) => {
-					const isEdge = day === low || day === high;
-					const isInside = low != null && high != null && day > low && day < high;
+					const isEdge = preview != null ? day === previewFrom : day === low || day === high;
+					const isInside =
+						preview != null
+							? day >= preview.low && day <= preview.high
+							: low != null && high != null && day > low && day < high;
 					const isOutside = !day.startsWith(month);
 					return (
 						<button
@@ -123,6 +135,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 							aria-label={formatDay(day)}
 							aria-selected={isEdge}
 							tabIndex={day === focusInMonth ? 0 : -1}
+							onPointerEnter={() => setHovered(day)}
 							onClick={() => {
 								setFocus(day);
 								onPick(day);
@@ -152,6 +165,8 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 export interface TCalendarProps {
 	start: string | null;
 	end?: string | null;
+	/** The start while the end is being picked, which the range to the hovered day is previewed from */
+	previewFrom?: string | null;
 	/** `YYYY-MM-DD`, shown first when nothing is chosen */
 	today: string;
 	onPick: (day: string) => void;

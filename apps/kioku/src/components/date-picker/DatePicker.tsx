@@ -131,6 +131,7 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 			<Calendar
 				start={date?.start.slice(0, 10) ?? null}
 				end={date?.end?.slice(0, 10) ?? null}
+				previewFrom={isRange && pickingEnd ? (date?.start.slice(0, 10) ?? null) : null}
 				today={today}
 				onPick={pick}
 				className="px-1"

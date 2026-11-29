@@ -62,8 +62,15 @@ test.describe('dates', () => {
 		await expect(page.getByRole('textbox', { name: 'End date' })).toHaveValue('8 Nov 2026');
 		await expect(page.getByRole('switch', { name: 'End date' })).toBeChecked();
 
-		// With End date on, the first pick is the start and the next the end
+		// With End date on, the first pick is the start and the next the end, the range to the hovered day tinted
 		await page.getByRole('gridcell', { name: '9 Nov 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: '13 Nov 2026', exact: true }).hover();
+		await expect(page.getByRole('gridcell', { name: '11 Nov 2026', exact: true })).toHaveClass(
+			/bg-primary-soft/
+		);
+		await expect(page.getByRole('gridcell', { name: '14 Nov 2026', exact: true })).not.toHaveClass(
+			/bg-primary-soft/
+		);
 		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
 		await expect
 			.poll(() => lifeos.read('Weekly reviews/2026-W45.md'))

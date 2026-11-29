@@ -236,6 +236,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 ## Dates
 
 - One date picker everywhere, in cells, a row page's properties, filters and date mentions: a field that reads typed dates (`today`, `next fri`, `in 3 days`, `dec 2`, `2026-12-02`, `2.12.2026`), a calendar of six weeks from Monday with Today and ‹ ›, End date for a range, Include time, and Clear: [dates › should pick a day, read a typed one, include a time and clear it](../e2e/dates.e2e.ts)
+- While End date is on, after the start is picked the range to the hovered day shows tinted: [dates › should set a weekly review's week as a range](../e2e/dates.e2e.ts)
 - Arrow keys move between days, Page Up and Down between months, Enter picks and Esc closes: **untested**
 - `@` opens the mention menu: Today, Tomorrow and Yesterday, the day typed text means (`@next fri`, `@dec 2`), then pages; a date mention is a muted chip that opens the picker: [dates › should mention today and pages with @, and change a mention in the picker](../e2e/dates.e2e.ts)
 - A date mention's picker opens at its chip, below it or above when there is no room, and Esc, Enter or a click outside closes it with the caret right after the chip: [dates › should open a mention’s picker at the chip and put the caret right after it on close](../e2e/dates.e2e.ts)
