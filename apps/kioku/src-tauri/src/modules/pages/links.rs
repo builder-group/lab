@@ -232,86 +232,6 @@ fn database_line(
     ));
 }
 
-/// Sets a frontmatter property to links, as one quoted link or a list. Every other line is kept as
-/// written; no links removes the property.
-pub fn set_property(text: &str, property: &str, targets: &[String]) -> String {
-    let quote = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
-    let key = if property.contains(':')
-        || property.contains('#')
-        || property.starts_with(['-', '[', '{', '"', '\''])
-    {
-        quote(property)
-    } else {
-        property.to_string()
-    };
-    let block = match targets {
-        [] => String::new(),
-        [one] => format!("{key}: {}\n", quote(&format!("[[{one}]]"))),
-        many => {
-            let items: String = many
-                .iter()
-                .map(|t| format!("  - {}\n", quote(&format!("[[{t}]]"))))
-                .collect();
-            format!("{key}:\n{items}")
-        }
-    };
-    let newline_len = if text.starts_with("---\r\n") { 5 } else { 4 };
-    let has_frontmatter = text.starts_with("---\n") || text.starts_with("---\r\n");
-    let close = has_frontmatter
-        .then(|| {
-            text[newline_len..]
-                .find("\n---")
-                .map(|i| i + newline_len + 1)
-        })
-        .flatten();
-    let Some(close) = close else {
-        return if block.is_empty() {
-            text.to_string()
-        } else {
-            format!("---\n{block}---\n{text}")
-        };
-    };
-    let yaml = &text[newline_len..close];
-    let mut lines: Vec<&str> = yaml.split_inclusive('\n').collect();
-    let names = [
-        format!("{property}:"),
-        format!("\"{property}\":"),
-        format!("'{property}':"),
-    ];
-    let start = lines.iter().position(|line| {
-        return names.iter().any(|n| {
-            line.starts_with(n.as_str())
-                && line[n.len()..]
-                    .chars()
-                    .next()
-                    .is_none_or(|c| c.is_whitespace())
-        });
-    });
-    let replacement: Vec<&str> = block.split_inclusive('\n').collect();
-    match start {
-        Some(start) => {
-            // The value continues on indented lines and on `- ` items written at the key's indent
-            let mut end = start + 1;
-            while end < lines.len()
-                && (lines[end].starts_with(' ')
-                    || lines[end].starts_with('\t')
-                    || lines[end].starts_with("- "))
-            {
-                end += 1;
-            }
-            lines.splice(start..end, replacement);
-        }
-        // The frontmatter always ends with a newline before its closing `---`
-        None => lines.extend(replacement),
-    }
-    return format!(
-        "{}{}{}",
-        &text[..newline_len],
-        lines.concat(),
-        &text[close..]
-    );
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -357,28 +277,5 @@ mod tests {
             "database: Pillars\n\n```kioku-view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n"
         );
         assert_eq!(rewrite_database_keys("no views\n", true, &rename), None);
-    }
-
-    #[test]
-    fn sets_one_property_and_keeps_the_rest() {
-        let text = "---\nStatus: Active # keep\nPillars:\n  - \"[[Health]]\"\nDate: 2026-11-27\n---\nBody\n";
-        let both = set_property(text, "Pillars", &["Health".into(), "Career".into()]);
-        assert_eq!(
-            both,
-            "---\nStatus: Active # keep\nPillars:\n  - \"[[Health]]\"\n  - \"[[Career]]\"\nDate: 2026-11-27\n---\nBody\n"
-        );
-        let none = set_property(&both, "Pillars", &[]);
-        assert_eq!(
-            none,
-            "---\nStatus: Active # keep\nDate: 2026-11-27\n---\nBody\n"
-        );
-        assert_eq!(
-            set_property(&none, "Pillar", &["Health".into()]),
-            "---\nStatus: Active # keep\nDate: 2026-11-27\nPillar: \"[[Health]]\"\n---\nBody\n"
-        );
-        assert_eq!(
-            set_property("Just text\n", "Pillar", &["Health".into()]),
-            "---\nPillar: \"[[Health]]\"\n---\nJust text\n"
-        );
     }
 }

@@ -67,7 +67,7 @@ test.describe('dates', () => {
 		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
 		await expect
 			.poll(() => lifeos.read('Weekly reviews/2026-W45.md'))
-			.toMatch(/^---\nDate:\n {2}start: 2026-11-09\n {2}end: 2026-11-15\n/);
+			.toMatch(/^---\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/);
 		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveClass(
 			/bg-primary-soft/
 		);

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { parseSchema, withViews } from './database';
 import {
 	withDatabaseKey,
-	withKeyRenamed,
 	withOptions,
 	withPropertyAdded,
 	withPropertyRemoved,
@@ -138,15 +137,6 @@ describe('schema edits', () => {
 		expect(withViews(SCHEMA, schema.views, schema.properties)).toContain(
 			'      - { name: Active, group: doing }'
 		);
-	});
-
-	it('should rename a frontmatter key on its own line only', () => {
-		const page = '---\nCategory: Personal\nStatus: Active # keep\n---\nCategory: in the body\n';
-		expect(withKeyRenamed(page, 'Category', 'Life area')).toBe(
-			'---\nLife area: Personal\nStatus: Active # keep\n---\nCategory: in the body\n'
-		);
-		expect(withKeyRenamed('---\n"A: b": 1\n---\n', 'A: b', 'C')).toBe('---\nC: 1\n---\n');
-		expect(withKeyRenamed('no frontmatter', 'A', 'B')).toBe('no frontmatter');
 	});
 });
 

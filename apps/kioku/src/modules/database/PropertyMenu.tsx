@@ -42,7 +42,7 @@ import {
 } from './database';
 import { newFilter } from './filters';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
-import { refuseOutsideChanges, renameKeyInRows, renameOptionInRows } from './rows';
+import { refuseOutsideChanges } from './rows';
 import {
 	withOptions,
 	withPropertyAdded,
@@ -166,7 +166,7 @@ const PropertyMenu: React.FC<
 		const isRenamed = await tryOrTell(`Couldn't rename ${name}`, async () => {
 			refuseOutsideChanges(workspace, [joinPath(folder, DATABASE_FILE)]);
 			if (!COMPUTED_TYPES.has(property.type) || property.type === 'relation') {
-				await renameKeyInRows(workspace, folder, name, next);
+				await workspace.renameProperty(folder, name, next);
 			}
 		});
 		if (isRenamed) {
@@ -506,7 +506,7 @@ const OptionsEditor: React.FC<{
 	const renameInRows = (from: string, to: string | null): Promise<boolean> =>
 		tryOrTell(`Couldn't change ${property.name}`, async () => {
 			refuseOutsideChanges(workspace, [joinPath(folder, DATABASE_FILE)]);
-			await renameOptionInRows(workspace, folder, property.name, from, to);
+			await workspace.renameOption(folder, property.name, from, to);
 		});
 	const add = (group?: TStatusGroup): void => {
 		const name = draft.trim();

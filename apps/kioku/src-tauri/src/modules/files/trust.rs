@@ -78,14 +78,16 @@ pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
 /// `trust_current` for a caller that holds the lock already
 pub fn record(root: &Path, rels: &[String]) -> Result<(), String> {
     let mut map = load(root);
-    for rel in rels {
-        let value = if root.join(rel).exists() {
-            git::store_file(root, rel)?
-        } else {
-            DELETED.to_string()
-        };
-        map.insert(rel.clone(), value);
+    let (present, deleted): (Vec<String>, Vec<String>) = rels
+        .iter()
+        .cloned()
+        .partition(|rel| root.join(rel).exists());
+    let ids = git::store_files(root, &present)?;
+    if ids.len() != present.len() {
+        return Err("git didn't store every file".to_string());
     }
+    map.extend(present.into_iter().zip(ids));
+    map.extend(deleted.into_iter().map(|rel| (rel, DELETED.to_string())));
     return save(root, &map);
 }
 
