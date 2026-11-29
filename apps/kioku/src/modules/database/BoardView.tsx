@@ -185,7 +185,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		}
 		if (from !== to) {
 			await tryOrTell(`Couldn't change ${groupName}`, () =>
-				setRowValue(workspace, row.path, groupName, value)
+				setRowValue(workspace, row, groupName, value)
 			);
 		}
 		const until = reload();

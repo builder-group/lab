@@ -247,6 +247,12 @@ export class WorkspaceCx {
 		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
 			this.$files.set(files);
 		}
+		// A page that waits in memory gives way to its file once one is made, by its repeat, `kioku mcp` or a pull
+		for (const path of this.drafts.keys()) {
+			if (this.isOnDisk(path)) {
+				this.drafts.delete(path);
+			}
+		}
 		// What links name changes only with pages and databases that come, go or move
 		const linkKey = files
 			.filter((f) => !f.isDir && (/\.md$/i.test(f.path) || f.path.endsWith(`/${DATABASE_FILE}`)))
@@ -388,26 +394,35 @@ export class WorkspaceCx {
 	 * overwritten. See `commands::write_text`.
 	 */
 	async write(path: string, content: string, base: string | null): Promise<void> {
-		// A page waiting in memory isn't on disk yet, so it is created
-		await commands.writeText(this.root, path, content, this.drafts.has(path) ? null : base);
+		await this.sendWrite(path, base, (from) => commands.writeText(this.root, path, content, from));
 		await this.afterWrite(path);
 	}
 
 	/**
 	 * Changes properties of a page, a row's cell or a page's icon, through Rust, which rewrites only their lines,
-	 * and resolves to the page's text after. The page's typing is written first, and changes of one page run one
-	 * after another, so two quick edits, such as two picks in a date picker, never both start from the same text.
-	 * See `commands::set_properties`.
+	 * and resolves to the page's text after. `shown` holds the values the person saw, of which those changed go
+	 * along, so a value an agent changed since to another one is refused rather than overwritten. The page's typing
+	 * is written first, and changes of one page run one after another, so two quick edits, such as two picks in a
+	 * date picker, never both start from the same text. See `commands::set_properties`.
 	 */
-	async setProperties(path: string, changes: PropertyChanges): Promise<string> {
+	async setProperties(
+		path: string,
+		changes: PropertyChanges,
+		shown: Record<string, unknown>
+	): Promise<string> {
+		const seen = Object.fromEntries(
+			[...Object.keys(changes.set ?? {}), ...(changes.remove ?? [])].map((name) => [
+				name,
+				shown[name] ?? null
+			])
+		);
 		const previous = this.updates.get(path) ?? Promise.resolve();
 		const run = previous
 			.catch(() => {})
 			.then(async () => {
 				await this.flushBelow(path);
 				await this.writeDraft(path);
-				const base = await this.read(path);
-				const text = await commands.setProperties(this.root, path, changes, base);
+				const text = await commands.setProperties(this.root, path, changes, seen);
 				await this.afterWrite(path);
 				return text;
 			});
@@ -466,11 +481,36 @@ export class WorkspaceCx {
 	 * and where both change the same lines the typing wins and the answer is `replaced`. See `commands::save_page`.
 	 */
 	async savePage(path: string, content: string, base: string | null): Promise<Wrote> {
-		const wrote = this.drafts.has(path)
-			? await commands.writeText(this.root, path, content, null)
-			: await commands.savePage(this.root, path, content, base);
+		const wrote = await this.sendWrite(path, base, (from) =>
+			commands.savePage(this.root, path, content, from)
+		);
 		await this.afterWrite(path);
 		return wrote;
+	}
+
+	/*
+	 * Sends a write from `base`, or as a new file for a page that waits in memory. When its file was made meanwhile,
+	 * by its repeat, `kioku mcp` or a pull, the file takes the draft's place, and the write goes again from the draft,
+	 * the text the window read, so it merges with that file
+	 */
+	private async sendWrite(
+		path: string,
+		base: string | null,
+		send: (base: string | null) => Promise<Wrote>
+	): Promise<Wrote> {
+		const draft = this.drafts.get(path);
+		if (draft == null) {
+			return send(base);
+		}
+		try {
+			return await send(null);
+		} catch (error) {
+			if (!isErrorKind(error, 'createdMeanwhile')) {
+				throw error;
+			}
+			this.drafts.delete(path);
+			return send(draft);
+		}
 	}
 
 	private async afterWrite(path: string): Promise<void> {

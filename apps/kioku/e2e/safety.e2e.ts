@@ -132,6 +132,64 @@ test.describe('data safety', () => {
 			.toBe('---\nStatus: Done\nAuthor: Ursula\nRating: 5\n---\nA house of tides.\n');
 	});
 
+	test("should refuse a cell's pick over an agent's value the table doesn't show yet", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const status = page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.locator('[data-property="Status"]');
+		await expect(status).toContainText('Done');
+		// The table reads its rows again only after the person's pick, so it still shows Done
+		let release = (): void => {};
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route('**/invoke/query_rows', async (route) => {
+			await released;
+			await route.continue();
+		});
+		await workspace
+			.agent()
+			.replace('Reading list/Piranesi.md', 'Status: Done', 'Status: Reading', 'Started again');
+
+		await status.click();
+		await page.getByRole('option', { name: 'To read' }).click();
+
+		await expect(page.getByText("Couldn't change Status")).toBeVisible();
+		release();
+		await expect(status).toContainText('Reading');
+		expect(await workspace.read('Reading list/Piranesi.md')).toContain('Status: Reading\n');
+	});
+
+	test('should offer the typing back when an agent deletes the page while it saves', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.route(
+			'**/invoke/save_page',
+			async (route) => {
+				await workspace.agent().call('delete_page', { path: 'Garden plan.md', reason: 'Tidy up' });
+				await route.continue();
+			},
+			{ times: 1 }
+		);
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Beans.');
+
+		await page.getByRole('button', { name: 'Write it again' }).click();
+		await expect
+			.poll(() => workspace.read('Garden plan.md').catch(() => ''))
+			.toBe('Tomatoes along the fence. Beans.\n');
+		await expect(editor(page)).toContainText('Beans.');
+	});
+
 	test('should delete a folder with an attachment and undo it', async ({ page, workspace }) => {
 		// Bytes that aren't UTF-8, as in any image
 		const photo = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xd8, 0x00, 0xfe]);

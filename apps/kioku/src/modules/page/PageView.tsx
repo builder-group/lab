@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
-import { commands, isNative } from '@/environment';
+import { commands, isErrorKind, isNative } from '@/environment';
 import { cn } from '@/lib';
 import {
 	EmbeddedView,
@@ -140,6 +140,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					tellReplaced(workspace, path);
 				}
 			} catch (error) {
+				// Deleted meanwhile, such as by an agent or a pull: the typing stays in the editor while its tab is open,
+				// and in a toast that writes the page again
+				if (isErrorKind(error, 'deletedSinceRead')) {
+					tellDeleted(workspace, path, pending.text);
+					return;
+				}
 				// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
 				tellError("Couldn't save this page", error);
 				lastWrittenRef.current = null;
@@ -266,7 +272,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		setFile(fileRef.current);
 		void (async () => {
 			try {
-				const text = await workspace.setProperties(path, changes);
+				const text = await workspace.setProperties(path, changes, before.properties);
 				const written = parsePageFile(text);
 				// Typing since the write stays, below the new frontmatter
 				const next = { ...written, body: (fileRef.current ?? written).body };
@@ -613,6 +619,38 @@ function tellReplaced(workspace: WorkspaceCx, path: string): void {
 		type: 'warning'
 	});
 }
+
+/**
+ * Tells that the page was deleted while the person typed, with Write it again, which makes the page again from
+ * `text`, the typing the save had. The toast stays until it is closed, and a later save's toast replaces it.
+ */
+function tellDeleted(workspace: WorkspaceCx, path: string, text: string): void {
+	const shown = deletedToasts.get(path);
+	if (shown != null) {
+		toasts.close(shown);
+	}
+	const id = toasts.add({
+		title: `${pageTitle(path)} was deleted while you typed`,
+		description: 'Your typing is kept here until you write the page again.',
+		type: 'warning',
+		timeout: 0,
+		actionProps: {
+			children: 'Write it again',
+			onClick: () => {
+				toasts.close(id);
+				deletedToasts.delete(path);
+				void tryOrTell("Couldn't write the page again", async () => {
+					await workspace.write(path, text, null);
+					workspace.open(path);
+				});
+			}
+		}
+	});
+	deletedToasts.set(path, id);
+}
+
+// The toast of each page deleted while its typing was saved, see `tellDeleted`
+const deletedToasts = new Map<string, string>();
 
 /**
  * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that

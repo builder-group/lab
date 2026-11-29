@@ -1,4 +1,15 @@
-import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+	changesList,
+	editor,
+	expect,
+	invoke,
+	showChanges,
+	sidebar,
+	sidebarTab,
+	test
+} from './test';
 
 test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
@@ -67,6 +78,42 @@ test.describe('pages', () => {
 		await page.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
 		await expect(item).toBeVisible();
+	});
+
+	test('should save today’s page opened with ⌘J when its repeat makes it before the first edit', async ({
+		page,
+		workspace
+	}) => {
+		// No fixed clock: the editor's change events are debounced by the time
+		const now = new Date();
+		const pad = (n: number): string => String(n).padStart(2, '0');
+		const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+		const today = `Journal/${day}.md`;
+		// Due only from a minute before midnight, so ⌘J opens it before it is made
+		await fs.mkdir(path.join(workspace.root, 'Journal'));
+		await workspace.write(
+			'Journal/database.yaml',
+			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: Daily\n      every: day\n      at: "23:59"\n'
+		);
+		await fs.mkdir(path.join(workspace.root, 'Templates', 'Journal'));
+		await workspace.write('Templates/Journal/Daily.md', '## What happened\n');
+		workspace.commit();
+		await workspace.open(page);
+		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
+		await page.keyboard.press('Meta+j');
+		await expect(editor(page)).toBeFocused();
+		expect(await workspace.exists(today)).toBe(false);
+
+		// The repeat comes due while the page waits in memory, as at its time, through `kioku mcp` or a pull
+		await invoke('run_repeats', { rootPath: workspace.root, now: `${day}T23:59` });
+		await expect.poll(() => workspace.exists(today)).toBe(true);
+		await page.keyboard.type('Slept well');
+
+		await expect.poll(() => workspace.read(today)).toContain('Slept well');
+		expect(await workspace.read(today)).toMatch(
+			/^---\nDate: \d{4}-\d{2}-\d{2}\n---\n## What happened/
+		);
+		await expect(page.getByText("Couldn't save this page")).toBeHidden();
 	});
 
 	test('should start a new page with its title empty and focused, and Enter going on in its text', async ({

@@ -114,7 +114,7 @@ After the lock is released, `apply` emits `FilesChanged` for the files it change
 
 The editor writes a page 300 ms after typing stops, and at once before the page reloads, is renamed, deleted or reverted, or the window closes. A close or Quit waits for it: `app/closing.rs` holds the close, sends `AppClosing`, waits up to 2 seconds for the window to write its typing, then runs `close_version`.
 
-Every write the window makes carries the text it was made from, so `apply` merges it with a write that landed since, such as an agent's: typing takes the lines both changed and the page says so (`save_page`, `Merge::KeepNew`), any other write is refused there (`write_text`), and a cell's value only when the same property changed since (`set_properties`). Opening a page never rewrites it, and the editor keeps every untouched block's bytes, see "Reading and saving" under "Editor".
+Every write the window makes carries the text it was made from, so `apply` merges it with a write that landed since, such as an agent's: typing takes the lines both changed and the page says so (`save_page`, `Merge::KeepNew`), any other write is refused there (`write_text`), and a cell's value only when the same property changed since to another value (`set_properties`). A property edit carries the values the person saw of the properties it changes, rather than a text, since a table's rows have none; `set_properties` makes the base from the page as it is with those values. A save refused because the page was deleted meanwhile keeps the typing in the editor while its tab is open, and in a toast that writes the page again. Opening a page never rewrites it, and the editor keeps every untouched block's bytes, see "Reading and saving" under "Editor".
 
 ### Frontmatter
 
@@ -158,7 +158,7 @@ A new kind of change of files is a new `Op`, never a command that writes on its 
 
 ## Templates and repeats
 
-Rust renders templates and makes their pages for the window and agents alike (`modules/templates`), so New, the empty row's template picker, the repeats and `create_from_template` make the same page: its variables filled in, its presets set where the page has no value, and the template's comments kept. A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it, comes back as text the window keeps in memory until its first edit.
+Rust renders templates and makes their pages for the window and agents alike (`modules/templates`), so New, the empty row's template picker, the repeats and `create_from_template` make the same page: its variables filled in, its presets set where the page has no value, and the template's comments kept. A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it, comes back as text the window keeps in memory until its first edit, or until its file is made, by its repeat, `kioku mcp` or a pull. Typing then merges with that file from the text kept in memory, also when the first save is refused with `createdMeanwhile`.
 
 The repeats run in Rust once per due page and device (`templates/repeats.rs`, recorded in `repeats.json`). The window's `RepeatsCx` asks for them when the workspace opens, at the next due moment and when the window gets focus, passing its local time; `kioku mcp` runs them before an agent's tool call, so today's page is there while the app is closed.
 

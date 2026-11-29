@@ -30,6 +30,11 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 			if (!state.isMounted) {
 				return;
 			}
+			// Deleted, such as by an agent or a pull: the editor keeps its text, typing a save couldn't write included,
+			// until the tab closes
+			if (text == null && fileRef.current != null) {
+				return;
+			}
 			// Unchanged since this page wrote it: nothing to take
 			if (text != null && fileRef.current != null && text === lastWrittenRef.current) {
 				diskTextRef.current = text;

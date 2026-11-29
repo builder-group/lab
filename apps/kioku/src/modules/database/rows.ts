@@ -1,5 +1,5 @@
 import { isoDay } from '@/components';
-import { CommandError } from '@/environment';
+import { CommandError, type Row } from '@/environment';
 import { baseName, templatePath, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema } from './database';
 
@@ -38,15 +38,16 @@ export interface TCreateRowOptions {
 
 /**
  * Sets one property in a row's frontmatter, changing only its lines; `null` or an empty text removes it. Rust refuses
- * a row whose frontmatter can't be read or that changed outside Kioku, and a value an agent changed since.
+ * a row whose frontmatter can't be read or that changed outside Kioku, and a value an agent changed since the row as
+ * shown was read.
  */
 export async function setRowValue(
 	workspace: WorkspaceCx,
-	path: string,
+	row: Row,
 	name: string,
 	value: unknown
 ): Promise<void> {
-	await workspace.setProperties(path, propertyChange(name, value));
+	await workspace.setProperties(row.path, propertyChange(name, value), row.properties);
 }
 
 /** The change that gives property `name` the value a cell or a page's property field picked */
