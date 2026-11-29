@@ -11,5 +11,6 @@ export const quote = defineBlock({
 	slash: [{ id: 'quote', label: 'Quote', hint: '"', keywords: ['blockquote', 'citation'] }],
 	shortcuts: [{ typed: ['" '] }],
 	placeholder: 'Empty quote',
+	traits: { exitsWhenEmpty: true },
 	view: { className: 'kk-quote' }
 });

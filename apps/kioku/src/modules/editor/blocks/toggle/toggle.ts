@@ -25,6 +25,6 @@ export const toggle = defineBlock({
 	placeholder: (attrs) =>
 		attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle',
 	emptyHint: 'Empty toggle. Click or drop blocks inside.',
-	viewState: { open: { whenNew: true } },
+	traits: { open: { whenNew: true }, exitsWhenEmpty: true },
 	view: { lead: 'triangle', className: 'kioku-toggle' }
 });

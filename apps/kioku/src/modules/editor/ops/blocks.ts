@@ -169,6 +169,20 @@ export function nextKind(
 	return isItem ? { spec, attrs: {} } : { spec: registry.require('text'), attrs: {} };
 }
 
+/** Flips the attribute a block's `check` trait names, as a to-do's box does; `false` for a block without one */
+export function flipCheck(tr: Transaction, block: TBlock, registry: BlockRegistry): boolean {
+	const attrs = blockAttrs(block.node);
+	const check = registry.get(attrs.kind)?.traits?.check;
+	if (check == null) {
+		return false;
+	}
+	tr.setNodeMarkup(block.pos, undefined, {
+		...attrs,
+		data: { ...attrs.data, [check]: attrs.data[check] !== true }
+	});
+	return true;
+}
+
 // MARK: - Moving blocks
 
 /** Removes the range, and its group when it held nothing else, or the page's last blocks for an empty line */

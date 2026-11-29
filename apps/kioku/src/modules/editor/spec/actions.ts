@@ -42,7 +42,10 @@ export function useBlockAction(
 
 const BLOCK_ACTION_EVENT = 'kioku-block-action';
 
-/** Whether a key event is `keys`, in ProseMirror's notation such as `Mod-Alt-m`; letters match by their key cap */
+/**
+ * Whether a key event is `keys`, in ProseMirror's notation such as `Mod-Alt-m`; letters and digits match by their key
+ * cap, as ⌥ changes what they type
+ */
 export function isKeys(event: KeyboardEvent, keys: string, isMac: boolean): boolean {
 	const parts = keys.split('-');
 	const key = parts.pop() ?? '';
@@ -55,7 +58,10 @@ export function isKeys(event: KeyboardEvent, keys: string, isMac: boolean): bool
 	) {
 		return false;
 	}
-	return /^[a-z]$/i.test(key)
-		? event.code === `Key${key.toUpperCase()}`
+	if (/^[a-z]$/i.test(key)) {
+		return event.code === `Key${key.toUpperCase()}`;
+	}
+	return /^\d$/.test(key)
+		? event.code === `Digit${key}`
 		: event.key.toLowerCase() === key.toLowerCase();
 }

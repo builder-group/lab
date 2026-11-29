@@ -10,5 +10,6 @@ export const divider = defineBlock({
 	slash: [
 		{ id: 'divider', label: 'Divider', hint: '---', keywords: ['rule', 'separator', 'hr', 'line'] }
 	],
+	shortcuts: [{ typed: ['---'] }],
 	view: { className: 'kk-divider' }
 });

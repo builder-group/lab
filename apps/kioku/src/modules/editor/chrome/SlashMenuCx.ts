@@ -152,7 +152,7 @@ export class SlashMenuCx {
 		const { spec, attrs } = found;
 		const isEmptyLine =
 			line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
-		if (spec.view?.layout === 'columns') {
+		if (spec.traits?.layout === 'columns') {
 			// Columns take an empty line's place, else go below it, with the caret in the first column's line
 			const row = newColumns(Number(attrs['count'] ?? 2));
 			const after = line.pos + line.node.nodeSize;
@@ -170,7 +170,7 @@ export class SlashMenuCx {
 			(isEmptyLine || isTurnInto) &&
 			turnInto(tr, line.pos, spec, attrs, this.registry)
 		) {
-			if (spec.viewState?.open.whenNew === true) {
+			if (spec.traits?.open?.whenNew === true) {
 				setOpen(tr, [line.pos], true);
 			}
 			const end = line.pos + 1 + (tr.doc.nodeAt(line.pos)?.child(0).nodeSize ?? 1) - 1;
@@ -188,7 +188,7 @@ export class SlashMenuCx {
 		} else {
 			tr.insert(at, made);
 		}
-		if (spec.viewState?.open.whenNew === true) {
+		if (spec.traits?.open?.whenNew === true) {
 			setOpen(tr, [at], true);
 		}
 		// A table's caret goes into its first cell: inside the block, the table, the row and the cell

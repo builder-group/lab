@@ -18,7 +18,8 @@ export const columns = defineBlock({
 		attrs: { count },
 		keywords: ['columns', 'layout', 'side by side']
 	})),
-	view: { className: 'kk-columns', layout: 'columns' }
+	traits: { layout: 'columns' },
+	view: { className: 'kk-columns' }
 });
 
 export const column = defineBlock({
@@ -29,5 +30,6 @@ export const column = defineBlock({
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { width: { type: 'number' } },
 	emptyHint: 'Empty column',
-	view: { lead: 'resize', className: 'kk-column', layout: 'column' }
+	traits: { layout: 'column' },
+	view: { lead: 'resize', className: 'kk-column' }
 });

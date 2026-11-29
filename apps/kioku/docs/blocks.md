@@ -26,7 +26,7 @@ A block's views are React components of its folder, such as `CodeToolbar`, `Math
 
 ## A block is data
 
-A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows and how menus and keys make it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror. Two folders hold more than a spec and parts: the code block's colouring is a ProseMirror plugin (`code/highlight.ts`), and `callout/callout-line.ts` parses a callout's first line for the source view's diff.
+A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behaviour the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror. Two folders hold more than a spec and parts: the code block's colouring is a ProseMirror plugin (`code/highlight.ts`), and `callout/callout-line.ts` parses a callout's first line for the source view's diff.
 
 ```ts
 // `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading
@@ -45,7 +45,7 @@ export const toggle = defineBlock({
 	shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
 	placeholder: (attrs) => (attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle'),
 	emptyHint: 'Empty toggle. Click or drop blocks inside.',
-	viewState: { open: { whenNew: true } },
+	traits: { open: { whenNew: true }, exitsWhenEmpty: true },
 	view: { lead: 'triangle', className: 'kioku-toggle' }
 });
 ```
@@ -63,17 +63,23 @@ export const toggle = defineBlock({
 - **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line, or after an image or a file's link. Keys no spec reads, ids and classes are kept as written.
 - **`colors`**: the block takes Notion's `color` and `background`, which Color in the block menu sets and Turn into keeps.
 - **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. **`group`** is the `/` menu's group they show in, `Basic blocks` by default.
-- **`shortcuts`**: text typed at a line's start, then a space, that turns the line into the block, and a key that turns the caret's block into it. Selected blocks are turned by ⌘⌥0 to ⌘⌥8, from a fixed list of `/` ids in `chrome/BlockChromeCx.ts` (`TURN_KEYS`).
+- **`shortcuts`**: each `typed` and `keys` with the attributes it presets.
+  - `typed` is text that ends with a space, such as `# `, typed at the start of a line of text, a heading or an item, which turns the line into the block. Text without a space at its end, such as the divider's `---` or code's three backticks, works as it is typed and only as a whole line of text. A block without a line, such as a divider, takes the line's place with an empty line below.
+  - `keys` turns the caret's block, or the selected blocks, into it, such as ⌘⌥1 for Heading 1.
 - **`placeholder`**: what an empty line of the block says. Text says it only where the caret is.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
-- **`viewState`**: view state the editor keeps outside the file. `open` makes the block open and close like a toggle, and `whenNew` opens a new one.
-- **`actions`**: the block's own rows, first in its block menu under its name, as Notion's image has Replace, Caption and Full screen. `keys` runs one on the selected block, such as ⌘⌥M for Caption. The chrome sends a picked action to the block's element as an event, and its parts carry it out through `useBlockAction` (`spec/actions.ts`), so neither holds the other.
+- **`traits`**: the behaviour the kernel's keys, menus and drops give the block. The kernel reads them rather than block ids, apart from text, its default block, so a new block gets this behaviour by declaring it.
+  - `open`: it opens and closes like a toggle, as view state the editor keeps outside the file (`state/view-state.ts`). ⌘Enter and a `triangle` lead open and close it, ⌘⌥T opens or closes every one on the page, Tab into a closed one opens it, and arrows and Delete pass by its nested blocks while it is closed. `whenNew` opens a new one.
+  - `check`: a boolean attribute that ⌘Enter and a `checkbox` lead flip, the to-do's `checked`; `data-checked` shows it. `defineBlock` throws when it names no boolean attribute.
+  - `exitsWhenEmpty`: Enter on an empty one turns it into text, and one nested in an item lifts a level first, as lists, to-dos, toggles and quotes do.
+  - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks. Turn into skips it, blocks dropped beside a column join its row, a column's `width` is its share of the row, and the `/` menu makes a row of `count` columns.
+- **`actions`**: the block's own rows, first in its block menu under its name, as Notion's image has Replace, Caption and Full screen. `keys` runs one on the selected block, such as ⌘⌥M for Caption, and Space and ⌘Enter run the `primary` one, the image's Full screen. The chrome sends a picked action to the block's element as an event, and its parts carry it out through `useBlockAction` (`spec/actions.ts`), so neither holds the other.
+- **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, and `attrsFor` gives the block's attributes for the saved file's `src`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, and a PDF the file block, which accepts the rest.
 - **`view`**: how the block shows.
-  - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there instead, such as the callout's emoji picker
+  - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there instead, such as the callout's emoji picker. Blocks with a `number` lead next to each other count as one run, from the first one's `number`.
   - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` for the content looks blocks share, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
   - `header`, a React part above its code, such as the code block's language picker
   - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table edited as its source; for an atom, all of it, such as a database view or an image
-  - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks; Turn into skips it, and the `/` menu makes a row of `count` columns
   - `source: 'popover'`, for a block with code and a preview: its source opens in a popover under the preview, which stays and follows the typing, as an equation's TeX; Enter there is Done and selects the block, and arrows select the block on their way past rather than going into its source
 
 Each Markdown form holds one kind of `content`, the one the reader makes and the writer saves, and only some forms have `{attrs}`:
@@ -114,7 +120,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
 4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests answer from the crate's recorded replies, so record them for the new test, see [testing](testing.md#unit-tests).
-5. Behaviour beyond the spec is still the kernel's, keyed on block ids: Enter and Backspace in `ops/keys.ts`, and the selected-block keys and actions in `chrome/BlockChromeCx.ts`.
+5. Give it the `traits` of the behaviour it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 

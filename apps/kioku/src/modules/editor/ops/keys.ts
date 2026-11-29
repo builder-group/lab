@@ -19,7 +19,7 @@ import {
 import type { EditorView } from 'prosemirror-view';
 import { emptyBlock } from '../model/read';
 import { blockAttrs, nodeType } from '../model/schema';
-import type { BlockRegistry } from '../spec/registry';
+import { nativeOf, type BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
 	holdsBlocks,
@@ -27,11 +27,12 @@ import {
 	type TBlockAttrs,
 	type TBlockDefinition
 } from '../spec/types';
-import { isOpen, OPEN_KEY, setOpen, toggleOpen } from '../state/view-state';
+import { isClosed, isOpen, OPEN_KEY, setOpen, toggleOpen } from '../state/view-state';
 import {
 	blockAround,
 	blockRange,
 	caretRange,
+	flipCheck,
 	groupOf,
 	indent,
 	insertInto,
@@ -82,10 +83,10 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 				deleteSelectionFirst(enter(registry))
 			),
 			'Shift-Enter': chainCommands(newlineInCode, hardBreak),
-			'Mod-Enter': modEnter,
-			'Mod-Alt-t': toggleAll,
+			'Mod-Enter': modEnter(registry),
+			'Mod-Alt-t': toggleAll(registry),
 			'Backspace': chainCommands(deleteSelection, backspace(registry, env)),
-			'Delete': chainCommands(deleteSelection, deleteForward),
+			'Delete': chainCommands(deleteSelection, deleteForward(registry)),
 			'Tab': tab(registry, 1),
 			'Shift-Tab': tab(registry, -1),
 			'ArrowUp': leaveTop(env, 'up'),
@@ -147,7 +148,7 @@ function enter(
 		if (!isEmpty && $from.parentOffset === 0) {
 			// At the line's start the block moves down unchanged, below an empty block like it
 			const above =
-				spec.viewState?.open != null
+				spec.traits?.open != null
 					? { spec, attrs: { level: attrs.data['level'] } }
 					: isItem(spec)
 						? { spec, attrs: {} }
@@ -158,8 +159,7 @@ function enter(
 				.setSelection(TextSelection.create(tr.doc, $from.pos + made.nodeSize))
 				.scrollIntoView();
 		}
-		const isLeaving =
-			isEmpty && ['bullet', 'numbered', 'todo', 'toggle', 'quote'].includes(spec.id);
+		const isLeaving = isEmpty && spec.traits?.exitsWhenEmpty === true;
 		if (isLeaving) {
 			// An empty item nested in another item lifts first, then turns into text
 			const isNestedItem = parentSpec != null && isItem(parentSpec);
@@ -188,15 +188,16 @@ function enter(
 		const rest = tr.doc.slice($from.pos, end).content;
 		const isAtEnd = rest.size === 0;
 		const group = groupOf(block);
-		const isToggle = spec.viewState?.open != null;
+		const isToggle = spec.traits?.open != null;
+		const form = nativeOf(spec);
 		// Like Notion, a callout goes on inside, and a quote below; a quote's paragraphs read as its own lines
 		const isShowingGroup =
 			holdsBlocks(spec) &&
 			(isToggle
 				? isOpen(state, tr.mapping.invert().map(block.pos))
-				: spec.id === 'quote'
+				: form === 'quote'
 					? group != null && !isAtEnd
-					: group != null || spec.id === 'callout');
+					: group != null || form === 'callout');
 		const next =
 			isShowingGroup && !isItem(spec)
 				? text
@@ -205,7 +206,7 @@ function enter(
 						attrs.data['level'] != null
 						? text
 						: { spec, attrs: {} }
-					: spec.id === 'heading'
+					: form === 'heading'
 						? text
 						: nextKind(registry, spec.id);
 		const made = newBlock(next.spec, next.attrs, rest);
@@ -216,11 +217,16 @@ function enter(
 		}
 		// The end of a quote's last paragraph leaves the quote
 		const isQuoteEnd =
-			isAtEnd && isLastNested && group == null && parent != null && parentSpec?.id === 'quote';
+			isAtEnd &&
+			isLastNested &&
+			group == null &&
+			parent != null &&
+			parentSpec != null &&
+			nativeOf(parentSpec) === 'quote';
 		const after = isQuoteEnd ? parent : block;
 		const at = after.pos + (tr.doc.nodeAt(after.pos)?.nodeSize ?? after.node.nodeSize);
 		tr.insert(at, made);
-		if (next.spec.viewState?.open.whenNew === true) {
+		if (next.spec.traits?.open?.whenNew === true) {
 			setOpen(tr, [at], true);
 		}
 		return tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView();
@@ -256,28 +262,25 @@ const hardBreak: Command = (state, dispatch) => {
 	return true;
 };
 
-/** ⌘Enter: opens or closes the toggle at the caret, checks the to-do at the caret */
-const modEnter: Command = (state, dispatch) => {
-	const block = blockAround(state.doc, state.selection.from);
-	if (block == null) {
+/** ⌘Enter: opens or closes the block at the caret when it opens, as a toggle; flips its check, as a to-do's */
+function modEnter(registry: BlockRegistry): Command {
+	return (state, dispatch) => {
+		const block = blockAround(state.doc, state.selection.from);
+		if (block == null) {
+			return false;
+		}
+		if (registry.get(blockAttrs(block.node).kind)?.traits?.open != null) {
+			dispatch?.(toggleOpen(state.tr, block.pos));
+			return true;
+		}
+		const tr = state.tr;
+		if (flipCheck(tr, block, registry)) {
+			dispatch?.(tr);
+			return true;
+		}
 		return false;
-	}
-	const attrs = blockAttrs(block.node);
-	if (attrs.kind === 'toggle') {
-		dispatch?.(toggleOpen(state.tr, block.pos));
-		return true;
-	}
-	if (attrs.kind === 'todo') {
-		dispatch?.(
-			state.tr.setNodeMarkup(block.pos, undefined, {
-				...attrs,
-				data: { ...attrs.data, checked: attrs.data['checked'] !== true }
-			})
-		);
-		return true;
-	}
-	return false;
-};
+	};
+}
 
 // MARK: - Backspace and Delete
 
@@ -321,7 +324,7 @@ function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 				return true;
 			}
 		}
-		const above = lineAbove(state, block);
+		const above = lineAbove(state, block, registry);
 		if (above == null) {
 			if (parent != null) {
 				return liftOut(state, block, dispatch);
@@ -385,7 +388,11 @@ function liftOut(
 }
 
 /** The block whose line is right above a block's on screen: the deepest last block before it, or its parent */
-export function lineAbove(state: EditorState, block: TBlock): TBlock | null {
+export function lineAbove(
+	state: EditorState,
+	block: TBlock,
+	registry: BlockRegistry
+): TBlock | null {
 	const $pos = state.doc.resolve(block.pos);
 	const before = $pos.nodeBefore;
 	if (before == null) {
@@ -394,8 +401,7 @@ export function lineAbove(state: EditorState, block: TBlock): TBlock | null {
 	let found: TBlock = { pos: block.pos - before.nodeSize, node: before };
 	for (;;) {
 		const group = groupOf(found);
-		const isHidden = blockAttrs(found.node).kind === 'toggle' && !isOpen(state, found.pos);
-		if (group == null || isHidden) {
+		if (group == null || isClosed(state, found, registry)) {
 			return found;
 		}
 		const last = group.node.lastChild;
@@ -410,10 +416,13 @@ export function lineAbove(state: EditorState, block: TBlock): TBlock | null {
  * The block whose line is right below a block's line on screen: its first nested block when they show, else the
  * block after it, or after the nearest block holding it that has one
  */
-export function lineBelow(state: EditorState, block: TBlock): TBlock | null {
+export function lineBelow(
+	state: EditorState,
+	block: TBlock,
+	registry: BlockRegistry
+): TBlock | null {
 	const group = groupOf(block);
-	const isHidden = blockAttrs(block.node).kind === 'toggle' && !isOpen(state, block.pos);
-	if (group != null && !isHidden && group.node.firstChild != null) {
+	if (group != null && !isClosed(state, block, registry) && group.node.firstChild != null) {
 		return { pos: group.pos + 1, node: group.node.firstChild };
 	}
 	for (let at: TBlock | null = block; at != null; at = parentBlock(state.doc, at.pos)) {
@@ -430,54 +439,59 @@ export function lineBelow(state: EditorState, block: TBlock): TBlock | null {
  * Delete at a line's end pulls the text of the line below up, its first nested block's when they show, when that
  * block holds nothing else
  */
-const deleteForward: Command = (state, dispatch) => {
-	const { $from, empty } = state.selection;
-	// Code never pulls the block below into itself
-	if (
-		empty &&
-		$from.parent.type.name === 'code_text' &&
-		$from.parentOffset === $from.parent.content.size
-	) {
+function deleteForward(registry: BlockRegistry): Command {
+	return (state, dispatch) => {
+		const { $from, empty } = state.selection;
+		// Code never pulls the block below into itself
+		if (
+			empty &&
+			$from.parent.type.name === 'code_text' &&
+			$from.parentOffset === $from.parent.content.size
+		) {
+			return true;
+		}
+		if (
+			!empty ||
+			$from.parent.type.name !== 'line' ||
+			$from.parentOffset !== $from.parent.content.size
+		) {
+			return false;
+		}
+		const block = blockAround(state.doc, $from.pos);
+		if (block == null) {
+			return false;
+		}
+		// The block below on screen: the first nested block when they show, as an open toggle's, else the next one
+		const group = groupOf(block);
+		const nextPos =
+			group != null
+				? isClosed(state, block, registry)
+					? null
+					: group.pos + 1
+				: block.pos + block.node.nodeSize;
+		const next = nextPos != null ? state.doc.nodeAt(nextPos) : null;
+		if (nextPos != null && next?.type.name === 'block' && next.firstChild?.type.name === 'atom') {
+			// A divider, an image or a view below is selected, as Backspace selects one above
+			dispatch?.(state.tr.setSelection(NodeSelection.create(state.doc, nextPos)));
+			return true;
+		}
+		if (
+			nextPos == null ||
+			next == null ||
+			next.type.name !== 'block' ||
+			next.firstChild?.type.name !== 'line' ||
+			next.childCount > 1
+		) {
+			return true;
+		}
+		const tr = state.tr;
+		const content = next.firstChild.content;
+		removeRange(tr, { from: nextPos, to: nextPos + next.nodeSize });
+		tr.insert($from.pos, content);
+		dispatch?.(tr.setSelection(TextSelection.create(tr.doc, $from.pos)));
 		return true;
-	}
-	if (
-		!empty ||
-		$from.parent.type.name !== 'line' ||
-		$from.parentOffset !== $from.parent.content.size
-	) {
-		return false;
-	}
-	const block = blockAround(state.doc, $from.pos);
-	if (block == null) {
-		return false;
-	}
-	// The block below on screen: the first nested block when they show, as an open toggle's, else the next one
-	const group = groupOf(block);
-	const isClosed = blockAttrs(block.node).kind === 'toggle' && !isOpen(state, block.pos);
-	const nextPos =
-		group != null ? (isClosed ? null : group.pos + 1) : block.pos + block.node.nodeSize;
-	const next = nextPos != null ? state.doc.nodeAt(nextPos) : null;
-	if (nextPos != null && next?.type.name === 'block' && next.firstChild?.type.name === 'atom') {
-		// A divider, an image or a view below is selected, as Backspace selects one above
-		dispatch?.(state.tr.setSelection(NodeSelection.create(state.doc, nextPos)));
-		return true;
-	}
-	if (
-		nextPos == null ||
-		next == null ||
-		next.type.name !== 'block' ||
-		next.firstChild?.type.name !== 'line' ||
-		next.childCount > 1
-	) {
-		return true;
-	}
-	const tr = state.tr;
-	const content = next.firstChild.content;
-	removeRange(tr, { from: nextPos, to: nextPos + next.nodeSize });
-	tr.insert($from.pos, content);
-	dispatch?.(tr.setSelection(TextSelection.create(tr.doc, $from.pos)));
-	return true;
-};
+	};
+}
 
 // MARK: - Tab
 
@@ -502,7 +516,9 @@ function tab(registry: BlockRegistry, direction: 1 | -1): Command {
 			// Into a closed toggle: it opens, so the block stays in sight
 			const holder = tr.doc.resolve(moved.from).node(-1);
 			const holderPos = tr.doc.resolve(moved.from).before(-1);
-			if (holder.type.name === 'block' && blockAttrs(holder).kind === 'toggle') {
+			const opens =
+				holder.type.name === 'block' && registry.get(blockAttrs(holder).kind)?.traits?.open != null;
+			if (opens) {
 				setOpen(tr, [holderPos], true);
 			}
 		}
@@ -580,22 +596,26 @@ function lineBelowEnd(key: 'down' | 'right'): Command {
 // MARK: - Toggles
 
 /** ⌘⌥T opens every toggle on the page, or closes them all when every one is open */
-const toggleAll: Command = (state, dispatch) => {
-	const toggles: number[] = [];
-	state.doc.descendants((node, pos) => {
-		if (node.type.name === 'block' && blockAttrs(node).kind === 'toggle') {
-			toggles.push(pos);
+function toggleAll(registry: BlockRegistry): Command {
+	return (state, dispatch) => {
+		const toggles: number[] = [];
+		state.doc.descendants((node, pos) => {
+			const opens =
+				node.type.name === 'block' && registry.get(blockAttrs(node).kind)?.traits?.open != null;
+			if (opens) {
+				toggles.push(pos);
+			}
+			return node.type.name === 'block' || node.type.name === 'group';
+		});
+		if (toggles.length === 0) {
+			return false;
 		}
-		return node.type.name === 'block' || node.type.name === 'group';
-	});
-	if (toggles.length === 0) {
-		return false;
-	}
-	const open = OPEN_KEY.getState(state)?.open;
-	const isAllOpen = toggles.every((pos) => open?.has(pos) === true);
-	dispatch?.(setOpen(state.tr, toggles, !isAllOpen));
-	return true;
-};
+		const open = OPEN_KEY.getState(state)?.open;
+		const isAllOpen = toggles.every((pos) => open?.has(pos) === true);
+		dispatch?.(setOpen(state.tr, toggles, !isAllOpen));
+		return true;
+	};
+}
 
 // MARK: - Turning blocks
 
@@ -610,7 +630,7 @@ function turnCaret(registry: BlockRegistry, spec: TBlockDefinition, attrs: TBloc
 		if (!turnInto(tr, block.pos, spec, attrs, registry)) {
 			return true;
 		}
-		if (spec.viewState?.open.whenNew === true) {
+		if (spec.traits?.open?.whenNew === true) {
 			setOpen(tr, [block.pos], true);
 		}
 		dispatch?.(
@@ -623,8 +643,9 @@ function turnCaret(registry: BlockRegistry, spec: TBlockDefinition, attrs: TBloc
 }
 
 /**
- * The Markdown shortcuts: `- `, `1. `, `# `, `[] `, `> `, `" ` and the others specs declare, typed at a line's start,
- * turn the line's block; `---` makes a divider with a line below, and three backticks a code block
+ * The Markdown shortcuts specs declare: `- `, `1. `, `# `, `[] `, `> `, `" ` and the others typed at the start of a line
+ * of text, a heading or an item turn the line's block. One without a space at its end, as a divider's `---` or code's
+ * three backticks, is a whole line of text, and a block without a line takes the line's place with a line below.
  */
 function shortcutTyped(
 	state: EditorState,
@@ -640,48 +661,31 @@ function shortcutTyped(
 	}
 	const typed = $from.parent.textBetween(0, $from.parentOffset, '\n', '￼') + text;
 	const block = blockAround(state.doc, from);
-	const kind = block != null ? blockAttrs(block.node).kind : null;
-	if (
-		block == null ||
-		kind == null ||
-		!['text', 'heading', 'bullet', 'numbered', 'todo'].includes(kind)
-	) {
+	const lineSpec = block != null ? registry.get(blockAttrs(block.node).kind) : null;
+	const lineForm = lineSpec != null ? nativeOf(lineSpec) : null;
+	if (block == null || lineForm == null || !['paragraph', 'heading', 'item'].includes(lineForm)) {
 		return false;
 	}
-	const isWholeLine = $from.parentOffset === $from.parent.content.size;
-	if (typed === '---' && isWholeLine && kind === 'text') {
-		const divider = registry.get('divider');
-		if (divider == null) {
-			return false;
-		}
-		const tr = state.tr;
-		const line = newBlock(registry.require('text'), {});
-		tr.replaceWith(block.pos, block.pos + block.node.nodeSize, [newBlock(divider), line]);
-		const linePos = block.pos + newBlock(divider).nodeSize;
-		dispatch(tr.setSelection(TextSelection.create(tr.doc, linePos + 2)).scrollIntoView());
-		return true;
-	}
-	if (typed === '```' && isWholeLine && kind === 'text') {
-		const code = registry.specs.find((spec) => isCode(spec));
-		if (code == null) {
-			return false;
-		}
-		const tr = state.tr;
-		turnInto(tr.delete($from.start(), from), block.pos, code, {}, registry);
-		dispatch(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
-		return true;
-	}
-	if (!typed.endsWith(' ')) {
-		return false;
-	}
+	const isTextLine = lineForm === 'paragraph' && $from.parentOffset === $from.parent.content.size;
 	for (const spec of registry.specs) {
 		for (const shortcut of spec.shortcuts ?? []) {
-			if (shortcut.typed?.includes(typed) !== true || !(hasLine(spec) || isCode(spec))) {
+			const isAtom = !(hasLine(spec) || isCode(spec));
+			const isWholeLine = isAtom || !typed.endsWith(' ');
+			if (shortcut.typed?.includes(typed) !== true || (isWholeLine && !isTextLine)) {
 				continue;
+			}
+			if (isAtom) {
+				const tr = state.tr;
+				const made = newBlock(spec, shortcut.attrs ?? {});
+				const line = newBlock(registry.require('text'), {});
+				tr.replaceWith(block.pos, block.pos + block.node.nodeSize, [made, line]);
+				const linePos = block.pos + made.nodeSize;
+				dispatch(tr.setSelection(TextSelection.create(tr.doc, linePos + 2)).scrollIntoView());
+				return true;
 			}
 			const tr = state.tr.delete($from.start(), from);
 			turnInto(tr, block.pos, spec, shortcut.attrs ?? {}, registry);
-			if (spec.viewState?.open.whenNew === true) {
+			if (spec.traits?.open?.whenNew === true) {
 				setOpen(tr, [block.pos], true);
 			}
 			dispatch(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));

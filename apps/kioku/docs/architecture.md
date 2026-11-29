@@ -346,7 +346,7 @@ An outside change applied to an open page tints the blocks it brought in the rev
 
 ### Images
 
-An image pasted or dropped into the page, or uploaded from an empty image's popover, is saved beside it through `add_file`, in the page's folder; a pasted or dropped one goes in as an image block below the caret's or the drop's block, in place of an empty line. The handles on the image's side edges set its width, written as `{width=…}` in pixels after the image, the toolbar's Align writes `align`, and the caption under it is the link's title, see [workspace format](workspace-format.md#blocks-beyond-commonmark).
+A file pasted or dropped into the page, or uploaded from an empty media block's popover, is saved beside it through `add_file`, in the page's folder; a pasted or dropped one goes in below the caret's or the drop's block, in place of an empty line, as the first block whose spec accepts it: an image, a video, or a file row for anything else, see [blocks](blocks.md#the-fields). The handles on the image's side edges set its width, written as `{width=…}` in pixels after the image, the toolbar's Align writes `align`, and the caption under it is the link's title, see [workspace format](workspace-format.md#blocks-beyond-commonmark).
 
 ### View state
 

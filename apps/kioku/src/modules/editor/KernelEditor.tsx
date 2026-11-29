@@ -38,7 +38,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		isPart = false,
 		before,
 		markChanges,
-		addImage,
+		addFile,
 		onChange,
 		lastEdit,
 		moveTo,
@@ -64,8 +64,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
 	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
-	const handleAddImage = useEventCallback(
-		(file: File): Promise<string> => addImage?.(file) ?? Promise.reject(new Error('No images here'))
+	const handleAddFile = useEventCallback(
+		(file: File): Promise<string> => addFile?.(file) ?? Promise.reject(new Error('No files here'))
 	);
 	const [isReady, setIsReady] = React.useState(false);
 	const isCodeWrapped = useFeatureState($codeWrap);
@@ -79,7 +79,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		openLink: (value) => handleOpenLink(value),
 		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
 		DatabaseView,
-		addFile: addImage != null ? (file) => handleAddImage(file) : undefined,
+		addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
 		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
@@ -131,7 +131,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
 			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
-			addImage: addImage != null ? (file) => handleAddImage(file) : undefined,
+			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
 			plugins: [linkSearch.plugin(), slash.plugin(), chrome.plugin(), toolbar.plugin()],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
@@ -239,8 +239,10 @@ export interface TKernelEditorProps {
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	/** Set while the editor is ready */
 	handleRef?: React.RefObject<TKernelEditorHandle | null>;
-	/** Saves an image pasted or dropped into the page and answers its `src`; left out, images can't be pasted */
-	addImage?: (file: File) => Promise<string>;
+	/**
+	 * Saves a file pasted, dropped or uploaded into the page and answers its `src`; left out, files can't be added
+	 */
+	addFile?: (file: File) => Promise<string>;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
 	imageUrl?: (src: string) => string;
 	/** Shows a file the page links as `src` in Finder, as an image's Download does */

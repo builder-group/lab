@@ -1,7 +1,9 @@
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { blockAttrs } from '../model/schema';
 import { mapBlock } from '../ops/blocks';
+import type { BlockRegistry } from '../spec/registry';
 
 /*
  * View state that is never written to the file: which toggles are open. Like Notion, a toggle opened on this device
@@ -178,6 +180,17 @@ function readStored(): Record<string, string[][]> | null {
 
 export function isOpen(state: EditorState, pos: number): boolean {
 	return OPEN_KEY.getState(state)?.open.has(pos) ?? false;
+}
+
+/** Whether a block that opens and closes, as a toggle does, is closed, so its nested blocks are hidden */
+export function isClosed(
+	state: EditorState,
+	block: { pos: number; node: Node },
+	registry: BlockRegistry
+): boolean {
+	return (
+		registry.get(blockAttrs(block.node).kind)?.traits?.open != null && !isOpen(state, block.pos)
+	);
 }
 
 export function setOpen(tr: Transaction, positions: number[], isOpenNow: boolean): Transaction {

@@ -321,7 +321,7 @@ function mediaActions(isVideo: boolean): TBlockAction[] {
 		{ id: 'reveal', label: 'Reveal in Finder', icon: Download },
 		{ id: 'caption', label: 'Caption', icon: Captions, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
 		...(!isVideo
-			? [{ id: 'fullscreen', label: 'Full screen', icon: Maximize2, hint: 'Space' }]
+			? [{ id: 'fullscreen', label: 'Full screen', icon: Maximize2, hint: 'Space', primary: true }]
 			: []),
 		{ id: 'copy-path', label: 'Copy path', icon: Link2 }
 	];
@@ -351,6 +351,7 @@ export const image = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'image', label: 'Image', hint: '![]()', keywords: ['picture', 'photo', 'upload'] }],
 	actions: mediaActions(false),
+	files: { accept: 'image/*', attrsFor: (src) => ({ src }) },
 	view: { className: 'kk-image kk-media', preview: ImagePart }
 });
 
@@ -371,5 +372,9 @@ export const video = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'video', label: 'Video', keywords: ['movie', 'clip', 'mp4', 'upload'] }],
 	actions: mediaActions(true),
+	files: {
+		accept: VIDEO_EXTENSIONS.map((ext) => `.${ext}`).join(','),
+		attrsFor: (src) => ({ src })
+	},
 	view: { className: 'kk-video kk-media', preview: VideoPart }
 });

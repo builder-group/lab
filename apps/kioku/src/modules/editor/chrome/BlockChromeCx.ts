@@ -21,6 +21,7 @@ import {
 	containsRange,
 	copyRuns,
 	duplicateRange,
+	flipCheck,
 	groupOf,
 	indent,
 	lineEnd,
@@ -44,7 +45,12 @@ import { lineAbove, lineBelow } from '../ops/keys';
 import { cellAt } from '../ops/table';
 import { isKeys, runBlockAction } from '../spec/actions';
 import type { BlockRegistry } from '../spec/registry';
-import { holdsBlocks, type TBlockAction } from '../spec/types';
+import {
+	holdsBlocks,
+	type TBlockAction,
+	type TBlockAttrs,
+	type TBlockDefinition
+} from '../spec/types';
 import { isOpen, setOpen, toggleOpen } from '../state/view-state';
 import { OPEN_MENU_EVENT, type TOpenMenu } from '../view/block-view';
 import { isLinkRow } from '../view/decorations';
@@ -153,7 +159,7 @@ export class BlockChromeCx {
 		const isText = blocks.every(
 			(b) =>
 				b.node.firstChild?.type.name !== 'atom' &&
-				this.registry.get(blockAttrs(b.node).kind)?.view?.layout == null
+				this.registry.get(blockAttrs(b.node).kind)?.traits?.layout == null
 		);
 		if (!isText) {
 			return [];
@@ -215,27 +221,9 @@ export class BlockChromeCx {
 
 	turnInto(range: TBlockRange, spec: TMenuEntry): void {
 		const found = this.registry.slash(spec.id);
-		if (found == null) {
-			return;
+		if (found != null) {
+			this.turnBlocks(range, found.spec, found.attrs);
 		}
-		const view = this.editor;
-		if (view == null) {
-			return;
-		}
-		const tr = view.state.tr;
-		const turned = this.runsFor(range).map((run) => {
-			const from = tr.mapping.map(run.from);
-			const blocks = rangeBlocks(tr.doc, { from, to: tr.mapping.map(run.to, -1) });
-			// Bottom up, so the blocks above keep their positions
-			for (const block of [...blocks].reverse()) {
-				turnInto(tr, block.pos, found.spec, found.attrs, this.registry);
-				if (found.spec.viewState?.open.whenNew === true) {
-					setOpen(tr, [block.pos], true);
-				}
-			}
-			return { from, to: endOfRun(tr, from, blocks.length) };
-		});
-		this.dispatchWith(tr, turned);
 	}
 
 	duplicate(range: TBlockRange): void {
@@ -556,7 +544,7 @@ export class BlockChromeCx {
 		const tr = view.state.tr;
 		const runs = this.runsFor(drag.range);
 		if ('beside' in target) {
-			const moved = dropBeside(tr, runs, target, isCopy);
+			const moved = dropBeside(tr, runs, target, isCopy, this.registry);
 			if (moved != null) {
 				this.dispatchWith(tr, moved);
 			}
@@ -568,7 +556,7 @@ export class BlockChromeCx {
 		}
 		// A column the blocks left empty goes
 		const steps = tr.steps.length;
-		tidyColumns(tr);
+		tidyColumns(tr, this.registry);
 		const map = tr.mapping.slice(steps);
 		this.dispatchWith(tr, { from: map.map(moved.from, 1), to: map.map(moved.to, -1) });
 	}
@@ -598,7 +586,7 @@ export class BlockChromeCx {
 			return null;
 		}
 		const isInside = block.pos >= range.from && block.pos < range.to;
-		if (isInside || !canDropBeside(view.state.doc, block.pos)) {
+		if (isInside || !canDropBeside(view.state.doc, block.pos, this.registry)) {
 			return null;
 		}
 		const rect = dom.getBoundingClientRect();
@@ -1013,6 +1001,39 @@ export class BlockChromeCx {
 		this.dispatchWith(tr, this.runsFor(range));
 	}
 
+	private turnBlocks(range: TBlockRange, spec: TBlockDefinition, attrs: TBlockAttrs): void {
+		const view = this.editor;
+		if (view == null) {
+			return;
+		}
+		const tr = view.state.tr;
+		const turned = this.runsFor(range).map((run) => {
+			const from = tr.mapping.map(run.from);
+			const blocks = rangeBlocks(tr.doc, { from, to: tr.mapping.map(run.to, -1) });
+			// Bottom up, so the blocks above keep their positions
+			for (const block of [...blocks].reverse()) {
+				turnInto(tr, block.pos, spec, attrs, this.registry);
+				if (spec.traits?.open?.whenNew === true) {
+					setOpen(tr, [block.pos], true);
+				}
+			}
+			return { from, to: endOfRun(tr, from, blocks.length) };
+		});
+		this.dispatchWith(tr, turned);
+	}
+
+	/** The block a spec's shortcut key turns selected blocks into, as ⌘⌥1 makes Heading 1, the keys the caret has */
+	private turnKeyOf(event: KeyboardEvent): { spec: TBlockDefinition; attrs: TBlockAttrs } | null {
+		for (const spec of this.registry.specs) {
+			for (const shortcut of spec.shortcuts ?? []) {
+				if (shortcut.keys != null && isKeys(event, shortcut.keys, isMac())) {
+					return { spec, attrs: shortcut.attrs ?? {} };
+				}
+			}
+		}
+		return null;
+	}
+
 	private dispatchWith(tr: Transaction, selection: TBlockRange | TBlockRange[] | null): void {
 		const view = this.editor;
 		if (view == null) {
@@ -1092,13 +1113,9 @@ export class BlockChromeCx {
 			this.copySelected(null, event.key.toLowerCase() === 'x');
 			return true;
 		}
-		const turnKey = /^Digit([0-8])$/.exec(event.code);
-		if (selected != null && mod && event.altKey && turnKey != null) {
-			const entry = TURN_KEYS[Number(turnKey[1])];
-			const spec = entry != null ? this.menus.entries.find((e) => e.id === entry) : null;
-			if (spec != null) {
-				this.turnInto(selected, spec);
-			}
+		const turn = selected != null ? this.turnKeyOf(event) : null;
+		if (selected != null && turn != null) {
+			this.turnBlocks(selected, turn.spec, turn.attrs);
 			return true;
 		}
 		const action =
@@ -1155,7 +1172,7 @@ export class BlockChromeCx {
 			case ' ': {
 				const block = this.blockAtPos(selected.from);
 				if (block != null && selected.to === block.pos + block.node.nodeSize) {
-					this.runAction(selected, 'fullscreen');
+					this.runPrimary(block);
 				}
 				return true;
 			}
@@ -1182,7 +1199,7 @@ export class BlockChromeCx {
 						: indent(tr, mapped, this.registry);
 					const $moved = done != null ? tr.doc.resolve(done.from) : null;
 					if (!event.shiftKey && $moved != null && $moved.depth >= 2) {
-						if (blockAttrs($moved.node(-1)).kind === 'toggle') {
+						if (this.registry.get(blockAttrs($moved.node(-1)).kind)?.traits?.open != null) {
 							setOpen(tr, [$moved.before(-1)], true);
 						}
 					}
@@ -1207,8 +1224,8 @@ export class BlockChromeCx {
 	}
 
 	/**
-	 * ⌘Enter on selected blocks acts on them: opens or closes toggles, checks to-dos, opens an image full screen or a
-	 * page link. With the caret on a page link's line it opens the page; toggles and to-dos at the caret are the
+	 * ⌘Enter on selected blocks acts on them: opens or closes toggles, checks to-dos, runs one block's primary action,
+	 * such as an image's Full screen, or opens a page link. With the caret on a page link's line it opens the page; toggles and to-dos at the caret are the
 	 * keys' own.
 	 */
 	private modEnter(view: EditorView, selected: TBlockRange | null): boolean {
@@ -1218,19 +1235,15 @@ export class BlockChromeCx {
 		}
 		const blocks = this.blocksOf(selected);
 		const only = blocks.length === 1 ? blocks[0] : undefined;
-		if (only != null && (this.openLinkRow(only) || this.expandImage(only))) {
+		if (only != null && (this.openLinkRow(only) || this.runPrimary(only))) {
 			return true;
 		}
 		const tr = view.state.tr;
-		for (const { pos, node } of blocks) {
-			const attrs = blockAttrs(node);
-			if (attrs.kind === 'toggle') {
-				toggleOpen(tr, pos);
-			} else if (attrs.kind === 'todo') {
-				tr.setNodeMarkup(pos, undefined, {
-					...attrs,
-					data: { ...attrs.data, checked: attrs.data['checked'] !== true }
-				});
+		for (const block of blocks) {
+			if (this.registry.get(blockAttrs(block.node).kind)?.traits?.open != null) {
+				toggleOpen(tr, block.pos);
+			} else {
+				flipCheck(tr, block, this.registry);
 			}
 		}
 		this.dispatchWith(tr, this.runsFor(selected));
@@ -1259,7 +1272,10 @@ export class BlockChromeCx {
 		if (block == null) {
 			return false;
 		}
-		const next = direction < 0 ? lineAbove(state, block) : lineBelow(state, block);
+		const next =
+			direction < 0
+				? lineAbove(state, block, this.registry)
+				: lineBelow(state, block, this.registry);
 		const tr = state.tr;
 		if (next != null && (isAtom(next) || this.isPopoverSource(next))) {
 			view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, next.pos)).scrollIntoView());
@@ -1317,9 +1333,10 @@ export class BlockChromeCx {
 		return true;
 	}
 
-	/** Opens an image full screen, as its Full screen button does; `false` for any other block */
-	private expandImage(block: TBlock): boolean {
-		return this.runAction(blockRange(block), 'fullscreen');
+	/** Runs the block's primary action, as an image's Full screen; `false` for a block without one or that refused */
+	private runPrimary(block: TBlock): boolean {
+		const primary = this.registry.get(blockAttrs(block.node).kind)?.actions?.find((a) => a.primary);
+		return primary != null && this.runAction(blockRange(block), primary.id);
 	}
 
 	/** Arrows move the block selection, Shift extends it; past a nested group's edge it grows to the parent's level */
@@ -1592,9 +1609,6 @@ export const GUTTER_HEIGHT = 24;
 
 // The selected runs of sibling blocks, top to bottom, `null` when none is
 const SELECTED_KEY = new PluginKey<TBlockRange[] | null>('kioku-block-selection');
-
-// The `/` menu ids ⌘⌥0 to ⌘⌥8 turn selected blocks into, as in Notion
-const TURN_KEYS = ['text', 'h1', 'h2', 'h3', 'todo', 'bullet', 'numbered', 'toggle', 'code'];
 
 /** The block after a block, or after the nearest block holding it that has one */
 function blockAfter(doc: Node, block: TBlock): TBlock | null {

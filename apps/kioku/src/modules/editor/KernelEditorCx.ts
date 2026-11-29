@@ -25,6 +25,7 @@ import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
+import type { TBlockDefinition } from './spec/types';
 import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
 import { arrivalsPlugin, markArrived } from './view/arrivals';
 import { BlockView } from './view/block-view';
@@ -154,7 +155,7 @@ export class KernelEditorCx {
 				...(views != null ? inlineViews({ host: views.host, portals: views.portals }) : {})
 			},
 			handlePaste: (view, event) => this.paste(view, event),
-			handleDrop: (view, event) => this.dropImages(view, event),
+			handleDrop: (view, event) => this.dropFiles(view, event),
 			dispatchTransaction: (tr) => this.apply(tr)
 		});
 	}
@@ -395,10 +396,10 @@ export class KernelEditorCx {
 	 * below the caret's block. The engine reads it, so it reads as the file would.
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
-		const images = imageFiles(event.clipboardData);
-		if (images.length > 0 && this.options.addImage != null) {
+		const files = this.filesOf(event.clipboardData);
+		if (files.length > 0) {
 			event.preventDefault();
-			void this.insertImages(images, view.state.selection.from);
+			void this.insertFiles(files, view.state.selection.from);
 			return true;
 		}
 		const text = event.clipboardData?.getData('text/plain') ?? '';
@@ -435,32 +436,49 @@ export class KernelEditorCx {
 		return true;
 	}
 
-	/** Images dropped from outside the app, such as from Finder, are saved beside the page and go in where they fall */
-	private dropImages(view: EditorView, event: DragEvent): boolean {
-		const images = imageFiles(event.dataTransfer);
-		if (!images.length || this.options.addImage == null) {
+	/** Files dropped from outside the app, such as from Finder, are saved beside the page and go in where they fall */
+	private dropFiles(view: EditorView, event: DragEvent): boolean {
+		const files = this.filesOf(event.dataTransfer);
+		if (!files.length) {
 			return false;
 		}
 		event.preventDefault();
 		const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-		void this.insertImages(images, at ?? view.state.selection.from);
+		void this.insertFiles(files, at ?? view.state.selection.from);
 		return true;
 	}
 
-	/** Saves images through `addImage` and inserts an image block for each below the block at `pos` */
-	private async insertImages(files: readonly File[], pos: number): Promise<void> {
-		const addImage = this.options.addImage;
-		if (addImage == null) {
+	/**
+	 * The files of a paste or a drop that make blocks, each with the first block whose `files.accept` takes it, as an
+	 * image's takes a photo and a file's a PDF; none where files can't be saved
+	 */
+	private filesOf(data: DataTransfer | null): TAcceptedFile[] {
+		if (this.options.addFile == null) {
+			return [];
+		}
+		return Array.from(data?.files ?? []).flatMap((file) => {
+			const spec = this.options.registry.specs.find(
+				(s) => s.files != null && isAccepted(file, s.files.accept)
+			);
+			return spec != null ? [{ file, spec }] : [];
+		});
+	}
+
+	/** Saves files through `addFile` and inserts a block for each below the block at `pos` */
+	private async insertFiles(files: readonly TAcceptedFile[], pos: number): Promise<void> {
+		const addFile = this.options.addFile;
+		if (addFile == null) {
 			return;
 		}
 		try {
-			const sources = await Promise.all(files.map((file) => addImage(file)));
+			const sources = await Promise.all(files.map(({ file }) => addFile(file)));
 			const view = this.view;
 			if (view == null || this.isDisposed) {
 				return;
 			}
-			const spec = this.options.registry.require('image');
-			const blocks = sources.map((src) => newBlock(spec, { src }));
+			const blocks = files.map(({ spec }, i) =>
+				newBlock(spec, spec.files?.attrsFor(sources[i] ?? '') ?? {})
+			);
 			const tr = view.state.tr;
 			if (insertBlocks(tr, Math.min(pos, tr.doc.content.size), blocks)) {
 				view.dispatch(tr.scrollIntoView());
@@ -610,10 +628,10 @@ export interface TKernelEditorOptions {
 	onChange: (text: string) => void;
 	onError: (error: unknown) => void;
 	/**
-	 * Saves an image pasted or dropped into the page beside it and answers how the page links it, such as
-	 * `Trip/photo.png`; left out, images can't be pasted
+	 * Saves a file pasted or dropped into the page beside it and answers how the page links it, such as
+	 * `Trip/photo.png`; left out, files can't be pasted
 	 */
-	addImage?: (file: File) => Promise<string>;
+	addFile?: (file: File) => Promise<string>;
 	/**
 	 * Marks what changed against `before`, the page part's text before a change, for review: `mark` gets both
 	 * documents without the editor's bookkeeping, so only what shows counts, and decorates the second
@@ -648,9 +666,26 @@ function codeOf(
 	};
 }
 
-/** The image files of a paste or a drop */
-function imageFiles(data: DataTransfer | null): File[] {
-	return Array.from(data?.files ?? []).filter((file) => file.type.startsWith('image/'));
+/** A pasted or dropped file and the block it makes */
+interface TAcceptedFile {
+	file: File;
+	spec: TBlockDefinition;
+}
+
+/** Whether `accept`, as an `<input>`'s, takes a file: `image/*`, `application/pdf`, `.pdf`, or `*` for any */
+function isAccepted(file: File, accept: string): boolean {
+	const name = file.name.toLowerCase();
+	const type = file.type.toLowerCase();
+	return accept.split(',').some((part) => {
+		const pattern = part.trim().toLowerCase();
+		if (pattern === '*') {
+			return true;
+		}
+		if (pattern.startsWith('.')) {
+			return name.endsWith(pattern);
+		}
+		return pattern.endsWith('/*') ? type.startsWith(pattern.slice(0, -1)) : type === pattern;
+	});
 }
 
 /**

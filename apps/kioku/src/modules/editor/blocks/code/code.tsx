@@ -32,7 +32,7 @@ export const code = defineBlock({
 	content: { code: true },
 	attrs: { info: { type: 'string', default: '' } },
 	slash: [{ id: 'code', label: 'Code', hint: '```', keywords: ['snippet', 'pre', 'fence'] }],
-	shortcuts: [{ keys: 'Mod-Alt-8' }],
+	shortcuts: [{ typed: ['```'], keys: 'Mod-Alt-8' }],
 	actions: [
 		{ id: 'copy-code', label: 'Copy code', icon: Copy },
 		{ id: 'wrap', label: 'Wrap code', icon: WrapText }

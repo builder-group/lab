@@ -2,6 +2,7 @@ import type { Node } from 'prosemirror-model';
 import type { Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType } from '../model/schema';
+import type { BlockRegistry } from '../spec/registry';
 import { parentBlock, rangeBlocks, removeRange, type TBlock, type TBlockRange } from './blocks';
 
 /*
@@ -18,9 +19,9 @@ export interface TBesideTarget {
 }
 
 /** Whether blocks dropped beside the block at `pos` can make or join columns there */
-export function canDropBeside(doc: Node, pos: number): boolean {
+export function canDropBeside(doc: Node, pos: number, registry: BlockRegistry): boolean {
 	const parent = parentBlock(doc, pos);
-	return parent == null || blockAttrs(parent.node).kind === 'column';
+	return parent == null || layoutOf(parent.node, registry) === 'column';
 }
 
 /**
@@ -31,7 +32,8 @@ export function dropBeside(
 	tr: Transaction,
 	runs: readonly TBlockRange[],
 	target: TBesideTarget,
-	isCopy: boolean
+	isCopy: boolean,
+	registry: BlockRegistry
 ): TBlockRange | null {
 	if (runs.some((run) => target.beside >= run.from && target.beside < run.to)) {
 		return null;
@@ -50,7 +52,7 @@ export function dropBeside(
 		return null;
 	}
 	const holder = parentBlock(tr.doc, at);
-	const isInColumn = holder != null && blockAttrs(holder.node).kind === 'column';
+	const isInColumn = holder != null && layoutOf(holder.node, registry) === 'column';
 	const added = columnOf(blocks);
 	let columnPos: number;
 	if (isInColumn) {
@@ -75,7 +77,7 @@ export function dropBeside(
 	}
 	const range = blocksInColumn(tr.doc, columnPos);
 	const tidied = tr.steps.length;
-	tidyColumns(tr);
+	tidyColumns(tr, registry);
 	if (range == null) {
 		return null;
 	}
@@ -117,10 +119,10 @@ function blocksInColumn(doc: Node, pos: number): TBlockRange | null {
  * Removes columns that hold no blocks, and unwraps columns blocks left with one column or none, bottom up so earlier
  * positions stay. Run after any move, as dragging a column's last block out of it leaves it empty.
  */
-export function tidyColumns(tr: Transaction): void {
+export function tidyColumns(tr: Transaction, registry: BlockRegistry): void {
 	const rows: TBlock[] = [];
 	tr.doc.descendants((node, pos) => {
-		if (node.type.name === 'block' && blockAttrs(node).kind === 'columns') {
+		if (node.type.name === 'block' && layoutOf(node, registry) === 'columns') {
 			rows.push({ pos, node });
 		}
 		return true;
@@ -134,7 +136,7 @@ export function tidyColumns(tr: Transaction): void {
 		const groupPos = row.pos + 1 + (node.firstChild?.nodeSize ?? 0);
 		const kept: Node[] = [];
 		group.forEach((child) => {
-			const isColumn = blockAttrs(child).kind === 'column';
+			const isColumn = layoutOf(child, registry) === 'column';
 			const hasBlocks = child.lastChild?.type.name === 'group' && child.lastChild.childCount > 0;
 			if (!isColumn || hasBlocks) {
 				kept.push(child);
@@ -149,7 +151,7 @@ export function tidyColumns(tr: Transaction): void {
 		// One column or none left: its blocks take the row's place
 		const only = kept[0];
 		const inner: Node[] = [];
-		if (only != null && blockAttrs(only).kind === 'column') {
+		if (only != null && layoutOf(only, registry) === 'column') {
 			only.lastChild?.forEach((child) => inner.push(child));
 		} else if (only != null) {
 			inner.push(only);
@@ -160,4 +162,8 @@ export function tidyColumns(tr: Transaction): void {
 			tr.delete(row.pos, row.pos + node.nodeSize);
 		}
 	}
+}
+
+function layoutOf(block: Node, registry: BlockRegistry): 'columns' | 'column' | null {
+	return registry.get(blockAttrs(block).kind)?.traits?.layout ?? null;
 }

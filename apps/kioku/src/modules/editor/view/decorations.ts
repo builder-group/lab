@@ -11,6 +11,7 @@ import { emptyBlock } from '../model/read';
 import { blockAttrs } from '../model/schema';
 import { insertInto } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
+import type { TBlockDefinition } from '../spec/types';
 import { isOpen, OPEN_KEY } from '../state/view-state';
 
 /**
@@ -80,8 +81,9 @@ function documentDecorations(
 		const spec = registry.get(attrs.kind);
 		const line = node.firstChild;
 		const previous = index > 0 ? parent?.child(index - 1) : null;
-		const isRunStart = previous == null || blockAttrs(previous).kind !== 'numbered';
-		if (attrs.kind === 'numbered' && isRunStart) {
+		// A run of numbered blocks counts from its first one's number
+		const isRunStart = previous == null || !isNumbered(registry.get(blockAttrs(previous).kind));
+		if (isNumbered(spec) && isRunStart) {
 			const start = typeof attrs.data['number'] === 'number' ? attrs.data['number'] : 1;
 			items.push(
 				Decoration.node(pos, pos + node.nodeSize, {
@@ -106,7 +108,7 @@ function documentDecorations(
 			}
 		}
 		// A block that opens and closes says it only while open; one that is always open, such as a column, always
-		const isShown = spec?.viewState == null || isOpen(state, pos);
+		const isShown = spec?.traits?.open == null || isOpen(state, pos);
 		if (spec?.emptyHint != null && node.childCount === 1 && line != null && isShown) {
 			const hint = spec.emptyHint;
 			items.push(
@@ -139,6 +141,11 @@ function documentDecorations(
 		}
 	});
 	return items;
+}
+
+/** Whether a block counts in a numbered run, as numbered items do */
+function isNumbered(spec: TBlockDefinition | null): boolean {
+	return spec?.view?.lead === 'number';
 }
 
 /** A text line's placeholder where the caret is, and the source of a block with a preview while the caret is in it */

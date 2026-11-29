@@ -200,7 +200,8 @@ export function isFileOnly(block: TMdBlock): boolean {
 
 /**
  * Throws for a spec whose Markdown form can't save what it declares: content other than what its form holds when
- * read, or attributes on a form without `{attrs}`, which the writer would drop
+ * read, or attributes on a form without `{attrs}`, which the writer would drop. Throws too for a `check` trait
+ * naming no boolean attribute.
  */
 export function checkBlock(spec: TBlockDefinition): void {
 	const native = nativeOf(spec);
@@ -222,6 +223,10 @@ export function checkBlock(spec: TBlockDefinition): void {
 				`Block "${spec.id}": a ${native} has no {attrs}, so ${unwritten.join(', ')} would never be written`
 			);
 		}
+	}
+	const check = spec.traits?.check;
+	if (check != null && spec.attrs?.[check]?.type !== 'boolean') {
+		throw new Error(`Block "${spec.id}": its check trait names ${check}, not a boolean attribute`);
 	}
 }
 

@@ -3,7 +3,7 @@ import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
 import { calloutIcon } from '../blocks/callout/callout-line';
 import { blockAttrs } from '../model/schema';
-import { removeRange } from '../ops/blocks';
+import { flipCheck, removeRange } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
 import { type TBlockAttrs, type TBlockPartProps, type TBlockView } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
@@ -128,12 +128,12 @@ export class BlockView implements NodeView {
 		setData(dom, 'level', attrs.data['level']);
 		setData(dom, 'color', attrs.data['color'] || null);
 		setData(dom, 'background', attrs.data['background'] || null);
-		setData(dom, 'checked', attrs.data['checked'] === true ? '' : null);
+		setData(dom, 'checked', isChecked(this.node, this.env.registry) ? '' : null);
 		setData(dom, 'empty', hasChildren ? null : '');
 		setData(dom, 'open', isOpen ? '' : null);
 		// A column's share of its row
 		const width = attrs.data['width'];
-		if (attrs.kind === 'column' && typeof width === 'number') {
+		if (spec?.traits?.layout === 'column' && typeof width === 'number') {
 			dom.style.setProperty('--kk-width', String(width));
 		} else {
 			dom.style.removeProperty('--kk-width');
@@ -419,7 +419,7 @@ export class BlockView implements NodeView {
 				break;
 			case 'checkbox':
 				lead.setAttribute('role', 'checkbox');
-				lead.setAttribute('aria-checked', String(data['checked'] === true));
+				lead.setAttribute('aria-checked', String(isChecked(this.node, this.env.registry)));
 				lead.setAttribute('aria-label', 'Done');
 				break;
 			case 'icon':
@@ -442,15 +442,19 @@ export class BlockView implements NodeView {
 		if (lead === 'triangle') {
 			this.view.dispatch(toggleOpen(state.tr, pos));
 		} else if (lead === 'checkbox') {
-			const attrs = blockAttrs(this.node);
-			this.view.dispatch(
-				state.tr.setNodeMarkup(pos, undefined, {
-					...attrs,
-					data: { ...attrs.data, checked: attrs.data['checked'] !== true }
-				})
-			);
+			const tr = state.tr;
+			if (flipCheck(tr, { pos, node: this.node }, this.env.registry)) {
+				this.view.dispatch(tr);
+			}
 		}
 	}
+}
+
+/** Whether the attribute a block's `check` trait names is set, as a done to-do's */
+function isChecked(node: Node, registry: BlockRegistry): boolean {
+	const attrs = blockAttrs(node);
+	const check = registry.get(attrs.kind)?.traits?.check;
+	return check != null && attrs.data[check] === true;
 }
 
 /** Sent from a block's element when one of its parts asks for its block menu, see `BlockChromeCx` */

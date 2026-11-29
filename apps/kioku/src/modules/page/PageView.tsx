@@ -462,7 +462,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							const media = imagePath(path, src);
 							return media == null ? src : workspace.mediaUrl(media);
 						}}
-						addImage={async (file) => {
+						addFile={async (file) => {
 							const bytes = new Uint8Array(await file.arrayBuffer());
 							const added = await workspace.addImage(path, { name: file.name, bytes });
 							return markdownPath(added);

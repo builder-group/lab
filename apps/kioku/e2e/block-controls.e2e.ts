@@ -223,6 +223,39 @@ test.describe('file', () => {
 			.toBe(original.replace('[]()', '[notes.txt](Content/notes.txt)'));
 		await expect(files.nth(1).getByRole('button', { name: 'notes.txt' })).toBeVisible();
 	});
+
+	test('should make a file block for a dropped PDF and an image block for a dropped image', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Before\n\nAfter\n');
+		const after = await box(editor(page).getByText('After'));
+		// As from Finder: the files are saved beside the page, and each spec's `files.accept` picks its block
+		await editor(page).evaluate(
+			(element, { x, y, image }) => {
+				const data = new DataTransfer();
+				data.items.add(new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }));
+				data.items.add(new File([Uint8Array.from(image)], 'sunset.png', { type: 'image/png' }));
+				element.dispatchEvent(
+					new DragEvent('drop', {
+						dataTransfer: data,
+						clientX: x,
+						clientY: y,
+						bubbles: true,
+						cancelable: true
+					})
+				);
+			},
+			{ x: after.x + after.width / 2, y: after.y + after.height / 2, image: [...png(40, 20)] }
+		);
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Before\n\nAfter\n\n[report.pdf](Content/report.pdf)\n\n![](Content/sunset.png)\n');
+		await expect(block(page, 'file').getByRole('button', { name: 'report.pdf' })).toBeVisible();
+		expect(await fs.readFile(path.join(workspace.root, 'Content/report.pdf'), 'utf8')).toBe(
+			'%PDF-1.4'
+		);
+	});
 });
 
 test.describe('equation popover', () => {

@@ -120,5 +120,6 @@ export const file = defineBlock({
 		{ id: 'reveal', label: 'Reveal in Finder', icon: Download },
 		{ id: 'copy-path', label: 'Copy path', icon: Link2 }
 	],
+	files: { accept: '*', attrsFor: (src) => ({ src, name: fileName(src) }) },
 	view: { className: 'kk-file kk-media', preview: FilePart }
 });

@@ -16,6 +16,7 @@ export const bulleted = defineBlock({
 	slash: [{ id: 'bullet', label: 'Bulleted list', hint: '-', keywords: ['unordered', 'ul'] }],
 	shortcuts: [{ typed: ['- ', '* ', '+ '], keys: 'Mod-Alt-5' }],
 	placeholder: 'List',
+	traits: { exitsWhenEmpty: true },
 	view: { lead: 'bullet' }
 });
 
@@ -30,6 +31,7 @@ export const numbered = defineBlock({
 	slash: [{ id: 'numbered', label: 'Numbered list', hint: '1.', keywords: ['ordered', 'ol'] }],
 	shortcuts: [{ typed: ['1. ', 'a. ', 'i. '], keys: 'Mod-Alt-6' }],
 	placeholder: 'List',
+	traits: { exitsWhenEmpty: true },
 	view: { lead: 'number' }
 });
 
@@ -44,5 +46,6 @@ export const todo = defineBlock({
 	slash: [{ id: 'todo', label: 'To-do list', hint: '[]', keywords: ['task', 'checkbox'] }],
 	shortcuts: [{ typed: ['[] ', '[ ] '], keys: 'Mod-Alt-4' }],
 	placeholder: 'To-do',
+	traits: { check: 'checked', exitsWhenEmpty: true },
 	view: { lead: 'checkbox' }
 });

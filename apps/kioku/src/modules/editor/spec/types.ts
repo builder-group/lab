@@ -37,8 +37,8 @@ export interface TBlockDefinition {
 	placeholder?: string | ((attrs: TBlockAttrs) => string);
 	/** Muted text in an open block that holds no blocks yet, which a click or a drop fills */
 	emptyHint?: string;
-	/** View state the kernel keeps outside the file for this block, see `state/view-state.ts` */
-	viewState?: { open: { whenNew: boolean } };
+	/** Behaviour the kernel gives the block for what it declares, rather than for its id */
+	traits?: TBlockTraits;
 	/**
 	 * The block's own rows, first in its block menu under its name, such as an image's Caption. Its parts carry them
 	 * out through `useBlockAction`; `keys` run one on the selected block.
@@ -46,6 +46,16 @@ export interface TBlockDefinition {
 	actions?: TBlockAction[];
 	/** How the block shows around its content; host-defined, see `view/block-view.ts` */
 	view?: TBlockView;
+	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
+	files?: TBlockFiles;
+}
+
+/** Which pasted and dropped files make a block, saved beside the page first */
+export interface TBlockFiles {
+	/** An `<input>`'s `accept`: MIME types such as `image/*`, extensions such as `.pdf`, or `*` for any file */
+	accept: string;
+	/** The block's attributes for a file saved as `src` */
+	attrsFor: (src: string) => TBlockAttrs;
 }
 
 /**
@@ -103,7 +113,11 @@ export interface TSlashEntry {
 }
 
 export interface TShortcut {
-	/** Typed at the start of a line: `- ` makes a bulleted item */
+	/**
+	 * Typed at the start of a line of text, a heading or an item: `- ` makes a bulleted item. One without a space at
+	 * its end, such as `---`, is a whole text line instead and works as typed; a block without a line, such as a
+	 * divider, takes the line's place with an empty line below.
+	 */
 	typed?: string[];
 	/** A key, in ProseMirror's notation, that turns the caret's or the selected blocks into it */
 	keys?: string;
@@ -135,9 +149,24 @@ export interface TBlockView {
 	 * under the preview, which stays and follows the typing, where Enter is Done, as an equation's
 	 */
 	source?: 'inline' | 'popover';
+}
+
+/** What the kernel's keys, menus and drops do with a block, declared rather than keyed on its id */
+export interface TBlockTraits {
 	/**
-	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them. Turn
-	 * into skips them, and the `/` menu makes a row of `count` columns, each with an empty line.
+	 * Opens and closes like a toggle, kept as view state outside the file (`state/view-state.ts`): ⌘Enter and its lead
+	 * open and close it, ⌘⌥T opens or closes all, Tab into it opens it, and arrows and Delete pass its nested blocks by
+	 * while it is closed. `whenNew` opens a new one.
+	 */
+	open?: { whenNew: boolean };
+	/** A boolean attribute that ⌘Enter and a `checkbox` lead flip, as a to-do's `checked` */
+	check?: string;
+	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
+	exitsWhenEmpty?: boolean;
+	/**
+	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them and
+	 * has a width. Turn into skips them, blocks dropped beside a column join its row, and the `/` menu makes a row of
+	 * `count` columns, each with an empty line.
 	 */
 	layout?: 'columns' | 'column';
 }
@@ -152,6 +181,8 @@ export interface TBlockAction {
 	hint?: string;
 	/** A key, in ProseMirror's notation, that runs it on the selected block */
 	keys?: string;
+	/** Space and ⌘Enter run it on the selected block, as an image's Full screen */
+	primary?: boolean;
 }
 
 /** What a block's React parts get: its attributes and source, and the changes they may make */
