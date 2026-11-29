@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+import { editor, expect, isKernel, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
@@ -452,6 +452,30 @@ test.describe('block chrome', () => {
 		await expect(page.getByRole('textbox', { name: 'Search actions' })).toHaveValue('quote');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\n> Two\n');
+	});
+
+	test('should show each heading level with its own icon in Turn into', async ({
+		page,
+		workspace
+	}) => {
+		test.skip(!isKernel, 'The kernel’s menus come from its specs');
+		await openPage(page, workspace, 'One\n');
+		await editor(page).getByText('One').hover();
+		await handle(page).click();
+		await page.getByRole('option', { name: 'Turn into' }).hover();
+		const menu = page.getByRole('listbox', { name: 'Turn into' });
+		for (const [label, icon] of [
+			['Heading 1', 'lucide-heading-1'],
+			['Heading 2', 'lucide-heading-2'],
+			['Heading 3', 'lucide-heading-3'],
+			['Toggle heading 1', 'lucide-toggle-heading1'],
+			['Toggle heading 2', 'lucide-toggle-heading2'],
+			['Toggle heading 3', 'lucide-toggle-heading3']
+		] as const) {
+			await expect(menu.getByRole('option', { name: label, exact: true }).locator('svg')).toHaveClass(
+				new RegExp(`\\b${icon}\\b`)
+			);
+		}
 	});
 
 	test('should keep the caret in a list item typed into at once', async ({ page, workspace }) => {

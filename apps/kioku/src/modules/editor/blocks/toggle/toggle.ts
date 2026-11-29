@@ -1,5 +1,6 @@
 import { ListCollapse } from 'lucide-react';
 import { defineBlock } from '../../spec/types';
+import { ToggleHeading1, ToggleHeading2, ToggleHeading3 } from './icons';
 
 /** `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading. Open or closed is view state. */
 export const toggle = defineBlock({
@@ -16,7 +17,8 @@ export const toggle = defineBlock({
 			id: `toggle-h${level}`,
 			label: `Toggle heading ${level}`,
 			attrs: { level },
-			keywords: ['collapse']
+			keywords: ['collapse'],
+			icon: [ToggleHeading1, ToggleHeading2, ToggleHeading3][level - 1]
 		}))
 	],
 	shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],

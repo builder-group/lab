@@ -1,4 +1,4 @@
-import { Heading1 } from 'lucide-react';
+import { Heading1, Heading2, Heading3 } from 'lucide-react';
 import { defineBlock } from '../../spec/types';
 
 /** Headings 1 to 3, `#` to `###`; deeper ones read as level 3's look but keep their level */
@@ -15,7 +15,8 @@ export const heading = defineBlock({
 		label: `Heading ${level}`,
 		attrs: { level },
 		hint: '#'.repeat(level),
-		keywords: ['title', `h${level}`]
+		keywords: ['title', `h${level}`],
+		icon: [Heading1, Heading2, Heading3][level - 1]
 	})),
 	shortcuts: [1, 2, 3].map((level) => ({
 		typed: [`${'#'.repeat(level)} `],

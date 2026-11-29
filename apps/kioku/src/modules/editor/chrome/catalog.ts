@@ -54,7 +54,7 @@ function menuEntry(
 	return {
 		id: entry.id,
 		label: entry.label,
-		icon: spec.icon,
+		icon: entry.icon ?? spec.icon,
 		matches: () => false,
 		menu: { group: spec.group ?? 'Basic blocks', hint: entry.hint, keywords: entry.keywords },
 		// Only its presence counts: the kernel turns blocks through its specs, see `ops/blocks.ts`. A table's

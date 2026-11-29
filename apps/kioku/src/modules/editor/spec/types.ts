@@ -85,6 +85,8 @@ export interface TSlashEntry {
 	/** The Markdown shortcut shown on the right */
 	hint?: string;
 	keywords?: string[];
+	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
+	icon?: LucideIcon;
 }
 
 export interface TShortcut {
