@@ -85,6 +85,9 @@ test.describe('database views', () => {
 		// Notion's advanced filter, from the foot of the property picker
 		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await page.getByRole('button', { name: 'Add advanced filter' }).click();
+		// The picker hands over to the advanced filter. While it fades out it is inert but still lists Stage, so
+		// the next lookup waits for it to go.
+		await expect(page.getByPlaceholder('Filter by…')).toBeHidden();
 		await page.getByRole('combobox', { name: 'Filter property' }).click();
 		await page.getByRole('option', { name: 'Stage', exact: true }).click();
 		await page.getByRole('combobox', { name: 'Condition' }).click();
