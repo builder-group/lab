@@ -6,14 +6,14 @@ import { BUILT_IN_BLOCKS } from '../blocks';
 import { PageSource } from '../model/page-source';
 import { markType } from '../model/schema';
 import { BlockRegistry } from '../spec/registry';
-import { fixtureHost } from '../testing/fixture-host';
+import { crateHost } from '../testing/crate-host';
 import { newBlock } from './blocks';
 import { addColumn, addRow, cellRange, removeRow, tableKeysPlugin } from './table';
 
-const host = fixtureHost();
+const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
-afterAll(() => host.flush());
+afterAll(() => host.close());
 
 const PAGE = [
 	'Packing',

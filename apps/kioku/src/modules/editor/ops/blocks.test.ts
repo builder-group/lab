@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '../blocks';
 import { PageSource } from '../model/page-source';
 import { BlockRegistry } from '../spec/registry';
-import { fixtureHost } from '../testing/fixture-host';
+import { crateHost } from '../testing/crate-host';
 import {
 	blockRange,
 	duplicateRange,
@@ -17,10 +17,10 @@ import {
 	type TBlock
 } from './blocks';
 
-const host = fixtureHost();
+const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
-afterAll(() => host.flush());
+afterAll(() => host.close());
 
 describe('block operations', () => {
 	it('should nest a text line under the list item above on Tab', async () => {

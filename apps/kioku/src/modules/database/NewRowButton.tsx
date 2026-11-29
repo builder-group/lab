@@ -57,7 +57,10 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const templates = useCompute(workspace.$files, (files) => rowTemplates(files, folder), [folder]);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
 	const { schema: own, editSchema } = useDatabaseSchema(folder);
-	const defaultTemplate = own?.defaultTemplate ?? null;
+	// A default just picked counts at once, also for New, until database.yaml is written and read again
+	const [pickedDefault, setPickedDefault] = React.useState<{ name: string | null } | null>(null);
+	const defaultTemplate =
+		pickedDefault != null ? pickedDefault.name : (own?.defaultTemplate ?? null);
 	const repeats = own?.repeats ?? [];
 	const [repeating, setRepeating] = React.useState<TRepeat | null>(null);
 
@@ -80,8 +83,11 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		await workspace.versions.refresh();
 	};
 
-	const setDefault = (name: string | null): void => {
-		void editSchema((text) => withDefaultTemplate(text, name));
+	const setDefault = async (name: string | null): Promise<void> => {
+		const picked = { name };
+		setPickedDefault(picked);
+		await editSchema((text) => withDefaultTemplate(text, name));
+		setPickedDefault((current) => (current === picked ? null : current));
 	};
 
 	const setRepeat = async (template: string, repeat: TRepeat | null): Promise<void> => {
@@ -135,7 +141,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 									repeat={repeat}
 									onPick={() => void create(name)}
 								>
-									<MenuItem onClick={() => setDefault(name === defaultTemplate ? null : name)}>
+									<MenuItem onClick={() => void setDefault(name === defaultTemplate ? null : name)}>
 										<Star />
 										{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
 									</MenuItem>
@@ -194,7 +200,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 							repeat={null}
 							onPick={() => void create(null)}
 						>
-							<MenuItem disabled={defaultTemplate == null} onClick={() => setDefault(null)}>
+							<MenuItem disabled={defaultTemplate == null} onClick={() => void setDefault(null)}>
 								<Star />
 								Set as default
 							</MenuItem>

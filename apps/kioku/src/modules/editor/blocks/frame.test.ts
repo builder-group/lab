@@ -1,14 +1,14 @@
+// @vitest-environment happy-dom
 import { ChartBar, Square } from 'lucide-react';
 import type { Node } from 'prosemirror-model';
-import { EditorState, type Transaction } from 'prosemirror-state';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '.';
 import { PageSource } from '../model/page-source';
 import { blockAttrs } from '../model/schema';
-import { lineEnd, newBlock } from '../ops/blocks';
 import { BlockRegistry } from '../spec/registry';
 import { defineBlock, type TBlockDefinition } from '../spec/types';
-import { fixtureHost } from '../testing/fixture-host';
+import { crateHost } from '../testing/crate-host';
+import { openEditor } from '../testing/test-editor';
 
 // Blocks no built-in is, declared as a workspace's would be: a directive holding blocks and a fence of settings
 const box = defineBlock({
@@ -29,13 +29,15 @@ const chart = defineBlock({
 	icon: ChartBar,
 	markdown: { fence: 'chart' },
 	content: 'none',
-	slash: [{ id: 'chart', label: 'Chart' }]
+	slash: [{ id: 'chart', label: 'Chart' }],
+	// A part that edits its settings, which the tests drive as it would
+	view: { preview: () => null }
 });
 
-const host = fixtureHost();
+const host = crateHost();
 const registry = new BlockRegistry([...BUILT_IN_BLOCKS, box, chart]);
 
-afterAll(() => host.flush());
+afterAll(() => host.close());
 
 const PAGE = [
 	'Intro',
@@ -70,40 +72,34 @@ describe('blocks declared beside the built-in ones', () => {
 
 	it('should write an edit to a directive’s title and a fence’s settings, keeping the unknown directive', async () => {
 		// Prepare
-		const { source, doc } = await open(PAGE);
-		const edited = edit(doc, (tr) => {
-			tr.insertText(' today', lineEnd(find(tr.doc, 'box')) ?? 0);
-			tr.setNodeMarkup(find(tr.doc, 'chart').pos + 1, undefined, { text: 'type: line\n' });
-		});
+		const page = await openEditor(PAGE, { host, registry });
 
 		// Act
-		const output = await host.serialize(source.write(edited).edit, PAGE);
+		page.caret('Plan');
+		page.type(' today');
+		(await page.part('chart')).setSource('type: line\n');
 
 		// Assert
-		expect(output.text).toBe(
+		expect(await page.saved()).toBe(
 			PAGE.replace('Plan {', 'Plan today {').replace('type: bar', 'type: line')
 		);
 	});
 
 	it('should write a directive and a fence the / menu makes in their Markdown forms', async () => {
 		// Prepare
-		const page = 'Intro\n';
-		const { source, doc } = await open(page);
-		const made = ['box-warm', 'chart'].map((id) => {
-			const found = registry.slash(id);
-			if (found == null) {
-				throw new Error(`No / menu entry ${id}`);
-			}
-			return newBlock(found.spec, found.attrs);
-		});
-		const edited = edit(doc, (tr) => tr.insert(tr.doc.content.size, made));
+		const page = await openEditor('Intro\n', { host, registry });
 
 		// Act
-		const output = await host.serialize(source.write(edited).edit, page);
+		page.caret('Intro');
+		page.press('Enter');
+		page.type('/');
+		page.pick('chart');
+		page.type('/');
+		page.pick('box-warm');
 
 		// Assert
-		expect(kinds(edited)).toEqual(['text', 'box', 'chart']);
-		expect(output.text).toBe('Intro\n\n:::box{tone=warm}\n:::\n\n```kioku-chart\n```\n');
+		expect(page.kinds()).toEqual(['text', 'chart', 'box']);
+		expect(await page.saved()).toBe('Intro\n\n```kioku-chart\n```\n\n:::box{tone=warm}\n:::\n');
 	});
 
 	it('should refuse a spec whose Markdown form can’t save what it declares', () => {
@@ -144,13 +140,6 @@ async function open(text: string): Promise<{ source: PageSource; doc: Node }> {
 	const source = new PageSource(registry);
 	const doc = source.read(await host.parse(text), text);
 	return { source, doc };
-}
-
-function edit(doc: Node, change: (tr: Transaction) => void): Node {
-	const state = EditorState.create({ doc });
-	const tr = state.tr;
-	change(tr);
-	return state.apply(tr).doc;
 }
 
 function kinds(doc: Node): string[] {

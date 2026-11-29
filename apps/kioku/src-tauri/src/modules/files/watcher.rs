@@ -151,17 +151,23 @@ impl Drop for Writing {
     }
 }
 
-/// Files the app just wrote, created, moved or removed: the index reads them again, and the watcher knows them as
-/// they are now, with the folders around them, so it doesn't report them
-pub fn wrote(root: &Path, paths: &[String]) {
-    fresh::changed(root, paths);
+/// Files the app just wrote, created, moved or removed, each with the bytes it wrote when it wrote them: the index
+/// reads them again, and the watcher knows them as written, or else as they are now, with the folders around them,
+/// so it doesn't report them. Another app's write right after the app's is reported.
+pub fn wrote(root: &Path, written: &[(String, Option<&[u8]>)]) {
+    let paths: Vec<String> = written.iter().map(|(path, _)| path.clone()).collect();
+    fresh::changed(root, &paths);
     let watch = workspace::get(root).state::<Watch>();
     if !is_watched(root) {
         return;
     }
     let mut known = watch.known.lock().unwrap_or_else(|e| e.into_inner());
     let mut seen = BTreeSet::new();
-    for path in paths {
+    for (path, bytes) in written {
+        if let Some(bytes) = bytes {
+            seen.insert(path.clone());
+            known.insert(path.clone(), Seen::File(files::blob_id(bytes)));
+        }
         let mut at = path.as_str();
         loop {
             if seen.insert(at.to_string()) {

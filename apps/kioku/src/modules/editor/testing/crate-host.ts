@@ -6,17 +6,19 @@ import type { TEditDocument, TMdDocument, TMdOutput } from '../markdown/ast';
 import type { TMarkdownHost } from '../markdown/host';
 
 /**
- * The Markdown engine for the kernel's dry run, answering from the crate itself: its `json` example with `--lines`,
- * one process for the whole run, one request at a time. Build it first, in release for speed:
- * `cargo build --release --example json -p kioku-markdown`.
+ * The Markdown engine for the editor's unit tests and its dry run, answering from the crate itself: its `json`
+ * example with `--lines`, one process per test file, one request at a time. `pnpm test` builds the example first
+ * (`build-crate.ts`); the dry run builds it in release for speed. The newer build answers, so a release build left
+ * from an earlier dry run never answers for changed crate code.
  */
 export function crateHost(): TMarkdownHost & { close: () => void; last: () => string } {
 	const target = path.join(import.meta.dirname, '../../../../target');
 	const binary = ['release', 'debug']
 		.map((profile) => path.join(target, profile, 'examples/json'))
-		.find((file) => fs.existsSync(file));
+		.filter((file) => fs.existsSync(file))
+		.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
 	if (binary == null) {
-		throw new Error('No crate example; run cargo build --release --example json -p kioku-markdown');
+		throw new Error('No crate example; run cargo build --example json -p kioku-markdown');
 	}
 	const child = spawn(binary, ['--lines'], { stdio: ['pipe', 'pipe', 'inherit'] });
 	const waiting: ((line: string) => void)[] = [];

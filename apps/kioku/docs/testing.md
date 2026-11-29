@@ -11,14 +11,13 @@ pnpm --filter @repo/kioku e2e tabs versions                  # some suites, by f
 
 ## Unit tests
 
-Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover what can be worked out without a window: tabs, search ranking, the version graph, rendered diffs and page marks, database filters and schema edits, the menus' search, and the editor's model, saving, outside changes and block operations. `npx vitest run --maxWorkers=2` keeps the machine responsive.
+Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover core logic that can be worked out without a window: tabs, search ranking, the version graph, rendered diffs and page marks, database filters and schema edits, the menus' search, and the editor's model, saving, outside changes and block operations. `npx vitest run --maxWorkers=2` keeps the machine responsive.
 
-The editor's tests run against the crate's real answers, recorded in `src/modules/editor/testing/fixtures.json`. After a change to the crate or to what the tests send, build the crate's example, record them again and review the diff:
+What a person sees and does belongs in the e2e tests. A unit test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake.
 
-```sh
-cargo build --example json -p kioku-markdown
-KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor --maxWorkers=1   # one file at a time, or they overwrite each other's answers
-```
+The editor's tests ask the Markdown crate itself, through its `json` example (`src/modules/editor/testing/crate-host.ts`), one process per test file. Vitest's global setup builds the example first, which takes under a second when the crate didn't change and about 20 s on a fresh checkout. So a change to the crate or to what the editor sends needs nothing recorded.
+
+Block tests open a page in the editor as the app does (`testing/test-editor.ts`) and act as a person would: through the commands a block's React parts get, such as an image part's `setAttrs({ width })` or a database view's `setSource`, typing, and picking in the `/` menu. Then they read what the editor saved. They don't edit editor nodes directly, so a block can change how it keeps its settings without its tests changing.
 
 ## Rust tests
 
@@ -112,6 +111,7 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 | --------------------------------------------------------------------------------------- | ------------- | ------ |
 | Longest frame gap while a key's results are worked out, dev build in WebKit             | 21 to 36 ms   | 60 ms  |
 | Key to the text matches, after the 80 ms pause and the debug index behind the bridge    | 137 to 193 ms | 300 ms |
+| Ranking 7,000 titles for one key, in WebKit, slowest of three                           | 1 ms          | 10 ms  |
 | The index's query in release, two letters or more: generated pages / the owner's import | 3–7 / 3–11 ms | 30 ms  |
 
 What keeps it there: the window works out the list of pages once per file list, ranks titles over it (about 2 ms for 7,000 in WebKit), and makes rows with their breadcrumbs only for the results it shows, so a key never walks the tree for every page. `findNode` indexes each tree by path on its first lookup. The field shows each key at once, and the results follow through `useDeferredValue`.

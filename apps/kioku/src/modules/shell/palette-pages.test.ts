@@ -33,17 +33,4 @@ describe('rankPages', () => {
 		]);
 		expect(rankPages(pages, 'pil', 1)).toEqual([{ path: 'Pillow fort.md', positions: [0, 1, 2] }]);
 	});
-
-	it('should rank 7,000 titles in a few milliseconds', () => {
-		const pages = Array.from({ length: 7000 }, (_, i) => ({
-			path: `Area/Page ${String(i)}.md`,
-			title: `Weekly review ${String(i)}`
-		}));
-		const start = performance.now();
-		const hits = rankPages(pages, 'week', 60);
-		const took = performance.now() - start;
-		expect(hits).toHaveLength(60);
-		// Generous, so a busy machine doesn't fail it; before titles were ranked alone this took over a second
-		expect(took).toBeLessThan(100);
-	});
 });
