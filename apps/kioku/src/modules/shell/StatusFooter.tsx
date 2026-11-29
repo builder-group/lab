@@ -3,7 +3,7 @@ import { Cloud, CloudOff } from 'lucide-react';
 import React from 'react';
 import { Kbd, SidebarRow, Tooltip } from '@/components';
 import { cn, useNow } from '@/lib';
-import { outsideCount, useReviewItems } from '../review';
+import { outsideCount, useReviewItems } from '../source-control';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import { useSyncView } from './SyncDialog';

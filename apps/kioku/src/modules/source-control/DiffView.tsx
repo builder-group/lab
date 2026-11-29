@@ -2,7 +2,6 @@ import type { Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
 import { CALLOUT_ICONS, readCalloutLine } from '../blocks';
-import { splitParts } from '../versions';
 import {
 	blocksOf,
 	rowsOf,
@@ -11,6 +10,7 @@ import {
 	type TDiffBlock,
 	type TDiffRow
 } from './diff-rows';
+import { splitParts } from './parts';
 import { ViewWords } from './ViewChanges';
 
 /** Shows what changed between two texts, such as a view's YAML, word by word inside edited lines */
@@ -236,7 +236,7 @@ const ADDED_WORDS = 'bg-diff-add-emphasis rounded-sm no-underline box-decoration
 const REMOVED = 'text-diff-del decoration-diff-del/70 line-through';
 
 /** "N unchanged lines" on a hairline, like Capy's and the line diff's, showing the lines when clicked */
-export const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
+const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 	const { lines } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	if (isOpen) {

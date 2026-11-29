@@ -24,7 +24,7 @@ import {
 } from '@/components';
 import { commands, isNative, type LastEdit } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
-import { openLatestEdit } from '../review';
+import { openLatestEdit } from '../source-control';
 import {
 	findNode,
 	openTargetOf,

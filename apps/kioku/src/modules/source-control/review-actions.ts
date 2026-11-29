@@ -164,7 +164,7 @@ export function useReviewKeys(
 }
 
 /** ⌘↵ for Keep and ⌘⌫ for Discard, see `useReviewKeys` */
-export function reviewKeyOf(e: KeyboardEvent | React.KeyboardEvent): 'keep' | 'discard' | null {
+function reviewKeyOf(e: KeyboardEvent | React.KeyboardEvent): 'keep' | 'discard' | null {
 	if (!e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) {
 		return null;
 	}

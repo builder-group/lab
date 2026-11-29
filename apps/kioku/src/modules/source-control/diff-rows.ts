@@ -1,12 +1,12 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
-import { isViewBlock, type TSuggestionPart } from '../versions';
+import { isViewBlock, type TPart } from './parts';
 
 /**
  * A page's change as the rendered diff shows it: its lines, grouped into the page's blocks, and the blocks into
  * unchanged stretches and changed sections. A callout or toggle with a changed line stays one block, so it keeps
  * its box, and the changed section marks the whole block.
  */
-export function diffSegments(parts: TSuggestionPart[], isWhole: boolean): TDiffSegment[] {
+export function diffSegments(parts: TPart[], isWhole: boolean): TDiffSegment[] {
 	return segmentsOf(blocksOf(rowsOf(parts, isWhole)));
 }
 
@@ -18,7 +18,7 @@ export type TDiffRow =
 	| { kind: 'skip'; lines: string[]; change: null }
 	| { kind: 'part'; part: TChangePart; change: number };
 
-export type TChangePart = Exclude<TSuggestionPart, { kind: 'same' }>;
+export type TChangePart = Exclude<TPart, { kind: 'same' }>;
 
 /** One of the page's blocks: a line, or a callout, quote, toggle, code block or table with all its lines */
 export interface TDiffBlock {
@@ -42,7 +42,7 @@ export const CONTEXT_LINES = 2;
  * diff does, counting frontmatter it never shows; the whole page shows every line but the frontmatter, whose
  * properties show above it. Properties and view blocks are changes in words, unless `isText` asks for their lines.
  */
-export function rowsOf(parts: TSuggestionPart[], isWhole: boolean, isText = false): TDiffRow[] {
+export function rowsOf(parts: TPart[], isWhole: boolean, isText = false): TDiffRow[] {
 	const rows: TDiffRow[] = [];
 	// Unchanged lines waiting for the next change, `true` for those never shown
 	let run: { text: string; isHidden: boolean }[] = [];
@@ -312,7 +312,7 @@ function lastContentBlock(blocks: TDiffBlock[]): TDiffBlock | null {
 // MARK: - Segments
 
 /** The changes a block holds lines of */
-export function blockChanges(block: TDiffBlock): number[] {
+function blockChanges(block: TDiffBlock): number[] {
 	return [...new Set(block.rows.flatMap((r) => (r.change == null ? [] : [r.change])))];
 }
 
@@ -320,7 +320,7 @@ export function blockChanges(block: TDiffBlock): number[] {
  * Unchanged stretches and changed sections. Blocks next to each other that hold lines of the same change are one
  * section, marked green when it only adds, red when it only removes, and in the review accent otherwise.
  */
-export function segmentsOf(blocks: TDiffBlock[]): TDiffSegment[] {
+function segmentsOf(blocks: TDiffBlock[]): TDiffSegment[] {
 	const segments: TDiffSegment[] = [];
 	for (const block of blocks) {
 		const changes = blockChanges(block);

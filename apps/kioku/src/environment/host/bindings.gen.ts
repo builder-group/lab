@@ -90,11 +90,23 @@ export const commands = {
 	 */
 	discardChange: (rootPath: string, path: string) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path })),
 	/**
-	 *  Discards some of a file's changes, as the review showed them in `seen`, the file's text it split. Refused with
-	 *  `ChangedSinceRead` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
-	 *  reloads and shows the file as it is.
+	 *  Splits a file's change since its last version, or an outside change since the person's own last text, into
+	 *  parts, each with its id and who made it
 	 */
-	discardParts: (rootPath: string, path: string, seen: string, parts: DiscardedPart[]) => typedError<null, KiokuError>(__TAURI_INVOKE("discard_parts", { rootPath, path, seen, parts })),
+	changeParts: (rootPath: string, path: string) => typedError<ChangeParts, KiokuError>(__TAURI_INVOKE("change_parts", { rootPath, path })),
+	/**
+	 *  Discards some of a file's parts by id, putting each back to its text in the last version, as the review showed
+	 *  them for `seen`. Refused with `ChangedSinceRead` when the file is no longer `seen` or a part isn't in it any
+	 *  more, so the review reads it again and shows the file as it is. The write is made from `seen` with
+	 *  `Merge::Never`, since the parts were worked out against what the person saw.
+	 */
+	discardParts: (rootPath: string, path: string, seen: string, ids: string[]) => typedError<null, KiokuError>(__TAURI_INVOKE("discard_parts", { rootPath, path, seen, ids })),
+	/**
+	 *  Keeps some parts of an outside change by id, as the review showed them for `seen`: they become the person's
+	 *  text, and the rest waits for review against it. Keeping every part of several files is `keep_changes`. Refused
+	 *  like `discard_parts` when the file changed since.
+	 */
+	keepParts: (rootPath: string, path: string, seen: string, ids: string[]) => typedError<null, KiokuError>(__TAURI_INVOKE("keep_parts", { rootPath, path, seen, ids })),
 	readBlob: (rootPath: string, spec: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("read_blob", { rootPath, spec })),
 	saveVersion: (rootPath: string, paths: string[], message: string) => typedError<null, KiokuError>(__TAURI_INVOKE("save_version", { rootPath, paths, message })),
 	/**
@@ -292,6 +304,31 @@ export type Change = {
 	id: string | null,
 };
 
+/**  One changed part of a file */
+export type ChangePart = {
+	id: string,
+	/**  Where it is in the text before and in the text now */
+	beforeLines: Lines,
+	afterLines: Lines,
+	before: string,
+	after: string,
+	/**  The frontmatter's change, which the review shows as property changes */
+	isProperties: boolean,
+	kind: PartKind,
+	/**  Agents first, in the order they last wrote, then you */
+	authors: PartAuthor[],
+};
+
+/**  A file's change not in a version yet in pieces, its parts each credited to who made it, see `parts` */
+export type ChangeParts = {
+	/**
+	 *  Blob id of the file as it was split, `None` when it is deleted. `discard_parts` and `keep_parts` act only while
+	 *  the file is still this.
+	 */
+	seen: string | null,
+	pieces: Piece[],
+};
+
 export type ConnectResult = 
 /**  Claude Code now starts Kioku's MCP server in every project */
 { kind: "connected" } | 
@@ -400,16 +437,6 @@ export type Discarded =
 { kind: "done"; text: string | null } | 
 /**  The agents' change and the person's edits change the same lines, so only the whole file can be discarded */
 { kind: "tangled" };
-
-/**
- *  One change of a file to discard, as the review splits the file against its last version: `after` is the change's
- *  text in the file, starting at line `line` counted from 0, and `before` what the last version has there
- */
-export type DiscardedPart = {
-	line: number,
-	before: string,
-	after: string,
-};
 
 export type ErrorKind = 
 /**
@@ -550,6 +577,12 @@ export type LastEdit = {
 	isUnsaved: boolean,
 };
 
+/**  Lines of a text, counted from 0, `end` not included */
+export type Lines = {
+	start: number,
+	end: number,
+};
+
 /**  What a link names */
 export type LinkTarget = { kind: "page"; path: string } | 
 /**  More than one page fits, sorted by path. Writing the link with its folder, `[[Folder/Title]]`, picks one. */
@@ -585,7 +618,20 @@ export type Origin =
 /**  Made by anything else while the app was open or closed */
 "outside";
 
+/**  Who made a part */
+export type PartAuthor = { kind: "you" } | 
+/**  An agent's session, by the name its MCP client gives */
+{ kind: "agent"; agent: string; session: string } | { kind: "outside" };
+
+/**  Whose a part is: yours, an agent's where any agent wrote in it, or made outside Kioku */
+export type PartKind = "yours" | "agent" | "outside";
+
 export type Period = "day" | "week" | "month" | "quarter" | "year";
+
+/**  A stretch of a file's change in order: unchanged text, or a changed part */
+export type Piece = { kind: "same"; text: string; 
+/**  Unchanged frontmatter, which the review doesn't show as text */
+isFrontmatter: boolean } | { kind: "change"; part: ChangePart };
 
 /**  Properties to change: values to set, where `null` removes, and names to remove */
 export type PropertyChanges = {

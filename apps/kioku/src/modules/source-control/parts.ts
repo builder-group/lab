@@ -1,73 +1,120 @@
 import { diffArrays } from 'diff';
+import type { PartAuthor, Piece } from '@/environment';
+import type { TAuthor } from './authors';
 
 /**
- * An edit split into parts that show, and can be discarded, one at a time. Unchanged text and changed runs of
- * lines alternate; joining every part's `before` gives the old text, every part's `after` the new one.
+ * A change in pieces, as the review renders it: unchanged text and changed parts alternate, and joining every part's
+ * `before` gives the old text, every part's `after` the new one. `index` is the part's place among the changes. A
+ * change not in a version yet comes from Rust's `change_parts` with each part's `id`, which Keep and Discard name,
+ * and who made it. Diffs nothing acts on, such as a version against the one before, are split here by the same rules.
  */
-export type TSuggestionPart =
-	| { kind: 'same'; text: string; line: number; isFrontmatter?: boolean }
-	| { kind: 'change' | 'properties'; index: number; before: string; after: string; line: number };
+export type TPart =
+	| { kind: 'same'; text: string; isFrontmatter?: boolean }
+	| {
+			kind: 'change' | 'properties';
+			index: number;
+			before: string;
+			after: string;
+			id?: string;
+			author?: TAuthor;
+	  };
+
+/** Rust's pieces of a change as the review renders them, each part led by its first author. `user` names you. */
+export function partsOf(pieces: Piece[], user: string): TPart[] {
+	let index = 0;
+	return pieces.map((piece): TPart => {
+		if (piece.kind === 'same') {
+			return { kind: 'same', text: piece.text, isFrontmatter: piece.isFrontmatter };
+		}
+		const { part } = piece;
+		const first = part.authors[0];
+		return {
+			kind: part.isProperties ? 'properties' : 'change',
+			index: index++,
+			before: part.before,
+			after: part.after,
+			id: part.id,
+			author: first == null ? undefined : authorOf(first, user)
+		};
+	});
+}
+
+function authorOf(author: PartAuthor, user: string): TAuthor {
+	switch (author.kind) {
+		case 'agent':
+			return { kind: 'agent', name: author.agent, session: author.session };
+		case 'outside':
+			return { kind: 'outside' };
+		default:
+			return { kind: 'you', name: user };
+	}
+}
+
+/** The text the parts join to on one side */
+export function partsText(parts: TPart[], side: 'before' | 'after'): string {
+	return parts.map((part) => (part.kind === 'same' ? part.text : part[side])).join('');
+}
+
+/** The ids of the parts at `indexes`, for Keep and Discard */
+export function partIds(parts: TPart[], indexes: number[]): string[] {
+	return parts.flatMap((part) =>
+		part.kind !== 'same' && part.id != null && indexes.includes(part.index) ? [part.id] : []
+	);
+}
+
+export function changeCount(parts: TPart[]): number {
+	return parts.filter((p) => p.kind !== 'same').length;
+}
+
+// MARK: - Splitting diffs nothing acts on
 
 /**
- * Splits a page's edit: a frontmatter change is one part shown as property changes, and the body splits by
- * lines
+ * Splits a page's change as `change_parts` does in Rust: a frontmatter change is one part shown as property
+ * changes, and the body splits by lines
  */
-export function splitPage(base: string, proposed: string): TSuggestionPart[] {
-	const [frontBefore, bodyBefore] = splitFrontmatter(base);
-	const [frontAfter, bodyAfter] = splitFrontmatter(proposed);
-	const line = frontBefore === '' ? 0 : frontBefore.split('\n').length - 1;
+export function splitPage(before: string, after: string): TPart[] {
+	const [frontBefore, bodyBefore] = splitFrontmatter(before);
+	const [frontAfter, bodyAfter] = splitFrontmatter(after);
 	if (frontBefore === frontAfter) {
-		const front: TSuggestionPart[] =
-			frontBefore === '' ? [] : [{ kind: 'same', text: frontBefore, line: 0, isFrontmatter: true }];
-		return [...front, ...splitParts(bodyBefore, bodyAfter, 0, line)];
+		const front: TPart[] =
+			frontBefore === '' ? [] : [{ kind: 'same', text: frontBefore, isFrontmatter: true }];
+		return [...front, ...splitParts(bodyBefore, bodyAfter)];
 	}
 	return [
-		{ kind: 'properties', index: 0, before: frontBefore, after: frontAfter, line: 0 },
-		...splitParts(bodyBefore, bodyAfter, 1, line)
+		{ kind: 'properties', index: 0, before: frontBefore, after: frontAfter },
+		...splitParts(bodyBefore, bodyAfter, 1)
 	];
 }
 
 /** The frontmatter block with its `---` lines, and the rest */
-export function splitFrontmatter(text: string): [string, string] {
-	const match = /^---\n(?:[\s\S]*?\n)?---(?:\n|$)/.exec(text);
+function splitFrontmatter(text: string): [string, string] {
+	const match = /^---\r?\n(?:[\s\S]*?\n)?---(?:\r?\n|$)/.exec(text);
 	return match == null ? ['', text] : [match[0], text.slice(match[0].length)];
 }
 
-/**
- * `line` is where the part starts in the base, from 0. Text splits by lines, but a ` ```kioku-view ` block is one
- * piece and a change of its own, so review can say what the view becomes.
- */
-export function splitParts(
-	base: string,
-	proposed: string,
-	firstIndex = 0,
-	firstLine = 0
-): TSuggestionPart[] {
-	const parts: TSuggestionPart[] = [];
-	let line = firstLine;
+/** Text splits by lines, but a ` ```kioku-view ` block is one piece and a change of its own */
+export function splitParts(before: string, after: string, firstIndex = 0): TPart[] {
+	const parts: TPart[] = [];
 	let index = firstIndex;
 	let run: [string[], string[]] | null = null;
 	const endRun = (): void => {
 		if (run == null) {
 			return;
 		}
-		for (const [before, after] of splitAtViews(run[0], run[1])) {
+		for (const [removed, added] of splitAtViews(run[0], run[1])) {
 			parts.push({
 				kind: 'change',
 				index: index++,
-				before: before.join(''),
-				after: after.join(''),
-				line
+				before: removed.join(''),
+				after: added.join('')
 			});
-			line += lineCount(before);
 		}
 		run = null;
 	};
-	for (const change of diffArrays(pieces(base), pieces(proposed))) {
+	for (const change of diffArrays(pieces(before), pieces(after))) {
 		if (!change.added && !change.removed) {
 			endRun();
-			parts.push({ kind: 'same', text: change.value.join(''), line });
-			line += lineCount(change.value);
+			parts.push({ kind: 'same', text: change.value.join('') });
 			continue;
 		}
 		// A removal and an addition next to each other are one change
@@ -78,7 +125,7 @@ export function splitParts(
 	return parts;
 }
 
-/** Lines with their line breaks, as `diffLines` reads them, with each ` ```kioku-view ` block as one piece */
+/** Lines with their line breaks, with each ` ```kioku-view ` block as one piece */
 function pieces(text: string): string[] {
 	const split = text.split(/(\n|\r\n)/);
 	if (split.at(-1) === '') {
@@ -158,52 +205,7 @@ function segments(side: string[]): TSegments {
 	return result;
 }
 
-function lineCount(pieces: string[]): number {
-	return pieces.reduce((sum, piece) => {
-		const breaks = piece.split('\n').length - 1;
-		return sum + (piece.endsWith('\n') ? breaks : breaks + 1);
-	}, 0);
-}
-
-export function changeCount(parts: TSuggestionPart[]): number {
-	return parts.filter((p) => p.kind !== 'same').length;
-}
-
-/** The base with only the changes `include` picks applied */
-export function applyParts(parts: TSuggestionPart[], include: (index: number) => boolean): string {
-	return parts
-		.map((part) => {
-			if (part.kind === 'same') {
-				return part.text;
-			}
-			return include(part.index) ? part.after : part.before;
-		})
-		.join('');
-}
-
-/**
- * The changes with the line each starts at in the new text, counted from 0, for discarding them in Rust, which checks
- * each one's `after` is there. See `commands::discard_parts`.
- */
-export function partsAt(parts: TSuggestionPart[]): TPartAt[] {
-	const result: TPartAt[] = [];
-	let line = 0;
-	for (const part of parts) {
-		const text = part.kind === 'same' ? part.text : part.after;
-		if (part.kind !== 'same') {
-			result.push({ index: part.index, line, before: part.before, after: part.after });
-		}
-		line += text.split('\n').length - 1;
-	}
-	return result;
-}
-
-export interface TPartAt {
-	index: number;
-	line: number;
-	before: string;
-	after: string;
-}
+// MARK: - Properties
 
 export interface TPropertyChange {
 	name: string;

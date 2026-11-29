@@ -7,7 +7,6 @@ import {
 	onFilesChanged,
 	type Database,
 	type Discarded,
-	type DiscardedPart,
 	type FileChange,
 	type FileEntry,
 	type FilesChanged,
@@ -24,7 +23,8 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-import { VersionsCx } from '../versions';
+// Only its type: `source-control` uses this module, so the shell hands the class in, see `open`
+import type { VersionsCx } from '../source-control';
 import { readFavorites, withFavorite } from './favorites';
 import { assetFolder, relativeImagePath } from './media-path';
 import {
@@ -94,11 +94,11 @@ export class WorkspaceCx {
 	// Links asked for in the same moment, resolved in one call per linking page
 	private linkQueue: TLinkRequest[] = [];
 
-	constructor(info: WorkspaceInfo) {
+	constructor(info: WorkspaceInfo, Versions: typeof VersionsCx) {
 		this.info = info;
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
-		this.versions = new VersionsCx(
+		this.versions = new Versions(
 			info.path,
 			async (paths) => {
 				await Promise.all(paths.map((path) => this.flushBelow(path)));
@@ -108,9 +108,10 @@ export class WorkspaceCx {
 		this.repeats = new RepeatsCx(this);
 	}
 
-	static async open(path: string): Promise<WorkspaceCx> {
+	/** Opens the workspace at `path`, with its versions kept by `Versions`, source-control's `VersionsCx` */
+	static async open(path: string, Versions: typeof VersionsCx): Promise<WorkspaceCx> {
 		const info = await commands.openWorkspace(path);
-		const cx = new WorkspaceCx(info);
+		const cx = new WorkspaceCx(info, Versions);
 		await cx.refreshFiles();
 		if (info.isNew) {
 			await cx.setUp();
@@ -858,11 +859,14 @@ export class WorkspaceCx {
 		return discarded;
 	}
 
-	/** Discards some of a file's changes, split from `seen`, the file's text then. See `commands::discard_parts`. */
-	async discardParts(path: string, seen: string, parts: DiscardedPart[]): Promise<void> {
+	/**
+	 * Discards some of a file's parts by id, as `change_parts` split them from `seen`, the file's blob then. See
+	 * `commands::discard_parts`.
+	 */
+	async discardParts(path: string, seen: string, ids: string[]): Promise<void> {
 		await this.flushBelow(path);
 		try {
-			await commands.discardParts(this.root, path, seen, parts);
+			await commands.discardParts(this.root, path, seen, ids);
 		} finally {
 			// Also when refused, so the review shows the file as it is now
 			await this.afterDiskChange();

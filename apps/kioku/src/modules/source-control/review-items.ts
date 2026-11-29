@@ -58,7 +58,7 @@ function changeItem(change: FileChange, user: string): TReviewItem {
  * Who changed a file: something outside Kioku, or the agents that wrote it, then you when the file differs from what
  * every agent last wrote, or else only you
  */
-export function changeAuthors(change: FileChange, user: string): TAuthor[] {
+function changeAuthors(change: FileChange, user: string): TAuthor[] {
 	if (change.origin === 'outside') {
 		return [{ kind: 'outside' }];
 	}

@@ -1,10 +1,11 @@
 import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
-import { isViewBlock, propertyChanges, type TSuggestionPart } from '../versions';
+import { authorTint, type TAuthor } from './authors';
 import { blocksText, diffSegments, sideText, type TChangePart, type TDiffBlock } from './diff-rows';
 import { DiffBlocks } from './DiffView';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';
+import { isViewBlock, propertyChanges, type TPart } from './parts';
 import { ViewBlockChange } from './ViewChanges';
 
 /**
@@ -25,6 +26,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 		renderActions
 	} = props;
 	const segments = React.useMemo(() => diffSegments(parts, isWhole), [parts, isWhole]);
+	const authors = React.useMemo(() => partAuthors(parts), [parts]);
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	useScrollToFirstChange(rootRef, isScrolledToFirst);
 	return (
@@ -47,6 +49,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						label={changeLabel}
 						mark={segment.mark}
 						changes={segment.changes}
+						author={authors.get(segment.changes[0] ?? -1)}
 						actions={renderActions?.(segment.changes)}
 					>
 						<ChangeBody blocks={segment.blocks} renderPart={renderPart} />
@@ -58,7 +61,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 };
 
 interface TRenderedDiffProps {
-	parts: TSuggestionPart[];
+	parts: TPart[];
 	/** Names each change for assistive tech, such as "Change" */
 	changeLabel: string;
 	/** Every unchanged line, for the page itself, rather than only those next to a change */
@@ -71,6 +74,17 @@ interface TRenderedDiffProps {
 
 /** Renders a page's Markdown as the page does, with its changes against `before` marked when given */
 export type TRenderPart = (markdown: string, before?: string) => React.ReactNode;
+
+/** Who made each part, by its index, where Rust credited it */
+function partAuthors(parts: TPart[]): Map<number, TAuthor> {
+	const authors = new Map<number, TAuthor>();
+	for (const part of parts) {
+		if (part.kind !== 'same' && part.author != null) {
+			authors.set(part.index, part.author);
+		}
+	}
+	return authors;
+}
 
 /**
  * A changed section's blocks: as the page has them now with their changes marked, or a marker when they were
@@ -133,15 +147,18 @@ function useScrollToFirstChange(
 
 /**
  * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
- * change: `--suggestion`, which an agent's change takes in its avatar's hue (see `authorTint`). Its actions float at
- * the top right on hover. With actions it takes focus, so ⌘⌫ acts on it.
+ * change: `--suggestion`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
+ * its first part, where Rust credited the parts; otherwise the review's colour shows. Its actions float at the top
+ * right on hover. With actions it takes focus, so ⌘⌫ acts on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
-	const { label, mark, changes, actions, children } = props;
+	const { label, mark, changes, author, actions, children } = props;
 	const hasActions = actions != null && actions !== false;
+	const tint = authorTint(author);
 	return (
 		<div
 			role="group"
+			style={tint.style}
 			aria-label={label}
 			data-change={mark}
 			data-changes={changes.join(' ')}
@@ -152,7 +169,10 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 					e.currentTarget.focus({ preventScroll: true });
 				}
 			}}
-			className="group/change focus-visible:outline-ring relative my-1 flow-root rounded-sm outline-none"
+			className={cn(
+				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-sm outline-none',
+				tint.className
+			)}
 		>
 			<div className="before:bg-suggestion relative before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full">
 				{children}
@@ -170,6 +190,7 @@ interface TChangeSectionProps {
 	label: string;
 	mark: 'add' | 'del' | 'change';
 	changes: number[];
+	author: TAuthor | undefined;
 	actions: React.ReactNode;
 	children: React.ReactNode;
 }

@@ -38,7 +38,7 @@ import {
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
-import { ReviewSidebar } from '../review';
+import { ReviewSidebar } from '../source-control';
 import {
 	baseName,
 	IconGlyph,

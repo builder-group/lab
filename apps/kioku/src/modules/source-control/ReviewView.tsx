@@ -4,10 +4,10 @@ import React from 'react';
 import { Button, EmptyState, IconButton, tellError, toasts } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
-import { changeCount, partsAt, splitPage } from '../versions';
 import { DATABASE_FILE, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
 import { versionAuthors, versionByline, type TAuthor } from './authors';
 import { KeepDiscard } from './ChangeActions';
+import { changeCount, partIds, partsText, splitPage, type TPart } from './parts';
 import { RenderedDiff } from './RenderedDiff';
 import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
 import { findItem, type TReviewItem } from './review-items';
@@ -20,7 +20,7 @@ import {
 } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
 import { FileLine } from './StatusLetter';
-import { useReviewItems, useTexts, useVersions } from './use-review-data';
+import { useChangeParts, useReviewItems, useTexts, useVersions } from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 import { useText } from './use-text';
 import { SchemaChanges } from './ViewChanges';
@@ -51,12 +51,10 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const { item, settings } = props;
 	const workspace = useWorkspace();
-	const [before, after] = useTexts(item.before, item.after, item.revision);
-	const isLoaded = before !== undefined && after !== undefined;
-	const parts = React.useMemo(
-		() => (isLoaded ? splitPage(before ?? '', after ?? '') : []),
-		[isLoaded, before, after]
-	);
+	const change = useChangeParts(isText(item.path) ? item.path : null, item.revision);
+	const parts = change?.parts ?? NO_PARTS;
+	const before = item.before == null ? null : partsText(parts, 'before');
+	const after = item.after == null ? null : partsText(parts, 'after');
 	const canDiscardParts =
 		!item.isOutside && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
@@ -67,13 +65,13 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			}
 		});
 	};
-	// Rust puts the parts back in the file only while it is still the text they were split from
+	// Rust discards the parts only while the file is still the one they were split from
 	const discardParts = (changes: number[]): void => {
-		if (after == null) {
+		if (change?.seen == null) {
 			return;
 		}
-		const chosen = partsAt(parts).filter((part) => changes.includes(part.index));
-		void workspace.discardParts(item.path, after, chosen).catch((error: unknown) => {
+		const ids = partIds(parts, changes);
+		void workspace.discardParts(item.path, change.seen, ids).catch((error: unknown) => {
 			tellError("Couldn't discard the change", error);
 		});
 	};
@@ -108,11 +106,12 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 				)
 			}
 		>
-			{isLoaded ? (
+			{change !== undefined ? (
 				<FileChange
 					path={item.path}
 					before={before}
 					after={after}
+					parts={parts}
 					settings={settings}
 					changeLabel={item.isOutside ? 'Outside change' : 'Change'}
 					renderActions={
@@ -135,6 +134,8 @@ interface TChangeReviewProps {
 	item: TReviewItem;
 	settings: TReviewSettings;
 }
+
+const NO_PARTS: TPart[] = [];
 
 /** Who changed a file, for the authors' hover: each agent with its reasons, then you, or the outside change */
 function changeLines(item: TReviewItem): TAuthorLine[] {
@@ -171,9 +172,17 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
  * highlighted in place; `isCompact` collapses unchanged stretches instead. `database.yaml` reads in words.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
-	const { path, before, after, settings, changeLabel, isCompact = false, renderActions } = props;
+	const {
+		path,
+		before,
+		after,
+		parts,
+		settings,
+		changeLabel,
+		isCompact = false,
+		renderActions
+	} = props;
 	const renderMarkdown = React.use(PageMarkdownContext);
-	const parts = React.useMemo(() => splitPage(before ?? '', after ?? ''), [before, after]);
 	if (!isText(path)) {
 		return <EmptyState variant="panel" title="Not text" />;
 	}
@@ -212,6 +221,8 @@ interface TFileChangeProps {
 	path: string;
 	before: string | null;
 	after: string | null;
+	/** The change from `before` to `after` in parts */
+	parts: TPart[];
 	settings: TReviewSettings;
 	changeLabel: string;
 	isCompact?: boolean;
@@ -301,6 +312,11 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const before = isAgainstNow ? now : previous;
 	const after = atVersion;
 	const isLoaded = before !== undefined && after !== undefined;
+	// Nothing acts on a version's parts, so they are split here, not in Rust
+	const parts = React.useMemo(
+		() => (isLoaded ? splitPage(before ?? '', after ?? '') : NO_PARTS),
+		[isLoaded, before, after]
+	);
 	const isSameAsNow = now !== undefined && after !== undefined && now === after;
 	const canRestore = after != null && workspace.exists(file.path) && !isSameAsNow;
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
@@ -354,6 +370,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 					path={file.path}
 					before={before}
 					after={after}
+					parts={parts}
 					settings={settings}
 					changeLabel="Change"
 				/>

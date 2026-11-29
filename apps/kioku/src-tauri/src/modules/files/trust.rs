@@ -127,6 +127,24 @@ fn trust_reviewed_locked(
     return Ok(skipped);
 }
 
+/// Records `id`, a stored blob, as the person's text of `rel`: the part of an outside change they kept, while the
+/// rest waits for review against it. The caller holds the lock.
+pub fn trust_blob_locked(root: &Path, rel: &str, id: &str) -> Result<(), String> {
+    let mut map = load(root);
+    map.insert(rel.to_string(), id.to_string());
+    return save(root, &map);
+}
+
+/// The blob spec the change of `rel` is against, as `changes` gives it: the person's own last text for an outside
+/// change, else the last version. `None` when an outside change brought back a file the person deleted.
+pub fn base_of(root: &Path, rel: &str, origin: Origin) -> Option<String> {
+    return match (origin, load(root).get(rel)) {
+        (Origin::Outside, Some(trusted)) if trusted != DELETED => Some(trusted.clone()),
+        (Origin::Outside, Some(_)) => None,
+        _ => Some(format!("HEAD:{rel}")),
+    };
+}
+
 /// Whether `rel` has a change made outside the app waiting for review
 pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
     let current = if root.join(rel).is_file() {

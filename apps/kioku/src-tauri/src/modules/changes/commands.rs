@@ -1,12 +1,16 @@
-//! The app's commands for changes not in a version yet: listing them, keeping outside changes, and undo,
-//! revert and discard.
+//! The app's commands for changes not in a version yet: listing them and their parts, keeping outside changes, and
+//! undo, revert and discard, of a whole file or of parts.
 
+use super::parts::{self, Credit, Piece, Session};
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::workspace::{self, root};
+use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits::{self, Attribution};
+use crate::modules::history::git;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Revert};
 use serde::Serialize;
+use std::path::Path;
 
 pub use crate::modules::pages::apply::Discarded;
 
@@ -40,37 +44,50 @@ pub fn discard_change(root_path: String, path: String) -> Result<Discarded, Kiok
     };
 }
 
-/// One change of a file to discard, as the review splits the file against its last version: `after` is the change's
-/// text in the file, starting at line `line` counted from 0, and `before` what the last version has there
-#[derive(Debug, Clone, serde::Deserialize, specta::Type)]
-pub struct DiscardedPart {
-    pub line: usize,
-    pub before: String,
-    pub after: String,
+/// A file's change not in a version yet in pieces, its parts each credited to who made it, see `parts`
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangeParts {
+    /// Blob id of the file as it was split, `None` when it is deleted. `discard_parts` and `keep_parts` act only while
+    /// the file is still this.
+    pub seen: Option<String>,
+    pub pieces: Vec<Piece>,
 }
 
-/// Discards some of a file's changes, as the review showed them in `seen`, the file's text it split. Refused with
-/// `ChangedSinceRead` when the file is no longer `seen`, or a part's `after` isn't at its line, so the review
-/// reloads and shows the file as it is.
+/// Splits a file's change since its last version, or an outside change since the person's own last text, into
+/// parts, each with its id and who made it
+#[tauri::command(async)]
+#[specta::specta]
+pub fn change_parts(root_path: String, path: String) -> Result<ChangeParts, KiokuError> {
+    return Ok(read_parts(&root(&root_path)?, &path)?.parts);
+}
+
+/// Discards some of a file's parts by id, putting each back to its text in the last version, as the review showed
+/// them for `seen`. Refused with `ChangedSinceRead` when the file is no longer `seen` or a part isn't in it any
+/// more, so the review reads it again and shows the file as it is. The write is made from `seen` with
+/// `Merge::Never`, since the parts were worked out against what the person saw.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn discard_parts(
     root_path: String,
     path: String,
     seen: String,
-    parts: Vec<DiscardedPart>,
+    ids: Vec<String>,
 ) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
-    let Some(text) = without_parts(&seen, &parts) else {
-        return Err(KiokuError::new(
-            ErrorKind::ChangedSinceRead,
-            "This changed since it was read. It shows what is there now; discard the change again.",
-        ));
-    };
+    let read = read_parts(&root, &path)?;
+    let now = read.chosen(&seen, &ids, "discard")?;
+    let text = parts::join(&read.parts.pieces, |part| {
+        if ids.contains(&part.id) {
+            &part.before
+        } else {
+            &part.after
+        }
+    });
     let op = Op::Write {
-        path: path.clone(),
+        path,
         text,
-        base: Base::Text(seen),
+        base: Base::Text(now),
         merge: Merge::Never,
     };
     apply::apply_one(&root, &Author::You, op)?;
@@ -79,30 +96,134 @@ pub fn discard_parts(
     return Ok(());
 }
 
-/// `text` with each part's `after` at its line put back to its `before`, `None` when a part doesn't match
-fn without_parts(text: &str, parts: &[DiscardedPart]) -> Option<String> {
-    // Byte offsets where each line starts, and the end
-    let mut starts: Vec<usize> = std::iter::once(0)
-        .chain(text.match_indices('\n').map(|(i, _)| i + 1))
-        .collect();
-    if starts.last() != Some(&text.len()) {
-        starts.push(text.len());
-    }
-    let mut sorted: Vec<&DiscardedPart> = parts.iter().collect();
-    sorted.sort_by_key(|p| p.line);
-    let mut result = String::with_capacity(text.len());
-    let mut done = 0;
-    for part in sorted {
-        let start = *starts.get(part.line)?;
-        if start < done || !text[start..].starts_with(&part.after) {
-            return None;
+/// Keeps some parts of an outside change by id, as the review showed them for `seen`: they become the person's
+/// text, and the rest waits for review against it. Keeping every part of several files is `keep_changes`. Refused
+/// like `discard_parts` when the file changed since.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn keep_parts(
+    root_path: String,
+    path: String,
+    seen: String,
+    ids: Vec<String>,
+) -> Result<(), KiokuError> {
+    let root = root(&root_path)?;
+    return workspace::locked(&root, || {
+        let read = read_parts(&root, &path)?;
+        if !read.is_outside {
+            return Err(KiokuError::invalid(
+                "Only a change made outside Kioku waits to be kept",
+            ));
         }
-        result.push_str(&text[done..start]);
-        result.push_str(&part.before);
-        done = start + part.after.len();
+        read.chosen(&seen, &ids, "keep")?;
+        let text = parts::join(&read.parts.pieces, |part| {
+            if ids.contains(&part.id) {
+                &part.after
+            } else {
+                &part.before
+            }
+        });
+        // Stored, so an Undo of the rest can bring it back
+        let id = agent_edits::store_text(&root, &text)?;
+        trust::trust_blob_locked(&root, &path, &id)?;
+        return Ok(());
+    });
+}
+
+/// A file's parts as `change_parts` splits them, with its text now
+struct Read {
+    parts: ChangeParts,
+    now: Option<String>,
+    is_outside: bool,
+}
+
+impl Read {
+    /// The file's text, while it is still `seen` and has every part `ids` names
+    fn chosen(&self, seen: &str, ids: &[String], action: &str) -> Result<String, KiokuError> {
+        let has_all = ids.iter().all(|id| {
+            self.parts
+                .pieces
+                .iter()
+                .filter_map(Piece::part)
+                .any(|part| &part.id == id)
+        });
+        return match &self.now {
+            Some(now) if self.parts.seen.as_deref() == Some(seen) && has_all => Ok(now.clone()),
+            _ => Err(KiokuError::new(
+                ErrorKind::ChangedSinceRead,
+                format!(
+                    "This changed since it was read. It shows what is there now; {action} the change again."
+                ),
+            )),
+        };
     }
-    result.push_str(&text[done..]);
-    return Some(result);
+}
+
+fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
+    let file = files::resolve(root, path).map_err(KiokuError::invalid)?;
+    let now = if file.is_file() {
+        let bytes = std::fs::read(&file).map_err(|e| format!("Can't read {path}: {e}"))?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| KiokuError::invalid(format!("{path} isn't text")))?;
+        Some(text)
+    } else {
+        None
+    };
+    let is_outside = trust::has_outside_change(root, path)?;
+    let origin = if is_outside {
+        trust::Origin::Outside
+    } else {
+        trust::Origin::You
+    };
+    let before = match trust::base_of(root, path, origin) {
+        Some(spec) => git::read_blob(root, &spec).map_err(KiokuError::git)?,
+        None => None,
+    }
+    .unwrap_or_default();
+    let text = now.as_deref().unwrap_or("");
+    let mut pieces = parts::split(&before, text);
+    let credit = if is_outside {
+        Credit::Outside
+    } else {
+        credit_of(root, path)?
+    };
+    parts::credit(&mut pieces, &before, text, &credit);
+    return Ok(Read {
+        parts: ChangeParts {
+            seen: now.as_deref().map(|t| files::blob_id(t.as_bytes())),
+            pieces,
+        },
+        now,
+        is_outside,
+    });
+}
+
+/// Who wrote a file not in a version yet, from agents' attribution
+fn credit_of(root: &Path, path: &str) -> Result<Credit, KiokuError> {
+    let by = agent_edits::attribution(root)
+        .remove(path)
+        .unwrap_or_default();
+    let Some(first) = by.first() else {
+        return Ok(Credit::You);
+    };
+    let blob = |id: &str| git::read_blob(root, id).map_err(KiokuError::git);
+    let before = match first.before.as_deref() {
+        Some(agent_edits::NO_FILE) => Some(String::new()),
+        Some(id) => blob(id)?,
+        None => None,
+    };
+    let mut sessions = Vec::with_capacity(by.len());
+    for credit in &by {
+        sessions.push(Session {
+            agent: credit.agent.clone(),
+            session: credit.session.clone(),
+            written: match credit.written.as_deref() {
+                Some(id) => blob(id)?,
+                None => None,
+            },
+        });
+    }
+    return Ok(Credit::Agents { sessions, before });
 }
 
 /// A file not in a version yet, with the agent sessions whose writes are in it
@@ -353,55 +474,207 @@ mod tests {
         assert!(changes(root).unwrap().is_empty());
     }
 
-    #[test]
-    fn discarding_parts_needs_the_file_as_the_review_saw_it() {
-        let (dir, root) = saved_plan();
-        let seen = "One changed\n\nTwo\n\nThree\n\nFour changed\n".to_string();
-        files::commands::write_text(
-            root.clone(),
-            "Plan.md".into(),
-            seen.clone(),
-            Some(PLAN.into()),
-        )
-        .unwrap();
-        let part = |line: usize, before: &str, after: &str| DiscardedPart {
-            line,
-            before: before.to_string(),
-            after: after.to_string(),
-        };
+    fn change_parts_of(root: &str) -> (String, Vec<parts::ChangePart>) {
+        let found = change_parts(root.to_string(), "Plan.md".into()).unwrap();
+        let parts = found
+            .pieces
+            .iter()
+            .filter_map(Piece::part)
+            .cloned()
+            .collect();
+        return (found.seen.unwrap(), parts);
+    }
 
-        // A part that isn't where the review put it
-        let wrong = discard_parts(
+    #[test]
+    fn parts_are_credited_to_the_person_and_the_agents_that_wrote_them() {
+        let (dir, root) = saved_plan();
+        let type_into = |from: &str, to: &str| {
+            let before = read(&dir, "Plan.md");
+            save_page(
+                root.clone(),
+                "Plan.md".into(),
+                before.replace(from, to),
+                Some(before),
+            )
+            .unwrap();
+        };
+        type_into("One\n", "One typed\n");
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &read(&dir, "Plan.md").replace("Two\n", "Two by s1\n"),
+        );
+        agent_writes(
+            dir.path(),
+            "s2",
+            "Plan.md",
+            &read(&dir, "Plan.md").replace("Three\n", "Three by s2\n"),
+        );
+        type_into("Four\n", "Four typed\n");
+
+        let (_, parts) = change_parts_of(&root);
+        let agent_ = |session: &str| parts::PartAuthor::Agent {
+            agent: "Claude Code".to_string(),
+            session: session.to_string(),
+        };
+        let found: Vec<(&str, parts::PartKind, Vec<parts::PartAuthor>)> = parts
+            .iter()
+            .map(|p| (p.after.as_str(), p.kind, p.authors.clone()))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (
+                    "One typed\n",
+                    parts::PartKind::Yours,
+                    vec![parts::PartAuthor::You]
+                ),
+                ("Two by s1\n", parts::PartKind::Agent, vec![agent_("s1")]),
+                ("Three by s2\n", parts::PartKind::Agent, vec![agent_("s2")]),
+                (
+                    "Four typed\n",
+                    parts::PartKind::Yours,
+                    vec![parts::PartAuthor::You]
+                ),
+            ]
+        );
+        // Read again, the parts have the same ids
+        let (_, again) = change_parts_of(&root);
+        let ids = |parts: &[parts::ChangePart]| -> Vec<String> {
+            parts.iter().map(|p| p.id.clone()).collect()
+        };
+        assert_eq!(ids(&again), ids(&parts));
+    }
+
+    #[test]
+    fn parts_are_discarded_by_id_while_the_file_is_as_the_review_saw_it() {
+        let (dir, root) = saved_plan();
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            "One changed\n\nTwo\n\nThree\n\nFour changed\n",
+        );
+        let (seen, parts) = change_parts_of(&root);
+        assert_eq!(parts.len(), 2);
+
+        // A part no longer there
+        let unknown = discard_parts(
             root.clone(),
             "Plan.md".into(),
             seen.clone(),
-            vec![part(2, "Four\n", "Four changed\n")],
+            vec!["0000".into()],
         );
-        assert_eq!(wrong.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+        assert_eq!(unknown.unwrap_err().kind, ErrorKind::ChangedSinceRead);
 
         discard_parts(
             root.clone(),
             "Plan.md".into(),
             seen.clone(),
-            vec![part(6, "Four\n", "Four changed\n")],
+            vec![parts[1].id.clone()],
         )
         .unwrap();
         assert_eq!(
             read(&dir, "Plan.md"),
             "One changed\n\nTwo\n\nThree\n\nFour\n"
         );
+        // The part left keeps its id, and the agent's credit
+        let (seen_now, left) = change_parts_of(&root);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].id, parts[0].id);
+        assert_eq!(left[0].kind, parts::PartKind::Agent);
 
         // The file changed since the review read it
         let stale = discard_parts(
-            root,
+            root.clone(),
             "Plan.md".into(),
             seen,
-            vec![part(0, "One\n", "One changed\n")],
+            vec![parts[0].id.clone()],
         );
         assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
         assert_eq!(
             read(&dir, "Plan.md"),
             "One changed\n\nTwo\n\nThree\n\nFour\n"
         );
+
+        // Discarding the last part leaves the last version, and no credit
+        discard_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen_now,
+            vec![left[0].id.clone()],
+        )
+        .unwrap();
+        assert_eq!(read(&dir, "Plan.md"), PLAN);
+        assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn parts_of_an_outside_change_are_kept_by_id_and_the_rest_waits_for_review() {
+        let (dir, root) = saved_plan();
+        std::fs::write(
+            dir.path().join("Plan.md"),
+            "One elsewhere\n\nTwo\n\nThree\n\nFour elsewhere\n",
+        )
+        .unwrap();
+        let (seen, parts) = change_parts_of(&root);
+        assert_eq!(parts.len(), 2);
+        assert!(parts.iter().all(|p| p.kind == parts::PartKind::Outside));
+
+        // Discarding works on the person's or agents' changes, not on one waiting for review
+        let refused = discard_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen.clone(),
+            vec![parts[0].id.clone()],
+        );
+        assert_eq!(refused.unwrap_err().kind, ErrorKind::OutsideChanged);
+
+        keep_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen.clone(),
+            vec![parts[0].id.clone()],
+        )
+        .unwrap();
+
+        // The file is as it was, the kept part is the person's, and the other still waits
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One elsewhere\n\nTwo\n\nThree\n\nFour elsewhere\n"
+        );
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
+        let (seen_now, left) = change_parts_of(&root);
+        assert_eq!(seen_now, seen);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].id, parts[1].id);
+        // Undo of the rest goes back to the kept text
+        undo_change(root.clone(), "Plan.md".into()).unwrap();
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One elsewhere\n\nTwo\n\nThree\n\nFour\n"
+        );
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::You));
+
+        // A change of yours isn't kept, and a stale one is refused
+        let (seen, parts) = change_parts_of(&root);
+        let yours = keep_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen,
+            vec![parts[0].id.clone()],
+        );
+        assert_eq!(yours.unwrap_err().kind, ErrorKind::Invalid);
+        std::fs::write(dir.path().join("Plan.md"), "Elsewhere\n").unwrap();
+        let (seen, parts) = change_parts_of(&root);
+        std::fs::write(dir.path().join("Plan.md"), "Elsewhere again\n").unwrap();
+        let stale = keep_parts(
+            root.clone(),
+            "Plan.md".into(),
+            seen,
+            vec![parts[0].id.clone()],
+        );
+        assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
     }
 }

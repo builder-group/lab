@@ -23,7 +23,7 @@ import {
 	type TMoved
 } from '../blocks';
 import { EmbeddedView } from '../database';
-import { pageMarks } from '../review';
+import { pageMarks } from '../source-control';
 import { imagePath, isTemplatePath } from '../workspace';
 import { LinkSearch } from './editor/link-search';
 import { LinkSearchPopup } from './LinkSearchPopup';

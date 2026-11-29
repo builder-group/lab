@@ -17,7 +17,7 @@ import {
 	pageMarkDecorations,
 	PageReviewBar,
 	usePageReview
-} from '../review';
+} from '../source-control';
 import {
 	baseName,
 	DATABASE_FILE,

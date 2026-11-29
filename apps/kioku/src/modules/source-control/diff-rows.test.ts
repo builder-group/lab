@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { splitPage } from '../versions';
 import { blocksOf, blocksText, diffSegments, rowsOf, type TDiffSegment } from './diff-rows';
+import { splitPage } from './parts';
 
 describe('diffSegments function', () => {
 	it('should keep a callout with a changed line as one block in one marked section', () => {
