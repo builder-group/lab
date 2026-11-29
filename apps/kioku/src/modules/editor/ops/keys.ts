@@ -125,11 +125,12 @@ function enter(
 		const rest = tr.doc.slice($from.pos, end).content;
 		const group = groupOf(block);
 		const isToggle = spec.viewState?.open != null;
+		// Like Notion, a callout goes on inside and a quote below, unless it holds blocks already
 		const isShowingGroup =
 			holdsBlocks(spec) &&
 			(isToggle
 				? isOpen(state, tr.mapping.invert().map(block.pos))
-				: group != null || spec.id === 'callout' || spec.id === 'quote');
+				: group != null || spec.id === 'callout');
 		const next =
 			isShowingGroup && !isItem(spec)
 				? { spec: registry.require('text'), attrs: {} as TBlockAttrs }

@@ -22,6 +22,19 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('# Title\n\nBody\n');
 		});
 
+		target(
+			'should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]',
+			async ({ page, workspace }) => {
+				await openPage(page, workspace, '> Said\n');
+				await caretAtEnd(page, 'Said');
+				await page.keyboard.press('Shift+Enter');
+				await page.keyboard.type('twice');
+				await page.keyboard.press('Enter');
+				await page.keyboard.type('```');
+				await expect.poll(() => read(workspace)).toBe('> Said\\\n> twice\n\n```\n```\n');
+			}
+		);
+
 		test('should break the line inside the block on Shift+Enter [K4]', async ({
 			page,
 			workspace

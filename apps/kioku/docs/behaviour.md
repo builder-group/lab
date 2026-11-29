@@ -15,7 +15,7 @@ Notion has no form in Markdown for a block nested under text or a heading, so Ta
 ## Text and keys
 
 - **K1** Enter at the end of a block starts a text line below with the caret in it: **untested**, covered in passing by most editor-feel tests
-- **K2** Enter in a heading starts a text line; in a list or to-do another item of that kind, unchecked; mid-line it splits the line: [editor-feel › should start a text line after a heading on Enter [K2]](../e2e/editor-feel.e2e.ts)
+- **K2** Enter in a heading or at the end of a quote starts a text line below; in a list or to-do another item of that kind, unchecked; mid-line it splits the line: [editor-feel › should start a text line after a heading on Enter [K2]](../e2e/editor-feel.e2e.ts), [editor-feel › should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]](../e2e/editor-feel.e2e.ts)
 - **K3** Enter on an empty list item, to-do or toggle turns it into text; a nested empty item first lifts one level: [editor-feel › should turn an empty list item into text on Enter [K3]](../e2e/editor-feel.e2e.ts)
 - **K4** Shift+Enter breaks the line inside the block, written as `\` and a new line: [editor-feel › should break the line inside the block on Shift+Enter [K4]](../e2e/editor-feel.e2e.ts)
 - **K5** Backspace at the start of a heading, list item, to-do, toggle, quote or callout turns it into text, keeping its text and nested blocks: [editor-feel › should turn a toggle into text on Backspace at its start, keeping its blocks [K5]](../e2e/editor-feel.e2e.ts)
