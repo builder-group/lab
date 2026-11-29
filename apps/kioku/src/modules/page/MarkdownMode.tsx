@@ -8,7 +8,7 @@ import { MarkdownText, type TMarkdownTextHandle } from '../editor';
  * the mode is left, see `PageView` and `usePageReload`.
  */
 export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
-	const { initial, readOnly, autoFocus, handleRef, onChange, onDone } = props;
+	const { initial, readOnly, autoFocus, caret, handleRef, onChange, onDone } = props;
 	return (
 		<section aria-label="Markdown" className="mt-3">
 			<div className="border-border-1 flex h-8 items-center justify-between border-b-[0.5px]">
@@ -24,6 +24,7 @@ export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 				initial={initial}
 				readOnly={readOnly}
 				autoFocus={autoFocus}
+				caret={caret}
 				handleRef={handleRef}
 				onChange={onChange}
 				className="-ml-9"
@@ -36,6 +37,8 @@ interface TMarkdownModeProps {
 	initial: string;
 	readOnly: boolean;
 	autoFocus: boolean;
+	/** Where `autoFocus` puts the caret in `initial`, see `markdownCaret` */
+	caret: number;
 	handleRef: React.RefObject<TMarkdownTextHandle | null>;
 	onChange: (text: string) => void;
 	onDone: () => void;

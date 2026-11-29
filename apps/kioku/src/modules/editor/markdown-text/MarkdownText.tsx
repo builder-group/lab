@@ -31,8 +31,10 @@ export interface TMarkdownTextProps {
 	/** The file's text when the editor is made; later text comes through the handle's `receive` */
 	initial: string;
 	readOnly?: boolean;
-	/** Puts the caret at the text's start once the editor is made */
+	/** Puts the caret at `caret` once the editor is made, scrolled into view */
 	autoFocus?: boolean;
+	/** Where `autoFocus` puts the caret, an offset into `initial`; the text's start without one */
+	caret?: number;
 	handleRef?: React.RefObject<TMarkdownTextHandle | null>;
 	/** The whole text after each change the person made, never after `receive` */
 	onChange: (text: string) => void;

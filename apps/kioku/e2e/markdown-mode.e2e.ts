@@ -155,6 +155,24 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toHaveCount(0);
 	});
 
+	test("should put the caret in the line the page's caret was in", async ({ page, workspace }) => {
+		await workspace.write(
+			'Errands.md',
+			'---\nicon: 🧺\n---\n\n## Today\n\n- [ ] Buy milk\n- [ ] Call Sam about the van\n- [ ] Post the letter\n'
+		);
+		workspace.commit('Errands');
+		await openPage(page, workspace, 'Errands');
+		await editor(page).getByText('Call Sam about the van').click();
+		await page.keyboard.press('End');
+
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(markdownText(page)).toBeFocused();
+		await page.keyboard.type(' today');
+		await expect
+			.poll(() => workspace.read('Errands.md'))
+			.toContain('- [ ] Call Sam about the van today\n');
+	});
+
 	test('should show the text read-only while an outside change waits for review', async ({
 		page,
 		workspace
