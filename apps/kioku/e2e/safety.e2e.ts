@@ -55,7 +55,10 @@ test.describe('data safety', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
-		await page.getByRole('grid', { name: 'Pages' }).getByRole('button', { name: 'Piranesi' }).click();
+		await page
+			.getByRole('grid', { name: 'Pages' })
+			.getByRole('button', { name: 'Piranesi' })
+			.click();
 
 		await expect(page.getByText("Frontmatter can't be read")).toBeVisible();
 		// Properties don't open for editing, and typing in the page keeps the frontmatter as written

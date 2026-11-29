@@ -719,7 +719,9 @@ function caretPos(doc: Node, at: { text: string; offset: number; pos?: number })
 	}
 	const $pos = doc.resolve(at.pos);
 	const isSame =
-		$pos.parent.isTextblock && $pos.parent.textContent === at.text && $pos.parentOffset === at.offset;
+		$pos.parent.isTextblock &&
+		$pos.parent.textContent === at.text &&
+		$pos.parentOffset === at.offset;
 	return isSame ? at.pos : null;
 }
 

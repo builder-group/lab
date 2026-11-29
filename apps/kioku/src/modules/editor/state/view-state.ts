@@ -127,16 +127,13 @@ export function rememberOpen(page: string, state: EditorState): void {
 	if (stored == null) {
 		return;
 	}
-	delete stored[page];
+	// The page moves to the end, and the pages opened longest ago go past the limit
+	const pages = Object.entries(stored).filter(([name]) => name !== page);
 	if (keys.length > 0) {
-		stored[page] = keys;
-	}
-	const pages = Object.keys(stored);
-	for (const old of pages.slice(0, Math.max(0, pages.length - MAX_PAGES))) {
-		delete stored[old];
+		pages.push([page, keys]);
 	}
 	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(pages.slice(-MAX_PAGES))));
 	} catch {
 		// Such as storage that is full or turned off: the session still keeps them
 	}

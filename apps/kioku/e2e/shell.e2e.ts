@@ -37,7 +37,11 @@ test.describe('shell', () => {
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
-		await page.getByRole('grid', { name: 'Pages' }).getByRole('button', { name: 'Piranesi' }).first().click();
+		await page
+			.getByRole('grid', { name: 'Pages' })
+			.getByRole('button', { name: 'Piranesi' })
+			.first()
+			.click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
 
 		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });

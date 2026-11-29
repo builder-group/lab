@@ -92,7 +92,10 @@ export function editor(page: Page): Locator {
 
 /** Titles of the database rows in the table, top to bottom */
 export async function rowTitles(page: Page): Promise<string[]> {
-	const firstCells = page.getByRole('grid', { name: 'Pages' }).getByRole('row').locator('td:first-child');
+	const firstCells = page
+		.getByRole('grid', { name: 'Pages' })
+		.getByRole('row')
+		.locator('td:first-child');
 	// The title, without the Open button beside it
 	const texts = await firstCells.locator('[data-row-title]').allInnerTexts();
 	return texts.map((text) => text.trim()).filter((text) => text !== '');

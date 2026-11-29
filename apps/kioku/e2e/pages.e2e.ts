@@ -87,7 +87,9 @@ test.describe('pages', () => {
 		await page.keyboard.press('Enter');
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Socks and a towel');
-		await expect.poll(() => workspace.read('Packing list.md').catch(() => '')).toBe('Socks and a towel\n');
+		await expect
+			.poll(() => workspace.read('Packing list.md').catch(() => ''))
+			.toBe('Socks and a towel\n');
 		expect(await workspace.exists('Untitled.md')).toBe(false);
 
 		// Back in the title, Enter starts a text line above the first block; an emptied title is Untitled again

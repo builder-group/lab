@@ -174,7 +174,10 @@ test.describe('database views', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => lifeos.read('People/Cleo Writer.md')).toContain('Company: Quill');
 	});
-	test('should keep the keyboard in the table after a cell edit closes', async ({ page, lifeos }) => {
+	test('should keep the keyboard in the table after a cell edit closes', async ({
+		page,
+		lifeos
+	}) => {
 		await lifeos.open(page);
 		await openDatabase(page, 'People');
 		const grid = page.getByRole('grid', { name: 'Pages' });

@@ -60,7 +60,8 @@ export class KernelLinkSearch implements TLinkSearch {
 				this.view = view;
 				return {
 					update: (next, before) => {
-						const isMoved = next.state.doc !== before.doc || !next.state.selection.eq(before.selection);
+						const isMoved =
+							next.state.doc !== before.doc || !next.state.selection.eq(before.selection);
 						if (isMoved && next.state.selection.from !== this.spaceEnd) {
 							this.spaceEnd = null;
 						}

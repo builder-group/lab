@@ -138,7 +138,10 @@ test.describe('frontmatter', () => {
 		await expect.poll(() => workspace.read(ROW)).toBe(edited);
 
 		// The row's page writes its properties the same way
-		await page.getByRole('grid', { name: 'Pages' }).getByRole('button', { name: 'The Dispossessed' }).click();
+		await page
+			.getByRole('grid', { name: 'Pages' })
+			.getByRole('button', { name: 'The Dispossessed' })
+			.click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
 		await page.locator('[data-property="Rating"]').click();
 		await page.keyboard.type('5');
