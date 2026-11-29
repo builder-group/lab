@@ -21,17 +21,17 @@ import { emptyBlock, readDocument } from './model/read';
 import { blockAttrs, isTextLine, nodeType, SPANNED } from './model/schema';
 import { blockAround, newBlock } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
-import { tableKeysPlugin } from './ops/table';
 import { marksPlugins } from './ops/marks';
+import { tableKeysPlugin } from './ops/table';
 import type { BlockRegistry } from './spec/registry';
 import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
-import { BlockView } from './view/block-view';
 import { arrivalsPlugin, markArrived } from './view/arrivals';
+import { BlockView } from './view/block-view';
 import { changesPlugin } from './view/changes';
 import { decorationsPlugin } from './view/decorations';
+import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
 import { TableView } from './view/table-view';
-import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 
 /**
  * One page's editor on the kernel: the ProseMirror view over the page's blocks, saving and outside changes.
@@ -100,9 +100,7 @@ export class KernelEditorCx {
 		const doc = this.source.read(document, text);
 		const changes = this.options.changes;
 		const beforeDoc =
-			changes != null && before != null
-				? readDocument(before, changes.before, registry, -1)
-				: null;
+			changes != null && before != null ? readDocument(before, changes.before, registry, -1) : null;
 		const views = this.options.views;
 		this.state = EditorState.create({
 			doc,
@@ -400,7 +398,9 @@ export class KernelEditorCx {
 		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
 		if (view.state.selection.$from.parent.type.name === 'table_cell') {
 			event.preventDefault();
-			view.dispatch(view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView());
+			view.dispatch(
+				view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView()
+			);
 			return true;
 		}
 		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
@@ -614,8 +614,9 @@ const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 export const SAVE_MEASURE = 'kioku-kernel-save';
 export const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
 
-// Typing batches into one save; the page view waits its own delay before writing to disk
-const SAVE_DELAY_MS = 40;
+// A save starts once typing pauses this long, and the page view writes its answer to disk at once. On a long page,
+// placing a save's answer redraws every block below the edit, so saves between keys would hold up the keys.
+const SAVE_DELAY_MS = 300;
 
 // An outside change waits at most a minute, in checks 50 ms apart, for an IME to end its composition
 const COMPOSING_CHECKS = 1200;

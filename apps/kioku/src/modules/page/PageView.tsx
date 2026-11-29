@@ -144,7 +144,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	}, [workspace, path]);
 
 	const save = React.useCallback(
-		(next: TPageFile) => {
+		(next: TPageFile, delay = SAVE_DELAY_MS) => {
 			fileRef.current = next;
 			const text = pageText(next);
 			if (text === lastWrittenRef.current) {
@@ -158,7 +158,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			if (pendingRef.current != null) {
 				window.clearTimeout(pendingRef.current.timer);
 			}
-			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), SAVE_DELAY_MS) };
+			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), delay) };
 		},
 		[flush]
 	);
@@ -344,7 +344,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		path,
 		readOnly: isOutside,
 		handleRef: editorRef,
-		onChange: (body: string) => save({ ...(fileRef.current ?? file), body }),
+		// The kernel reports once typing pauses, so its text goes to disk at once
+		onChange: (body: string) =>
+			save({ ...(fileRef.current ?? file), body }, isKernel ? 0 : SAVE_DELAY_MS),
 		onOpenLink: (value: string) => void workspace.openLink(value, 'current-tab', path),
 		watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) =>
 			workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link))),
