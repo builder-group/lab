@@ -89,7 +89,7 @@ pub fn run_cli(args: &[String]) -> i32 {
             return 2;
         }
     };
-    let result = crate::environment::workspace::open(root.clone())
+    let result = crate::modules::workspace::open(root.clone())
         .map_err(|e| e.message)
         .and_then(|_| crate::environment::workspace::root(root).map_err(|e| e.message))
         .and_then(|root| convert_workspace(&root, dry_run));

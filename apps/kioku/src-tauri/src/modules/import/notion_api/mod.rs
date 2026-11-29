@@ -383,7 +383,7 @@ pub fn run_import_cli(args: &[String]) -> i32 {
         .and_then(root_id)
         .map(Start::Root)
         .unwrap_or(Start::Shared);
-    let result = crate::environment::workspace::open(workspace.clone())
+    let result = crate::modules::workspace::open(workspace.clone())
         .map_err(|e| e.to_string())
         .and_then(|_| {
             let root = crate::environment::workspace::root(workspace).map_err(|e| e.to_string())?;

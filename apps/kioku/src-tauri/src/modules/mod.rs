@@ -10,3 +10,4 @@ pub mod pages;
 pub mod templates;
 #[cfg(test)]
 pub mod testing;
+pub mod workspace;

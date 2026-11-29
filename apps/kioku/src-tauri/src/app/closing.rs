@@ -124,7 +124,7 @@ mod tests {
     fn a_close_waits_for_the_window_to_write_its_typing() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        workspace::open(root.clone()).unwrap();
+        workspace::init(dir.path()).unwrap();
         write_text(root.clone(), "Note.md".into(), "one\n".into(), None).unwrap();
         make_version(root.clone(), Some("Start".into())).unwrap();
 

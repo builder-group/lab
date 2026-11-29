@@ -1,0 +1,57 @@
+//! Opening a folder as a workspace: made a git repository if it is in none, set up as its first version when it has
+//! none, and followed by the watcher. Also the folder to open on launch, and the images the window shows from the
+//! workspaces it opened.
+
+pub mod commands;
+pub mod media;
+mod set_up;
+
+use crate::common::KiokuError;
+use crate::environment::{events, workspace};
+use crate::modules::files;
+use crate::modules::history::git;
+use serde::Serialize;
+use std::fs;
+use std::path::Path;
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceInfo {
+    pub path: String,
+    pub name: String,
+    /// True when the folder had no versions, so opening it set it up, see `set_up`
+    pub is_new: bool,
+    /// The name the person's versions are saved under, git's `user.name`
+    pub user: String,
+    /// A watcher follows the folder and tells the window of changes, see `files::watcher`. Without one the window
+    /// checks for changes itself.
+    pub is_watched: bool,
+}
+
+/// Opens a folder as a workspace, made a git repository if it is in none and set up when it has no versions. A
+/// folder inside a repository's checkout is part of that repository, see `git::init_if_needed`.
+pub fn open(path: String) -> Result<WorkspaceInfo, KiokuError> {
+    fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    let root = workspace::root(&path)?;
+    workspace::init(&root).map_err(KiokuError::git)?;
+    let name = Path::new(&path)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.clone());
+    let is_new = !git::try_has_commits(&root).map_err(KiokuError::git)?;
+    if is_new {
+        set_up::set_up(&root)?;
+    }
+    media::opened(&root, &path);
+    let user = git::user_name(&root);
+    // Only where events reach a window: `kioku mcp` and tests check stamps instead. After set-up, so the watcher
+    // doesn't report its files.
+    let is_watched = events::is_connected() && files::watcher::start(&root);
+    return Ok(WorkspaceInfo {
+        is_new,
+        path,
+        name,
+        user,
+        is_watched,
+    });
+}

@@ -119,7 +119,7 @@ pub fn run_cli(args: &[String]) -> i32 {
         eprintln!("Usage: kioku import-notion <workspace folder> <export zip or folder>");
         return 2;
     };
-    let result = crate::environment::workspace::open(root.clone()).and_then(|_| {
+    let result = crate::modules::workspace::open(root.clone()).and_then(|_| {
         let progress = |p: ImportProgress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
         let root = crate::environment::workspace::root(root)?;
         return Ok(import_notion(&root, Path::new(source), &progress)?);

@@ -6,12 +6,11 @@
 //! (`bridge.rs`). `cargo test export_bindings` writes the bindings and fails when they were stale.
 
 use crate::app::{closing, menu};
-use crate::environment::workspace;
 use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::pages::apply::FilesChanged;
 use crate::modules::{
-    agents, changes, database, files, history, import, index, markdown, pages, templates,
+    agents, changes, database, files, history, import, index, markdown, pages, templates, workspace,
 };
 use tauri_specta::collect_events;
 
@@ -34,8 +33,8 @@ macro_rules! commands {
 }
 
 commands![
-    workspace::launch_workspace,
-    workspace::open_workspace,
+    workspace::commands::launch_workspace,
+    workspace::commands::open_workspace,
     files::commands::list_files,
     files::commands::read_text,
     files::commands::write_text,
@@ -62,7 +61,6 @@ commands![
     changes::commands::discard_parts,
     changes::commands::keep_parts,
     history::commands::read_blob,
-    history::commands::save_version,
     history::commands::make_version,
     history::commands::version_message,
     history::commands::version_on_close,
