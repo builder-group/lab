@@ -1,21 +1,153 @@
-//! Database queries: filters, sorts and groups in SQL over the index, with computed properties worked
-//! out by `compute.rs`. Computed properties that a filter, sort or group reads are worked out for every
-//! row first, into `temp.computed`; the others only for the rows returned.
+//! Database queries: a `RowQuery` of filters, sorts and groups in, a `RowPage` of rows out, run in SQL over the
+//! index, with computed properties worked out by `compute.rs`. Computed properties that a filter, sort or group
+//! reads are worked out for every row first, into `temp.computed`; the others only for the rows returned.
 
 use crate::modules::database::compute::Engine;
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
 use crate::modules::files::names;
-use crate::modules::index::{
-    refresh, sql, Filter, FilterNode, FilterOp, Row, RowGroup, RowPage, RowQuery, Sort,
-};
+use crate::modules::index::{refresh, sql};
 use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
+
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RowQuery {
+    /// The database folder; its rows are the pages directly inside it
+    pub folder: String,
+    /// Rows must match every item
+    #[serde(default)]
+    pub filters: Vec<FilterNode>,
+    #[serde(default)]
+    pub sorts: Vec<Sort>,
+    #[serde(default)]
+    pub group_by: Option<GroupBy>,
+    /// Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
+    /// order, and the rest after them. Sorts come before it.
+    #[serde(default)]
+    pub order: Option<Vec<String>>,
+    /// Rows skipped before the first returned, so a long table can fetch only the rows in view
+    #[serde(default)]
+    pub offset: u32,
+    pub limit: u32,
+    /// The page showing the view, which a relation filter `contains: this` means
+    #[serde(default)]
+    pub this: Option<String>,
+    /// `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing
+    #[serde(default)]
+    pub today: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(untagged)]
+pub enum FilterNode {
+    Any { any: Vec<FilterNode> },
+    All { all: Vec<FilterNode> },
+    Condition(Filter),
+}
+
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Filter {
+    /// Property name, or `None` for the page title
+    pub property: Option<String>,
+    pub op: FilterOp,
+    #[serde(default)]
+    #[specta(type = specta_typescript::Unknown)]
+    pub value: Value,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum FilterOp {
+    /// Equal; with a list of values, equal to any of them
+    Is,
+    /// Not equal; with a list of values, equal to none of them
+    IsNot,
+    /// Text contains, or a list has the value as an item; with a list of values, any of them
+    Contains,
+    /// The opposite of `Contains`, keeping empty rows like Notion
+    DoesNotContain,
+    StartsWith,
+    EndsWith,
+    /// Greater than; for dates, after the day
+    Above,
+    Below,
+    /// For dates: on the day or after it, and on the day or before it
+    OnOrAfter,
+    OnOrBefore,
+    IsEmpty,
+    IsNotEmpty,
+    /// A status group: `todo`, `doing` or `done`
+    InGroup,
+    /// A relative date such as `this_week`
+    Within,
+    /// Dates from a day to a day, both included: `{ start, end }`
+    Between,
+}
+
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Sort {
+    /// Property name, or `None` for the page title
+    pub property: Option<String>,
+    pub descending: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupBy {
+    /// Property name, or `None` for the page title
+    pub property: Option<String>,
+    #[serde(default)]
+    pub hide_empty: bool,
+    /// Groups by their text, A to Z or with `true` Z to A, instead of in option order
+    #[serde(default)]
+    #[specta(optional)]
+    pub descending: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RowPage {
+    /// Rows matching the filters, of which `rows` holds `limit` from `offset` on
+    pub matching: u32,
+    /// The query's `offset`: the position of the first row in `rows` among all matching
+    pub offset: u32,
+    /// Rows in the database before filtering
+    pub total: u32,
+    /// Rows in group order when the query groups, then in sort order
+    pub rows: Vec<Row>,
+    /// Groups in option order with their matching rows, when the query groups
+    pub groups: Option<Vec<RowGroup>>,
+    /// Properties other databases add to this one with `reverse:`
+    pub reverse: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Row {
+    pub path: String,
+    pub title: String,
+    /// Frontmatter values, with relations as `{ path, title }` lists and computed values added
+    #[specta(type = std::collections::HashMap<String, specta_typescript::Unknown>)]
+    pub properties: Value,
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RowGroup {
+    /// The group's value, `null` for rows without one
+    #[specta(type = specta_typescript::Unknown)]
+    pub value: Value,
+    pub count: u32,
+}
 
 /// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
 pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
@@ -752,7 +884,7 @@ fn json_key(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::index::{open, GroupBy};
+    use crate::modules::index::open;
     use serde_json::json;
     use std::fs;
 

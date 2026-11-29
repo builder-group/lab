@@ -7,15 +7,16 @@
 
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
+use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::{Schemas, DATABASE_FILE};
 use crate::modules::files::format::{self, Format};
 use crate::modules::files::names::{self, is_page, title_of};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
-use crate::modules::pages::frontmatter;
+use crate::modules::pages::{frontmatter, yaml};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
-use kioku_markdown::{Block, BlockKind};
+use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars::{self, JsonSchema};
@@ -156,7 +157,7 @@ pub fn workspace() -> Result<PathBuf, String> {
             "No Kioku workspace yet. Open one in Kioku, or set KIOKU_WORKSPACE.".to_string(),
         );
     };
-    if !crate::modules::history::git::is_repository(&path) {
+    if !crate::environment::git::is_repository(&path) {
         return Err(format!(
             "{} is not a Kioku workspace. Open it in Kioku first.",
             path.display()
@@ -403,7 +404,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
             "diagnostics": diagnostics,
         })));
     }
-    let (properties, _) = index::parse_page(&text);
+    let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
         "title": title_of(&path),
@@ -450,14 +451,14 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         .iter()
         .map(|sort| filter_input::sort(&schema, &folder, sort))
         .collect::<Result<Vec<_>, _>>()?;
-    let query: index::RowQuery = serde_json::from_value(json!({
+    let query: RowQuery = serde_json::from_value(json!({
         "folder": folder,
         "filters": filters,
         "sorts": sorts,
         "limit": args.limit.unwrap_or(100).min(1000),
     }))
     .map_err(|e| format!("Filters or sorts don't fit: {e}"))?;
-    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query))?;
+    let page = index::with_index(root, |conn| query::query_rows(conn, root, &query))?;
     return Ok(to_json(&json!({
         "matching": page.matching,
         "total": page.total,
@@ -525,7 +526,7 @@ fn write(
         base,
         merge: Merge::Refuse,
     };
-    return match apply::apply_one(root, author, op)? {
+    return match apply::apply_one(root, author, op).map_err(|e| e.message)? {
         Done::Wrote(wrote) => Ok(reply(path, wrote)),
         _ => Ok(reply(path, Wrote::Written)),
     };
@@ -542,8 +543,7 @@ fn require_reason(reason: &str) -> Result<String, String> {
 pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
-    let Some(base_text) = crate::modules::history::git::read_blob(root, args.base_id.trim())?
-    else {
+    let Some(base_text) = crate::environment::git::read_blob(root, args.base_id.trim())? else {
         return Err(format!(
             "Unknown base_id {:?}. Read {path} with read_page and use its base_id.",
             args.base_id
@@ -563,7 +563,7 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
                 remove: Vec::new(),
                 base,
             };
-            return match apply::apply_one(root, &author, op)? {
+            return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
                 Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
                 _ => Ok(reply(&path, Wrote::Written)),
             };
@@ -588,26 +588,18 @@ fn is_schema_file(path: &str) -> bool {
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
 fn yaml_json(text: &str) -> Option<Value> {
     let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next();
-    return Some(index::to_json(doc.unwrap_or(Yaml::Null)));
+    return Some(yaml::to_json(doc.unwrap_or(Yaml::Null)));
 }
 
 /// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
 fn view_blocks(text: &str) -> Vec<String> {
-    fn push(blocks: &[Block], out: &mut Vec<String>) {
-        for block in blocks {
-            match &block.kind {
-                BlockKind::Fence { name, text, .. } if name == "view" => out.push(text.clone()),
-                BlockKind::Item { children, .. }
-                | BlockKind::Quote { children }
-                | BlockKind::Callout { children, .. }
-                | BlockKind::Directive { children, .. } => push(children, out),
-                _ => {}
-            }
-        }
-    }
-    let mut out = Vec::new();
-    push(&kioku_markdown::parse(text).blocks, &mut out);
-    return out;
+    let document = kioku_markdown::parse(text);
+    return walk(&document.blocks)
+        .filter_map(|block| match &block.kind {
+            BlockKind::Fence { name, text, .. } if name == "view" => Some(text.clone()),
+            _ => None,
+        })
+        .collect();
 }
 
 /// Checks the ```kioku-view blocks a page's write adds or changes, like query_database checks filters, with the
@@ -653,8 +645,8 @@ fn is_same_page(a: &str, b: &str) -> bool {
     if a == b {
         return true;
     }
-    let (a_properties, a_body) = index::parse_page(a);
-    let (b_properties, b_body) = index::parse_page(b);
+    let (a_properties, a_body) = frontmatter::parse(a);
+    let (b_properties, b_body) = frontmatter::parse(b);
     // Frontmatter that doesn't parse reads as none, so only parsed properties can be compared
     return !a_properties.is_empty() && a_properties == b_properties && a_body == b_body;
 }
@@ -749,7 +741,8 @@ pub fn create_from_template(
     };
     let today = chrono::Local::now().date_naive();
     let author = author(agent, reason, args.summary);
-    let made = templates::create_from_template(root, &author, from, today)?;
+    let made =
+        templates::create_from_template(root, &author, from, today).map_err(|e| e.message)?;
     return Ok(if made.is_new {
         format!(
             "Made {}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.",
@@ -775,7 +768,8 @@ pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<S
         return Err(format!("{path} already has that name"));
     }
     let op = Op::Rename { from: path, to };
-    let done = apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    let done =
+        apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(relocated("Renamed", done));
 }
 
@@ -792,7 +786,8 @@ pub fn move_page(root: &Path, agent: &Agent, args: MovePageArgs) -> Result<Strin
     }
     let reason = require_reason(&args.reason)?;
     let op = Op::Move { from: path, folder };
-    let done = apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    let done =
+        apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(relocated("Moved", done));
 }
 
@@ -830,7 +825,7 @@ pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<S
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
     let op = Op::Delete { path: path.clone() };
-    apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(format!(
         "Deleted {path}. Until the next version it shows in Kioku's Changes as yours, and the person can bring it back there as it was."
     ));
@@ -1053,8 +1048,9 @@ pub fn run() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::environment::git;
     use crate::modules::files::trust;
-    use crate::modules::history::git;
+    use crate::modules::history;
 
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
@@ -1082,7 +1078,7 @@ mod tests {
         ]
         .map(String::from);
         trust::trust_current(root, &all).unwrap();
-        git::commit(root, &all, "Start").unwrap();
+        history::git::commit(root, &all, "Start").unwrap();
         return dir;
     }
 

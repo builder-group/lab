@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ast::{Block, BlockKind, Document, Inline, InlineKind, Line, Span};
+use crate::ast::{walk, BlockKind, Document, Inline, InlineKind, Line, Span};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Extract {
@@ -58,43 +58,24 @@ pub struct Named {
 /// Links, date mentions, headings, and the directives and fences a page uses
 pub fn extract(document: &Document) -> Extract {
     let mut out = Extract::default();
-    blocks(&document.blocks, &mut out);
-    out
-}
-
-fn blocks(blocks: &[Block], out: &mut Extract) {
-    for block in blocks {
+    for block in walk(&document.blocks) {
         match &block.kind {
-            BlockKind::Paragraph { content, .. } => inlines(content, out),
+            BlockKind::Paragraph { content, .. } => inlines(content, &mut out),
             BlockKind::Heading { level, content, .. } => {
                 out.headings.push(Heading {
                     span: block.span,
                     level: *level,
                     text: plain_text(content),
                 });
-                inlines(content, out);
+                inlines(content, &mut out);
             }
-            BlockKind::Item { children, .. } | BlockKind::Quote { children } => {
-                self::blocks(children, out)
-            }
-            BlockKind::Callout {
-                title, children, ..
-            } => {
-                line(title.as_ref(), out);
-                self::blocks(children, out);
-            }
-            BlockKind::Directive {
-                name,
-                title,
-                children,
-                ..
-            } => {
+            BlockKind::Callout { title, .. } => line(title.as_ref(), &mut out),
+            BlockKind::Directive { name, title, .. } => {
                 out.directives.push(Named {
                     span: block.span,
                     name: name.clone(),
                 });
-                line(title.as_ref(), out);
-                self::blocks(children, out);
+                line(title.as_ref(), &mut out);
             }
             BlockKind::Fence { name, .. } => out.fences.push(Named {
                 span: block.span,
@@ -102,15 +83,18 @@ fn blocks(blocks: &[Block], out: &mut Extract) {
             }),
             BlockKind::Table { rows, .. } => {
                 for cell in rows.iter().flat_map(|row| &row.cells) {
-                    inlines(&cell.content, out);
+                    inlines(&cell.content, &mut out);
                 }
             }
-            BlockKind::Code { .. }
+            BlockKind::Item { .. }
+            | BlockKind::Quote { .. }
+            | BlockKind::Code { .. }
             | BlockKind::Math { .. }
             | BlockKind::Rule
             | BlockKind::Html { .. } => {}
         }
     }
+    out
 }
 
 fn line(line: Option<&Line>, out: &mut Extract) {

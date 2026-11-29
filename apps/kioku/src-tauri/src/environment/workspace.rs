@@ -7,7 +7,7 @@
 //! folder as a workspace is `modules::workspace`.
 
 use crate::common::KiokuError;
-use crate::modules::history::git;
+use crate::environment::git;
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::fs;
@@ -173,7 +173,7 @@ impl Drop for Held {
 }
 
 /// Whether this thread runs inside `locked` for the workspace at `root`, so a record it reads can't be replaced
-/// meanwhile, see `history::keep`
+/// meanwhile, see `environment::keep`
 pub fn holds_lock(root: &Path) -> bool {
     let dir = local_dir(root);
     return HELD.with_borrow(|held| held.contains(&dir));
@@ -202,6 +202,7 @@ mod tests {
     use super::*;
     use crate::modules::changes::commands::changes;
     use crate::modules::files;
+    use crate::modules::history;
     use crate::modules::history::commands::make_version;
     use crate::modules::testing::*;
     use crate::modules::workspace::open;
@@ -322,7 +323,13 @@ mod tests {
         // A file both changed splits into the person's version and the agent's, saved at its place
         let before = files::commands::read_text(text(&notes), "Plan.md".into()).unwrap();
         let typed = before.replace("One\n", "One typed\n");
-        files::commands::save_page(text(&notes), "Plan.md".into(), typed, Some(before)).unwrap();
+        crate::modules::pages::commands::save_page(
+            text(&notes),
+            "Plan.md".into(),
+            typed,
+            Some(before),
+        )
+        .unwrap();
         let typed = files::commands::read_text(text(&notes), "Plan.md".into()).unwrap();
         agent_writes(
             &notes,
@@ -342,7 +349,7 @@ mod tests {
         );
         assert!(changes(text(&notes)).unwrap().is_empty());
 
-        let history: Vec<(String, Vec<String>)> = git::log(&notes, None, 10)
+        let history: Vec<(String, Vec<String>)> = history::git::log(&notes, None, 10)
             .unwrap()
             .into_iter()
             .map(|v| (v.message, v.files.into_iter().map(|f| f.path).collect()))

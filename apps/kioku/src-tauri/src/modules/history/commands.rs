@@ -2,12 +2,14 @@
 //! some of its lines last changed and who changed them.
 
 use crate::common::KiokuError;
+use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::renames;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
+use crate::modules::history;
 use crate::modules::history::agent_edits;
-use crate::modules::history::git::{self, SyncResult, SyncStatus, Version};
+use crate::modules::history::git::{SyncResult, SyncStatus, Version};
 use crate::modules::history::versions;
 use crate::modules::index;
 use serde::Serialize;
@@ -65,7 +67,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
             .iter()
             .map(|(path, _, blob)| (path.clone(), blob.clone()))
             .collect();
-        git::commit_with(root, &paths_of(&own), &blobs, &message)?;
+        history::git::commit_with(root, &paths_of(&own), &blobs, &message)?;
         saved += 1;
     }
     // A file whose change was the person's alone is in their version already. Asked only for the agents' files,
@@ -85,7 +87,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
             .or(title)
             .unwrap_or_else(|| message_of(root, &kept));
         let trailers = agent_edits::trailers(root, &paths)?;
-        git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
+        history::git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
         saved += 1;
     }
     trust::prune_clean_locked(root)?;
@@ -196,7 +198,7 @@ pub fn close_version() {
 #[tauri::command(async)]
 #[specta::specta]
 pub fn branches(root_path: String) -> Result<Vec<String>, KiokuError> {
-    return git::branches(&root(&root_path)?).map_err(KiokuError::git);
+    return history::git::branches(&root(&root_path)?).map_err(KiokuError::git);
 }
 
 /// Switches to another local branch. Refused while edits of the person's aren't in a version, so nothing of
@@ -210,7 +212,7 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
         if !own.is_empty() || !kept.is_empty() {
             return Err(KiokuError::invalid("Save a version first, then switch."));
         }
-        let switched = git::switch_branch(&root, &branch).map_err(KiokuError::git);
+        let switched = history::git::switch_branch(&root, &branch).map_err(KiokuError::git);
         // Git changed the files, and the index reads them by their stamps before the watcher tells of them
         index::fresh::rescan(&root);
         switched?;
@@ -223,19 +225,19 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
 #[tauri::command(async)]
 #[specta::specta]
 pub fn versions(root_path: String, path: Option<String>) -> Result<Vec<Version>, KiokuError> {
-    return git::log(&root(&root_path)?, path.as_deref(), 200).map_err(KiokuError::git);
+    return history::git::log(&root(&root_path)?, path.as_deref(), 200).map_err(KiokuError::git);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
 pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
-    return git::sync_status(&root(&root_path)?).map_err(KiokuError::git);
+    return history::git::sync_status(&root(&root_path)?).map_err(KiokuError::git);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
 pub fn set_remote(root_path: String, url: String) -> Result<(), KiokuError> {
-    return git::set_remote(&root(&root_path)?, url.trim()).map_err(KiokuError::git);
+    return history::git::set_remote(&root(&root_path)?, url.trim()).map_err(KiokuError::git);
 }
 
 /// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
@@ -243,20 +245,20 @@ pub fn set_remote(root_path: String, url: String) -> Result<(), KiokuError> {
 #[specta::specta]
 pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
     let root = root(&root_path)?;
-    if let Some(failure) = git::fetch(&root).map_err(KiokuError::git)? {
+    if let Some(failure) = history::git::fetch(&root).map_err(KiokuError::git)? {
         return Ok(failure);
     }
     let pull = workspace::locked(&root, || {
-        let pull = git::pull(&root);
+        let pull = history::git::pull(&root);
         index::fresh::rescan(&root);
         trust::prune_clean_locked(&root)?;
         agent_edits::prune_attribution_locked(&root)?;
         return pull.map_err(KiokuError::git);
     })?;
     return match pull {
-        git::Pull::Done(result) => Ok(result),
-        git::Pull::Push { pulled } => {
-            let pushed = git::push(&root).map_err(KiokuError::git)?;
+        history::git::Pull::Done(result) => Ok(result),
+        history::git::Pull::Push { pulled } => {
+            let pushed = history::git::push(&root).map_err(KiokuError::git)?;
             Ok(pushed.unwrap_or(SyncResult::Synced { pulled }))
         }
     };
@@ -311,7 +313,7 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = git::log(&root, Some(&path), 1)?.into_iter().next();
+    let version = history::git::log(&root, Some(&path), 1)?.into_iter().next();
     return Ok(version.map(|v| LastEdit {
         time: v.time,
         agents: v.agents,
@@ -335,7 +337,7 @@ pub fn block_edit(
 ) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let lines = git::blame(&root, &path, &text, from, to)?;
+    let lines = history::git::blame(&root, &path, &text, from, to)?;
     let unsaved: Vec<&str> = lines
         .iter()
         .filter(|line| line.commit.is_none())
@@ -363,7 +365,7 @@ pub fn block_edit(
     let Some((_, id)) = newest else {
         return Ok(None);
     };
-    return Ok(git::version(&root, id)?.map(|v| LastEdit {
+    return Ok(history::git::version(&root, id)?.map(|v| LastEdit {
         time: v.time,
         agents: v.agents,
         author: Some(v.author),
@@ -375,14 +377,14 @@ pub fn block_edit(
 mod tests {
     use super::*;
     use crate::modules::changes::commands::changes;
-    use crate::modules::files::commands::save_page;
+    use crate::modules::pages::commands::save_page;
     use crate::modules::testing::*;
 
     #[test]
     fn last_edit_names_the_agent_of_unsaved_and_saved_changes() {
         let (dir, root) = workspace();
         let paths: Vec<String> = ["Journal.md", "Goals/Run.md"].map(String::from).to_vec();
-        git::commit(dir.path(), &paths, "Start").unwrap();
+        history::git::commit(dir.path(), &paths, "Start").unwrap();
         let edit = last_edit(root.clone(), "Journal.md".into())
             .unwrap()
             .unwrap();
@@ -487,7 +489,7 @@ mod tests {
         ]
         .map(String::from)
         .to_vec();
-        git::commit(dir.path(), &all, "Start").unwrap();
+        history::git::commit(dir.path(), &all, "Start").unwrap();
 
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         write_text(root.clone(), "Pillars/Health.md".into(), "Body\n".into()).unwrap();

@@ -8,8 +8,8 @@
 //! kept or undone on its own.
 
 use super::diff::{self, Run};
+use crate::environment::git::{self, FileState};
 use crate::modules::files::trust::{Change, Origin};
-use crate::modules::history::git::{self, FileState};
 use std::collections::HashMap;
 use std::path::Path;
 

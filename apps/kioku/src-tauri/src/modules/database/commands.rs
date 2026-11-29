@@ -4,11 +4,13 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::definition::{self, Database};
+use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::files::names;
-use crate::modules::index::{self, RowPage, RowQuery};
+use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
+use crate::modules::pages::frontmatter;
 use crate::modules::pages::links;
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -78,22 +80,38 @@ pub struct SchemaEdit {
     pub base: String,
 }
 
+/// A relation link between two rows to add or remove, see `link_row`
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkRow {
+    /// The folder of the database `path` is a row of
+    pub database: String,
+    /// The row the link is set in
+    pub path: String,
+    /// A relation of the database, or the reverse side another database adds to it
+    pub property: String,
+    /// The row it links to
+    pub target: String,
+    /// Added when true, removed when false
+    pub linked: bool,
+}
+
 /// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 /// property the link is written in the other row, which holds the relation, so it is never stored twice.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn link_row(
-    root_path: String,
-    folder: String,
-    path: String,
-    property: String,
-    target: String,
-    linked: bool,
-) -> Result<String, KiokuError> {
+pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> {
+    let LinkRow {
+        database,
+        path,
+        property,
+        target,
+        linked,
+    } = args;
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let kind = schemas
-        .get(&folder)
+        .get(&database)
         .and_then(|s| s.property(&property))
         .map(|p| p.kind.clone());
     let (file, relation, other) = match kind {
@@ -110,7 +128,7 @@ pub fn link_row(
     };
     // Written from the text read here, so an agent's write to the row that lands in between merges with it
     let text = files::read(&root, &file)?;
-    let (properties, _) = index::parse_page(&text);
+    let (properties, _) = frontmatter::parse(&text);
     let mut targets: Vec<String> =
         links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
             .into_iter()
@@ -197,7 +215,7 @@ fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
     let root = root(&root_path)?;
     return Ok(index::with_index(&root, |conn| {
-        index::query_rows(conn, &root, &query)
+        query::query_rows(conn, &root, &query)
     })?);
 }
 
@@ -214,11 +232,13 @@ mod tests {
         let link = |linked: bool| {
             return link_row(
                 root.clone(),
-                "Pillars".into(),
-                "Pillars/Health.md".into(),
-                "Goals".into(),
-                "Goals/Run.md".into(),
-                linked,
+                LinkRow {
+                    database: "Pillars".into(),
+                    path: "Pillars/Health.md".into(),
+                    property: "Goals".into(),
+                    target: "Goals/Run.md".into(),
+                    linked,
+                },
             )
             .unwrap();
         };
@@ -229,11 +249,13 @@ mod tests {
         assert_eq!(read(), "---\nTerm: Long\n---\n");
         let error = link_row(
             root.clone(),
-            "Goals".into(),
-            "Goals/Run.md".into(),
-            "Term".into(),
-            "Pillars/Health.md".into(),
-            true,
+            LinkRow {
+                database: "Goals".into(),
+                path: "Goals/Run.md".into(),
+                property: "Term".into(),
+                target: "Pillars/Health.md".into(),
+                linked: true,
+            },
         );
         assert!(error.is_err());
     }

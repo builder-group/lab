@@ -5,9 +5,10 @@
 //! goes through `pages::apply`, which checks it with `check` here. See "Databases" in `docs/workspace-format.md`.
 
 use crate::modules::database::filter_input;
+use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
 use crate::modules::files::format::{self, Format};
-use crate::modules::index::{self, FilterOp};
+use crate::modules::pages::yaml;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -561,7 +562,7 @@ pub fn parse(text: &str) -> Definition {
                     ));
                     continue;
                 };
-                let written = index::to_json(item.clone());
+                let written = yaml::to_json(item.clone());
                 let mut view = read_view(&written, &fallback);
                 // Tabs are told apart by name, so a hand-written duplicate gets a number
                 view.name = unique_name(&out.views, &view.name);
@@ -1135,7 +1136,7 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
     let spec = YamlLoader::load_from_str(block)
         .ok()
         .and_then(|docs| docs.into_iter().next())
-        .map(index::to_json)
+        .map(yaml::to_json)
         .filter(Value::is_object);
     let Some(spec) = spec else {
         return Err(

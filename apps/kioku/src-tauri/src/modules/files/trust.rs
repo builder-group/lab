@@ -4,7 +4,7 @@
 //! object database so it can be restored. A file whose content on disk differs from its last
 //! version and from its trusted blob was changed by something else: an agent, another editor, a
 //! script. Those changes wait for review. The record is `trusted.json` in the workspace's local folder
-//! (`Workspace::local_dir`), so it is never committed or synced, and `history::keep` keeps the blobs it names.
+//! (`Workspace::local_dir`), so it is never committed or synced, and `environment::keep` keeps the blobs it names.
 //!
 //! A file the person or an agent deleted keeps what was deleted, `deleted:<blob>`, so Changes lists the deletion
 //! and Revert brings the file back as it was, also one never in a version. When what the person deleted was an
@@ -20,9 +20,9 @@
 //! The record changes only under the workspace's lock, `environment::workspace::locked`, which the app
 //! and `kioku mcp` share. Functions here that take it say so; the rest are for a caller holding it.
 
+use crate::environment::git::{self, FileState};
+use crate::environment::keep;
 use crate::environment::workspace::locked;
-use crate::modules::history::git::{self, FileState};
-use crate::modules::history::keep;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -81,7 +81,7 @@ fn kept(entry: &str) -> Option<(&str, Option<&str>)> {
     });
 }
 
-/// The blob ids an entry names, for `history::keep`
+/// The blob ids an entry names, for `environment::keep`
 fn blobs_of(entry: &str, out: &mut BTreeSet<String>) {
     if !is_deleted(entry) {
         out.insert(entry.to_string());
@@ -237,14 +237,6 @@ fn trust_reviewed_locked(
     }
     save(root, &map)?;
     return Ok(skipped);
-}
-
-/// Records `id`, a stored blob, as the person's text of `rel`: the part of an outside change they kept, while the
-/// rest waits for review against it. The caller holds the lock.
-pub fn trust_blob_locked(root: &Path, rel: &str, id: &str) -> Result<(), String> {
-    let mut map = load(root)?;
-    map.insert(rel.to_string(), id.to_string());
-    return save(root, &map);
 }
 
 /// The blob spec a change is against: for an outside change the person's own last text, `None` when they had
@@ -515,6 +507,7 @@ pub fn bring_back_locked(root: &Path, rel: &str) -> Result<Option<Vec<u8>>, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::history;
     use std::fs;
 
     fn workspace() -> tempfile::TempDir {
@@ -522,7 +515,7 @@ mod tests {
         git::init_if_needed(dir.path()).unwrap();
         crate::modules::files::write(dir.path(), "Note.md", "one\n").unwrap();
         trust_current(dir.path(), &["Note.md".to_string()]).unwrap();
-        git::commit(dir.path(), &["Note.md".to_string()], "Start").unwrap();
+        history::git::commit(dir.path(), &["Note.md".to_string()], "Start").unwrap();
         return dir;
     }
 
@@ -598,7 +591,7 @@ mod tests {
         ];
         let saved: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xc3, 0x28, 0xa0, 0xa1];
         crate::modules::files::write_bytes(root, "logo.png", saved).unwrap();
-        git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
+        history::git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
         crate::modules::files::write_bytes(root, "mine.png", image).unwrap();
         trust_current(root, &["mine.png".to_string()]).unwrap();
         fs::write(root.join("logo.png"), "agent\n").unwrap();
@@ -729,7 +722,7 @@ mod tests {
             crate::modules::files::write(root, path, "first\n").unwrap();
         }
         trust_current(root, &paths).unwrap();
-        git::commit(root, &paths, "Many").unwrap();
+        history::git::commit(root, &paths, "Many").unwrap();
         for path in &paths {
             fs::write(root.join(path), "changed outside\n").unwrap();
         }
@@ -760,7 +753,7 @@ mod tests {
         trust_current(root, &["Mine.md".to_string()]).unwrap();
         fs::write(root.join("Note.md"), "agent\n").unwrap();
 
-        git::commit(root, &["Mine.md".to_string()], "Add mine").unwrap();
+        history::git::commit(root, &["Mine.md".to_string()], "Add mine").unwrap();
 
         let left: Vec<String> = changes(root).unwrap().into_iter().map(|c| c.path).collect();
         assert_eq!(left, vec!["Note.md".to_string()]);

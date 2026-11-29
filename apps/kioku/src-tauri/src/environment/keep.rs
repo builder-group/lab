@@ -12,8 +12,8 @@
 //! lock, it is set aside as `<record>-unreadable-<unix seconds>.json` and the call fails, so the next change starts
 //! a new record. Read without the lock, it only fails, since a writer may be replacing it.
 
+use crate::environment::git;
 use crate::environment::workspace;
-use crate::modules::history::git;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -142,10 +142,10 @@ fn existing(root: &Path, blobs: BTreeSet<String>) -> Result<BTreeSet<String>, St
 
 #[cfg(test)]
 mod tests {
+    use crate::environment::git;
     use crate::environment::workspace;
     use crate::modules::changes::commands::undo_change;
     use crate::modules::files::trust::Origin;
-    use crate::modules::history::git;
     use crate::modules::testing::*;
 
     #[test]

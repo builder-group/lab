@@ -117,8 +117,8 @@ pub fn closing_flushed(id: u64) -> Result<(), KiokuError> {
 mod tests {
     use super::*;
     use crate::environment::workspace;
-    use crate::modules::files::commands::{save_page, write_text};
     use crate::modules::history::commands::make_version;
+    use crate::modules::pages::commands::{save_page, write_text};
 
     #[test]
     fn a_close_waits_for_the_window_to_write_its_typing() {
@@ -148,7 +148,7 @@ mod tests {
         make_version(root.clone(), None).unwrap();
         window.join().unwrap();
 
-        let saved = crate::modules::history::git::read_blob(dir.path(), "HEAD:Note.md").unwrap();
+        let saved = crate::environment::git::read_blob(dir.path(), "HEAD:Note.md").unwrap();
         assert_eq!(saved.as_deref(), Some("one\ntyped just before closing\n"));
     }
 

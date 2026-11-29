@@ -7,7 +7,7 @@
 //! The toggles are written through `kioku-markdown`'s writer, so a toggle inside another gets the longer fence, and
 //! the blocks inside keep their bytes with only the indent changed.
 
-use crate::modules::markdown::toggles::{children_of, toggle, with_children, write};
+use crate::modules::markdown::toggles::{toggle, with_children, write};
 use kioku_markdown::{
     Block, BlockKind, EditAttrs, EditBlock, EditInline, EditKind, EditNode, Inline, InlineKind,
     ListKind,
@@ -63,8 +63,8 @@ fn convert(text: &str, blocks: &[Block], count: &mut usize) -> (Vec<EditBlock>, 
             changed = true;
             continue;
         }
-        match children_of(block).map(|c| convert(text, c, count)) {
-            Some((children, true)) => {
+        match convert(text, block.children(), count) {
+            (children, true) => {
                 out.push(with_children(block, children).unwrap_or_else(|| EditBlock::keep(block)));
                 changed = true;
             }
