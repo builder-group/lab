@@ -80,8 +80,7 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 				) : null}
 				{source === 'export' && !isBusy ? (
 					<p className="text-muted-foreground-2 text-sm">
-						Notion's Markdown & CSV export, with subpages. It has no colours, toggles or view
-						filters.
+						Notion's Markdown & CSV export, with subpages.
 					</p>
 				) : (
 					<ApiBody
