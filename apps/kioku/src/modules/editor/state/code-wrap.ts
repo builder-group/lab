@@ -7,6 +7,8 @@ import { createState } from 'feature-state';
  * written to a file.
  */
 
+const CODE_WRAP_KEY = 'kioku:code-wrap';
+
 /** Whether code blocks wrap long lines, for the editor's element */
 export const $codeWrap = createState(readCodeWrap());
 
@@ -32,5 +34,3 @@ function readCodeWrap(): boolean {
 		return false;
 	}
 }
-
-const CODE_WRAP_KEY = 'kioku:code-wrap';
