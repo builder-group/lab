@@ -510,13 +510,13 @@ export class WorkspaceCx {
 	}
 
 	/*
-	 * Every write of the window's ends here, and only here is the change list read again after one, so a write
-	 * resolves once Changes, the sidebar's marks and the views following `versions.$changes` show it. The written
-	 * pages no longer wait in memory, the edit moves the next version's break, and the tree is read again when a
-	 * path is new or `isTreeChanged`, such as after a delete or a revert.
+	 * Every write of `WorkspaceCx` ends here, and only here is the change list asked for again after one. The
+	 * written pages no longer wait in memory, the edit moves the next version's break, and the tree is read again,
+	 * before the write resolves, when a path is new or `isTreeChanged`, such as after a delete or a revert. The change
+	 * list is read without waiting: Changes, the sidebar's marks and the views follow `versions.$changes`, and a
+	 * write that waited for git's status would show its own result later, such as a property just set.
 	 *
-	 * A typing save leaves the change list to its `FilesChanged`, which `VersionsCx` follows, since every flush
-	 * waits for the save and nothing waits for Changes after typing
+	 * A typing save leaves the change list to its `FilesChanged`, which `VersionsCx` follows too
 	 */
 	private async afterWrite(paths: readonly string[], options: TAfterWrite = {}): Promise<void> {
 		const { isTreeChanged = paths.some((path) => !this.isOnDisk(path)), isTyping = false } =
@@ -529,7 +529,7 @@ export class WorkspaceCx {
 			await this.refreshFiles();
 		}
 		if (!isTyping) {
-			await this.versions.refresh();
+			this.versions.refreshSoon();
 		}
 	}
 

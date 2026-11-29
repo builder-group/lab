@@ -244,7 +244,7 @@ Without a watcher, as in `kioku mcp`, which runs for hours as its own process, a
 The window subscribes through the owners of what changes, rather than polling:
 
 - `VersionsCx` reads the change list again on every `FilesChanged` of its workspace, once more if one arrives during a read, and on `VersionsChanged` also the sync status and `$history`, which lists of versions load again on. Breaks for versions are timers set from the last edit, not checks on an interval. Only a workspace without a watcher polls the change list, every 1.5 seconds.
-- A write of the window's reads the change list itself before it resolves, see "Commands" under "Window", so whoever awaits it sees Changes with the write. Typing saves are left to their `FilesChanged`.
+- A write through `WorkspaceCx` also asks for the change list again, see "Commands" under "Window", without waiting for it. Typing saves are left to their `FilesChanged`.
 - `WorkspaceCx` reads the file tree and icons again on an `external` `FilesChanged`, and hands every one to `onFilesChanged` listeners. Components use `useFilesChanged(listener)` from the workspace module.
 
 ## Source control
@@ -294,7 +294,7 @@ The modules depend on each other in one direction, each only on those before it:
 
 ```txt
 workspace ← database ← source-control ← page ← shell
-workspace ← editor ← source-control
+editor ← source-control, page
 ```
 
 The editor depends on no module at runtime, only its dry run's test on `workspace`. `design` stands alone, and only the shell loads it.
@@ -309,7 +309,7 @@ The editor depends on no module at runtime, only its dry run's test on `workspac
 
 The window calls Rust's commands from `@/environment`, by this rule:
 
-- **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in `afterWrite`, the one refresh after a write: the tree when the write made or removed files, and the change list, which a write's promise waits for. Callers don't refresh anything themselves. This covers acting on changes too: `keep`, `undo`, `discard`, `discardParts` and `revert` sit together there.
+- **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in `afterWrite`, the one refresh after a write: the tree when the write made or removed files, before the write resolves, and the change list, which views follow through `versions.$changes` rather than waiting for. Callers don't refresh anything themselves. This covers acting on changes too: `keep`, `undo`, `discard`, `discardParts` and `revert` sit together there. A run of repeats, whose pages Rust makes when they are due, reads both after it in `RepeatsCx`.
 - **Versions, sync and branches go through `VersionsCx`,** which writes all typing before a version.
 - **Reads and commands that change no workspace file are called where they are needed**, such as a file's text at a version (`read_blob`), the list of versions, a page parsed into blocks (`parse_page`), `with_*` answers that change a text without writing it, Reveal in Finder and connecting an agent.
 
