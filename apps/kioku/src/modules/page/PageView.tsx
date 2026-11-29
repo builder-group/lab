@@ -221,11 +221,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			return;
 		}
 		let frame = 0;
-		let tries = 0;
+		// As long as the keys typed meanwhile are held, since a busy machine can take a second or more to make the editor
+		const until = performance.now() + 3000;
 		const focus = (): void => {
 			if (editorRef.current != null) {
 				editorRef.current.focus(focusAt.at, focusAt.typed());
-			} else if (tries++ < 60) {
+			} else if (performance.now() < until) {
 				frame = requestAnimationFrame(focus);
 			}
 		};
