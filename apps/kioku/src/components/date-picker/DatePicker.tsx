@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib';
+import { cn, focusOnMount } from '@/lib';
 import { Switch } from '../input/Switch';
 import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay';
 import { Calendar } from './Calendar';
@@ -226,7 +226,7 @@ const DateField: React.FC<{
 	return (
 		<div className="flex gap-1">
 			<input
-				autoFocus={autoFocus}
+				ref={autoFocus === true ? focusOnMount : undefined}
 				aria-label={label}
 				placeholder={label === 'End date' ? 'End date' : 'Type a date'}
 				value={draft ?? shown}

@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { IconButton, Input } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
-import { cn } from '@/lib';
+import { cn, focusOnMount } from '@/lib';
 import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
 import type { SelectionToolbarCx, TSelectionToolbar, TToolbarMark } from './SelectionToolbarCx';
 
@@ -191,7 +191,7 @@ const LinkField: React.FC<{ initial: string; onDone: (href: string | null) => vo
 	const [href, setHref] = React.useState(initial);
 	return (
 		<Input
-			autoFocus
+			ref={focusOnMount}
 			size="sm"
 			value={href}
 			placeholder="Paste a link…"

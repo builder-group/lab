@@ -750,9 +750,10 @@
 	padding: 0;
 }
 
+/* Notion's selection: a blue background behind the text, which keeps its own colour */
 .kioku-kernel .ProseMirror ::selection {
 	background: var(--selection);
-	color: var(--selection-text);
+	color: inherit;
 }
 
 /*

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button, Input, Popover, PopoverContent } from '@/components';
+import { focusOnMount } from '@/lib';
 import { MathView } from '../blocks/math/MathView';
 import type { TPortalContext } from '../view/BlockPortals';
 
@@ -47,7 +48,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 			>
 				<PopoverContent anchor={anchorRef} className="flex w-80 items-center gap-2 p-1.5">
 					<Input
-						autoFocus
+						ref={focusOnMount}
 						size="sm"
 						font="mono"
 						aria-label="Equation"
