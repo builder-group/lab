@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { Page } from '@playwright/test';
 import { expect, invoke, test } from './test';
 
 /*
@@ -11,6 +12,7 @@ import { expect, invoke, test } from './test';
  *   frames. Matching titles runs in the window on every key, so this holds the window's part.
  * - Text: from the key to the "In page text" results, after the window's pause in typing and the index's answer
  *   from the debug build behind the dev bridge.
+ * - Rank: ranking 7,000 titles for one key, the window's share of each key.
  */
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars
@@ -20,7 +22,7 @@ test.skip(!isPerf, 'Run with KIOKU_PERF=1');
 const PAGES = 7000;
 
 /** Milliseconds, on the Vite dev build in WebKit */
-const BUDGET = { key: 60, text: 300 };
+const BUDGET = { key: 60, text: 300, rank: 10 };
 
 const WORDS = [
 	'week',
@@ -68,6 +70,37 @@ async function writePages(root: string): Promise<void> {
 			})
 		);
 	}
+}
+
+/**
+ * The slowest of three rankings of 7,000 titles for one key, in the window's own code as the dev build serves it;
+ * before titles were ranked alone this took over a second
+ */
+async function rankTitles(page: Page): Promise<number> {
+	return page.evaluate(async (count) => {
+		const url = '/src/modules/shell/palette-pages.ts';
+		const { rankPages } = (await import(/* @vite-ignore */ url)) as {
+			rankPages: (
+				pages: { path: string; title: string }[],
+				query: string,
+				limit: number
+			) => unknown[];
+		};
+		const pages = Array.from({ length: count }, (_, i) => ({
+			path: `Area/Page ${String(i)}.md`,
+			title: `Weekly review ${String(i)}`
+		}));
+		const took: number[] = [];
+		for (let run = 0; run < 3; run++) {
+			const start = performance.now();
+			const hits = rankPages(pages, 'week', 60);
+			took.push(performance.now() - start);
+			if (hits.length !== 60) {
+				throw new Error(`Ranked ${String(hits.length)} titles, not 60`);
+			}
+		}
+		return Math.round(Math.max(...took) * 10) / 10;
+	}, PAGES);
 }
 
 test.describe('performance', () => {
@@ -121,7 +154,11 @@ test.describe('performance', () => {
 			palette.getByRole('group', { name: 'Pages' }).getByRole('button').first()
 		).toHaveAccessibleName(/^weekly/i);
 
-		const measured = { key: Math.max(...keys), text: Math.max(...texts) };
+		const measured = {
+			key: Math.max(...keys),
+			text: Math.max(...texts),
+			rank: await rankTitles(page)
+		};
 		console.log(
 			`kioku perf, ⌘K on ${String(PAGES)} pages:`,
 			JSON.stringify({ ...measured, keys, texts }),
