@@ -1,17 +1,18 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
-import { CalendarDays, FileText, Plus } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { addDays, formatDay, isoDay, parseDateText } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn, foldText } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
-import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
+import { baseName, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { matchPages } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
- * Yesterday, the day typed text means, such as "next fri", then pages. Enter picks the highlighted row.
+ * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and "in" the page or folder
+ * it is in. Enter picks the highlighted row.
  */
 export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search, isTemplate } = props;
@@ -66,7 +67,7 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	}
 	// Below the line, as Notion's, and above it only when not even four rows fit below
 	const place = placeAtLine(query, query.bounds, {
-		width: 288,
+		width: 352,
 		maxHeight: 320,
 		minBelow: 150,
 		gap: 4
@@ -85,7 +86,7 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 						}
 					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
 			}
-			className={cn(OVERLAY_SURFACE, 'fixed z-[560] w-72 overflow-y-auto overscroll-contain p-1')}
+			className={cn(OVERLAY_SURFACE, 'fixed z-[560] w-88 overflow-y-auto overscroll-contain p-1')}
 			onPointerDown={(e) => e.preventDefault()}
 		>
 			{options.map((option, index) => (
@@ -107,13 +108,13 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 						) : option.kind === 'date' ? (
 							<CalendarDays />
 						) : (
-							<FileText />
+							<PageIcon path={option.path ?? ''} />
 						)}
 						<span className="min-w-0 flex-1 truncate">
 							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
 						</span>
 						{option.detail !== '' ? (
-							<span className="text-muted-foreground-3 max-w-28 truncate text-xs">
+							<span className="text-muted-foreground-3 max-w-36 shrink-0 truncate text-xs">
 								{option.detail}
 							</span>
 						) : null}
@@ -143,8 +144,10 @@ interface TOption {
 	label: string;
 	/** What the row is called for screen readers and tests: a page's file name, a date as shown */
 	name: string;
-	/** Muted text at the row's end: a page's folder, a date's day */
+	/** Muted text at the row's end: where a page is, a date's day */
 	detail: string;
+	/** A page's file, for its icon */
+	path?: string;
 	group: string;
 }
 
@@ -158,7 +161,8 @@ function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean):
 		value: linkValue(path, pages),
 		label: pageTitle(path),
 		name: baseName(path),
-		detail: parentPath(path),
+		detail: parentPath(path) === '' ? '' : `in ${pageTitle(parentPath(path))}`,
+		path,
 		group: 'Link to page'
 	}));
 	if (query.trigger === '[[') {
