@@ -3,8 +3,8 @@ import { createState } from 'feature-state';
 
 /*
  * Whether code blocks wrap long lines: one setting for every code block on this device, like Capy's, which the
- * editor shows as `data-code-wrap` and `kernel.css` applies to `.kioku-code`. It is device state, never written to
- * a file.
+ * editor shows as `data-code-wrap` and `blocks/code/code.css` applies to `.kioku-code`. It is device state, never
+ * written to a file.
  */
 
 /** Whether code blocks wrap long lines, for the editor's element */

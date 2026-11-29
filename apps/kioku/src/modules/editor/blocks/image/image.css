@@ -1,0 +1,81 @@
+/* The image or video in its box, at its width and aligned by `data-align`, with the resize pills on its edges */
+.kioku-kernel .kioku-media-box {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
+}
+
+.kioku-kernel .kioku-media[data-align='left'] .kioku-media-box {
+	margin-left: 0;
+}
+
+.kioku-kernel .kioku-media[data-align='right'] .kioku-media-box {
+	margin-right: 0;
+}
+
+.kioku-kernel .kioku-media-frame {
+	position: relative;
+}
+
+.kioku-kernel .kioku-media-box[style*='width'] :is(img, video) {
+	width: 100%;
+}
+
+.kioku-kernel .ProseMirror .kioku-media :is(img, video) {
+	display: block;
+	max-width: 100%;
+	border-radius: var(--radius-inner);
+}
+
+.kioku-kernel .ProseMirror .kioku-media video {
+	border-radius: var(--radius-card);
+	background: var(--inset);
+}
+
+/* Dark on any photo, as Notion's, so no theme tokens: a 15px zone on each edge with a 6×48 pill 4px in */
+.kioku-kernel .kioku-media-resize {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 1;
+	width: 15px;
+	cursor: col-resize;
+	opacity: 0;
+	transition: opacity 120ms;
+	touch-action: none;
+}
+
+.kioku-kernel .kioku-media-resize[data-side='left'] {
+	left: 0;
+}
+
+.kioku-kernel .kioku-media-resize[data-side='right'] {
+	right: 0;
+}
+
+.kioku-kernel .kioku-media-resize::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	width: 6px;
+	height: 48px;
+	max-height: 50%;
+	border: 1px solid rgb(255 255 255 / 0.9);
+	border-radius: 20px;
+	background: rgb(15 15 15 / 0.6);
+	transform: translateY(-50%);
+}
+
+.kioku-kernel .kioku-media-resize[data-side='left']::after {
+	left: 4px;
+}
+
+.kioku-kernel .kioku-media-resize[data-side='right']::after {
+	right: 4px;
+}
+
+.kioku-kernel .kioku-media-frame:hover .kioku-media-resize,
+.kioku-kernel .kioku-media-box[data-resizing] .kioku-media-resize {
+	opacity: 1;
+}

@@ -1,0 +1,224 @@
+/*
+ * The editor's base: nothing inside starts with margins or padding, buttons and fields have no chrome of their own,
+ * focus shows through the editor's caret and selection rather than outlines, and a selected atom, such as a page
+ * link or an image, takes a soft tint
+ */
+@layer editor {
+	.kioku-kernel {
+		position: relative;
+		font-family: var(--font-sans);
+		font-size: var(--content-body);
+		color: var(--fg);
+	}
+
+	.kioku-kernel * {
+		margin: 0;
+		padding: 0;
+		box-sizing: border-box;
+	}
+
+	.kioku-kernel :is(button, input) {
+		border: none;
+		background: none;
+		box-shadow: none;
+	}
+
+	.kioku-kernel :is(button, input):focus,
+	.kioku-kernel :focus-visible,
+	.kioku-kernel .ProseMirror-focused {
+		outline: none;
+	}
+
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode {
+		outline: none;
+		background: color-mix(in srgb, var(--primary-soft), transparent 60%);
+	}
+
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode::selection,
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode ::selection {
+		background: transparent;
+	}
+
+	.kioku-kernel .ProseMirror img {
+		vertical-align: bottom;
+		max-width: 100%;
+	}
+
+	.kioku-kernel .ProseMirror img.ProseMirror-selectednode {
+		background: none;
+		outline: 2px solid var(--primary);
+	}
+}
+
+/*
+ * Page content in Capy's rendered-Markdown look, at a 16px body: Capy's em spacing, colours, code, tables and links.
+ * Content scales with the body; the chrome inside it, such as code headers and their buttons, stays at the app's
+ * 12-14px.
+ */
+.kioku-kernel {
+	--block-gap: 0.5em;
+	background: transparent;
+}
+
+.kioku-kernel .ProseMirror {
+	padding: 4px 0 160px;
+	outline: none;
+	font-size: var(--content-body);
+	line-height: var(--content-line);
+	letter-spacing: -0.01em;
+	color: var(--fg);
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	counter-reset: kk-number;
+}
+
+/* A part of a page in review is as tall as its text, so its changes sit where the page has them, without gaps */
+.kioku-kernel.kioku-part .ProseMirror {
+	padding: 0;
+}
+
+.kioku-kernel .ProseMirror ::selection {
+	background: var(--selection);
+}
+
+/*
+ * Rhythm: paragraphs in blocks' parts, such as a diagram's error or a database view's empty state, keep Notion's
+ * compact gap. The first block sits at the top and a cell's last child ends it.
+ */
+.kioku-kernel .ProseMirror p {
+	padding: 0;
+	margin: 0 0 var(--block-gap);
+	line-height: var(--content-line);
+}
+
+.kioku-kernel .ProseMirror > :first-child,
+.kioku-kernel .ProseMirror > .ProseMirror-widget:first-child + * {
+	margin-top: 0;
+}
+
+.kioku-kernel .ProseMirror :is(td, th) > :last-child {
+	margin-bottom: 0;
+}
+
+.kioku-kernel .ProseMirror strong {
+	font-weight: 560;
+}
+
+.kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
+	color: var(--text-link);
+	text-decoration: none;
+}
+
+.kioku-kernel .ProseMirror a:not(.kioku-wikilink):hover {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* Inline code: a quiet pill in the text colour */
+.kioku-kernel .ProseMirror :not(pre) > code {
+	display: inline;
+	padding: 0.5px 4px;
+	border-radius: 3px;
+	background: var(--secondary);
+	color: var(--fg);
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+	line-height: inherit;
+	letter-spacing: -0.01em;
+}
+
+.kioku-kernel .ProseMirror img {
+	border-radius: var(--radius-card);
+}
+
+/*
+ * Notion's colours on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
+ * Notion's 4px corners, text's follows the lines.
+ */
+.kioku-kernel .ProseMirror [data-color='gray'] {
+	color: var(--notion-gray);
+}
+
+.kioku-kernel .ProseMirror [data-color='brown'] {
+	color: var(--notion-brown);
+}
+
+.kioku-kernel .ProseMirror [data-color='orange'] {
+	color: var(--notion-orange);
+}
+
+.kioku-kernel .ProseMirror [data-color='yellow'] {
+	color: var(--notion-yellow);
+}
+
+.kioku-kernel .ProseMirror [data-color='green'] {
+	color: var(--notion-green);
+}
+
+.kioku-kernel .ProseMirror [data-color='blue'] {
+	color: var(--notion-blue);
+}
+
+.kioku-kernel .ProseMirror [data-color='purple'] {
+	color: var(--notion-purple);
+}
+
+.kioku-kernel .ProseMirror [data-color='pink'] {
+	color: var(--notion-pink);
+}
+
+.kioku-kernel .ProseMirror [data-color='red'] {
+	color: var(--notion-red);
+}
+
+.kioku-kernel .ProseMirror [data-background='gray'] {
+	--content-background: var(--notion-gray-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='brown'] {
+	--content-background: var(--notion-brown-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='orange'] {
+	--content-background: var(--notion-orange-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='yellow'] {
+	--content-background: var(--notion-yellow-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='green'] {
+	--content-background: var(--notion-green-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='blue'] {
+	--content-background: var(--notion-blue-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='purple'] {
+	--content-background: var(--notion-purple-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='pink'] {
+	--content-background: var(--notion-pink-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background='red'] {
+	--content-background: var(--notion-red-bg);
+}
+
+.kioku-kernel .ProseMirror [data-background] {
+	background: var(--content-background, transparent);
+}
+
+.kioku-kernel .ProseMirror span[data-background],
+.kioku-kernel .ProseMirror mark.kioku-highlight {
+	border-radius: 3px;
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+.kioku-kernel .ProseMirror mark.kioku-highlight {
+	background: var(--notion-yellow-bg);
+	color: inherit;
+}

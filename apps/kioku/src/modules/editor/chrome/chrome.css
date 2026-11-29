@@ -1,0 +1,52 @@
+/*
+ * Block chrome, see src/modules/editor/chrome. Notion's blue block selection: an overlay over the whole block, its
+ * media and cards included, 2px inside the block's top and bottom and 4px past the text on each side.
+ */
+.kioku-kernel .ProseMirror .kioku-block-selected::after {
+	content: '';
+	position: absolute;
+	inset: 2px -4px;
+	z-index: 1;
+	border-radius: 4px;
+	background: var(--block-selection);
+	pointer-events: none;
+}
+
+.kioku-kernel .ProseMirror.kioku-has-block-selection {
+	caret-color: transparent;
+}
+
+.kioku-kernel .ProseMirror.kioku-has-block-selection ::selection {
+	background: transparent;
+}
+
+/* The / menu's query as a grey pill, with "Type to search" after the slash until something is typed */
+.kioku-kernel .ProseMirror .kioku-slash-pill {
+	padding: 2px 0 2px 2px;
+	border-radius: 4px;
+	background: var(--secondary);
+}
+
+.kioku-kernel .ProseMirror .kioku-slash-pill-open {
+	border-radius: 4px 0 0 4px;
+}
+
+.kioku-kernel .ProseMirror .kioku-slash-hint {
+	padding: 2px 6px 2px 0;
+	border-radius: 0 4px 4px 0;
+	background: var(--secondary);
+	color: var(--muted-foreground-3);
+	pointer-events: none;
+	user-select: none;
+}
+
+.kioku-kernel .ProseMirror .kioku-slash-hint-alone {
+	padding-left: 4px;
+	border-radius: 4px;
+}
+
+body.kioku-block-dragging,
+body.kioku-block-dragging * {
+	cursor: grabbing !important;
+	user-select: none;
+}

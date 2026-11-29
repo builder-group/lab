@@ -25,6 +25,8 @@ src/modules/editor/blocks/
 
 A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
 
+A block's look is CSS in its folder, named after it, such as `code/code.css`. `kernel.css` imports every look in one fixed order, and `src/styles.css` imports it after declaring the cascade layers and the tokens the looks read. The editor's base, type, links, inline code and Notion's colours come first, in `view/content.css`, then the block row with its leads, code text and previews in `view/block-view.css`, then each block, then the inline nodes in `inline/inline.css` and the selection and `/` menu pill in `chrome/chrome.css`. Of two rules with the same specificity the later file's wins, as the file block's padding wins over media's. The looks are imported by CSS rather than by each block's TypeScript, so their order never depends on the order modules load in.
+
 ## What a block may import
 
 A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and `TBlockHost`, `useBlockAction`, and `useCodeWrap`, the wrap setting every code block shares. Besides the core, a file in a block's folder imports only:
@@ -95,7 +97,7 @@ export const toggle = defineBlock({
 - **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, and `attrsFor` gives the block's attributes for the saved file's `src`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, and a PDF the file block, which accepts the rest.
 - **`view`**: how the block shows.
   - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox` or `triangle`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there in place of a lead, such as the callout's emoji with its picker. Blocks with a `number` lead next to each other count as one run, from the first one's `number`.
-  - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` for the content looks blocks share, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
+  - `className` and `dataType`, which its CSS reads, such as `kioku-code`, or `kioku-source` with `data-type="math_block"`, which blocks with a preview share
   - `header`, a React part above its code, such as the code block's language picker
   - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math or a diagram; for an atom, all of it, such as a database view or an image
   - `source: 'popover'`, for a block with code and a preview: its source opens in a popover under the preview, which stays and follows the typing, as an equation's TeX; Enter there is Done and selects the block, and arrows select the block on their way past rather than going into its source
@@ -136,7 +138,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)), then list it in `BUILT_IN_BLOCKS`.
-3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
+3. Give it a look in a CSS file in its folder, by its `data-kind` or its `view.className`, and import the file in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
 4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests answer from the crate's recorded replies, so record them for the new test, see [testing](testing.md#unit-tests).
 5. Give it the `traits` of the behaviour it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
 
@@ -152,7 +154,7 @@ The `/` menu, Turn into, the block menu and the selection toolbar are the popups
 
 Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centred image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
 
-Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `kernel.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
+Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `columns/columns.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 
 ## Tables
 
