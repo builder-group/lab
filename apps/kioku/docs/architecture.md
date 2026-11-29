@@ -92,9 +92,9 @@ Opening a folder in no repository runs `git init` there. A folder inside a repos
 
 Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply.rs`. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is `You` or `Agent { agent, reason, summary }`; the ops are:
 
-- `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents.
+- `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents. A new page in a database under a title one of its rows has, without case or accents, is refused with `invalid` (`rename::title_taken`).
 - `Add { folder, name, bytes }`: an image under a free name.
-- `Rename { from, to }`: a page or folder, with the links and database names that point at it rewritten (`pages/rename.rs`). A link is rewritten only where `kioku_markdown` reads one: each block's text is scanned again for `[[…]]` outside code, math and HTML, since the crate's inline spans are the least certain ones, and an occurrence counts when its target is the next one the crate read in that block.
+- `Rename { from, to }` and `Move { from, folder }`: a page or folder with what belongs to it, see "Renames and moves". `Move` keeps the name, adding ` 2` where it is taken (`rename::free_place`).
 - `Delete { path }`: a page or folder.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, or an outside change back to the person's text. Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
@@ -125,6 +125,18 @@ The frontmatter is the text between a first line `---` and the next line that is
 
 - **`SetProperties`** is made from `base`, the text the caller read. A property that changed since to another value than the op sets is refused with `changedSinceRead`; other changes since, of other properties or the text, stay, since the op is applied to the file as it is.
 - **Bulk renames** read every row of the database, the pages directly in its folder, and its templates in `Templates/<database name>/` under one lock. A template's frontmatter is read with its `{{…}}` variables masked by plain words (`templates::render::with_variables_masked`), so `Date: {{date:iso}}` reads and stays as written. Every new text is worked out before any is written. A row with an outside change, or one whose unreadable frontmatter names the property, refuses the whole op. A property's rename also writes `schema`, the `database.yaml` the window renamed it in, keeping comments (`withPropertyRenamed` in `database/schema-edit.ts`, which renames what its views, rollups and formulas name too): it is merged with the file and checked like any write of it (see "Database files") before any row is written, and written after them, so the rename is whole or not done. A computed property other than a relation has no values in rows, so only `database.yaml` changes. A value already under the new name gives way to the renamed one. Rows are recorded as trusted in one batch, so a rename across 1,500 rows takes about a second in a debug build.
+
+### Renames and moves
+
+A rename or move is one op, the same for the window (`rename_path`, `move_path`) and agents (`rename_page`, `move_page`), in `pages/rename.rs`. What moves with a page and what follows it is in "Renaming and moving" in `docs/workspace-format.md`.
+
+- **Plan, then carry out.** `rename::plan` works out under the lock, from the files as they are, every move (the page or folder, its companion and a database's templates) and the new text of every file that changes. Each file is read once and changed in turn (`Texts`): links to the moved pages, found through the index's `links` table and rewritten by `links::rewrite`; relative paths in the moved pages (`pages/images.rs`); `database:` names; a renamed template's name in `templates:` (`links::rewrite_template_names`); and `favorites:` in `kioku.yaml`, through the frontmatter writer over the file. Any refusal comes here, so nothing has moved. `apply` then checks that no moving file has an outside change and that rewritten YAML files keep their format, and `rename::carry_out` moves the folders and files and writes the new texts. A rename's `database.yaml` rewrites get only the format check, since they name folders that don't exist until the move.
+- **Links.** A link is rewritten only where `kioku_markdown` reads one: each block's text is scanned again for `[[…]]` outside code, math and HTML, since the crate's inline spans are the least certain ones, and an occurrence counts when its target is the next one the crate read in that block.
+- **What the window gets.** `Relocated`: the new path, the moves, for tabs to follow, and the files rewritten in place, so an open page among them reloads. `WorkspaceCx.relocate` writes the typing below the page and its companion first and runs the repeats after a template moved; it changes no file itself.
+
+### Resolving links
+
+`pages::resolve` is the one reading of what a `[[link]]` names, behind the window's `resolve_links`, and `kioku mcp`'s guide states the same rule: by path, then by title among the rows of the linking page's database, then by title anywhere, without case or accents, with templates only where nothing else has the title. It reads the index's `pages.key`, the folded title. More than one page is `Ambiguous` with all of them. `WorkspaceCx.resolveLink` keeps the answers until pages or databases come, go or move, and sends the links asked for in one moment as one call; `watchLink` feeds a link's icon, or its ambiguity chip, to the editors through `TBlockHost.watchLinkIcon`. Picking a page for an ambiguous link rewrites it through `with_link_pointed`.
 
 ### Adding a change
 
