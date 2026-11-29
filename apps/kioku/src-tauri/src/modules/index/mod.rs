@@ -34,7 +34,7 @@ use unicode_normalization::UnicodeNormalization;
 use yaml_rust2::Yaml;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 6;
+const VERSION: i64 = 7;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -248,10 +248,12 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              );
              CREATE INDEX dates_source ON dates(source);
              CREATE INDEX dates_start ON dates(start);
-             -- One row per page with the same rowid as in pages
+             -- One row per page with the same rowid as in pages. Words of one and two letters have their own
+             -- lists, so a prefix such as the r of weekly r doesn’t merge the lists of every word it starts.
              CREATE VIRTUAL TABLE page_text USING fts5(
-                 title, properties, body,
-                 tokenize = 'unicode61 remove_diacritics 2'
+                 title, headings, properties, body,
+                 tokenize = 'unicode61 remove_diacritics 2',
+                 prefix = '1 2'
              );
              PRAGMA user_version = {VERSION};"
         ))
@@ -560,13 +562,16 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
     // The body through the Markdown engine, so links, headings and dates in code don't count
     let document = kioku_markdown::parse(body);
     let facts = kioku_markdown::extract(&document);
+    let outline = kioku_markdown::outline(&document);
+    let headings: Vec<&str> = outline.iter().map(|h| h.text.as_str()).collect();
     conn.prepare_cached(
-        "INSERT INTO page_text (rowid, title, properties, body) VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO page_text (rowid, title, headings, properties, body) VALUES (?1, ?2, ?3, ?4, ?5)",
     )
     .and_then(|mut s| {
         s.execute(params![
             id,
             title,
+            headings.join("\n"),
             property_text(&properties),
             kioku_markdown::search_text(&document)
         ])
@@ -604,7 +609,7 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
     let mut insert = conn
         .prepare_cached("INSERT INTO headings (source, level, text, key) VALUES (?1, ?2, ?3, ?4)")
         .map_err(sql)?;
-    for heading in kioku_markdown::outline(&document) {
+    for heading in outline {
         insert
             .execute(params![
                 id,
@@ -805,7 +810,8 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Strin
     return Ok(icons);
 }
 
-/// Full-text search over titles, property values and page text, best matches first
+/// Full-text search over titles, headings, property values and page text, best matches first: a word in the title
+/// counts most, then in a heading, a property and the text
 pub fn search(
     conn: &mut Connection,
     root: &Path,
@@ -826,7 +832,7 @@ pub fn search(
             "SELECT pages.path, pages.title, snippet(page_text, -1, ?2, ?3, '…', 12)
              FROM page_text JOIN pages ON pages.id = page_text.rowid
              WHERE page_text MATCH ?1
-             ORDER BY bm25(page_text, 10.0, 3.0, 1.0) LIMIT ?4",
+             ORDER BY bm25(page_text, 10.0, 5.0, 3.0, 1.0) LIMIT ?4",
         )
         .map_err(sql)?;
     let hits = statement
@@ -1216,6 +1222,28 @@ mod tests {
     }
 
     #[test]
+    fn search_ranks_a_title_above_a_heading_above_the_text() {
+        let (dir, mut conn) = workspace();
+        write(
+            dir.path(),
+            "Notes/Diary.md",
+            "The orchard was quiet this morning, and the bees were out early.\n",
+        );
+        write(
+            dir.path(),
+            "Notes/Plans.md",
+            "## Orchard\n\nPrune in February, before the sap rises.\n",
+        );
+        write(dir.path(), "Notes/Orchard.md", "Apples and pears.\n");
+        let order: Vec<String> = search(&mut conn, dir.path(), "orch", 10)
+            .unwrap()
+            .into_iter()
+            .map(|h| h.title)
+            .collect();
+        assert_eq!(order, ["Orchard", "Plans", "Diary"]);
+    }
+
+    #[test]
     fn property_text_reads_lists_and_page_links_as_words() {
         let properties = serde_json::json!({
             "Tags": ["Fitness", "Outdoors"],
@@ -1226,6 +1254,72 @@ mod tests {
         assert_eq!(
             property_text(properties.as_object().unwrap()),
             "Sub-four marathon Squat 6 Fitness Outdoors"
+        );
+    }
+
+    /// ⌘K's page-text search on a workspace the size of a real Notion import: 7,000 pages in 200 folders, each with
+    /// a heading, tags and a few hundred words. `KIOKU_SEARCH_WORKSPACE=<folder>` runs the same queries on a copy of
+    /// a real workspace instead. `cargo test --release -p kioku search_seven_thousand -- --ignored --nocapture`
+    /// prints each query's time and fails above the budget.
+    #[test]
+    #[ignore]
+    fn search_seven_thousand_pages() {
+        const PAGES: usize = 7_000;
+        const BUDGET: Duration = Duration::from_millis(30);
+        let words = [
+            "week", "weekly", "review", "dopamine", "habit", "sleep", "project", "goal", "routine",
+            "reading", "notes", "meeting", "plan", "health", "training", "journal", "ideas",
+            "focus", "energy", "morning", "evening", "budget", "travel", "garden", "kitchen",
+            "music",
+        ];
+        let generated = tempfile::tempdir().unwrap();
+        let root = match std::env::var("KIOKU_SEARCH_WORKSPACE") {
+            Ok(folder) => std::path::PathBuf::from(folder),
+            Err(_) => {
+                let root = generated.path().to_path_buf();
+                fs::create_dir_all(root.join(".git")).unwrap();
+                for i in 0..PAGES {
+                    let word = |n: usize| words[(i * 7 + n * 5 + n * n / 3) % words.len()];
+                    let mut body = format!("## {} {}\n\n", word(1), word(2));
+                    for n in 0..300 {
+                        body.push_str(word(n));
+                        body.push(if n % 15 == 14 { '\n' } else { ' ' });
+                    }
+                    write(
+                        &root,
+                        &format!("Area {}/{} {} {i}.md", i % 200, word(3), word(4)),
+                        &format!("---\nTags: [{}, {}]\n---\n{body}\n", word(5), word(6)),
+                    );
+                }
+                root
+            }
+        };
+        let mut conn = open(&root).unwrap();
+        // As in the app, where the watcher names what changed and a query checks no stamps
+        fresh::watch_started(&root);
+        let start = Instant::now();
+        refresh(&mut conn, &root, None).unwrap();
+        eprintln!("indexing: {:?}", start.elapsed());
+        let mut slowest = Duration::ZERO;
+        for text in [
+            "we",
+            "wee",
+            "week",
+            "weekly",
+            "weekly r",
+            "weekly review",
+            "dopa",
+            "zzz",
+        ] {
+            let start = Instant::now();
+            let hits = search(&mut conn, &root, text, 20).unwrap();
+            let took = start.elapsed();
+            slowest = slowest.max(took);
+            eprintln!("search {text:?}: {took:?} ({} hits)", hits.len());
+        }
+        assert!(
+            slowest < BUDGET,
+            "slowest search {slowest:?}, budget {BUDGET:?}"
         );
     }
 

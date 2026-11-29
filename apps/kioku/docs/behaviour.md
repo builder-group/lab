@@ -194,6 +194,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - ⌘K ranks titles that start with the query first, then a word that does, then the query anywhere: [search › should rank a title prefix above a word prefix and a substring](../e2e/search.e2e.ts)
 - Letters scattered through a title count only for 4 or more and come last, so "pil" finds Pillars but not Progressive overload: [search › should rank Pillars first for "pil" and leave out scattered letters](../e2e/search.e2e.ts)
 - Each page shows once, a database before the page of the same name, and the Notion import's report is left out: [search › should list a page once and leave out pages only their parent matches](../e2e/search.e2e.ts)
+- Commands are found by name and by what they show, so "chang" finds Source control: [search › should find Source control by what it shows, such as "chang"](../e2e/search.e2e.ts)
 - Matched letters are bold, with the last two of each page's parents, and for a match in a page's text the text around it with its blocks joined by " · ": [shell › should bold the letters search matched](../e2e/shell.e2e.ts)
 - Icons can be images: the icon picker's Upload tab and the cover's Upload… copy one beside the page: [shell › should upload an image as a page icon](../e2e/shell.e2e.ts)
 - ⌘J opens today's page, written on its first edit when its repeat hasn't made it yet: [shell › should write today's page on its first edit when ⌘J opens it before its repeat](../e2e/shell.e2e.ts)

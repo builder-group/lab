@@ -78,4 +78,21 @@ test.describe('command palette', () => {
 		expect(top.join('\n')).not.toContain('Progressive overload');
 		await expect(palette.getByRole('button', { name: /^Progressive overload/ })).toBeHidden();
 	});
+
+	test('should find Source control by what it shows, such as "chang"', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('chang');
+		await palette
+			.getByRole('group', { name: 'Commands' })
+			.getByRole('button', { name: /^Source control/ })
+			.click();
+		await expect(palette).toBeHidden();
+		await expect(page.getByRole('region', { name: 'Changes', exact: true })).toBeVisible();
+	});
 });

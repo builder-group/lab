@@ -103,15 +103,28 @@ function sortTree(node: TTreeNode): void {
 	node.children.forEach(sortTree);
 }
 
+/**
+ * The node at `path` in `nodes` or below. Each tree is indexed by path on its first lookup, since a tree isn't
+ * changed once built and a big workspace's breadcrumbs look up thousands of folders.
+ */
 export function findNode(nodes: TTreeNode[], path: string): TTreeNode | null {
-	for (const node of nodes) {
-		if (node.path === path) {
-			return node;
-		}
-		const found = findNode(node.children, path);
-		if (found != null) {
-			return found;
-		}
+	let index = indexes.get(nodes);
+	if (index == null) {
+		index = new Map();
+		indexNodes(nodes, index);
+		indexes.set(nodes, index);
 	}
-	return null;
+	return index.get(path) ?? null;
+}
+
+const indexes = new WeakMap<TTreeNode[], Map<string, TTreeNode>>();
+
+/** Every node by path, the first in tree order where two share one */
+function indexNodes(nodes: TTreeNode[], index: Map<string, TTreeNode>): void {
+	for (const node of nodes) {
+		if (!index.has(node.path)) {
+			index.set(node.path, node);
+		}
+		indexNodes(node.children, index);
+	}
 }
