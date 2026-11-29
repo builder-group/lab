@@ -44,6 +44,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		moveTo,
 		handleRef,
 		onOpenLink,
+		onLeaveTop,
 		watchLinkIcon,
 		imageUrl,
 		isTemplate = false,
@@ -58,6 +59,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
 	const handleOpenLink = useEventCallback(onOpenLink);
+	const handleLeaveTop = useEventCallback(() => onLeaveTop?.() ?? false);
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
 	const handleAddImage = useEventCallback(
@@ -86,7 +88,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		() =>
 			new BlockChromeCx(
 				slash,
-				{ moveTo: (target, markdown) => handleMoveTo(target, markdown), PagePicker },
+				{
+					openLink: (value) => handleOpenLink(value),
+					moveTo: (target, markdown) => handleMoveTo(target, markdown),
+					PagePicker
+				},
 				REGISTRY,
 				MENUS,
 				{
@@ -126,6 +132,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			plugins: [linkSearch.plugin(), slash.plugin(), chrome.plugin(), toolbar.plugin()],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
+			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
 			onError: (error) =>
 				toasts.add({
@@ -138,7 +145,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		const mounted = editor.mount(root, initial);
 		const handle: TKernelEditorHandle = {
 			currentText: () => editor.currentText(),
-			focus: (at, typed) => editor.focus(at, typed),
+			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
 			caret: () => editor.caret(),
 			settle: () => editor.settle(),
 			receive: (text) => editor.receive(text)
@@ -215,6 +222,11 @@ export interface TKernelEditorProps {
 	onChange: (markdown: string) => void;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
+	/**
+	 * ↑ or ← from the page's first line, or Backspace at its start: the title takes the caret, answering `false` when
+	 * the page has no title that can
+	 */
+	onLeaveTop?: () => boolean;
 	/** See `TBlockHost.watchLinkIcon` */
 	watchLinkIcon: TBlockHost['watchLinkIcon'];
 	/** Who last edited lines `from` to `to`, counted from 1, of the page's body as `body` */
@@ -242,9 +254,9 @@ export interface TKernelEditorHandle {
 	/** The text as last saved, `null` before the person changed anything */
 	currentText: () => string | null;
 	/** Focuses the editor with the caret at `at`, see `KernelEditorCx.focus`, and types `typed` there */
-	focus: (at: TFocusAt | null, typed?: string) => void;
+	focus: (at: TFocusAt | null, typed?: string, isCaretBefore?: boolean) => void;
 	/** Where the caret is while the editor has focus, `null` otherwise */
-	caret: () => Exclude<TFocusAt, 'end'> | null;
+	caret: () => Exclude<TFocusAt, 'end' | 'top'> | null;
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */

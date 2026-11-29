@@ -7,7 +7,7 @@ import { isTextLine, markType } from '../model/schema';
 
 /*
  * Inline formatting as Notion has it: ⌘B, ⌘I, ⌘E and ⌘⇧S toggle bold, italic, code and strikethrough, and
- * `**b**`, `*i*` or `_i_`, `` `c` `` and `~~s~~` typed in a line turn into it as the closing delimiter is typed.
+ * `**b**`, `*i*` or `_i_`, `` `c` `` and `~~s~~` or `~s~` typed in a line turn into it as the closing delimiter is typed.
  */
 export function marksPlugins(): Plugin[] {
 	return [
@@ -23,7 +23,8 @@ export function marksPlugins(): Plugin[] {
 				markRule(/(?:^|[^*])(\*([^*\s](?:[^*]*[^*\s])?)\*)$/, markType('em')),
 				markRule(/(?:^|[^_\w])(_([^_\s](?:[^_]*[^_\s])?)_)$/, markType('em')),
 				markRule(/(`([^`]+)`)$/, markType('code')),
-				markRule(/(~~([^~\s](?:[^~]*[^~\s])?)~~)$/, markType('strike'))
+				markRule(/(~~([^~\s](?:[^~]*[^~\s])?)~~)$/, markType('strike')),
+				markRule(/(?:^|[^~])(~([^~\s](?:[^~]*[^~\s])?)~)$/, markType('strike'))
 			]
 		})
 	];

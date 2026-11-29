@@ -103,6 +103,30 @@ test.describe('pages', () => {
 			.toBe('Pack tonight\n\nSocks and a towel\n');
 	});
 
+	test('should mention a date in the title, naming the file by it and showing Today', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toBeFocused();
+		await page.keyboard.type('Plan @tod');
+		await page
+			.getByRole('listbox', { name: 'Mention' })
+			.getByRole('option', { name: 'Today' })
+			.click();
+		const today = await page.evaluate(() => {
+			const now = new Date();
+			const pad = (n: number): string => String(n).padStart(2, '0');
+			return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+		});
+		await expect(title).toHaveValue(`Plan ${today}`);
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists(`Plan ${today}.md`)).toBe(true);
+		await expect(title).toHaveValue('Plan Today');
+	});
+
 	test('should keep the caret in the text when a click there renames the page', async ({
 		page,
 		workspace

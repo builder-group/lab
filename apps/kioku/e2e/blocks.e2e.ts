@@ -494,6 +494,55 @@ test.describe('block chrome', () => {
 		expect(await turn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
 	});
 
+	test('should open every menu near the page’s bottom without scrolling the page', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 640 });
+		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`);
+		await openPage(page, workspace, `${lines.join('\n\n')}\n\nDue @2026-12-02\n`);
+		const last = editor(page).getByText('Line 30', { exact: true });
+		await last.scrollIntoViewIfNeeded();
+		const scrolled = (): Promise<number[]> =>
+			editor(page).evaluate((element) => {
+				const tops = [window.scrollY, document.documentElement.scrollTop, document.body.scrollTop];
+				for (let node = element.parentElement; node != null; node = node.parentElement) {
+					tops.push(node.scrollTop);
+				}
+				return tops;
+			});
+		const before = await scrolled();
+		const opens = async (menu: Locator, open: () => Promise<void>): Promise<void> => {
+			await open();
+			await expect(menu).toBeVisible();
+			expect(await scrolled()).toEqual(before);
+		};
+
+		await last.hover();
+		await opens(page.getByRole('listbox', { name: 'Block actions' }), () => handle(page).click());
+		await opens(page.getByRole('listbox', { name: 'Turn into' }), () =>
+			page.getByRole('option', { name: 'Turn into' }).hover()
+		);
+		await opens(page.getByRole('listbox', { name: 'Color' }), () =>
+			page.getByRole('option', { name: 'Color' }).hover()
+		);
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+		await opens(page.getByRole('listbox', { name: 'Mention' }), async () => {
+			await last.click();
+			await page.keyboard.press('End');
+			await page.keyboard.type(' @to');
+		});
+		await page.keyboard.press('Escape');
+		await opens(page.getByRole('listbox', { name: 'Blocks', exact: true }), () =>
+			page.keyboard.type(' /')
+		);
+		await page.keyboard.press('Escape');
+		await opens(page.getByRole('textbox', { name: 'Date' }), () =>
+			editor(page).locator('.kioku-date-mention').click()
+		);
+	});
+
 	test('should keep the caret in a list item typed into at once', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Intro\n');
 		await editor(page).getByText('Intro').click();

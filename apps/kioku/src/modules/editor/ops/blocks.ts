@@ -242,6 +242,22 @@ export function moveRange(
 	return { from: at, to: at + size };
 }
 
+/** Copies of a range's blocks at a target, as Option+drag drops them; the range stays */
+export function copyRange(
+	tr: Transaction,
+	range: TBlockRange,
+	target: TDropTarget
+): TBlockRange | null {
+	const blocks = rangeBlocks(tr.doc, range).map((b) => b.node);
+	if ('into' in target) {
+		return insertInto(tr, target.into, blocks, target.isFirst);
+	}
+	const at = 'before' in target ? target.before : target.after;
+	const size = blocks.reduce((sum, b) => sum + b.nodeSize, 0);
+	tr.insert(at, blocks);
+	return { from: at, to: at + size };
+}
+
 /** Tab: into the block above as its last blocks, when that block holds blocks */
 export function indent(
 	tr: Transaction,
@@ -259,13 +275,41 @@ export function indent(
 	return moveRange(tr, range, { into: range.from - before.nodeSize, isFirst: false });
 }
 
-/** Shift+Tab: out of the block holding them, right after it */
-export function outdent(tr: Transaction, range: TBlockRange): TBlockRange | null {
+/**
+ * Shift+Tab: out of the block holding them, right after it. With `registry`, the blocks after them in that block
+ * become the last lifted block's nested blocks when it can hold them, so the order on screen stays, as in Notion;
+ * text and headings can't, so those blocks stay where they are.
+ */
+export function outdent(
+	tr: Transaction,
+	range: TBlockRange,
+	registry?: BlockRegistry
+): TBlockRange | null {
 	const parent = parentBlock(tr.doc, range.from);
 	if (parent == null) {
 		return null;
 	}
-	return moveRange(tr, range, { after: parent.pos + parent.node.nodeSize });
+	let lifted = range;
+	const groupEnd = tr.doc.resolve(range.to).end();
+	const last = rangeBlocks(tr.doc, range).at(-1);
+	if (
+		registry != null &&
+		last != null &&
+		range.to < groupEnd &&
+		holdsBlocks(registry.get(blockAttrs(last.node).kind))
+	) {
+		const inner = moveRange(
+			tr,
+			{ from: range.to, to: groupEnd },
+			{ into: last.pos, isFirst: false }
+		);
+		const grown = tr.doc.nodeAt(last.pos);
+		if (inner != null && grown != null) {
+			lifted = { from: range.from, to: last.pos + grown.nodeSize };
+		}
+	}
+	const holder = tr.doc.nodeAt(parent.pos);
+	return holder != null ? moveRange(tr, lifted, { after: parent.pos + holder.nodeSize }) : null;
 }
 
 /** ⌘⇧↑ and ⌘⇧↓: past the sibling above or below, or out of the parent at its edge */

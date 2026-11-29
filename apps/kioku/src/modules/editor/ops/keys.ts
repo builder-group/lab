@@ -16,6 +16,8 @@ import {
 	type EditorState,
 	type Transaction
 } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
+import { emptyBlock } from '../model/read';
 import { blockAttrs, nodeType } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 import {
@@ -25,7 +27,7 @@ import {
 	type TBlockAttrs,
 	type TBlockDefinition
 } from '../spec/types';
-import { isOpen, setOpen, toggleOpen } from '../state/view-state';
+import { isOpen, OPEN_KEY, setOpen, toggleOpen } from '../state/view-state';
 import {
 	blockAround,
 	blockRange,
@@ -42,6 +44,7 @@ import {
 	turnInto,
 	type TBlock
 } from './blocks';
+import { cellAt } from './table';
 
 /*
  * The kernel's keys for text, as Notion has them (see `.local/kioku/research/notion-editor-behaviour.md`): Enter,
@@ -49,7 +52,13 @@ import {
  * the Markdown shortcuts typed at a line's start. Keys on selected blocks belong to the chrome.
  */
 
-export function keysPlugin(registry: BlockRegistry): Plugin[] {
+/** What the keys need of the page around the editor */
+export interface TKeysEnv {
+	/** Hands the caret to the page's title, at its end; `false` when the page has no title to take it */
+	onLeaveTop?: () => boolean;
+}
+
+export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[] {
 	const turnKeys: Record<string, Command> = {};
 	for (const spec of registry.specs) {
 		for (const shortcut of spec.shortcuts ?? []) {
@@ -68,12 +77,17 @@ export function keysPlugin(registry: BlockRegistry): Plugin[] {
 		keymap({
 			...turnKeys,
 			'Enter': chainCommands(newlineInCode, deleteSelectionFirst(enter(registry))),
-			'Shift-Enter': hardBreak,
+			'Shift-Enter': chainCommands(newlineInCode, hardBreak),
 			'Mod-Enter': modEnter,
-			'Backspace': chainCommands(deleteSelection, backspace(registry)),
+			'Mod-Alt-t': toggleAll,
+			'Backspace': chainCommands(deleteSelection, backspace(registry, env)),
 			'Delete': chainCommands(deleteSelection, deleteForward),
 			'Tab': tab(registry, 1),
 			'Shift-Tab': tab(registry, -1),
+			'ArrowUp': leaveTop(env, 'up'),
+			'ArrowLeft': leaveTop(env, 'left'),
+			'ArrowDown': lineBelowEnd('down'),
+			'ArrowRight': lineBelowEnd('right'),
 			'Mod-z': undo,
 			'Shift-Mod-z': redo,
 			'Mod-y': redo,
@@ -105,39 +119,74 @@ function enter(
 			return null;
 		}
 		const isEmpty = $from.parent.content.size === 0;
+		const parent = parentBlock(tr.doc, block.pos);
+		const parentSpec = parent != null ? registry.get(blockAttrs(parent.node).kind) : null;
+		const $block = tr.doc.resolve(block.pos);
+		const isLastNested = parent != null && $block.index() === $block.parent.childCount - 1;
+		const text = { spec: registry.require('text'), attrs: {} as TBlockAttrs };
+		if (!isEmpty && $from.parentOffset === 0) {
+			// At the line's start the block moves down unchanged, below an empty block like it
+			const above =
+				spec.viewState?.open != null
+					? { spec, attrs: { level: attrs.data['level'] } }
+					: isItem(spec)
+						? { spec, attrs: {} }
+						: text;
+			const made = newBlock(above.spec, above.attrs);
+			tr.insert(block.pos, made);
+			return tr
+				.setSelection(TextSelection.create(tr.doc, $from.pos + made.nodeSize))
+				.scrollIntoView();
+		}
 		const isLeaving =
 			isEmpty && ['bullet', 'numbered', 'todo', 'toggle', 'quote'].includes(spec.id);
 		if (isLeaving) {
 			// An empty item nested in another item lifts first, then turns into text
-			const parent = parentBlock(tr.doc, block.pos);
-			const parentSpec = parent != null ? registry.get(blockAttrs(parent.node).kind) : null;
-			const isNestedItem =
-				parentSpec != null &&
-				'native' in parentSpec.markdown &&
-				parentSpec.markdown.native === 'item';
+			const isNestedItem = parentSpec != null && isItem(parentSpec);
 			if (isNestedItem && block.node.childCount === 1) {
-				const moved = outdent(tr, blockRange(block));
+				const moved = outdent(tr, blockRange(block), registry);
 				return moved != null ? tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)) : null;
 			}
 			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			return tr.setSelection(TextSelection.create(tr.doc, block.pos + 2));
 		}
+		// An empty last line in a toggle, callout or quote leaves it, so Enter twice gets out, as from a list
+		const isLeavingHolder =
+			isEmpty &&
+			spec.id === 'text' &&
+			block.node.childCount === 1 &&
+			isLastNested &&
+			parentSpec != null &&
+			holdsBlocks(parentSpec) &&
+			!isItem(parentSpec);
+		if (isLeavingHolder) {
+			const moved = outdent(tr, blockRange(block));
+			return moved != null
+				? tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)).scrollIntoView()
+				: null;
+		}
 		const rest = tr.doc.slice($from.pos, end).content;
+		const isAtEnd = rest.size === 0;
 		const group = groupOf(block);
 		const isToggle = spec.viewState?.open != null;
-		// Like Notion, a callout goes on inside and a quote below, unless it holds blocks already
+		// Like Notion, a callout goes on inside, and a quote below; a quote's paragraphs read as its own lines
 		const isShowingGroup =
 			holdsBlocks(spec) &&
 			(isToggle
 				? isOpen(state, tr.mapping.invert().map(block.pos))
-				: group != null || spec.id === 'callout');
+				: spec.id === 'quote'
+					? group != null && !isAtEnd
+					: group != null || spec.id === 'callout');
 		const next =
 			isShowingGroup && !isItem(spec)
-				? { spec: registry.require('text'), attrs: {} as TBlockAttrs }
+				? text
 				: isToggle
-					? { spec, attrs: { level: attrs.data['level'] } }
+					? // A toggle heading starts text, as a heading does
+						attrs.data['level'] != null
+						? text
+						: { spec, attrs: {} }
 					: spec.id === 'heading'
-						? { spec: registry.require('text'), attrs: {} }
+						? text
 						: nextKind(registry, spec.id);
 		const made = newBlock(next.spec, next.attrs, rest);
 		tr.delete($from.pos, end);
@@ -145,7 +194,11 @@ function enter(
 			const range = insertInto(tr, block.pos, [made], true);
 			return tr.setSelection(TextSelection.create(tr.doc, range.from + 2)).scrollIntoView();
 		}
-		const at = block.pos + (tr.doc.nodeAt(block.pos)?.nodeSize ?? block.node.nodeSize);
+		// The end of a quote's last paragraph leaves the quote
+		const isQuoteEnd =
+			isAtEnd && isLastNested && group == null && parent != null && parentSpec?.id === 'quote';
+		const after = isQuoteEnd ? parent : block;
+		const at = after.pos + (tr.doc.nodeAt(after.pos)?.nodeSize ?? after.node.nodeSize);
 		tr.insert(at, made);
 		if (next.spec.viewState?.open.whenNew === true) {
 			setOpen(tr, [at], true);
@@ -209,7 +262,7 @@ const modEnter: Command = (state, dispatch) => {
 // MARK: - Backspace and Delete
 
 /** Backspace at a line's start: another kind turns into text; text joins the line above or leaves its parent */
-function backspace(registry: BlockRegistry): Command {
+function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 	return (state, dispatch) => {
 		const { $from, empty } = state.selection;
 		if (!empty || $from.parentOffset !== 0) {
@@ -222,8 +275,9 @@ function backspace(registry: BlockRegistry): Command {
 		const kind = blockAttrs(block.node).kind;
 		const tr = state.tr;
 		if ($from.parent.type.name === 'code_text') {
+			// Code with text never joins the line above
 			if ($from.parent.content.size > 0) {
-				return false;
+				return true;
 			}
 			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
@@ -249,10 +303,35 @@ function backspace(registry: BlockRegistry): Command {
 		}
 		const above = lineAbove(state, block);
 		if (above == null) {
-			return parent != null ? liftOut(state, block, dispatch) : true;
+			if (parent != null) {
+				return liftOut(state, block, dispatch);
+			}
+			// The page's first block: the title takes the caret, and an empty line goes
+			const isEmptyLine = $from.parent.content.size === 0 && block.node.childCount === 1;
+			if (isEmptyLine && state.doc.childCount > 1 && env.onLeaveTop != null) {
+				removeRange(tr, blockRange(block));
+				dispatch?.(tr);
+			}
+			env.onLeaveTop?.();
+			return true;
 		}
-		if (above.node.firstChild?.type.name !== 'line') {
-			// A divider or a block kept as written: selected, as Notion does, so Backspace again deletes it
+		const first = above.node.firstChild;
+		if (first?.type.name === 'code_text' || first?.type.name === 'table') {
+			// Code, an equation or a table: the caret goes to its end, and only an empty line goes
+			const isEmptyLine = $from.parent.content.size === 0 && block.node.childCount === 1;
+			if (isEmptyLine) {
+				removeRange(tr, blockRange(block));
+			}
+			const end = Selection.findFrom(tr.doc.resolve(above.pos + 1 + first.nodeSize), -1, true);
+			if (end != null) {
+				tr.setSelection(end);
+			}
+			dispatch?.(tr.scrollIntoView());
+			return true;
+		}
+		if (first?.type.name !== 'line') {
+			// A divider, an image, a view or a block kept as written: selected, as Notion does, so Backspace again
+			// deletes it
 			dispatch?.(tr.setSelection(NodeSelection.create(tr.doc, above.pos)));
 			return true;
 		}
@@ -286,7 +365,7 @@ function liftOut(
 }
 
 /** The block whose line is right above a block's on screen: the deepest last block before it, or its parent */
-function lineAbove(state: EditorState, block: TBlock): TBlock | null {
+export function lineAbove(state: EditorState, block: TBlock): TBlock | null {
 	const $pos = state.doc.resolve(block.pos);
 	const before = $pos.nodeBefore;
 	if (before == null) {
@@ -307,9 +386,37 @@ function lineAbove(state: EditorState, block: TBlock): TBlock | null {
 	}
 }
 
+/**
+ * The block whose line is right below a block's line on screen: its first nested block when they show, else the
+ * block after it, or after the nearest block holding it that has one
+ */
+export function lineBelow(state: EditorState, block: TBlock): TBlock | null {
+	const group = groupOf(block);
+	const isHidden = blockAttrs(block.node).kind === 'toggle' && !isOpen(state, block.pos);
+	if (group != null && !isHidden && group.node.firstChild != null) {
+		return { pos: group.pos + 1, node: group.node.firstChild };
+	}
+	for (let at: TBlock | null = block; at != null; at = parentBlock(state.doc, at.pos)) {
+		const end = at.pos + at.node.nodeSize;
+		const after = state.doc.resolve(end).nodeAfter;
+		if (after?.type.name === 'block') {
+			return { pos: end, node: after };
+		}
+	}
+	return null;
+}
+
 /** Delete at a line's end pulls the next line's text up, when that block holds nothing else */
 const deleteForward: Command = (state, dispatch) => {
 	const { $from, empty } = state.selection;
+	// Code never pulls the block below into itself
+	if (
+		empty &&
+		$from.parent.type.name === 'code_text' &&
+		$from.parentOffset === $from.parent.content.size
+	) {
+		return true;
+	}
 	if (
 		!empty ||
 		$from.parent.type.name !== 'line' ||
@@ -346,9 +453,7 @@ const deleteForward: Command = (state, dispatch) => {
 function tab(registry: BlockRegistry, direction: 1 | -1): Command {
 	return (state, dispatch) => {
 		if (state.selection.$from.parent.type.name === 'code_text') {
-			if (direction > 0) {
-				dispatch?.(state.tr.insertText('\t'));
-			}
+			dispatch?.(direction > 0 ? state.tr.insertText('\t') : outdentCode(state));
 			return true;
 		}
 		const range = caretRange(state);
@@ -357,7 +462,7 @@ function tab(registry: BlockRegistry, direction: 1 | -1): Command {
 		}
 		const tr = state.tr;
 		const offset = state.selection.from - range.from;
-		const moved = direction > 0 ? indent(tr, range, registry) : outdent(tr, range);
+		const moved = direction > 0 ? indent(tr, range, registry) : outdent(tr, range, registry);
 		if (moved == null) {
 			return true;
 		}
@@ -374,6 +479,91 @@ function tab(registry: BlockRegistry, direction: 1 | -1): Command {
 		return true;
 	};
 }
+
+/** Shift+Tab in code: the caret's line loses a tab, or up to four spaces, at its start */
+function outdentCode(state: EditorState): Transaction {
+	const { $from } = state.selection;
+	const text = $from.parent.textContent;
+	const lineStart = text.lastIndexOf('\n', $from.parentOffset - 1) + 1;
+	const indent = /^(\t| {1,4})/.exec(text.slice(lineStart))?.[0] ?? '';
+	const at = $from.start() + lineStart;
+	return state.tr.delete(at, at + indent.length);
+}
+
+// MARK: - Arrows
+
+/**
+ * ↑ on the first line of the page's first block, and ← at its start, hand the caret to the title, as in Notion,
+ * when the page has one
+ */
+function leaveTop(env: TKeysEnv, key: 'up' | 'left'): Command {
+	return (state, _dispatch, view) => {
+		const { $from, empty } = state.selection;
+		const isFirstLine = $from.depth === 2 && $from.index(0) === 0 && $from.parent.isTextblock;
+		if (!empty || !isFirstLine || env.onLeaveTop == null || view == null) {
+			return false;
+		}
+		const isEdge = key === 'up' ? view.endOfTextblock('up') : $from.parentOffset === 0;
+		return isEdge && env.onLeaveTop();
+	};
+}
+
+/**
+ * ↓ on the page's last line, and → at its end, add a text line below when the last block is one the caret can't
+ * leave otherwise: code, an equation, a table or a block nested in another. Notion relies on a click below the page
+ * for this; it is Kioku's own keyboard form of that click.
+ */
+function lineBelowEnd(key: 'down' | 'right'): Command {
+	return (state, dispatch, view?: EditorView) => {
+		const { $from, empty } = state.selection;
+		const { doc } = state;
+		if (!empty || !$from.parent.isTextblock || view == null || $from.depth < 2) {
+			return false;
+		}
+		const isEdge =
+			key === 'down'
+				? view.endOfTextblock('down')
+				: $from.parentOffset === $from.parent.content.size;
+		if (!isEdge || $from.node(1) !== doc.lastChild) {
+			return false;
+		}
+		const cell = cellAt(state);
+		const isLastLine =
+			cell != null
+				? cell.row === cell.table.childCount - 1 &&
+					(key === 'down' || cell.column === cell.table.child(cell.row).childCount - 1)
+				: Selection.findFrom(doc.resolve($from.after()), 1, true) == null;
+		const isOwnLine = cell == null && $from.depth === 2 && $from.parent.type.name === 'line';
+		if (!isLastLine || isOwnLine) {
+			return false;
+		}
+		const tr = state.tr.insert(doc.content.size, emptyBlock());
+		dispatch?.(
+			tr.setSelection(TextSelection.create(tr.doc, doc.content.size + 2)).scrollIntoView()
+		);
+		return true;
+	};
+}
+
+// MARK: - Toggles
+
+/** ⌘⌥T opens every toggle on the page, or closes them all when every one is open */
+const toggleAll: Command = (state, dispatch) => {
+	const toggles: number[] = [];
+	state.doc.descendants((node, pos) => {
+		if (node.type.name === 'block' && blockAttrs(node).kind === 'toggle') {
+			toggles.push(pos);
+		}
+		return node.type.name === 'block' || node.type.name === 'group';
+	});
+	if (toggles.length === 0) {
+		return false;
+	}
+	const open = OPEN_KEY.getState(state)?.open;
+	const isAllOpen = toggles.every((pos) => open?.has(pos) === true);
+	dispatch?.(setOpen(state.tr, toggles, !isAllOpen));
+	return true;
+};
 
 // MARK: - Turning blocks
 
