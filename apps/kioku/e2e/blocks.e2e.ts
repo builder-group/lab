@@ -231,10 +231,10 @@ test.describe('blocks', () => {
 	}) => {
 		const text =
 			'# Plan\n\n```kioku-contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {level=2}\nGravel\n:::\n';
-		await workspace.write('Garden.md', text);
+		await workspace.write('Allotment.md', text);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden' }).click();
+		await sidebar(page).getByRole('button', { name: 'Allotment' }).click();
 		const contents = page.getByRole('navigation', { name: 'Table of contents' });
 		await expect(contents.getByRole('button')).toHaveText(['Plan', 'Beds', 'Paths']);
 
@@ -253,7 +253,7 @@ test.describe('blocks', () => {
 		await page.keyboard.type('/table of');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Garden.md'))
+			.poll(() => workspace.read('Allotment.md'))
 			.toContain('### Water\n\n```kioku-contents\n```\n');
 		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
 	});

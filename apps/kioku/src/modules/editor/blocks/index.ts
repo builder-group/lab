@@ -33,13 +33,14 @@ export const BUILT_IN_BLOCKS = [
 	quote,
 	callout,
 	divider,
-	contents,
 	table,
 	image,
 	video,
 	file,
 	mermaid,
 	databaseView,
+	// After the table, so `/table` still makes a table
+	contents,
 	columns,
 	column
 ];
