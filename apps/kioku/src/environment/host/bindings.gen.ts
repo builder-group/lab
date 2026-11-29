@@ -160,6 +160,7 @@ export const events = {
 	appMenu: makeEvent<AppMenu>("app-menu"),
 	filesChanged: makeEvent<FilesChanged>("files-changed"),
 	importProgress: makeEvent<ImportProgress>("import-progress"),
+	versionsChanged: makeEvent<VersionsChanged>("versions-changed"),
 };
 
 /* Types */
@@ -262,12 +263,22 @@ export type FileEntry = {
 
 export type FileState = "added" | "modified" | "deleted";
 
-/**  Files of a workspace that Kioku changed, by the app or, in the same process, an agent */
+/**  Files of a workspace that changed: written by this process through `apply`, or seen by the workspace's watcher */
 export type FilesChanged = {
+	/**  The workspace as the window opened it */
 	root: string,
+	/**
+	 *  Workspace-relative files and folders. A folder's change can be anything below it, and `""` is the whole
+	 *  workspace, sent when the watcher lost track of single changes.
+	 */
 	paths: string[],
-	/**  The agent that changed them, `None` for the person */
+	/**  The agent that changed them through `apply`, `None` for the person and for changes the watcher saw */
 	agent: string | null,
+	/**
+	 *  Seen by the watcher, not written by this process: an agent through `kioku mcp`, another app or git. Whether
+	 *  a file is an outside change waiting for review is for `changes` to tell.
+	 */
+	external: boolean,
 };
 
 export type Filter = {
@@ -448,6 +459,11 @@ export type VersionFile = {
 	from: string | null,
 };
 
+/**  A version or branch moved: a commit, a checkout, a pull or a fetch, by the app or outside it */
+export type VersionsChanged = {
+	root: string,
+};
+
 export type WorkspaceInfo = {
 	path: string,
 	name: string,
@@ -455,6 +471,11 @@ export type WorkspaceInfo = {
 	isNew: boolean,
 	/**  The name the person's versions are saved under, git's `user.name` */
 	user: string,
+	/**
+	 *  A watcher follows the folder and tells the window of changes, see `files::watcher`. Without one the window
+	 *  checks for changes itself.
+	 */
+	isWatched: boolean,
 };
 
 /**  How a write went */

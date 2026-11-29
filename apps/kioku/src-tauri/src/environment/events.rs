@@ -17,11 +17,21 @@ pub fn connect(outlet: impl Fn(&'static str, serde_json::Value) + Send + Sync + 
     let _ = OUTLET.set(Box::new(outlet));
 }
 
+/// Whether events go anywhere in this run: to the window or the bridge's stream
+pub fn is_connected() -> bool {
+    return OUTLET.get().is_some();
+}
+
 pub fn emit<E: tauri_specta::Event + Serialize>(event: &E) {
     let Some(outlet) = OUTLET.get() else {
         return;
     };
     if let Ok(payload) = serde_json::to_value(event) {
+        // Note: for watching events by hand in a debug build, such as the watcher's
+        #[cfg(debug_assertions)]
+        if std::env::var_os("KIOKU_TRACE_EVENTS").is_some() {
+            eprintln!("Event {}: {payload}", E::NAME);
+        }
         outlet(E::NAME, payload);
     }
 }

@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod trust;
+pub mod watcher;
 
 use serde::Serialize;
 use std::fs;
@@ -41,6 +42,14 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String>
         }
     }
     return Ok(());
+}
+
+/// The git blob id of `bytes`, as `git hash-object` names them, worked out without git
+pub fn blob_id(bytes: &[u8]) -> String {
+    let mut hash = sha1_smol::Sha1::new();
+    hash.update(format!("blob {}\0", bytes.len()).as_bytes());
+    hash.update(bytes);
+    return hash.digest().to_string();
 }
 
 pub fn relative(root: &Path, path: &Path) -> String {
@@ -187,6 +196,14 @@ mod tests {
         assert!(write_bytes(&root, "Linked/Deeper/Page.md", b"x").is_err());
         assert!(fs::read_dir(&outside).unwrap().next().is_none());
         write(&root, "Plain/Page.md", "fine").unwrap();
+    }
+
+    #[test]
+    fn names_blobs_like_git() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::modules::history::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
+        let id = crate::modules::history::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
+        assert_eq!(blob_id(b"Hello\n"), id);
     }
 
     #[test]

@@ -1613,6 +1613,8 @@ impl<'a> Import<'a> {
         if result.is_ok() {
             result = git::commit(self.root, &tops, "Import from Notion");
         }
+        // The moved folders' pages are read by their stamps before the watcher tells of them
+        crate::modules::index::fresh::rescan(self.root);
         if let Err(error) = result {
             for top in moved {
                 let _ = fs::rename(self.root.join(top), self.staging.join(top));

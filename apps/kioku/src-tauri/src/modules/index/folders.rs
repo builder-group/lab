@@ -1,9 +1,11 @@
 //! Where the workspace's pages and databases are, for the index and the schemas. Walking every folder takes
 //! longer than a database query in a big workspace, so the last walk is kept and a folder is read again only
-//! once its stamp changed: adding, removing or renaming an entry changes the folder's.
+//! once its stamp changed: adding, removing or renaming an entry changes the folder's. While a watcher follows the
+//! workspace, only the folders it names are read again, and the others aren't checked at all, see `fresh.rs`.
 
 use crate::environment::workspace;
 use crate::modules::database::schema::DATABASE_FILE;
+use crate::modules::index::fresh::{self, Reader};
 use crate::modules::index::{is_page, stamp_of, Stamp};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -56,14 +58,43 @@ fn walk(root: &Path, mut visit: impl FnMut(&Folder)) -> Result<(), String> {
     let walk = workspace::get(root).state::<Walk>();
     let mut guard = walk.0.lock().map_err(|e| e.to_string())?;
     let folders = &mut *guard;
+    // Folders the watcher named, and the ones holding the files it named; `None` checks every folder's stamp
+    let named: Option<HashSet<PathBuf>> = match fresh::take(root, Reader::Folders) {
+        Some(pending) if !pending.all && !pending.paths.contains("") => Some(
+            pending
+                .paths
+                .iter()
+                .flat_map(|path| {
+                    let parent = match path.rsplit_once('/') {
+                        Some((parent, _)) => root.join(parent),
+                        None => root.to_path_buf(),
+                    };
+                    return [root.join(path), parent];
+                })
+                .collect(),
+        ),
+        _ => None,
+    };
     let mut is_changed = false;
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
+        let is_known = match &named {
+            Some(named) => folders.contains_key(&dir) && !named.contains(&dir),
+            None => false,
+        };
+        if is_known {
+            if let Some(folder) = folders.get(&dir) {
+                visit(folder);
+                stack.extend(folder.subfolders.iter().cloned());
+            }
+            continue;
+        }
         let Ok(meta) = fs::symlink_metadata(&dir) else {
             continue;
         };
         let stamp = stamp_of(&meta);
-        if !folders.get(&dir).is_some_and(|f| f.stamp == Some(stamp)) {
+        let is_read = named.is_none() && folders.get(&dir).is_some_and(|f| f.stamp == Some(stamp));
+        if !is_read {
             let folder = read_folder(root, &dir, stamp);
             folders.insert(dir.clone(), folder);
             is_changed = true;
