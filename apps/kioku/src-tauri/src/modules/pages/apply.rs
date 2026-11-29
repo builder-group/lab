@@ -8,7 +8,8 @@
 //!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
 //!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
 //!   reads, see `check_config`.
-//! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert,
+//! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
+//!   `pages::rename`), delete or revert,
 //!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
 //!   in every row of a database at once.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
@@ -378,8 +379,9 @@ fn write(
     } else {
         None
     };
-    // Links name a database's rows by title, so a new row can't take one it has
-    if current.is_none() && matches!(base, Base::New) {
+    // Links name a database's rows by title, so a new row can't take one it has, also where the disk takes the
+    // name for that row's file
+    if matches!(base, Base::New) {
         if let Some(existing) = rename::title_taken(root, &path, None) {
             return Err(rename::title_taken_error(&path, &existing));
         }
@@ -630,6 +632,10 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
     }
     if !source.exists() {
         return Err(refused(author, ErrorKind::NotFound, &from));
+    }
+    // Before the name check, so a title the database has reads the same on disks that ignore case
+    if let Some(existing) = rename::title_taken(root, &to, Some(&from)) {
+        return Err(rename::title_taken_error(&to, &existing));
     }
     if target.exists() && !rename::is_case_change(&from, &to) {
         let message = match author {

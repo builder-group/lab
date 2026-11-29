@@ -168,7 +168,7 @@ pub fn free_place(root: &Path, from: &str, folder: &str) -> String {
 /// within a database, since links name rows by title.
 pub fn title_taken(root: &Path, path: &str, except: Option<&str>) -> Option<String> {
     let folder = parent(path);
-    if folder.is_empty() || !root.join(folder).join(DATABASE_FILE).is_file() {
+    if !is_page(path) || folder.is_empty() || !root.join(folder).join(DATABASE_FILE).is_file() {
         return None;
     }
     let key = fold_text(links::title(strip_md(path)));
@@ -433,9 +433,11 @@ fn rewrite_database_names(
         if entry.is_dir || !is_page(&entry.path) {
             continue;
         }
-        let has_views = texts
-            .get(&entry.path)
-            .is_some_and(|text| text.contains("kioku-view"));
+        // Only pages with views are kept in `texts`, so a large workspace isn't held in memory
+        let has_views = match texts.texts.get(&entry.path) {
+            Some((_, now)) => now.contains("kioku-view"),
+            None => files::read(root, &entry.path).is_ok_and(|text| text.contains("kioku-view")),
+        };
         if has_views {
             texts.edit(&entry.path, |text| {
                 return Ok(links::rewrite_view_databases(text, &rename));
