@@ -5,7 +5,8 @@
 use super::client::{ApiError, Http, Limiter, Secret, Transport};
 use super::store::{Request, Store};
 use super::*;
-use crate::modules::index::{self, RowQuery};
+use crate::modules::database::query::{self, RowQuery};
+use crate::modules::index;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicUsize;
@@ -93,7 +94,7 @@ fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
 fn rows(root: &Path, folder: &str) -> Vec<Value> {
     let query: RowQuery =
         serde_json::from_value(json!({ "folder": folder, "limit": 100 })).unwrap();
-    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query)).unwrap();
+    let page = index::with_index(root, |conn| query::query_rows(conn, root, &query)).unwrap();
     return serde_json::to_value(page).unwrap()["rows"]
         .as_array()
         .unwrap()
@@ -738,7 +739,7 @@ fn imports_a_real_recording_the_app_reads_without_problems() {
         let Some(schema) = schemas.get(super::super::parent(name.trim_end_matches(".md"))) else {
             continue;
         };
-        let (front, _) = index::parse_page(&text);
+        let (front, _) = crate::modules::pages::frontmatter::parse(&text);
         for property in &schema.properties {
             let Kind::Relation { database, .. } = &property.kind else {
                 continue;

@@ -4,11 +4,13 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::definition::{self, Database};
+use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::files::names;
-use crate::modules::index::{self, RowPage, RowQuery};
+use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
+use crate::modules::pages::frontmatter;
 use crate::modules::pages::links;
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -110,7 +112,7 @@ pub fn link_row(
     };
     // Written from the text read here, so an agent's write to the row that lands in between merges with it
     let text = files::read(&root, &file)?;
-    let (properties, _) = index::parse_page(&text);
+    let (properties, _) = frontmatter::parse(&text);
     let mut targets: Vec<String> =
         links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
             .into_iter()
@@ -197,7 +199,7 @@ fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
     let root = root(&root_path)?;
     return Ok(index::with_index(&root, |conn| {
-        index::query_rows(conn, &root, &query)
+        query::query_rows(conn, &root, &query)
     })?);
 }
 

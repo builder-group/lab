@@ -5,8 +5,8 @@
 
 use crate::modules::database::dates;
 use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
+use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
-use crate::modules::index::FilterOp;
 use serde_json::{json, Value};
 
 /// Operators as database.yaml writes them, and the index's name for each. A view reads the first of them its

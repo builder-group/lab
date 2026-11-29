@@ -9,7 +9,7 @@
 //! Every change is read back before it is answered: the properties must be the old ones with only the change made,
 //! and the body must be the same, or the change is refused with `Refusal::Unsafe` rather than written.
 
-use crate::modules::index;
+use crate::modules::pages::yaml;
 use serde_json::{Map, Value};
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -194,7 +194,7 @@ fn properties(yaml: &str) -> Option<Map<String, Value>> {
         None | Some(Yaml::Null) => Some(Map::new()),
         Some(Yaml::Hash(hash)) => Some(
             hash.into_iter()
-                .filter_map(|(k, v)| return Some((index::key_text(k)?, index::to_json(v))))
+                .filter_map(|(k, v)| return Some((yaml::key_text(k)?, yaml::to_json(v))))
                 .collect(),
         ),
         Some(_) => None,
@@ -204,7 +204,7 @@ fn properties(yaml: &str) -> Option<Map<String, Value>> {
 /// One YAML value written on its own, such as a list item's text
 fn value_of(text: &str) -> Option<Value> {
     let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next()?;
-    return Some(index::to_json(doc));
+    return Some(yaml::to_json(doc));
 }
 
 // MARK: - Lines

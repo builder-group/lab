@@ -2,7 +2,8 @@
 //! delivers big exports: a zip holding a `…-Part-1.zip`.
 
 use super::*;
-use crate::modules::index::{self, RowQuery};
+use crate::modules::database::query::{self, RowQuery};
+use crate::modules::index;
 use serde_json::{json, Value};
 use std::fs;
 use std::io::Write;
@@ -63,7 +64,7 @@ fn read(root: &Path, path: &str) -> String {
 fn rows(root: &Path, folder: &str) -> Vec<Value> {
     let query: RowQuery =
         serde_json::from_value(json!({ "folder": folder, "limit": 100 })).unwrap();
-    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query)).unwrap();
+    let page = index::with_index(root, |conn| query::query_rows(conn, root, &query)).unwrap();
     return serde_json::to_value(page).unwrap()["rows"]
         .as_array()
         .unwrap()

@@ -7,12 +7,13 @@
 
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
+use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::{Schemas, DATABASE_FILE};
 use crate::modules::files::format::{self, Format};
 use crate::modules::files::names::{self, is_page, title_of};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
-use crate::modules::pages::frontmatter;
+use crate::modules::pages::{frontmatter, yaml};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use kioku_markdown::{Block, BlockKind};
@@ -403,7 +404,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
             "diagnostics": diagnostics,
         })));
     }
-    let (properties, _) = index::parse_page(&text);
+    let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
         "title": title_of(&path),
@@ -450,14 +451,14 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         .iter()
         .map(|sort| filter_input::sort(&schema, &folder, sort))
         .collect::<Result<Vec<_>, _>>()?;
-    let query: index::RowQuery = serde_json::from_value(json!({
+    let query: RowQuery = serde_json::from_value(json!({
         "folder": folder,
         "filters": filters,
         "sorts": sorts,
         "limit": args.limit.unwrap_or(100).min(1000),
     }))
     .map_err(|e| format!("Filters or sorts don't fit: {e}"))?;
-    let page = index::with_index(root, |conn| index::query_rows(conn, root, &query))?;
+    let page = index::with_index(root, |conn| query::query_rows(conn, root, &query))?;
     return Ok(to_json(&json!({
         "matching": page.matching,
         "total": page.total,
@@ -587,7 +588,7 @@ fn is_schema_file(path: &str) -> bool {
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
 fn yaml_json(text: &str) -> Option<Value> {
     let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next();
-    return Some(index::to_json(doc.unwrap_or(Yaml::Null)));
+    return Some(yaml::to_json(doc.unwrap_or(Yaml::Null)));
 }
 
 /// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
@@ -652,8 +653,8 @@ fn is_same_page(a: &str, b: &str) -> bool {
     if a == b {
         return true;
     }
-    let (a_properties, a_body) = index::parse_page(a);
-    let (b_properties, b_body) = index::parse_page(b);
+    let (a_properties, a_body) = frontmatter::parse(a);
+    let (b_properties, b_body) = frontmatter::parse(b);
     // Frontmatter that doesn't parse reads as none, so only parsed properties can be compared
     return !a_properties.is_empty() && a_properties == b_properties && a_body == b_body;
 }
