@@ -74,6 +74,7 @@ test.describe('database views', () => {
 		await lifeos.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Add a view' }).click();
+		await page.getByRole('menuitem', { name: 'Table' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
 		await expect(page.getByLabel('6 pages', { exact: true })).toBeVisible();
 
@@ -97,7 +98,7 @@ test.describe('database views', () => {
 		await expect
 			.poll(() => lifeos.read('Projects/database.yaml'))
 			.toMatch(
-				/- name: New view\n\s+filter:\n\s+- any:\n\s+- property: Stage\n\s+in_group: done\n\s+- property: Stage\n\s+in_group: doing/
+				/- name: Table\n\s+filter:\n\s+- any:\n\s+- property: Stage\n\s+in_group: done\n\s+- property: Stage\n\s+in_group: doing/
 			);
 		await page.keyboard.press('Escape');
 

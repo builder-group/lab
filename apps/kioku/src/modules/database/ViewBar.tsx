@@ -12,6 +12,7 @@ import {
 	Plus,
 	Rows3,
 	Settings2,
+	SquareKanban,
 	Table2,
 	Trash2,
 	TriangleAlert,
@@ -40,7 +41,9 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import {
+	DEFAULT_VIEW,
 	GROUP_TYPES,
+	layoutView,
 	shownProperties,
 	TITLE,
 	type TDatabaseSchema,
@@ -86,7 +89,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 			)}
 		>
 			{leading}
-			<ViewTabs views={views} canEdit={canEditViews} />
+			<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
 			<span
 				aria-label={countLabel}
 				className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
@@ -199,11 +202,45 @@ interface TViewBarProps {
 // Capy's tabs: ghost buttons, the shown one marked `data-selected`
 const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
 
+// In the order Notion offers them
 const LAYOUTS: { type: TViewType; label: string; icon: React.FC<{ className?: string }> }[] = [
 	{ type: 'table', label: 'Table', icon: Table2 },
+	{ type: 'board', label: 'Board', icon: SquareKanban },
 	{ type: 'list', label: 'List', icon: List },
 	{ type: 'gallery', label: 'Gallery', icon: LayoutGrid }
 ];
+
+/**
+ * `view` in another layout. A board gets its columns' property written, the one it shows by default, like
+ * Notion's new board.
+ */
+function withLayout(view: TView, type: TViewType, properties: TProperty[]): TView {
+	const next: TView = { ...view, type: type === 'table' ? undefined : type };
+	return type === 'board' ? layoutView(next, properties) : next;
+}
+
+/** The shown view's layouts, which switch it, like the Layout part of Notion's view menu */
+const LayoutChoice: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+	const { views, properties } = props;
+	return (
+		<MenuGroup>
+			<MenuLabel>Layout</MenuLabel>
+			<MenuRadioGroup
+				value={views.view.type ?? 'table'}
+				onValueChange={(type: TViewType) =>
+					views.updateView((v) => withLayout(v, type, properties))
+				}
+			>
+				{LAYOUTS.map((layout) => (
+					<MenuRadioItem key={layout.type} value={layout.type} closeOnClick>
+						<layout.icon />
+						{layout.label}
+					</MenuRadioItem>
+				))}
+			</MenuRadioGroup>
+		</MenuGroup>
+	);
+};
 
 const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	const Icon = LAYOUTS.find((l) => l.type === (props.view.type ?? 'table'))?.icon ?? Table2;
@@ -214,8 +251,10 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 const MORE_WIDTH = 44;
 const TAB_GAP = 2;
 
-const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
-	const { views, canEdit } = props;
+const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: boolean }> = (
+	props
+) => {
+	const { views, properties, canEdit } = props;
 	const [renaming, setRenaming] = React.useState<number | null>(null);
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
@@ -306,7 +345,22 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
 						/>
 					);
 				}
-				if (!isActive || !canEdit) {
+				if (isActive && !canEdit) {
+					// An embedded view switches only its layout, which its block keeps
+					return (
+						<Menu key={view.name}>
+							<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
+								<LayoutIcon view={view} />
+								<span className="truncate">{view.name}</span>
+								<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
+							</MenuTrigger>
+							<MenuContent>
+								<LayoutChoice views={views} properties={properties} />
+							</MenuContent>
+						</Menu>
+					);
+				}
+				if (!isActive) {
 					return (
 						<button
 							key={view.name}
@@ -330,25 +384,7 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
 							<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
-							<MenuGroup>
-								<MenuLabel>Layout</MenuLabel>
-								<MenuRadioGroup
-									value={view.type ?? 'table'}
-									onValueChange={(type: TViewType) =>
-										views.updateView((v) => ({
-											...v,
-											type: type === 'table' ? undefined : type
-										}))
-									}
-								>
-									{LAYOUTS.map((layout) => (
-										<MenuRadioItem key={layout.type} value={layout.type} closeOnClick>
-											<layout.icon />
-											{layout.label}
-										</MenuRadioItem>
-									))}
-								</MenuRadioGroup>
-							</MenuGroup>
+							<LayoutChoice views={views} properties={properties} />
 							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
 								<Pencil />
@@ -399,17 +435,31 @@ const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
 				</Menu>
 			) : null}
 			{canEdit ? (
-				<IconButton
-					label="Add a view"
-					size="xs"
-					className="shrink-0"
-					onClick={() => {
-						views.addView();
-						setRenaming(views.views.length);
-					}}
-				>
-					<Plus />
-				</IconButton>
+				// Like Notion's "+", which asks for the layout first and names the view after it
+				<Menu>
+					<MenuTrigger render={<IconButton label="Add a view" size="xs" className="shrink-0" />}>
+						<Plus />
+					</MenuTrigger>
+					<MenuContent>
+						<MenuGroup>
+							<MenuLabel>Add a view</MenuLabel>
+							{LAYOUTS.map((layout) => (
+								<MenuItem
+									key={layout.type}
+									onClick={() => {
+										views.addView(
+											withLayout({ ...DEFAULT_VIEW, name: layout.label }, layout.type, properties)
+										);
+										setRenaming(views.views.length);
+									}}
+								>
+									<layout.icon />
+									{layout.label}
+								</MenuItem>
+							))}
+						</MenuGroup>
+					</MenuContent>
+				</Menu>
 			) : null}
 		</div>
 	);
@@ -491,6 +541,8 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 	const { views, properties } = props;
 	const { groupBy } = views.view;
 	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
+	// A board's columns are its groups, so it always groups by something
+	const isBoard = views.view.type === 'board';
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex items-center gap-2">
@@ -499,7 +551,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 					value={groupBy?.property ?? NO_GROUP}
 					label="Group by"
 					options={[
-						{ value: NO_GROUP, label: 'None' },
+						...(isBoard ? [] : [{ value: NO_GROUP, label: 'None' }]),
 						...options.map((p) => ({ value: p.name, label: p.name }))
 					]}
 					onValueChange={(name) =>

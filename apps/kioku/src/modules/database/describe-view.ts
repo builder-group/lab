@@ -20,7 +20,12 @@ import { formatDay } from './format';
  * "Gallery · Date is within next 7 days · sorted by Date, newest first".
  */
 
-const LAYOUTS: Record<TViewType, string> = { table: 'Table', list: 'List', gallery: 'Gallery' };
+const LAYOUTS: Record<TViewType, string> = {
+	table: 'Table',
+	board: 'Board',
+	list: 'List',
+	gallery: 'Gallery'
+};
 
 // Operators a property's type doesn't offer in the filter editor, such as one written by hand
 const OPERATOR_WORDS: Record<string, string> = {
@@ -127,7 +132,12 @@ export function viewParts(
 		words.push(`sorted by ${sorts.map((s) => describeSort(s, properties)).join(', then ')}`);
 	}
 	if (parts.has('group')) {
-		const hiding = view.groupBy?.hideEmpty === true ? ', hiding empty groups' : '';
+		const hidden = (view.groupBy?.hidden ?? []).map((v) =>
+			v == null ? `no ${view.groupBy?.property ?? 'value'}` : String(v)
+		);
+		const hiding =
+			(view.groupBy?.hideEmpty === true ? ', hiding empty groups' : '') +
+			(hidden.length > 0 ? `, hiding ${hidden.join(', ')}` : '');
 		// A block can turn its view's grouping off
 		words.push(
 			view.groupBy == null ? 'not grouped' : `grouped by ${view.groupBy.property}${hiding}`

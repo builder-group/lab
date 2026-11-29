@@ -41,9 +41,12 @@ interface TGroupHeaderProps {
 	className?: string;
 }
 
-const GroupLabel: React.FC<{ value: unknown; property: TProperty | undefined; name: string }> = (
-	props
-) => {
+/** A group's value as its header shows it: an option's badge, Checked, a title, or "No Status" */
+export const GroupLabel: React.FC<{
+	value: unknown;
+	property: TProperty | undefined;
+	name: string;
+}> = (props) => {
 	const { value, property, name } = props;
 	if (value == null || value === '') {
 		return <span className="text-muted-foreground-2 truncate">No {name}</span>;

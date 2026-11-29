@@ -3,7 +3,9 @@ import { FILTER_OPERATORS } from '@/environment';
 import {
 	DEFAULT_VIEW,
 	filtersToYaml,
+	groupByToYaml,
 	sortsToYaml,
+	VIEW_TYPES,
 	type TFilter,
 	type TFilterGroup,
 	type TFilterNode,
@@ -17,7 +19,8 @@ import { toText } from './schema-edit';
 
 /**
  * A ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters added and its
- * sort, layout, grouping and columns replacing the view's. See docs/workspace-format.md, "Embedded views".
+ * sort, layout, grouping, columns and dragged order replacing the view's. See
+ * docs/workspace-format.md, "Embedded views".
  */
 export interface TEmbedSpec {
 	/** The database folder, or its name when only one database has it */
@@ -31,6 +34,7 @@ export interface TEmbedSpec {
 	/** `null` for `group_by: none`, which turns the view's grouping off */
 	groupBy?: TGroupBy | null;
 	columns?: string[];
+	order?: string[];
 }
 
 export function parseEmbed(source: string): TEmbedSpec {
@@ -70,6 +74,9 @@ export function parseEmbed(source: string): TEmbedSpec {
 	if (parsed.columns != null) {
 		spec.columns = parsed.columns;
 	}
+	if (parsed.order != null) {
+		spec.order = parsed.order;
+	}
 	return spec;
 }
 
@@ -82,8 +89,8 @@ export function parseEmbed(source: string): TEmbedSpec {
 function readBlockView(loaded: Record<string, unknown>): TView {
 	const view: TView = { name: '', filters: [], sorts: [] };
 	const type = loaded['type'];
-	if (type === 'table' || type === 'list' || type === 'gallery') {
-		view.type = type;
+	if (typeof type === 'string' && VIEW_TYPES.includes(type as TViewType)) {
+		view.type = type as TViewType;
 	}
 	// `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
 	const filter = loaded['filter'];
@@ -110,11 +117,20 @@ function readBlockView(loaded: Record<string, unknown>): TView {
 	const groupBy = loaded['group_by'];
 	const group = typeof groupBy === 'string' ? { property: groupBy } : asRecord(groupBy);
 	if (typeof group?.['property'] === 'string' && group['property'] !== 'none') {
-		view.groupBy = { property: group['property'], hideEmpty: group['hide_empty'] === true };
+		const hidden = group['hidden'];
+		view.groupBy = {
+			property: group['property'],
+			hideEmpty: group['hide_empty'] === true,
+			...(Array.isArray(hidden) ? { hidden: hidden as unknown[] } : {})
+		};
 	}
 	const columns = loaded['columns'];
 	if (Array.isArray(columns)) {
 		view.columns = columns.map(String);
+	}
+	const order = loaded['order'];
+	if (Array.isArray(order)) {
+		view.order = order.map(String);
 	}
 	return view;
 }
@@ -170,7 +186,8 @@ export function embedView(spec: TEmbedSpec, views: TView[]): TView {
 		...(groups.length ? { groups } : {}),
 		sorts: spec.sorts ?? saved.sorts,
 		...(groupBy != null ? { groupBy } : {}),
-		...(spec.columns != null ? { columns: spec.columns } : {})
+		...(spec.columns != null ? { columns: spec.columns } : {}),
+		...(spec.order != null ? { order: spec.order } : {})
 	};
 }
 
@@ -186,6 +203,8 @@ export interface TEmbedChange {
 	groupBy?: TGroupBy | 'none' | null;
 	/** `null` goes back to the saved view's columns; an empty list hides every property */
 	columns?: string[] | null;
+	/** `null` goes back to the saved view's */
+	order?: string[] | null;
 }
 
 /**
@@ -210,6 +229,9 @@ export function embedChange(current: TView, next: TView, saved: TView): TEmbedCh
 	}
 	if (!same(current.columns, next.columns)) {
 		change.columns = same(next.columns, saved.columns) ? null : (next.columns ?? null);
+	}
+	if (!same(current.order, next.order)) {
+		change.order = same(next.order, saved.order) ? null : (next.order ?? null);
 	}
 	if ((current.type ?? 'table') !== (next.type ?? 'table')) {
 		change.type =
@@ -249,12 +271,10 @@ export function withEmbed(source: string, change: TEmbedChange, properties: TPro
 	}
 	if (change.groupBy !== undefined) {
 		const { groupBy } = change;
-		set(
-			'group_by',
-			groupBy == null || groupBy === 'none'
-				? groupBy
-				: { property: groupBy.property, ...(groupBy.hideEmpty ? { hide_empty: true } : {}) }
-		);
+		set('group_by', groupBy == null || groupBy === 'none' ? groupBy : groupByToYaml(groupBy));
+	}
+	if (change.order !== undefined) {
+		set('order', change.order);
 	}
 	if (change.columns === null) {
 		doc.delete('columns');

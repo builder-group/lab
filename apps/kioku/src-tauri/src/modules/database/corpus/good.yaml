@@ -44,6 +44,13 @@ views:
       - property: Released
         is_empty: true
     group_by: none
+  - name: By status
+    type: board
+    group_by:
+      property: Status
+      hidden: [Done, null]
+    columns: [Rating]
+    order: [Arrival, Heat]
 
 templates:
   default: Film

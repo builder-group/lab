@@ -59,6 +59,9 @@ export const TITLE = 'Name';
 
 export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
 
+/** The layouts as database.yaml names them, in the order Notion offers them */
+export const VIEW_TYPES: readonly TViewType[] = ['table', 'board', 'list', 'gallery'];
+
 /** The database's own properties, then the reverse sides other databases add */
 export function allProperties(schema: TDatabaseSchema): TProperty[] {
 	return [...schema.properties, ...schema.reverse];
@@ -104,23 +107,26 @@ export function sortsToYaml(sorts: TSort[]): Record<string, unknown>[] {
 	}));
 }
 
+/** A view's `group_by` as database.yaml and embedded views write it */
+export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
+	return {
+		property: groupBy.property,
+		...(groupBy.hideEmpty ? { hide_empty: true } : {}),
+		...(groupBy.hidden != null && groupBy.hidden.length > 0 ? { hidden: groupBy.hidden } : {})
+	};
+}
+
 function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
 	const filter = filtersToYaml(view, properties);
 	const sort = sortsToYaml(view.sorts);
-	const groupBy =
-		view.groupBy == null
-			? null
-			: {
-					property: view.groupBy.property,
-					...(view.groupBy.hideEmpty ? { hide_empty: true } : {})
-				};
 	return {
 		name: view.name,
 		...(view.type != null ? { type: view.type } : {}),
 		...(filter.length ? { filter } : {}),
 		...(sort.length ? { sort } : {}),
-		...(groupBy != null ? { group_by: groupBy } : {}),
-		...(view.columns != null ? { columns: view.columns } : {})
+		...(view.groupBy != null ? { group_by: groupByToYaml(view.groupBy) } : {}),
+		...(view.columns != null ? { columns: view.columns } : {}),
+		...(view.order != null && view.order.length > 0 ? { order: view.order } : {})
 	};
 }
 
@@ -216,7 +222,19 @@ export function toRowQuery(
 		view.groupBy == null
 			? null
 			: { property: property(view.groupBy.property), hideEmpty: view.groupBy.hideEmpty };
-	return { folder, filters, sorts, groupBy, limit, this: thisPath, today: localDate(new Date()) };
+	// A dragged order applies while the view has no sort, like Notion's manual order
+	const order =
+		sorts.length === 0 && view.order != null && view.order.length > 0 ? view.order : null;
+	return {
+		folder,
+		filters,
+		sorts,
+		groupBy,
+		...(order != null ? { order } : {}),
+		limit,
+		this: thisPath,
+		today: localDate(new Date())
+	};
 }
 
 /** Days a date filter takes besides a date, in the person's time zone, by their distance from today */
@@ -399,17 +417,36 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 	return trimmed;
 }
 
-/** `name`, or `name 2`, `name 3` and so on when another view already has it */
 /**
  * The properties a view shows, in order: its `columns`, or by default every property in a table and the first
- * few in a list or gallery, which show one line or a small card per row
+ * few in a list, board or gallery, which show one line or a small card per row
  */
 export function shownProperties(view: TView, properties: TProperty[]): TProperty[] {
 	if (view.columns != null) {
 		return view.columns.flatMap((name) => properties.find((p) => p.name === name) ?? []);
 	}
-	const count = view.type === 'list' ? 3 : view.type === 'gallery' ? 4 : Number.POSITIVE_INFINITY;
+	const count =
+		view.type === 'list' || view.type === 'board'
+			? 3
+			: view.type === 'gallery'
+				? 4
+				: Number.POSITIVE_INFINITY;
 	return properties.slice(0, count);
+}
+
+/** Types a board makes its columns from first, like Notion, which offers a status, then a select */
+const BOARD_TYPES: TPropertyType[] = ['status', 'select'];
+
+/**
+ * The view as its layout shows it: a board without `group_by` groups by the first status or select property,
+ * as Notion picks one for a new board
+ */
+export function layoutView(view: TView, properties: TProperty[]): TView {
+	if (view.type === 'board' && view.groupBy == null) {
+		const first = BOARD_TYPES.flatMap((type) => properties.filter((p) => p.type === type))[0];
+		return first == null ? view : { ...view, groupBy: { property: first.name, hideEmpty: false } };
+	}
+	return view;
 }
 
 /** Types a view can group by, like Notion's boards and grouped tables */

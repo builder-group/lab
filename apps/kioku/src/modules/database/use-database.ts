@@ -5,6 +5,7 @@ import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { DATABASE_FILE, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
 	allProperties,
+	layoutView,
 	localDate,
 	toRowQuery,
 	withViews,
@@ -264,7 +265,8 @@ export const EMBED_ROWS = 25;
  * The rows a view shows, with every property the database has, its own and the reverse sides other databases
  * add. A table or list shows every row but fetches only those around the part in view, which it tells with
  * `showRows`; a gallery fetches every row it shows. `firstRows` is how many show until "Load more", `null` for
- * all of them, or `PAGE_SIZE` in a gallery. `thisPath` is the page showing the view.
+ * all of them, or `PAGE_SIZE` in a gallery. `thisPath` is the page showing the view. A board fetches its own
+ * rows, by column, so here it only counts rows and groups.
  */
 export function useViewRows(
 	folder: string,
@@ -279,24 +281,29 @@ export function useViewRows(
 	});
 	const [inView, setInView] = React.useState<TRowWindow>(() => rowWindow(null, 0, 0));
 	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);
+	const shown = React.useMemo(() => layoutView(view, properties), [view, properties]);
 	const viewKey = JSON.stringify(view);
 	const isGallery = view.type === 'gallery';
+	const isCounted = view.type === 'board';
 	// A different view starts again from the first rows
 	const rowCap = (cap.view === viewKey ? cap.rows : firstRows) ?? (isGallery ? PAGE_SIZE : null);
 	const fetched =
 		rowCap != null && (isGallery || inView.offset >= rowCap)
 			? { offset: 0, limit: rowCap }
 			: inView;
-	const limit = rowCap == null ? fetched.limit : Math.min(fetched.limit, rowCap - fetched.offset);
+	const windowLimit =
+		rowCap == null ? fetched.limit : Math.min(fetched.limit, rowCap - fetched.offset);
+	const limit = isCounted ? 0 : windowLimit;
+	const offset = isCounted ? 0 : fetched.offset;
 	const query = React.useMemo(
 		() =>
 			schema == null
 				? null
 				: {
-						...toRowQuery(folder, { ...schema, properties }, view, limit, thisPath),
-						offset: fetched.offset
+						...toRowQuery(folder, { ...schema, properties }, shown, limit, thisPath),
+						offset
 					},
-		[folder, schema, properties, view, limit, thisPath, fetched.offset]
+		[folder, schema, properties, shown, limit, thisPath, offset]
 	);
 	const { page, shownQuery, revision, error, reload } = useDatabaseRows(query);
 	const showRows = React.useCallback(
@@ -383,6 +390,58 @@ export function useRowSearch(
 		};
 	}, [workspace, folder, query]);
 	return results;
+}
+
+/**
+ * Several pages of rows at once, such as a board's columns, queried again whenever `cause` changes: the view's
+ * own counting query, which runs again when files change and after each write. `revision` is that query's, and
+ * comes back with the pages it caused, so edits shown ahead of their write know when the rows hold them.
+ */
+export function useRowQueries(
+	queries: readonly RowQuery[] | null,
+	cause: unknown,
+	revision: number
+): { pages: RowPage[] | null; revision: number; isStale: boolean; error: string | null } {
+	const workspace = useWorkspace();
+	const key = queries == null ? null : JSON.stringify(queries);
+	const [result, setResult] = React.useState<{
+		key: string;
+		pages: RowPage[];
+		revision: number;
+		error: string | null;
+	} | null>(null);
+
+	React.useEffect(() => {
+		if (key == null || cause == null) {
+			return;
+		}
+		let isCurrent = true;
+		const list = JSON.parse(key) as RowQuery[];
+		Promise.all(list.map((q) => workspace.queryRows(q)))
+			.then((pages) => {
+				if (isCurrent) {
+					setResult({ key, pages, revision, error: null });
+				}
+			})
+			.catch((error: unknown) => {
+				console.error(error);
+				if (isCurrent) {
+					const message = error instanceof Error ? error.message : String(error);
+					setResult({ key, pages: [], revision, error: message });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, key, cause, revision]);
+
+	// While new queries run, the last pages stay, so columns don't flash empty
+	return {
+		pages: result?.pages ?? null,
+		revision: result?.revision ?? -1,
+		isStale: result?.key !== key,
+		error: result?.key === key ? (result?.error ?? null) : null
+	};
 }
 
 export interface TRowSection {

@@ -31,6 +31,16 @@ describe('parseEmbed function', () => {
 		});
 	});
 
+	it('should read a board with hidden groups and its dragged order', () => {
+		const spec = parseEmbed(
+			'database: Projects\ntype: board\ngroup_by:\n  property: Status\n  hidden: [Done, null]\norder: [Kiln, Shed]'
+		);
+		expect(spec.type).toBe('board');
+		expect(spec.groupBy).toEqual({ property: 'Status', hideEmpty: false, hidden: ['Done', null] });
+		expect(spec.order).toEqual(['Kiln', 'Shed']);
+		expect(embedView(spec, []).order).toEqual(['Kiln', 'Shed']);
+	});
+
 	it('should read an empty or broken block as one without a database', () => {
 		expect(parseEmbed('').database).toBeNull();
 		expect(parseEmbed('database: [unclosed').database).toBeNull();

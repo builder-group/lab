@@ -212,9 +212,12 @@ pub struct DatabaseView {
     pub sorts: Vec<ViewSort>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
-    /// Shown properties in order; all when missing
+    /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
+    /// Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort
+    #[specta(optional)]
+    pub order: Option<Vec<String>>,
 }
 
 impl DatabaseView {
@@ -227,6 +230,7 @@ impl DatabaseView {
             sorts: Vec::new(),
             group_by: None,
             columns: None,
+            order: None,
         };
     }
 }
@@ -235,8 +239,21 @@ impl DatabaseView {
 #[serde(rename_all = "snake_case")]
 pub enum ViewType {
     Table,
+    Board,
     List,
     Gallery,
+}
+
+impl ViewType {
+    pub fn parse(text: &str) -> Option<ViewType> {
+        return match text {
+            "table" => Some(ViewType::Table),
+            "board" => Some(ViewType::Board),
+            "list" => Some(ViewType::List),
+            "gallery" => Some(ViewType::Gallery),
+            _ => None,
+        };
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -275,6 +292,9 @@ pub struct ViewGroupBy {
     /// A property name, or `Name` for the page title
     pub property: String,
     pub hide_empty: bool,
+    /// Group values a board leaves out of its columns, `null` for rows without a value
+    #[specta(optional, type = Option<Vec<specta_typescript::Unknown>>)]
+    pub hidden: Option<Vec<Value>>,
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
@@ -410,7 +430,9 @@ const PROPERTY_KEYS: &[&str] = &[
     "formula",
 ];
 const OPTION_KEYS: &[&str] = &["name", "group", "color"];
-const VIEW_KEYS: &[&str] = &["name", "type", "filter", "sort", "group_by", "columns"];
+const VIEW_KEYS: &[&str] = &[
+    "name", "type", "filter", "sort", "group_by", "columns", "order",
+];
 const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
 
@@ -683,12 +705,10 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .filter(|name| !name.trim().is_empty())
         .unwrap_or(fallback)
         .to_string();
-    view.kind = match item.get("type").and_then(Value::as_str) {
-        Some("table") => Some(ViewType::Table),
-        Some("list") => Some(ViewType::List),
-        Some("gallery") => Some(ViewType::Gallery),
-        _ => None,
-    };
+    view.kind = item
+        .get("type")
+        .and_then(Value::as_str)
+        .and_then(ViewType::parse);
     // `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
     let filters: Vec<&Value> = match item.get("filter") {
         Some(Value::Array(items)) => items.iter().collect(),
@@ -721,17 +741,34 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     }
     // `group_by: Status` is short for `group_by: { property: Status }`, and `group_by: none` groups by nothing
     let group_by = match item.get("group_by") {
-        Some(Value::String(property)) => Some((property.as_str(), false)),
+        Some(Value::String(property)) => Some((property.as_str(), false, None)),
         Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
-            return (p, group.get("hide_empty") == Some(&Value::Bool(true)));
+            let hidden = match group.get("hidden") {
+                Some(Value::Array(values)) => Some(values.clone()),
+                _ => None,
+            };
+            return (
+                p,
+                group.get("hide_empty") == Some(&Value::Bool(true)),
+                hidden,
+            );
         }),
         _ => None,
     };
-    if let Some((property, hide_empty)) = group_by.filter(|(p, _)| *p != "none") {
+    if let Some((property, hide_empty, hidden)) = group_by.filter(|(p, _, _)| *p != "none") {
         view.group_by = Some(ViewGroupBy {
             property: property.to_string(),
             hide_empty,
+            hidden,
         });
+    }
+    if let Some(Value::Array(titles)) = item.get("order") {
+        view.order = Some(
+            titles
+                .iter()
+                .map(|t| t.as_str().map_or_else(|| t.to_string(), str::to_string))
+                .collect(),
+        );
     }
     if let Some(Value::Array(columns)) = item.get("columns") {
         view.columns = Some(
@@ -1089,6 +1126,7 @@ mod tests {
             "bad-view-type" => include_str!("corpus/bad-view-type.yaml"),
             "missing-tag" => include_str!("corpus/missing-tag.yaml"),
             "newer-tag" => include_str!("corpus/newer-tag.yaml"),
+            "bad-layouts" => include_str!("corpus/bad-layouts.yaml"),
             _ => unreachable!(),
         };
         let dir = tempfile::tempdir().unwrap();
@@ -1140,11 +1178,21 @@ mod tests {
         let group_by = ViewGroupBy {
             property: "Tags".into(),
             hide_empty: true,
+            hidden: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
         let undated = &films.views[1];
         assert_eq!(undated.filters[0].op, FilterOp::IsEmpty);
         assert_eq!(undated.group_by, None);
+        let board = &films.views[2];
+        assert_eq!(board.kind, Some(ViewType::Board));
+        let hidden = board.group_by.as_ref().and_then(|g| g.hidden.clone());
+        assert_eq!(
+            hidden,
+            Some(vec![Value::String("Done".into()), Value::Null])
+        );
+        assert_eq!(board.columns, Some(vec!["Rating".to_string()]));
+        assert_eq!(board.order, Some(vec!["Arrival".into(), "Heat".into()]));
         assert_eq!(films.default_template.as_deref(), Some("Film"));
         let repeat = &films.repeats[0];
         assert_eq!(
@@ -1213,6 +1261,20 @@ mod tests {
         // The first thing the view check finds
         let view = &films.diagnostics[1].message;
         assert!(view.contains("\"kanban\" isn't a view type"), "{view}");
+    }
+
+    #[test]
+    fn a_board_reads_its_hidden_groups_and_order_or_says_why_not() {
+        let films = corpus("bad-layouts");
+        let views = messages(&films, DiagnosticKind::View);
+        let named: Vec<Option<&str>> = views.iter().map(|(view, _)| *view).collect();
+        assert_eq!(named, [Some("Shuffled"), Some("Hand order")], "{views:?}");
+        assert!(views[0].1.contains("`hidden`"), "{}", views[0].1);
+        assert!(views[1].1.contains("`order`"), "{}", views[1].1);
+        // What doesn't read is left out, and the view shows with the rest
+        assert_eq!(films.views[0].group_by.as_ref().unwrap().hidden, None);
+        assert_eq!(films.views[1].order, None);
+        assert_eq!(films.views[2].kind, Some(ViewType::Board));
     }
 
     #[test]

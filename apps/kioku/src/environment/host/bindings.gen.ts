@@ -408,8 +408,10 @@ export type DatabaseView = {
 	groups?: FilterGroup[] | null,
 	sorts: ViewSort[],
 	groupBy?: ViewGroupBy | null,
-	/**  Shown properties in order; all when missing */
+	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
+	/**  Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort */
+	order?: string[] | null,
 };
 
 /**  Something reading `database.yaml` found */
@@ -729,6 +731,11 @@ export type RowQuery = {
 	filters?: FilterNode[],
 	sorts?: Sort[],
 	groupBy?: GroupBy | null,
+	/**
+	 *  Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
+	 *  order, and the rest after them. Sorts come before it.
+	 */
+	order?: string[] | null,
 	/**  Rows skipped before the first returned, so a long table can fetch only the rows in view */
 	offset?: number,
 	limit: number,
@@ -821,6 +828,8 @@ export type ViewGroupBy = {
 	/**  A property name, or `Name` for the page title */
 	property: string,
 	hideEmpty: boolean,
+	/**  Group values a board leaves out of its columns, `null` for rows without a value */
+	hidden?: unknown[] | null,
 };
 
 export type ViewSort = {
@@ -829,7 +838,7 @@ export type ViewSort = {
 	descending: boolean,
 };
 
-export type ViewType = "table" | "list" | "gallery";
+export type ViewType = "table" | "board" | "list" | "gallery";
 
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
