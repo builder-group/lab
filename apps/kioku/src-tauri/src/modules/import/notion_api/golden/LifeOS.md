@@ -1,0 +1,99 @@
+---
+icon: "🧭"
+cover: LifeOS/cover-gradients_8.png
+---
+
+# Dashboard {color=blue}
+
+Plan with **focus** and [*care*]{color=red}, see [[Weekly review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[Weekly review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
+
+> [!note] {background=green icon=🌱}
+> Grow daily
+>
+> Small steps
+
+> [!warning]
+> Careful
+
+:::toggle More {color=purple}
+- One
+- Two {color=red}
+:::
+
+:::toggle Plans {level=2}
+- [x] Pack
+- [ ] Book
+:::
+
+::::columns
+:::column
+Left
+:::
+
+:::column
+```kioku-view
+# From Notion: grouped by status group, here by each status
+database: LifeOS/Tasks
+type: table
+filter:
+  - property: Priority
+    is: High
+sort:
+  - property: Due
+    order: descending
+group_by:
+  property: Status
+```
+:::
+::::
+
+> Be kind {color=gray}
+
+```python
+print(1)
+print(2)
+```
+
+$$
+\int x\,dx
+$$
+
+---
+
+![Sunrise](LifeOS/sunrise.png "Sunrise")
+
+[Plan.pdf](LifeOS/Plan.pdf)
+
+[Article](https://example.com/article)
+
+<https://www.youtube.com/watch?v=abc>
+
+Synced text
+
+| Item     | Qty |
+| -------- | --- |
+| **Tent** | 1   |
+
+[[Weekly review]]
+
+[[Projects]]
+
+```kioku-view
+database: LifeOS/Tasks
+view: All tasks
+```
+
+[[Weekly review]]
+
+1. First
+2. Second
+
+#### Small print
+
+:::toggle Overview
+Tab one
+:::
+
+:::toggle Details
+Tab two
+:::

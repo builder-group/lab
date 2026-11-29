@@ -1,0 +1,81 @@
+kioku: database@1
+icon: "✅"
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Not started, group: todo, color: default }
+      - { name: In progress, group: doing, color: blue }
+      - { name: Done, group: done, color: green }
+  - name: Due
+    type: date
+  - name: Priority
+    type: select
+    options:
+      - { name: High, color: red }
+      - { name: Low, color: gray }
+  - name: Estimate
+    type: number
+    format: currency
+    currency: USD
+  - name: Created
+    type: date
+  - name: Done
+    type: checkbox
+  - name: Label
+    type: text
+  - name: Link
+    type: url
+  - name: Owner
+    type: multi_select
+  - name: Project
+    type: relation
+    database: LifeOS/Projects
+    reverse: Tasks
+  - name: Score
+    type: formula
+    formula: "prop(\"Estimate\") * 2"
+  - name: Tags
+    type: multi_select
+    options:
+      - { name: Work, color: blue }
+      - { name: Home, color: yellow }
+
+views:
+  - name: All tasks
+    type: table
+    columns: [Status, Due, Priority]
+  - name: Board
+    type: board
+    group_by:
+      property: Status
+      hide_empty: true
+  - name: Calendar
+    type: calendar
+    date_property: Due
+  # From Notion: sorted by {"direction":"descending","timestamp":"created_time"}
+  - name: Due soon
+    type: table
+    filter:
+      - any:
+          - property: Status
+            in_group: doing
+          - property: Due
+            on_or_after: today
+      - property: Done
+        is: false
+    sort:
+      - property: Due
+        order: ascending
+  # From Notion: filtered by Name starts_with "W"
+  - name: Odd
+    type: list
+    filter:
+      - property: Due
+        within: past_7_days
+  # From Notion: a timeline in Notion, a table here
+  - name: Timeline
+    type: table
+
+templates:
+  default: Daily task

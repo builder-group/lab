@@ -25,6 +25,7 @@ pub mod commands;
 mod markdown;
 mod mentions;
 mod names;
+pub mod notion_api;
 mod report;
 mod source;
 mod toggles;
@@ -1588,52 +1589,97 @@ impl<'a> Import<'a> {
         return Ok(summary);
     }
 
-    /// Moves the top-level files and folders the import made from the staging folder into the workspace
-    /// and saves them as one version. When either fails, they go back, so the workspace is as before and
-    /// trying again doesn't make ` 2` copies. Runs under the workspace's lock, like every change of its files.
     fn commit(&self) -> Result<(), String> {
-        return crate::environment::workspace::locked(self.root, || self.commit_locked());
+        return move_in(
+            self.root,
+            &self.staging,
+            &self.written,
+            "Import from Notion",
+        );
     }
+}
 
-    fn commit_locked(&self) -> Result<(), String> {
-        let mut tops: Vec<String> = self
-            .written
-            .iter()
-            .map(|p| p.split('/').next().unwrap_or(p).to_string())
-            .collect::<HashSet<_>>()
-            .into_iter()
-            .collect();
-        tops.sort();
-        let mut moved: Vec<&str> = Vec::new();
-        let mut result = Ok(());
-        for top in &tops {
-            let target = self.root.join(top);
-            // Names are claimed against what was on disk when the import started
-            if fs::symlink_metadata(&target).is_ok() {
-                result = Err(format!("{top} appeared in the workspace during the import"));
-                break;
-            }
-            if let Err(e) = fs::rename(self.staging.join(top), &target) {
-                result = Err(format!("Can't move {top} into the workspace: {e}"));
-                break;
-            }
-            moved.push(top);
+/// Moves the files and folders an import wrote from the staging folder into the workspace and saves them as one
+/// version. A folder the workspace already has, such as `Templates/`, takes the new files inside it. When the move
+/// or the version fails, they go back, so the workspace is as before and trying again doesn't make ` 2` copies.
+/// Runs under the workspace's lock, like every change of its files.
+fn move_in(root: &Path, staging: &Path, written: &[String], message: &str) -> Result<(), String> {
+    return crate::environment::workspace::locked(root, || {
+        move_in_locked(root, staging, written, message)
+    });
+}
+
+fn move_in_locked(
+    root: &Path,
+    staging: &Path,
+    written: &[String],
+    message: &str,
+) -> Result<(), String> {
+    let mut tops: Vec<String> = written
+        .iter()
+        .map(|p| p.split('/').next().unwrap_or(p).to_string())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    tops.sort();
+    let mut moved: Vec<String> = Vec::new();
+    let mut result = Ok(());
+    for top in &tops {
+        result = move_entry(root, staging, top, &mut moved);
+        if result.is_err() {
+            break;
         }
-        if result.is_ok() {
-            result = git::commit(self.root, &tops, "Import from Notion");
-        }
-        // The moved folders' pages are read by their stamps before the watcher tells of them
-        crate::modules::index::fresh::rescan(self.root);
-        if let Err(error) = result {
-            for top in moved {
-                let _ = fs::rename(self.root.join(top), self.staging.join(top));
-            }
-            // Unstages what the failed commit added
-            let _ = git::run(self.root, &["reset", "-q"]);
-            return Err(error);
-        }
-        return crate::modules::files::trust::prune_clean_locked(self.root);
     }
+    if result.is_ok() {
+        result = git::commit(root, &moved, message);
+    }
+    // The moved folders' pages are read by their stamps before the watcher tells of them
+    crate::modules::index::fresh::rescan(root);
+    if let Err(error) = result {
+        for path in moved.iter().rev() {
+            let _ = fs::rename(root.join(path), staging.join(path));
+        }
+        // Unstages what the failed commit added
+        let _ = git::run(root, &["reset", "-q"]);
+        return Err(error);
+    }
+    return crate::modules::files::trust::prune_clean_locked(root);
+}
+
+/// Moves `path` in whole when the workspace has nothing there, else the entries of a folder both have
+fn move_entry(
+    root: &Path,
+    staging: &Path,
+    path: &str,
+    moved: &mut Vec<String>,
+) -> Result<(), String> {
+    let target = root.join(path);
+    let source = staging.join(path);
+    match fs::symlink_metadata(&target) {
+        // Names are claimed against what was on disk when the import started
+        Err(_) => {
+            fs::rename(&source, &target)
+                .map_err(|e| format!("Can't move {path} into the workspace: {e}"))?;
+            moved.push(path.to_string());
+        }
+        Ok(meta) if meta.is_dir() && source.is_dir() => {
+            let mut entries: Vec<String> = fs::read_dir(&source)
+                .map_err(|e| format!("Can't read {path}: {e}"))?
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .collect();
+            entries.sort();
+            for entry in entries {
+                move_entry(root, staging, &join(path, &entry), moved)?;
+            }
+        }
+        Ok(_) => {
+            return Err(format!(
+                "{path} appeared in the workspace during the import"
+            ))
+        }
+    }
+    return Ok(());
 }
 
 /// The folder an import writes to before anything reaches the workspace: inside the workspace's local folder, in

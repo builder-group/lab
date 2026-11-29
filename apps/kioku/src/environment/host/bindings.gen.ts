@@ -242,6 +242,18 @@ export const commands = {
 	 *  how far it is as `import-progress` events.
 	 */
 	importNotion: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("import_notion", { rootPath, sourcePath })),
+	notionApiStatus: (rootPath: string) => typedError<NotionApiStatus, KiokuError>(__TAURI_INVOKE("notion_api_status", { rootPath })),
+	/**  Keeps the integration's secret in the Keychain */
+	notionApiSaveSecret: (secret: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_save_secret", { secret })),
+	/**
+	 *  Imports everything shared with the integration, resuming a stopped import, and saves it as one version.
+	 *  Reports how far it is as `import-progress` events.
+	 */
+	notionApiImport: (rootPath: string) => typedError<NotionApiOutcome, KiokuError>(__TAURI_INVOKE("notion_api_import", { rootPath })),
+	/**  Stops a running import after the requests on their way; what was read is kept for the next one */
+	notionApiStop: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_stop", { rootPath })),
+	/**  Forgets a stopped import, so the next one starts over */
+	notionApiStartOver: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_start_over", { rootPath })),
 	/**  The window has written its typing for request `id` */
 	closingFlushed: (id: number) => typedError<null, KiokuError>(__TAURI_INVOKE("closing_flushed", { id })),
 	/**  Shows a file or folder selected in a Finder window */
@@ -613,6 +625,20 @@ export type Moved = {
 export type NewPage = {
 	path: string,
 	text: string,
+};
+
+export type NotionApiOutcome = {
+	/**  Stopped while reading; the next import resumes */
+	isStopped: boolean,
+	summary: ImportSummary | null,
+};
+
+export type NotionApiStatus = {
+	/**  Whether a secret is in the Keychain or the environment; the secret itself never leaves Rust */
+	hasSecret: boolean,
+	isRunning: boolean,
+	/**  Pages read by an import that was stopped, `None` without one */
+	stoppedAt: number | null,
 };
 
 export type NumberFormat = "number" | "percent" | "currency";

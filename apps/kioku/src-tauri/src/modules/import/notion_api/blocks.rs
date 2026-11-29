@@ -1,0 +1,865 @@
+//! Notion's blocks and rich text as `kioku-markdown`'s edit tree, which the crate's writer turns into a page in
+//! Kioku's form. What the format has no place for is counted for the report instead.
+//!
+//! - Text colours and backgrounds become `[text]{color=red}`, block colours `{color=…}` at the end of a block's
+//!   first line, callout icons `{icon=…}`, and toggle headings `:::toggle Title {level=2}`.
+//! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`.
+//! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
+
+use super::fetch::id;
+use kioku_markdown::{
+    Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
+    EditKind, EditNode, EditRow, ListKind,
+};
+use serde_json::Value;
+
+/// What converting blocks needs from the import
+pub trait Cx {
+    /// A block's children, as recorded
+    fn children(&mut self, block: &str) -> Vec<Value>;
+    /// The `[[link]]` target of a page, `None` for one the import doesn't have
+    fn page_link(&mut self, page: &str) -> Option<String>;
+    /// A database's title, for a mention of it
+    fn database_title(&self, database: &str) -> Option<String>;
+    /// The page's copy of a downloaded file, as a link from the page; `None` when it wasn't downloaded
+    fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String>;
+    /// The block for a database in the page: a ` ```kioku-view `, or `None` where it has no place
+    fn database_block(&mut self, database: &str) -> Option<EditBlock>;
+    /// A date or date and time in the person's time zone, as Kioku writes it
+    fn date(&self, text: &str) -> Option<String>;
+    /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date:iso}}`
+    fn is_template(&self) -> bool;
+    /// Counts something the format has no place for, by a short description
+    fn left_out(&mut self, what: &str);
+}
+
+/// The blocks of a page or container
+pub fn blocks(cx: &mut dyn Cx, list: &[Value]) -> Vec<EditBlock> {
+    let mut out = Vec::new();
+    let mut previous_kind = "";
+    for block in list {
+        let kind = block["type"].as_str().unwrap_or_default();
+        let is_first_of_list = kind != previous_kind;
+        previous_kind = kind;
+        out.extend(block_of(cx, block, is_first_of_list));
+    }
+    return out;
+}
+
+fn node(kind: EditKind) -> EditBlock {
+    return EditBlock::Node(Box::new(EditNode { span: None, kind }));
+}
+
+fn paragraph(content: Vec<EditInline>, attrs: Option<EditAttrs>) -> EditBlock {
+    return node(EditKind::Paragraph { content, attrs });
+}
+
+fn children_of(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    if block["has_children"].as_bool() != Some(true) {
+        return Vec::new();
+    }
+    let Some(block_id) = block["id"].as_str() else {
+        return Vec::new();
+    };
+    let children = cx.children(&id(block_id));
+    return blocks(cx, &children);
+}
+
+fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditBlock> {
+    let kind = block["type"].as_str().unwrap_or_default();
+    let content = &block[kind];
+    let color = content["color"].as_str();
+    let text = |cx: &mut dyn Cx| rich_text(cx, &content["rich_text"]);
+    match kind {
+        "paragraph" => {
+            let line = text(cx);
+            let mut out = Vec::new();
+            if !line.is_empty() {
+                out.push(paragraph(line, color_attrs(color, &[])));
+            }
+            // Notion indents blocks under a paragraph, which Markdown can't; they follow it
+            let children = children_of(cx, block);
+            if !children.is_empty() {
+                cx.left_out("Indented blocks under text, which follow it");
+            }
+            out.extend(children);
+            return out;
+        }
+        "heading_1" | "heading_2" | "heading_3" | "heading_4" => {
+            let level: u8 = kind[8..].parse().unwrap_or(1);
+            let title = text(cx);
+            if content["is_toggleable"].as_bool() == Some(true) {
+                let level = Attr::Pair {
+                    key: "level".to_string(),
+                    value: level.to_string(),
+                };
+                let attrs = color_attrs(color, &[level]);
+                return vec![toggle(title, attrs, children_of(cx, block))];
+            }
+            if title.is_empty() {
+                return Vec::new();
+            }
+            return vec![node(EditKind::Heading {
+                level,
+                setext: false,
+                content: title,
+                attrs: color_attrs(color, &[]),
+            })];
+        }
+        "bulleted_list_item" | "numbered_list_item" | "to_do" => {
+            let mut children = vec![paragraph(text(cx), color_attrs(color, &[]))];
+            children.extend(children_of(cx, block));
+            let list = if kind == "numbered_list_item" {
+                ListKind::Ordered
+            } else {
+                ListKind::Bullet
+            };
+            let number = (is_first_of_list && kind == "numbered_list_item")
+                .then(|| content["list_start_index"].as_u64())
+                .flatten();
+            let task = (kind == "to_do").then(|| content["checked"].as_bool() == Some(true));
+            return vec![node(EditKind::Item {
+                list,
+                number,
+                task,
+                children,
+            })];
+        }
+        "toggle" => {
+            let title = text(cx);
+            return vec![toggle(
+                title,
+                color_attrs(color, &[]),
+                children_of(cx, block),
+            )];
+        }
+        "quote" => {
+            let mut children = vec![paragraph(text(cx), color_attrs(color, &[]))];
+            children.extend(children_of(cx, block));
+            return vec![node(EditKind::Quote { children })];
+        }
+        "callout" => return vec![callout(cx, block)],
+        "code" => {
+            let code = plain(&content["rich_text"]);
+            let text = if code.ends_with('\n') {
+                code
+            } else {
+                format!("{code}\n")
+            };
+            return vec![node(EditKind::Code {
+                info: language(content["language"].as_str().unwrap_or_default()),
+                text,
+                closed: true,
+            })];
+        }
+        "equation" => {
+            let expression = content["expression"].as_str().unwrap_or_default().trim();
+            if expression.is_empty() {
+                return Vec::new();
+            }
+            if expression.lines().any(|l| l.trim() == "$$") {
+                return vec![node(EditKind::Code {
+                    info: "latex".to_string(),
+                    text: format!("{expression}\n"),
+                    closed: true,
+                })];
+            }
+            return vec![node(EditKind::Math {
+                text: format!("{expression}\n"),
+                closed: true,
+            })];
+        }
+        "divider" => return vec![node(EditKind::Rule)],
+        "image" => return image(cx, block),
+        "file" | "pdf" | "video" | "audio" => return attachment(cx, block),
+        "bookmark" | "embed" | "link_preview" => {
+            let Some(url) = content["url"].as_str().filter(|u| !u.is_empty()) else {
+                return Vec::new();
+            };
+            let caption = rich_text(cx, &content["caption"]);
+            return vec![paragraph(vec![link(url, caption)], None)];
+        }
+        "column_list" => {
+            let columns: Vec<EditBlock> = children_of_raw(cx, block)
+                .iter()
+                .map(|column| directive("column", Vec::new(), None, children_of(cx, column)))
+                .collect();
+            return vec![directive("columns", Vec::new(), None, columns)];
+        }
+        // A column outside a column list, or a synced block: its content in place
+        "column" | "synced_block" => return children_of(cx, block),
+        "table" => return table(cx, block),
+        "child_page" => {
+            let title = content["title"].as_str().unwrap_or_default();
+            let target = block["id"].as_str().and_then(|b| cx.page_link(&id(b)));
+            return match target {
+                Some(target) => vec![paragraph(vec![wiki(&target)], None)],
+                None if title.is_empty() => Vec::new(),
+                None => vec![paragraph(vec![text_node(title)], None)],
+            };
+        }
+        "child_database" => {
+            let database = block["id"].as_str().map(id).unwrap_or_default();
+            return cx.database_block(&database).into_iter().collect();
+        }
+        "link_to_page" => {
+            let target = match content["type"].as_str() {
+                Some("page_id") => content["page_id"]
+                    .as_str()
+                    .and_then(|p| cx.page_link(&id(p))),
+                _ => None,
+            };
+            return match target {
+                Some(target) => vec![paragraph(vec![wiki(&target)], None)],
+                None => {
+                    cx.left_out("Links to pages the integration can't read");
+                    Vec::new()
+                }
+            };
+        }
+        "tab" => {
+            cx.left_out("Tabs, imported as a toggle for each tab");
+            return children_of_raw(cx, block)
+                .iter()
+                .map(|tab| {
+                    let label = rich_text(cx, &tab["paragraph"]["rich_text"]);
+                    toggle(label, None, children_of(cx, tab))
+                })
+                .collect();
+        }
+        "table_of_contents" => cx.left_out("Tables of contents"),
+        "breadcrumb" => cx.left_out("Breadcrumbs"),
+        "template" => cx.left_out("Template buttons"),
+        "meeting_notes" | "transcription" => cx.left_out("Meeting notes"),
+        "unsupported" => {
+            let what = content["block_type"].as_str().unwrap_or("unknown");
+            cx.left_out(&format!("Blocks the API doesn't read: {what}"));
+        }
+        other => cx.left_out(&format!("Blocks of type {other}")),
+    }
+    return Vec::new();
+}
+
+fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {
+    if block["has_children"].as_bool() != Some(true) {
+        return Vec::new();
+    }
+    return block["id"]
+        .as_str()
+        .map(|b| cx.children(&id(b)))
+        .unwrap_or_default();
+}
+
+fn directive(
+    name: &str,
+    title: Vec<EditInline>,
+    attrs: Option<EditAttrs>,
+    children: Vec<EditBlock>,
+) -> EditBlock {
+    return node(EditKind::Directive {
+        name: name.to_string(),
+        title: (!title.is_empty()).then_some(title),
+        attrs,
+        closed: true,
+        children,
+    });
+}
+
+fn toggle(title: Vec<EditInline>, attrs: Option<EditAttrs>, children: Vec<EditBlock>) -> EditBlock {
+    return directive("toggle", title, attrs, children);
+}
+
+fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
+    let content = &block["callout"];
+    let emoji = match content["icon"]["type"].as_str() {
+        Some("emoji") => content["icon"]["emoji"].as_str(),
+        Some(_) => {
+            cx.left_out("Callout icons that are images, shown with the callout's emoji");
+            None
+        }
+        None => None,
+    };
+    let kind = emoji.map(super::super::callouts::kind_of).unwrap_or("note");
+    let mut extra = Vec::new();
+    if let Some(emoji) = emoji {
+        let is_kinds_own = super::super::callouts::plain(emoji)
+            == super::super::callouts::plain(super::super::callouts::kind_icon(kind));
+        if !is_kinds_own {
+            extra.push(Attr::Pair {
+                key: "icon".to_string(),
+                value: emoji.to_string(),
+            });
+        }
+    }
+    // Kioku's callouts are gray without a colour, Notion's `default` is none
+    let color = match content["color"].as_str() {
+        Some("default") | None => Some("default_background"),
+        other => other,
+    };
+    let mut children = Vec::new();
+    let line = rich_text(cx, &content["rich_text"]);
+    if !line.is_empty() {
+        children.push(paragraph(line, None));
+    }
+    children.extend(children_of(cx, block));
+    let attrs = color_attrs(color, &extra);
+    let attrs = match attrs {
+        // Notion's gray callout is Kioku's own
+        Some(a) if a.entries == [pair("background", "gray")] => None,
+        Some(mut a) => {
+            a.entries.retain(|e| *e != pair("background", "gray"));
+            Some(a)
+        }
+        None => None,
+    };
+    return node(EditKind::Callout {
+        kind: kind.to_string(),
+        metadata: None,
+        fold: None,
+        title: None,
+        attrs,
+        children,
+    });
+}
+
+fn pair(key: &str, value: &str) -> Attr {
+    return Attr::Pair {
+        key: key.to_string(),
+        value: value.to_string(),
+    };
+}
+
+fn image(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let content = &block["image"];
+    let caption = plain(&content["caption"]);
+    let Some(url) = source_url(cx, block, "image") else {
+        return Vec::new();
+    };
+    let image = EditInline::Node(Box::new(EditInlineNode {
+        span: None,
+        kind: EditInlineKind::Image {
+            url,
+            title: caption.clone(),
+            children: if caption.is_empty() {
+                Vec::new()
+            } else {
+                vec![text_node(&caption)]
+            },
+        },
+    }));
+    return vec![paragraph(vec![image], None)];
+}
+
+fn attachment(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let kind = block["type"].as_str().unwrap_or_default();
+    let content = &block[kind];
+    let Some(url) = source_url(cx, block, kind) else {
+        return Vec::new();
+    };
+    let name = content["name"]
+        .as_str()
+        .filter(|n| !n.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| file_name_of(content_url(content).unwrap_or_default()));
+    let caption = rich_text(cx, &content["caption"]);
+    let label = if caption.is_empty() {
+        vec![text_node(&name)]
+    } else {
+        caption
+    };
+    return vec![paragraph(vec![link(&url, label)], None)];
+}
+
+fn content_url(content: &Value) -> Option<&str> {
+    return content["file"]["url"]
+        .as_str()
+        .or(content["external"]["url"].as_str());
+}
+
+/// A media block's file: the page's copy of one Notion holds, or the link of one elsewhere
+fn source_url(cx: &mut dyn Cx, block: &Value, kind: &str) -> Option<String> {
+    let content = &block[kind];
+    let url = content_url(content)?;
+    if content["type"] != "file" {
+        return Some(url.to_string());
+    }
+    let key = super::fetch::file_key(block["id"].as_str()?, "file");
+    let name = content["name"]
+        .as_str()
+        .filter(|n| n.contains('.'))
+        .map(str::to_string)
+        .unwrap_or_else(|| file_name_of(url));
+    let copied = cx.file(&key, url, &name);
+    if copied.is_none() {
+        cx.left_out("Files that couldn't be downloaded");
+    }
+    return copied;
+}
+
+/// The last part of a URL's path, decoded, as a file name
+pub fn file_name_of(url: &str) -> String {
+    let path = url.split(['?', '#']).next().unwrap_or_default();
+    let last = path.rsplit('/').next().unwrap_or_default();
+    let decoded = percent_encoding::percent_decode_str(last).decode_utf8_lossy();
+    return if decoded.is_empty() {
+        "file".to_string()
+    } else {
+        decoded.to_string()
+    };
+}
+
+fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let width = block["table"]["table_width"].as_u64().unwrap_or(0) as usize;
+    let rows = children_of_raw(cx, block);
+    if rows.is_empty() || width == 0 {
+        return Vec::new();
+    }
+    if block["table"]["has_column_header"].as_bool() != Some(true) {
+        cx.left_out("Tables without a header row, whose first row became the header");
+    }
+    let rows = rows
+        .iter()
+        .map(|row| {
+            let cells = row["table_row"]["cells"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            let cells = (0..width)
+                .map(|n| EditCell {
+                    span: None,
+                    content: one_line(rich_text(cx, cells.get(n).unwrap_or(&Value::Null))),
+                })
+                .collect();
+            EditRow::Row { span: None, cells }
+        })
+        .collect();
+    return vec![node(EditKind::Table {
+        align: vec![Align::None; width],
+        rows,
+    })];
+}
+
+/// Inline content without line breaks, for a table cell
+fn one_line(content: Vec<EditInline>) -> Vec<EditInline> {
+    return content
+        .into_iter()
+        .map(|inline| match inline {
+            EditInline::Node(node) if matches!(node.kind, EditInlineKind::LineBreak) => {
+                text_node(" ")
+            }
+            other => other,
+        })
+        .collect();
+}
+
+/// Notion's code languages as fence names
+fn language(language: &str) -> String {
+    return match language {
+        "plain text" | "" => String::new(),
+        "c++" => "cpp".to_string(),
+        "c#" => "csharp".to_string(),
+        "f#" => "fsharp".to_string(),
+        "java/c/c++/c#" => "java".to_string(),
+        "objective-c" => "objc".to_string(),
+        "vb.net" => "vbnet".to_string(),
+        "visual basic" => "vb".to_string(),
+        other => other.replace(' ', "-"),
+    };
+}
+
+// MARK: - Colours
+
+/// `{color=red}` or `{background=red}` for Notion's colour, with `extra` after
+fn color_attrs(color: Option<&str>, extra: &[Attr]) -> Option<EditAttrs> {
+    let mut entries: Vec<Attr> = color.and_then(color_attr).into_iter().collect();
+    entries.extend(extra.iter().cloned());
+    return (!entries.is_empty()).then_some(EditAttrs {
+        span: None,
+        entries,
+    });
+}
+
+/// Notion's `red` as `color=red` and `red_background` as `background=red`; `default` as none
+fn color_attr(color: &str) -> Option<Attr> {
+    if let Some(background) = color.strip_suffix("_background") {
+        return Some(pair("background", background));
+    }
+    return (color != "default").then(|| pair("color", color));
+}
+
+// MARK: - Rich text
+
+pub fn plain(rich: &Value) -> String {
+    return rich
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|r| {
+            r["plain_text"]
+                .as_str()
+                .or(r["text"]["content"].as_str())
+                .unwrap_or_default()
+        })
+        .collect();
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Leaf {
+    Text(String),
+    Code(String),
+    Math(String),
+    /// A page link's target, and its text when that isn't the target's name
+    Wiki(String, Option<String>),
+    Date(String),
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Marks {
+    link: Option<String>,
+    color: Option<Attr>,
+    strike: bool,
+    bold: bool,
+    italic: bool,
+}
+
+#[derive(Debug, Clone)]
+struct Run {
+    leaf: Leaf,
+    marks: Marks,
+}
+
+/// Rich text as inline nodes, with formatting nested so the Markdown reads back as the same text
+pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
+    let mut runs: Vec<Run> = Vec::new();
+    for item in rich.as_array().into_iter().flatten() {
+        let annotations = &item["annotations"];
+        let mut marks = Marks {
+            link: None,
+            color: annotations["color"].as_str().and_then(color_attr),
+            strike: annotations["strikethrough"].as_bool() == Some(true),
+            bold: annotations["bold"].as_bool() == Some(true),
+            italic: annotations["italic"].as_bool() == Some(true),
+        };
+        let plain_text = item["plain_text"].as_str().unwrap_or_default().to_string();
+        let leaf = match item["type"].as_str() {
+            Some("text") => {
+                let content = item["text"]["content"]
+                    .as_str()
+                    .unwrap_or(&plain_text)
+                    .to_string();
+                let url = item["text"]["link"]["url"].as_str();
+                let page = url.and_then(notion_page).and_then(|p| cx.page_link(&p));
+                if let Some(target) = page {
+                    // A link to a page is a page link, with its text when that isn't the page's name
+                    let stem = target.rsplit('/').next().unwrap_or(&target);
+                    let label = (content.trim() != stem && !content.trim().is_empty())
+                        .then(|| content.trim().to_string());
+                    runs.push(Run {
+                        leaf: Leaf::Wiki(target, label),
+                        marks: Marks {
+                            link: None,
+                            ..marks
+                        },
+                    });
+                    continue;
+                }
+                marks.link = url.map(str::to_string);
+                if annotations["code"].as_bool() == Some(true) {
+                    Leaf::Code(content)
+                } else {
+                    Leaf::Text(content)
+                }
+            }
+            Some("equation") => {
+                let expression = item["equation"]["expression"].as_str().unwrap_or_default();
+                let expression = expression.trim();
+                if expression.is_empty() || expression.contains('$') {
+                    Leaf::Code(expression.to_string())
+                } else {
+                    Leaf::Math(expression.to_string())
+                }
+            }
+            Some("mention") => mention(cx, item, &plain_text, &mut marks),
+            _ => Leaf::Text(plain_text),
+        };
+        runs.push(Run { leaf, marks });
+    }
+    let runs = merge(runs);
+    return nest(&runs, 0);
+}
+
+fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -> Leaf {
+    let mention = &item["mention"];
+    match mention["type"].as_str() {
+        Some("page") => {
+            let page = mention["page"]["id"].as_str().map(id).unwrap_or_default();
+            if let Some(target) = cx.page_link(&page) {
+                return Leaf::Wiki(target, None);
+            }
+            cx.left_out("Mentions of pages the integration can't read, kept as their text");
+        }
+        Some("database") => {
+            let database = mention["database"]["id"]
+                .as_str()
+                .map(id)
+                .unwrap_or_default();
+            if let Some(title) = cx.database_title(&database) {
+                return Leaf::Text(title);
+            }
+        }
+        Some("date") => {
+            let start = mention["date"]["start"].as_str().and_then(|s| cx.date(s));
+            let end = mention["date"]["end"].as_str().and_then(|s| cx.date(s));
+            match (start, end) {
+                (Some(start), Some(end)) => return Leaf::Date(format!("{start}/{end}")),
+                (Some(start), None) => return Leaf::Date(start),
+                _ => {}
+            }
+        }
+        Some("template_mention") => {
+            let date = mention["template_mention"]["template_mention_date"].as_str();
+            if cx.is_template() && matches!(date, Some("today") | Some("now")) {
+                return Leaf::Date("{{date:iso}}".to_string());
+            }
+        }
+        Some("link_preview") | Some("link_mention") => {
+            if let Some(url) = item["href"].as_str() {
+                marks.link = Some(url.to_string());
+            }
+        }
+        Some("user") => {
+            let name = mention["user"]["name"].as_str();
+            if let Some(name) = name {
+                return Leaf::Text(format!("@{name}"));
+            }
+        }
+        _ => {}
+    }
+    return Leaf::Text(plain_text.to_string());
+}
+
+/// The id of a Notion page a link points to, such as `/1a2b…` or `https://www.notion.so/Plans-1a2b…`
+fn notion_page(url: &str) -> Option<String> {
+    let is_notion = url.starts_with('/')
+        || url.contains("notion.so/")
+        || url.contains("notion.site/")
+        || url.contains("notion.com/");
+    if !is_notion {
+        return None;
+    }
+    // A link to a block in a page names the page before `#`
+    let page = url.split('#').next().unwrap_or(url);
+    let page = page.split('?').next().unwrap_or(page);
+    return super::super::names::find_id(page);
+}
+
+/// Neighbouring text with the same formatting as one run
+fn merge(runs: Vec<Run>) -> Vec<Run> {
+    let mut out: Vec<Run> = Vec::with_capacity(runs.len());
+    for run in runs {
+        if let (Some(last), Leaf::Text(text)) = (out.last_mut(), &run.leaf) {
+            if let Leaf::Text(previous) = &mut last.leaf {
+                if last.marks == run.marks {
+                    previous.push_str(text);
+                    continue;
+                }
+            }
+        }
+        out.push(run);
+    }
+    return out;
+}
+
+/// Marks from the outside in: links, colours, strikes, bold, italic
+const MARKS: usize = 5;
+
+fn mark_of(marks: &Marks, level: usize) -> Option<String> {
+    return match level {
+        0 => marks.link.clone(),
+        1 => marks.color.as_ref().map(|a| format!("{a:?}")),
+        2 => marks.strike.then(String::new),
+        3 => marks.bold.then(String::new),
+        4 => marks.italic.then(String::new),
+        _ => None,
+    };
+}
+
+/// Runs as inline nodes, each mark wrapping the longest stretch of neighbours that have it
+fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
+    if level >= MARKS {
+        let mut out = Vec::new();
+        for run in runs {
+            leaf(&run.leaf, &mut out);
+        }
+        return out;
+    }
+    let mut out = Vec::new();
+    let mut start = 0;
+    while start < runs.len() {
+        let mark = mark_of(&runs[start].marks, level);
+        let mut end = start + 1;
+        while end < runs.len() && mark_of(&runs[end].marks, level) == mark {
+            end += 1;
+        }
+        let mut inner = nest(&runs[start..end], level + 1);
+        match mark {
+            None => out.extend(inner),
+            // Markdown's emphasis can't start or end with a space, so spaces at its edges go outside it
+            Some(_) if level >= 2 => {
+                let before = take_edge(&mut inner, true);
+                let after = take_edge(&mut inner, false);
+                out.extend(before);
+                if !inner.is_empty() {
+                    out.push(wrap(&runs[start].marks, level, inner));
+                }
+                out.extend(after);
+            }
+            Some(_) => out.push(wrap(&runs[start].marks, level, inner)),
+        }
+        start = end;
+    }
+    return out;
+}
+
+/// The spaces at the start or end of `nodes`, taken off their first or last text
+fn take_edge(nodes: &mut Vec<EditInline>, at_start: bool) -> Option<EditInline> {
+    let index = if at_start {
+        0
+    } else {
+        nodes.len().checked_sub(1)?
+    };
+    let EditInline::Node(node) = nodes.get_mut(index)? else {
+        return None;
+    };
+    let EditInlineKind::Text { text } = &mut node.kind else {
+        return None;
+    };
+    let kept = if at_start {
+        text.trim_start()
+    } else {
+        text.trim_end()
+    };
+    if kept.len() == text.len() {
+        return None;
+    }
+    let edge = if at_start {
+        text[..text.len() - kept.len()].to_string()
+    } else {
+        text[kept.len()..].to_string()
+    };
+    *text = kept.to_string();
+    if text.is_empty() {
+        nodes.remove(index);
+    }
+    return Some(text_node(&edge));
+}
+
+fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {
+    let kind = match level {
+        0 => EditInlineKind::Link {
+            url: marks.link.clone().unwrap_or_default(),
+            title: String::new(),
+            autolink: false,
+            children,
+        },
+        1 => EditInlineKind::Span {
+            attrs: EditAttrs {
+                span: None,
+                entries: marks.color.clone().into_iter().collect(),
+            },
+            children,
+        },
+        2 => EditInlineKind::Strike { children },
+        3 => EditInlineKind::Strong { children },
+        _ => EditInlineKind::Emph { children },
+    };
+    return inline(kind);
+}
+
+fn inline(kind: EditInlineKind) -> EditInline {
+    return EditInline::Node(Box::new(EditInlineNode { span: None, kind }));
+}
+
+pub fn text_node(text: &str) -> EditInline {
+    return inline(EditInlineKind::Text {
+        text: text.to_string(),
+    });
+}
+
+pub fn wiki(target: &str) -> EditInline {
+    return inline(EditInlineKind::WikiLink {
+        target: target.to_string(),
+        heading: None,
+        embed: false,
+        children: Vec::new(),
+    });
+}
+
+fn link(url: &str, children: Vec<EditInline>) -> EditInline {
+    let autolink = children.is_empty();
+    let children = if autolink {
+        vec![text_node(url)]
+    } else {
+        children
+    };
+    return inline(EditInlineKind::Link {
+        url: url.to_string(),
+        title: String::new(),
+        autolink,
+        children,
+    });
+}
+
+/// A leaf's nodes: text split at its line breaks, and a date mention only where it reads as one
+fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
+    match leaf {
+        Leaf::Text(text) => {
+            for (n, line) in text.split('\n').enumerate() {
+                if n > 0 {
+                    out.push(inline(EditInlineKind::LineBreak));
+                }
+                if !line.is_empty() {
+                    out.push(text_node(line));
+                }
+            }
+            // A break at the very end has nothing to break before
+            if matches!(out.last(), Some(EditInline::Node(n)) if matches!(n.kind, EditInlineKind::LineBreak))
+            {
+                out.pop();
+            }
+        }
+        Leaf::Code(code) => out.push(inline(EditInlineKind::Code {
+            text: code.replace('\n', " "),
+        })),
+        Leaf::Math(math) => out.push(inline(EditInlineKind::Math {
+            text: math.replace('\n', " "),
+            display: false,
+        })),
+        Leaf::Wiki(target, None) => out.push(wiki(target)),
+        // `|` and brackets can't stand in a link's text
+        Leaf::Wiki(target, Some(label)) => out.push(inline(EditInlineKind::WikiLink {
+            target: target.clone(),
+            heading: None,
+            embed: false,
+            children: vec![text_node(&label.replace(['|', '[', ']'], " "))],
+        })),
+        Leaf::Date(value) => {
+            let after_word = match out.last() {
+                Some(EditInline::Node(node)) => match &node.kind {
+                    EditInlineKind::Text { text } => text
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| c.is_alphanumeric() || "@./-".contains(c)),
+                    _ => false,
+                },
+                _ => false,
+            };
+            if after_word {
+                out.push(text_node(" "));
+            }
+            out.push(inline(EditInlineKind::Date {
+                value: value.clone(),
+            }));
+        }
+    }
+}
