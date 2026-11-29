@@ -16,7 +16,10 @@ test.describe('shell', () => {
 
 		const favorites = sidebar(page).getByRole('group', { name: 'Favorites' });
 		await expect(favorites.getByRole('button', { name: 'Garden plan' })).toBeVisible();
-		await expect.poll(() => workspace.read('kioku.yaml')).toBe('favorites:\n  - Garden plan.md\n');
+		// A new kioku.yaml starts with its format's tag
+		await expect
+			.poll(() => workspace.read('kioku.yaml'))
+			.toBe('kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
 
 		// From a favourite, like from its row under Pages
 		await sidebar(page)
@@ -28,7 +31,7 @@ test.describe('shell', () => {
 
 		await page.getByRole('button', { name: 'Remove from Favorites' }).click();
 		await expect(favorites).toBeHidden();
-		await expect.poll(() => workspace.read('kioku.yaml')).toBe('');
+		await expect.poll(() => workspace.read('kioku.yaml')).toBe('kioku: workspace@1\n');
 	});
 
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
