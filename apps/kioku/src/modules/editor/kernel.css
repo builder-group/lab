@@ -289,10 +289,6 @@
 	width: 100%;
 }
 
-.kioku-kernel .kioku-code-header:empty {
-	display: none;
-}
-
 /* Wrap lines, one setting for every code block; above src/styles.css's `white-space: pre` for code */
 .kioku-kernel[data-code-wrap] .ProseMirror .kioku-code pre {
 	overflow-x: hidden;
@@ -638,7 +634,7 @@
 }
 
 .kioku-kernel .kioku-media-frame:hover .kioku-block-toolbar,
-.kioku-kernel .kk-block:hover > .kioku-code-header .kioku-block-toolbar,
+.kioku-kernel .kk-block:hover > .kk-header .kioku-block-toolbar,
 .kioku-kernel .kioku-block-toolbar:focus-within,
 .kioku-kernel .kioku-block-toolbar:has([data-popup-open]) {
 	opacity: 1;

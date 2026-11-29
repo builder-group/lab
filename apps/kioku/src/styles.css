@@ -820,7 +820,7 @@
 	letter-spacing: 0;
 }
 
-.kioku-kernel .ProseMirror :is(.kioku-code-header, .kioku-source-header) {
+.kioku-kernel .ProseMirror .kioku-source > .kk-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -862,18 +862,15 @@
 }
 
 /* A code block's header holds only its toolbar, over the card's top-right corner */
-.kioku-kernel .ProseMirror .kioku-code > .kioku-code-header {
+.kioku-kernel .ProseMirror .kioku-code > .kk-header {
 	position: absolute;
 	top: 10px;
 	right: 10px;
 	z-index: 2;
-	display: block;
-	height: auto;
-	padding: 0;
-	border: 0;
+	user-select: none;
 }
 
-.kioku-kernel .ProseMirror .kioku-code > .kioku-code-header .kioku-block-toolbar {
+.kioku-kernel .ProseMirror .kioku-code > .kk-header .kioku-block-toolbar {
 	position: static;
 }
 

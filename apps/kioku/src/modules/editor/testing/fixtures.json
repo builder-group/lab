@@ -5101,5 +5101,274 @@
 			}
 		],
 		"text": "One\n\nTwo!\n"
+	},
+	"{\"parse\":\"Intro\\n\\n:::box Plan {tone=warm}\\nInside\\n:::\\n\\n```kioku-chart\\ntype: bar\\n```\\n\\n:::unknown\\nKept\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							5
+						],
+						"text": "Intro",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					5
+				],
+				"type": "paragraph"
+			},
+			{
+				"attrs": {
+					"entries": [
+						{
+							"key": "tone",
+							"value": "warm"
+						}
+					],
+					"span": [
+						19,
+						30
+					]
+				},
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									31,
+									37
+								],
+								"text": "Inside",
+								"type": "text"
+							}
+						],
+						"span": [
+							31,
+							37
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "box",
+				"span": [
+					7,
+					41
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								14,
+								18
+							],
+							"text": "Plan",
+							"type": "text"
+						}
+					],
+					"span": [
+						14,
+						18
+					]
+				},
+				"type": "directive"
+			},
+			{
+				"info": "kioku-chart",
+				"name": "chart",
+				"source": [
+					58,
+					68
+				],
+				"span": [
+					43,
+					71
+				],
+				"text": "type: bar\n",
+				"type": "fence"
+			},
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									84,
+									88
+								],
+								"text": "Kept",
+								"type": "text"
+							}
+						],
+						"span": [
+							84,
+							88
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "unknown",
+				"span": [
+					73,
+					92
+				],
+				"type": "directive"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,5]},{\"span\":[7,41]},{\"span\":[43,71]},{\"span\":[73,92]}]},\"original\":\"Intro\\n\\n:::box Plan {tone=warm}\\nInside\\n:::\\n\\n```kioku-chart\\ntype: bar\\n```\\n\\n:::unknown\\nKept\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					5
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							31,
+							37
+						]
+					}
+				],
+				"span": [
+					7,
+					41
+				]
+			},
+			{
+				"span": [
+					43,
+					71
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							84,
+							88
+						]
+					}
+				],
+				"span": [
+					73,
+					92
+				]
+			}
+		],
+		"changes": [],
+		"text": "Intro\n\n:::box Plan {tone=warm}\nInside\n:::\n\n```kioku-chart\ntype: bar\n```\n\n:::unknown\nKept\n:::\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,5]},{\"type\":\"directive\",\"name\":\"box\",\"title\":[{\"span\":[14,18]},{\"type\":\"text\",\"text\":\" today\"}],\"attrs\":{\"span\":[19,30],\"entries\":[{\"key\":\"tone\",\"value\":\"warm\"}]},\"children\":[{\"span\":[31,37]}],\"span\":[7,41]},{\"type\":\"fence\",\"name\":\"chart\",\"info\":\"kioku-chart\",\"text\":\"type: line\\n\",\"span\":[43,71]},{\"span\":[73,92]}]},\"original\":\"Intro\\n\\n:::box Plan {tone=warm}\\nInside\\n:::\\n\\n```kioku-chart\\ntype: bar\\n```\\n\\n:::unknown\\nKept\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					5
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							37,
+							43
+						]
+					}
+				],
+				"span": [
+					7,
+					47
+				]
+			},
+			{
+				"span": [
+					49,
+					78
+				]
+			},
+			{
+				"children": [
+					{
+						"span": [
+							91,
+							95
+						]
+					}
+				],
+				"span": [
+					80,
+					99
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					18,
+					19
+				],
+				"output": [
+					18,
+					25
+				]
+			},
+			{
+				"original": [
+					43,
+					71
+				],
+				"output": [
+					49,
+					78
+				]
+			}
+		],
+		"text": "Intro\n\n:::box Plan today {tone=warm}\nInside\n:::\n\n```kioku-chart\ntype: line\n```\n\n:::unknown\nKept\n:::\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,5]},{\"type\":\"directive\",\"name\":\"box\",\"attrs\":{\"entries\":[{\"key\":\"tone\",\"value\":\"warm\"}]},\"children\":[]},{\"type\":\"fence\",\"name\":\"chart\",\"text\":\"\"}]},\"original\":\"Intro\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					5
+				]
+			},
+			{
+				"span": [
+					7,
+					28
+				]
+			},
+			{
+				"span": [
+					30,
+					48
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					5,
+					6
+				],
+				"output": [
+					5,
+					49
+				]
+			}
+		],
+		"text": "Intro\n\n:::box{tone=warm}\n:::\n\n```kioku-chart\n```\n"
 	}
 }

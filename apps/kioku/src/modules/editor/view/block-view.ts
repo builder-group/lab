@@ -5,7 +5,7 @@ import { calloutIcon } from '../blocks/callout/callout-line';
 import { blockAttrs } from '../model/schema';
 import { removeRange } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
-import { isCode, type TBlockAttrs, type TBlockPartProps, type TBlockView } from '../spec/types';
+import { type TBlockAttrs, type TBlockPartProps, type TBlockView } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
 import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
 
@@ -169,6 +169,7 @@ export class BlockView implements NodeView {
 			if (last.attrs !== attrs || last.source !== source || last.isSelected !== isSelected) {
 				this.parts.last = { attrs, source, isSelected };
 				this.parts.handles.forEach((handle) => handle.update({ attrs, source, isSelected }));
+				this.leadHandle?.update({ attrs, source, isSelected });
 			}
 			return;
 		}
@@ -183,7 +184,8 @@ export class BlockView implements NodeView {
 			handles.push(portals.mount(element, part, props));
 			return element;
 		};
-		const header = mount('kioku-code-header kioku-source-header', view.header);
+		// The header's look is the block's, by its spec's `className`, such as `.kioku-code > .kk-header`
+		const header = mount('kk-header', view.header);
 		const preview = mount('kioku-source-preview', view.preview);
 		// Clicking a source's preview, such as rendered math, edits its source
 		preview?.addEventListener('mousedown', (event) => {
@@ -227,13 +229,10 @@ export class BlockView implements NodeView {
 		const attrs = blockAttrs(this.node);
 		const data = { ...attrs.data, ...change };
 		const spec = this.env.registry.get(attrs.kind);
-		// A code block's language may make it another block, such as Mermaid
-		const kind =
-			isCode(spec) && 'info' in change
-				? (this.env.registry.codeSpec(String(change['info'] ?? ''))?.id ?? attrs.kind)
-				: attrs.kind;
+		// The kind follows the data as a reload would read it, so a code block's language may make it Mermaid and an
+		// image's file a video. Focus stays where the part has it, such as in its own popover's field.
+		const kind = spec != null ? this.env.registry.claimWith(spec, data).id : attrs.kind;
 		this.view.dispatch(this.view.state.tr.setNodeMarkup(pos, undefined, { ...attrs, kind, data }));
-		this.view.focus();
 	}
 
 	/** A settings block's new settings, such as a database view's YAML, or a block's new code */
@@ -333,7 +332,7 @@ export class BlockView implements NodeView {
 		const portals = this.env.portals;
 		if (part != null && portals != null) {
 			element.dataset['part'] = '';
-			const handle = portals.mount(element, part, this.partProps([]));
+			const handle = portals.mount(element, part, this.partProps(this.decorations));
 			this.leadHandle?.unmount();
 			this.leadHandle = handle;
 		}
@@ -424,9 +423,8 @@ export class BlockView implements NodeView {
 				lead.setAttribute('aria-label', 'Done');
 				break;
 			case 'icon':
-				if (this.leadHandle != null) {
-					this.leadHandle.update({ attrs: data });
-				} else {
+				// A lead part gets its props with the other parts; without React the emoji is text
+				if (this.leadHandle == null) {
 					lead.textContent = calloutIcon(data);
 				}
 				break;

@@ -22,11 +22,11 @@ src/modules/editor/blocks/
 └── …
 ```
 
-A block's views are React components of its folder, such as `CodeHeader`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app only through `TBlockHost` (`spec/host.ts`), such as `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
+A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block. Three reach past it: image and file open links through `@/environment`, and the table reads its source through the kernel's `markdownHost`.
 
 ## A block is data
 
-A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows and how menus and keys make it. It never sees ProseMirror and brings no parser code: the kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs.
+A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows and how menus and keys make it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror. Two folders hold more than a spec and parts: the code block's colouring is a ProseMirror plugin (`code/highlight.ts`), and `callout/callout-line.ts` parses a callout's first line for the source view's diff.
 
 ```ts
 // `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading
@@ -59,11 +59,11 @@ export const toggle = defineBlock({
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
   - `{ fence: name }` for ```` ```kioku-name ```` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
   - `{ code: lang }` for a code fence in one language, such as `mermaid`, `*` for every language no other block claims
-- **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes), `{ code: true }`, plain text such as code or an equation's TeX, where `initial` is the source a new one starts with, or `{ table: { columns, rows } }`, cells of rich text, a new one that many columns and rows, the header included. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them.
-- **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line. Keys no spec reads, ids and classes are kept as written.
+- **`content`**, what the block holds: `'none'` (an atom, such as a divider, an image or a database view, whose settings are its atom's text), `{ line: 'richText' }` (text, headings), `{ line: 'richText', holds: 'blocks' }` (list items, toggles, callouts, quotes), `{ code: true }`, plain text such as code or an equation's TeX, where `initial` is the source a new one starts with, or `{ table: { columns, rows } }`, cells of rich text, a new one that many columns and rows, the header included. Only forms Markdown can nest under may hold blocks, so Tab and drops into text and headings are refused, as the file couldn't hold them. Each form takes one `content`, see below.
+- **`attrs`**, the block's attributes with their types and defaults. A native form's own fields are attributes too: a heading's `level`, a to-do's `checked`, an item's `number`, a callout's `kind`, a code block's `info`, an image's `src`, `alt` and `title`. Every other attribute is read from and written to `{key=value}` at the end of the block's first line, or after an image or a file's link. Keys no spec reads, ids and classes are kept as written.
 - **`colors`**: the block takes Notion's `color` and `background`, which Color in the block menu sets and Turn into keeps.
 - **`slash`**: its rows in the `/` menu and Turn into, each with the attributes it presets, such as `h2` for a heading of level 2. **`group`** is the `/` menu's group they show in, `Basic blocks` by default.
-- **`shortcuts`**: text typed at a line's start, then a space, that turns the line into the block, and a key that turns the caret's or the selected blocks into it.
+- **`shortcuts`**: text typed at a line's start, then a space, that turns the line into the block, and a key that turns the caret's block into it. Selected blocks are turned by ⌘⌥0 to ⌘⌥8, from a fixed list of `/` ids in `chrome/BlockChromeCx.ts` (`TURN_KEYS`).
 - **`placeholder`**: what an empty line of the block says. Text says it only where the caret is.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
 - **`viewState`**: view state the editor keeps outside the file. `open` makes the block open and close like a toggle, and `whenNew` opens a new one.
@@ -76,11 +76,26 @@ export const toggle = defineBlock({
   - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks; Turn into skips it, and the `/` menu makes a row of `count` columns
   - `source: 'popover'`, for a block with code and a preview: its source opens in a popover under the preview, which stays and follows the typing, as an equation's TeX; Enter there is Done and selects the block, and arrows select the block on their way past rather than going into its source
 
+Each Markdown form holds one kind of `content`, the one the reader makes and the writer saves, and only some forms have `{attrs}`:
+
+| `markdown`                              | `content`                               | `{attrs}`                 |
+| --------------------------------------- | --------------------------------------- | ------------------------- |
+| `paragraph`, `heading`                  | `{ line: 'richText' }`                  | yes                       |
+| `item`, `quote`, `callout`, `directive` | `{ line: 'richText', holds: 'blocks' }` | yes                       |
+| `image`, `file`                         | `'none'`                                | yes                       |
+| `code`, `math`                          | `{ code: true }`                        | none; code has its `info` |
+| `table`                                 | `{ table }`                             | none                      |
+| `rule`, `fence`                         | `'none'`                                | none                      |
+
+`defineBlock` throws for any other pair, and for `attrs` or `colors` on a form without `{attrs}`, since the writer would drop them. `BlockRegistry` throws for two blocks with one id, one `/` id or one Markdown form, such as two `:::chart` directives or two images claiming `mp4`.
+
 ### Parts
 
 A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path and the portal context, `host`, `pagePath` and `readOnly`. Through `host`, `addFile` saves an uploaded file beside the page and `revealFile` shows a linked one in Finder. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
 
-A code block's language decides its kind: `setAttrs({ info })` on a block with code makes it the block claiming that language, so picking Mermaid in the code header turns it into a diagram.
+A block's kind follows its data as a reload would read it: `setAttrs` with a code block's `info` or an image's `src` makes it the block claiming that language or file, so picking Mermaid in the code header turns it into a diagram, and linking an image to `clip.mp4` makes it a video. `setAttrs` leaves the focus where the part has it. A lead part gets new props as the block changes, like the header and preview.
+
+Parts change only their own block. A block's nested blocks are the kernel's, drawn and edited as any others, so a custom block can't own its children yet, as a Kanban board would.
 
 ### Inline
 
@@ -98,7 +113,10 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
-4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive.
+4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests answer from the crate's recorded replies, so record them for the new test, see [testing](testing.md#unit-tests).
+5. Behaviour beyond the spec is still the kernel's, keyed on block ids: Enter and Backspace in `ops/keys.ts`, and the selected-block keys and actions in `chrome/BlockChromeCx.ts`.
+
+`blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
 A block nobody has declared stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
 
