@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW } from './database';
-import { embedChange, embedView, parseEmbed, withEmbed } from './embed';
+import { embedChange, embedView, parseEmbed, parseEmbedTabs, withEmbed } from './embed';
 import { testSchema } from './test-schema';
 
 const SCHEMA = testSchema(
@@ -166,5 +166,47 @@ describe('embedded grouping and columns', () => {
 		expect(
 			embedChange(current, { ...current, sorts: [{ property: 'Status', descending: true }] }, saved)
 		).toEqual({ sorts: [{ property: 'Status', descending: true }] });
+	});
+});
+
+describe('embedded tabs', () => {
+	const TABS = [
+		'database: Actions',
+		'tabs:',
+		'  - name: Open',
+		'    view: Open # the usual',
+		'  - type: board',
+		'    group_by: Status',
+		'  - database: Notes',
+		'  - name: Open'
+	].join('\n');
+
+	it('should read each tab with the block’s database unless it names its own', () => {
+		const tabs = parseEmbedTabs(TABS);
+		expect(tabs?.map((t) => [t.name, t.spec.database, t.spec.view, t.spec.type])).toEqual([
+			['Open', 'Actions', 'Open', undefined],
+			['Actions', 'Actions', null, 'board'],
+			['Notes', 'Notes', null, undefined],
+			['Open 2', 'Actions', null, undefined]
+		]);
+		expect(parseEmbedTabs('database: Actions\nview: Open')).toBeNull();
+	});
+
+	it('should write a change into its tab only, keeping the others as written', () => {
+		const next = withEmbed(
+			TABS,
+			{ filters: { filters: [{ property: 'Week', op: 'contains', value: 'this' }] } },
+			SCHEMA.properties,
+			1
+		);
+		expect(next).toBe(
+			TABS.replace(
+				'    group_by: Status',
+				'    group_by: Status\n    filter:\n      - property: Week\n        contains: this'
+			)
+		);
+		expect(withEmbed(TABS, { view: null }, SCHEMA.properties, 0)).toBe(
+			TABS.replace('    view: Open # the usual\n', '')
+		);
 	});
 });

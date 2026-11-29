@@ -1,6 +1,7 @@
 import { callout } from './callout/callout';
 import { code } from './code/code';
 import { column, columns } from './columns/columns';
+import { contents } from './contents/contents';
 import { databaseView } from './database-view/database-view';
 import { divider } from './divider/divider';
 import { file } from './file/file';
@@ -32,6 +33,7 @@ export const BUILT_IN_BLOCKS = [
 	quote,
 	callout,
 	divider,
+	contents,
 	table,
 	image,
 	video,

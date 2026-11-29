@@ -194,6 +194,44 @@ describe('built-in blocks', () => {
 	});
 });
 
+describe('table of contents', () => {
+	it('should list the page’s headings as they change and keep its fence as written', async () => {
+		// Prepare
+		const text = '# Plan\n\n```kioku-contents\n```\n\n:::toggle Beds {level=2}\nSoil\n:::\n';
+		const page = await open(text);
+		const contents = await page.part('contents');
+
+		// Act
+		page.caret('Soil');
+		page.press('Enter');
+		page.type('## Paths');
+
+		// Assert
+		expect(page.kinds()).toEqual(['heading', 'contents', 'toggle']);
+		expect(contents.outline.headings().map((h) => [h.level, h.text])).toEqual([
+			[1, 'Plan'],
+			[2, 'Beds'],
+			[2, 'Paths']
+		]);
+		expect(await page.saved()).toBe(text.replace('Soil\n', 'Soil\n\n## Paths\n'));
+	});
+
+	it('should make an empty contents fence from the / menu', async () => {
+		// Prepare
+		const page = await open('Intro\n');
+
+		// Act
+		page.caret('Intro');
+		page.press('Enter');
+		page.type('/');
+		page.pick('contents');
+
+		// Assert
+		expect(page.kinds()).toContain('contents');
+		expect(await page.saved()).toContain('Intro\n\n```kioku-contents\n```\n');
+	});
+});
+
 function open(text: string): ReturnType<typeof openEditor> {
 	return openEditor(text, { host, registry });
 }

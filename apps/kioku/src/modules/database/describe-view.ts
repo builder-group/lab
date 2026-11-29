@@ -211,9 +211,13 @@ export function describeView(view: TView, properties: TProperty[]): string {
 
 /**
  * A ` ```kioku-view ` block in words: its database and view, then what the block sets itself, such as
- * "Media › To consume · Gallery · Status is Not started"
+ * "Media › To consume · Gallery · Status is Not started". `tab` names a tab of a block with tabs, in place of its view.
  */
-export function describeEmbed(spec: TEmbedSpec, properties: TProperty[]): string {
+export function describeEmbed(
+	spec: TEmbedSpec,
+	properties: TProperty[],
+	tab: string | null = null
+): string {
 	const parts = new Set<'type' | 'filter' | 'sort' | 'group' | 'columns'>(['filter']);
 	if (spec.type != null) {
 		parts.add('type');
@@ -236,7 +240,7 @@ export function describeEmbed(spec: TEmbedSpec, properties: TProperty[]): string
 		...(spec.columns != null ? { columns: spec.columns } : {})
 	};
 	// The database by its name, as the sidebar shows it, not its folder path
-	const title = `${spec.database?.split('/').at(-1) ?? 'No database'} › ${spec.view ?? 'All'}`;
+	const title = `${spec.database?.split('/').at(-1) ?? 'No database'} › ${tab ?? spec.view ?? 'All'}`;
 	return [title, ...viewParts(view, properties, parts)].join(' · ');
 }
 

@@ -1,0 +1,51 @@
+/* Notion's table of contents: muted rows, indented 24px a level */
+.kioku-kernel .ProseMirror .kioku-contents {
+	margin: 4px 0;
+	white-space: normal;
+	user-select: none;
+}
+
+.kioku-kernel .ProseMirror .kioku-contents.ProseMirror-selectednode {
+	background: none;
+}
+
+.kioku-kernel .kioku-contents nav {
+	display: flex;
+	flex-direction: column;
+}
+
+.kioku-kernel .kioku-contents-row {
+	display: block;
+	width: 100%;
+	padding: 6px 2px;
+	border-radius: 4px;
+	color: var(--muted-foreground-1);
+	font-size: 14px;
+	line-height: 1.3;
+	text-align: left;
+	cursor: pointer;
+	transition: background 100ms;
+}
+
+.kioku-kernel .kioku-contents-row:hover {
+	background: var(--secondary);
+}
+
+.kioku-kernel .kioku-contents-row:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: -2px;
+}
+
+.kioku-kernel .kioku-contents-row[data-depth='1'] {
+	padding-left: 26px;
+}
+
+.kioku-kernel .kioku-contents-row[data-depth='2'] {
+	padding-left: 50px;
+}
+
+.kioku-kernel .kioku-contents-empty {
+	padding: 6px 2px;
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+}

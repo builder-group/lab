@@ -8,6 +8,7 @@ import {
 	describeEmbed,
 	describeSchemaChange,
 	parseEmbed,
+	parseEmbedTabs,
 	resolveDatabase,
 	useDatabaseSchemas,
 	type TSchemaChange
@@ -39,18 +40,26 @@ interface TViewBlockChangeProps {
 	after: string;
 }
 
-/** Reads a view block in words, "Media › Inbox · Gallery · Date is within next 7 days", `null` for '' */
+/**
+ * Reads a view block in words, "Media › Inbox · Gallery · Date is within next 7 days", each tab of a block with
+ * tabs by its name and joined by "; ", `null` for ''
+ */
 function useViewWords(): (block: string) => string | null {
 	const schemas = useDatabaseSchemas();
 	return (block) => {
 		if (block === '') {
 			return null;
 		}
-		const spec = parseEmbed(blockSource(block));
+		const source = blockSource(block);
+		const tabs = parseEmbedTabs(source) ?? [{ name: null, spec: parseEmbed(source) }];
 		const folders = [...schemas.keys()];
-		const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
-		const schema = folder == null ? null : schemas.get(folder);
-		return describeEmbed(spec, schema == null ? [] : allProperties(schema));
+		return tabs
+			.map(({ name, spec }) => {
+				const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
+				const schema = folder == null ? null : schemas.get(folder);
+				return describeEmbed(spec, schema == null ? [] : allProperties(schema), name);
+			})
+			.join('; ');
 	};
 }
 

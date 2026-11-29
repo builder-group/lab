@@ -1164,6 +1164,41 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
                 .to_string(),
         );
     };
+    let Some(tabs) = spec.get("tabs") else {
+        return check_view_spec(schemas, &spec);
+    };
+    // A block with tabs: each tab is a view of its own, with the block's database unless it names one
+    let Some(tabs) = tabs.as_array().filter(|t| !t.is_empty()) else {
+        return Err("A ```kioku-view block's `tabs:` is a list of views, each with the keys of a block of one view and a `name:`".to_string());
+    };
+    for (n, tab) in tabs.iter().enumerate() {
+        let Some(tab) = tab.as_object() else {
+            return Err(format!(
+                "Tab {} of a ```kioku-view block is a mapping of a view's keys",
+                n + 1
+            ));
+        };
+        let mut view = tab.clone();
+        if let Some(name) = view.remove("name") {
+            if !name.is_string() {
+                return Err(format!(
+                    "Tab {} of a ```kioku-view block has a `name:` that isn't text",
+                    n + 1
+                ));
+            }
+        }
+        if !view.contains_key("database") {
+            if let Some(database) = spec.get("database") {
+                view.insert("database".to_string(), database.clone());
+            }
+        }
+        check_view_spec(schemas, &Value::Object(view))?;
+    }
+    return Ok(());
+}
+
+/// Checks one view of a ```kioku-view block: a block of one view, or a tab
+fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
     let Some(database) = spec.get("database").and_then(Value::as_str) else {
         return Err("A ```kioku-view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
     };

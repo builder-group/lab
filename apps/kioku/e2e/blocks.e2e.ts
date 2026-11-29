@@ -186,6 +186,78 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('region', { name: 'Reading list · Finished' })).toBeVisible();
 	});
 
+	test('should switch an embed’s own tabs and write a change into the shown tab only', async ({
+		page,
+		workspace
+	}) => {
+		const block = [
+			'```kioku-view',
+			'database: Reading list',
+			'tabs:',
+			'  - name: Finished',
+			'    view: Finished',
+			'  - name: Reading now',
+			'    filter:',
+			'      - property: Status',
+			'        is: Reading',
+			'```'
+		].join('\n');
+		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		const finished = page.getByRole('region', { name: 'Reading list · Finished' });
+		await expect(finished.getByText('Piranesi')).toBeVisible();
+		// The block's own tabs, not the database's saved views
+		await expect(finished.getByRole('button', { name: 'All books' })).toHaveCount(0);
+
+		await finished.getByRole('button', { name: 'Reading now' }).click();
+		const reading = page.getByRole('region', { name: 'Reading list · Reading now' });
+		await expect(reading.getByText('The Dispossessed')).toBeVisible();
+		await expect(reading.getByText('Piranesi')).toHaveCount(0);
+		// The shown tab is the device's, never the file's
+		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}\n`);
+
+		await reading.hover();
+		await reading.getByRole('button', { name: 'Properties' }).click();
+		await page.getByRole('button', { name: 'Hide Author' }).click();
+		const hidden = block.replace(/```$/, '    columns: [Status, Rating]\n```');
+		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
+	});
+
+	test('should list the page’s headings in a table of contents as they change', async ({
+		page,
+		workspace
+	}) => {
+		const text =
+			'# Plan\n\n```kioku-contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {level=2}\nGravel\n:::\n';
+		await workspace.write('Garden.md', text);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden' }).click();
+		const contents = page.getByRole('navigation', { name: 'Table of contents' });
+		await expect(contents.getByRole('button')).toHaveText(['Plan', 'Beds', 'Paths']);
+
+		await editor(page).getByText('Soil').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('### Water');
+		await expect(contents.getByRole('button')).toHaveText(['Plan', 'Beds', 'Water', 'Paths']);
+		await contents.getByRole('button', { name: 'Paths' }).click();
+		await expect(editor(page).locator('[data-kind="toggle"]')).toBeInViewport();
+
+		// The / menu makes one
+		await editor(page).locator('[data-kind="heading"]', { hasText: 'Water' }).click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/table of');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('Garden.md'))
+			.toContain('### Water\n\n```kioku-contents\n```\n');
+		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
+	});
+
 	test('should group an embed and choose its columns from its own toolbar', async ({
 		page,
 		workspace

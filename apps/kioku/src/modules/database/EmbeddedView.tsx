@@ -3,9 +3,17 @@ import React from 'react';
 import { Button, IconButton, SearchList } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
-import { DEFAULT_VIEW, resolveDatabase, type TView } from './database';
+import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
-import { embedChange, embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
+import {
+	embedChange,
+	embedView,
+	parseEmbed,
+	parseEmbedTabs,
+	withEmbed,
+	type TEmbedChange,
+	type TEmbedTab
+} from './embed';
 import { useChipBar } from './FilterBar';
 import { NewRowButton } from './NewRowButton';
 import type { TViews } from './PropertyMenu';
@@ -42,7 +50,11 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const { source, thisPath, readOnly, isSelected = false, onSourceChange, onRemove } = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
-	const spec = React.useMemo(() => parseEmbed(source), [source]);
+	const tabs = React.useMemo(() => parseEmbedTabs(source), [source]);
+	const [tabIndex, selectTab] = useShownTab(thisPath, tabs);
+	const single = React.useMemo(() => parseEmbed(source), [source]);
+	const tab = tabs?.[tabIndex] ?? null;
+	const spec = tab?.spec ?? single;
 	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
 	const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
@@ -52,7 +64,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const chips = useChipBar();
 
 	const change = (next: TEmbedChange): void =>
-		onSourceChange(withEmbed(source, next, rows.properties));
+		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
 
 	if (folder == null || schema == null) {
 		return (
@@ -69,7 +81,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	}
 
 	const saved = spec.view == null ? null : (views.find((v) => v.name === spec.view) ?? null);
-	const viewLabel = saved?.name ?? 'All';
+	const viewLabel = tab?.name ?? saved?.name ?? 'All';
 	const title = pageTitle(folder);
 	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
 	const { groups: _viewGroups, ...shown } = view;
@@ -79,21 +91,32 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		filters: spec.filters.filters,
 		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {})
 	};
-	// The view tabs: All, then the database's saved views, the shown one carrying this block's own settings
-	const tabs = [{ ...DEFAULT_VIEW, name: ALL_LABEL }, ...views.filter((v) => v.name !== ALL_LABEL)];
-	const activeIndex =
-		saved == null
-			? 0
-			: Math.max(
-					0,
-					tabs.findIndex((v) => v.name === saved.name)
-				);
+	// A block with tabs shows its own tabs. A block of one view shows All, then the database's saved views.
+	const tabViews =
+		tabs != null
+			? tabs.map((t, i) =>
+					i === tabIndex
+						? local
+						: { ...embedView(t.spec, viewsOf(t.spec.database, folders, schemas)), name: t.name }
+				)
+			: savedViewTabs(views, saved, local);
+	const activeIndex = tabs != null ? tabIndex : tabViews.findIndex((v) => v === local);
 	const localViews: TViews = {
-		views: tabs.map((v, i) => (i === activeIndex ? local : v)),
+		views: tabViews,
 		view: local,
 		activeIndex,
-		select: (name) =>
-			change({ view: name === ALL_LABEL && !views.some((v) => v.name === name) ? null : name }),
+		select: (name) => {
+			if (tabs != null) {
+				selectTab(
+					Math.max(
+						0,
+						tabs.findIndex((t) => t.name === name)
+					)
+				);
+				return;
+			}
+			change({ view: name === ALL_LABEL && !views.some((v) => v.name === name) ? null : name });
+		},
 		change: () => undefined,
 		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
 		addView: () => '',
@@ -176,6 +199,68 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		</section>
 	);
 };
+
+/** A one-view block's tabs: All, then the database's saved views, the shown one carrying the block's settings */
+function savedViewTabs(views: TView[], saved: TView | null, local: TView): TView[] {
+	const tabs = [{ ...DEFAULT_VIEW, name: ALL_LABEL }, ...views.filter((v) => v.name !== ALL_LABEL)];
+	const activeIndex =
+		saved == null
+			? 0
+			: Math.max(
+					0,
+					tabs.findIndex((v) => v.name === saved.name)
+				);
+	return tabs.map((v, i) => (i === activeIndex ? local : v));
+}
+
+function viewsOf(
+	database: string | null,
+	folders: readonly string[],
+	schemas: ReadonlyMap<string, TDatabaseSchema>
+): TView[] {
+	const folder = database == null ? null : resolveDatabase(database, folders);
+	return (folder == null ? null : schemas.get(folder)?.views) ?? [DEFAULT_VIEW];
+}
+
+/**
+ * The tab a block with tabs shows, remembered on this device by the page and the block's tab names, as the
+ * database's page remembers its view
+ */
+function useShownTab(
+	pagePath: string,
+	tabs: TEmbedTab[] | null
+): [number, (index: number) => void] {
+	const workspace = useWorkspace();
+	const names = tabs?.map((t) => t.name).join('\u0000') ?? null;
+	const key = names == null ? null : `kioku:embed-tab:${workspace.root}:${pagePath}:${names}`;
+	const [shown, setShown] = React.useState(() => ({ key, index: readTab(key) }));
+	const index = shown.key === key ? shown.index : readTab(key);
+	const count = tabs?.length ?? 0;
+	const select = (next: number): void => {
+		setShown({ key, index: next });
+		if (key == null) {
+			return;
+		}
+		try {
+			localStorage.setItem(key, String(next));
+		} catch {
+			// Without storage the tab stays shown until the page closes
+		}
+	};
+	return [count > 0 ? Math.min(index, count - 1) : 0, select];
+}
+
+function readTab(key: string | null): number {
+	if (key == null) {
+		return 0;
+	}
+	try {
+		const stored = Number(localStorage.getItem(key));
+		return Number.isInteger(stored) && stored > 0 ? stored : 0;
+	} catch {
+		return 0;
+	}
+}
 
 // Note: React catches render errors only in class components
 class EmbedErrorBoundary extends React.Component<

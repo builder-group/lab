@@ -119,7 +119,7 @@ views:
     group_by: { property: Status, hidden: [Archived] }
 ```
 
-A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `this` in a filter is the page showing the block.
+A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `this` in a filter is the page showing the block. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
 
 Filter operators: is, is_not, contains, does_not_contain, starts_with, ends_with, above, below, at_least, at_most (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), between (dates: { start, end }), within (today, yesterday, tomorrow, this_week, last_week, next_week, this_month, last_month, this_quarter, last_quarter, past_7_days, past_30_days, past_90_days, next_7_days, next_30_days, this_year, past_year), in_group (todo, doing or done), is_empty (true or false). is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
 ";
@@ -1600,6 +1600,31 @@ mod tests {
         );
         let error = edit_page(root, &agent(), block("database: Films\n")).unwrap_err();
         assert!(error.contains("\"Films\""), "{error}");
+        // Each tab is checked as a view, with the block's database unless it names its own
+        let error = edit_page(
+            root,
+            &agent(),
+            block("database: Reading list\ntabs:\n  - name: Rated\n    columns: [Rating]\n  - columns: [Pages]\n"),
+        )
+        .unwrap_err();
+        assert!(error.contains("\"Pages\""), "{error}");
+        let error = edit_page(
+            root,
+            &agent(),
+            block("tabs:\n  - database: Reading list\n  - name: Films\n"),
+        )
+        .unwrap_err();
+        assert!(error.contains("needs `database:`"), "{error}");
+        let page = read(root, "Garden.md");
+        edit_page(
+            root,
+            &agent(),
+            EditPageArgs {
+                base_id: page["base_id"].as_str().unwrap().to_string(),
+                ..block("database: Reading list\ntabs:\n  - name: Rated\n    view: Inbox\n    columns: [Rating]\n  - name: All\n")
+            },
+        )
+        .unwrap();
     }
 
     #[test]

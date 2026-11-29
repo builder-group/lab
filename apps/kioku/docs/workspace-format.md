@@ -33,7 +33,7 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 | Callout         | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution`        |
 | Toggle          | `:::toggle Title` … `:::`, a toggle heading `:::toggle Title {level=2}`, see below                    |
 | Colours         | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below      |
-| Embedded view   | a ` ```kioku-view ` fence, see below                                                                  |
+| Embedded view   | a ` ```kioku-view ` fence, with `tabs:` for several, see below                                        |
 | Code            | a ` ```lang ` fence; the language is the fence's name                                                 |
 | Block equation  | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                                  |
 | Inline equation | `$E = mc^2$` or `$$E = mc^2$$` in text                                                                |
@@ -45,6 +45,7 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 | Page link       | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                        |
 | Date mention    | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                     |
 | Columns         | `::::columns` holding a `:::column` for each, see below                                               |
+| Contents        | an empty ` ```kioku-contents ` fence, Notion's table of contents, see below                           |
 
 Images and other files pasted, dropped or uploaded into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
 
@@ -69,6 +70,14 @@ The narrow one
 :::
 ::::
 ```
+
+**Table of contents.** Notion's table of contents is an empty ` ```kioku-contents ` fence. It holds nothing, since what it shows is the page: its headings and toggle headings, also those in toggles, callouts and columns, in page order, indented by level from the page's shallowest one and kept up to date as the page changes. A click on one scrolls to it, opening the toggles it is in. "Table of contents" in the `/` menu adds one, and the Notion importer through the API writes one for each of Notion's, without its colour. Other Markdown tools show an empty code block.
+
+````md
+```kioku-contents
+
+```
+````
 
 A page link names, without case or accents, the page with that path; else, in a database's row, the row with that title; else the page with that title anywhere. A link with a folder, `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the title. When more than one page fits, the link is ambiguous: the app shows a quiet chip after it, such as "2 pages", and clicking the link lists them; picking one writes the link with its folder, `[[Pillars/Health]]`, keeping its heading and label, in every link of the page that had that target. One resolver in Rust (`pages::resolve`) answers for the app and agents. A link to no page creates it at the top level when clicked. Page links, headings and date mentions in code, math or HTML are text: the index doesn't count them and a rename doesn't rewrite them.
 
@@ -391,6 +400,30 @@ columns: [Status, Energy]
 - `this` is the page that contains the block.
 - The block shows the view's first 25 rows, and "Load more" adds 100, so a page with several big views opens fast.
 - In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter, sort, grouping or shown properties, rewrites only this block's YAML and keeps its other keys and comments. Only what changed is written, and a sort, grouping or set of columns that matches the view's again is removed from the block. "Database view" in the `/` menu adds one after asking for the database.
+
+**Tabs.** A block can hold several views as tabs, like a Notion linked view with tabs. `tabs:` lists them, each with the keys above and `name:`, its label; a tab without `database:` shows the block's.
+
+````md
+```kioku-view
+database: Tasks
+tabs:
+  - name: Today
+    view: Today
+  - name: Board
+    type: board
+    group_by: Status
+  - name: Reading
+    database: Reading list
+    filter:
+      - property: Status
+        is: Reading
+```
+````
+
+- A tab without `name:` is called by its `view`, else by its database. Two tabs with one name show as `Board` and `Board 2`.
+- Besides `database:`, keys at the top of a block with `tabs:`, such as `filter:`, apply to no tab.
+- In the app the tabs show where a one-view block shows the database's saved views, and a click switches them, as on the database's page. Which tab shows is remembered on the device, for the page and the block's tab names, and never written. The filter, sort, grouping and shown properties of the shown tab are written into that tab only.
+- A block of one view stays as it is: it has no `tabs:`, and its tabs are the database's saved views.
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 

@@ -20,6 +20,8 @@ export {
 	type TBlockPartProps,
 	type TBlockTraits,
 	type TBlockView,
+	type TOutlineHeading,
+	type TPageOutline,
 	type TShortcut,
 	type TSlashEntry
 } from './types';
